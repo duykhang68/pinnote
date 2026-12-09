@@ -65,6 +65,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.20+43.377d548] — 2 commits lên production
+<!-- deploy-entry sha=377d5489e723d864e016d5c3a5cfe49b7f119977 version=v2026.12.10.20+43.377d548 run=48432542166 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:39:57 GMT+7 (2026-12-09T23:39:57.352Z)
+- **Commit deploy:** `377d5489e723d864e016d5c3a5cfe49b7f119977` (ordinal 43)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432542166 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +896 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `377d548` (payments) Polar.sh card checkout + verified idempotent webhook (env-gated)
+
+**docs**
+
+- `b113a2c` (changelog) record successful deploy 2d6c657 [skip ci]
+
+Chi tiết từ body commit `377d548`:
+
+- Central polarConfig readiness (enabled/missing/products, sandbox vs production, no throws when unconfigured). Server checkout creation with sub/email/metadata/success_url, Standard-Webhooks HMAC verification with 5-min tolerance + timing-safe compare, durable idempotent payment records (data/polar-payments.json) granting entitlements on the account mirror preserved across sync writes. /pricing gains a QR/Card method selector: unconfigured Polar shows a clear pending state and QR keeps working untouched. VI-first copy with full EN pass.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 14 | 0 |
+| M | `README.md` | 6 | 0 |
+| M | `changelog.md` | 51 | 0 |
+| M | `public/changelog.md` | 51 | 0 |
+| M | `server.ts` | 429 | 2 |
+| M | `src/components/ProUpgradeView.tsx` | 165 | 0 |
+| A | `src/lib/polarClient.ts` | 71 | 0 |
+| A | `src/lib/polarConfig.ts` | 109 | 0 |
+
 ## [v2026.12.10.19+41.2d6c657] — 2 commits lên production
 <!-- deploy-entry sha=2d6c657ecfe590c6626fe622a9a7ba612337db55 version=v2026.12.10.19+41.2d6c657 run=48430669880 -->
 
