@@ -65,6 +65,53 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.23+49.449cc3d] — 2 commits lên production
+<!-- deploy-entry sha=449cc3d21163e65366b69a6a135b8729535a5caa version=v2026.12.10.23+49.449cc3d run=48433857520 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:48:23 GMT+7 (2026-12-09T23:48:23.602Z)
+- **Commit deploy:** `449cc3d21163e65366b69a6a135b8729535a5caa` (ordinal 49)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433857520 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 17 file thay đổi · +537 / −2 dòng · 6 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `449cc3d` (blog) automated OG image pipeline (1200x630) for every post
+
+**docs**
+
+- `4bd2326` (changelog) record successful deploy 6ff97a0 [skip ci]
+
+Chi tiết từ body commit `449cc3d`:
+
+- Python/PIL generator scans src/content posts, detects missing covers, renders deterministic 1200x630 images (workspace scene, coral->violet gradient band with PN brand block + tagline, white editorial footer with auto-fit VI headline) into public/og/<slug>.png + blog index image, and writes src/assets/og-manifest.ts. npm run og:generate / og:check. Wires og:image/width/height/alt + twitter:image per post (BlogPosting JSON-LD unchanged), cover images with reserved 1200/630 aspect in list and article (CLS=0), optional cover URL field in the Admin blog composer, and static og:image defaults in index.html.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| M | `package.json` | 3 | 1 |
+| M | `public/changelog.md` | 40 | 0 |
+| A | `public/og/app-ghi-chu-cho-iphone-duo.png` | binary | binary |
+| A | `public/og/app-thich-hop-voi-iphone-duo.png` | binary | binary |
+| A | `public/og/blog.png` | binary | binary |
+| A | `public/og/dang-ky-polar-sh-o-viet-nam.png` | binary | binary |
+| A | `public/og/google-sign-in-unauthorized-domain-production.png` | binary | binary |
+| A | `public/og/ung-dung-note-cho-duo-iphone.png` | binary | binary |
+| A | `scripts/generate_og_images.py` | 318 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| A | `src/assets/og-manifest.ts` | 9 | 0 |
+| M | `src/components/BlogView.tsx` | 30 | 0 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 24 | 1 |
+| A | `src/lib/ogImages.ts` | 22 | 0 |
+| M | `src/lib/seoEngine.ts` | 48 | 0 |
+| M | `src/types/admin.ts` | 2 | 0 |
+
 ## [v2026.12.10.22+47.6ff97a0] — 2 commits lên production
 <!-- deploy-entry sha=6ff97a02054fee3bfad6aee51f71458c3f1339ff version=v2026.12.10.22+47.6ff97a0 run=48433313773 -->
 
