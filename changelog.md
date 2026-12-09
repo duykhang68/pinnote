@@ -65,6 +65,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.12+26.f194799] — 2 commits lên production
+<!-- deploy-entry sha=f194799c6166e32a64c0e816f4c1ddcdd61f6d0f version=v2026.12.10.12+26.f194799 run=48421273887 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:32:39 GMT+7 (2026-12-09T22:32:39.145Z)
+- **Commit deploy:** `f194799c6166e32a64c0e816f4c1ddcdd61f6d0f` (ordinal 26)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48421273887 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +311 / −33 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `f194799` (sync) detect static hosting, stop 405 retry loop, local-first fallback
+
+**docs**
+
+- `1fa1343` (changelog) record successful deploy 53005c9 [skip ci]
+
+Chi tiết từ body commit `f194799`:
+
+- Probe /api/v1/health once (cached): non-JSON/404/405 (GitHub Pages) marks backend unavailable and sync becomes device-local (localStorage + per-sub vault + JSON export) with no POST spam. 405/404/501 or non-JSON responses also flip to local mode. Exponential auto-sync backoff (30s-5min) with suppressed state shown as Queued, never Retry-loop. Retry button settles into local mode when backend is absent. Manual sync falls back locally (quota consumed locally). Split deployment: VITE_SYNC_API_BASE_URL + server CORS for /api/v1/sync/* and /health under GUIDE_API_ALLOWED_ORIGINS.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 6 | 0 |
+| M | `README.md` | 6 | 0 |
+| M | `changelog.md` | 26 | 0 |
+| M | `public/changelog.md` | 26 | 0 |
+| M | `server.ts` | 5 | 1 |
+| M | `src/App.tsx` | 43 | 12 |
+| M | `src/lib/googleSyncClient.ts` | 199 | 20 |
+
 ## [v2026.12.10.11+24.53005c9] — 2 commits lên production
 <!-- deploy-entry sha=53005c9af92ace425629cc7b862c33756c444765 version=v2026.12.10.11+24.53005c9 run=48420897525 -->
 
