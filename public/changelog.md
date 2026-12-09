@@ -65,6 +65,60 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.13+28.81e1b83] — 2 commits lên production
+<!-- deploy-entry sha=81e1b835649f841c0d665ee8e7eb68b0842f9e6e version=v2026.12.10.13+28.81e1b83 run=48423104417 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:43:03 GMT+7 (2026-12-09T22:43:03.094Z)
+- **Commit deploy:** `81e1b835649f841c0d665ee8e7eb68b0842f9e6e` (ordinal 28)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48423104417 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 24 file thay đổi · +1544 / −9 dòng · 15 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `81e1b83` (game) Labubu Pet Cuddle — animated WebP companions, retention exchange, gift & blind boxes
+
+**docs**
+
+- `424a749` (changelog) record successful deploy f194799 [skip ci]
+
+Chi tiết từ body commit `81e1b83`:
+
+- Convert uploaded /labubu pixel-art SVGs to lossless WebP (720px) in src/assets/labubu, plus generated Cyber/Diamond/Obsidian art through the same pipeline. Labubu render as images with transform-only idle bounce + cuddle jump + floating pixel hearts (CLS=0, reduced-motion respected). Retention earned only from visible active time (hidden/suspended ticks excluded); characters unlock by spending retention minutes in the Exchange Hub — never bought. Guest/Free play is ephemeral in-memory only with a clear not-saved banner; logged-in paid accounts persist sanctuary, Pro activation grants one guaranteed Rare/Secret Gift Box, Lifetime-only Blind Box rips during admin golden windows for Mythics. Entry via Word Break/Labubu selector on phone tab and Duo pane, behind labubuPetCuddle flag.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.gitignore` | 2 | 0 |
+| M | `changelog.md` | 37 | 0 |
+| M | `public/changelog.md` | 37 | 0 |
+| M | `src/App.tsx` | 73 | 9 |
+| A | `src/assets/labubu/labubu-arctic-snow.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-berry-secret.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-galaxy-astro.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-gold-imperial.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-happy.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-honey-bee.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-macaron.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-matcha-zen.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-panda-bamboo.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-pumpkin-boo.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-sakura-mochi.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-taro-cloud.webp` | binary | binary |
+| A | `src/components/LabubuPetCuddle.tsx` | 715 | 0 |
+| A | `src/components/LabubuSprite.tsx` | 70 | 0 |
+| A | `src/hooks/useActiveRetention.ts` | 47 | 0 |
+| M | `src/index.css` | 44 | 0 |
+| A | `src/lib/labubuGame.ts` | 519 | 0 |
+
 ## [v2026.12.10.12+26.f194799] — 2 commits lên production
 <!-- deploy-entry sha=f194799c6166e32a64c0e816f4c1ddcdd61f6d0f version=v2026.12.10.12+26.f194799 run=48421273887 -->
 
