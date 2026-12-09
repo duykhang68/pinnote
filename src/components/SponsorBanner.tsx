@@ -59,12 +59,18 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
     if (previewUnit) return previewUnit;
     if (!visibility.showAds) return null;
     const freqMap = getSessionFrequencyMap();
+    // Fair rotation within the top-priority pool: advance the seed by this
+    // session's impressions on THIS slot so equal-priority campaigns take
+    // turns instead of the first orderCode winning every impression.
+    const sessionSlotImpressions = Object.entries(freqMap)
+      .filter(([key]) => key.endsWith(`:${slotId}`))
+      .reduce((sum, [, n]) => sum + n, 0);
     return selectAdForSlot({
       state: adsState,
       slotId,
       surface,
       sessionFreqMap: freqMap,
-      rotationSeed,
+      rotationSeed: rotationSeed + sessionSlotImpressions,
     });
   }, [previewUnit, visibility.showAds, adsState, slotId, surface, rotationSeed]);
 
@@ -162,7 +168,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
           <button
             type="button"
             onClick={onOpenUpgrade}
-            className="h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>See Plans</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -188,7 +194,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
           <button
             type="button"
             onClick={onOpenUpgrade}
-            className="h-[34px] px-2.5 flex items-center gap-1 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-2.5 flex items-center gap-1 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Pro</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -259,7 +265,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
           target="_blank"
           rel="noopener noreferrer sponsored"
           onClick={handlePartnerClick}
-          className="h-[34px] px-3 inline-flex items-center justify-center gap-1.5 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
+          className="min-h-[44px] px-3 inline-flex items-center justify-center gap-1.5 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
           style={{ backgroundColor: selectedUnit.accentColor }}
         >
           <span>{selectedUnit.ctaLabel}</span>
@@ -277,7 +283,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
         aria-label={`Sponsored partner strip from ${selectedUnit.advertiserName}`}
         className="h-[54px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[#F8F9FA] px-2 print:hidden"
       >
-        <div className="w-full max-w-[728px] h-[42px] flex items-center justify-between gap-2 px-2.5 bg-white border border-[#DADCE0]">
+        <div className="w-full max-w-[728px] h-[44px] flex items-center justify-between gap-2 px-2.5 bg-white border border-[#DADCE0]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span
               className="w-6 h-6 shrink-0 flex items-center justify-center font-mono-num text-[10px] font-bold text-white"
@@ -302,7 +308,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
             target="_blank"
             rel="noopener noreferrer sponsored"
             onClick={handlePartnerClick}
-            className="h-[28px] px-2.5 inline-flex items-center gap-1 text-white text-[10px] font-bold whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-2.5 inline-flex items-center gap-1 text-white text-[10px] font-bold whitespace-nowrap shrink-0"
             style={{ backgroundColor: selectedUnit.accentColor }}
           >
             <span>{selectedUnit.ctaLabel}</span>
@@ -358,7 +364,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
           target="_blank"
           rel="noopener noreferrer sponsored"
           onClick={handlePartnerClick}
-          className="h-[34px] px-2.5 sm:px-3 inline-flex items-center gap-1 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
+          className="min-h-[44px] px-2.5 sm:px-3 inline-flex items-center gap-1 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-opacity hover:opacity-90"
           style={{ backgroundColor: selectedUnit.accentColor }}
         >
           <span>{selectedUnit.ctaLabel}</span>

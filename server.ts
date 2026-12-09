@@ -28,6 +28,8 @@ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './sr
 import {
   buildCampaignPerformanceReport,
   createSeedDirectAdsState,
+  getCampaignTotals,
+  getTodayIsoDate,
   recordAdEventInState,
   sanitizeAdUrl,
   sanitizeHexColor,
@@ -176,8 +178,60 @@ const usageBySub = new Map<string, ApiUsageSummary>();
 const rateWindowByKey = new Map<string, number[]>();
 const apiLogs: ApiRequestLogEntry[] = [];
 
-// Direct Brand Ad Management store (server-authoritative, zero third-party ad networks)
-let directAdsStore: DirectAdsState = createSeedDirectAdsState();
+// Direct Brand Ad Management store (server-authoritative, zero third-party ad networks).
+// Durable on-disk snapshot (atomic tmp+rename) so Admin edits and recorded
+// impressions/clicks survive restarts; seeded demo state only on first run.
+// Override location with DIRECT_ADS_FILE (point at a persistent volume on
+// ephemeral hosts). Static GitHub Pages builds never reach this code — the
+// client keeps its device-local fallback there.
+const DIRECT_ADS_STORE_PATH =
+  process.env.DIRECT_ADS_FILE || path.resolve(process.cwd(), 'data', 'direct-ads.json');
+
+function loadDirectAdsStore(): DirectAdsState {
+  const seed = createSeedDirectAdsState();
+  try {
+    if (!fs.existsSync(DIRECT_ADS_STORE_PATH)) return seed;
+    const parsed = JSON.parse(fs.readFileSync(DIRECT_ADS_STORE_PATH, 'utf-8')) as Partial<DirectAdsState>;
+    const hasRows = (v: unknown) =>
+      Array.isArray(v) && v.every((r) => r && typeof r === 'object' && typeof (r as { id?: unknown }).id === 'string');
+    if (!parsed || !hasRows(parsed.advertisers) || !hasRows(parsed.campaigns) || !hasRows(parsed.creatives)) {
+      return seed;
+    }
+    return {
+      version: 1,
+      governance: {
+        ...seed.governance,
+        ...(parsed.governance ?? {}),
+        enforceNoAdsInEditor: true,
+        maxActiveSlotsPerPage: 1,
+      },
+      advertisers: parsed.advertisers as DirectAdsState['advertisers'],
+      campaigns: parsed.campaigns as DirectAdsState['campaigns'],
+      creatives: parsed.creatives as DirectAdsState['creatives'],
+      dailyMetrics: Array.isArray(parsed.dailyMetrics) ? parsed.dailyMetrics.slice(-2000) : seed.dailyMetrics,
+      recentEvents: Array.isArray(parsed.recentEvents) ? parsed.recentEvents.slice(0, 120) : [],
+    };
+  } catch {
+    return seed;
+  }
+}
+
+let directAdsStore: DirectAdsState = loadDirectAdsStore();
+console.log(
+  `PinNote direct-ads store: loaded ${directAdsStore.advertisers.length} advertiser(s), ${directAdsStore.campaigns.length} campaign(s) from ${DIRECT_ADS_STORE_PATH}`
+);
+
+function persistDirectAdsStore(): void {
+  try {
+    fs.mkdirSync(path.dirname(DIRECT_ADS_STORE_PATH), { recursive: true });
+    const tmpPath = `${DIRECT_ADS_STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(directAdsStore, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, DIRECT_ADS_STORE_PATH);
+  } catch {
+    // In-memory state still serves the current process if the disk is unavailable.
+  }
+}
+
 const adEventRateByIp = new Map<string, number[]>();
 
 // Google-Account-Keyed Cloud Sync Vaults & Daily 3x Manual Sync Quota (never stores notes in Gmail)
@@ -1870,12 +1924,53 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    const creativeExists = directAdsStore.creatives.some(
+    const creative = directAdsStore.creatives.find(
       (c) => c.id === creativeId && c.campaignId === campaignId
     );
-    if (!creativeExists) {
+    const campaign = creative
+      ? directAdsStore.campaigns.find((c) => c.id === creative.campaignId)
+      : undefined;
+    const advertiser = campaign
+      ? directAdsStore.advertisers.find((a) => a.id === campaign.advertiserId)
+      : undefined;
+    if (!creative || !campaign || !advertiser) {
       sendApiError(res, 404, 'AD_CREATIVE_NOT_FOUND', 'Target campaign creative not found.');
       return;
+    }
+
+    // Eligibility re-check server-side (never trust the client): creative must
+    // be active, campaign active & inside its flight window, advertiser active,
+    // and the event must match the booked slot + targeted surface. Slot surface
+    // is intrinsic: extension slot only serves extension and vice versa.
+    const slotSurface: AdSurface = slotId === 'extension_footer_compact' ? 'extension' : 'pwa';
+    const todayIso = getTodayIsoDate();
+    const eligible =
+      creative.status === 'active' &&
+      creative.slotId === slotId &&
+      campaign.status === 'active' &&
+      advertiser.status === 'active' &&
+      campaign.slotIds.includes(slotId) &&
+      campaign.targetSurfaces.includes(surface) &&
+      surface === slotSurface &&
+      todayIso >= campaign.startDate &&
+      todayIso <= campaign.endDate;
+    if (!eligible) {
+      sendApiError(res, 409, 'AD_NOT_ELIGIBLE', 'Ad is not currently eligible for delivery tracking.');
+      return;
+    }
+
+    // Impression caps are hard delivery limits: a capped campaign must not
+    // accrue further impressions (clicks on already-delivered ads still count).
+    if (type === 'impression') {
+      const totals = getCampaignTotals(directAdsStore, campaign.id, todayIso);
+      const cappedTotal =
+        campaign.impressionCapTotal > 0 && totals.totalImpressions >= campaign.impressionCapTotal;
+      const cappedDaily =
+        campaign.dailyImpressionCap > 0 && totals.todayImpressions >= campaign.dailyImpressionCap;
+      if (cappedTotal || cappedDaily) {
+        sendApiError(res, 409, 'AD_CAMPAIGN_CAPPED', 'Campaign impression cap reached.');
+        return;
+      }
     }
 
     directAdsStore = recordAdEventInState(directAdsStore, {
@@ -1887,6 +1982,7 @@ async function startServer(): Promise<void> {
       viewportBucket,
       userTier,
     });
+    persistDirectAdsStore();
 
     res.status(201).json({ ok: true, data: { recorded: true } });
   });
@@ -1910,7 +2006,13 @@ async function startServer(): Promise<void> {
       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Unable to build report.');
       return;
     }
-    res.json({ ok: true, data: { report } });
+    // Public partner report: strip internal booking notes before leaving the
+    // server. (shareToken intentionally stays — the holder already has it via
+    // the URL and the client uses it for "copy share link"; advertiser contact
+    // PII is already excluded by buildCampaignPerformanceReport.)
+    const publicCampaign = { ...report.campaign };
+    delete publicCampaign.notes;
+    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign } } });
   });
 
   // Strictly Admin-Protected Direct Brand Ad Management State
@@ -1970,6 +2072,7 @@ async function startServer(): Promise<void> {
         ? incoming.recentEvents.slice(0, 120)
         : directAdsStore.recentEvents,
     };
+    persistDirectAdsStore();
 
     res.json({ ok: true, data: { state: directAdsStore } });
   });

@@ -34,5 +34,11 @@ User Guide download telemetry (`origin:'api' | 'local' | 'seed'`) behaves differ
 
 Never commit the runtime `data/` directory; back it up like any other production data file.
 
+### Direct Brand Ads (no AdSense in this phase)
+
+First-party sponsorships only — max **1 slot per view** in 3 locked-height placements (`footer_strip_320x50` 62px, `discovery_inline_card` 84px, `extension_footer_compact` 54px; CLS = 0, never inside the note editor/Focus/Auth/Admin/checkout). Admin → Ads Ops manages Advertisers, Campaigns (flight window, pricing model, total/daily/session caps, priority, slot+surface targeting, share token) and Creatives (badge, CTA, destination + UTM), plus global Governance; the server re-validates every impression/click against active/flight/cap/slot/surface rules before counting it, and persists state to `data/direct-ads.json` (`DIRECT_ADS_FILE` override) on the Node deployment.
+
+**Entitlement matrix** (existing pricing tiers unchanged): Guest → limited direct ads; Free account → limited direct ads; Pro (Monthly/Yearly) → 100% ad-free; Lifetime → 100% ad-free; active Review Pass → ad-free; Admin → exempt (protects metric integrity). No eligible campaign ⇒ slot unmounts cleanly with no empty box. Performance reporting lives at Admin → Ads Ops → partner report and the shareable `/partner-report/<token>` view (impressions, clicks, CTR, pacing, slot/surface/creative breakdowns, CSV/JSON/print export); public reports never expose advertiser contacts or internal booking notes. On the static GitHub Pages build there is no server — ads state/telemetry are device-local (`localStorage` + `chrome.storage` sync for the extension) until a Node backend is deployed.
+
 ## Demo Pro Key
 - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.

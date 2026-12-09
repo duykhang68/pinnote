@@ -117,7 +117,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="h-[36px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
+          className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
         >
           Back to Workspace
         </button>
@@ -174,7 +174,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="h-[32px] px-2.5 border border-[#DADCE0] bg-[#F8F9FA] hover:bg-[#E8EAED] text-[#202124] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-[#F8F9FA] hover:bg-[#E8EAED] text-[#202124] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>{isAdmin ? 'Admin Zone' : 'Back'}</span>
@@ -188,7 +188,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
                 const next = adsState.campaigns.find((c) => c.id === e.target.value);
                 if (next) onSelectCampaign(next.id, next.shareToken);
               }}
-              className="h-[32px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[240px]"
+              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[240px]"
             >
               {adsState.campaigns.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -203,7 +203,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           <button
             type="button"
             onClick={handleCopyShareLink}
-            className="h-[32px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>Share Link</span>
@@ -211,7 +211,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           <button
             type="button"
             onClick={handleExportCsv}
-            className="h-[32px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>CSV</span>
@@ -219,7 +219,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           <button
             type="button"
             onClick={handleExportJson}
-            className="h-[32px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <FileJson className="w-3.5 h-3.5" />
             <span>JSON</span>
@@ -227,7 +227,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="h-[32px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print / PDF</span>
