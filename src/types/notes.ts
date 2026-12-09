@@ -50,8 +50,6 @@ export type NavTab =
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
 
-export type DesktopSimMode = 'duo' | 'single';
-
 export type ViewArrangement = 'stacked' | 'columns';
 
 export type PricingPlanId =
@@ -128,7 +126,6 @@ export interface AppState {
   secondaryNoteIndex: 0 | 1 | 2;
   activeTab: NavTab;
   duoRightMode: DuoRightMode;
-  simMode: DesktopSimMode;
   viewArrangement: ViewArrangement;
   theme: ThemeId;
   license: ProLicense;

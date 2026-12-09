@@ -19,6 +19,7 @@ import {
   type ScreenGalleryId,
 } from './BrandScreenPreviews';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { useViewportBucket } from '../hooks/useViewportBucket';
 import type { BrandingKitContent, NoticeEntry } from '../types/admin';
 
 interface BrandIdentityViewProps {
@@ -128,7 +129,10 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   const publishedNotices = notices.filter((n) => (n.status ?? 'published') !== 'draft');
   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
-  const [previewViewport, setPreviewViewport] = useState<PreviewViewport>('duo');
+  // Screen previews follow the visitor's REAL viewport automatically —
+  // no manual width-preset picker in the production UI.
+  const viewportBucket = useViewportBucket();
+  const previewViewport: PreviewViewport = viewportBucket === 'single' ? 'single' : 'duo';
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [noticeFilter, setNoticeFilter] = useState<'all' | 'press' | 'general'>('all');
   const [flashingId, setFlashingId] = useState<string | null>(null);
@@ -758,32 +762,6 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
               ))}
             </div>
 
-            {/* Viewport Mode Filter */}
-            <div
-              role="group"
-              aria-label="Preview screen viewport width"
-              className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]"
-            >
-              {(
-                [
-                  { id: 'duo', label: 'Duo 780px' },
-                  { id: 'single', label: 'Single 390px' },
-                ] as const
-              ).map((vp) => (
-                <button
-                  key={vp.id}
-                  type="button"
-                  onClick={() => setPreviewViewport(vp.id)}
-                  className="h-[34px] px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer"
-                  style={{
-                    backgroundColor: previewViewport === vp.id ? '#202124' : '#FFFFFF',
-                    color: previewViewport === vp.id ? '#FFFFFF' : '#5F6368',
-                  }}
-                >
-                  {vp.label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -796,9 +774,6 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
             >
               <div className="px-4 py-2.5 bg-[var(--ws-canvas)] flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-[var(--ws-ink)]">{screen.title}</h3>
-                <span className="font-mono-num text-[10px] text-[var(--ws-muted)]">
-                  {previewViewport === 'duo' ? 'iPhone Duo (780px)' : 'Single Phone (390px)'}
-                </span>
               </div>
 
               <div

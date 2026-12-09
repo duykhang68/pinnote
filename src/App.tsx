@@ -51,6 +51,7 @@ import {
   exportNotesAsTxt,
 } from './lib/backupEngine';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
+import { useViewportBucket } from './hooks/useViewportBucket';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
@@ -549,8 +550,12 @@ export default function App() {
   );
 
   const adSurface: AdSurface = isExtension ? 'extension' : 'pwa';
+  // Automatic bucket from the device's real viewport (no manual preset
+  // switcher): <600px stacks single-column, 600–1023px splits duo,
+  // >=1024px uses the wide desktop shell.
+  const viewportBucket = useViewportBucket();
   const adViewportBucket: AdViewportBucket =
-    state.simMode === 'single' ? 'single-390' : state.simMode === 'duo' ? 'duo-780' : 'desktop';
+    viewportBucket === 'single' ? 'single-390' : viewportBucket === 'duo' ? 'duo-780' : 'desktop';
   const isDiscoveryTab =
     state.activeTab === 'templates' ||
     state.activeTab === 'guides' ||
@@ -956,10 +961,8 @@ export default function App() {
 
   const isDuoSplitViewport = useCallback(() => {
     if (typeof window === 'undefined') return false;
-    const w = window.innerWidth;
-    if (w >= 1024) return state.simMode === 'duo';
-    return w >= 600;
-  }, [state.simMode]);
+    return window.innerWidth >= 600;
+  }, []);
 
   const handleOpenWordBreak = useCallback(() => {
     setBreakSuggestion(null);
@@ -988,7 +991,9 @@ export default function App() {
       duoRightMode: restoreMode,
     }));
     window.requestAnimationFrame(() => {
-      if (typeof window !== 'undefined' && (window.innerWidth < 1024 || state.simMode === 'single')) {
+      // Single-column (stacked) layouts only: on split viewports Pane 1 is
+      // already visible beside Pane 2, so no scroll (and no layout shift).
+      if (typeof window !== 'undefined' && window.innerWidth < 600) {
         pane1SectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       const editor = noteEditorRefs.current[slotIndex];
@@ -996,7 +1001,7 @@ export default function App() {
         editor.focus(start);
       }
     });
-  }, [state.simMode, updateState]);
+  }, [updateState]);
 
   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
   const flushEditAutoSync = useCallback(
@@ -1459,7 +1464,13 @@ export default function App() {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      const { profile } = await signInWithGoogleSSO();
+      const { profile, redirectInitiated } = await signInWithGoogleSSO();
+      if (redirectInitiated || !profile) {
+        // Mobile Safari / popup-blocked fallback: the browser is navigating
+        // to Google; on return subscribeGoogleAuth() sets the profile.
+        showToast('Redirecting to Google to sign in…');
+        return;
+      }
       setGoogleProfile(profile);
       setAccountMenuOpen(false);
       if (profile.isAdmin) {
@@ -2598,51 +2609,13 @@ export default function App() {
     <div
       className="min-h-dvh w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
       style={rootStyle}
-      data-sim-mode={state.simMode}
+      data-viewport-bucket={viewportBucket}
     >
-      {/* Desktop Simulator Bar (>= 1024px) — Sticky top, zero CLS */}
+      {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
+          No viewport presets or debug labels: layout follows the real
+          device size automatically (CSS media queries + useViewportBucket). */}
       <div className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden">
-        <div className="flex items-center gap-2.5 text-xs">
-          <span className="font-bold tracking-tight">PinNote</span>
-          <span className="text-[#DADCE0]" aria-hidden="true">
-            |
-          </span>
-          <span className="font-mono-num text-[11px] text-[#5F6368]">
-            {state.simMode === 'duo' ? 'iPhone Duo · 780px' : 'Single Phone · 390px'}
-          </span>
-        </div>
-
-        {/* Segmented Viewport Simulator Toggle */}
-        <div
-          role="group"
-          aria-label="Viewport simulator mode"
-          className="flex items-stretch border border-[#DADCE0] divide-x divide-[#DADCE0]"
-        >
-          <button
-            type="button"
-            onClick={() => updateState((prev) => ({ ...prev, simMode: 'single' }))}
-            aria-pressed={state.simMode === 'single'}
-            className="h-[30px] px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            style={{
-              backgroundColor: state.simMode === 'single' ? '#4285F4' : '#FFFFFF',
-              color: state.simMode === 'single' ? '#FFFFFF' : '#5F6368',
-            }}
-          >
-            Single Phone (390px)
-          </button>
-          <button
-            type="button"
-            onClick={() => updateState((prev) => ({ ...prev, simMode: 'duo' }))}
-            aria-pressed={state.simMode === 'duo'}
-            className="h-[30px] px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            style={{
-              backgroundColor: state.simMode === 'duo' ? '#4285F4' : '#FFFFFF',
-              color: state.simMode === 'duo' ? '#FFFFFF' : '#5F6368',
-            }}
-          >
-            iPhone Duo (780px)
-          </button>
-        </div>
+        <span className="font-bold tracking-tight text-xs">PinNote</span>
 
         <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
           <span>{state.folders.length}f · {totalWords}w</span>
@@ -2763,11 +2736,12 @@ export default function App() {
         </div>
       </div>
 
-      {/* Centered App Shell — 100vw mobile, 780px Duo / 390px Single Phone on desktop */}
+      {/* Centered App Shell — fluid 100vw on phones/tablets; on desktop it
+          grows with the real viewport up to a comfortable reading measure */}
       <div
-        className={`flex-1 w-full mx-auto flex flex-col bg-[var(--ws-canvas)] lg:border-x lg:border-[#DADCE0] ${
-          state.simMode === 'duo' ? 'lg:w-[780px]' : 'lg:w-[390px]'
-        } ${printNoteTarget ? 'app-shell-print-hide' : ''}`}
+        className={`flex-1 w-full mx-auto flex flex-col bg-[var(--ws-canvas)] lg:border-x lg:border-[#DADCE0] lg:max-w-[1100px] ${
+          printNoteTarget ? 'app-shell-print-hide' : ''
+        }`}
       >
         {/* Sticky Top App Header — Locked 52px height, zero CLS */}
         <header className="sticky top-0 lg:top-[44px] z-30 h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt print:hidden">
@@ -2783,11 +2757,7 @@ export default function App() {
               PN
             </button>
 
-            <div
-              className={`relative shrink-0 ${
-                state.simMode === 'single' ? 'w-[84px]' : 'w-[84px] sm:w-[132px]'
-              }`}
-            >
+            <div className="relative shrink-0 w-[84px] sm:w-[132px]">
               <select
                 value={activeFolder.id}
                 onChange={(e) =>
@@ -2817,9 +2787,7 @@ export default function App() {
               }}
               title="Create new folder"
               aria-label="Create new folder"
-              className={`h-[38px] shrink-0 flex items-center justify-center bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] transition-colors cursor-pointer ${
-                state.simMode === 'single' ? 'w-[34px]' : 'w-[34px] sm:w-[38px]'
-              }`}
+              className="h-[38px] shrink-0 flex items-center justify-center bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] transition-colors cursor-pointer w-[34px] sm:w-[38px]"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -2844,7 +2812,7 @@ export default function App() {
                 className="h-[38px] min-h-[38px] px-2 flex items-center gap-1 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                {state.simMode !== 'single' && <span className="hidden sm:inline">Admin</span>}
+                <span className="hidden sm:inline">Admin</span>
                 {pendingOrdersCount > 0 && (
                   <span className="px-1 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold leading-none">
                     {pendingOrdersCount}
@@ -2873,7 +2841,7 @@ export default function App() {
                 }}
               >
                 <Gamepad2 className="w-4 h-4 shrink-0" />
-                {state.simMode !== 'single' && <span className="hidden sm:inline">Game</span>}
+                <span className="hidden sm:inline">Game</span>
               </button>
             )}
 

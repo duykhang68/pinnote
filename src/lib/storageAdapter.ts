@@ -1,6 +1,5 @@
 import type {
   AppState,
-  DesktopSimMode,
   DuoRightMode,
   Folder,
   NavTab,
@@ -116,7 +115,6 @@ export function createInitialState(): AppState {
     secondaryNoteIndex: 0,
     activeTab: 'notes',
     duoRightMode: 'folder',
-    simMode: 'duo',
     viewArrangement: 'stacked',
     theme: 'google-flat',
     license: {
@@ -233,8 +231,6 @@ function sanitizeState(raw: unknown): AppState {
     ? (obj.duoRightMode as DuoRightMode)
     : 'folder';
 
-  const simMode: DesktopSimMode = obj.simMode === 'single' ? 'single' : 'duo';
-
   const rawSource = obj.license?.source;
   const licenseSource: AppState['license']['source'] =
     rawSource === 'key' ||
@@ -265,7 +261,6 @@ function sanitizeState(raw: unknown): AppState {
     secondaryNoteIndex,
     activeTab,
     duoRightMode,
-    simMode,
     viewArrangement: obj.viewArrangement === 'columns' ? 'columns' : 'stacked',
     theme,
     license: {

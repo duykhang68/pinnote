@@ -119,25 +119,16 @@
   }
 }
 
-/* Desktop (>= 1024px): controlled by Simulator Bar [ Single Phone (390px) | iPhone Duo (780px) ] */
+/* Desktop (>= 1024px): automatic split — follows the real viewport width,
+   no manual preset. Fluid shell width is capped in App.tsx (lg:max-w). */
 @media (min-width: 1024px) {
-  [data-sim-mode="duo"] .duo-split-grid {
+  .duo-split-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
   }
 
-  [data-sim-mode="duo"] .duo-plans-grid {
+  .duo-plans-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  [data-sim-mode="single"] .duo-split-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  [data-sim-mode="single"] .duo-plans-grid {
-    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 }
