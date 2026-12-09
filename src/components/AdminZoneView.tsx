@@ -50,6 +50,8 @@ import {
 import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
 import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
 import { AdminSitemapTab } from './admin/AdminSitemapTab';
+import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
 import { ReceiptModal } from './ReceiptModal';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -60,7 +62,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap';
-type ApiSubView = 'api-ops' | 'analytics' | 'audit';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ops';
 
@@ -107,6 +109,9 @@ interface AdminZoneViewProps {
   onPreviewTechBlogPost: (slug: string) => void;
   /** Reports the current admin trail segment up to the global Smart Breadcrumb. */
   onAdminTrailChange?: (segment: { vi: string; en: string } | null) => void;
+  /** This-device navigation telemetry for SEO insights (menu visits + blog reads). */
+  menuVisits?: MenuVisitsMap;
+  blogVisits?: Record<string, number>;
   /** Deep-link slug under /admin/* (e.g. 'sitemap' from /admin/sitemap). */
   initialAdminSlug?: string | null;
   onToggleFeatureFlag: (flag: keyof FeatureFlags) => void;
@@ -181,6 +186,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onDeleteTechBlogPost,
   onPreviewTechBlogPost,
   onAdminTrailChange,
+  menuVisits,
+  blogVisits,
   initialAdminSlug,
   onToggleFeatureFlag,
   onUpdateEconomy,
@@ -262,6 +269,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       'api-ops': { vi: 'Vận hành API', en: 'API Ops' },
       analytics: { vi: 'Phân tích', en: 'Analytics' },
       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
+      'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
       users: { vi: 'Người dùng', en: 'Users' },
       payments: { vi: 'Thanh toán', en: 'Payments' },
       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
@@ -661,6 +669,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <Activity className="w-3.5 h-3.5" />
               <span>Audit Log ({adminState.auditLog.length})</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setApiView('seo-insights')}
+              aria-pressed={apiView === 'seo-insights'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'seo-insights'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>SEO insights</span>
+            </button>
           </>
         )}
 
@@ -806,6 +827,15 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <AdminAnalyticsPanel
             adminState={adminState}
             onSaveAnalyticsConfig={onSaveAnalyticsConfig}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
+          <AdminSeoInsightsTab
+            posts={adminState.techBlogPosts}
+            menuVisits={menuVisits ?? {}}
+            blogVisits={blogVisits ?? {}}
             onToast={onToast}
           />
         )}

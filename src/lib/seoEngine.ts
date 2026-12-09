@@ -331,7 +331,14 @@ function buildSoftwareAppSchema(origin: string): Record<string, unknown> {
     operatingSystem: 'iOS, iPadOS, Android, Windows, macOS, ChromeOS',
     inLanguage: ['en', 'vi'],
     description:
-      'Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups.',
+      'Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups. App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị.',
+    keywords: [
+      'App Thích Hợp Với iPhone Duo',
+      'app ghi chú cho iphone DUO',
+      'ứng dụng note cho DUO iphone',
+      'iPhone Duo note app',
+      'dual screen notes',
+    ],
     offers: [
       { '@type': 'Offer', name: 'Free Tier', price: '0', priceCurrency: 'USD' },
       { '@type': 'Offer', name: 'Pro Monthly', price: '5', priceCurrency: 'USD' },
@@ -355,11 +362,22 @@ function buildFaqSchema(): Record<string, unknown> {
   };
 }
 
+export interface BlogPostSeoInput {
+  titleVi: string;
+  titleEn: string;
+  excerptVi: string;
+  excerptEn: string;
+  publishDate: string;
+  tags: string[];
+  author: string;
+}
+
 export function resolveRouteSeoMeta(
   tab: NavTab,
   slug: string | null,
   currentPathname: string,
-  origin: string
+  origin: string,
+  blogPost?: BlogPostSeoInput | null
 ): RouteSeoMeta {
   const normalizedPath = currentPathname.replace(/\/+$/, '') || '/';
   const baseApp = buildSoftwareAppSchema(origin);
@@ -536,10 +554,37 @@ export function resolveRouteSeoMeta(
   }
 
   if (tab === 'blog') {
+    if (slug && blogPost) {
+      const blogPosting = {
+        '@type': 'BlogPosting',
+        headline: blogPost.titleVi,
+        alternativeHeadline: blogPost.titleEn || undefined,
+        description: blogPost.excerptVi || blogPost.excerptEn,
+        datePublished: blogPost.publishDate,
+        author: { '@type': 'Organization', name: blogPost.author || 'PinNote Team' },
+        publisher: { '@type': 'Organization', name: 'PinNote' },
+        mainEntityOfPage: `${origin}/blog/${encodeURIComponent(slug)}`,
+        keywords: [
+          'App Thích Hợp Với iPhone Duo',
+          'app ghi chú cho iphone DUO',
+          'ứng dụng note cho DUO iphone',
+          ...blogPost.tags,
+        ],
+        inLanguage: ['vi', 'en'],
+      };
+      return {
+        title: `${blogPost.titleVi} | PinNote Tech Blog`,
+        description: blogPost.excerptVi || blogPost.excerptEn,
+        canonicalPath: `/blog/${encodeURIComponent(slug)}`,
+        indexable: true,
+        ogType: 'article',
+        jsonLdGraph: [baseApp, blogPosting],
+      };
+    }
     return {
-      title: slug ? 'Tech Blog – PinNote' : 'Tech Blog · Nhật ký kỹ thuật PinNote',
+      title: 'Tech Blog · Nhật ký kỹ thuật PinNote — App Thích Hợp Với iPhone Duo',
       description:
-        'Bài viết kỹ thuật song ngữ Việt–English của PinNote: chẩn đoán lỗi thật, quyết định kiến trúc và bài học vận hành. · Bilingual Vietnamese–English technical writing from the PinNote team.',
+        'Bài viết kỹ thuật song ngữ Việt–English của PinNote về app thích hợp với iPhone Duo, app ghi chú cho iPhone DUO và ứng dụng note cho DUO iPhone: chẩn đoán lỗi thật, quy trình split-screen 780px và bài học vận hành. · Bilingual Vietnamese–English technical writing from the PinNote team.',
       canonicalPath: slug ? `/blog/${encodeURIComponent(slug)}` : '/blog',
       indexable: true,
       ogType: 'article',
@@ -560,9 +605,9 @@ export function resolveRouteSeoMeta(
   }
 
   return {
-    title: 'PinNote – Fast Quick Notes for iPhone, iPad & Chrome',
+    title: 'PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone',
     description:
-      'Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and Chrome Extension. Capture Markdown notes offline with slash commands and encrypted backups.',
+      'App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị. · The note app suited to iPhone Duo: dual-screen 780px split notes, instant capture, cross-device sync.',
     canonicalPath: '/',
     indexable: true,
     ogType: 'website',

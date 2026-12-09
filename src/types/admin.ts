@@ -70,6 +70,10 @@ export interface AdminUserRecord {
   planTier: PlanTier;
   entitlementStatus?: ActivationLifecycleStatus;
   retentionHours: number;
+  /** Optional self-declared demographics (never from Google profile claims). */
+  ageGroup?: string;
+  gender?: string;
+  location?: string;
   labubuCount: number;
   blindBoxTickets: number;
   status: 'Active' | 'Locked';

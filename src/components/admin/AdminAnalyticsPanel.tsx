@@ -10,6 +10,27 @@ import {
 import type { AdminStoreState, AnalyticsConfig } from '../../types/admin';
 import { computeSmartInsights } from '../../lib/adminStore';
 import {
+  aggregateDemographics,
+  buildDemographicRecords,
+  loadMyDemographicsRecord,
+  type DemographicBucket,
+} from '../../lib/demographics';
+
+const BucketBar: React.FC<{ bucket: DemographicBucket }> = ({ bucket }) => (
+  <div className="flex items-center gap-2 text-[11px]">
+    <span className="w-[118px] shrink-0 truncate text-[#3C4043]">
+      {bucket.vi}
+      <span className="block text-[8.5px] text-[#8A9199]">{bucket.en}</span>
+    </span>
+    <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
+      <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
+    </span>
+    <span className="w-[86px] shrink-0 text-right font-mono-num tabular-nums text-[#202124]">
+      {bucket.count} · {bucket.pct}%
+    </span>
+  </div>
+);
+import {
   extractGscToken,
   isValidGa4Id,
   isValidGscToken,
@@ -29,6 +50,9 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
   onToast,
 }) => {
   const insights = computeSmartInsights(adminState);
+  const demographicSummary = aggregateDemographics(
+    buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
+  );
   const [ga4Input, setGa4Input] = useState(adminState.analyticsConfig.ga4MeasurementId);
   const [gscTokenInput, setGscTokenInput] = useState(
     adminState.analyticsConfig.gscVerificationToken
@@ -404,6 +428,68 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
               </span>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Demographic analytics — deduplicated by Google sub */}
+      <div className="border border-[#202124] bg-white">
+        <div className="px-3 py-2.5 border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-[#202124]">
+            Thống kê nhân khẩu học theo Google `sub`
+            <span className="block text-[9px] font-medium text-[#5F6368]">Demographic analytics grouped by Google sub (deduplicated)</span>
+          </div>
+          <span className="font-mono-num text-[10px] tabular-nums text-[#137333] font-bold">
+            {demographicSummary.totalUsers} người dùng · users
+          </span>
+        </div>
+        <div className="p-3 space-y-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-[#5F6368]">
+            <span>
+              Độ phủ tên · Name coverage:{' '}
+              <strong className="font-mono-num tabular-nums text-[#202124]">
+                {demographicSummary.totalUsers > 0
+                  ? Math.round((demographicSummary.namedUsers / demographicSummary.totalUsers) * 100)
+                  : 0}%
+              </strong>
+            </span>
+            <span>
+              Tuổi · Age:{' '}
+              <strong className="font-mono-num tabular-nums text-[#202124]">{demographicSummary.coverage.age}%</strong>
+            </span>
+            <span>
+              Giới tính · Gender:{' '}
+              <strong className="font-mono-num tabular-nums text-[#202124]">{demographicSummary.coverage.gender}%</strong>
+            </span>
+            <span>
+              Nơi ở · Location:{' '}
+              <strong className="font-mono-num tabular-nums text-[#202124]">{demographicSummary.coverage.location}%</strong>
+            </span>
+          </div>
+          <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+            Google đăng nhập chỉ cung cấp tên/email/`sub` — tuổi, giới tính và nơi ở là dữ liệu tự nguyện do người dùng khai báo; thiếu sẽ hiện “Chưa cập nhật · Unspecified”, không suy đoán.
+            <span className="block text-[9px] text-[#444746]">Google sign-in provides only name/email/`sub` — age, gender and location come from voluntary self-declaration; missing values show as “Unspecified”, never guessed.</span>
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-[#5F6368]">Nhóm tuổi · Age groups</div>
+              {demographicSummary.ageBreakdown.map((b) => (
+                <BucketBar key={`age-${b.key}`} bucket={b} />
+              ))}
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-[#5F6368]">Giới tính · Gender</div>
+              {demographicSummary.genderBreakdown.map((b) => (
+                <BucketBar key={`gender-${b.key}`} bucket={b} />
+              ))}
+            </div>
+            <div className="space-y-1.5">
+              <div className="text-[10px] font-bold uppercase text-[#5F6368]">Nơi ở nổi bật · Top locations</div>
+              {demographicSummary.topLocations.map((b) => (
+                <BucketBar key={`loc-${b.key}`} bucket={b} />
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -10,6 +10,7 @@ interface BlogViewProps {
   onOpenPost: (slug: string) => void;
   onBackToList: () => void;
   onBackToWorkspace: () => void;
+  onOpenFeatures?: () => void;
 }
 
 /** Chuỗi song ngữ: tiếng Việt trên (chính), English ngay dưới nhỏ hơn. */
@@ -26,7 +27,7 @@ const Bi: React.FC<{ vi: string; en: string; viClassName?: string }> = ({ vi, en
  * VI trên · EN dưới. Thân bài render Markdown: bản VI đầy đủ, bản EN (nếu có)
  * hiển thị ngay dưới với cỡ chữ nhỏ hơn dưới tiêu đề phân cách English.
  */
-export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onBackToList, onBackToWorkspace }) => {
+export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onBackToList, onBackToWorkspace, onOpenFeatures }) => {
   const sorted = useMemo(
     () =>
       [...posts].sort(
@@ -92,6 +93,35 @@ export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onB
                 <span className="block text-[9px] font-medium opacity-80">Ghi chú của bạn</span>
               </span>
             </button>
+          </div>
+
+          <div className="px-4 sm:px-5 pb-4 space-y-2.5">
+            <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+              Tìm một <strong>app thích hợp với iPhone Duo</strong>? Khám phá quy trình ghi chú hai màn hình 780px của PinNote — một <strong>app ghi chú cho iPhone DUO</strong> soạn bên trái, xem trước bên phải, lưu tức thì — và vì sao <strong>ứng dụng note cho DUO iPhone</strong> lại giúp bạn ghi nhanh hơn mà không chuyển qua lại.
+              <span className="block text-[10.5px] leading-relaxed text-[#444746]">
+                Looking for an app suited to iPhone Duo? Explore PinNote's 780px dual-screen workflow — a note app for iPhone DUO that writes on the left, previews on the right, and saves instantly, and why a notes app for DUO iPhone keeps you faster without context-switching.
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onBackToWorkspace}
+                className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
+              >
+                Mở Workspace trên iPhone Duo
+                <span className="block text-[9px] font-medium opacity-90">Open the Workspace on iPhone Duo · 780px / 390px</span>
+              </button>
+              {onOpenFeatures && (
+                <button
+                  type="button"
+                  onClick={onOpenFeatures}
+                  className="min-h-[44px] px-3 bg-white border border-[#4285F4] text-[#4285F4] text-xs font-bold cursor-pointer"
+                >
+                  Khám phá iPhone Duo 780px
+                  <span className="block text-[9px] font-medium opacity-80">Explore dual-screen features</span>
+                </button>
+              )}
+            </div>
           </div>
         </section>
 
@@ -223,6 +253,15 @@ export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onB
         )}
 
         <div className="border-t border-[#DADCE0] pt-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onBackToWorkspace}
+            className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
+          >
+            Mở Workspace trên iPhone Duo
+            <span className="block text-[9px] font-medium opacity-90">Open the Workspace · 780px / 390px</span>
+          </button>
           <button
             type="button"
             onClick={onBackToList}
@@ -241,6 +280,7 @@ export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onB
             Bản Markdown thô · Raw Markdown
           </a>
           )}
+          </div>
         </div>
       </div>
     </article>

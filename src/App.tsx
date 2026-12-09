@@ -55,6 +55,14 @@ import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucke
 import { useActiveRetention } from './hooks/useActiveRetention';
 import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { loadWordBreakScore } from './lib/wordBreakScore';
+import {
+  loadBlogVisits,
+  loadMenuVisits,
+  recordBlogVisit,
+  recordMenuDwell,
+  recordMenuVisit,
+  type MenuVisitsMap,
+} from './lib/seoInsights';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
@@ -288,6 +296,10 @@ export default function App() {
   const [wordBreakPoints, setWordBreakPoints] = useState<number>(() =>
     loadWordBreakScore(null).lifetimePoints
   );
+  const [menuVisits, setMenuVisits] = useState<MenuVisitsMap>(() => loadMenuVisits());
+  const [blogVisits, setBlogVisits] = useState<Record<string, number>>(() => loadBlogVisits());
+  const lastTabForDwellRef = useRef<NavTab | null>(null);
+  const tabEnteredAtRef = useRef(Date.now());
 
   const { secondsRef: retentionSecondsRef, minuteTick: retentionMinuteTick } = useActiveRetention();
   const prevPaidAccountRef = useRef<{ sub: string | null; paid: boolean }>({ sub: null, paid: false });
@@ -410,6 +422,7 @@ export default function App() {
 
   const navigateToTab = useCallback(
     (tab: NavTab, slug: string | null = null) => {
+      setMenuVisits(recordMenuVisit(tab));
       const nextPath = syncBrowserPath(tab, slug);
       setRouteSlug(slug);
       setCurrentPathname(nextPath);
@@ -418,6 +431,20 @@ export default function App() {
     },
     [updateState]
   );
+
+  // Menu dwell tracking: flush time spent on the previous tab whenever it changes.
+  useEffect(() => {
+    const prev = lastTabForDwellRef.current;
+    if (prev && prev !== state.activeTab) {
+      const secs = (Date.now() - tabEnteredAtRef.current) / 1000;
+      if (secs >= 1) setMenuVisits(recordMenuDwell(prev, secs));
+    }
+    if (prev !== state.activeTab) {
+      if (prev === null) setMenuVisits(recordMenuVisit(state.activeTab));
+      lastTabForDwellRef.current = state.activeTab;
+      tabEnteredAtRef.current = Date.now();
+    }
+  }, [state.activeTab]);
 
   const handleToggleLocale = useCallback(() => {
     setLocale((prev) => {
@@ -511,11 +538,27 @@ export default function App() {
   // Sync strict route-level SEO metadata, index/noindex boundaries, canonical, OG & JSON-LD
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const seoBlogPost =
+      state.activeTab === 'blog' && routeSlug
+        ? (adminState.techBlogPosts.find((p) => p.slug === routeSlug &&
+            isTechBlogPubliclyVisible(p)) ?? null)
+        : null;
     const seoMeta = resolveRouteSeoMeta(
       state.activeTab,
       routeSlug,
       currentPathname,
-      window.location.origin
+      window.location.origin,
+      seoBlogPost
+        ? {
+            titleVi: seoBlogPost.titleVi,
+            titleEn: seoBlogPost.titleEn,
+            excerptVi: seoBlogPost.excerptVi,
+            excerptEn: seoBlogPost.excerptEn,
+            publishDate: seoBlogPost.publishDate,
+            tags: seoBlogPost.tags,
+            author: seoBlogPost.author,
+          }
+        : null
     );
     applyRouteSeoHead(seoMeta, locale);
   }, [state.activeTab, routeSlug, currentPathname, locale]);
@@ -4156,7 +4199,11 @@ export default function App() {
             <BlogView
               posts={adminState.techBlogPosts.filter((p) => isTechBlogPubliclyVisible(p))}
               slug={routeSlug}
-              onOpenPost={(slug) => navigateToTab('blog', slug)}
+              onOpenPost={(slug) => {
+                setBlogVisits(recordBlogVisit(slug));
+                navigateToTab('blog', slug);
+              }}
+              onOpenFeatures={() => navigateToTab('features')}
               onBackToList={() => navigateToTab('blog')}
               onBackToWorkspace={() => navigateToTab('notes')}
             />
@@ -4205,6 +4252,8 @@ export default function App() {
               onDeleteTechBlogPost={handleAdminDeleteTechBlogPost}
               onPreviewTechBlogPost={(slug) => navigateToTab('blog', slug)}
               onAdminTrailChange={setAdminTrailSegment}
+              menuVisits={menuVisits}
+              blogVisits={blogVisits}
               initialAdminSlug={routeSlug}
               onToggleFeatureFlag={handleAdminToggleFlag}
               onUpdateEconomy={handleAdminUpdateEconomy}
@@ -4291,6 +4340,7 @@ export default function App() {
               onOpenWorkspace={() => navigateToTab('notes')}
               onOpenAdmin={() => navigateToTab('admin')}
               onOpenPricing={() => navigateToTab('pro')}
+              onToast={(msg) => showToast(msg)}
             />
           )}
 

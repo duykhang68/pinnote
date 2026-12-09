@@ -7,6 +7,12 @@ import type {
   UserRole,
 } from '../types/admin';
 import techblog1Body from '../content/techblog1.md?raw';
+import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
+import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
+import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
+import blogNoteDuoEnBody from '../content/blog-app-ghi-chu-cho-iphone-duo.en.md?raw';
+import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?raw';
+import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -65,6 +71,9 @@ export function createInitialAdminState(): AdminStoreState {
         role: 'admin',
         planTier: 'Lifetime',
         entitlementStatus: 'active',
+        ageGroup: '35-44',
+        gender: 'male',
+        location: 'TP. Hồ Chí Minh',
         retentionHours: 48.5,
         labubuCount: 12,
         blindBoxTickets: 5,
@@ -81,6 +90,9 @@ export function createInitialAdminState(): AdminStoreState {
         role: 'lifetime',
         planTier: 'Lifetime',
         entitlementStatus: 'active',
+        ageGroup: '25-34',
+        gender: 'male',
+        location: 'Hà Nội',
         retentionHours: 14.2,
         labubuCount: 6,
         blindBoxTickets: 2,
@@ -97,6 +109,9 @@ export function createInitialAdminState(): AdminStoreState {
         role: 'pro',
         planTier: 'Pro Yearly',
         entitlementStatus: 'active',
+        ageGroup: '25-34',
+        gender: 'female',
+        location: 'TP. Hồ Chí Minh',
         retentionHours: 9.8,
         labubuCount: 4,
         blindBoxTickets: 1,
@@ -113,6 +128,9 @@ export function createInitialAdminState(): AdminStoreState {
         role: 'pro',
         planTier: 'Pro Monthly',
         entitlementStatus: 'active',
+        ageGroup: '18-24',
+        gender: 'male',
+        location: 'Đà Nẵng',
         retentionHours: 5.4,
         labubuCount: 3,
         blindBoxTickets: 0,
@@ -458,6 +476,63 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-09T16:39:00.000Z',
         updatedAt: '2026-12-09T16:39:00.000Z',
+      },
+      {
+        id: 'blog-duo-fit',
+        slug: 'app-thich-hop-voi-iphone-duo',
+        titleVi: 'App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây',
+        titleEn: 'The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds',
+        excerptVi:
+          'App thích hợp với iPhone Duo không chỉ mở được trên máy hai màn hình — nó phải biến 780px thành lợi thế soạn–xem đồng thời. Đây là 7 tiêu chí chọn đúng trong 10 giây.',
+        excerptEn:
+          'An app suited to iPhone Duo does more than open on a dual-screen device — it turns 780px into a write-and-review advantage. Seven criteria to choose well in 10 seconds.',
+        bodyVi: blogDuoFitViBody,
+        bodyEn: blogDuoFitEnBody,
+        tags: ['iPhone Duo', 'App Ghi Chú', 'Split Screen 780px', 'PinNote'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-10',
+        author: 'PinNote Team',
+        createdAt: '2026-12-10T02:00:00.000Z',
+        updatedAt: '2026-12-10T02:00:00.000Z',
+      },
+      {
+        id: 'blog-note-duo',
+        slug: 'app-ghi-chu-cho-iphone-duo',
+        titleVi: 'App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch',
+        titleEn: 'A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow',
+        excerptVi:
+          'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: Pane 1 ghi, Pane 2 đối chiếu, lưu tức thì không cần nút Lưu.',
+        excerptEn:
+          'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write in Pane 1, cross-reference in Pane 2, saved instantly.',
+        bodyVi: blogNoteDuoViBody,
+        bodyEn: blogNoteDuoEnBody,
+        tags: ['iPhone Duo', 'Ghi Chú Nhanh', 'Markdown', 'PinNote'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-10',
+        author: 'PinNote Team',
+        createdAt: '2026-12-10T02:05:00.000Z',
+        updatedAt: '2026-12-10T02:05:00.000Z',
+      },
+      {
+        id: 'blog-duo-note',
+        slug: 'ung-dung-note-cho-duo-iphone',
+        titleVi: 'Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn?',
+        titleEn: 'A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?',
+        excerptVi:
+          'Ứng dụng note cho DUO iPhone chỉ nhanh hơn thật khi được thiết kế cho hai màn hình: không chuyển ngữ cảnh, xem trước trực tiếp, kiểm chứng trong 2 phút.',
+        excerptEn:
+          'A notes app for DUO iPhone is only truly faster when designed for two screens: no context switching, live preview, and a 2-minute verification test.',
+        bodyVi: blogDuoNoteViBody,
+        bodyEn: blogDuoNoteEnBody,
+        tags: ['DUO iPhone', 'Split Screen', 'Năng Suất', 'PinNote'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-10',
+        author: 'PinNote Team',
+        createdAt: '2026-12-10T02:10:00.000Z',
+        updatedAt: '2026-12-10T02:10:00.000Z',
       },
     ],
     techNotes: [

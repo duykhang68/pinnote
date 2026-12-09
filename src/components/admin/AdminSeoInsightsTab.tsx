@@ -1,0 +1,311 @@
+import React, { useMemo } from 'react';
+import { BarChart3, CheckCircle2, FileText, Globe, Menu, XCircle } from 'lucide-react';
+import type { TechBlogPostEntry } from '../../types/admin';
+import { FALLBACK_SITEMAP_ENTRIES } from '../../lib/sitemapTree';
+import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
+import { parseLocationRoute, resolveRouteSeoMeta } from '../../lib/seoEngine';
+import {
+  analyzeBlogPost,
+  analyzeKeywordCoverage,
+  buildMenuRanking,
+  internalLinkIndegree,
+  type MenuVisitsMap,
+} from '../../lib/seoInsights';
+
+interface AdminSeoInsightsTabProps {
+  posts: TechBlogPostEntry[];
+  menuVisits: MenuVisitsMap;
+  blogVisits: Record<string, number>;
+  onToast: (msg: string) => void;
+}
+
+const ORIGIN = 'https://pinnote.shday.app';
+
+function Flag({ ok, vi, en }: { ok: boolean; vi: string; en: string }) {
+  return (
+    <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${ok ? 'text-[#137333]' : 'text-[#B06000]'}`} title={`${vi} · ${en}`}>
+      {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+      {ok ? 'ĐẠT · OK' : 'THIẾU · MISS'}
+    </span>
+  );
+}
+
+function SectionTitle({ vi, en, icon }: { vi: string; en: string; icon: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+      <span className="text-[#137333]">{icon}</span>
+      <span>
+        {vi}
+        <span className="block text-[9px] font-medium text-[#5F6368]">{en}</span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * SEO insights — keyword coverage for the three iPhone Duo target queries,
+ * per-route metadata/schema health, per-blog optimization scores, and the
+ * menu visit-frequency ranking measured on this device.
+ */
+export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits }) => {
+  const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+
+  const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+  const blogIndexMeta = useMemo(() => resolveRouteSeoMeta('blog', null, '/blog', ORIGIN), []);
+
+  const keywordRows = useMemo(
+    () =>
+      analyzeKeywordCoverage({
+        posts: publishedPosts,
+        homeTitle: homeMeta.title,
+        homeDescription: homeMeta.description,
+        blogIndexDescription: blogIndexMeta.description,
+      }),
+    [publishedPosts, homeMeta, blogIndexMeta]
+  );
+
+  const blogAnalyses = useMemo(
+    () =>
+      publishedPosts
+        .map(analyzeBlogPost)
+        .sort((a, b) => b.scorePercent - a.scorePercent),
+    [publishedPosts]
+  );
+
+  const routeHealth = useMemo(() => {
+    return FALLBACK_SITEMAP_ENTRIES.filter((e) => !e.internal).map((entry) => {
+      const parsed = parseLocationRoute(entry.path, '');
+      const meta = resolveRouteSeoMeta(parsed.tab, parsed.slug, entry.path, ORIGIN);
+      return {
+        path: entry.path,
+        title: meta.title,
+        titleLen: meta.title.length,
+        descLen: meta.description.length,
+        schemaCount: meta.jsonLdGraph.length,
+        indexable: meta.indexable,
+        indegree: internalLinkIndegree(entry.path),
+      };
+    });
+  }, []);
+
+  const menuRanking = useMemo(() => buildMenuRanking(menuVisits), [menuVisits]);
+  const totalVisits = menuRanking.reduce((sum, r) => sum + r.visits, 0);
+  const topMenu = menuRanking[0] ?? null;
+  const avgBlogScore = blogAnalyses.length
+    ? Math.round(blogAnalyses.reduce((s, a) => s + a.scorePercent, 0) / blogAnalyses.length)
+    : 0;
+  const keywordCoveragePercent = keywordRows.length
+    ? Math.round(
+        (keywordRows.filter((r) => r.blogPostsHit > 0 && (r.inHomeTitle || r.inHomeDescription)).length /
+          keywordRows.length) *
+          100
+      )
+    : 0;
+  const indexedRoutes = routeHealth.filter((r) => r.indexable).length;
+
+  const measuredLoadMs = useMemo(() => {
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      if (!nav) return null;
+      return Math.round(nav.responseEnd || nav.duration || 0);
+    } catch {
+      return null;
+    }
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      {/* KPI strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#DADCE0] divide-x divide-y lg:divide-y-0 divide-[#DADCE0] bg-white">
+        <div className="p-3">
+          <div className="font-mono-num text-lg font-bold tabular-nums text-[#137333]">{keywordCoveragePercent}%</div>
+          <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+            Bao phủ từ khóa đích
+            <span className="block normal-case">Target-keyword coverage</span>
+          </div>
+        </div>
+        <div className="p-3">
+          <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{avgBlogScore}%</div>
+          <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+            Điểm SEO blog TB
+            <span className="block normal-case">Avg blog SEO score</span>
+          </div>
+        </div>
+        <div className="p-3">
+          <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{indexedRoutes}/{routeHealth.length}</div>
+          <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+            Route được lập chỉ mục
+            <span className="block normal-case">Indexable routes</span>
+          </div>
+        </div>
+        <div className="p-3">
+          <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">
+            {measuredLoadMs !== null ? `${measuredLoadMs}ms` : 'CLS 0'}
+          </div>
+          <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+            Tải trang thiết bị này · CLS 0
+            <span className="block normal-case">This-device load · Zero layout shift by design</span>
+          </div>
+        </div>
+      </div>
+
+      <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+        Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.
+        <span className="block">
+          Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app's live metadata.
+        </span>
+      </p>
+
+      {/* Keyword coverage */}
+      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+        <SectionTitle vi="Bao phủ từ khóa đích — iPhone Duo" en="Target-keyword coverage — iPhone Duo" icon={<Globe className="w-4 h-4" />} />
+        <div className="space-y-2">
+          {keywordRows.map((row) => (
+            <div key={row.phrase} className="border border-[#DADCE0] p-2.5 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#202124]">{row.phrase}</span>
+                <span className="font-mono-num text-[10px] tabular-nums text-[#5F6368]">
+                  {row.totalOccurrences} lần xuất hiện · occurrences
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1">
+                <Flag ok={row.inHomeTitle} vi="Title trang chủ" en="Home title" />
+                <Flag ok={row.inHomeDescription} vi="Mô tả trang chủ" en="Home description" />
+                <Flag ok={row.inBlogIndexMeta} vi="Meta /blog" en="Blog index meta" />
+                <span className="text-[10px] text-[#444746]">
+                  Bài blog chứa · Posts containing:{' '}
+                  <strong className="font-mono-num tabular-nums text-[#202124]">
+                    {row.blogPostsHit}/{row.blogPostsTotal}
+                  </strong>
+                  <span className="text-[#5F6368]"> · trong tiêu đề · in titles: {row.titleHits}</span>
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Route health */}
+      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+        <SectionTitle vi="Sức khỏe SEO theo route (toàn dự án)" en="Per-route SEO health (whole project)" icon={<FileText className="w-4 h-4" />} />
+        <div className="overflow-x-auto flat-scroll">
+          <table className="w-full border-collapse text-left text-[11px]">
+            <thead>
+              <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[9px] uppercase text-[#5F6368]">
+                <th className="px-2 py-1.5">Đường dẫn · Path</th>
+                <th className="px-2 py-1.5 text-right">Title</th>
+                <th className="px-2 py-1.5 text-right">Mô tả · Desc</th>
+                <th className="px-2 py-1.5 text-right">Schema</th>
+                <th className="px-2 py-1.5 text-right">Liên kết vào · In-deg</th>
+                <th className="px-2 py-1.5 text-right">Chỉ mục · Index</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#DADCE0]">
+              {routeHealth.map((r) => (
+                <tr key={r.path}>
+                  <td className="px-2 py-1.5 font-mono-num text-[#4285F4]">{r.path}</td>
+                  <td className="px-2 py-1.5 text-right font-mono-num tabular-nums" title={r.title}>{r.titleLen}</td>
+                  <td className="px-2 py-1.5 text-right font-mono-num tabular-nums">{r.descLen}</td>
+                  <td className="px-2 py-1.5 text-right font-mono-num tabular-nums">{r.schemaCount}</td>
+                  <td className="px-2 py-1.5 text-right font-mono-num tabular-nums">{r.indegree}</td>
+                  <td className="px-2 py-1.5 text-right">
+                    {r.indexable ? (
+                      <span className="font-bold text-[#137333]">INDEX</span>
+                    ) : (
+                      <span className="font-bold text-[#5F6368]">NOINDEX</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Per-blog performance */}
+      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} />
+        {blogAnalyses.length === 0 ? (
+          <p className="m-0 text-xs text-[#5F6368]">
+            Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!
+            <span className="block text-[10px] text-[#444746]">No published posts yet. Publish the first one from the Tech Blog tab!</span>
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {blogAnalyses.map((a) => (
+              <div key={a.postId} className="border border-[#DADCE0] p-2.5 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#202124] min-w-0 truncate">{a.titleVi}</span>
+                  <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">{a.scorePercent}%</span>
+                </div>
+                <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+                  <div className="h-full bg-[#34A853]" style={{ width: `${a.scorePercent}%` }} />
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+                  <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
+                  <span>{a.wordsVi} từ VI · {a.wordsEn} EN words</span>
+                  <span>{a.headingCount} heading</span>
+                  <span>{a.internalLinkCount} CTA nội bộ · internal</span>
+                  <span>~{a.readMinutesVi} phút đọc · min read</span>
+                  <span>
+                    Lượt đọc · Reads:{' '}
+                    <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
+                  </span>
+                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">Chưa có thân bài EN · EN body missing</span>}
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  {a.checks.map((c) => (
+                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Menu visit frequency heatmap ranking */}
+      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+        <SectionTitle vi="Bảng xếp hạng lượt thăm menu" en="Menu visit frequency ranking" icon={<Menu className="w-4 h-4" />} />
+        <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+          Đo từ điều hướng thật trên thiết bị này: {totalVisits} lượt thăm
+          {topMenu ? ` — mục được thăm nhiều nhất: ${topMenu.vi} (${topMenu.sharePercent}%).` : '.'}
+          <span className="block">
+            Measured from real navigation on this device: {totalVisits} visits
+            {topMenu ? ` — most-visited: ${topMenu.en} (${topMenu.sharePercent}%).` : '.'}
+          </span>
+        </p>
+        {menuRanking.length === 0 ? (
+          <div className="flex items-center gap-2 text-[11px] text-[#5F6368]">
+            <BarChart3 className="w-3.5 h-3.5" />
+            Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.
+            <span className="text-[#444746]">No visits recorded yet — navigate a few pages and come back.</span>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            {menuRanking.map((row) => (
+              <div key={row.tab} className="flex items-center gap-2 text-[11px]">
+                <span className="w-[132px] shrink-0 min-w-0">
+                  <span className="block truncate font-semibold text-[#202124]">{row.vi}</span>
+                  <span className="block truncate text-[8.5px] text-[#8A9199]">{row.en}</span>
+                </span>
+                <span className="flex-1 h-[12px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
+                  <span
+                    className="block h-full"
+                    style={{
+                      width: `${row.sharePercent}%`,
+                      backgroundColor: row.sharePercent >= 25 ? '#137333' : row.sharePercent >= 10 ? '#34A853' : '#FBBC05',
+                    }}
+                  />
+                </span>
+                <span className="w-[150px] shrink-0 text-right font-mono-num tabular-nums text-[#3C4043]">
+                  {row.visits} lượt · {row.sharePercent}% · TB {row.avgDwellSeconds}s
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

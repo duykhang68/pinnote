@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -13,6 +13,12 @@ import {
 import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { UserRole } from '../types/admin';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import {
+  AGE_GROUPS,
+  GENDER_OPTIONS,
+  loadMyDemographicsRecord,
+  saveMyDemographics,
+} from '../lib/demographics';
 
 interface AuthViewProps {
   googleProfile: GoogleUserProfile | null;
@@ -25,6 +31,7 @@ interface AuthViewProps {
   onOpenWorkspace: () => void;
   onOpenAdmin: () => void;
   onOpenPricing: () => void;
+  onToast?: (msg: string) => void;
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({
@@ -38,7 +45,25 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onOpenWorkspace,
   onOpenAdmin,
   onOpenPricing,
+  onToast,
 }) => {
+  const [demoAgeGroup, setDemoAgeGroup] = useState('');
+  const [demoGender, setDemoGender] = useState('');
+  const [demoLocation, setDemoLocation] = useState('');
+
+  useEffect(() => {
+    const mine = googleProfile ? loadMyDemographicsRecord() : null;
+    if (mine && googleProfile && mine.sub === googleProfile.sub) {
+      setDemoAgeGroup(mine.ageGroup ?? '');
+      setDemoGender(mine.gender ?? '');
+      setDemoLocation(mine.location ?? '');
+    } else {
+      setDemoAgeGroup('');
+      setDemoGender('');
+      setDemoLocation('');
+    }
+  }, [googleProfile?.sub]);
+
   const roleBadge =
     effectiveRole === 'admin'
       ? { label: 'ADMIN (VERIFIED)', bg: '#137333', color: '#FFFFFF' }
@@ -209,6 +234,64 @@ export const AuthView: React.FC<AuthViewProps> = ({
             </div>
           )}
         </div>
+
+        {/* Voluntary demographics — saved per Google sub only with consent (Google profile itself carries none of these fields) */}
+        {googleProfile && (
+          <div className="mx-4 mb-4 sm:mx-5 sm:mb-5 border border-[#DADCE0] bg-[#F8F9FA] p-3 space-y-2">
+            <div className="text-[11px] font-bold text-[#202124]">
+              Thông tin nhân khẩu học (tùy chọn)
+              <span className="block text-[9px] font-medium text-[#5F6368]">Demographics (optional) — helps brand reports in aggregate</span>
+            </div>
+            <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, chỉ lưu trên thiết bị này).
+              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, stored on this device only).</span>
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label className="space-y-1 block">
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Tuổi / Nhóm tuổi · Age group</span>
+                <select value={demoAgeGroup} onChange={(e) => setDemoAgeGroup(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
+                  <option value="">Chưa cập nhật · Unspecified</option>
+                  {AGE_GROUPS.map((g) => (
+                    <option key={g.key} value={g.key}>{g.vi} · {g.en}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 block">
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Giới tính · Gender</span>
+                <select value={demoGender} onChange={(e) => setDemoGender(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
+                  <option value="">Chưa cập nhật · Unspecified</option>
+                  {GENDER_OPTIONS.map((g) => (
+                    <option key={g.value} value={g.value}>{g.vi} · {g.en}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 block">
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Nơi ở / Khu vực · Location</span>
+                <input
+                  type="text"
+                  value={demoLocation}
+                  onChange={(e) => setDemoLocation(e.target.value)}
+                  placeholder="Ví dụ: TP. Hồ Chí Minh · e.g. Ho Chi Minh City"
+                  className="w-full min-h-[44px] px-2.5 text-xs bg-white border border-[#DADCE0]"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                saveMyDemographics(googleProfile.sub, {
+                  ageGroup: demoAgeGroup || undefined,
+                  gender: demoGender || undefined,
+                  location: demoLocation.trim() || undefined,
+                });
+                onToast?.('Đã lưu thông tin nhân khẩu học cho tài khoản của bạn · Demographics saved for your account');
+              }}
+              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
+            >
+              Lưu thông tin · Save demographics
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Security & Cross-Surface Alignment Summary */}
