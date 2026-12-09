@@ -13,6 +13,8 @@ import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw
 import blogNoteDuoEnBody from '../content/blog-app-ghi-chu-cho-iphone-duo.en.md?raw';
 import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?raw';
 import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
+import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw';
+import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -533,6 +535,25 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-10T02:10:00.000Z',
         updatedAt: '2026-12-10T02:10:00.000Z',
+      },
+      {
+        id: 'blog-polar-vietnam',
+        slug: 'dang-ky-polar-sh-o-viet-nam',
+        titleVi: 'Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế',
+        titleEn: 'Registering for Polar.sh from Vietnam: A Step-by-Step Guide to Selling Internationally',
+        excerptVi:
+          'Hướng dẫn từng bước đăng ký Polar.sh tại Việt Nam: tạo tài khoản, nối payout account ngân hàng VND qua Stripe Connect Express, tạo sản phẩm, khóa API/webhook và kiểm thử trước khi go-live.',
+        excerptEn:
+          'A step-by-step guide to registering for Polar.sh in Vietnam: account setup, connecting a VND payout account via Stripe Connect Express, products, API keys and webhooks, and testing before go-live.',
+        bodyVi: blogPolarViBody,
+        bodyEn: blogPolarEnBody,
+        tags: ['Polar.sh', 'Thanh Toán Quốc Tế', 'Stripe Connect', 'Việt Nam'],
+        status: 'published',
+        featured: true,
+        publishDate: '2026-12-10',
+        author: 'PinNote Team',
+        createdAt: '2026-12-10T02:20:00.000Z',
+        updatedAt: '2026-12-10T02:20:00.000Z',
       },
     ],
     techNotes: [
