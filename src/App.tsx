@@ -196,7 +196,9 @@ interface ToastState {
 const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
 
 function loadInitialLocale(): SupportedLocale {
-  if (typeof window === 'undefined') return 'en';
+  // Default language is Vietnamese on first visit; an explicit ?lang= param
+  // or a saved preference (localStorage / extension storage) always wins.
+  if (typeof window === 'undefined') return 'vi';
   const langParam = new URLSearchParams(window.location.search).get('lang');
   if (langParam === 'vi' || langParam === 'en') return langParam;
   try {
@@ -205,7 +207,34 @@ function loadInitialLocale(): SupportedLocale {
   } catch {
     // Ignore storage errors
   }
-  return 'en';
+  return 'vi';
+}
+
+type ChromeLocaleStorage = {
+  chrome?: {
+    storage?: {
+      local?: {
+        get?: (keys: string[], cb: (items: Record<string, unknown>) => void) => void;
+        set?: (obj: Record<string, unknown>) => void;
+      };
+    };
+  };
+};
+
+/** Persists the locale choice to localStorage and (inside the MV3 extension) chrome.storage.local. */
+function persistLocalePreference(next: SupportedLocale): void {
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    (globalThis as ChromeLocaleStorage).chrome?.storage?.local?.set?.({
+      [LOCALE_STORAGE_KEY]: next,
+    });
+  } catch {
+    // Ignore extension storage errors
+  }
 }
 
 function syncBrowserPath(tab: NavTab, slug?: string | null): string {
@@ -370,13 +399,34 @@ export default function App() {
   const handleToggleLocale = useCallback(() => {
     setLocale((prev) => {
       const next: SupportedLocale = prev === 'en' ? 'vi' : 'en';
-      try {
-        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage error
-      }
+      persistLocalePreference(next);
       return next;
     });
+  }, []);
+
+  // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+  useEffect(() => {
+    if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  }, [locale]);
+
+  // Chrome Extension surfaces share one origin's localStorage, but adopt a
+  // locale previously saved to chrome.storage.local when this surface has no
+  // local preference yet (no ?lang= override either).
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.location.protocol !== 'chrome-extension:') return;
+    try {
+      if (new URLSearchParams(window.location.search).get('lang')) return;
+      if (window.localStorage.getItem(LOCALE_STORAGE_KEY)) return;
+      (globalThis as ChromeLocaleStorage).chrome?.storage?.local?.get?.(
+        [LOCALE_STORAGE_KEY],
+        (items) => {
+          const saved = items?.[LOCALE_STORAGE_KEY];
+          if (saved === 'vi' || saved === 'en') setLocale(saved);
+        }
+      );
+    } catch {
+      // Ignore extension storage errors
+    }
   }, []);
 
   const handleUseTemplate = useCallback(
@@ -2689,7 +2739,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleToggleLocale}
-            title="Switch UI language (English default / Optional Vietnamese)"
+            title="Ngôn ngữ mặc định: Tiếng Việt — nhấn để chuyển English / Default: Vietnamese — switch to English"
             className="h-[28px] px-2 border border-[#DADCE0] bg-[#F8F9FA] hover:border-[#4285F4] font-mono-num text-[10px] font-bold text-[#202124] cursor-pointer whitespace-nowrap"
           >
             {LOCALE_COPY[locale].localeLabel}

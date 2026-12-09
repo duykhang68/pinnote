@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PinNote – Fast Quick Notes for iPhone, iPad & Chrome",
   "short_name": "PinNote",
-  "lang": "en",
+  "lang": "vi",
   "dir": "ltr",
   "description": "Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and desktop browsers with offline Markdown slash commands and AES-256 backups.",
   "start_url": "/app?source=pwa",

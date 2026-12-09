@@ -63,7 +63,7 @@ const BilingualBlock: React.FC<{
         <h1 className="m-0 text-[18px] sm:text-[21px] font-bold leading-snug tracking-tight text-[#202124]">
           {text.vi}
         </h1>
-        <div className="mt-0.5 text-[12px] sm:text-[13px] font-medium leading-snug text-[#5F6368]">
+        <div className="mt-0.5 text-[12px] sm:text-[13px] font-medium leading-snug text-[#444746]">
           {text.en}
         </div>
       </div>
@@ -75,7 +75,7 @@ const BilingualBlock: React.FC<{
         <h2 className="m-0 text-[15px] sm:text-[16px] font-bold leading-snug text-[#202124]">
           {text.vi}
         </h2>
-        <div className="mt-0.5 text-[11.5px] sm:text-[12px] font-medium leading-snug text-[#5F6368]">
+        <div className="mt-0.5 text-[11.5px] sm:text-[12px] font-medium leading-snug text-[#444746]">
           {text.en}
         </div>
       </div>
@@ -85,7 +85,7 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <h3 className="m-0 text-[14px] font-bold leading-snug text-[#202124]">{text.vi}</h3>
-        <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#5F6368]">{text.en}</div>
+        <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#444746]">{text.en}</div>
       </div>
     );
   }
@@ -93,7 +93,7 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <div className="text-[13px] font-bold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[10.5px] font-medium leading-normal text-[#5F6368]">{text.en}</div>
+        <div className="text-[10.5px] font-medium leading-normal text-[#444746]">{text.en}</div>
       </div>
     );
   }
@@ -101,14 +101,14 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <div className="text-[13px] font-semibold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[10.5px] leading-normal text-[#5F6368]">{text.en}</div>
+        <div className="text-[10.5px] leading-normal text-[#444746]">{text.en}</div>
       </div>
     );
   }
   return (
     <div className={className}>
       <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{text.vi}</p>
-      <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[#5F6368]">{text.en}</p>
+      <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[#444746]">{text.en}</p>
     </div>
   );
 };
@@ -284,13 +284,13 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                     style={{ backgroundColor: item.accentColor }}
                   />
                 )}
-                <div className="font-mono-num text-[10px] font-bold text-[#5F6368] truncate">
+                <div className="font-mono-num text-[10px] font-bold leading-snug text-[#5F6368]">
                   {item.badgeCode}
                 </div>
                 <div className="mt-0.5 text-[13px] font-bold leading-snug text-[#202124]">
                   {item.shortLabel.vi}
                 </div>
-                <div className="text-[10.5px] font-medium leading-snug text-[#5F6368]">
+                <div className="text-[10.5px] font-medium leading-snug text-[#444746]">
                   {item.shortLabel.en}
                 </div>
               </button>
@@ -308,7 +308,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
             </span>
             <span className="text-right">
               <span className="block text-[11px]">{guide.readTime.vi}</span>
-              <span className="block text-[10px] text-[#5F6368]">{guide.readTime.en}</span>
+              <span className="block text-[10px] text-[#444746]">{guide.readTime.en}</span>
             </span>
           </div>
 
@@ -366,7 +366,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   <span className="block text-xs font-bold">
                     {downloadingFormat === 'html' ? 'Đang tạo bản in…' : 'Tải bản in PDF/HTML'}
                   </span>
-                  <span className="block text-[10px] font-medium opacity-80">
+                  <span className="block text-[10px] font-medium">
                     {downloadingFormat === 'html' ? 'Generating…' : 'Printable PDF/HTML'}
                   </span>
                 </span>
@@ -382,7 +382,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   <span className="block text-xs font-bold">
                     {downloadingFormat === 'md' ? 'Đang xuất…' : 'Tải Markdown (.md)'}
                   </span>
-                  <span className="block text-[10px] font-medium opacity-80">
+                  <span className="block text-[10px] font-medium">
                     {downloadingFormat === 'md' ? 'Exporting…' : 'Download Markdown'}
                   </span>
                 </span>
