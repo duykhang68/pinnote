@@ -1,0 +1,272 @@
+import React from 'react';
+import { Check } from 'lucide-react';
+import {
+  parseInlineMarkdown,
+  parseLinesWithContext,
+  type ParsedMarkdownLine,
+} from '../lib/markdownEngine';
+
+interface MarkdownRendererProps {
+  content: string;
+  onToggleTodo?: (lineIndex: number) => void;
+  printMode?: boolean;
+  compact?: boolean;
+}
+
+const InlineSpans: React.FC<{ text: string }> = ({ text }) => {
+  const tokens = parseInlineMarkdown(text);
+  if (tokens.length === 0) return null;
+
+  return (
+    <>
+      {tokens.map((token, idx) => {
+        if (token.type === 'bold') {
+          return (
+            <strong key={idx} className="font-bold text-inherit">
+              {token.value}
+            </strong>
+          );
+        }
+        if (token.type === 'italic') {
+          return (
+            <em key={idx} className="italic text-inherit">
+              {token.value}
+            </em>
+          );
+        }
+        if (token.type === 'code') {
+          return (
+            <code
+              key={idx}
+              className="font-mono-num text-[0.88em] bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] px-1 py-[1px]"
+            >
+              {token.value}
+            </code>
+          );
+        }
+        if (token.type === 'link') {
+          return (
+            <a
+              key={idx}
+              href={token.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] break-all"
+            >
+              {token.label}
+            </a>
+          );
+        }
+        return <React.Fragment key={idx}>{token.value}</React.Fragment>;
+      })}
+    </>
+  );
+};
+
+interface GroupedCodeBlock {
+  kind: 'code';
+  startLine: number;
+  language?: string;
+  lines: string[];
+}
+
+interface GroupedSingleLine {
+  kind: 'line';
+  parsed: ParsedMarkdownLine;
+}
+
+type RenderNode = GroupedCodeBlock | GroupedSingleLine;
+
+function groupParsedLines(parsed: ParsedMarkdownLine[]): RenderNode[] {
+  const nodes: RenderNode[] = [];
+  let i = 0;
+
+  while (i < parsed.length) {
+    const item = parsed[i];
+    if (item.type === 'code-fence' && item.fenceRole === 'open') {
+      const codeLines: string[] = [];
+      const startLine = item.lineIndex;
+      const language = item.language;
+      i += 1;
+      while (i < parsed.length && parsed[i].type === 'code-line') {
+        codeLines.push(parsed[i].body);
+        i += 1;
+      }
+      if (i < parsed.length && parsed[i].type === 'code-fence') {
+        i += 1;
+      }
+      nodes.push({ kind: 'code', startLine, language, lines: codeLines });
+      continue;
+    }
+
+    nodes.push({ kind: 'line', parsed: item });
+    i += 1;
+  }
+
+  return nodes;
+}
+
+export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+  content,
+  onToggleTodo,
+  printMode = false,
+  compact = false,
+}) => {
+  if (!content.trim()) {
+    return (
+      <p className="text-xs italic text-[#5F6368] select-none">
+        Empty note — switch to Edit and type / for Markdown commands.
+      </p>
+    );
+  }
+
+  const parsed = parseLinesWithContext(content);
+  const nodes = groupParsedLines(parsed);
+  const inkClass = printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]';
+  const mutedClass = printMode ? 'text-[#5F6368]' : 'text-[var(--ws-muted)]';
+
+  return (
+    <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
+      {nodes.map((node) => {
+        if (node.kind === 'code') {
+          return (
+            <div
+              key={`code-${node.startLine}`}
+              className="bg-[#F8F9FA] border border-[#DADCE0] overflow-x-auto"
+            >
+              {node.language && (
+                <div className="px-2.5 py-1 border-b border-[#DADCE0] bg-white text-[10px] font-mono-num font-bold uppercase text-[#5F6368]">
+                  {node.language}
+                </div>
+              )}
+              <pre className="m-0 px-3 py-2 font-mono-num text-[12px] leading-[1.55] text-[#202124] whitespace-pre-wrap break-words">
+                <code>{node.lines.join('\n') || ' '}</code>
+              </pre>
+            </div>
+          );
+        }
+
+        const line = node.parsed;
+        const key = `line-${line.lineIndex}`;
+
+        if (line.type === 'h1') {
+          return (
+            <h1
+              key={key}
+              className={`m-0 text-[22px] font-bold leading-[1.3] tracking-tight ${inkClass}`}
+            >
+              <InlineSpans text={line.body} />
+            </h1>
+          );
+        }
+
+        if (line.type === 'h2') {
+          return (
+            <h2
+              key={key}
+              className={`m-0 text-[18px] font-bold leading-[1.35] tracking-tight ${inkClass}`}
+            >
+              <InlineSpans text={line.body} />
+            </h2>
+          );
+        }
+
+        if (line.type === 'h3') {
+          return (
+            <h3
+              key={key}
+              className={`m-0 text-[15px] font-semibold leading-[1.4] ${inkClass}`}
+            >
+              <InlineSpans text={line.body} />
+            </h3>
+          );
+        }
+
+        if (line.type === 'divider') {
+          return <hr key={key} className="my-2 border-0 border-t border-[#DADCE0]" />;
+        }
+
+        if (line.type === 'quote') {
+          return (
+            <blockquote
+              key={key}
+              className="m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 py-1.5 text-[13px] leading-[1.55] text-[#202124]"
+            >
+              <InlineSpans text={line.body} />
+            </blockquote>
+          );
+        }
+
+        if (line.type === 'list') {
+          return (
+            <div
+              key={key}
+              className={`flex items-start gap-2 pl-1.5 text-[13px] leading-[1.55] ${inkClass}`}
+            >
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 mt-[7px] bg-[#4285F4] shrink-0"
+              />
+              <span className="flex-1 min-w-0 break-words">
+                <InlineSpans text={line.body} />
+              </span>
+            </div>
+          );
+        }
+
+        if (line.type === 'todo') {
+          const checked = Boolean(line.checked);
+          return (
+            <div
+              key={key}
+              className="flex items-start gap-2 pl-0.5 text-[13px] leading-[1.55]"
+            >
+              <button
+                type="button"
+                disabled={!onToggleTodo || printMode}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleTodo?.(line.lineIndex);
+                }}
+                aria-label={checked ? 'Mark todo incomplete' : 'Mark todo complete'}
+                aria-pressed={checked}
+                className={`w-[15px] h-[15px] mt-[3px] shrink-0 flex items-center justify-center border transition-colors ${
+                  onToggleTodo && !printMode ? 'cursor-pointer' : 'cursor-default'
+                }`}
+                style={{
+                  backgroundColor: checked ? '#34A853' : '#FFFFFF',
+                  borderColor: checked ? '#34A853' : '#202124',
+                  color: '#FFFFFF',
+                }}
+              >
+                {checked && <Check className="w-3 h-3 stroke-[3]" />}
+              </button>
+              <span
+                className={`flex-1 min-w-0 break-words ${
+                  checked ? `line-through ${mutedClass}` : inkClass
+                }`}
+              >
+                <InlineSpans text={line.body} />
+              </span>
+            </div>
+          );
+        }
+
+        // Empty paragraph spacer
+        if (!line.body.trim()) {
+          return <div key={key} className="h-2" aria-hidden="true" />;
+        }
+
+        return (
+          <p
+            key={key}
+            className={`m-0 text-[13px] leading-[1.6] break-words ${inkClass}`}
+          >
+            <InlineSpans text={line.body} />
+          </p>
+        );
+      })}
+    </div>
+  );
+};

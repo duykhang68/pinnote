@@ -1,0 +1,6 @@
+{
+  "name": "Sticky Notes Pro",
+  "description": "Local-first, zero-latency sticky notes PWA and Chrome Extension (Manifest V3) with 3-note workspace, folders, offline support, Focus Mode, and encrypted snapshots.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

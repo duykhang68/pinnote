@@ -1,0 +1,136 @@
+import React from 'react';
+import { Check, Lock, Palette } from 'lucide-react';
+import type { ThemeId } from '../types/notes';
+import { THEME_LIST } from '../lib/themes';
+
+interface ThemesViewProps {
+  isPro: boolean;
+  activeTheme: ThemeId;
+  onSelectTheme: (theme: ThemeId) => void;
+  onOpenUpgrade: () => void;
+}
+
+export const ThemesView: React.FC<ThemesViewProps> = ({
+  isPro,
+  activeTheme,
+  onSelectTheme,
+  onOpenUpgrade,
+}) => {
+  return (
+    <div className="space-y-4">
+      <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-[#4285F4]" />
+            <h2 className="text-sm font-bold text-[var(--ws-ink)]">Workspace Themes</h2>
+          </div>
+          <p className="mt-1 text-xs text-[var(--ws-muted)]">
+            Zero border-radius, zero drop-shadows, high-contrast color palettes.
+          </p>
+        </div>
+
+        {!isPro && (
+          <button
+            type="button"
+            onClick={onOpenUpgrade}
+            className="min-h-[38px] px-3.5 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold whitespace-nowrap cursor-pointer"
+          >
+            Unlock All 6 Themes
+          </button>
+        )}
+      </div>
+
+      <div className="duo-split-grid">
+        {THEME_LIST.map((item) => {
+          const isSelected = activeTheme === item.id;
+          const isLocked = !isPro && item.id !== 'google-flat';
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                if (isLocked) {
+                  onOpenUpgrade();
+                } else {
+                  onSelectTheme(item.id);
+                }
+              }}
+              aria-pressed={isSelected}
+              className="text-left bg-[var(--ws-surface)] border transition-colors cursor-pointer flex flex-col"
+              style={{
+                borderColor: isSelected ? '#4285F4' : 'var(--ws-border)',
+              }}
+            >
+              {/* Top 3px active bar */}
+              <div
+                className="h-[3px] w-full"
+                style={{ backgroundColor: isSelected ? '#4285F4' : 'transparent' }}
+              />
+
+              <div className="p-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* 3-color flat swatch strip */}
+                  <div className="w-10 h-10 border border-[#202124] flex flex-col shrink-0">
+                    <span className="h-3 w-full" style={{ backgroundColor: item.swatchPrimary }} />
+                    <span className="flex-1 w-full flex">
+                      <span className="w-1/2 h-full" style={{ backgroundColor: item.swatchSurface }} />
+                      <span className="w-1/2 h-full" style={{ backgroundColor: item.swatchCanvas }} />
+                    </span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[var(--ws-ink)] truncate">
+                      {item.name}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[var(--ws-muted)] truncate">
+                      {item.subtitle}
+                    </div>
+                  </div>
+                </div>
+
+                {isLocked ? (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#FBBC05] text-[#202124] inline-flex items-center gap-1 shrink-0">
+                    <Lock className="w-3 h-3" />
+                    PRO
+                  </span>
+                ) : isSelected ? (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white inline-flex items-center gap-1 shrink-0">
+                    <Check className="w-3 h-3" />
+                    ACTIVE
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num border border-[var(--ws-border)] text-[var(--ws-muted)] shrink-0">
+                    APPLY
+                  </span>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Palette Token Reference Strip */}
+      <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 space-y-2.5">
+        <div className="text-xs font-bold text-[var(--ws-ink)]">Google 4-Color System Tokens</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {[
+            { name: 'Primary Blue', hex: '#4285F4', text: '#FFFFFF' },
+            { name: 'Pro Green', hex: '#34A853', text: '#FFFFFF' },
+            { name: 'Alert Red', hex: '#EA4335', text: '#FFFFFF' },
+            { name: 'Pass Yellow', hex: '#FBBC05', text: '#202124' },
+          ].map((swatch) => (
+            <div
+              key={swatch.hex}
+              className="p-2.5 border border-[#202124]"
+              style={{ backgroundColor: swatch.hex, color: swatch.text }}
+            >
+              <div className="text-[11px] font-bold">{swatch.name}</div>
+              <div className="text-[11px] font-mono-num opacity-90">{swatch.hex}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

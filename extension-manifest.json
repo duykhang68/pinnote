@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "PinNote — Dual-Screen Quick Notes & Markdown Scratchpad",
+  "short_name": "PinNote",
+  "version": "2.5.0",
+  "description": "Instant offline scratchpad for Chrome, iPhone & iPad. Pin 3-note folders, format with / Markdown slash commands, sync via Google SSO, and clip web text.",
+  "homepage_url": "https://pinnote.app/chrome-extension",
+  "permissions": ["storage", "contextMenus"],
+  "background": {
+    "service_worker": "extension-background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pinnote.app/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["extension-content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+P",
+        "mac": "Command+Shift+P"
+      },
+      "description": "Open PinNote quick-capture scratchpad"
+    }
+  },
+  "action": {
+    "default_popup": "index.html?source=extension_popup",
+    "default_title": "PinNote — Quick Notes & Scratchpad",
+    "default_icon": {
+      "16": "icon-16.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
+}

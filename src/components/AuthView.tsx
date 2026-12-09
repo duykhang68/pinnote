@@ -1,0 +1,249 @@
+import React from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Chrome,
+  LogOut,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  UserCheck,
+} from 'lucide-react';
+import type { GoogleUserProfile } from '../lib/googleAuth';
+import type { UserRole } from '../types/admin';
+import { GoogleSignInButton } from './GoogleSignInButton';
+
+interface AuthViewProps {
+  googleProfile: GoogleUserProfile | null;
+  effectiveRole: UserRole;
+  authLoading: boolean;
+  authError: string | null;
+  isExtension: boolean;
+  onSignInGoogle: () => void;
+  onSignOutGoogle: () => void;
+  onOpenWorkspace: () => void;
+  onOpenAdmin: () => void;
+  onOpenPricing: () => void;
+}
+
+export const AuthView: React.FC<AuthViewProps> = ({
+  googleProfile,
+  effectiveRole,
+  authLoading,
+  authError,
+  isExtension,
+  onSignInGoogle,
+  onSignOutGoogle,
+  onOpenWorkspace,
+  onOpenAdmin,
+  onOpenPricing,
+}) => {
+  const roleBadge =
+    effectiveRole === 'admin'
+      ? { label: 'ADMIN (VERIFIED)', bg: '#EA4335', color: '#FFFFFF' }
+      : effectiveRole === 'lifetime'
+        ? { label: 'LIFETIME', bg: '#FBBC05', color: '#202124' }
+        : effectiveRole === 'pro'
+          ? { label: 'PRO', bg: '#34A853', color: '#FFFFFF' }
+          : { label: googleProfile ? 'FREE ACCOUNT' : 'GUEST', bg: '#5F6368', color: '#FFFFFF' };
+
+  return (
+    <div className="space-y-4">
+      <section className="bg-white border border-[#202124]">
+        <div className="h-[3px] w-full bg-[#4285F4]" />
+        <div className="p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="px-2 py-0.5 bg-[#4285F4] text-white font-mono-num text-[10px] font-bold">
+              UNIFIED GOOGLE SSO
+            </span>
+            <span className="font-mono-num text-[10px] text-[#5F6368]">
+              {isExtension ? 'CHROME MV3' : 'PWA'} · PRIVATE · NOINDEX
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#202124]">
+              {googleProfile
+                ? `Signed in as ${googleProfile.name}`
+                : 'Sign in with Google — One Account for Users & Admin'}
+            </h1>
+            <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
+              {googleProfile
+                ? 'Your Google identity is verified across PinNote. Role permissions and A4 document verification IDs are resolved directly from your signed-in account.'
+                : 'Guest mode works offline with zero login wall. Sign in with Google anytime to verify your account identity, link Pro/Lifetime entitlements, or access authorized Admin controls.'}
+            </p>
+          </div>
+
+          {/* Auth Error Callout */}
+          {authError && (
+            <div
+              role="alert"
+              className="p-3 bg-[#EA4335]/[0.06] border border-[#EA4335] flex items-start gap-2 text-xs text-[#202124]"
+            >
+              <AlertCircle className="w-4 h-4 text-[#EA4335] shrink-0 mt-0.5" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          {/* Signed-in Profile Card OR Google Sign-In CTA */}
+          {googleProfile ? (
+            <div className="bg-[#F8F9FA] border border-[#DADCE0] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {googleProfile.picture ? (
+                    <img
+                      src={googleProfile.picture}
+                      alt={googleProfile.name}
+                      referrerPolicy="no-referrer"
+                      className="w-11 h-11 border border-[#202124] object-cover shrink-0 bg-white"
+                    />
+                  ) : (
+                    <div className="w-11 h-11 bg-[#4285F4] text-white font-mono-num font-bold text-sm flex items-center justify-center shrink-0">
+                      {googleProfile.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-[#202124] truncate">
+                        {googleProfile.name}
+                      </span>
+                      <span
+                        className="px-1.5 py-0.5 font-mono-num text-[10px] font-bold"
+                        style={{ backgroundColor: roleBadge.bg, color: roleBadge.color }}
+                      >
+                        {roleBadge.label}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#5F6368] truncate">{googleProfile.email}</div>
+                    <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5 truncate">
+                      GOOGLE SUB: {googleProfile.sub}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onSignInGoogle}
+                    disabled={authLoading}
+                    className="min-h-[36px] px-3 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  >
+                    Switch Account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSignOutGoogle}
+                    disabled={authLoading}
+                    className="min-h-[36px] px-3 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368]">
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-[#34A853]" />
+                  <span>
+                    {googleProfile.isAdmin
+                      ? 'Identity matched authorized Admin allowlist. Admin Zone unlocked.'
+                      : 'Standard user session active. Admin Zone remains restricted.'}
+                  </span>
+                </span>
+                <span className="font-mono-num text-[10px]">
+                  TOKEN: MEMORY-ONLY
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <GoogleSignInButton
+                onClick={onSignInGoogle}
+                loading={authLoading}
+                label="Sign in with Google"
+              />
+              <button
+                type="button"
+                onClick={onOpenWorkspace}
+                className="min-h-[42px] px-4 bg-[#F8F9FA] hover:border-[#202124] text-[#202124] border border-[#DADCE0] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Continue as Guest</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Action Links when Signed In */}
+          {googleProfile && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onOpenWorkspace}
+                className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Open Note Workspace</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              {effectiveRole === 'admin' && (
+                <button
+                  type="button"
+                  onClick={onOpenAdmin}
+                  className="min-h-[38px] px-4 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span>Open Admin Zone (/admin)</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenPricing}
+                className="min-h-[38px] px-3.5 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-semibold cursor-pointer"
+              >
+                Manage Plan &amp; License
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Security & Cross-Surface Alignment Summary */}
+      <div className="duo-split-grid">
+        <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
+          <div className="flex items-center gap-2 text-[#34A853]">
+            <ShieldCheck className="w-4 h-4" />
+            <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[#202124]">
+              Verified RBAC &amp; Token Safety
+            </h2>
+          </div>
+          <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
+            <li>Admin access is resolved strictly from verified Google email / sub allowlists.</li>
+            <li>OAuth access tokens stay strictly in memory—never written to localStorage.</li>
+            <li>Signing out clears auth state cleanly without deleting your local notes.</li>
+          </ul>
+        </section>
+
+        <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
+          <div className="flex items-center gap-2 text-[#4285F4]">
+            <Smartphone className="w-4 h-4" />
+            <Chrome className="w-4 h-4 text-[#202124]" />
+            <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[#202124]">
+              PWA &amp; Chrome Extension Alignment
+            </h2>
+          </div>
+          <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
+            <li className="flex items-start gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#34A853] shrink-0 mt-0.5" />
+              <span>Works seamlessly across 390px Single Phone, 780px iPhone Duo, iPad, and Chrome MV3.</span>
+            </li>
+            <li className="flex items-start gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#34A853] shrink-0 mt-0.5" />
+              <span>Your verified Google sub ID binds automatically to A4 PDF document verification.</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,32 @@
+# PinNote — Strict Public vs. Private Indexability Boundaries
+User-agent: *
+
+# Public discovery, feature, template, guide, and pricing routes
+Allow: /
+Allow: /features/iphone-duo-tablet
+Allow: /chrome-extension
+Allow: /templates
+Allow: /templates/
+Allow: /guides
+Allow: /guides/
+Allow: /pricing
+Allow: /developers
+Allow: /changelog
+Allow: /branding-identity
+
+# Private user note workspaces, account settings, auth callbacks, onboarding, and admin
+Disallow: /app
+Disallow: /app/
+Disallow: /notes
+Disallow: /notes/
+Disallow: /settings
+Disallow: /settings/
+Disallow: /auth
+Disallow: /auth/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /partner-report
+Disallow: /partner-report/
+Disallow: /extension-welcome
+
+Sitemap: https://pinnote.app/sitemap.xml

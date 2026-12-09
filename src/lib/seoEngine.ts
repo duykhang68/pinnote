@@ -1,0 +1,620 @@
+import type { NavTab } from '../types/notes';
+import {
+  PUBLIC_GUIDES,
+  PUBLIC_TEMPLATES,
+  SEO_FAQS,
+  type SupportedLocale,
+} from '../data/seoContent';
+
+export interface RouteSeoMeta {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  indexable: boolean;
+  ogType: 'website' | 'article';
+  jsonLdGraph: Record<string, unknown>[];
+}
+
+export interface ParsedAppRoute {
+  tab: NavTab;
+  slug: string | null;
+  pathname: string;
+  isPrivateWorkspacePath: boolean;
+}
+
+const PRIVATE_PATH_PREFIXES = [
+  '/app',
+  '/notes',
+  '/settings',
+  '/auth',
+  '/admin',
+  '/extension-welcome',
+  '/partner-report',
+];
+
+export function isPrivatePath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return PRIVATE_PATH_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
+
+export function parseLocationRoute(
+  pathname: string,
+  search: string
+): ParsedAppRoute {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(search);
+
+  // Chrome Extension post-install query trigger
+  if (
+    params.get('source') === 'extension_install' ||
+    normalized === '/extension-welcome'
+  ) {
+    return {
+      tab: 'extension-welcome',
+      slug: null,
+      pathname: '/extension-welcome',
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  if (normalized === '/features/iphone-duo-tablet') {
+    return {
+      tab: 'features',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/chrome-extension') {
+    return {
+      tab: 'extension',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/templates') {
+    return {
+      tab: 'templates',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/templates/')) {
+    const slug = decodeURIComponent(normalized.slice('/templates/'.length)).trim();
+    return {
+      tab: 'templates',
+      slug: slug || null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/guides') {
+    return {
+      tab: 'guides',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/user-guide') {
+    return {
+      tab: 'user-guide',
+      slug: null,
+      pathname: '/user-guide',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/user-guide/')) {
+    const slug = decodeURIComponent(normalized.slice('/user-guide/'.length)).trim();
+    return {
+      tab: 'user-guide',
+      slug: slug || null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/guides/')) {
+    const slug = decodeURIComponent(normalized.slice('/guides/'.length)).trim();
+    return {
+      tab: 'guides',
+      slug: slug || null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/pricing') {
+    return {
+      tab: 'pro',
+      slug: null,
+      pathname: '/pricing',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/developers' || normalized === '/api') {
+    return {
+      tab: 'api',
+      slug: null,
+      pathname: '/developers',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/branding-identity') {
+    return {
+      tab: 'branding',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/changelog') {
+    return {
+      tab: 'changelog',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/admin' || normalized.startsWith('/admin/')) {
+    return {
+      tab: 'admin',
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  if (normalized === '/partner-report' || normalized.startsWith('/partner-report/')) {
+    const shareToken = normalized.startsWith('/partner-report/')
+      ? decodeURIComponent(normalized.slice('/partner-report/'.length)).trim()
+      : null;
+    return {
+      tab: 'partner-report',
+      slug: shareToken || null,
+      pathname: normalized,
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  if (normalized === '/auth') {
+    return {
+      tab: 'auth',
+      slug: null,
+      pathname: '/auth',
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  if (
+    normalized === '/app' ||
+    normalized.startsWith('/notes') ||
+    normalized === '/settings'
+  ) {
+    const requestedTab = params.get('tab');
+    const tab: NavTab =
+      requestedTab === 'focus'
+        ? 'focus'
+        : requestedTab === 'backup'
+          ? 'backup'
+          : requestedTab === 'themes'
+            ? 'themes'
+            : normalized === '/settings'
+              ? 'backup'
+              : 'notes';
+    return {
+      tab,
+      slug: null,
+      pathname: normalized,
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  return {
+    tab: 'notes',
+    slug: null,
+    pathname: '/',
+    isPrivateWorkspacePath: false,
+  };
+}
+
+export function buildPathForTab(tab: NavTab, slug?: string | null): string {
+  switch (tab) {
+    case 'features':
+      return '/features/iphone-duo-tablet';
+    case 'extension':
+      return '/chrome-extension';
+    case 'extension-welcome':
+      return '/extension-welcome';
+    case 'templates':
+      return slug ? `/templates/${encodeURIComponent(slug)}` : '/templates';
+    case 'guides':
+      return slug ? `/guides/${encodeURIComponent(slug)}` : '/guides';
+    case 'user-guide':
+      return slug ? `/user-guide/${encodeURIComponent(slug)}` : '/user-guide';
+    case 'pro':
+      return '/pricing';
+    case 'branding':
+      return '/branding-identity';
+    case 'changelog':
+      return '/changelog';
+    case 'admin':
+      return '/admin';
+    case 'partner-report':
+      return slug ? `/partner-report/${encodeURIComponent(slug)}` : '/partner-report';
+    case 'auth':
+      return '/auth';
+    case 'api':
+      return '/developers';
+    case 'focus':
+      return '/app?tab=focus';
+    case 'themes':
+      return '/app?tab=themes';
+    case 'backup':
+      return '/settings';
+    case 'game':
+      return '/app';
+    case 'notes':
+    default:
+      return '/';
+  }
+}
+
+function buildSoftwareAppSchema(origin: string): Record<string, unknown> {
+  return {
+    '@type': 'SoftwareApplication',
+    name: 'PinNote',
+    url: `${origin}/`,
+    applicationCategory: 'ProductivityApplication',
+    operatingSystem: 'iOS, iPadOS, Android, Windows, macOS, ChromeOS',
+    inLanguage: ['en', 'vi'],
+    description:
+      'Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups.',
+    offers: [
+      { '@type': 'Offer', name: 'Free Tier', price: '0', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Pro Monthly', price: '5', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Pro Yearly', price: '48', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Lifetime License', price: '99', priceCurrency: 'USD' },
+    ],
+  };
+}
+
+function buildFaqSchema(): Record<string, unknown> {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: SEO_FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+}
+
+export function resolveRouteSeoMeta(
+  tab: NavTab,
+  slug: string | null,
+  currentPathname: string,
+  origin: string
+): RouteSeoMeta {
+  const normalizedPath = currentPathname.replace(/\/+$/, '') || '/';
+  const baseApp = buildSoftwareAppSchema(origin);
+  const baseFaq = buildFaqSchema();
+
+  // Strict NOINDEX boundary for private workspace, settings, auth, admin, and extension onboarding
+  if (
+    isPrivatePath(normalizedPath) ||
+    tab === 'admin' ||
+    tab === 'auth' ||
+    tab === 'focus' ||
+    tab === 'themes' ||
+    tab === 'backup' ||
+    tab === 'game' ||
+    tab === 'extension-welcome' ||
+    tab === 'partner-report'
+  ) {
+    const labelMap: Partial<Record<NavTab, string>> = {
+      admin: 'Admin Zone – PinNote',
+      'partner-report': 'Brand Sponsorship Performance Report – PinNote',
+      auth: 'Sign In with Google – PinNote',
+      focus: 'Focus Mode Workspace – PinNote',
+      themes: 'Workspace Themes – PinNote',
+      backup: 'Encrypted Backups & Settings – PinNote',
+      game: 'Word Break – PinNote',
+      'extension-welcome': 'Welcome to PinNote Chrome Extension',
+      notes: 'Private Workspace – PinNote',
+    };
+    return {
+      title: labelMap[tab] ?? 'Workspace – PinNote',
+      description: 'Private local-first PinNote workspace.',
+      canonicalPath: normalizedPath,
+      indexable: false,
+      ogType: 'website',
+      jsonLdGraph: [],
+    };
+  }
+
+  if (tab === 'features') {
+    return {
+      title: 'PinNote iPhone Duo & iPad Split-Screen Quick Notes',
+      description:
+        'Explore PinNote dual-screen 780px iPhone Duo, iPad split view, 390px Single Phone mode, live Markdown slash commands, and zero-latency offline PWA design.',
+      canonicalPath: '/features/iphone-duo-tablet',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+    };
+  }
+
+  if (tab === 'extension') {
+    return {
+      title: 'PinNote Chrome Extension (Manifest V3) – Quick Capture',
+      description:
+        'Pin a zero-latency Markdown scratchpad to your Chrome toolbar. Capture links, snippets, and checklists with Alt+Shift+P and local-first privacy.',
+      canonicalPath: '/chrome-extension',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+    };
+  }
+
+  if (tab === 'templates') {
+    const tpl = slug ? PUBLIC_TEMPLATES.find((t) => t.slug === slug) : null;
+    if (tpl) {
+      return {
+        title: tpl.seoTitle,
+        description: tpl.seoDescription,
+        canonicalPath: `/templates/${tpl.slug}`,
+        indexable: true,
+        ogType: 'article',
+        jsonLdGraph: [
+          baseApp,
+          {
+            '@type': 'HowTo',
+            name: tpl.title,
+            description: tpl.seoDescription,
+            url: `${origin}/templates/${tpl.slug}`,
+          },
+        ],
+      };
+    }
+    return {
+      title: 'PinNote Markdown Templates – Daily, Sprint & HCMC Expat',
+      description:
+        'Browse ready-to-use Markdown scratchpad templates for daily priorities, engineering standups, Ho Chi Minh City expat checklists, and Chrome clipping.',
+      canonicalPath: '/templates',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+    };
+  }
+
+  if (tab === 'guides') {
+    const guide = slug ? PUBLIC_GUIDES.find((g) => g.slug === slug) : null;
+    if (guide) {
+      return {
+        title: guide.seoTitle,
+        description: guide.seoDescription,
+        canonicalPath: `/guides/${guide.slug}`,
+        indexable: true,
+        ogType: 'article',
+        jsonLdGraph: [
+          baseApp,
+          {
+            '@type': 'Article',
+            headline: guide.title,
+            description: guide.seoDescription,
+            datePublished: guide.publishedAt,
+            inLanguage: 'en',
+            url: `${origin}/guides/${guide.slug}`,
+            publisher: { '@type': 'Organization', name: 'PinNote' },
+          },
+        ],
+      };
+    }
+    return {
+      title: 'PinNote Productivity Guides – iPhone PWA & Remote Work',
+      description:
+        'Practical guides on iPhone & iPad PWA setup, Chrome quick-capture workflows, and offline-first remote productivity in Ho Chi Minh City and worldwide.',
+      canonicalPath: '/guides',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+    };
+  }
+
+  if (tab === 'pro') {
+    return {
+      title: 'PinNote Pricing – Free Forever, Pro & Lifetime Plans',
+      description:
+        'Compare PinNote Free, Pro ($4/mo yearly), Multi-Device Pack, and Lifetime ($99) plans with Focus Mode, AES-256 backups, Paid Sync API, and clean A4 PDF export.',
+      canonicalPath: '/pricing',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+    };
+  }
+
+  if (tab === 'api') {
+    return {
+      title: 'PinNote Paid Sync API – Personal Website & Device Sync Docs',
+      description:
+        'Sync PinNote Markdown notes to Astro, Next.js, static blogs, and personal devices via authenticated REST endpoints, scoped API keys, and HMAC-signed webhooks.',
+      canonicalPath: '/developers',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'changelog') {
+    return {
+      title: 'PinNote Changelog – Product Releases & Updates',
+      description:
+        'Track the latest PinNote PWA and Chrome Extension updates, including Markdown slash commands, iPhone Duo layout upgrades, and offline tools.',
+      canonicalPath: '/changelog',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'branding') {
+    return {
+      title: 'PinNote Brand Identity & Press Notices',
+      description:
+        'Explore PinNote flat 0px visual architecture, Google 4-color palette tokens, Vietnamese Telex-safe naming, and official notices.',
+      canonicalPath: '/branding-identity',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'user-guide') {
+    return {
+      title: 'PinNote Bilingual User Guide (Tiếng Việt & English)',
+      description:
+        'Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.',
+      canonicalPath: slug ? `/user-guide/${encodeURIComponent(slug)}` : '/user-guide',
+      indexable: true,
+      ogType: 'article',
+      jsonLdGraph: [baseApp],
+    };
+  }
+
+  return {
+    title: 'PinNote – Fast Quick Notes for iPhone, iPad & Chrome',
+    description:
+      'Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and Chrome Extension. Capture Markdown notes offline with slash commands and encrypted backups.',
+    canonicalPath: '/',
+    indexable: true,
+    ogType: 'website',
+    jsonLdGraph: [baseApp, baseFaq],
+  };
+}
+
+function upsertMetaTag(
+  attrName: 'name' | 'property',
+  attrValue: string,
+  content: string
+): void {
+  let el = document.head.querySelector<HTMLMetaElement>(
+    `meta[${attrName}="${attrValue}"]`
+  );
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertLinkTag(
+  rel: string,
+  href: string,
+  extraAttr?: { name: string; value: string }
+): void {
+  const selector = extraAttr
+    ? `link[rel="${rel}"][${extraAttr.name}="${extraAttr.value}"]`
+    : `link[rel="${rel}"]`;
+  let el = document.head.querySelector<HTMLLinkElement>(selector);
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', rel);
+    if (extraAttr) el.setAttribute(extraAttr.name, extraAttr.value);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+/**
+ * Synchronizes document title, robots boundary, canonical, hreflang, OG/Twitter tags,
+ * and safe JSON-LD structured data in document.head on every route or locale change.
+ */
+export function applyRouteSeoHead(
+  meta: RouteSeoMeta,
+  locale: SupportedLocale
+): void {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+
+  const origin = window.location.origin;
+  const canonicalUrl = `${origin}${meta.canonicalPath}`;
+
+  document.documentElement.lang = locale;
+  document.title = meta.title;
+
+  upsertMetaTag('name', 'description', meta.description);
+  upsertMetaTag(
+    'name',
+    'robots',
+    meta.indexable ? 'index, follow' : 'noindex, nofollow'
+  );
+
+  // OpenGraph & Twitter cards
+  upsertMetaTag('property', 'og:type', meta.ogType);
+  upsertMetaTag('property', 'og:site_name', 'PinNote');
+  upsertMetaTag('property', 'og:title', meta.title);
+  upsertMetaTag('property', 'og:description', meta.description);
+  upsertMetaTag('property', 'og:url', canonicalUrl);
+  upsertMetaTag('property', 'og:locale', locale === 'vi' ? 'vi_VN' : 'en_US');
+  upsertMetaTag(
+    'property',
+    'og:locale:alternate',
+    locale === 'vi' ? 'en_US' : 'vi_VN'
+  );
+
+  upsertMetaTag('name', 'twitter:card', 'summary_large_image');
+  upsertMetaTag('name', 'twitter:title', meta.title);
+  upsertMetaTag('name', 'twitter:description', meta.description);
+
+  // Canonical & hreflang links (only advertise alternates on indexable public routes)
+  upsertLinkTag('canonical', canonicalUrl);
+  if (meta.indexable) {
+    upsertLinkTag('alternate', canonicalUrl, { name: 'hreflang', value: 'en' });
+    upsertLinkTag('alternate', `${canonicalUrl}?lang=vi`, {
+      name: 'hreflang',
+      value: 'vi',
+    });
+    upsertLinkTag('alternate', canonicalUrl, {
+      name: 'hreflang',
+      value: 'x-default',
+    });
+  }
+
+  // Dynamic JSON-LD structured data (XSS-safe serialization via textContent)
+  const existingDynamic = document.getElementById('pinnote-dynamic-ldjson');
+  if (meta.indexable && meta.jsonLdGraph.length > 0) {
+    const script =
+      (existingDynamic as HTMLScriptElement | null) ??
+      document.createElement('script');
+    script.id = 'pinnote-dynamic-ldjson';
+    script.type = 'application/ld+json';
+    const payload = {
+      '@context': 'https://schema.org',
+      '@graph': meta.jsonLdGraph,
+    };
+    script.textContent = JSON.stringify(payload).replace(/</g, '\\u003c');
+    if (!existingDynamic) {
+      document.head.appendChild(script);
+    }
+  } else if (existingDynamic) {
+    existingDynamic.remove();
+  }
+}

@@ -1,0 +1,789 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  BarChart3,
+  BookOpen,
+  CreditCard,
+  FileCode2,
+  KeyRound,
+  ListChecks,
+  Lock,
+  Megaphone,
+  Newspaper,
+  Palette,
+  Plus,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Sliders,
+  Users,
+} from 'lucide-react';
+import type {
+  AdminStoreState,
+  AnalyticsConfig,
+  AuditLogEntry,
+  BrandingKitContent,
+  BrandingKitPost,
+  ChangelogEntry,
+  FeatureFlags,
+  GameEconomyConfig,
+  NoticeEntry,
+  PaymentOrder,
+  PlanTier,
+  TechNoteEntry,
+  UserRole,
+} from '../types/admin';
+import { AdminPaymentsTab, AdminUsersTab } from './admin/AdminUsersPayments';
+import { AdminAnalyticsPanel } from './admin/AdminAnalyticsPanel';
+import {
+  AdminChangelogTab,
+  AdminOpsTab,
+  AdminTechNotesTab,
+} from './admin/AdminChangelogTechOps';
+import {
+  AdminContentStudioTab,
+  type ContentStudioSection,
+} from './admin/AdminContentStudioTab';
+import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
+import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
+import { ReceiptModal } from './ReceiptModal';
+import { GoogleSignInButton } from './GoogleSignInButton';
+import type { GoogleUserProfile } from '../lib/googleAuth';
+import type { AdminUserApiOverride, PaidApiStateSnapshot } from '../types/api';
+import type { DirectAdsState } from '../types/ads';
+import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+
+type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+type ContentSubView = 'studio' | 'changelog' | 'tech-notes';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit';
+type PeopleSubView = 'users' | 'payments';
+type AdsOpsSubView = 'ads' | 'ops';
+
+interface AdminZoneViewProps {
+  role: UserRole;
+  googleProfile: GoogleUserProfile | null;
+  authLoading?: boolean;
+  onSignInGoogle: () => void;
+  adminState: AdminStoreState;
+  initialSection?: 'studio-notices' | 'studio-press' | 'studio-branding' | 'api-dashboard' | null;
+  onChangeUserPlan: (userId: string, tier: PlanTier) => void;
+  onRevokeUserEntitlement: (userId: string) => void;
+  onGrantLabubu: (userId: string) => void;
+  onGrantBlindBox: (userId: string) => void;
+  onToggleUserLock: (userId: string) => void;
+  onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
+  onApproveOrder: (orderId: string, adminNote?: string) => PaymentOrder | null;
+  onRejectOrder: (orderId: string, adminNote?: string) => void;
+  onRevokeOrder: (orderId: string, adminNote?: string) => void;
+  onSaveAnalyticsConfig: (config: AnalyticsConfig) => void;
+  onGenerateChangelogDraft: () => void;
+  onUpdateChangelog: (id: string, patch: Partial<ChangelogEntry>) => void;
+  onPublishChangelog: (id: string) => void;
+  onUnpublishChangelog: (id: string) => void;
+  onDeleteChangelog: (id: string) => void;
+  onAddNotice: (notice: Omit<NoticeEntry, 'id'>) => void;
+  onUpdateNotice: (id: string, patch: Partial<NoticeEntry>) => void;
+  onToggleNoticePin: (id: string) => void;
+  onDeleteNotice: (id: string) => void;
+  onUpdateBrandingKit: (patch: Partial<BrandingKitContent>) => void;
+  onAddBrandingPost: (post: Omit<BrandingKitPost, 'id'>) => void;
+  onUpdateBrandingPost: (id: string, patch: Partial<BrandingKitPost>) => void;
+  onDeleteBrandingPost: (id: string) => void;
+  onOpenNoticesSection: (noticeId?: string) => void;
+  onOpenBrandingPage: () => void;
+  onOpenUserGuide: () => void;
+  onAddTechNote: (note: Omit<TechNoteEntry, 'id'>) => void;
+  onToggleFeatureFlag: (flag: keyof FeatureFlags) => void;
+  onUpdateEconomy: (economy: GameEconomyConfig) => void;
+  onImportFullState: (next: AdminStoreState) => void;
+  onOpenPublicChangelog: () => void;
+  onBackToWorkspace: () => void;
+  onToast: (msg: string) => void;
+  apiOpsState: PaidApiStateSnapshot;
+  guideDownloads: GuideDownloadAnalyticsSummary;
+  onRefreshGuideDownloads: () => void;
+  onUpdateUserApiOverride: (
+    googleSub: string,
+    userEmail: string,
+    patch: Partial<
+      Pick<
+        AdminUserApiOverride,
+        | 'apiSuspended'
+        | 'customMonthlyQuota'
+        | 'customRateLimitPerMinute'
+        | 'bonusCredits'
+        | 'activeAddOns'
+        | 'note'
+      >
+    >
+  ) => void;
+  onForceRevokeApiKey: (keyId: string) => void;
+  directAdsState: DirectAdsState;
+  onUpdateDirectAdsState: (next: DirectAdsState, auditAction: string, auditDetails: string) => void;
+  onOpenPartnerReport: (campaignId: string, shareToken: string) => void;
+}
+
+export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+  role,
+  googleProfile,
+  authLoading = false,
+  onSignInGoogle,
+  adminState,
+  initialSection = null,
+  onChangeUserPlan,
+  onRevokeUserEntitlement,
+  onGrantLabubu,
+  onGrantBlindBox,
+  onToggleUserLock,
+  onQuickGrantEmail,
+  onApproveOrder,
+  onRejectOrder,
+  onRevokeOrder,
+  onSaveAnalyticsConfig,
+  onGenerateChangelogDraft,
+  onUpdateChangelog,
+  onPublishChangelog,
+  onUnpublishChangelog,
+  onDeleteChangelog,
+  onAddNotice,
+  onUpdateNotice,
+  onToggleNoticePin,
+  onDeleteNotice,
+  onUpdateBrandingKit,
+  onAddBrandingPost,
+  onUpdateBrandingPost,
+  onDeleteBrandingPost,
+  onOpenNoticesSection,
+  onOpenBrandingPage,
+  onOpenUserGuide,
+  onAddTechNote,
+  onToggleFeatureFlag,
+  onUpdateEconomy,
+  onImportFullState,
+  onOpenPublicChangelog,
+  onBackToWorkspace,
+  onToast,
+  apiOpsState,
+  guideDownloads,
+  onRefreshGuideDownloads,
+  onUpdateUserApiOverride,
+  onForceRevokeApiKey,
+  directAdsState,
+  onUpdateDirectAdsState,
+  onOpenPartnerReport,
+}) => {
+  const [activePillar, setActivePillar] = useState<AdminPillarId>(() =>
+    initialSection === 'api-dashboard' ? 'api-dashboard' : 'content-studio'
+  );
+  const [contentView, setContentView] = useState<ContentSubView>('studio');
+  const [studioSection, setStudioSection] = useState<ContentStudioSection>(() =>
+    initialSection === 'studio-press'
+      ? 'press'
+      : initialSection === 'studio-branding'
+        ? 'branding'
+        : 'notices'
+  );
+  const [quickCreateNonce, setQuickCreateNonce] = useState(0);
+  const [apiView, setApiView] = useState<ApiSubView>('api-ops');
+  const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
+  const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
+  const [receiptOrder, setReceiptOrder] = useState<PaymentOrder | null>(null);
+  const [auditCategory, setAuditCategory] = useState<'ALL' | AuditLogEntry['category']>('ALL');
+  const [auditSearch, setAuditSearch] = useState('');
+
+  const filteredAuditLog = useMemo(() => {
+    const q = auditSearch.trim().toLowerCase();
+    return adminState.auditLog.filter((entry) => {
+      if (auditCategory !== 'ALL' && entry.category !== auditCategory) return false;
+      if (!q) return true;
+      return (
+        entry.action.toLowerCase().includes(q) ||
+        entry.details.toLowerCase().includes(q) ||
+        entry.actorEmail.toLowerCase().includes(q)
+      );
+    });
+  }, [adminState.auditLog, auditCategory, auditSearch]);
+
+  // Strict RBAC guard: require BOTH verified Google SSO profile on Admin allowlist AND admin role
+  if (!googleProfile || !googleProfile.isAdmin || role !== 'admin') {
+    return (
+      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#EA4335] p-6 text-center space-y-4">
+        <div className="w-10 h-10 mx-auto bg-[#EA4335]/[0.08] border border-[#EA4335] flex items-center justify-center">
+          <Lock className="w-5 h-5 text-[#EA4335]" />
+        </div>
+        <div className="space-y-1.5">
+          <div className="font-mono-num text-[11px] font-bold text-[#EA4335]">
+            403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED
+          </div>
+          <h1 className="m-0 text-base font-bold text-[#202124]">Admin Access Restricted</h1>
+          {googleProfile ? (
+            <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
+              Signed in as <strong className="text-[#202124]">{googleProfile.email}</strong> (role:{' '}
+              <span className="font-mono-num uppercase">{role}</span>), which does not match the
+              configured Admin allowlist (<code className="font-mono">sub</code> /{' '}
+              <code className="font-mono">email</code>). Switch to an authorized Admin Google
+              account or return to your notes.
+            </p>
+          ) : (
+            <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
+              Unauthenticated guests cannot access <code className="font-mono">/admin</code>. Sign
+              in with an authorized Admin Google account to unlock Admin Zone controls.
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <GoogleSignInButton
+            onClick={onSignInGoogle}
+            loading={authLoading}
+            compact
+            label={googleProfile ? 'Switch Google Account' : 'Sign in with Google'}
+          />
+          <button
+            type="button"
+            onClick={onBackToWorkspace}
+            className="min-h-[36px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+          >
+            Back to Workspace
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
+  const draftChangelogsCount = adminState.changelogs.filter((c) => c.status === 'draft').length;
+  const activeAdCampaignsCount = directAdsState.campaigns.filter((c) => c.status === 'active').length;
+
+  const launchStudioAction = (section: ContentStudioSection, openComposer: boolean) => {
+    setActivePillar('content-studio');
+    setContentView('studio');
+    setStudioSection(section);
+    if (openComposer) {
+      setQuickCreateNonce((n) => n + 1);
+    }
+  };
+
+  const pillars: Array<{
+    id: AdminPillarId;
+    label: string;
+    shortLabel: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accent: string;
+    countLabel?: string;
+  }> = [
+    {
+      id: 'content-studio',
+      label: 'Content, Press & Branding',
+      shortLabel: 'Content',
+      icon: Megaphone,
+      accent: '#34A853',
+      countLabel: `${adminState.notices.length + adminState.brandingKit.posts.length}`,
+    },
+    {
+      id: 'api-dashboard',
+      label: 'API Dashboard',
+      shortLabel: 'API',
+      icon: KeyRound,
+      accent: '#4285F4',
+      countLabel: `${guideDownloads.totalDownloads} DL`,
+    },
+    {
+      id: 'people',
+      label: 'Users & Plans',
+      shortLabel: 'Users',
+      icon: Users,
+      accent: '#EA4335',
+      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} pending` : `${adminState.users.length}`,
+    },
+    {
+      id: 'ads-ops',
+      label: 'Ads & Ops',
+      shortLabel: 'Ads/Ops',
+      icon: Sliders,
+      accent: '#202124',
+      countLabel: `${activeAdCampaignsCount} ads`,
+    },
+  ];
+
+  const handleApproveAndShowReceipt = (orderId: string, adminNote?: string) => {
+    const approved = onApproveOrder(orderId, adminNote);
+    if (approved) {
+      setReceiptOrder(approved);
+    }
+  };
+
+  return (
+    <div className="space-y-2.5">
+      {/* Compact Admin Zone Masthead + 1-Click Quick Publish Strip (Zero CLS) */}
+      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#EA4335] divide-y divide-[#DADCE0]">
+        <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 bg-[#EA4335] text-white flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">Admin Zone</h1>
+                <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
+                <span className="hidden sm:inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
+                  <ShieldCheck className="w-3 h-3" /> VERIFIED SSO
+                </span>
+              </div>
+              <p className="m-0 font-mono-num text-[10px] text-[#5F6368] truncate">
+                {googleProfile.email} · SUB {googleProfile.sub.slice(-8)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 font-mono-num text-[10px] shrink-0">
+            {pendingOrdersCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePillar('people');
+                  setPeopleView('payments');
+                }}
+                className="h-[26px] px-2 bg-[#FBBC05] text-[#202124] font-bold cursor-pointer whitespace-nowrap"
+              >
+                {pendingOrdersCount} PENDING
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onOpenUserGuide}
+              className="h-[26px] px-2 bg-[#F8F9FA] hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <BookOpen className="w-3 h-3 text-[#4285F4]" />
+              <span>/user-guide</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 1-Click Direct Publishing Shortcuts — Never Hunt for Editors */}
+        <div className="px-3 py-2 bg-[#F8F9FA] flex flex-wrap items-center gap-1.5">
+          <span className="font-mono-num text-[10px] font-bold text-[#5F6368] mr-1">
+            QUICK EDIT:
+          </span>
+          <button
+            type="button"
+            onClick={() => launchStudioAction('notices', true)}
+            className="h-[28px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-3 h-3" />
+            <span>New Notice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => launchStudioAction('press', true)}
+            className="h-[28px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <Newspaper className="w-3 h-3" />
+            <span>New Press Release</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => launchStudioAction('branding', false)}
+            className="h-[28px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <Palette className="w-3 h-3" />
+            <span>Edit Branding Kit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActivePillar('api-dashboard');
+              setApiView('api-ops');
+              onRefreshGuideDownloads();
+            }}
+            className="h-[28px] px-2.5 bg-white hover:border-[#202124] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <KeyRound className="w-3 h-3 text-[#4285F4]" />
+            <span>Guide Downloads ({guideDownloads.totalDownloads})</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4-Pillar Primary Navigation — Clean on 390px Single Phone, 780px Duo & Desktop */}
+      <div
+        role="tablist"
+        aria-label="Admin operational areas"
+        className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 divide-x divide-[#DADCE0]"
+      >
+        {pillars.map((pillar) => {
+          const Icon = pillar.icon;
+          const active = activePillar === pillar.id;
+          return (
+            <button
+              key={pillar.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActivePillar(pillar.id)}
+              className="relative h-[44px] px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors cursor-pointer min-w-0"
+              style={{
+                backgroundColor: active ? 'rgba(32, 33, 36, 0.04)' : '#FFFFFF',
+                color: active ? '#202124' : '#5F6368',
+              }}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-0 right-0 h-[3px]"
+                  style={{ backgroundColor: pillar.accent }}
+                />
+              )}
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden truncate">{pillar.shortLabel}</span>
+              <span className="hidden sm:inline truncate">{pillar.label}</span>
+              {pillar.countLabel && (
+                <span className="font-mono-num text-[10px] text-[#5F6368] shrink-0 hidden md:inline">
+                  · {pillar.countLabel}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Contextual Sub-View Bar per Pillar */}
+      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 flex flex-wrap items-center gap-1">
+        {activePillar === 'content-studio' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setContentView('studio')}
+              aria-pressed={contentView === 'studio'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'studio'
+                  ? 'bg-[#34A853] text-white border-[#34A853]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>Notices, Press &amp; Branding Studio</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setContentView('changelog')}
+              aria-pressed={contentView === 'changelog'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'changelog'
+                  ? 'bg-[#34A853] text-white border-[#34A853]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              <span>
+                Changelog{draftChangelogsCount > 0 ? ` (${draftChangelogsCount} draft)` : ''}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setContentView('tech-notes')}
+              aria-pressed={contentView === 'tech-notes'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'tech-notes'
+                  ? 'bg-[#34A853] text-white border-[#34A853]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <FileCode2 className="w-3.5 h-3.5" />
+              <span>Tech Notes</span>
+            </button>
+          </>
+        )}
+
+        {activePillar === 'api-dashboard' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setApiView('api-ops')}
+              aria-pressed={apiView === 'api-ops'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'api-ops'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>API Keys, Quotas &amp; Guide Downloads ({guideDownloads.totalDownloads})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setApiView('analytics')}
+              aria-pressed={apiView === 'analytics'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'analytics'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Analytics &amp; SEO</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setApiView('audit')}
+              aria-pressed={apiView === 'audit'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'audit'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>Audit Log ({adminState.auditLog.length})</span>
+            </button>
+          </>
+        )}
+
+        {activePillar === 'people' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setPeopleView('users')}
+              aria-pressed={peopleView === 'users'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                peopleView === 'users'
+                  ? 'bg-[#202124] text-white border-[#202124]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>User Directory ({adminState.users.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeopleView('payments')}
+              aria-pressed={peopleView === 'payments'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                peopleView === 'payments'
+                  ? 'bg-[#202124] text-white border-[#202124]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>
+                Activation Approvals{pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}
+              </span>
+            </button>
+          </>
+        )}
+
+        {activePillar === 'ads-ops' && (
+          <>
+            <button
+              type="button"
+              onClick={() => setAdsOpsView('ads')}
+              aria-pressed={adsOpsView === 'ads'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                adsOpsView === 'ads'
+                  ? 'bg-[#202124] text-white border-[#202124]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Direct Brand Ads ({activeAdCampaignsCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdsOpsView('ops')}
+              aria-pressed={adsOpsView === 'ops'}
+              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                adsOpsView === 'ops'
+                  ? 'bg-[#202124] text-white border-[#202124]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5" />
+              <span>System Flags &amp; Ops</span>
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Bounded, Independently Scrollable Operational Panel */}
+      <div className="max-h-[calc(100dvh-310px)] min-h-[360px] overflow-y-auto overscroll-contain pr-0.5 space-y-3">
+        {activePillar === 'content-studio' && contentView === 'studio' && (
+          <AdminContentStudioTab
+            activeSection={studioSection}
+            onChangeSection={setStudioSection}
+            quickCreateNonce={quickCreateNonce}
+            notices={adminState.notices}
+            brandingKit={adminState.brandingKit}
+            onAddNotice={onAddNotice}
+            onUpdateNotice={onUpdateNotice}
+            onToggleNoticePin={onToggleNoticePin}
+            onDeleteNotice={onDeleteNotice}
+            onUpdateBrandingKit={onUpdateBrandingKit}
+            onAddBrandingPost={onAddBrandingPost}
+            onUpdateBrandingPost={onUpdateBrandingPost}
+            onDeleteBrandingPost={onDeleteBrandingPost}
+            onOpenNoticesSection={onOpenNoticesSection}
+            onOpenBrandingPage={onOpenBrandingPage}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'changelog' && (
+          <AdminChangelogTab
+            entries={adminState.changelogs}
+            onGenerateDraft={onGenerateChangelogDraft}
+            onUpdateEntry={onUpdateChangelog}
+            onPublishEntry={onPublishChangelog}
+            onUnpublishEntry={onUnpublishChangelog}
+            onDeleteEntry={onDeleteChangelog}
+            onOpenPublicChangelog={onOpenPublicChangelog}
+          />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'tech-notes' && (
+          <AdminTechNotesTab
+            notes={adminState.techNotes}
+            onAddTechNote={onAddTechNote}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'api-ops' && (
+          <AdminApiOpsTab
+            users={adminState.users}
+            apiOpsState={apiOpsState}
+            guideDownloads={guideDownloads}
+            onRefreshGuideDownloads={onRefreshGuideDownloads}
+            onUpdateUserApiOverride={onUpdateUserApiOverride}
+            onForceRevokeApiKey={onForceRevokeApiKey}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'analytics' && (
+          <AdminAnalyticsPanel
+            adminState={adminState}
+            onSaveAnalyticsConfig={onSaveAnalyticsConfig}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'audit' && (
+          <div className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
+            <div className="p-3 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] bg-white border border-[#DADCE0] px-2 h-[32px]">
+                <Search className="w-3.5 h-3.5 text-[#5F6368] shrink-0" />
+                <input
+                  type="text"
+                  value={auditSearch}
+                  onChange={(e) => setAuditSearch(e.target.value)}
+                  placeholder="Filter audit log by action, email, or details…"
+                  className="w-full text-xs text-[#202124] focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {(
+                  [
+                    'ALL',
+                    'NOTICE',
+                    'BRANDING',
+                    'GUIDE',
+                    'RBAC',
+                    'PAYMENT',
+                    'ADS',
+                    'OPS',
+                    'CHANGELOG',
+                    'ANALYTICS',
+                  ] as const
+                ).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setAuditCategory(cat)}
+                    className={`h-[26px] px-2 border font-mono-num text-[10px] font-bold cursor-pointer ${
+                      auditCategory === cat
+                        ? 'bg-[#202124] text-white border-[#202124]'
+                        : 'bg-white text-[#5F6368] border-[#DADCE0] hover:border-[#202124]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredAuditLog.length === 0 ? (
+              <div className="p-4 text-xs text-[#5F6368]">No matching audit entries.</div>
+            ) : (
+              <div className="divide-y divide-[#DADCE0]">
+                {filteredAuditLog.slice(0, 60).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap font-mono-num text-[10px]">
+                        <span className="font-bold text-[#4285F4]">{entry.category}</span>
+                        <span className="text-[#5F6368]">·</span>
+                        <span className="font-bold text-[#202124]">{entry.action}</span>
+                        <span className="text-[#5F6368]">by {entry.actorEmail}</span>
+                      </div>
+                      <p className="m-0 text-[11px] text-[#5F6368] break-words">{entry.details}</p>
+                    </div>
+                    <span className="font-mono-num text-[10px] text-[#5F6368] shrink-0">
+                      {entry.timestamp.slice(0, 19).replace('T', ' ')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activePillar === 'people' && peopleView === 'users' && (
+          <AdminUsersTab
+            users={adminState.users}
+            onChangePlan={onChangeUserPlan}
+            onRevokeUserEntitlement={onRevokeUserEntitlement}
+            onGrantLabubu={onGrantLabubu}
+            onGrantBlindBox={onGrantBlindBox}
+            onToggleLock={onToggleUserLock}
+            onQuickGrantEmail={onQuickGrantEmail}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'people' && peopleView === 'payments' && (
+          <AdminPaymentsTab
+            orders={adminState.orders}
+            onApproveOrder={handleApproveAndShowReceipt}
+            onRejectOrder={onRejectOrder}
+            onRevokeOrder={onRevokeOrder}
+            onViewReceipt={(order) => setReceiptOrder(order)}
+          />
+        )}
+
+        {activePillar === 'ads-ops' && adsOpsView === 'ads' && (
+          <AdminDirectAdsTab
+            adsState={directAdsState}
+            onUpdateAdsState={onUpdateDirectAdsState}
+            onOpenPartnerReport={onOpenPartnerReport}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'ads-ops' && adsOpsView === 'ops' && (
+          <AdminOpsTab
+            adminState={adminState}
+            onToggleFlag={onToggleFeatureFlag}
+            onUpdateEconomy={onUpdateEconomy}
+            onImportFullState={onImportFullState}
+            onToast={onToast}
+          />
+        )}
+      </div>
+
+      {/* Printable A4 Electronic Receipt Modal */}
+      {receiptOrder && (
+        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
+      )}
+    </div>
+  );
+};

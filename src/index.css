@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --color-canvas: #F8F9FA;
+    --color-surface: #FFFFFF;
+    --color-ink: #202124;
+    --color-muted: #5F6368;
+    --color-border: #DADCE0;
+    --color-border-hover: #BDC1C6;
+    --color-g-blue: #4285F4;
+    --color-g-blue-hover: #3367D6;
+    --color-g-green: #34A853;
+    --color-g-red: #EA4335;
+    --color-g-red-hover: #C5221F;
+    --color-g-yellow: #FBBC05;
+    --color-paywall: rgba(241, 243, 244, 0.86);
+
+    /* Themeable workspace surface tokens (defaults to Google 4-Color Flat Light) */
+    --ws-canvas: #F8F9FA;
+    --ws-surface: #FFFFFF;
+    --ws-ink: #202124;
+    --ws-muted: #5F6368;
+    --ws-border: #DADCE0;
+    --ws-accent: #4285F4;
+    --ws-accent-tint: rgba(66, 133, 244, 0.06);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-radius: 0px !important;
+    box-shadow: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background-color: var(--ws-canvas);
+    color: var(--ws-ink);
+    font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #4285F4;
+    outline-offset: -2px;
+  }
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.frosted-paywall {
+  background-color: rgba(241, 243, 244, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Safe area helpers for mobile viewports */
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* iPhone Duo Responsive Split Grid Architecture */
+.duo-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.duo-plans-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Tablet / Foldable (600px - 1023px): automatic 2-column split */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .duo-split-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .duo-plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Native Dual-Screen Foldable Devices */
+@media (horizontal-viewport-segments: 2) {
+  .duo-split-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+/* Desktop (>= 1024px): controlled by Simulator Bar [ Single Phone (390px) | iPhone Duo (780px) ] */
+@media (min-width: 1024px) {
+  [data-sim-mode="duo"] .duo-split-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  [data-sim-mode="duo"] .duo-plans-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  [data-sim-mode="single"] .duo-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  [data-sim-mode="single"] .duo-plans-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+/* Crisp flat scrollbars */
+.flat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #DADCE0 transparent;
+}
+
+.flat-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.flat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.flat-scroll::-webkit-scrollbar-thumb {
+  background-color: #DADCE0;
+}
+
+.flat-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #BDC1C6;
+}
+
+@keyframes noticeTickerSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notice-ticker-enter {
+  animation: noticeTickerSlide 260ms ease-out;
+}
+
+/* Printable A4 Electronic Receipt Isolation */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .app-shell-print-hide {
+    display: none !important;
+  }
+
+  .receipt-print-sheet {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: none !important;
+  }
+}
+

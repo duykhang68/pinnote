@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>PinNote – Fast Quick Notes for iPhone, iPad &amp; Chrome</title>
+    <meta
+      name="description"
+      content="Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and Chrome Extension. Capture Markdown notes offline with slash commands and encrypted backups."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PinNote" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="vi_VN" />
+    <meta property="og:title" content="PinNote – Fast Quick Notes for iPhone, iPad &amp; Chrome" />
+    <meta
+      property="og:description"
+      content="Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and Chrome Extension. Capture Markdown notes offline with slash commands and encrypted backups."
+    />
+    <meta property="og:image" content="/pwa-512x512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="PinNote – Fast Quick Notes for iPhone, iPad &amp; Chrome" />
+    <meta
+      name="twitter:description"
+      content="Zero-latency dual-screen scratchpad PWA for iPhone, iPad, and Chrome Extension. Offline Markdown notes without bloat."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
+    <meta name="theme-color" content="#4285F4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PinNote" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <script type="application/ld+json" id="pinnote-base-ldjson">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "PinNote",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "iOS, iPadOS, Android, Windows, macOS, ChromeOS",
+            "inLanguage": ["en", "vi"],
+            "description": "Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups.",
+            "offers": [
+              { "@type": "Offer", "name": "Free Tier", "price": "0", "priceCurrency": "USD" },
+              { "@type": "Offer", "name": "Pro Yearly", "price": "48", "priceCurrency": "USD" },
+              { "@type": "Offer", "name": "Lifetime License", "price": "99", "priceCurrency": "USD" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How do I install PinNote as an app on iPhone or iPad?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open PinNote in Safari on iOS or iPadOS, tap the Share button, and choose Add to Home Screen. It launches full-screen offline with zero App Store bloat."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does PinNote work offline on cafe Wi-Fi or flights?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Every keystroke saves synchronously to localStorage or chrome.storage.local in under 5 milliseconds with 100% offline reliability."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does the PinNote Chrome Extension capture notes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Pin the PinNote Manifest V3 extension to your Chrome toolbar to open your 3-note scratchpad over any tab with slash-command Markdown formatting."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is included in PinNote Pro and Lifetime plans?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Paid tiers unlock ad-free Focus Mode with Split Markdown Preview, 6 flat themes, AES-256 encrypted multi-device backup snapshots, and watermark-free A4 PDF export on Lifetime."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

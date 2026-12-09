@@ -1,0 +1,473 @@
+import React, { useRef, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  HardDrive,
+  Lock,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import type { BackupSnapshot, Folder } from '../types/notes';
+import {
+  createBackupSnapshot,
+  downloadSnapshotFile,
+  exportNotesAsJson,
+  exportNotesAsTxt,
+  restoreFromSnapshotPayload,
+} from '../lib/backupEngine';
+import { storageAdapter } from '../lib/storageAdapter';
+
+interface BackupViewProps {
+  isPro: boolean;
+  folders: Folder[];
+  activeFolderId: string;
+  snapshots: BackupSnapshot[];
+  canInstallPWA: boolean;
+  isIOS: boolean;
+  onInstallPWA: () => void;
+  onShowIOSModal: () => void;
+  onOpenUpgrade: () => void;
+  onAddSnapshot: (snapshot: BackupSnapshot) => void;
+  onDeleteSnapshot: (snapshotId: string) => void;
+  onRestoreWorkspace: (folders: Folder[], activeFolderId: string) => void;
+  onToast: (message: string) => void;
+}
+
+export const BackupView: React.FC<BackupViewProps> = ({
+  isPro,
+  folders,
+  activeFolderId,
+  snapshots,
+  canInstallPWA,
+  isIOS,
+  onInstallPWA,
+  onShowIOSModal,
+  onOpenUpgrade,
+  onAddSnapshot,
+  onDeleteSnapshot,
+  onRestoreWorkspace,
+  onToast,
+}) => {
+  const [label, setLabel] = useState('');
+  const [passphrase, setPassphrase] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [decryptTarget, setDecryptTarget] = useState<{ payload: string; label: string } | null>(null);
+  const [decryptPass, setDecryptPass] = useState('');
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const backend = storageAdapter.getBackendName();
+
+  const handleCreateSnapshot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPro) {
+      onOpenUpgrade();
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const snap = await createBackupSnapshot(folders, activeFolderId, passphrase, label);
+      onAddSnapshot(snap);
+      setLabel('');
+      setPassphrase('');
+      onToast(
+        snap.encrypted
+          ? 'Encrypted AES-256-GCM snapshot saved.'
+          : 'Formatted JSON snapshot saved.'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create snapshot.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestoreAttempt = async (payload: string, snapLabel: string, encrypted: boolean) => {
+    setError('');
+    if (encrypted) {
+      setDecryptTarget({ payload, label: snapLabel });
+      setDecryptPass('');
+      return;
+    }
+    try {
+      const restored = await restoreFromSnapshotPayload(payload);
+      onRestoreWorkspace(restored.folders, restored.activeFolderId);
+      onToast(`Restored workspace from "${snapLabel}".`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Restore failed.');
+    }
+  };
+
+  const handleDecryptRestore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!decryptTarget) return;
+    setError('');
+    setBusy(true);
+    try {
+      const restored = await restoreFromSnapshotPayload(decryptTarget.payload, decryptPass);
+      onRestoreWorkspace(restored.folders, restored.activeFolderId);
+      onToast(`Decrypted & restored "${decryptTarget.label}".`);
+      setDecryptTarget(null);
+      setDecryptPass('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Decryption failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const isEncrypted = parsed?.format === 'sticky-notes-pro-encrypted-v1';
+      await handleRestoreAttempt(text, file.name, isEncrypted);
+    } catch {
+      setError('Invalid JSON snapshot file.');
+    }
+  };
+
+  const handleCopy = async (snap: BackupSnapshot) => {
+    try {
+      await navigator.clipboard.writeText(snap.payload);
+      setCopiedId(snap.id);
+      onToast('Snapshot JSON copied to clipboard.');
+      window.setTimeout(() => setCopiedId(null), 1400);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="duo-split-grid">
+        {/* Left Column: Direct Export + Create Snapshot + Extension MV3 */}
+        <div className="space-y-4">
+          {/* Quick Export (Free & Pro) */}
+          <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+            <div className="p-3.5 flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold text-[var(--ws-ink)]">Direct Export</h2>
+                <p className="text-[11px] text-[var(--ws-muted)]">
+                  Download all {folders.length} folders locally anytime.
+                </p>
+              </div>
+              <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
+                FREE
+              </span>
+            </div>
+            <div className="p-3.5 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  exportNotesAsTxt(folders);
+                  onToast('Exported all notes as .txt');
+                }}
+                className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export .txt</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportNotesAsJson(folders, activeFolderId);
+                  onToast('Exported all notes as .json');
+                }}
+                className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Export .json</span>
+              </button>
+            </div>
+          </section>
+
+          {/* Create Cloud Backup Snapshot (Pro) */}
+          <section className="relative bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+            <div className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#34A853]" />
+                <h2 className="text-xs font-bold text-[var(--ws-ink)]">
+                  Encrypted Snapshot Generator
+                </h2>
+              </div>
+              <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#34A853] text-white">
+                PRO
+              </span>
+            </div>
+
+            <form onSubmit={handleCreateSnapshot} className="p-3.5 space-y-2.5">
+              <div>
+                <label htmlFor="snap-label" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+                  Snapshot Label
+                </label>
+                <input
+                  id="snap-label"
+                  type="text"
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="e.g. Sprint Review Backup"
+                  className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="snap-pass" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+                  Optional Encryption Passphrase (AES-256-GCM)
+                </label>
+                <input
+                  id="snap-pass"
+                  type="password"
+                  value={passphrase}
+                  onChange={(e) => setPassphrase(e.target.value)}
+                  placeholder="Leave blank for plain formatted JSON"
+                  className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+                />
+              </div>
+
+              {error && (
+                <p role="alert" className="text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-3 py-2">
+                  {error}
+                </p>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                >
+                  {busy ? 'Creating…' : 'Create Snapshot'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="min-h-[40px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Import .json</span>
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleFileImport}
+                  className="hidden"
+                />
+              </div>
+            </form>
+
+            {!isPro && (
+              <div className="absolute inset-0 z-10 frosted-paywall flex items-center justify-center p-4">
+                <div className="w-full bg-white border border-[#202124] p-4 space-y-2.5 text-center">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                    <Lock className="w-3.5 h-3.5 text-[#4285F4]" />
+                    <span>Encrypted Snapshots (Pro)</span>
+                  </div>
+                  <p className="text-[11px] text-[#5F6368]">
+                    Create AES-256-GCM snapshots with timestamp history &amp; 1-click restore.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onOpenUpgrade}
+                    className="w-full min-h-[38px] bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+                  >
+                    Upgrade to Pro
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* PWA & Chrome Extension MV3 Status */}
+          <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+            <div className="p-3.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-[#4285F4]" />
+                <h2 className="text-xs font-bold text-[var(--ws-ink)]">PWA &amp; Chrome MV3</h2>
+              </div>
+              <span className="font-mono-num text-[11px] text-[var(--ws-muted)]">{backend}</span>
+            </div>
+            <div className="p-3.5 space-y-2.5">
+              {canInstallPWA && (
+                <button
+                  type="button"
+                  onClick={() => (isIOS ? onShowIOSModal() : onInstallPWA())}
+                  className="w-full min-h-[38px] px-3 flex items-center justify-center gap-2 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span>{isIOS ? 'Install on iOS Safari' : 'Install Offline PWA'}</span>
+                </button>
+              )}
+              <p className="text-[11px] leading-relaxed text-[var(--ws-muted)]">
+                To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run{' '}
+                <code className="font-mono-num text-[var(--ws-ink)]">npm run build</code>, copy{' '}
+                <code className="font-mono-num text-[var(--ws-ink)]">extension-manifest.json</code>{' '}
+                to <code className="font-mono-num text-[var(--ws-ink)]">dist/manifest.json</code>,
+                and load <code className="font-mono-num text-[var(--ws-ink)]">dist/</code> in{' '}
+                <code className="font-mono-num text-[var(--ws-ink)]">chrome://extensions</code>.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column: Timestamped Snapshot History */}
+        <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col">
+          <div className="p-3.5 border-b border-[var(--ws-border)] flex items-center justify-between">
+            <h2 className="text-xs font-bold text-[var(--ws-ink)]">Snapshot History</h2>
+            <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white">
+              {snapshots.length} SAVED
+            </span>
+          </div>
+
+          {snapshots.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <p className="text-xs font-semibold text-[var(--ws-ink)]">No snapshots created yet</p>
+              <p className="mt-1 text-[11px] text-[var(--ws-muted)] max-w-[240px]">
+                Generate a formatted or AES-256 encrypted JSON snapshot to enable 1-click restore.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--ws-border)] flex-1 overflow-y-auto flat-scroll">
+              {snapshots.map((snap) => (
+                <div key={snap.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-[var(--ws-ink)] truncate">
+                          {snap.label}
+                        </span>
+                        <span
+                          className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num shrink-0"
+                          style={{
+                            backgroundColor: snap.encrypted ? '#FBBC05' : '#F8F9FA',
+                            color: '#202124',
+                            border: snap.encrypted ? '1px solid #FBBC05' : '1px solid #DADCE0',
+                          }}
+                        >
+                          {snap.encrypted ? 'AES-256' : 'JSON'}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] font-mono-num text-[var(--ws-muted)]">
+                        {new Date(snap.createdAt).toLocaleString()} · {snap.folderCount} folders ·{' '}
+                        {snap.totalWords} words
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSnapshot(snap.id)}
+                      aria-label={`Delete snapshot ${snap.label}`}
+                      className="h-[32px] w-[32px] flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-muted)] hover:border-[#EA4335] hover:text-[#EA4335] hover:bg-[#EA4335]/[0.06] shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]">
+                    <button
+                      type="button"
+                      onClick={() => handleRestoreAttempt(snap.payload, snap.label, snap.encrypted)}
+                      className="min-h-[34px] px-2 flex items-center justify-center gap-1 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Restore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => downloadSnapshotFile(snap)}
+                      className="min-h-[34px] px-2 flex items-center justify-center gap-1 bg-white hover:text-[#4285F4] text-[#202124] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>File</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(snap)}
+                      className="min-h-[34px] px-2 flex items-center justify-center gap-1 bg-white hover:text-[#4285F4] text-[#202124] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      {copiedId === snap.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#34A853]" />
+                          <span className="text-[#34A853]">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Sharp 0px Modal for Decrypting Encrypted Snapshots */}
+      {decryptTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Decrypt snapshot"
+          className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleDecryptRestore}
+            className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+          >
+            <div className="p-4">
+              <h3 className="text-sm font-bold text-[#202124]">Decrypt &amp; Restore Snapshot</h3>
+              <p className="mt-1 text-xs text-[#5F6368]">
+                Enter the passphrase used to encrypt &ldquo;{decryptTarget.label}&rdquo;.
+              </p>
+            </div>
+            <div className="p-4 space-y-2.5">
+              <input
+                type="password"
+                autoFocus
+                value={decryptPass}
+                onChange={(e) => setDecryptPass(e.target.value)}
+                placeholder="Passphrase…"
+                className="w-full min-h-[40px] px-3 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+              />
+              {error && (
+                <p role="alert" className="text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-2.5 py-1.5">
+                  {error}
+                </p>
+              )}
+            </div>
+            <div className="p-3 bg-[#F8F9FA] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDecryptTarget(null)}
+                className="min-h-[38px] px-3.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+              >
+                {busy ? 'Restoring…' : 'Decrypt & Restore'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,4386 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  ChevronDown,
+  Cloud,
+  CloudOff,
+  Coffee,
+  Columns3,
+  Crown,
+  Download,
+  Gamepad2,
+  LogOut,
+  Maximize2,
+  Palette,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Rows3,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  StickyNote,
+  Terminal,
+  Trash2,
+  UserCheck,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import type {
+  AppState,
+  BackupSnapshot,
+  DuoRightMode,
+  Folder,
+  ManualSyncQuotaState,
+  NavTab,
+  NoteSlot,
+  PricingPlanId,
+  ProLicense,
+  QuickCaptureClipPayload,
+  SyncConflictItem,
+  SyncHealthStatus,
+  ThemeId,
+} from './types/notes';
+import { createNoteSlots, storageAdapter } from './lib/storageAdapter';
+import { THEMES } from './lib/themes';
+import {
+  countFolderWords,
+  createBackupSnapshot,
+  exportNotesAsJson,
+  exportNotesAsTxt,
+} from './lib/backupEngine';
+import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
+import { NoteCard } from './components/NoteCard';
+import { FocusCanvas } from './components/FocusCanvas';
+import { ThemesView } from './components/ThemesView';
+import { BackupView } from './components/BackupView';
+import { ProUpgradeView } from './components/ProUpgradeView';
+import { BrandIdentityView } from './components/BrandIdentityView';
+import { SponsorBanner } from './components/SponsorBanner';
+import { WordBreakGame } from './components/WordBreakGame';
+import { AdminZoneView } from './components/AdminZoneView';
+import { ChangelogView } from './components/ChangelogView';
+import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
+import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
+import { NotePrintModal } from './components/NotePrintModal';
+import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
+import {
+  PublicDiscoveryView,
+  type DiscoverySection,
+} from './components/PublicDiscoveryView';
+import { ExtensionWelcomeView } from './components/ExtensionWelcomeView';
+import { AuthView } from './components/AuthView';
+import { DeveloperApiView } from './components/DeveloperApiView';
+import { BrandAdReportView } from './components/BrandAdReportView';
+import { UserGuideView } from './components/UserGuideView';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { SyncStatusModal } from './components/SyncStatusModal';
+import {
+  fetchAdminGuideDownloadAnalytics,
+  loadLocalGuideDownloadAnalytics,
+} from './lib/guideDownloadClient';
+import type {
+  GuideDownloadAnalyticsSummary,
+  GuideDownloadLogEntry,
+  UserGuideRoleId,
+} from './types/userGuide';
+import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './types/ads';
+import {
+  loadDirectAdsStateSync,
+  recordAdEventInState,
+  saveDirectAdsStateSync,
+} from './lib/adEngine';
+import { evaluateAdVisibility } from './lib/adEntitlement';
+import {
+  broadcastDirectAdsState,
+  fetchAdminDirectAdsState,
+  postAdTelemetryEvent,
+  subscribeDirectAdsUpdates,
+  syncAdminDirectAdsStateToServer,
+} from './lib/directAdsClient';
+import {
+  mapGoogleAuthError,
+  resolveAuthenticatedUserRole,
+  signInWithGoogleSSO,
+  signOutGoogleSSO,
+  subscribeGoogleAuth,
+  type GoogleUserProfile,
+} from './lib/googleAuth';
+import {
+  applyQuickCaptureClip,
+  broadcastSyncEvent,
+  drainQueuedExtensionClips,
+  formatSyncStatusLabel,
+  getCurrentSurface,
+  getSyncSenderId,
+  loadSubVaultFromChromeStorage,
+  loadSubVaultSnapshotSync,
+  mergeFoldersWithConflictDetection,
+  publishSessionEnvelope,
+  resolveAccountEntitlement,
+  saveSubVaultSnapshot,
+  subscribeCrossSurfaceSync,
+} from './lib/syncEngine';
+import {
+  getLocalDateKey,
+  loadManualSyncQuotaSync,
+  syncAfterNoteEdit,
+  syncOnGoogleLogin,
+  triggerManualAccountSync,
+} from './lib/googleSyncClient';
+import {
+  LOCALE_COPY,
+  type PublicTemplateItem,
+  type SupportedLocale,
+} from './data/seoContent';
+import {
+  applyRouteSeoHead,
+  buildPathForTab,
+  parseLocationRoute,
+  resolveRouteSeoMeta,
+} from './lib/seoEngine';
+import type {
+  AdminStoreState,
+  AnalyticsConfig,
+  BrandingKitContent,
+  BrandingKitPost,
+  ChangelogEntry,
+  FeatureFlags,
+  GameEconomyConfig,
+  NoticeEntry,
+  PaymentOrder,
+  PlanTier,
+  TechNoteEntry,
+  UserRole,
+} from './types/admin';
+import {
+  appendAuditEntry,
+  buildUserDisplayRecord,
+  loadAdminStateSync,
+  loadSandboxRoleSync,
+  mapPlanTierToRole,
+  saveAdminState,
+  saveSandboxRole,
+  upsertGoogleUserInDirectory,
+} from './lib/adminStore';
+import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
+import type {
+  AdminUserApiOverride,
+  ApiAddOnPackId,
+  ApiScope,
+  PaidApiStateSnapshot,
+} from './types/api';
+import { getCurrentMonthKey, resolveEffectiveApiEntitlement } from './lib/apiTierPolicy';
+import {
+  activatePaidApiAddOn,
+  createPaidApiKey,
+  createPaidApiWebhook,
+  deletePaidApiWebhook,
+  fetchAccountApiState,
+  fetchAdminApiOps,
+  loadPaidApiStateSync,
+  mirrorWorkspaceToApi,
+  revokePaidApiKey,
+  rotatePaidApiKey,
+  testPaidApiWebhook,
+  updateAdminUserApiOverride,
+  type AccountApiStateResult,
+} from './lib/paidApiClient';
+
+interface ToastState {
+  message: string;
+  undo?: () => void;
+}
+
+const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
+
+function loadInitialLocale(): SupportedLocale {
+  if (typeof window === 'undefined') return 'en';
+  const langParam = new URLSearchParams(window.location.search).get('lang');
+  if (langParam === 'vi' || langParam === 'en') return langParam;
+  try {
+    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (saved === 'vi' || saved === 'en') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'en';
+}
+
+function syncBrowserPath(tab: NavTab, slug?: string | null): string {
+  const targetPath = buildPathForTab(tab, slug);
+  if (typeof window === 'undefined') return targetPath;
+  if (window.location.protocol === 'chrome-extension:') return targetPath;
+  const currentFull = `${window.location.pathname}${window.location.search}`;
+  if (currentFull !== targetPath) {
+    try {
+      window.history.pushState({ tab, slug: slug ?? null }, '', targetPath);
+    } catch {
+      // Ignore restricted history API contexts
+    }
+  }
+  return targetPath.split('?')[0] || '/';
+}
+
+export default function App() {
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? parseLocationRoute(window.location.pathname, window.location.search)
+      : { tab: 'notes' as NavTab, slug: null, pathname: '/', isPrivateWorkspacePath: false };
+
+  // Zero-latency synchronous hydration from localStorage (<5ms, zero spinner)
+  const [state, setState] = useState<AppState>(() => {
+    const hydrated = storageAdapter.loadSync();
+    if (
+      initialRoute.pathname !== '/' ||
+      initialRoute.tab !== 'notes'
+    ) {
+      return { ...hydrated, activeTab: initialRoute.tab };
+    }
+    return hydrated;
+  });
+  const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
+  const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
+  const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+  const [adminState, setAdminState] = useState<AdminStoreState>(() => loadAdminStateSync());
+  const [sandboxRole, setSandboxRole] = useState<UserRole>(() =>
+    loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
+  );
+  const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [sandboxOpen, setSandboxOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('demo') === '1';
+  });
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [newFolderModalOpen, setNewFolderModalOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [iosModalOpen, setIosModalOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [breakSuggestion, setBreakSuggestion] = useState<'pause' | 'completed' | null>(null);
+  const [highlightedNoticeId, setHighlightedNoticeId] = useState<string | null>(null);
+  const [scrollToNoticesNonce, setScrollToNoticesNonce] = useState(0);
+  const [printNoteTarget, setPrintNoteTarget] = useState<{
+    note: NoteSlot;
+    folderName: string;
+  } | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncHealthStatus>('synced');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() => Date.now());
+  const [lastSyncTrigger, setLastSyncTrigger] = useState<'login' | 'auto-edit' | 'manual' | 'local'>('local');
+  const [pendingChangesCount, setPendingChangesCount] = useState(0);
+  const [syncConflicts, setSyncConflicts] = useState<SyncConflictItem[]>([]);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [manualSyncQuota, setManualSyncQuota] = useState<ManualSyncQuotaState>(() =>
+    loadManualSyncQuotaSync(null)
+  );
+  const [paidApiState, setPaidApiState] = useState<PaidApiStateSnapshot>(() =>
+    loadPaidApiStateSync()
+  );
+  const [accountApiView, setAccountApiView] = useState<AccountApiStateResult | null>(null);
+  const [directAdsState, setDirectAdsState] = useState<DirectAdsState>(() => loadDirectAdsStateSync());
+  const [partnerReportCampaignId, setPartnerReportCampaignId] = useState<string | null>(null);
+  const [guideDownloads, setGuideDownloads] = useState<GuideDownloadAnalyticsSummary>(() =>
+    loadLocalGuideDownloadAnalytics()
+  );
+  const [adminInitialSection, setAdminInitialSection] = useState<
+    'studio-notices' | 'studio-press' | 'studio-branding' | 'api-dashboard' | null
+  >(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const syncPulseTimerRef = useRef<number | null>(null);
+  const editAutoSyncTimerRef = useRef<number | null>(null);
+  const latestFoldersRef = useRef<Folder[]>(state.folders);
+  latestFoldersRef.current = state.folders;
+
+  // Refs for Behavioral UX: exact cursor restoration & quiet natural-pause detection
+  const pane1SectionRef = useRef<HTMLElement | null>(null);
+  const pane2SectionRef = useRef<HTMLElement | null>(null);
+  const noteEditorRefs = useRef<Record<number, MarkdownEditorHandle | null>>({});
+  const lastCursorRef = useRef<{ slotIndex: 0 | 1 | 2; start: number; end: number }>({
+    slotIndex: 0,
+    start: 0,
+    end: 0,
+  });
+  const previousRightModeRef = useRef<DuoRightMode>('folder');
+  const hasTypedInSessionRef = useRef(false);
+  const lastTypingAtRef = useRef<number>(0);
+  const breakDismissedUntilRef = useRef<number>(0);
+
+  const isOnline = useOnlineStatus();
+  const { isInstallable, isInstalled, isIOS, isExtension, install } = usePWAInstall();
+
+  // Hydrate asynchronously from chrome.storage.local when running in Chrome Extension MV3
+  useEffect(() => {
+    let mounted = true;
+    storageAdapter.hydrateChromeStorage().then((chromeState) => {
+      if (mounted && chromeState) {
+        setState(chromeState);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((message: string, undo?: () => void) => {
+    setToast({ message, undo });
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, undo ? 5200 : 2800);
+  }, []);
+
+  const updateState = useCallback((updater: (prev: AppState) => AppState) => {
+    setState((prev) => {
+      const next = updater(prev);
+      storageAdapter.save(next);
+      return next;
+    });
+  }, []);
+
+  const updateAdminState = useCallback(
+    (updater: (prev: AdminStoreState) => AdminStoreState) => {
+      setAdminState((prev) => {
+        const next = updater(prev);
+        saveAdminState(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const navigateToTab = useCallback(
+    (tab: NavTab, slug: string | null = null) => {
+      const nextPath = syncBrowserPath(tab, slug);
+      setRouteSlug(slug);
+      setCurrentPathname(nextPath);
+      trackAnalyticsEvent('page_view', { page_path: nextPath });
+      updateState((prev) => ({ ...prev, activeTab: tab }));
+    },
+    [updateState]
+  );
+
+  const handleToggleLocale = useCallback(() => {
+    setLocale((prev) => {
+      const next: SupportedLocale = prev === 'en' ? 'vi' : 'en';
+      try {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
+  const handleUseTemplate = useCallback(
+    (template: PublicTemplateItem) => {
+      const now = Date.now();
+      updateState((prev) => {
+        const existingFolder = prev.folders.find(
+          (f) => f.name.toLowerCase() === template.folderName.toLowerCase()
+        );
+        if (existingFolder) {
+          const nextFolders = prev.folders.map((folder) => {
+            if (folder.id !== existingFolder.id) return folder;
+            const nextNotes = [...folder.notes] as Folder['notes'];
+            nextNotes[0] = {
+              ...nextNotes[0],
+              title: template.slotTitle,
+              content: template.content,
+              updatedAt: now,
+            };
+            return { ...folder, notes: nextNotes };
+          });
+          return {
+            ...prev,
+            folders: nextFolders,
+            activeFolderId: existingFolder.id,
+            activeNoteIndex: 0,
+            activeTab: 'notes',
+          };
+        }
+
+        const folderId = `tpl-${template.slug}-${now}`;
+        const newFolder: Folder = {
+          id: folderId,
+          name: template.folderName,
+          isDefault: false,
+          createdAt: now,
+          notes: createNoteSlots(
+            folderId,
+            [template.slotTitle, 'Scratchpad', 'Links'],
+            [template.content, '', '']
+          ),
+        };
+        return {
+          ...prev,
+          folders: [...prev.folders, newFolder],
+          activeFolderId: folderId,
+          activeNoteIndex: 0,
+          activeTab: 'notes',
+        };
+      });
+      const nextPath = syncBrowserPath('notes');
+      setRouteSlug(null);
+      setCurrentPathname(nextPath);
+      showToast(`Loaded template "${template.title}" into PinNote.`);
+    },
+    [showToast, updateState]
+  );
+
+  // Sync strict route-level SEO metadata, index/noindex boundaries, canonical, OG & JSON-LD
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const seoMeta = resolveRouteSeoMeta(
+      state.activeTab,
+      routeSlug,
+      currentPathname,
+      window.location.origin
+    );
+    applyRouteSeoHead(seoMeta, locale);
+  }, [state.activeTab, routeSlug, currentPathname, locale]);
+
+  // Sync optional GA4 & GSC <head> tags whenever config changes
+  useEffect(() => {
+    applyAnalyticsHeadTags(adminState.analyticsConfig);
+  }, [adminState.analyticsConfig]);
+
+  // Keyboard shortcut Ctrl+Shift+D (or Cmd+Shift+D) toggles Sandbox Role Switcher
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setSandboxOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Listen to browser Back/Forward across all public discovery & private workspace routes
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseLocationRoute(window.location.pathname, window.location.search);
+      setRouteSlug(parsed.slug);
+      setCurrentPathname(parsed.pathname);
+      setState((prev) => ({ ...prev, activeTab: parsed.tab }));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Subscribe to unified Google SSO session state (PWA + Chrome Extension alignment)
+  useEffect(() => {
+    return subscribeGoogleAuth((profile) => {
+      setGoogleProfile(profile);
+      if (profile) {
+        setAuthError(null);
+      }
+    });
+  }, []);
+
+  // Authoritative RBAC & Google-ID-linked Entitlement Resolution
+  const accountEntitlement = resolveAccountEntitlement(
+    googleProfile,
+    adminState,
+    state.license.active,
+    state.license.plan,
+    state.license.status
+  );
+  const effectiveRole: UserRole = googleProfile
+    ? resolveAuthenticatedUserRole(googleProfile, adminState.users, state.license)
+    : sandboxRole === 'admin'
+      ? 'free'
+      : sandboxRole;
+  // Strict RBAC: Admin privileges ONLY when authenticated via Google SSO matching the configured allowlist
+  const isAdmin = Boolean(googleProfile && googleProfile.isAdmin && effectiveRole === 'admin');
+  const isPro = googleProfile
+    ? isAdmin ||
+      effectiveRole === 'pro' ||
+      effectiveRole === 'lifetime' ||
+      (!accountEntitlement.isLocked &&
+        accountEntitlement.status === 'active' &&
+        accountEntitlement.planTier !== 'Free')
+    : state.license.active || effectiveRole === 'pro' || effectiveRole === 'lifetime' || isAdmin;
+  const activeThemeId: ThemeId = isPro ? state.theme : 'google-flat';
+  const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
+  const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
+  const publishedChangelogCount = adminState.changelogs.filter(
+    (c) => c.status === 'published'
+  ).length;
+  const themeTokens = THEMES[activeThemeId] ?? THEMES['google-flat'];
+  const activeFolder =
+    state.folders.find((f) => f.id === state.activeFolderId) ?? state.folders[0];
+  const secondaryFolder =
+    state.folders.find((f) => f.id === state.secondaryFolderId) ??
+    state.folders[1] ??
+    state.folders[0];
+  const totalWords = countFolderWords(state.folders);
+  const canInstallPWA = !isInstalled && !isExtension && (isInstallable || isIOS);
+
+  // Authoritative Ad-Visibility & Tier Entitlement evaluation (PWA + Chrome Extension)
+  const adVisibility = useMemo(
+    () =>
+      evaluateAdVisibility({
+        adsEnabled: directAdsState.governance.adsEnabled,
+        effectiveRole,
+        planTier: accountEntitlement.planTier,
+        isAdmin,
+        isPro,
+        license: state.license,
+        activeTab: state.activeTab,
+      }),
+    [
+      directAdsState.governance.adsEnabled,
+      effectiveRole,
+      accountEntitlement.planTier,
+      isAdmin,
+      isPro,
+      state.license,
+      state.activeTab,
+    ]
+  );
+
+  const adSurface: AdSurface = isExtension ? 'extension' : 'pwa';
+  const adViewportBucket: AdViewportBucket =
+    state.simMode === 'single' ? 'single-390' : state.simMode === 'duo' ? 'duo-780' : 'desktop';
+  const isDiscoveryTab =
+    state.activeTab === 'templates' ||
+    state.activeTab === 'guides' ||
+    state.activeTab === 'features' ||
+    state.activeTab === 'extension';
+
+  // Keep Direct Brand Ads state synchronized across tabs/extension and load Admin server store
+  useEffect(() => {
+    const unsub = subscribeDirectAdsUpdates(() => {
+      setDirectAdsState(loadDirectAdsStateSync());
+    });
+    return unsub;
+  }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    void fetchAdminDirectAdsState().then((serverAds) => {
+      if (active && serverAds) {
+        setDirectAdsState(serverAds);
+        saveDirectAdsStateSync(serverAds);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
+
+  const handleRecordAdEvent = useCallback(
+    (payload: {
+      type: 'impression' | 'click';
+      campaignId: string;
+      creativeId: string;
+      slotId: AdSlotId;
+      surface: AdSurface;
+      viewportBucket: AdViewportBucket;
+      userTier: 'guest' | 'free';
+    }) => {
+      setDirectAdsState((prev) => {
+        const next = recordAdEventInState(prev, payload);
+        saveDirectAdsStateSync(next);
+        broadcastDirectAdsState(next);
+        return next;
+      });
+      void postAdTelemetryEvent(payload);
+    },
+    []
+  );
+
+  const handleAdminUpdateDirectAdsState = useCallback(
+    (next: DirectAdsState, auditAction: string, auditDetails: string) => {
+      if (!isAdmin) return;
+      setDirectAdsState(next);
+      saveDirectAdsStateSync(next);
+      void syncAdminDirectAdsStateToServer(next);
+      updateAdminState((prev) => ({
+        ...prev,
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          googleProfile?.email || 'admin@pinnote.app',
+          auditAction,
+          'ADS',
+          auditDetails
+        ),
+      }));
+    },
+    [isAdmin, googleProfile?.email, updateAdminState]
+  );
+
+  const handleOpenPartnerReport = useCallback(
+    (campaignId: string, shareToken: string) => {
+      setPartnerReportCampaignId(campaignId);
+      navigateToTab('partner-report', shareToken);
+    },
+    [navigateToTab]
+  );
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', themeTokens.swatchPrimary);
+    }
+  }, [themeTokens]);
+
+  const pulseSyncCompleted = useCallback(() => {
+    if (syncPulseTimerRef.current) {
+      window.clearTimeout(syncPulseTimerRef.current);
+    }
+    setSyncStatus('syncing');
+    syncPulseTimerRef.current = window.setTimeout(() => {
+      setSyncStatus((prev) => (prev === 'conflict' ? 'conflict' : isOnline ? 'synced' : 'offline'));
+      setLastSyncedAt(Date.now());
+    }, 260);
+  }, [isOnline]);
+
+  // Refresh daily manual sync quota whenever user identity changes or date boundary rolls over
+  useEffect(() => {
+    setManualSyncQuota(loadManualSyncQuotaSync(googleProfile?.sub ?? null));
+    if (!googleProfile) return;
+    const intervalId = window.setInterval(() => {
+      const today = getLocalDateKey();
+      setManualSyncQuota((prev) =>
+        prev.dateKey !== today ? loadManualSyncQuotaSync(googleProfile.sub) : prev
+      );
+    }, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [googleProfile]);
+
+  // Clean up debounced edit auto-sync timer on unmount
+  useEffect(() => {
+    return () => {
+      if (editAutoSyncTimerRef.current) window.clearTimeout(editAutoSyncTimerRef.current);
+    };
+  }, []);
+
+  // Reflect offline/online network transitions cleanly and flush pending local-first edits on reconnect
+  useEffect(() => {
+    if (!isOnline) {
+      setSyncStatus('offline');
+      return;
+    }
+    if (syncConflicts.length > 0) {
+      setSyncStatus('conflict');
+      return;
+    }
+    if (pendingChangesCount > 0) {
+      if (googleProfile) {
+        saveSubVaultSnapshot(googleProfile.sub, state.folders, getCurrentSurface());
+        setSyncStatus('syncing');
+        void syncAfterNoteEdit(
+          googleProfile.sub,
+          state.folders,
+          accountEntitlement.planTier
+        ).then((res) => {
+          if (res.ok) {
+            if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+            setPendingChangesCount(0);
+            setLastSyncTrigger('auto-edit');
+            setLastSyncedAt(res.syncedAt ?? Date.now());
+            setSyncStatus('synced');
+          } else {
+            setSyncStatus('retry');
+          }
+        });
+      } else {
+        setPendingChangesCount(0);
+        pulseSyncCompleted();
+      }
+      broadcastSyncEvent({
+        type: 'NOTES_SYNC',
+        senderId: getSyncSenderId(),
+        googleSub: googleProfile?.sub ?? null,
+        folders: state.folders,
+        updatedAt: Date.now(),
+        originSurface: getCurrentSurface(),
+      });
+    } else if (syncStatus === 'offline') {
+      setSyncStatus('synced');
+    }
+  }, [
+    isOnline,
+    pendingChangesCount,
+    syncConflicts.length,
+    googleProfile,
+    state.folders,
+    accountEntitlement.planTier,
+    pulseSyncCompleted,
+    syncStatus,
+  ]);
+
+  // AUTO-SYNC TRIGGER #1: On Successful Google Login (Pulls & merges local, extension & cloud vault; never consumes 3/day manual cap)
+  useEffect(() => {
+    if (!googleProfile) return;
+    let cancelled = false;
+    const surfaceLabel: 'PWA' | 'Extension' = isExtension ? 'Extension' : 'PWA';
+
+    updateAdminState((prev) => ({
+      ...prev,
+      users: upsertGoogleUserInDirectory(prev.users, googleProfile, surfaceLabel),
+    }));
+
+    setManualSyncQuota(loadManualSyncQuotaSync(googleProfile.sub));
+
+    // Non-destructive timestamp merge helper
+    const mergeVaultFolders = (remoteFolders: Folder[], remoteSurface: 'pwa' | 'extension') => {
+      setState((prev) => {
+        const result = mergeFoldersWithConflictDetection(prev.folders, remoteFolders, remoteSurface);
+        if (result.conflicts.length > 0) {
+          setSyncConflicts((existing) => [...existing, ...result.conflicts]);
+          setSyncStatus('conflict');
+        }
+        if (!result.changed) {
+          saveSubVaultSnapshot(googleProfile.sub, prev.folders, getCurrentSurface());
+          return prev;
+        }
+        const next: AppState = { ...prev, folders: result.merged };
+        storageAdapter.save(next);
+        saveSubVaultSnapshot(googleProfile.sub, next.folders, getCurrentSurface());
+        latestFoldersRef.current = next.folders;
+        return next;
+      });
+    };
+
+    const syncVault = loadSubVaultSnapshotSync(googleProfile.sub);
+    if (syncVault) {
+      mergeVaultFolders(syncVault.folders, syncVault.originSurface);
+    } else {
+      saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
+    }
+
+    loadSubVaultFromChromeStorage(googleProfile.sub).then((extVault) => {
+      if (!cancelled && extVault) {
+        mergeVaultFolders(extVault.folders, extVault.originSurface);
+      }
+    });
+
+    if (isOnline) {
+      setSyncStatus('syncing');
+      void syncOnGoogleLogin(
+        googleProfile.sub,
+        latestFoldersRef.current,
+        accountEntitlement.planTier
+      ).then((res) => {
+        if (cancelled) return;
+        if (res.ok) {
+          if (res.folders && res.folders.length > 0) {
+            mergeVaultFolders(res.folders, getCurrentSurface());
+          }
+          if (res.manualQuota) {
+            setManualSyncQuota(res.manualQuota);
+          }
+          setLastSyncTrigger('login');
+          setLastSyncedAt(res.syncedAt ?? Date.now());
+          setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+        } else {
+          setSyncStatus('retry');
+        }
+      });
+    } else {
+      setSyncStatus('offline');
+    }
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [googleProfile?.sub]);
+
+  // Propagate verified session & entitlement envelope (zero raw tokens!) across PWA tabs & Chrome Extension
+  useEffect(() => {
+    publishSessionEnvelope({
+      version: 1,
+      authenticated: Boolean(googleProfile),
+      sub: googleProfile?.sub ?? null,
+      email: googleProfile?.email ?? null,
+      name: googleProfile?.name ?? null,
+      picture: googleProfile?.picture ?? null,
+      effectiveRole,
+      planTier: accountEntitlement.planTier,
+      entitlementStatus: accountEntitlement.status,
+      originSurface: getCurrentSurface(),
+      syncedAt: Date.now(),
+      sessionExpiresAt: googleProfile ? googleProfile.signedInAt + 60 * 60 * 1000 : null,
+    });
+  }, [
+    googleProfile,
+    effectiveRole,
+    accountEntitlement.planTier,
+    accountEntitlement.status,
+  ]);
+
+  // Live Cross-Surface Sync Bus: receives note edits, Admin entitlement approvals/revocations, sign-out, & extension clips
+  const applyIncomingClip = useCallback(
+    (clip: QuickCaptureClipPayload) => {
+      let capturedFolderName = 'Quick';
+      let capturedFolders: Folder[] | null = null;
+      updateState((prev) => {
+        const { folders, targetFolderId, targetSlotIndex } = applyQuickCaptureClip(prev.folders, clip);
+        capturedFolders = folders;
+        capturedFolderName = folders.find((f) => f.id === targetFolderId)?.name ?? 'Quick';
+        if (googleProfile) {
+          saveSubVaultSnapshot(googleProfile.sub, folders, getCurrentSurface());
+        }
+        if (isOnline) {
+          broadcastSyncEvent({
+            type: 'NOTES_SYNC',
+            senderId: getSyncSenderId(),
+            googleSub: googleProfile?.sub ?? null,
+            folders,
+            updatedAt: Date.now(),
+            originSurface: getCurrentSurface(),
+          });
+        } else {
+          setPendingChangesCount((c) => c + 1);
+          setSyncStatus('offline');
+        }
+        return {
+          ...prev,
+          folders,
+          activeFolderId: targetFolderId,
+          activeNoteIndex: targetSlotIndex,
+        };
+      });
+      if (googleProfile && isOnline && capturedFolders) {
+        setSyncStatus('syncing');
+        void syncAfterNoteEdit(
+          googleProfile.sub,
+          capturedFolders,
+          accountEntitlement.planTier
+        ).then((res) => {
+          if (res.ok) {
+            if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+            setPendingChangesCount(0);
+            setLastSyncTrigger('auto-edit');
+            setLastSyncedAt(res.syncedAt ?? Date.now());
+            setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+          } else {
+            setSyncStatus('retry');
+          }
+        });
+      } else {
+        pulseSyncCompleted();
+      }
+      showToast(`Captured "${clip.title}" into ${capturedFolderName} & synced.`);
+    },
+    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted, showToast, updateState]
+  );
+
+  useEffect(() => {
+    // Drain any clips queued while PWA was closed
+    const queued = drainQueuedExtensionClips();
+    for (const clip of queued) {
+      applyIncomingClip(clip);
+    }
+
+    return subscribeCrossSurfaceSync({
+      onRemoteNotes: (remoteFolders, remoteSurface, remoteSub) => {
+        if (remoteSub && googleProfile && remoteSub !== googleProfile.sub) return;
+        setState((prev) => {
+          const result = mergeFoldersWithConflictDetection(prev.folders, remoteFolders, remoteSurface);
+          if (result.conflicts.length > 0) {
+            setSyncConflicts((existing) => [...existing, ...result.conflicts]);
+            setSyncStatus('conflict');
+            showToast('Sync conflict detected between PWA & Extension — open Sync Center to resolve.');
+          }
+          if (!result.changed) return prev;
+          const next: AppState = { ...prev, folders: result.merged };
+          storageAdapter.save(next);
+          return next;
+        });
+        setLastSyncedAt(Date.now());
+      },
+      onRemoteAdminUpdated: () => {
+        setAdminState(loadAdminStateSync());
+        setLastSyncedAt(Date.now());
+      },
+      onRemoteSessionSignedOut: () => {
+        setGoogleProfile(null);
+      },
+      onQuickCaptureClip: (clip) => {
+        applyIncomingClip(clip);
+      },
+    });
+  }, [applyIncomingClip, googleProfile, showToast]);
+
+  // Behavioral UX: gentle 45s natural-pause break suggestion (never interrupts active typing)
+  useEffect(() => {
+    if (
+      !gameEnabled ||
+      state.activeTab !== 'notes' ||
+      state.duoRightMode === 'break' ||
+      breakSuggestion
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      if (
+        hasTypedInSessionRef.current &&
+        lastTypingAtRef.current > 0 &&
+        now - lastTypingAtRef.current >= 45_000 &&
+        now >= breakDismissedUntilRef.current
+      ) {
+        setBreakSuggestion('pause');
+      }
+    }, 5_000);
+    return () => window.clearInterval(timer);
+  }, [gameEnabled, state.activeTab, state.duoRightMode, breakSuggestion]);
+
+  const triggerNaturalPausePrompt = useCallback(
+    (reason: 'pause' | 'completed') => {
+      if (!gameEnabled || state.activeTab !== 'notes' || state.duoRightMode === 'break') return;
+      if (Date.now() < breakDismissedUntilRef.current) return;
+      setBreakSuggestion(reason);
+    },
+    [gameEnabled, state.activeTab, state.duoRightMode]
+  );
+
+  const handleDismissBreakSuggestion = useCallback(() => {
+    setBreakSuggestion(null);
+    breakDismissedUntilRef.current = Date.now() + 5 * 60_000;
+  }, []);
+
+  const isDuoSplitViewport = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    const w = window.innerWidth;
+    if (w >= 1024) return state.simMode === 'duo';
+    return w >= 600;
+  }, [state.simMode]);
+
+  const handleOpenWordBreak = useCallback(() => {
+    setBreakSuggestion(null);
+    if (isDuoSplitViewport()) {
+      syncBrowserPath('notes');
+      updateState((prev) => {
+        if (prev.duoRightMode !== 'break') {
+          previousRightModeRef.current = prev.duoRightMode;
+        }
+        return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
+      });
+    } else {
+      syncBrowserPath('game');
+      updateState((prev) => ({ ...prev, activeTab: 'game' }));
+    }
+  }, [isDuoSplitViewport, updateState]);
+
+  const handleReturnToNote = useCallback(() => {
+    const restoreMode: DuoRightMode =
+      previousRightModeRef.current === 'break' ? 'folder' : previousRightModeRef.current;
+    const { slotIndex, start } = lastCursorRef.current;
+    updateState((prev) => ({
+      ...prev,
+      activeTab: 'notes',
+      activeNoteIndex: slotIndex,
+      duoRightMode: restoreMode,
+    }));
+    window.requestAnimationFrame(() => {
+      if (typeof window !== 'undefined' && (window.innerWidth < 1024 || state.simMode === 'single')) {
+        pane1SectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      const editor = noteEditorRefs.current[slotIndex];
+      if (editor) {
+        editor.focus(start);
+      }
+    });
+  }, [state.simMode, updateState]);
+
+  // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
+  const flushEditAutoSync = useCallback(
+    (foldersToSync: Folder[]) => {
+      if (!googleProfile) {
+        setLastSyncTrigger('local');
+        pulseSyncCompleted();
+        return;
+      }
+      if (!isOnline) {
+        setPendingChangesCount((c) => Math.max(1, c));
+        setSyncStatus('offline');
+        return;
+      }
+      setSyncStatus('syncing');
+      void syncAfterNoteEdit(
+        googleProfile.sub,
+        foldersToSync,
+        accountEntitlement.planTier
+      ).then((res) => {
+        if (res.ok) {
+          if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+          setPendingChangesCount(0);
+          setLastSyncTrigger('auto-edit');
+          setLastSyncedAt(res.syncedAt ?? Date.now());
+          setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+        } else {
+          setPendingChangesCount((c) => Math.max(1, c));
+          setSyncStatus('retry');
+        }
+      });
+    },
+    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted]
+  );
+
+  const propagateFolderMutation = useCallback(
+    (nextFolders: Folder[], immediateCloud = false) => {
+      latestFoldersRef.current = nextFolders;
+      if (googleProfile) {
+        saveSubVaultSnapshot(googleProfile.sub, nextFolders, getCurrentSurface());
+      }
+      if (!isOnline) {
+        setPendingChangesCount((c) => c + 1);
+        setSyncStatus('offline');
+        return;
+      }
+      broadcastSyncEvent({
+        type: 'NOTES_SYNC',
+        senderId: getSyncSenderId(),
+        googleSub: googleProfile?.sub ?? null,
+        folders: nextFolders,
+        updatedAt: Date.now(),
+        originSurface: getCurrentSurface(),
+      });
+
+      if (!googleProfile) {
+        setLastSyncTrigger('local');
+        pulseSyncCompleted();
+        return;
+      }
+
+      setSyncStatus('syncing');
+      if (editAutoSyncTimerRef.current) {
+        window.clearTimeout(editAutoSyncTimerRef.current);
+      }
+      if (immediateCloud) {
+        flushEditAutoSync(nextFolders);
+      } else {
+        editAutoSyncTimerRef.current = window.setTimeout(() => {
+          flushEditAutoSync(latestFoldersRef.current);
+        }, 750);
+      }
+    },
+    [googleProfile, isOnline, pulseSyncCompleted, flushEditAutoSync]
+  );
+
+  const handleNoteTitleChange = (folderId: string, slotIndex: 0 | 1 | 2, title: string) => {
+    hasTypedInSessionRef.current = true;
+    lastTypingAtRef.current = Date.now();
+    if (breakSuggestion) setBreakSuggestion(null);
+    const now = Date.now();
+    const surface = getCurrentSurface();
+    updateState((prev) => {
+      const nextFolders = prev.folders.map((folder) => {
+        if (folder.id !== folderId) return folder;
+        const nextNotes = [...folder.notes] as Folder['notes'];
+        nextNotes[slotIndex] = {
+          ...nextNotes[slotIndex],
+          title,
+          updatedAt: now,
+          sourceSurface: surface,
+        };
+        return { ...folder, updatedAt: now, notes: nextNotes };
+      });
+      propagateFolderMutation(nextFolders);
+      return { ...prev, folders: nextFolders };
+    });
+  };
+
+  const handleNoteContentChange = (folderId: string, slotIndex: 0 | 1 | 2, content: string) => {
+    hasTypedInSessionRef.current = true;
+    lastTypingAtRef.current = Date.now();
+    if (breakSuggestion) setBreakSuggestion(null);
+    const now = Date.now();
+    const surface = getCurrentSurface();
+    updateState((prev) => {
+      const nextFolders = prev.folders.map((folder) => {
+        if (folder.id !== folderId) return folder;
+        const nextNotes = [...folder.notes] as Folder['notes'];
+        nextNotes[slotIndex] = {
+          ...nextNotes[slotIndex],
+          content,
+          updatedAt: now,
+          deletedAt: null,
+          sourceSurface: surface,
+        };
+        return { ...folder, updatedAt: now, notes: nextNotes };
+      });
+      propagateFolderMutation(nextFolders);
+      return { ...prev, folders: nextFolders };
+    });
+  };
+
+  const handleToggleNotePin = (folderId: string, slotIndex: 0 | 1 | 2) => {
+    const now = Date.now();
+    const surface = getCurrentSurface();
+    let pinnedNow = false;
+    updateState((prev) => {
+      const nextFolders = prev.folders.map((folder) => {
+        if (folder.id !== folderId) return folder;
+        const nextNotes = [...folder.notes] as Folder['notes'];
+        pinnedNow = !nextNotes[slotIndex].pinned;
+        nextNotes[slotIndex] = {
+          ...nextNotes[slotIndex],
+          pinned: pinnedNow,
+          updatedAt: now,
+          sourceSurface: surface,
+        };
+        return { ...folder, updatedAt: now, notes: nextNotes };
+      });
+      propagateFolderMutation(nextFolders, true);
+      return { ...prev, folders: nextFolders };
+    });
+    showToast(pinnedNow ? 'Note pinned & synced across surfaces.' : 'Note unpinned.');
+  };
+
+  // Retry failed auto-sync without touching the 3/day manual sync counter
+  const handleRetryAutoSync = useCallback(() => {
+    if (!isOnline) {
+      setSyncStatus('offline');
+      showToast('Still offline — notes stay safely queued on this device.');
+      return;
+    }
+    flushEditAutoSync(latestFoldersRef.current);
+    showToast('Retrying automatic Google account sync…');
+  }, [isOnline, flushEditAutoSync, showToast]);
+
+  // MANUAL SYNC BUTTON: Strictly capped at 3 times per day per signed-in Google account (resets daily)
+  const handleManualSync = useCallback(async () => {
+    if (!googleProfile) {
+      showToast('Sign in with Google to run cloud account sync.');
+      navigateToTab('auth');
+      return;
+    }
+    if (!isOnline) {
+      setSyncStatus('offline');
+      showToast('Offline — changes stay queued safely on this device until connection returns.');
+      return;
+    }
+
+    const currentQuota = loadManualSyncQuotaSync(googleProfile.sub);
+    setManualSyncQuota(currentQuota);
+    if (currentQuota.remaining <= 0) {
+      showToast('Daily manual sync limit reached (3/3 used today). Auto-sync on edit remains active; resets tomorrow.');
+      return;
+    }
+
+    setSyncStatus('syncing');
+    saveSubVaultSnapshot(googleProfile.sub, state.folders, getCurrentSurface());
+    broadcastSyncEvent({
+      type: 'NOTES_SYNC',
+      senderId: getSyncSenderId(),
+      googleSub: googleProfile.sub,
+      folders: state.folders,
+      updatedAt: Date.now(),
+      originSurface: getCurrentSurface(),
+    });
+    setAdminState(loadAdminStateSync());
+
+    const result = await triggerManualAccountSync(
+      googleProfile.sub,
+      state.folders,
+      accountEntitlement.planTier
+    );
+
+    if (result.manualQuota) {
+      setManualSyncQuota(result.manualQuota);
+    }
+
+    if (result.limitReached) {
+      setSyncStatus('synced');
+      showToast(
+        result.errorMessage ||
+          'Daily manual sync limit reached (3/3 used today). Manual sync resets tomorrow.'
+      );
+      return;
+    }
+
+    if (!result.ok) {
+      setSyncStatus('retry');
+      showToast(result.errorMessage || 'Manual sync failed — check connection and retry.');
+      return;
+    }
+
+    if (result.folders && result.folders.length > 0) {
+      setState((prev) => {
+        const merged = mergeFoldersWithConflictDetection(
+          prev.folders,
+          result.folders!,
+          getCurrentSurface()
+        );
+        if (merged.conflicts.length > 0) {
+          setSyncConflicts((existing) => [...existing, ...merged.conflicts]);
+          setSyncStatus('conflict');
+        }
+        if (!merged.changed) return prev;
+        const next: AppState = { ...prev, folders: merged.merged };
+        storageAdapter.save(next);
+        saveSubVaultSnapshot(googleProfile.sub, next.folders, getCurrentSurface());
+        return next;
+      });
+    }
+
+    setPendingChangesCount(0);
+    setLastSyncTrigger('manual');
+    setLastSyncedAt(result.syncedAt ?? Date.now());
+    setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+    const rem = result.manualQuota?.remaining ?? Math.max(0, currentQuota.remaining - 1);
+    showToast(`Manual sync complete (${rem}/3 left today).`);
+  }, [
+    googleProfile,
+    isOnline,
+    state.folders,
+    accountEntitlement.planTier,
+    navigateToTab,
+    showToast,
+  ]);
+
+  const handleResolveSyncConflict = useCallback(
+    (conflictId: string, strategy: 'local' | 'remote' | 'merge') => {
+      const target = syncConflicts.find((c) => c.id === conflictId);
+      if (!target) return;
+      const now = Date.now();
+      updateState((prev) => {
+        const nextFolders = prev.folders.map((folder) => {
+          if (folder.id !== target.folderId) return folder;
+          const nextNotes = [...folder.notes] as Folder['notes'];
+          const resolved: NoteSlot =
+            strategy === 'local'
+              ? { ...target.localNote, updatedAt: now }
+              : strategy === 'remote'
+                ? { ...target.remoteNote, updatedAt: now }
+                : {
+                    ...target.localNote,
+                    content: `${target.localNote.content.trim()}\n\n---\n${target.remoteNote.content.trim()}`,
+                    pinned: Boolean(target.localNote.pinned || target.remoteNote.pinned),
+                    updatedAt: now,
+                  };
+          nextNotes[target.slotIndex] = resolved;
+          return { ...folder, updatedAt: now, notes: nextNotes };
+        });
+        propagateFolderMutation(nextFolders, true);
+        return { ...prev, folders: nextFolders };
+      });
+      setSyncConflicts((prev) => {
+        const remaining = prev.filter((c) => c.id !== conflictId);
+        if (remaining.length === 0) {
+          setSyncStatus(isOnline ? 'synced' : 'offline');
+        }
+        return remaining;
+      });
+      showToast(`Conflict resolved (${strategy === 'merge' ? 'merged both' : `kept ${strategy}`}).`);
+    },
+    [isOnline, propagateFolderMutation, showToast, syncConflicts, updateState]
+  );
+
+  const handleCreateFolder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newFolderName.trim();
+    if (!trimmed) return;
+    const id = `folder-${Date.now()}`;
+    const folder: Folder = {
+      id,
+      name: trimmed,
+      isDefault: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      notes: createNoteSlots(id),
+    };
+    updateState((prev) => {
+      const nextFolders = [...prev.folders, folder];
+      propagateFolderMutation(nextFolders, true);
+      return {
+        ...prev,
+        folders: nextFolders,
+        activeFolderId: id,
+        activeNoteIndex: 0,
+        activeTab: 'notes',
+      };
+    });
+    setNewFolderName('');
+    setNewFolderModalOpen(false);
+    showToast(`Created folder "${trimmed}".`);
+  };
+
+  const handleDeleteFolder = (folderId: string) => {
+    const target = state.folders.find((f) => f.id === folderId);
+    if (!target || target.isDefault) return;
+    updateState((prev) => {
+      const remaining = prev.folders.filter((f) => f.id !== folderId);
+      if (remaining.length === 0) return prev;
+      propagateFolderMutation(remaining, true);
+      return {
+        ...prev,
+        folders: remaining,
+        activeFolderId:
+          prev.activeFolderId === folderId ? remaining[0].id : prev.activeFolderId,
+        secondaryFolderId:
+          prev.secondaryFolderId === folderId ? remaining[0].id : prev.secondaryFolderId,
+      };
+    });
+    showToast(`Deleted folder "${target.name}".`);
+  };
+
+  const handleActivateLicense = (license: ProLicense) => {
+    const boundLicense: ProLicense = googleProfile
+      ? {
+          ...license,
+          googleSub: googleProfile.sub,
+          email: googleProfile.email,
+          status: 'active',
+          updatedAt: Date.now(),
+        }
+      : license;
+    updateState((prev) => ({ ...prev, license: boundLicense }));
+
+    if (googleProfile) {
+      const mappedTier: PlanTier = boundLicense.plan.toLowerCase().includes('lifetime')
+        ? 'Lifetime'
+        : boundLicense.plan.toLowerCase().includes('monthly')
+          ? 'Pro Monthly'
+          : 'Pro Yearly';
+      updateAdminState((prev) => ({
+        ...prev,
+        users: upsertGoogleUserInDirectory(
+          prev.users,
+          googleProfile,
+          isExtension ? 'Extension' : 'PWA'
+        ).map((u) =>
+          u.googleSub.toLowerCase() === googleProfile.sub.toLowerCase() ||
+          u.email.toLowerCase() === googleProfile.email.toLowerCase()
+            ? {
+                ...u,
+                planTier: u.role === 'admin' ? 'Lifetime' : mappedTier,
+                role: mapPlanTierToRole(mappedTier, u.role),
+                entitlementStatus: 'active',
+              }
+            : u
+        ),
+      }));
+      broadcastSyncEvent({
+        type: 'ENTITLEMENT_SYNC',
+        senderId: getSyncSenderId(),
+        targetSub: googleProfile.sub,
+        targetEmail: googleProfile.email,
+        updatedAt: Date.now(),
+      });
+    }
+  };
+
+  const handleDeactivateLicense = () => {
+    updateState((prev) => ({
+      ...prev,
+      theme: 'google-flat',
+      license: {
+        active: false,
+        key: '',
+        email: '',
+        plan: '',
+        activatedAt: null,
+        source: null,
+        googleSub: undefined,
+        status: undefined,
+        updatedAt: Date.now(),
+      },
+    }));
+    if (googleProfile && !googleProfile.isAdmin) {
+      updateAdminState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.googleSub.toLowerCase() === googleProfile.sub.toLowerCase() ||
+          u.email.toLowerCase() === googleProfile.email.toLowerCase()
+            ? { ...u, planTier: 'Free', role: 'free', entitlementStatus: 'active' }
+            : u
+        ),
+      }));
+      broadcastSyncEvent({
+        type: 'ENTITLEMENT_SYNC',
+        senderId: getSyncSenderId(),
+        targetSub: googleProfile.sub,
+        targetEmail: googleProfile.email,
+        updatedAt: Date.now(),
+      });
+    }
+  };
+
+  const handleAddSnapshot = (snapshot: BackupSnapshot) => {
+    updateState((prev) => ({
+      ...prev,
+      snapshots: [snapshot, ...prev.snapshots].slice(0, 20),
+    }));
+  };
+
+  const handleDeleteSnapshot = (snapshotId: string) => {
+    updateState((prev) => ({
+      ...prev,
+      snapshots: prev.snapshots.filter((s) => s.id !== snapshotId),
+    }));
+    showToast('Snapshot deleted.');
+  };
+
+  const handleRestoreWorkspace = (folders: Folder[], activeFolderId: string) => {
+    updateState((prev) => ({
+      ...prev,
+      folders,
+      activeFolderId,
+      secondaryFolderId: folders[1]?.id ?? folders[0].id,
+      activeNoteIndex: 0,
+      secondaryNoteIndex: 0,
+    }));
+  };
+
+  const handleQuickSnapshot = async () => {
+    if (!isPro) {
+      updateState((prev) => ({ ...prev, activeTab: 'pro' }));
+      return;
+    }
+    const snap = await createBackupSnapshot(
+      state.folders,
+      state.activeFolderId,
+      '',
+      `Quick Snapshot (${activeFolder.name})`
+    );
+    handleAddSnapshot(snap);
+    showToast('Quick JSON snapshot saved to Backup history.');
+  };
+
+  const handleGoogleSignIn = useCallback(async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const { profile } = await signInWithGoogleSSO();
+      setGoogleProfile(profile);
+      setAccountMenuOpen(false);
+      if (profile.isAdmin) {
+        showToast(`Signed in as ${profile.email} — Admin Zone unlocked.`);
+      } else {
+        showToast(`Signed in as ${profile.name} (${profile.email}).`);
+      }
+    } catch (error) {
+      const message = mapGoogleAuthError(error);
+      setAuthError(message);
+      showToast(message);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [authLoading, showToast]);
+
+  const handleSubmitActivationRequest = (payload: {
+    pricingPlanId: PricingPlanId;
+    planTier: Exclude<PlanTier, 'Free'>;
+    amountUsd: number;
+    proofNote: string;
+  }) => {
+    if (!googleProfile) {
+      showToast('Sign in with Google first to link your activation request.');
+      return;
+    }
+    const orderCode = `PN-${new Date().toISOString().slice(2, 7).replace('-', '')}-${String(
+      Math.floor(1000 + Math.random() * 9000)
+    )}`;
+    const newOrder: PaymentOrder = {
+      id: `ord-${Date.now()}`,
+      orderCode,
+      googleSub: googleProfile.sub,
+      userEmail: googleProfile.email,
+      userName: googleProfile.name,
+      planTier: payload.planTier,
+      pricingPlanId: payload.pricingPlanId,
+      amountUsd: payload.amountUsd,
+      proofNote: payload.proofNote,
+      status: 'Pending',
+      createdAt: new Date().toISOString(),
+      originSurface: isExtension ? 'Extension' : 'PWA',
+    };
+
+    updateAdminState((prev) => {
+      const withUser = upsertGoogleUserInDirectory(
+        prev.users,
+        googleProfile,
+        isExtension ? 'Extension' : 'PWA'
+      ).map((u) =>
+        u.googleSub.toLowerCase() === googleProfile.sub.toLowerCase() ||
+        u.email.toLowerCase() === googleProfile.email.toLowerCase()
+          ? {
+              ...u,
+              entitlementStatus: u.planTier === 'Free' ? ('pending' as const) : u.entitlementStatus,
+            }
+          : u
+      );
+      return {
+        ...prev,
+        users: withUser,
+        orders: [newOrder, ...prev.orders],
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          googleProfile.email,
+          'ACTIVATION_REQUESTED',
+          'PAYMENT',
+          `Submitted ${orderCode} ($${payload.amountUsd} ${payload.planTier}) for Google sub ${googleProfile.sub}.`
+        ),
+      };
+    });
+
+    broadcastSyncEvent({
+      type: 'ENTITLEMENT_SYNC',
+      senderId: getSyncSenderId(),
+      targetSub: googleProfile.sub,
+      targetEmail: googleProfile.email,
+      updatedAt: Date.now(),
+    });
+    showToast(`Activation request ${orderCode} submitted for Admin review.`);
+  };
+
+  const handleGoogleSignOut = useCallback(async () => {
+    if (authLoading) return;
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signOutGoogleSSO();
+      setGoogleProfile(null);
+      setAccountMenuOpen(false);
+      broadcastSyncEvent({
+        type: 'SESSION_SIGNED_OUT',
+        senderId: getSyncSenderId(),
+        signedOutAt: Date.now(),
+      });
+      if (state.activeTab === 'admin') {
+        navigateToTab('notes');
+      }
+      showToast('Signed out of Google. Your local notes remain safely saved on this device.');
+    } catch {
+      showToast('Could not sign out cleanly. Please retry.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [authLoading, navigateToTab, showToast, state.activeTab]);
+
+  const handleSelectSandboxRole = (nextRole: UserRole) => {
+    if (nextRole === 'admin') {
+      showToast('Admin access strictly requires signing in with an authorized Google account.');
+      return;
+    }
+    if (googleProfile) {
+      showToast('Signed in with Google SSO — sign out to preview UI tiers.');
+      return;
+    }
+    setSandboxRole(nextRole);
+    saveSandboxRole(nextRole);
+    if (state.activeTab === 'admin') {
+      navigateToTab('notes');
+    }
+    showToast(`Tier preview switched to ${nextRole.toUpperCase()}.`);
+  };
+
+  // --- Admin Zone Action Handlers (strictly RBAC-guarded, persisted & audit logged) ---
+  const adminActorEmail = googleProfile?.email || 'unauthorized';
+
+  const notifyEntitlementChanged = (targetSub?: string, targetEmail?: string) => {
+    broadcastSyncEvent({
+      type: 'ENTITLEMENT_SYNC',
+      senderId: getSyncSenderId(),
+      targetSub,
+      targetEmail,
+      updatedAt: Date.now(),
+    });
+  };
+
+  const handleAdminChangeUserPlan = (userId: string, tier: PlanTier) => {
+    if (!isAdmin) return;
+    const target = adminState.users.find((u) => u.id === userId);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === userId
+          ? {
+              ...u,
+              planTier: tier,
+              role: mapPlanTierToRole(tier, u.role),
+              entitlementStatus: 'active',
+            }
+          : u
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'USER_PLAN_UPDATED',
+        'RBAC',
+        `Updated ${target.email} (sub: ${target.googleSub}) from ${target.planTier} to ${tier}.`
+      ),
+    }));
+    notifyEntitlementChanged(target.googleSub, target.email);
+    showToast(`Updated ${target.name} to ${tier} & synced across PWA/Extension.`);
+  };
+
+  const handleAdminRevokeUserEntitlement = (userId: string) => {
+    if (!isAdmin) return;
+    const target = adminState.users.find((u) => u.id === userId);
+    if (!target || target.role === 'admin') return;
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === userId
+          ? {
+              ...u,
+              planTier: 'Free',
+              role: 'free',
+              entitlementStatus: 'revoked',
+              lastAdminNote: `Entitlement revoked by ${adminActorEmail}`,
+            }
+          : u
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'ENTITLEMENT_REVOKED',
+        'RBAC',
+        `Revoked ${target.planTier} entitlement for ${target.email} (sub: ${target.googleSub}).`
+      ),
+    }));
+    notifyEntitlementChanged(target.googleSub, target.email);
+    showToast(`Revoked entitlement for ${target.name} & synced immediately.`);
+  };
+
+  const handleAdminGrantLabubu = (userId: string) => {
+    if (!isAdmin) return;
+    const target = adminState.users.find((u) => u.id === userId);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === userId ? { ...u, labubuCount: u.labubuCount + 1 } : u
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'LABUBU_GRANTED',
+        'RBAC',
+        `Granted +1 random Labubu to ${target.email} (total ${target.labubuCount + 1}).`
+      ),
+    }));
+    showToast(`Granted +1 Labubu to ${target.name}.`);
+  };
+
+  const handleAdminGrantBlindBox = (userId: string) => {
+    if (!isAdmin) return;
+    const target = adminState.users.find((u) => u.id === userId);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === userId ? { ...u, blindBoxTickets: u.blindBoxTickets + 1 } : u
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'BLIND_BOX_GRANTED',
+        'RBAC',
+        `Granted +1 Blind Box Ticket to ${target.email}.`
+      ),
+    }));
+    showToast(`Granted +1 Blind Box Ticket to ${target.name}.`);
+  };
+
+  const handleAdminToggleUserLock = (userId: string) => {
+    if (!isAdmin) return;
+    const target = adminState.users.find((u) => u.id === userId);
+    if (!target || target.role === 'admin') return;
+    const nextStatus = target.status === 'Active' ? 'Locked' : 'Active';
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) => (u.id === userId ? { ...u, status: nextStatus } : u)),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        nextStatus === 'Locked' ? 'ACCOUNT_LOCKED' : 'ACCOUNT_UNLOCKED',
+        'RBAC',
+        `${nextStatus} account ${target.email} (sub: ${target.googleSub}).`
+      ),
+    }));
+    notifyEntitlementChanged(target.googleSub, target.email);
+    showToast(`${nextStatus} ${target.name}.`);
+  };
+
+  const handleAdminQuickGrantEmail = (email: string, tier: PlanTier, googleSub?: string) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => {
+      const existing = prev.users.find(
+        (u) =>
+          (googleSub && u.googleSub.toLowerCase() === googleSub.toLowerCase()) ||
+          u.email.toLowerCase() === email.toLowerCase()
+      );
+      const nextUsers = existing
+        ? prev.users.map((u) =>
+            u.id === existing.id
+              ? {
+                  ...u,
+                  googleSub: googleSub || u.googleSub,
+                  planTier: tier,
+                  role: mapPlanTierToRole(tier, u.role),
+                  entitlementStatus: 'active' as const,
+                  status: 'Active' as const,
+                  lastAdminNote: `Granted ${tier} by ${adminActorEmail}`,
+                }
+              : u
+          )
+        : [buildUserDisplayRecord(email, tier, googleSub), ...prev.users];
+      return {
+        ...prev,
+        users: nextUsers,
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          adminActorEmail,
+          'QUICK_GRANT_LICENSE',
+          'RBAC',
+          `Granted ${tier} license to ${email}${googleSub ? ` (sub: ${googleSub})` : ''}.`
+        ),
+      };
+    });
+    notifyEntitlementChanged(googleSub, email);
+    showToast(`Granted ${tier} license to ${email} & synced.`);
+  };
+
+  const handleAdminApproveOrder = (orderId: string, adminNote?: string): PaymentOrder | null => {
+    if (!isAdmin) return null;
+    const target = adminState.orders.find((o) => o.id === orderId);
+    if (!target || target.status !== 'Pending') return null;
+
+    const perkGranted =
+      target.planTier === 'Lifetime'
+        ? 'Lifetime Blind Box Ticket (+2) + Golden Window Access'
+        : 'Pro Labubu Welcome Gift (+1)';
+    const receiptNumber = `RCP-${new Date().getFullYear()}-${target.orderCode.slice(-4)}`;
+    const processedAt = new Date().toISOString();
+    const updatedOrder: PaymentOrder = {
+      ...target,
+      status: 'Approved',
+      processedAt,
+      reviewedBy: adminActorEmail,
+      adminNote: adminNote || 'Verified & approved for Google ID sync',
+      receiptNumber,
+      perkGranted,
+    };
+
+    updateAdminState((prev) => {
+      const matchUser = (u: { googleSub: string; email: string }) =>
+        Boolean(
+          (target.googleSub &&
+            u.googleSub.toLowerCase() === target.googleSub.toLowerCase()) ||
+            u.email.toLowerCase() === target.userEmail.toLowerCase()
+        );
+      const userExists = prev.users.some(matchUser);
+      const nextUsers = userExists
+        ? prev.users.map((u) =>
+            matchUser(u)
+              ? {
+                  ...u,
+                  planTier: target.planTier,
+                  role: mapPlanTierToRole(target.planTier, u.role),
+                  entitlementStatus: 'active' as const,
+                  lastAdminNote: updatedOrder.adminNote,
+                  labubuCount:
+                    target.planTier === 'Lifetime' ? u.labubuCount : u.labubuCount + 1,
+                  blindBoxTickets:
+                    target.planTier === 'Lifetime'
+                      ? u.blindBoxTickets + 2
+                      : u.blindBoxTickets,
+                }
+              : u
+          )
+        : [
+            buildUserDisplayRecord(target.userEmail, target.planTier, target.googleSub, target.userName),
+            ...prev.users,
+          ];
+
+      return {
+        ...prev,
+        users: nextUsers,
+        orders: prev.orders.map((o) => (o.id === orderId ? updatedOrder : o)),
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          adminActorEmail,
+          'ORDER_APPROVED',
+          'PAYMENT',
+          `Approved ${target.orderCode} ($${target.amountUsd} ${target.planTier}) for ${target.userEmail}${target.googleSub ? ` [sub: ${target.googleSub}]` : ''}${adminNote ? ` · Note: ${adminNote}` : ''}.`
+        ),
+      };
+    });
+    notifyEntitlementChanged(target.googleSub, target.userEmail);
+    showToast(`Approved ${target.orderCode} & synced entitlement to Google ID.`);
+    return updatedOrder;
+  };
+
+  const handleAdminRejectOrder = (orderId: string, adminNote?: string) => {
+    if (!isAdmin) return;
+    const target = adminState.orders.find((o) => o.id === orderId);
+    if (!target || target.status !== 'Pending') return;
+    const processedAt = new Date().toISOString();
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        (target.googleSub && u.googleSub.toLowerCase() === target.googleSub.toLowerCase()) ||
+        u.email.toLowerCase() === target.userEmail.toLowerCase()
+          ? {
+              ...u,
+              entitlementStatus: u.planTier === 'Free' ? ('rejected' as const) : u.entitlementStatus,
+              lastAdminNote: adminNote || 'Activation request rejected',
+            }
+          : u
+      ),
+      orders: prev.orders.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'Rejected',
+              processedAt,
+              reviewedBy: adminActorEmail,
+              adminNote: adminNote || 'Payment proof could not be verified',
+            }
+          : o
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'ORDER_REJECTED',
+        'PAYMENT',
+        `Rejected order ${target.orderCode} (${target.userEmail})${adminNote ? ` · Note: ${adminNote}` : ''}.`
+      ),
+    }));
+    notifyEntitlementChanged(target.googleSub, target.userEmail);
+    showToast(`Rejected order ${target.orderCode}.`);
+  };
+
+  const handleAdminRevokeOrder = (orderId: string, adminNote?: string) => {
+    if (!isAdmin) return;
+    const target = adminState.orders.find((o) => o.id === orderId);
+    if (!target || target.status !== 'Approved') return;
+    const processedAt = new Date().toISOString();
+    updateAdminState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        ((target.googleSub && u.googleSub.toLowerCase() === target.googleSub.toLowerCase()) ||
+          u.email.toLowerCase() === target.userEmail.toLowerCase()) &&
+        u.role !== 'admin'
+          ? {
+              ...u,
+              planTier: 'Free',
+              role: 'free',
+              entitlementStatus: 'revoked' as const,
+              lastAdminNote: adminNote || `Order ${target.orderCode} revoked by Admin`,
+            }
+          : u
+      ),
+      orders: prev.orders.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: 'Revoked',
+              processedAt,
+              reviewedBy: adminActorEmail,
+              adminNote: adminNote || 'Activation revoked by Admin',
+            }
+          : o
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'ORDER_REVOKED',
+        'PAYMENT',
+        `Revoked approved order ${target.orderCode} for ${target.userEmail}${adminNote ? ` · Note: ${adminNote}` : ''}.`
+      ),
+    }));
+    notifyEntitlementChanged(target.googleSub, target.userEmail);
+    showToast(`Revoked activation ${target.orderCode} & synced across PWA/Extension.`);
+  };
+
+  const handleAdminSaveAnalytics = (config: AnalyticsConfig) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      analyticsConfig: config,
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'ANALYTICS_CONFIG_SAVED',
+        'ANALYTICS',
+        `Updated GA4 (${config.ga4MeasurementId || 'Standby'}) & GSC (${config.gscVerificationToken ? 'Meta Active' : 'Standby'}).`
+      ),
+    }));
+    showToast('Saved GA4 & GSC settings and synced <head> tags.');
+  };
+
+  const handleAdminGenerateDraft = () => {
+    if (!isAdmin) return;
+    const latest = adminState.changelogs[0];
+    const nextPatchNum = adminState.changelogs.length + 1;
+    const draftVersion = latest
+      ? `v2.${Math.min(9, 4 + Math.floor(nextPatchNum / 3))}.${nextPatchNum % 3}`
+      : 'v2.4.1';
+    const newDraft: ChangelogEntry = {
+      id: `chg-${Date.now()}`,
+      version: draftVersion,
+      releaseDate: new Date().toISOString().slice(0, 10),
+      title: 'Workspace Performance & Feature Updates',
+      changes: [
+        'Refined Dual-Screen iPhone Duo (780px) and Single Phone (390px) responsiveness.',
+        'Updated Word Break mini-game puzzle pool and improved instant Back to Note cursor sync.',
+        'Polished Pro license receipt generation and local-first AES-256 backup reliability.',
+      ],
+      status: 'draft',
+      createdAt: new Date().toISOString(),
+    };
+    updateAdminState((prev) => ({
+      ...prev,
+      changelogs: [newDraft, ...prev.changelogs],
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'CHANGELOG_DRAFT_GENERATED',
+        'CHANGELOG',
+        `Generated draft ${draftVersion} awaiting manual admin approval.`
+      ),
+    }));
+    showToast(`Generated draft ${draftVersion} (not public until approved).`);
+  };
+
+  const handleAdminUpdateChangelog = (id: string, patch: Partial<ChangelogEntry>) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      changelogs: prev.changelogs.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'CHANGELOG_EDITED',
+        'CHANGELOG',
+        `Edited changelog entry ${patch.version ?? id}.`
+      ),
+    }));
+    showToast('Saved changelog draft changes.');
+  };
+
+  const handleAdminPublishChangelog = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.changelogs.find((c) => c.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      changelogs: prev.changelogs.map((c) =>
+        c.id === id
+          ? { ...c, status: 'published', publishedAt: new Date().toISOString() }
+          : c
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'CHANGELOG_PUBLISHED',
+        'CHANGELOG',
+        `Approved and published ${target.version} to public /changelog.`
+      ),
+    }));
+    showToast(`Published ${target.version} to /changelog.`);
+  };
+
+  const handleAdminUnpublishChangelog = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.changelogs.find((c) => c.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      changelogs: prev.changelogs.map((c) =>
+        c.id === id ? { ...c, status: 'draft' } : c
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'CHANGELOG_UNPUBLISHED',
+        'CHANGELOG',
+        `Moved ${target.version} back to draft (removed from /changelog).`
+      ),
+    }));
+    showToast(`Moved ${target.version} back to draft.`);
+  };
+
+  const handleAdminDeleteChangelog = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.changelogs.find((c) => c.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      changelogs: prev.changelogs.filter((c) => c.id !== id),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'CHANGELOG_DELETED',
+        'CHANGELOG',
+        `Deleted changelog ${target.version}.`
+      ),
+    }));
+    showToast(`Deleted changelog ${target.version}.`);
+  };
+
+  const handleOpenNotice = useCallback(
+    (noticeId?: string) => {
+      setHighlightedNoticeId(noticeId ?? null);
+      setScrollToNoticesNonce((n) => n + 1);
+      if (typeof window !== 'undefined' && window.location.protocol !== 'chrome-extension:') {
+        try {
+          window.history.pushState({ tab: 'branding' }, '', '/branding-identity#notices');
+        } catch {
+          // Ignore restricted history API contexts
+        }
+      }
+      trackAnalyticsEvent('page_view', { page_path: '/branding-identity#notices' });
+      updateState((prev) => ({ ...prev, activeTab: 'branding' }));
+    },
+    [updateState]
+  );
+
+  const handleAdminAddNotice = (notice: Omit<NoticeEntry, 'id'>) => {
+    if (!isAdmin) return;
+    const created: NoticeEntry = { ...notice, id: `ntc-${Date.now()}` };
+    updateAdminState((prev) => ({
+      ...prev,
+      notices: [created, ...prev.notices],
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'NOTICE_PUBLISHED',
+        'NOTICE',
+        `Published ${notice.category.toUpperCase()} "${notice.headline}"${
+          notice.pinnedToHeader ? ' (pinned to Header Ticker)' : ''
+        }.`
+      ),
+    }));
+    showToast('Published announcement to Notices & Press Releases.');
+  };
+
+  const handleAdminUpdateNotice = (id: string, patch: Partial<NoticeEntry>) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      notices: prev.notices.map((n) => (n.id === id ? { ...n, ...patch } : n)),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'NOTICE_UPDATED',
+        'NOTICE',
+        `Updated notice "${patch.headline ?? id}".`
+      ),
+    }));
+    showToast('Updated announcement.');
+  };
+
+  const handleAdminToggleNoticePin = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.notices.find((n) => n.id === id);
+    if (!target) return;
+    const nextPinned = !target.pinnedToHeader;
+    updateAdminState((prev) => ({
+      ...prev,
+      notices: prev.notices.map((n) =>
+        n.id === id ? { ...n, pinnedToHeader: nextPinned } : n
+      ),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        nextPinned ? 'NOTICE_PINNED_HEADER' : 'NOTICE_UNPINNED_HEADER',
+        'NOTICE',
+        `${nextPinned ? 'Pinned' : 'Unpinned'} "${target.headline}" on Header Ticker.`
+      ),
+    }));
+    showToast(nextPinned ? 'Pinned to Header Notice Ticker.' : 'Unpinned from Header Ticker.');
+  };
+
+  const handleAdminDeleteNotice = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.notices.find((n) => n.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      notices: prev.notices.filter((n) => n.id !== id),
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'NOTICE_DELETED',
+        'NOTICE',
+        `Deleted announcement "${target.headline}".`
+      ),
+    }));
+    showToast('Deleted announcement.');
+  };
+
+  const handleAdminUpdateBrandingKit = (patch: Partial<BrandingKitContent>) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      brandingKit: {
+        ...prev.brandingKit,
+        ...patch,
+        updatedAt: new Date().toISOString().slice(0, 10),
+      },
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'BRANDING_KIT_UPDATED',
+        'BRANDING',
+        `Updated /branding-identity copy ("${patch.heroTitle ?? prev.brandingKit.heroTitle}").`
+      ),
+    }));
+    showToast('Saved Branding Kit changes to /branding-identity.');
+  };
+
+  const handleAdminAddBrandingPost = (post: Omit<BrandingKitPost, 'id'>) => {
+    if (!isAdmin) return;
+    const created: BrandingKitPost = { ...post, id: `bk-post-${Date.now()}` };
+    updateAdminState((prev) => ({
+      ...prev,
+      brandingKit: {
+        ...prev.brandingKit,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        posts: [created, ...prev.brandingKit.posts],
+      },
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'BRANDING_POST_CREATED',
+        'BRANDING',
+        `Added Branding Kit post "${created.title}" (${created.status}).`
+      ),
+    }));
+    showToast(`Published Branding Kit post "${created.title}".`);
+  };
+
+  const handleAdminUpdateBrandingPost = (id: string, patch: Partial<BrandingKitPost>) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      brandingKit: {
+        ...prev.brandingKit,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        posts: prev.brandingKit.posts.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+      },
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'BRANDING_POST_UPDATED',
+        'BRANDING',
+        `Updated Branding Kit post "${patch.title ?? id}".`
+      ),
+    }));
+    showToast('Updated Branding Kit post.');
+  };
+
+  const handleAdminDeleteBrandingPost = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.brandingKit.posts.find((p) => p.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      brandingKit: {
+        ...prev.brandingKit,
+        updatedAt: new Date().toISOString().slice(0, 10),
+        posts: prev.brandingKit.posts.filter((p) => p.id !== id),
+      },
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'BRANDING_POST_DELETED',
+        'BRANDING',
+        `Deleted Branding Kit post "${target.title}".`
+      ),
+    }));
+    showToast('Deleted Branding Kit post.');
+  };
+
+  const handleRefreshGuideDownloads = useCallback(() => {
+    void fetchAdminGuideDownloadAnalytics().then((summary) => {
+      setGuideDownloads(summary);
+    });
+  }, []);
+
+  const handleGuideDownloadRecorded = useCallback(
+    (entry: GuideDownloadLogEntry, analytics: GuideDownloadAnalyticsSummary) => {
+      setGuideDownloads(analytics);
+      updateAdminState((prev) => ({
+        ...prev,
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          entry.userEmail,
+          'GUIDE_DOWNLOADED',
+          'GUIDE',
+          `Downloaded ${entry.guideRole.toUpperCase()} bilingual guide (${entry.format.toUpperCase()}) with tracking code ${entry.trackingCode}.`
+        ),
+      }));
+    },
+    [updateAdminState]
+  );
+
+  const handleAdminAddTechNote = (note: Omit<TechNoteEntry, 'id'>) => {
+    if (!isAdmin) return;
+    const created: TechNoteEntry = { ...note, id: `tn-${Date.now()}` };
+    updateAdminState((prev) => ({
+      ...prev,
+      techNotes: [created, ...prev.techNotes],
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'TECH_NOTE_LOGGED',
+        'TECH',
+        `Logged ${note.versionTag} (${note.environment}) commit ${note.commitSha.slice(0, 7)}.`
+      ),
+    }));
+    showToast(`Logged GitHub deployment ${note.versionTag}.`);
+  };
+
+  const handleAdminToggleFlag = (flag: keyof FeatureFlags) => {
+    if (!isAdmin) return;
+    const nextVal = !adminState.featureFlags[flag];
+    updateAdminState((prev) => ({
+      ...prev,
+      featureFlags: { ...prev.featureFlags, [flag]: nextVal },
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'FEATURE_FLAG_TOGGLED',
+        'OPS',
+        `Set ${flag} = ${nextVal ? 'ON' : 'OFF'}.`
+      ),
+    }));
+    if (flag === 'wordscapesMiniGame' && !nextVal && state.duoRightMode === 'break') {
+      updateState((prev) => ({ ...prev, duoRightMode: 'folder' }));
+    }
+    showToast(`Feature flag "${flag}" set to ${nextVal ? 'ON' : 'OFF'}.`);
+  };
+
+  const handleAdminUpdateEconomy = (economy: GameEconomyConfig) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      gameEconomy: economy,
+      auditLog: appendAuditEntry(
+        prev.auditLog,
+        adminActorEmail,
+        'GAME_ECONOMY_UPDATED',
+        'OPS',
+        `Updated Labubu threshold to ${economy.minutesPerLabubu} min & ${economy.goldenWindows.length} Golden Windows.`
+      ),
+    }));
+    showToast('Updated Game Economy & Golden Windows.');
+  };
+
+  const handleAdminImportFullState = (next: AdminStoreState) => {
+    if (!isAdmin) return;
+    const withAudit: AdminStoreState = {
+      ...next,
+      auditLog: appendAuditEntry(
+        next.auditLog,
+        adminActorEmail,
+        'FULL_STATE_RESTORED',
+        'OPS',
+        'Restored full Admin JSON backup snapshot.'
+      ),
+    };
+    setAdminState(withAudit);
+    saveAdminState(withAudit);
+  };
+
+  // --- Paid Sync API: Mirror Workspace, Refresh Telemetry, Key/Webhook Lifecycle & Admin API Ops ---
+  const activeApiSub = googleProfile?.sub || 'guest-local';
+  const activeApiEmail = googleProfile?.email || 'guest@local';
+
+  const refreshPaidApiState = useCallback(async () => {
+    const latestLocal = loadPaidApiStateSync();
+    if (isAdmin && googleProfile) {
+      const mergedAdmin = await fetchAdminApiOps(latestLocal);
+      setPaidApiState(mergedAdmin);
+      const acct = await fetchAccountApiState(
+        activeApiSub,
+        accountEntitlement.planTier,
+        effectiveRole,
+        mergedAdmin
+      );
+      setAccountApiView(acct);
+      return;
+    }
+    const acct = await fetchAccountApiState(
+      activeApiSub,
+      accountEntitlement.planTier,
+      effectiveRole,
+      latestLocal
+    );
+    setAccountApiView(acct);
+    setPaidApiState(latestLocal);
+  }, [accountEntitlement.planTier, activeApiSub, effectiveRole, googleProfile, isAdmin]);
+
+  // Debounced mirror of user workspace & active plan tier to /api/v1/workspace/mirror when signed in
+  useEffect(() => {
+    if (!googleProfile || !isOnline) return;
+    const timer = window.setTimeout(() => {
+      void mirrorWorkspaceToApi(state.folders, accountEntitlement.planTier);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [googleProfile, isOnline, state.folders, accountEntitlement.planTier]);
+
+  // Refresh live Paid API & Guide Download telemetry whenever opening Developer API portal or Admin Zone
+  useEffect(() => {
+    if (state.activeTab === 'api' || (state.activeTab === 'admin' && isAdmin)) {
+      void refreshPaidApiState();
+    }
+    if (state.activeTab === 'admin' && isAdmin) {
+      handleRefreshGuideDownloads();
+    }
+  }, [state.activeTab, isAdmin, refreshPaidApiState, handleRefreshGuideDownloads]);
+
+  const resolvedDevApi = accountApiView ?? {
+    entitlement: resolveEffectiveApiEntitlement(
+      accountEntitlement.planTier,
+      effectiveRole,
+      paidApiState.overrides[activeApiSub] ?? null
+    ),
+    usage: paidApiState.usageBySub[activeApiSub] ?? {
+      googleSub: activeApiSub,
+      monthKey: getCurrentMonthKey(),
+      requestsThisMonth: 0,
+      syncOpsThisMonth: 0,
+      payloadBytesThisMonth: 0,
+      requestsLastMinute: 0,
+      activeKeyCount: paidApiState.keys.filter(
+        (k) => k.googleSub === activeApiSub && k.status === 'active'
+      ).length,
+      webhookCount: paidApiState.webhooks.filter((w) => w.googleSub === activeApiSub && w.active)
+        .length,
+    },
+    keys: paidApiState.keys.filter((k) => k.googleSub === activeApiSub),
+    webhooks: paidApiState.webhooks.filter((w) => w.googleSub === activeApiSub),
+    recentLogs: paidApiState.logs.filter((l) => l.googleSub === activeApiSub).slice(0, 30),
+    source: 'local' as const,
+  };
+
+  const handleCreateApiKey = async (params: {
+    label: string;
+    scopes: ApiScope[];
+    expiresInDays: number;
+    allowedOriginsRaw: string;
+  }) => {
+    const res = await createPaidApiKey({
+      googleSub: activeApiSub,
+      userEmail: activeApiEmail,
+      planTier: accountEntitlement.planTier,
+      role: effectiveRole,
+      ...params,
+      localSnapshot: paidApiState,
+    });
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return { ok: true as const, plaintextKey: res.plaintextKey };
+    }
+    return { ok: false as const, error: res.error };
+  };
+
+  const handleRotateApiKey = async (keyId: string) => {
+    const res = await rotatePaidApiKey(keyId, paidApiState);
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return { ok: true as const, plaintextKey: res.plaintextKey };
+    }
+    return { ok: false as const, error: res.error };
+  };
+
+  const handleRevokeApiKey = async (keyId: string) => {
+    const res = await revokePaidApiKey(keyId, paidApiState);
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  };
+
+  const handleCreateApiWebhook = async (params: {
+    url: string;
+    events: Array<'note.updated' | 'note.pinned' | 'sync.completed'>;
+  }) => {
+    const res = await createPaidApiWebhook({
+      googleSub: activeApiSub,
+      planTier: accountEntitlement.planTier,
+      role: effectiveRole,
+      ...params,
+      localSnapshot: paidApiState,
+    });
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return { ok: true as const, signingSecret: res.signingSecret };
+    }
+    return { ok: false as const, error: res.error };
+  };
+
+  const handleDeleteApiWebhook = async (webhookId: string) => {
+    const res = await deletePaidApiWebhook(webhookId, paidApiState);
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  };
+
+  const handleTestApiWebhook = async (webhookId: string) => {
+    const res = await testPaidApiWebhook(webhookId, paidApiState);
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      return {
+        ok: true as const,
+        signatureHeader: res.signatureHeader,
+        payload: res.payload,
+      };
+    }
+    return { ok: false as const, error: res.error };
+  };
+
+  const handleActivateApiAddOn = async (packId: ApiAddOnPackId) => {
+    const res = await activatePaidApiAddOn({
+      packId,
+      googleSub: activeApiSub,
+      userEmail: activeApiEmail,
+      localSnapshot: paidApiState,
+    });
+    if (res.ok) {
+      setPaidApiState(res.nextSnapshot);
+      await refreshPaidApiState();
+      showToast('API Add-On pack activated for your Google ID.');
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  };
+
+  const handleAdminUpdateUserApiOverride = (
+    googleSub: string,
+    userEmail: string,
+    patch: Partial<
+      Pick<
+        AdminUserApiOverride,
+        | 'apiSuspended'
+        | 'customMonthlyQuota'
+        | 'customRateLimitPerMinute'
+        | 'bonusCredits'
+        | 'activeAddOns'
+        | 'note'
+      >
+    >
+  ) => {
+    if (!isAdmin) return;
+    void updateAdminUserApiOverride({
+      googleSub,
+      userEmail,
+      actorEmail: adminActorEmail,
+      patch,
+      localSnapshot: paidApiState,
+    }).then((res) => {
+      setPaidApiState(res.nextSnapshot);
+      updateAdminState((prev) => ({
+        ...prev,
+        auditLog: appendAuditEntry(
+          prev.auditLog,
+          adminActorEmail,
+          'ADMIN_API_OVERRIDE',
+          'OPS',
+          `Updated Paid API limits/entitlement for ${userEmail} (sub: ${googleSub}): ${patch.note || 'override saved'}.`
+        ),
+      }));
+    });
+  };
+
+  const handleAdminForceRevokeApiKey = (keyId: string) => {
+    if (!isAdmin) return;
+    const target = paidApiState.keys.find((k) => k.id === keyId);
+    void revokePaidApiKey(keyId, paidApiState).then((res) => {
+      if (res.ok) {
+        setPaidApiState(res.nextSnapshot);
+        updateAdminState((prev) => ({
+          ...prev,
+          auditLog: appendAuditEntry(
+            prev.auditLog,
+            adminActorEmail,
+            'ADMIN_API_KEY_REVOKED',
+            'OPS',
+            `Force-revoked API key ${target?.keyPrefix ?? keyId} (${target?.userEmail ?? 'unknown'}).`
+          ),
+        }));
+      }
+    });
+  };
+
+  const planBadge = isAdmin
+    ? { label: 'ADMIN', bg: '#EA4335', color: '#FFFFFF' }
+    : effectiveRole === 'lifetime'
+      ? { label: 'LIFE', bg: '#FBBC05', color: '#202124' }
+      : !isPro
+        ? { label: effectiveRole === 'guest' ? 'GUEST' : 'FREE', bg: '#5F6368', color: '#FFFFFF' }
+        : state.license.source === 'review'
+          ? { label: 'PASS', bg: '#FBBC05', color: '#202124' }
+          : { label: 'PRO', bg: '#34A853', color: '#FFFFFF' };
+
+  const isGameActive =
+    gameEnabled &&
+    (state.activeTab === 'game' ||
+      (state.activeTab === 'notes' && state.duoRightMode === 'break'));
+
+  const baseNavItems: Array<{
+    id: NavTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: string;
+    badgeBg?: string;
+    badgeText?: string;
+  }> = [
+    { id: 'notes', label: 'Notes', icon: StickyNote },
+    gameEnabled
+      ? { id: 'game', label: 'Game', icon: Gamepad2 }
+      : { id: 'themes', label: 'Themes', icon: Palette },
+    { id: 'focus', label: 'Focus', icon: Maximize2 },
+    {
+      id: 'backup',
+      label: 'Backup',
+      icon: ShieldCheck,
+      badge: state.snapshots.length > 0 ? String(state.snapshots.length) : undefined,
+      badgeBg: '#EA4335',
+      badgeText: '#FFFFFF',
+    },
+    {
+      id: 'pro',
+      label: 'Pro',
+      icon: Crown,
+      badge: isPro ? undefined : '!',
+      badgeBg: '#EA4335',
+      badgeText: '#FFFFFF',
+    },
+  ];
+
+  // Strict RBAC: 6th Admin tab renders ONLY when role === 'admin'
+  const navItems = isAdmin
+    ? [
+        ...baseNavItems,
+        {
+          id: 'admin' as NavTab,
+          label: 'Admin',
+          icon: ShieldAlert,
+          badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
+          badgeBg: '#FBBC05',
+          badgeText: '#202124',
+        },
+      ]
+    : baseNavItems;
+
+  const rootStyle = themeTokens.vars as React.CSSProperties;
+
+  return (
+    <div
+      className="min-h-dvh w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
+      style={rootStyle}
+      data-sim-mode={state.simMode}
+    >
+      {/* Desktop Simulator Bar (>= 1024px) — Sticky top, zero CLS */}
+      <div className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden">
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className="font-bold tracking-tight">PinNote</span>
+          <span className="text-[#DADCE0]" aria-hidden="true">
+            |
+          </span>
+          <span className="font-mono-num text-[11px] text-[#5F6368]">
+            {state.simMode === 'duo' ? 'iPhone Duo · 780px' : 'Single Phone · 390px'}
+          </span>
+        </div>
+
+        {/* Segmented Viewport Simulator Toggle */}
+        <div
+          role="group"
+          aria-label="Viewport simulator mode"
+          className="flex items-stretch border border-[#DADCE0] divide-x divide-[#DADCE0]"
+        >
+          <button
+            type="button"
+            onClick={() => updateState((prev) => ({ ...prev, simMode: 'single' }))}
+            aria-pressed={state.simMode === 'single'}
+            className="h-[30px] px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            style={{
+              backgroundColor: state.simMode === 'single' ? '#4285F4' : '#FFFFFF',
+              color: state.simMode === 'single' ? '#FFFFFF' : '#5F6368',
+            }}
+          >
+            Single Phone (390px)
+          </button>
+          <button
+            type="button"
+            onClick={() => updateState((prev) => ({ ...prev, simMode: 'duo' }))}
+            aria-pressed={state.simMode === 'duo'}
+            className="h-[30px] px-3 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            style={{
+              backgroundColor: state.simMode === 'duo' ? '#4285F4' : '#FFFFFF',
+              color: state.simMode === 'duo' ? '#FFFFFF' : '#5F6368',
+            }}
+          >
+            iPhone Duo (780px)
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
+          <span>{state.folders.length}f · {totalWords}w</span>
+          <button
+            type="button"
+            onClick={() =>
+              navigateToTab(state.activeTab === 'templates' ? 'notes' : 'templates')
+            }
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'templates' ? '#4285F4' : '#FFFFFF',
+              color: state.activeTab === 'templates' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'templates' ? '#4285F4' : '#DADCE0',
+            }}
+          >
+            /templates
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigateToTab(state.activeTab === 'guides' ? 'notes' : 'guides')
+            }
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'guides' ? '#34A853' : '#FFFFFF',
+              color: state.activeTab === 'guides' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'guides' ? '#34A853' : '#DADCE0',
+            }}
+          >
+            /guides
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigateToTab(state.activeTab === 'extension' ? 'notes' : 'extension')
+            }
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'extension' ? '#202124' : '#FFFFFF',
+              color: state.activeTab === 'extension' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'extension' ? '#202124' : '#DADCE0',
+            }}
+          >
+            /chrome
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToTab(state.activeTab === 'api' ? 'notes' : 'api')}
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'api' ? '#4285F4' : '#FFFFFF',
+              color: state.activeTab === 'api' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'api' ? '#4285F4' : '#DADCE0',
+            }}
+          >
+            /api
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleLocale}
+            title="Switch UI language (English default / Optional Vietnamese)"
+            className="h-[28px] px-2 border border-[#DADCE0] bg-[#F8F9FA] hover:border-[#4285F4] font-mono-num text-[10px] font-bold text-[#202124] cursor-pointer whitespace-nowrap"
+          >
+            {LOCALE_COPY[locale].localeLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSyncModalOpen(true)}
+            title="Open PWA & Chrome Extension Sync Center + Quick Capture"
+            className="h-[28px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor:
+                syncStatus === 'conflict'
+                  ? '#EA4335'
+                  : syncStatus === 'offline' || syncStatus === 'pending'
+                    ? '#FBBC05'
+                    : '#F8F9FA',
+              color:
+                syncStatus === 'conflict'
+                  ? '#FFFFFF'
+                  : syncStatus === 'offline' || syncStatus === 'pending'
+                    ? '#202124'
+                    : '#34A853',
+              borderColor:
+                syncStatus === 'conflict'
+                  ? '#EA4335'
+                  : syncStatus === 'offline' || syncStatus === 'pending'
+                    ? '#FBBC05'
+                    : '#DADCE0',
+            }}
+          >
+            {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
+            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateToTab(state.activeTab === 'auth' ? 'notes' : 'auth')}
+            title={googleProfile ? `Signed in as ${googleProfile.email}` : 'Sign in with Google SSO'}
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'auth' ? '#4285F4' : '#FFFFFF',
+              color: state.activeTab === 'auth' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'auth' ? '#4285F4' : '#DADCE0',
+            }}
+          >
+            {googleProfile?.picture ? (
+              <img
+                src={googleProfile.picture}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-4 h-4 object-cover border border-[#DADCE0]"
+              />
+            ) : (
+              <UserCheck className="w-3.5 h-3.5" />
+            )}
+            <span>{googleProfile ? googleProfile.name.split(' ')[0] : 'Sign In'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Centered App Shell — 100vw mobile, 780px Duo / 390px Single Phone on desktop */}
+      <div
+        className={`flex-1 w-full mx-auto flex flex-col bg-[var(--ws-canvas)] lg:border-x lg:border-[#DADCE0] ${
+          state.simMode === 'duo' ? 'lg:w-[780px]' : 'lg:w-[390px]'
+        } ${printNoteTarget ? 'app-shell-print-hide' : ''}`}
+      >
+        {/* Sticky Top App Header — Locked 52px height, zero CLS */}
+        <header className="sticky top-0 lg:top-[44px] z-30 h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt print:hidden">
+          {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigateToTab('notes')}
+              title="PinNote — Dual-Screen Quick Notes"
+              aria-label="PinNote Home"
+              className="w-7 h-7 shrink-0 flex items-center justify-center bg-[#4285F4] text-white font-mono-num font-bold text-xs cursor-pointer select-none"
+            >
+              PN
+            </button>
+
+            <div
+              className={`relative shrink-0 ${
+                state.simMode === 'single' ? 'w-[84px]' : 'w-[84px] sm:w-[132px]'
+              }`}
+            >
+              <select
+                value={activeFolder.id}
+                onChange={(e) =>
+                  updateState((prev) => ({
+                    ...prev,
+                    activeFolderId: e.target.value,
+                    activeNoteIndex: 0,
+                  }))
+                }
+                aria-label="Active folder"
+                className="w-full h-[38px] min-h-[38px] pl-2 pr-6 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] appearance-none truncate cursor-pointer"
+              >
+                {state.folders.map((folder) => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#5F6368] pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setNewFolderName('');
+                setNewFolderModalOpen(true);
+              }}
+              title="Create new folder"
+              aria-label="Create new folder"
+              className={`h-[38px] shrink-0 flex items-center justify-center bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] transition-colors cursor-pointer ${
+                state.simMode === 'single' ? 'w-[34px]' : 'w-[34px] sm:w-[38px]'
+              }`}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Center Slot: Interactive Admin Notice Ticker / Broadcast Pill (Locked h-[38px], CLS = 0) */}
+          <HeaderNoticeTicker
+            notices={adminState.notices}
+            onOpenNotice={(noticeId) => handleOpenNotice(noticeId)}
+          />
+
+          {/* Right Zone: Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigateToTab(state.activeTab === 'admin' ? 'notes' : 'admin')
+                }
+                aria-pressed={state.activeTab === 'admin'}
+                title="Open Admin Zone (/admin)"
+                className="h-[38px] min-h-[38px] px-2 flex items-center gap-1 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                {state.simMode !== 'single' && <span className="hidden sm:inline">Admin</span>}
+                {pendingOrdersCount > 0 && (
+                  <span className="px-1 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold leading-none">
+                    {pendingOrdersCount}
+                  </span>
+                )}
+              </button>
+            )}
+
+            {gameEnabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isGameActive) {
+                    handleReturnToNote();
+                  } else {
+                    handleOpenWordBreak();
+                  }
+                }}
+                aria-pressed={isGameActive}
+                title="Play Word Break mini-game"
+                className="h-[38px] min-h-[38px] px-2 flex items-center gap-1 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  backgroundColor: isGameActive ? '#34A853' : '#FFFFFF',
+                  color: isGameActive ? '#FFFFFF' : '#34A853',
+                  borderColor: '#34A853',
+                }}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                {state.simMode !== 'single' && <span className="hidden sm:inline">Game</span>}
+              </button>
+            )}
+
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((v) => !v)}
+                aria-expanded={accountMenuOpen}
+                aria-label="Account and plan menu"
+                className="min-h-[38px] px-2 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {googleProfile?.picture && (
+                  <img
+                    src={googleProfile.picture}
+                    alt={googleProfile.name}
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 border border-[#DADCE0] object-cover shrink-0"
+                  />
+                )}
+                <span
+                  className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
+                  style={{ backgroundColor: planBadge.bg, color: planBadge.color }}
+                >
+                  {planBadge.label}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#5F6368]" />
+              </button>
+
+            {accountMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setAccountMenuOpen(false)}
+                />
+                <div
+                  role="menu"
+                  aria-label="Account actions"
+                  className="absolute right-0 top-[44px] z-50 w-[256px] max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+                >
+                  {/* 1. Compact Profile Summary */}
+                  <div className="p-3 space-y-1 bg-[#F8F9FA]">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {googleProfile?.picture && (
+                          <img
+                            src={googleProfile.picture}
+                            alt={googleProfile.name}
+                            referrerPolicy="no-referrer"
+                            className="w-6 h-6 border border-[#202124] object-cover shrink-0"
+                          />
+                        )}
+                        <span className="text-xs font-bold text-[#202124] truncate">
+                          {googleProfile ? googleProfile.name : 'Guest / Local Profile'}
+                        </span>
+                      </div>
+                      <span
+                        className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num shrink-0"
+                        style={{ backgroundColor: planBadge.bg, color: planBadge.color }}
+                      >
+                        {planBadge.label}
+                      </span>
+                    </div>
+                    <p className="m-0 text-[11px] font-mono-num text-[#5F6368] truncate">
+                      {googleProfile
+                        ? googleProfile.email
+                        : isPro
+                          ? state.license.key || 'PRO ACTIVE'
+                          : storageAdapter.getBackendName()}
+                    </p>
+                    {googleProfile && (
+                      <p className="m-0 text-[10px] font-mono-num text-[#5F6368] truncate">
+                        SUB: {googleProfile.sub}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 2. Primary Auth Entry (Guest Sign-In) or Verified Account Link */}
+                  {!googleProfile && (
+                    <div className="p-2.5 bg-white">
+                      <GoogleSignInButton
+                        onClick={handleGoogleSignIn}
+                        loading={authLoading}
+                        compact
+                        fullWidth
+                        label="Sign in with Google"
+                      />
+                    </div>
+                  )}
+
+                  {/* 3. Essential User Actions Only */}
+                  <div className="divide-y divide-[#DADCE0]">
+                    {googleProfile && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          navigateToTab('auth');
+                        }}
+                        className="w-full min-h-[38px] px-3 flex items-center justify-between text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <UserCheck className="w-3.5 h-3.5 text-[#4285F4]" />
+                          <span>Google Account</span>
+                        </span>
+                        <span className="font-mono-num text-[10px] text-[#5F6368]">/auth</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setSyncModalOpen(true);
+                      }}
+                      className="w-full min-h-[38px] px-3 flex items-center justify-between text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        {isOnline ? (
+                          <Cloud className="w-3.5 h-3.5 text-[#34A853]" />
+                        ) : (
+                          <CloudOff className="w-3.5 h-3.5 text-[#FBBC05]" />
+                        )}
+                        <span>Sync Center</span>
+                      </span>
+                      <span
+                        className="font-mono-num text-[10px] font-bold"
+                        style={{
+                          color:
+                            syncStatus === 'retry' || syncStatus === 'conflict'
+                              ? '#EA4335'
+                              : syncStatus === 'offline' || syncStatus === 'pending'
+                                ? '#B06000'
+                                : syncStatus === 'syncing'
+                                  ? '#4285F4'
+                                  : '#137333',
+                        }}
+                      >
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        navigateToTab('pro');
+                      }}
+                      className="w-full min-h-[38px] px-3 flex items-center justify-between text-left text-xs font-semibold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Crown className="w-3.5 h-3.5" />
+                        <span>{isPro ? 'Manage Plan' : 'Upgrade to Pro ($4/mo)'}</span>
+                      </span>
+                      <span className="font-mono-num text-[10px]">/pricing</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        navigateToTab('api');
+                      }}
+                      className="w-full min-h-[38px] px-3 flex items-center justify-between text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Terminal className="w-3.5 h-3.5 text-[#4285F4]" />
+                        <span>Developer API &amp; Keys</span>
+                      </span>
+                      <span className="font-mono-num text-[10px] text-[#4285F4]">/api</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        navigateToTab('user-guide');
+                      }}
+                      className="w-full min-h-[38px] px-3 flex items-center justify-between text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <BookOpen className="w-3.5 h-3.5 text-[#34A853]" />
+                        <span>User Guide (VI / EN)</span>
+                      </span>
+                      <span className="font-mono-num text-[10px] text-[#137333]">/user-guide</span>
+                    </button>
+
+                    <div className="grid grid-cols-2 divide-x divide-[#DADCE0]">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          navigateToTab('themes');
+                        }}
+                        className="min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                      >
+                        <Palette className="w-3.5 h-3.5 text-[#5F6368]" />
+                        <span>Themes</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          handleToggleLocale();
+                          showToast(
+                            locale === 'en'
+                              ? 'Switched labels to Tiếng Việt.'
+                              : 'Switched back to English (default).'
+                          );
+                        }}
+                        className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
+                      >
+                        <span>{locale === 'en' ? 'EN → VI' : 'VI → EN'}</span>
+                      </button>
+                    </div>
+
+                    {canInstallPWA && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          if (isIOS) {
+                            setIosModalOpen(true);
+                          } else {
+                            install();
+                          }
+                        }}
+                        className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+                      >
+                        <Smartphone className="w-3.5 h-3.5 text-[#4285F4]" />
+                        <span>{isIOS ? 'Install on iOS Safari' : 'Install Offline PWA'}</span>
+                      </button>
+                    )}
+
+                    {/* 4. Single Admin Zone Entry — Strictly Visible ONLY to Authorized Admin Google SSO */}
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          navigateToTab('admin');
+                        }}
+                        className="w-full min-h-[40px] px-3 flex items-center justify-between text-left text-xs font-bold bg-[#EA4335]/[0.06] text-[#EA4335] hover:bg-[#EA4335] hover:text-white transition-colors cursor-pointer"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <ShieldAlert className="w-3.5 h-3.5" />
+                          <span>Admin Zone</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-mono-num text-[10px]">
+                          {pendingOrdersCount > 0 && (
+                            <span className="px-1 py-0.5 bg-[#FBBC05] text-[#202124] font-bold leading-none">
+                              {pendingOrdersCount}
+                            </span>
+                          )}
+                          <span>/admin</span>
+                        </span>
+                      </button>
+                    )}
+
+                    {/* 5. Sign Out */}
+                    {googleProfile && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleGoogleSignOut}
+                        disabled={authLoading}
+                        className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-bold text-[#EA4335] hover:bg-[#EA4335]/[0.06] cursor-pointer disabled:opacity-50"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>Sign Out</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+            </div>
+          </div>
+        </header>
+
+        {/* Maintenance Mode Banner (Controlled live by Admin Ops Kill-Switch) */}
+        {adminState.featureFlags.maintenanceMode && !isAdmin && (
+          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>Scheduled maintenance — local notes remain 100% available offline.</span>
+            </span>
+            <span className="font-mono-num text-[10px] font-bold">MAINT</span>
+          </div>
+        )}
+
+        {/* Offline Banner (only shown when network disconnects) */}
+        {!isOnline && (
+          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <WifiOff className="w-3.5 h-3.5" />
+              <span>Offline Mode — All edits save locally with zero data loss.</span>
+            </span>
+            <span className="font-mono-num text-[10px]">OFFLINE</span>
+          </div>
+        )}
+
+        {/* Main Scrollable Workspace Content */}
+        <main className="flex-1 p-3 sm:p-4">
+          {state.activeTab === 'notes' && (
+            <div className="space-y-3">
+              {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
+              <div
+                aria-label="Google account sync bar"
+                className="min-h-[38px] bg-white border border-[#DADCE0] px-2.5 py-1.5 flex items-center justify-between gap-2 print:hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSyncModalOpen(true)}
+                  className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer hover:opacity-80"
+                  title="Open Sync Center & Storage Audit"
+                >
+                  {syncStatus === 'offline' ? (
+                    <CloudOff className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
+                  ) : syncStatus === 'retry' || syncStatus === 'conflict' ? (
+                    <AlertTriangle className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
+                  ) : (
+                    <Cloud
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        syncStatus === 'syncing' ? 'text-[#4285F4]' : 'text-[#34A853]'
+                      }`}
+                    />
+                  )}
+                  <span
+                    className="font-mono-num text-[10px] font-bold shrink-0"
+                    style={{
+                      color:
+                        syncStatus === 'retry' || syncStatus === 'conflict'
+                          ? '#EA4335'
+                          : syncStatus === 'offline' || syncStatus === 'pending'
+                            ? '#B06000'
+                            : syncStatus === 'syncing'
+                              ? '#4285F4'
+                              : '#137333',
+                    }}
+                  >
+                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                  </span>
+                  <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
+                    ·{' '}
+                    {googleProfile
+                      ? `Auto-sync on login & edit (${googleProfile.email})`
+                      : 'Local-only · Sign in with Google for cloud sync'}
+                  </span>
+                </button>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {syncStatus === 'retry' && googleProfile && (
+                    <button
+                      type="button"
+                      onClick={handleRetryAutoSync}
+                      className="h-[26px] px-2 bg-[#EA4335] hover:bg-[#C5221F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Retry</span>
+                    </button>
+                  )}
+
+                  {googleProfile ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleManualSync()}
+                      disabled={
+                        manualSyncQuota.remaining <= 0 || syncStatus === 'syncing' || !isOnline
+                      }
+                      title={
+                        manualSyncQuota.remaining <= 0
+                          ? 'Daily manual sync limit reached (3/3 used today) — resets tomorrow'
+                          : `Trigger on-demand manual sync (${manualSyncQuota.remaining}/${manualSyncQuota.limit} left today)`
+                      }
+                      className={`h-[26px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
+                        manualSyncQuota.remaining <= 0 || !isOnline
+                          ? 'bg-[#F1F3F4] text-[#5F6368] border-[#DADCE0] cursor-not-allowed'
+                          : 'bg-[#4285F4] hover:bg-[#3367D6] text-white border-[#4285F4] cursor-pointer'
+                      }`}
+                    >
+                      <RefreshCw
+                        className={`w-3 h-3 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                      />
+                      <span>
+                        Manual Sync · {manualSyncQuota.remaining}/{manualSyncQuota.limit} left
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={authLoading}
+                      className="h-[26px] px-2 bg-[#202124] hover:bg-[#3C4043] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      Sign in to Sync
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="duo-split-grid">
+              {/* DUO PANE 1 (Left in 780px Duo / Full in 390px Single): Primary Folder 3-Note Workspace */}
+              <section
+                ref={pane1SectionRef}
+                aria-label="Primary 3-note workspace"
+                className="space-y-3 min-w-0"
+              >
+                {/* Pane 1 Action Strip */}
+                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white shrink-0">
+                      PANE 1
+                    </span>
+                    <span className="text-xs font-bold text-[var(--ws-ink)] truncate">
+                      {activeFolder.name}
+                    </span>
+                    {!activeFolder.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFolder(activeFolder.id)}
+                        title={`Delete folder "${activeFolder.name}"`}
+                        aria-label={`Delete folder ${activeFolder.name}`}
+                        className="h-[22px] w-[22px] inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      role="group"
+                      aria-label="Note layout"
+                      className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateState((prev) => ({ ...prev, viewArrangement: 'stacked' }))
+                        }
+                        aria-pressed={state.viewArrangement === 'stacked'}
+                        title="Stacked 3-note grid"
+                        className="h-[30px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        style={{
+                          backgroundColor:
+                            state.viewArrangement === 'stacked' ? '#4285F4' : '#FFFFFF',
+                          color: state.viewArrangement === 'stacked' ? '#FFFFFF' : '#5F6368',
+                        }}
+                      >
+                        <Rows3 className="w-3.5 h-3.5" />
+                        <span>Stack</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateState((prev) => ({ ...prev, viewArrangement: 'columns' }))
+                        }
+                        aria-pressed={state.viewArrangement === 'columns'}
+                        title="3-column grid"
+                        className="h-[30px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        style={{
+                          backgroundColor:
+                            state.viewArrangement === 'columns' ? '#4285F4' : '#FFFFFF',
+                          color: state.viewArrangement === 'columns' ? '#FFFFFF' : '#5F6368',
+                        }}
+                      >
+                        <Columns3 className="w-3.5 h-3.5" />
+                        <span>3-Col</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSyncModalOpen(true)}
+                      title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
+                      aria-label="Open Sync and Quick Capture center"
+                      className="h-[30px] px-2 flex items-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      style={{
+                        backgroundColor:
+                          syncStatus === 'conflict'
+                            ? '#EA4335'
+                            : syncStatus === 'offline' || syncStatus === 'pending'
+                              ? '#FBBC05'
+                              : '#FFFFFF',
+                        color:
+                          syncStatus === 'conflict'
+                            ? '#FFFFFF'
+                            : syncStatus === 'offline' || syncStatus === 'pending'
+                              ? '#202124'
+                              : '#34A853',
+                        borderColor:
+                          syncStatus === 'conflict'
+                            ? '#EA4335'
+                            : syncStatus === 'offline' || syncStatus === 'pending'
+                              ? '#FBBC05'
+                              : '#DADCE0',
+                      }}
+                    >
+                      {isOnline ? (
+                        <Cloud className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <CloudOff className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportNotesAsTxt(state.folders);
+                        showToast('Exported all notes as .txt');
+                        triggerNaturalPausePrompt('completed');
+                      }}
+                      title="Export .txt"
+                      aria-label="Export all notes as text"
+                      className="h-[30px] px-2 flex items-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>.txt</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Behavioral UX: Quiet Natural-Pause Break Prompt (only at pause/export/copy, never while typing) */}
+                {breakSuggestion && state.duoRightMode !== 'break' && (
+                  <div
+                    role="region"
+                    aria-label="Optional Word Break suggestion"
+                    className="bg-white border border-[#DADCE0] border-l-[3px] border-l-[#34A853] px-2.5 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Coffee className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
+                      <span className="text-[11px] font-medium text-[#202124] truncate">
+                        {breakSuggestion === 'completed'
+                          ? 'Done with that note? Take a 60s Word Break.'
+                          : 'Natural pause — refresh your focus for 60s?'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleOpenWordBreak}
+                        className="h-[28px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                      >
+                        Play Break
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDismissBreakSuggestion}
+                        aria-label="Dismiss break suggestion"
+                        className="w-[28px] h-[28px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#202124] hover:text-[#202124] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3 Note Cards */}
+                <div
+                  className={
+                    state.viewArrangement === 'columns'
+                      ? 'grid grid-cols-3 gap-2'
+                      : 'flex flex-col gap-2.5'
+                  }
+                >
+                  {activeFolder.notes.map((note) => (
+                    <NoteCard
+                      key={`p1-${note.id}`}
+                      note={note}
+                      isActive={state.activeNoteIndex === note.slotIndex}
+                      arrangement={state.viewArrangement}
+                      accentColor="#4285F4"
+                      editorRef={(handle) => {
+                        noteEditorRefs.current[note.slotIndex] = handle;
+                      }}
+                      onCursorChange={(start, end) => {
+                        lastCursorRef.current = {
+                          slotIndex: note.slotIndex,
+                          start,
+                          end,
+                        };
+                      }}
+                      onActivate={() =>
+                        updateState((prev) => ({ ...prev, activeNoteIndex: note.slotIndex }))
+                      }
+                      onChangeTitle={(title) =>
+                        handleNoteTitleChange(activeFolder.id, note.slotIndex, title)
+                      }
+                      onChangeContent={(content) =>
+                        handleNoteContentChange(activeFolder.id, note.slotIndex, content)
+                      }
+                      onClearNote={(previousContent) =>
+                        showToast(`Cleared "${note.title}".`, () =>
+                          handleNoteContentChange(activeFolder.id, note.slotIndex, previousContent)
+                        )
+                      }
+                      onCopied={(title) => {
+                        showToast(`Copied "${title}" to clipboard.`);
+                        triggerNaturalPausePrompt('completed');
+                      }}
+                      onRequestPrint={() =>
+                        setPrintNoteTarget({ note, folderName: activeFolder.name })
+                      }
+                      onTogglePin={() => handleToggleNotePin(activeFolder.id, note.slotIndex)}
+                      onRequestFocusMode={() =>
+                        updateState((prev) => ({
+                          ...prev,
+                          activeNoteIndex: note.slotIndex,
+                          activeTab: 'focus',
+                        }))
+                      }
+                    />
+                  ))}
+                </div>
+              </section>
+
+              {/* DUO PANE 2 (Right in 780px Duo / Stacked below in 390px Single): Independent Companion Screen */}
+              <section
+                ref={pane2SectionRef}
+                aria-label="Duo companion screen"
+                className="space-y-3 min-w-0"
+              >
+                {/* Pane 2 Independent Mode Selector */}
+                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex items-center justify-between gap-2">
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white shrink-0">
+                    PANE 2
+                  </span>
+
+                  <div
+                    role="tablist"
+                    aria-label="Duo Pane 2 feature selector"
+                    className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+                  >
+                    {(
+                      [
+                        { id: 'folder', label: 'Folder' },
+                        { id: 'focus', label: 'Focus' },
+                        ...(gameEnabled ? [{ id: 'break', label: 'Game' }] : []),
+                        { id: 'snapshots', label: 'Tools' },
+                      ] as Array<{ id: DuoRightMode; label: string }>
+                    ).map((mode) => {
+                      const active = state.duoRightMode === mode.id;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => {
+                            if (mode.id === 'break') {
+                              setBreakSuggestion(null);
+                              updateState((prev) => {
+                                if (prev.duoRightMode !== 'break') {
+                                  previousRightModeRef.current = prev.duoRightMode;
+                                }
+                                return { ...prev, duoRightMode: 'break' };
+                              });
+                            } else {
+                              previousRightModeRef.current = mode.id;
+                              updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
+                            }
+                          }}
+                          className="h-[30px] px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            backgroundColor: active
+                              ? mode.id === 'break'
+                                ? '#34A853'
+                                : '#4285F4'
+                              : '#FFFFFF',
+                            color: active
+                              ? '#FFFFFF'
+                              : mode.id === 'break'
+                                ? '#34A853'
+                                : '#5F6368',
+                          }}
+                        >
+                          {mode.id === 'break' && <Gamepad2 className="w-3 h-3" />}
+                          <span>{mode.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Pane 2 Content: 2nd Independent Folder */}
+                {state.duoRightMode === 'folder' && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 bg-[var(--ws-surface)] border border-[var(--ws-border)] px-2.5 py-1.5">
+                      <span className="text-[11px] font-semibold text-[var(--ws-muted)]">
+                        Compare / Edit Folder:
+                      </span>
+                      <select
+                        value={secondaryFolder.id}
+                        onChange={(e) =>
+                          updateState((prev) => ({
+                            ...prev,
+                            secondaryFolderId: e.target.value,
+                            secondaryNoteIndex: 0,
+                          }))
+                        }
+                        aria-label="Secondary Duo folder"
+                        className="h-[30px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#34A853] cursor-pointer"
+                      >
+                        {state.folders.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {secondaryFolder.notes.map((note) => (
+                      <NoteCard
+                        key={`p2-${note.id}`}
+                        note={note}
+                        isActive={state.secondaryNoteIndex === note.slotIndex}
+                        arrangement="stacked"
+                        accentColor="#34A853"
+                        onActivate={() =>
+                          updateState((prev) => ({
+                            ...prev,
+                            secondaryNoteIndex: note.slotIndex,
+                          }))
+                        }
+                        onChangeTitle={(title) =>
+                          handleNoteTitleChange(secondaryFolder.id, note.slotIndex, title)
+                        }
+                        onChangeContent={(content) =>
+                          handleNoteContentChange(secondaryFolder.id, note.slotIndex, content)
+                        }
+                        onClearNote={(previousContent) =>
+                          showToast(`Cleared "${note.title}".`, () =>
+                            handleNoteContentChange(
+                              secondaryFolder.id,
+                              note.slotIndex,
+                              previousContent
+                            )
+                          )
+                        }
+                        onCopied={(title) => showToast(`Copied "${title}" to clipboard.`)}
+                        onRequestPrint={() =>
+                          setPrintNoteTarget({ note, folderName: secondaryFolder.name })
+                        }
+                        onTogglePin={() => handleToggleNotePin(secondaryFolder.id, note.slotIndex)}
+                        onRequestFocusMode={() =>
+                          updateState((prev) => ({
+                            ...prev,
+                            secondaryNoteIndex: note.slotIndex,
+                            duoRightMode: 'focus',
+                          }))
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Pane 2 Content: Live Side-by-Side Focus Canvas */}
+                {state.duoRightMode === 'focus' && (
+                  <FocusCanvas
+                    folders={state.folders}
+                    activeFolderId={secondaryFolder.id}
+                    activeNoteIndex={state.secondaryNoteIndex}
+                    isPro={isPro}
+                    compact
+                    onSelectFolder={(folderId) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        secondaryFolderId: folderId,
+                        secondaryNoteIndex: 0,
+                      }))
+                    }
+                    onSelectNoteIndex={(index) =>
+                      updateState((prev) => ({ ...prev, secondaryNoteIndex: index }))
+                    }
+                    onChangeTitle={handleNoteTitleChange}
+                    onChangeContent={handleNoteContentChange}
+                    onRequestPrint={(note, folderName) =>
+                      setPrintNoteTarget({ note, folderName })
+                    }
+                    onOpenUpgrade={() =>
+                      updateState((prev) => ({ ...prev, activeTab: 'pro' }))
+                    }
+                  />
+                )}
+
+                {/* Pane 2 Content: Offline Word Break Mini-Game (Micro-Break Crossword) */}
+                {state.duoRightMode === 'break' && (
+                  <WordBreakGame
+                    onReturnToNote={handleReturnToNote}
+                    onToast={(msg) => showToast(msg)}
+                  />
+                )}
+
+                {/* Pane 2 Content: Quick Duo Tools & Snapshots */}
+                {(state.duoRightMode === 'snapshots' || state.duoRightMode === 'quick-tools') && (
+                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[var(--ws-ink)]">
+                          Workspace Summary
+                        </span>
+                        <span className="font-mono-num text-[11px] font-bold text-[#34A853]">
+                          LOCAL-FIRST
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[var(--ws-canvas)]">
+                        <div className="p-2.5 text-center">
+                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+                            {state.folders.length}
+                          </div>
+                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+                            FOLDERS
+                          </div>
+                        </div>
+                        <div className="p-2.5 text-center">
+                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+                            {totalWords}
+                          </div>
+                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+                            WORDS
+                          </div>
+                        </div>
+                        <div className="p-2.5 text-center">
+                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+                            {state.snapshots.length}
+                          </div>
+                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+                            SNAPSHOTS
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 space-y-2">
+                      <div className="text-xs font-bold text-[var(--ws-ink)]">Quick Actions</div>
+                      <button
+                        type="button"
+                        onClick={handleQuickSnapshot}
+                        className="w-full min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+                      >
+                        {isPro ? 'Save Quick JSON Snapshot' : 'Unlock Pro Encrypted Snapshots'}
+                      </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            exportNotesAsTxt(state.folders);
+                            showToast('Exported all notes as .txt');
+                          }}
+                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
+                        >
+                          Export .txt
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            exportNotesAsJson(state.folders, activeFolder.id);
+                            showToast('Exported all notes as .json');
+                          }}
+                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
+                        >
+                          Export .json
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[var(--ws-ink)]">
+                          Active Theme
+                        </span>
+                        <span className="text-[11px] font-mono-num text-[var(--ws-muted)]">
+                          {themeTokens.name}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateState((prev) => ({ ...prev, activeTab: 'themes' }))
+                        }
+                        className="w-full min-h-[38px] px-3 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+                      >
+                        Open Theme Switcher
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+              </div>
+            </div>
+          )}
+
+          {state.activeTab === 'game' && (
+            <div className="max-w-[420px] mx-auto">
+              <WordBreakGame
+                onReturnToNote={handleReturnToNote}
+                onToast={(msg) => showToast(msg)}
+              />
+            </div>
+          )}
+
+          {state.activeTab === 'focus' && (
+            <FocusCanvas
+              folders={state.folders}
+              activeFolderId={activeFolder.id}
+              activeNoteIndex={state.activeNoteIndex}
+              isPro={isPro}
+              onSelectFolder={(folderId) =>
+                updateState((prev) => ({
+                  ...prev,
+                  activeFolderId: folderId,
+                  activeNoteIndex: 0,
+                }))
+              }
+              onSelectNoteIndex={(index) =>
+                updateState((prev) => ({ ...prev, activeNoteIndex: index }))
+              }
+              onChangeTitle={handleNoteTitleChange}
+              onChangeContent={handleNoteContentChange}
+              onRequestPrint={(note, folderName) => setPrintNoteTarget({ note, folderName })}
+              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+              onExitFocus={() => updateState((prev) => ({ ...prev, activeTab: 'notes' }))}
+            />
+          )}
+
+          {state.activeTab === 'themes' && (
+            <ThemesView
+              isPro={isPro}
+              activeTheme={activeThemeId}
+              onSelectTheme={(nextTheme) => {
+                updateState((prev) => ({ ...prev, theme: nextTheme }));
+                showToast(`Applied "${THEMES[nextTheme].name}" theme.`);
+              }}
+              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+            />
+          )}
+
+          {state.activeTab === 'backup' && (
+            <BackupView
+              isPro={isPro}
+              folders={state.folders}
+              activeFolderId={activeFolder.id}
+              snapshots={state.snapshots}
+              canInstallPWA={canInstallPWA}
+              isIOS={isIOS}
+              onInstallPWA={install}
+              onShowIOSModal={() => setIosModalOpen(true)}
+              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+              onAddSnapshot={handleAddSnapshot}
+              onDeleteSnapshot={handleDeleteSnapshot}
+              onRestoreWorkspace={handleRestoreWorkspace}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'pro' && (
+            <ProUpgradeView
+              license={state.license}
+              googleProfile={googleProfile}
+              entitlement={accountEntitlement}
+              authLoading={authLoading}
+              onSignInGoogle={handleGoogleSignIn}
+              onSubmitActivationRequest={handleSubmitActivationRequest}
+              onActivateLicense={handleActivateLicense}
+              onDeactivateLicense={handleDeactivateLicense}
+              onOpenDeveloperApi={() => navigateToTab('api')}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'branding' && (
+            <BrandIdentityView
+              notices={adminState.notices}
+              brandingKit={adminState.brandingKit}
+              isAdmin={isAdmin}
+              highlightedNoticeId={highlightedNoticeId}
+              scrollToNoticesNonce={scrollToNoticesNonce}
+              onOpenAdminBrandingEditor={() => {
+                setAdminInitialSection('studio-branding');
+                navigateToTab('admin');
+              }}
+              onOpenUserGuide={() => navigateToTab('user-guide')}
+              onBackToWorkspace={() => navigateToTab('notes')}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'user-guide' && (
+            <UserGuideView
+              initialRole={routeSlug}
+              brandingKit={adminState.brandingKit}
+              googleProfile={googleProfile}
+              userPlanTier={accountEntitlement.planTier}
+              authLoading={authLoading}
+              onSignInGoogle={handleGoogleSignIn}
+              onSelectRolePath={(roleId: UserGuideRoleId) => {
+                navigateToTab('user-guide', roleId);
+              }}
+              onDownloadRecorded={handleGuideDownloadRecorded}
+              onOpenBrandingKit={() => navigateToTab('branding')}
+              onBackToWorkspace={() => navigateToTab('notes')}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'changelog' && (
+            <ChangelogView
+              entries={adminState.changelogs}
+              onBackToWorkspace={() => navigateToTab('notes')}
+            />
+          )}
+
+          {state.activeTab === 'admin' && (
+            <AdminZoneView
+              key={adminInitialSection ?? 'default-admin'}
+              role={effectiveRole}
+              googleProfile={googleProfile}
+              authLoading={authLoading}
+              onSignInGoogle={handleGoogleSignIn}
+              adminState={adminState}
+              initialSection={adminInitialSection}
+              onChangeUserPlan={handleAdminChangeUserPlan}
+              onRevokeUserEntitlement={handleAdminRevokeUserEntitlement}
+              onGrantLabubu={handleAdminGrantLabubu}
+              onGrantBlindBox={handleAdminGrantBlindBox}
+              onToggleUserLock={handleAdminToggleUserLock}
+              onQuickGrantEmail={handleAdminQuickGrantEmail}
+              onApproveOrder={handleAdminApproveOrder}
+              onRejectOrder={handleAdminRejectOrder}
+              onRevokeOrder={handleAdminRevokeOrder}
+              onSaveAnalyticsConfig={handleAdminSaveAnalytics}
+              onGenerateChangelogDraft={handleAdminGenerateDraft}
+              onUpdateChangelog={handleAdminUpdateChangelog}
+              onPublishChangelog={handleAdminPublishChangelog}
+              onUnpublishChangelog={handleAdminUnpublishChangelog}
+              onDeleteChangelog={handleAdminDeleteChangelog}
+              onAddNotice={handleAdminAddNotice}
+              onUpdateNotice={handleAdminUpdateNotice}
+              onToggleNoticePin={handleAdminToggleNoticePin}
+              onDeleteNotice={handleAdminDeleteNotice}
+              onUpdateBrandingKit={handleAdminUpdateBrandingKit}
+              onAddBrandingPost={handleAdminAddBrandingPost}
+              onUpdateBrandingPost={handleAdminUpdateBrandingPost}
+              onDeleteBrandingPost={handleAdminDeleteBrandingPost}
+              onOpenNoticesSection={(noticeId) => handleOpenNotice(noticeId)}
+              onOpenBrandingPage={() => navigateToTab('branding')}
+              onOpenUserGuide={() => navigateToTab('user-guide')}
+              onAddTechNote={handleAdminAddTechNote}
+              onToggleFeatureFlag={handleAdminToggleFlag}
+              onUpdateEconomy={handleAdminUpdateEconomy}
+              onImportFullState={handleAdminImportFullState}
+              onOpenPublicChangelog={() => navigateToTab('changelog')}
+              onBackToWorkspace={() => navigateToTab('notes')}
+              onToast={(msg) => showToast(msg)}
+              apiOpsState={paidApiState}
+              guideDownloads={guideDownloads}
+              onRefreshGuideDownloads={handleRefreshGuideDownloads}
+              onUpdateUserApiOverride={handleAdminUpdateUserApiOverride}
+              onForceRevokeApiKey={handleAdminForceRevokeApiKey}
+              directAdsState={directAdsState}
+              onUpdateDirectAdsState={handleAdminUpdateDirectAdsState}
+              onOpenPartnerReport={handleOpenPartnerReport}
+            />
+          )}
+          {(state.activeTab === 'templates' ||
+            state.activeTab === 'guides' ||
+            state.activeTab === 'features' ||
+            state.activeTab === 'extension') && (
+            <PublicDiscoveryView
+              section={state.activeTab as DiscoverySection}
+              slug={routeSlug}
+              locale={locale}
+              canInstallPWA={canInstallPWA}
+              isIOS={isIOS}
+              onNavigateDiscovery={(nextSection, nextSlug) =>
+                navigateToTab(nextSection, nextSlug ?? null)
+              }
+              onUseTemplate={handleUseTemplate}
+              onOpenApp={() => navigateToTab('notes')}
+              onOpenPricing={() => navigateToTab('pro')}
+              onOpenExtensionWelcome={() => navigateToTab('extension-welcome')}
+              onInstallPWA={install}
+              onShowIOSModal={() => setIosModalOpen(true)}
+              partnerAdSlot={
+                <SponsorBanner
+                  slotId="discovery_inline_card"
+                  surface={adSurface}
+                  viewportBucket={adViewportBucket}
+                  adsState={directAdsState}
+                  visibility={adVisibility}
+                  onRecordEvent={handleRecordAdEvent}
+                  onOpenUpgrade={() => navigateToTab('pro')}
+                />
+              }
+            />
+          )}
+
+          {state.activeTab === 'partner-report' && (
+            <BrandAdReportView
+              adsState={directAdsState}
+              isAdmin={isAdmin}
+              shareToken={routeSlug}
+              selectedCampaignId={partnerReportCampaignId}
+              onSelectCampaign={handleOpenPartnerReport}
+              onBack={() => navigateToTab(isAdmin ? 'admin' : 'notes')}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'extension-welcome' && (
+            <ExtensionWelcomeView
+              canInstallPWA={canInstallPWA}
+              isIOS={isIOS}
+              onUseTemplate={handleUseTemplate}
+              onOpenWorkspace={() => navigateToTab('notes')}
+              onOpenPricing={() => navigateToTab('pro')}
+              onInstallPWA={install}
+              onShowIOSModal={() => setIosModalOpen(true)}
+            />
+          )}
+
+          {state.activeTab === 'auth' && (
+            <AuthView
+              googleProfile={googleProfile}
+              effectiveRole={effectiveRole}
+              authLoading={authLoading}
+              authError={authError}
+              isExtension={isExtension}
+              onSignInGoogle={handleGoogleSignIn}
+              onSignOutGoogle={handleGoogleSignOut}
+              onOpenWorkspace={() => navigateToTab('notes')}
+              onOpenAdmin={() => navigateToTab('admin')}
+              onOpenPricing={() => navigateToTab('pro')}
+            />
+          )}
+
+          {state.activeTab === 'api' && (
+            <DeveloperApiView
+              googleProfile={googleProfile}
+              planTier={accountEntitlement.planTier}
+              role={effectiveRole}
+              entitlement={resolvedDevApi.entitlement}
+              usage={resolvedDevApi.usage}
+              keys={resolvedDevApi.keys}
+              webhooks={resolvedDevApi.webhooks}
+              recentLogs={resolvedDevApi.recentLogs}
+              apiSource={resolvedDevApi.source}
+              onBack={() => navigateToTab('notes')}
+              onOpenPricing={() => navigateToTab('pro')}
+              onOpenAuth={() => navigateToTab('auth')}
+              onCreateKey={handleCreateApiKey}
+              onRotateKey={handleRotateApiKey}
+              onRevokeKey={handleRevokeApiKey}
+              onCreateWebhook={handleCreateApiWebhook}
+              onDeleteWebhook={handleDeleteApiWebhook}
+              onTestWebhook={handleTestApiWebhook}
+              onActivateAddOn={handleActivateApiAddOn}
+              onRefreshState={() => {
+                void refreshPaidApiState();
+              }}
+            />
+          )}
+        </main>
+
+        {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
+        <footer className="px-3 py-2 bg-[#F8F9FA] border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368] print:hidden">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono-num font-bold text-[#202124]">
+              PinNote · {adminState.changelogs.find((c) => c.status === 'published')?.version ?? 'v2.4.0'}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigateToTab('templates')}
+              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+            >
+              {LOCALE_COPY[locale].templatesNav}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('guides')}
+              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+            >
+              {LOCALE_COPY[locale].guidesNav}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('features')}
+              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+            >
+              {LOCALE_COPY[locale].featuresNav}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('extension')}
+              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+            >
+              {LOCALE_COPY[locale].extensionNav}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('user-guide')}
+              className="font-semibold text-[#137333] hover:underline cursor-pointer"
+            >
+              User Guide (VI/EN)
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('api')}
+              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
+            >
+              API
+            </button>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigateToTab('changelog')}
+              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
+            >
+              Changelog ({publishedChangelogCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('branding')}
+              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+            >
+              Brand
+            </button>
+          </div>
+        </footer>
+
+        {/* AdSense-Guided Direct Brand Sponsorship Slot — Zero CLS, Max 1 Slot/View, Strictly Unmounted for Pro/Lifetime/Review/Admin */}
+        {!isDiscoveryTab && adVisibility.showAds && (
+          <SponsorBanner
+            slotId={isExtension ? 'extension_footer_compact' : 'footer_strip_320x50'}
+            surface={adSurface}
+            viewportBucket={adViewportBucket}
+            adsState={directAdsState}
+            visibility={adVisibility}
+            onRecordEvent={handleRecordAdEvent}
+            onOpenUpgrade={() => navigateToTab('pro')}
+          />
+        )}
+
+        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], 5 tabs (6th Admin tab ONLY when role === 'admin') */}
+        <nav
+          aria-label="Primary navigation"
+          className={`sticky bottom-0 z-30 min-h-[58px] shrink-0 grid bg-white border-t border-[#DADCE0] safe-pb print:hidden ${
+            isAdmin ? 'grid-cols-6' : 'grid-cols-5'
+          }`}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.id === 'game'
+                ? isGameActive
+                : item.id === 'notes'
+                  ? state.activeTab === 'notes' && !isGameActive
+                  : state.activeTab === item.id;
+            const activeColor =
+              item.id === 'admin'
+                ? '#EA4335'
+                : item.id === 'game'
+                  ? '#34A853'
+                  : '#4285F4';
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.id === 'game') {
+                    handleOpenWordBreak();
+                  } else if (item.id === 'notes' && isGameActive) {
+                    handleReturnToNote();
+                  } else {
+                    navigateToTab(item.id);
+                  }
+                }}
+                aria-current={active ? 'page' : undefined}
+                className="relative min-h-[56px] px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                style={{
+                  color: active ? activeColor : item.id === 'admin' ? '#EA4335' : '#5F6368',
+                  backgroundColor: active
+                    ? item.id === 'admin'
+                      ? 'rgba(234, 67, 53, 0.06)'
+                      : item.id === 'game'
+                        ? 'rgba(52, 168, 83, 0.06)'
+                        : 'rgba(66, 133, 244, 0.05)'
+                    : '#FFFFFF',
+                }}
+              >
+                {/* 3px Solid Active Top Indicator Bar flush against top border */}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 left-0 right-0 h-[3px]"
+                    style={{ backgroundColor: activeColor }}
+                  />
+                )}
+
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon className="w-5 h-5" />
+                  {item.badge && (
+                    <span
+                      className="absolute -top-1.5 -right-3 font-mono-num text-[10px] font-bold px-1 leading-[14px]"
+                      style={{
+                        backgroundColor: item.badgeBg ?? '#EA4335',
+                        color: item.badgeText ?? '#FFFFFF',
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </span>
+                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Tier Preview Switcher (Ctrl+Shift+D or ?demo=1 — Admin strictly requires Google SSO) */}
+      {sandboxOpen && (
+        <SandboxRoleSwitcher
+          role={effectiveRole}
+          isVerifiedAdmin={isAdmin}
+          onSelectRole={handleSelectSandboxRole}
+          onOpenAdmin={() => navigateToTab('admin')}
+          onOpenChangelog={() => navigateToTab('changelog')}
+          onClose={() => setSandboxOpen(false)}
+        />
+      )}
+
+      {/* Transient Dark Toast (bottom-20, #202124, sharp 0px) */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[360px] w-[calc(100%-24px)] bg-[#202124] text-white border border-[#202124] px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 print:hidden"
+        >
+          <span className="flex-1 text-center">{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.undo?.();
+                setToast(null);
+              }}
+              className="px-2 py-1 bg-[#FBBC05] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Undo</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Sharp 0px Modal: Create Custom Folder */}
+      {newFolderModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create new folder"
+          className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleCreateFolder}
+            className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+          >
+            <div className="p-4">
+              <h2 className="text-sm font-bold text-[#202124]">New Folder</h2>
+              <p className="mt-1 text-xs text-[#5F6368]">
+                Creates a dedicated 3-note workspace saved locally on this device.
+              </p>
+            </div>
+            <div className="p-4">
+              <label htmlFor="new-folder-name" className="block text-[11px] font-semibold text-[#5F6368] mb-1.5">
+                Folder Name
+              </label>
+              <input
+                id="new-folder-name"
+                type="text"
+                autoFocus
+                maxLength={24}
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                placeholder="e.g. Personal, Sprint 12, Ideas"
+                className="w-full min-h-[40px] px-3 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+              />
+            </div>
+            <div className="p-3 bg-[#F8F9FA] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setNewFolderModalOpen(false)}
+                className="min-h-[38px] px-3.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!newFolderName.trim()}
+                className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold disabled:opacity-45 cursor-pointer"
+              >
+                Create Folder
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Sharp 0px Modal: iOS / iPadOS Safari PWA Install Guide */}
+      {iosModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install PinNote on iPhone or iPad"
+          className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-4 print:hidden"
+        >
+          <div className="w-full max-w-[380px] bg-white border border-[#202124] divide-y divide-[#DADCE0]">
+            <div className="p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="m-0 text-sm font-bold text-[#202124]">
+                  Install PinNote on iPhone &amp; iPad
+                </h2>
+                <span className="px-1.5 py-0.5 bg-[#4285F4] text-white font-mono-num text-[10px] font-bold">
+                  SAFARI PWA
+                </span>
+              </div>
+              <p className="m-0 text-xs text-[#5F6368] leading-relaxed">
+                1. Open PinNote in <strong className="text-[#202124]">Safari</strong> on iOS or iPadOS.
+                <br />
+                2. Tap the <strong className="text-[#202124]">Share</strong> icon (bottom bar on iPhone, top-right on iPad).
+                <br />
+                3. Tap <strong className="text-[#202124]">Add to Home Screen</strong> → <strong className="text-[#202124]">Add</strong> for full-screen offline notes with zero browser chrome.
+              </p>
+            </div>
+            <div className="p-3 bg-[#F8F9FA] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIosModalOpen(false);
+                  navigateToTab('guides', 'install-pinnote-pwa-iphone-ipad');
+                }}
+                className="min-h-[38px] px-3 bg-white text-[#4285F4] border border-[#DADCE0] hover:border-[#4285F4] text-xs font-semibold cursor-pointer"
+              >
+                Full iOS / iPad Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setIosModalOpen(false)}
+                className="min-h-[38px] px-4 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
+      {syncModalOpen && (
+        <SyncStatusModal
+          syncStatus={syncStatus}
+          lastSyncedAt={lastSyncedAt}
+          lastSyncTrigger={lastSyncTrigger}
+          pendingChangesCount={pendingChangesCount}
+          conflicts={syncConflicts}
+          manualQuota={manualSyncQuota}
+          googleProfile={googleProfile}
+          entitlement={accountEntitlement}
+          isOnline={isOnline}
+          isExtension={isExtension}
+          folders={state.folders}
+          activeFolderId={activeFolder.id}
+          authLoading={authLoading}
+          onManualSync={() => void handleManualSync()}
+          onRetryAutoSync={handleRetryAutoSync}
+          onQuickCapture={applyIncomingClip}
+          onResolveConflict={handleResolveSyncConflict}
+          onSignInGoogle={handleGoogleSignIn}
+          onClose={() => setSyncModalOpen(false)}
+        />
+      )}
+
+      {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
+      {printNoteTarget && (
+        <NotePrintModal
+          note={printNoteTarget.note}
+          folderName={printNoteTarget.folderName}
+          userRole={effectiveRole}
+          verifiedGoogleSub={googleProfile?.sub ?? null}
+          accountSeed={
+            googleProfile?.email ||
+            (isAdmin
+              ? adminActorEmail
+              : state.license.email || state.license.key || 'pinnote-local-device')
+          }
+          onUpgradeLifetime={() => navigateToTab('pro')}
+          onClose={() => setPrintNoteTarget(null)}
+        />
+      )}
+    </div>
+  );
+}
