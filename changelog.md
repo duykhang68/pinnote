@@ -65,6 +65,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.8+18.ee6282b] — 2 commits lên production
+<!-- deploy-entry sha=ee6282b44ef85335911e8a59579f939e9b4a3be8 version=v2026.12.10.8+18.ee6282b run=48418485892 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:17:17 GMT+7 (2026-12-09T22:17:17.840Z)
+- **Commit deploy:** `ee6282b44ef85335911e8a59579f939e9b4a3be8` (ordinal 18)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48418485892 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +199 / −12 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `ee6282b` (print) clean A4 modal bar, PinNote+version / black IP footer
+
+**docs**
+
+- `5e49903` (changelog) record successful deploy fbf1b91 [skip ci]
+
+Chi tiết từ body commit `ee6282b`:
+
+- Remove 'A4 Markdown Export · <title>' label from top bar (badge + controls remain). Footer left: bold black PinNote beside running APP_VERSION (new src/lib/appVersion.ts, v2.4.0) in both Clean and Verified branches. Footer right: black semibold IP, '|' separator, date/time; stacks under 560px on narrow screens, single row on A4 print.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 86 | 0 |
+| M | `public/changelog.md` | 86 | 0 |
+| M | `src/components/NotePrintModal.tsx` | 18 | 12 |
+| A | `src/lib/appVersion.ts` | 9 | 0 |
+
 ## [v2026.12.10.7+16.fbf1b91] — 7 commits lên production
 <!-- deploy-entry sha=fbf1b91978451b3cfa85e841bb14140208a31061 version=v2026.12.10.7+16.fbf1b91 run=48416042654 -->
 
