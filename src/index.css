@@ -128,6 +128,50 @@
   }
 }
 
+/* Labubu ambient + reaction motion (transform-only: zero layout shift).
+   Idle bounce is a gentle squash-and-stretch; the cuddle jump replays via a
+   changing React key; hearts float up and fade. All flat, no shadows. */
+@keyframes labubuIdleBounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-3px) scale(0.98, 1.03); }
+  60% { transform: translateY(0) scale(1.03, 0.96); }
+}
+
+.labubu-idle {
+  animation: labubuIdleBounce 2.4s ease-in-out infinite;
+}
+
+@keyframes labubuCuddleJump {
+  0% { transform: translateY(0) scale(1, 1); }
+  25% { transform: translateY(-16px) scale(0.93, 1.09); }
+  45% { transform: translateY(0) scale(1.09, 0.87); }
+  65% { transform: translateY(-8px) scale(0.97, 1.04); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+
+.labubu-jump {
+  animation: labubuCuddleJump 0.55s ease-out;
+}
+
+@keyframes labubuHeartFloat {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-52px) scale(1.3); }
+}
+
+.labubu-heart-float {
+  animation: labubuHeartFloat 0.85s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .labubu-idle,
+  .labubu-jump {
+    animation: none;
+  }
+  .labubu-heart-float {
+    animation-duration: 0.01s;
+  }
+}
+
 /* iPhone Duo Responsive Split Grid Architecture */
 .duo-split-grid {
   display: grid;

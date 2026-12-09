@@ -51,6 +51,8 @@ import {
 } from './lib/backupEngine';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucket';
+import { useActiveRetention } from './hooks/useActiveRetention';
+import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
@@ -59,6 +61,7 @@ import { ProUpgradeView } from './components/ProUpgradeView';
 import { BrandIdentityView } from './components/BrandIdentityView';
 import { SponsorBanner } from './components/SponsorBanner';
 import { WordBreakGame } from './components/WordBreakGame';
+import { LabubuPetCuddle } from './components/LabubuPetCuddle';
 import { AdminZoneView } from './components/AdminZoneView';
 import { ChangelogView } from './components/ChangelogView';
 import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
@@ -274,6 +277,9 @@ export default function App() {
   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+  const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>('wordbreak');
+  const { secondsRef: retentionSecondsRef, minuteTick: retentionMinuteTick } = useActiveRetention();
+  const prevPaidAccountRef = useRef<{ sub: string | null; paid: boolean }>({ sub: null, paid: false });
   const [adminState, setAdminState] = useState<AdminStoreState>(() => loadAdminStateSync());
   const [sandboxRole, setSandboxRole] = useState<UserRole>(() =>
     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
@@ -563,6 +569,19 @@ export default function App() {
     : state.license.active || effectiveRole === 'pro' || effectiveRole === 'lifetime' || isAdmin;
   const activeThemeId: ThemeId = isPro ? state.theme : 'google-flat';
   const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
+  const labubuEnabled = adminState.featureFlags.labubuPetCuddle;
+
+  // Labubu Pro welcome gift: the moment a signed-in account becomes paid,
+  // grant exactly one pending Gift Box (written only for paid accounts).
+  useEffect(() => {
+    const sub = googleProfile?.sub ?? null;
+    const paid = Boolean(googleProfile && isPro);
+    const prev = prevPaidAccountRef.current;
+    if (sub && paid && !(prev.sub === sub && prev.paid)) {
+      grantProWelcomeGiftBox(sub);
+    }
+    prevPaidAccountRef.current = { sub, paid };
+  }, [googleProfile?.sub, isPro]);
   const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
   const publishedChangelogCount = adminState.changelogs.filter(
     (c) => c.status === 'published'
@@ -2683,6 +2702,53 @@ export default function App() {
       ]
     : baseNavItems;
 
+  const miniGameSelector = labubuEnabled ? (
+    <div
+      role="tablist"
+      aria-label="Chọn mini-game · Choose mini-game"
+      className="mb-3 flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={miniGameMode === 'wordbreak'}
+        onClick={() => setMiniGameMode('wordbreak')}
+        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+      >
+        Giải đố chữ
+        <span className="block text-[9px] font-medium opacity-80">Word Break</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={miniGameMode === 'labubu'}
+        onClick={() => setMiniGameMode('labubu')}
+        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+      >
+        Labubu Pet Cuddle
+        <span className="block text-[9px] font-medium opacity-80">Nựng &amp; Ôm · Cuddle</span>
+      </button>
+    </div>
+  ) : null;
+
+  const renderActiveMiniGame = () =>
+    miniGameMode === 'labubu' && labubuEnabled ? (
+      <LabubuPetCuddle
+        googleSub={googleProfile?.sub ?? null}
+        isPaidLoggedIn={Boolean(googleProfile && isPro)}
+        isLifetime={effectiveRole === 'lifetime' || accountEntitlement.planTier === 'Lifetime'}
+        retentionSecondsRef={retentionSecondsRef}
+        retentionMinuteTick={retentionMinuteTick}
+        goldenWindows={adminState.gameEconomy.goldenWindows}
+        blindBoxEnabled={adminState.featureFlags.lifetimeBlindBoxGoldenWindows}
+        onToast={(msg) => showToast(msg)}
+        onSignInGoogle={handleGoogleSignIn}
+        onOpenUpgrade={() => navigateToTab('pro')}
+      />
+    ) : (
+      <WordBreakGame onReturnToNote={handleReturnToNote} onToast={(msg) => showToast(msg)} />
+    );
+
   const rootStyle = themeTokens.vars as React.CSSProperties;
 
   return (
@@ -3734,10 +3800,10 @@ export default function App() {
 
                 {/* Pane 2 Content: Offline Word Break Mini-Game (Micro-Break Crossword) */}
                 {state.duoRightMode === 'break' && (
-                  <WordBreakGame
-                    onReturnToNote={handleReturnToNote}
-                    onToast={(msg) => showToast(msg)}
-                  />
+                  <div>
+                    {miniGameSelector}
+                    {renderActiveMiniGame()}
+                  </div>
                 )}
 
                 {/* Pane 2 Content: Quick Duo Tools & Snapshots */}
@@ -3840,11 +3906,9 @@ export default function App() {
           )}
 
           {state.activeTab === 'game' && (
-            <div className="max-w-[420px] mx-auto">
-              <WordBreakGame
-                onReturnToNote={handleReturnToNote}
-                onToast={(msg) => showToast(msg)}
-              />
+            <div className="max-w-[560px] mx-auto">
+              {miniGameSelector}
+              {renderActiveMiniGame()}
             </div>
           )}
 
