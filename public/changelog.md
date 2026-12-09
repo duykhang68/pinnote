@@ -65,6 +65,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.10+22.c07cf6b] — 2 commits lên production
+<!-- deploy-entry sha=c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1 version=v2026.12.10.10+22.c07cf6b run=48420438582 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:28:02 GMT+7 (2026-12-09T22:28:02.614Z)
+- **Commit deploy:** `c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1` (ordinal 22)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420438582 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +157 / −21 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `c07cf6b` (i18n) Vietnamese default locale, stronger EN guide lines
+
+**docs**
+
+- `4a91fe8` (changelog) record successful deploy e0742c6 [skip ci]
+
+Chi tiết từ body commit `c07cf6b`:
+
+- loadInitialLocale now falls back to vi (explicit ?lang= or saved preference still wins); toggle persists to localStorage + chrome.storage.local with cross-surface adoption in the extension; <html lang> syncs on toggle and static index/manifest declare vi. /user-guide: EN lines darkened #5F6368 -> #444746, last truncate removed, download-button EN sub-lines no longer faded.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 43 | 0 |
+| M | `index.html` | 1 | 1 |
+| M | `public/changelog.md` | 43 | 0 |
+| M | `public/manifest.json` | 1 | 1 |
+| M | `src/App.tsx` | 58 | 8 |
+| M | `src/components/UserGuideView.tsx` | 11 | 11 |
+
 ## [v2026.12.10.9+20.e0742c6] — 2 commits lên production
 <!-- deploy-entry sha=e0742c63caceb6832da13cc71c4f8a93a2f9f170 version=v2026.12.10.9+20.e0742c6 run=48419631893 -->
 
