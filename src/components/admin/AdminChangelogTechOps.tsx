@@ -9,7 +9,7 @@ import {
   GitCommit,
   Plus,
   Search,
-  ShieldAlert,
+  ShieldCheck,
   Sliders,
   Sparkles,
   Trash2,
@@ -632,7 +632,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
       <div className="bg-white border border-[#DADCE0] p-3.5 space-y-2.5">
         <div className="flex items-center justify-between pb-2 border-b border-[#DADCE0]">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
-            <ShieldAlert className="w-4 h-4 text-[#EA4335]" />
+            <ShieldCheck className="w-4 h-4 text-[#137333]" />
             <span>Feature Flags &amp; Maintenance Kill-Switch</span>
           </div>
           <span className="font-mono-num text-[10px] text-[#5F6368]">LIVE RUNTIME</span>

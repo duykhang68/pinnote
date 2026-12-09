@@ -355,7 +355,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
                   <div className="font-bold text-[#202124]">3. Manual Sync Cap</div>
                   <div
                     className={`font-mono-num text-[10px] font-semibold ${
-                      manualLimitReached ? 'text-[#EA4335]' : 'text-[#4285F4]'
+                      manualLimitReached ? 'text-[#B06000]' : 'text-[#4285F4]'
                     }`}
                   >
                     {googleProfile

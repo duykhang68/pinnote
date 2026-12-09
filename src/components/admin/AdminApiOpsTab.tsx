@@ -180,7 +180,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
 
         <div className="bg-white border border-[#DADCE0] p-2.5">
           <div className="text-[10px] font-bold uppercase text-[#5F6368]">Guide Downloads</div>
-          <div className="text-lg font-bold font-mono tabular-nums text-[#EA4335] mt-0.5">
+          <div className="text-lg font-bold font-mono tabular-nums text-[#137333] mt-0.5">
             {guideDownloads.totalDownloads.toLocaleString()}
           </div>
           <div className="text-[10px] text-[#5F6368] font-mono">
@@ -218,7 +218,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#DADCE0]">
           {(
             [
-              { id: 'admin', label: 'Admin Guide', color: '#EA4335' },
+              { id: 'admin', label: 'Admin Guide', color: '#137333' },
               { id: 'paid', label: 'Paid Plans Guide', color: '#34A853' },
               { id: 'free', label: 'Free SSO Guide', color: '#4285F4' },
               { id: 'guest', label: 'Guest Guide', color: '#B06000' },
@@ -502,7 +502,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
               {/* Usage Meter Bar */}
               <div className="w-full h-[4px] bg-[#E8EAED]">
                 <div
-                  className={`h-full ${pct >= 90 ? 'bg-[#EA4335]' : 'bg-[#4285F4]'}`}
+                  className={`h-full ${pct >= 90 ? 'bg-[#B06000]' : 'bg-[#4285F4]'}`}
                   style={{ width: `${pct}%` }}
                 />
               </div>

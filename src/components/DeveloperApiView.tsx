@@ -8,7 +8,7 @@ import {
   Play,
   Plus,
   RefreshCw,
-  ShieldAlert,
+  Sparkles,
   ShieldCheck,
   Terminal,
   Trash2,
@@ -438,7 +438,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
             </div>
           ) : (
             <div className="flex items-center gap-2 min-w-0">
-              <ShieldAlert className="w-4 h-4 text-[#FBBC05] shrink-0" />
+              <Sparkles className="w-4 h-4 text-[#B06000] shrink-0" />
               <span className="text-[#5F6368]">
                 Guest preview mode. Sign in with Google SSO to bind API keys & credit packs to your account.
               </span>
@@ -522,7 +522,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
                 </div>
                 <div className="w-full h-[5px] bg-[#E8EAED] mt-1.5">
                   <div
-                    className={`h-full ${quotaPct >= 90 ? 'bg-[#EA4335]' : 'bg-[#4285F4]'}`}
+                    className={`h-full ${quotaPct >= 90 ? 'bg-[#B06000]' : 'bg-[#4285F4]'}`}
                     style={{ width: `${quotaPct}%` }}
                   />
                 </div>
@@ -859,7 +859,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
                             />
                             <div className="min-w-0">
                               <div className="font-mono font-bold text-[#202124]">
-                                {s.label} {!permitted && <span className="text-[9px] text-[#EA4335]">(Pro Yearly+)</span>}
+                                {s.label} {!permitted && <span className="text-[9px] font-semibold text-[#B06000]">(Pro Yearly+)</span>}
                               </div>
                               <div className="text-[10px] text-[#5F6368]">{s.description}</div>
                             </div>

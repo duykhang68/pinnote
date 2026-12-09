@@ -17,7 +17,6 @@ import {
   RefreshCw,
   RotateCcw,
   Rows3,
-  ShieldAlert,
   ShieldCheck,
   Smartphone,
   StickyNote,
@@ -2543,11 +2542,11 @@ export default function App() {
   };
 
   const planBadge = isAdmin
-    ? { label: 'ADMIN', bg: '#EA4335', color: '#FFFFFF' }
+    ? { label: 'ADMIN', bg: '#137333', color: '#FFFFFF' }
     : effectiveRole === 'lifetime'
       ? { label: 'LIFE', bg: '#FBBC05', color: '#202124' }
       : !isPro
-        ? { label: effectiveRole === 'guest' ? 'GUEST' : 'FREE', bg: '#5F6368', color: '#FFFFFF' }
+        ? { label: effectiveRole === 'guest' ? 'GUEST' : 'FREE', bg: '#E6F4EA', color: '#137333' }
         : state.license.source === 'review'
           ? { label: 'PASS', bg: '#FBBC05', color: '#202124' }
           : { label: 'PRO', bg: '#34A853', color: '#FFFFFF' };
@@ -2575,16 +2574,16 @@ export default function App() {
       label: 'Backup',
       icon: ShieldCheck,
       badge: state.snapshots.length > 0 ? String(state.snapshots.length) : undefined,
-      badgeBg: '#EA4335',
+      badgeBg: '#4285F4',
       badgeText: '#FFFFFF',
     },
     {
       id: 'pro',
       label: 'Pro',
       icon: Crown,
-      badge: isPro ? undefined : '!',
-      badgeBg: '#EA4335',
-      badgeText: '#FFFFFF',
+      badge: isPro ? undefined : '✦',
+      badgeBg: '#FBBC05',
+      badgeText: '#202124',
     },
   ];
 
@@ -2595,7 +2594,7 @@ export default function App() {
         {
           id: 'admin' as NavTab,
           label: 'Admin',
-          icon: ShieldAlert,
+          icon: Crown,
           badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
           badgeBg: '#FBBC05',
           badgeText: '#202124',
@@ -2823,9 +2822,9 @@ export default function App() {
                 }
                 aria-pressed={state.activeTab === 'admin'}
                 title="Open Admin Zone (/admin)"
-                className="h-[44px] min-h-[44px] px-2 flex items-center gap-1 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="h-[44px] min-h-[44px] px-2 flex items-center gap-1 bg-[#137333] hover:bg-[#0F5C28] text-white border border-[#137333] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                <Crown className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Admin</span>
                 {pendingOrdersCount > 0 && (
                   <span className="px-1 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold leading-none">
@@ -3105,10 +3104,10 @@ export default function App() {
                           setAccountMenuOpen(false);
                           navigateToTab('admin');
                         }}
-                        className="w-full min-h-[40px] px-3 flex items-center justify-between text-left text-xs font-bold bg-[#EA4335]/[0.06] text-[#EA4335] hover:bg-[#EA4335] hover:text-white transition-colors cursor-pointer"
+                        className="w-full min-h-[40px] px-3 flex items-center justify-between text-left text-xs font-bold bg-[#137333]/[0.06] text-[#137333] hover:bg-[#137333] hover:text-white transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <ShieldAlert className="w-3.5 h-3.5" />
+                          <Crown className="w-3.5 h-3.5" />
                           <span>Admin Zone</span>
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono-num text-[10px]">
@@ -3129,7 +3128,7 @@ export default function App() {
                         role="menuitem"
                         onClick={handleGoogleSignOut}
                         disabled={authLoading}
-                        className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-bold text-[#EA4335] hover:bg-[#EA4335]/[0.06] cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-bold text-[#5F6368] hover:bg-[#F1F3F4] hover:text-[#202124] cursor-pointer disabled:opacity-50"
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>Sign Out</span>
@@ -4128,7 +4127,7 @@ export default function App() {
                   : state.activeTab === item.id;
             const activeColor =
               item.id === 'admin'
-                ? '#EA4335'
+                ? '#137333'
                 : item.id === 'game'
                   ? '#34A853'
                   : '#4285F4';
@@ -4148,7 +4147,7 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className="relative min-h-[56px] px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 style={{
-                  color: active ? activeColor : item.id === 'admin' ? '#EA4335' : '#5F6368',
+                  color: active ? activeColor : item.id === 'admin' ? '#137333' : '#5F6368',
                   backgroundColor: active
                     ? item.id === 'admin'
                       ? 'rgba(234, 67, 53, 0.06)'

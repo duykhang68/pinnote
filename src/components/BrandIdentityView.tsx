@@ -54,7 +54,7 @@ const V1_SWATCHES: ColorSwatchSpec[] = [
 const V2_SWATCHES: ColorSwatchSpec[] = [
   { name: 'Brand Blue', hex: '#4285F4', role: 'Primary CTA, 3px tab bar, PN logo', textColor: '#FFFFFF' },
   { name: 'Success Green', hex: '#34A853', role: 'Pro badges, Pane 2, confirm CTAs', textColor: '#FFFFFF' },
-  { name: 'Alert Red', hex: '#EA4335', role: 'Counter badges, delete, pin alerts', textColor: '#FFFFFF' },
+  { name: 'Alert Red', hex: '#EA4335', role: 'Errors & destructive actions only (reserved)', textColor: '#FFFFFF' },
   { name: 'Pass Yellow', hex: '#FBBC05', role: 'Review PASS pills, offline banner', textColor: '#202124' },
   { name: 'Primary Ink', hex: '#202124', role: 'Headings, toasts, modal borders', textColor: '#FFFFFF' },
   { name: 'Muted Ink', hex: '#5F6368', role: 'Inactive icons & metadata', textColor: '#FFFFFF' },
@@ -216,7 +216,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
 ### Version 2 (V2 — TripSplit-Inspired 4-Color Flat Palette)
 - Primary Brand Blue: #4285F4
 - Pro / Success Green: #34A853
-- Alert / Danger Red: #EA4335
+- Error / Danger Red (reserved: errors & destructive only): #EA4335
 - Highlight / Pass Yellow: #FBBC05 (with #202124 ink)
 - Outer Canvas: #F8F9FA
 - Card / Header / Nav Surface: #FFFFFF

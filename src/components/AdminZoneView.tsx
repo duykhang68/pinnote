@@ -13,7 +13,7 @@ import {
   Palette,
   Plus,
   Search,
-  ShieldAlert,
+  Crown,
   ShieldCheck,
   Sliders,
   Users,
@@ -232,12 +232,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   // Strict RBAC guard: require BOTH verified Google SSO profile on Admin allowlist AND admin role
   if (!googleProfile || !googleProfile.isAdmin || role !== 'admin') {
     return (
-      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#EA4335] p-6 text-center space-y-4">
-        <div className="w-10 h-10 mx-auto bg-[#EA4335]/[0.08] border border-[#EA4335] flex items-center justify-center">
-          <Lock className="w-5 h-5 text-[#EA4335]" />
+      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 text-center space-y-4">
+        <div className="w-10 h-10 mx-auto bg-[#137333]/[0.08] border border-[#137333] flex items-center justify-center">
+          <Lock className="w-5 h-5 text-[#137333]" />
         </div>
         <div className="space-y-1.5">
-          <div className="font-mono-num text-[11px] font-bold text-[#EA4335]">
+          <div className="font-mono-num text-[11px] font-bold text-[#137333]">
             403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED
           </div>
           <h1 className="m-0 text-base font-bold text-[#202124]">Admin Access Restricted</h1>
@@ -317,7 +317,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       label: 'Users & Plans',
       shortLabel: 'Users',
       icon: Users,
-      accent: '#EA4335',
+      accent: '#B06000',
       countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} pending` : `${adminState.users.length}`,
     },
     {
@@ -340,11 +340,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   return (
     <div className="space-y-2.5">
       {/* Compact Admin Zone Masthead + 1-Click Quick Publish Strip (Zero CLS) */}
-      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#EA4335] divide-y divide-[#DADCE0]">
+      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] divide-y divide-[#DADCE0]">
         <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 bg-[#EA4335] text-white flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-4 h-4" />
+            <div className="w-7 h-7 bg-[#137333] text-white flex items-center justify-center shrink-0">
+              <Crown className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">

@@ -221,10 +221,10 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             : entitlement.status === 'expired'
               ? { label: 'EXPIRED', bg: '#5F6368', color: '#FFFFFF' }
               : entitlement.effectiveRole === 'admin'
-                ? { label: 'ADMIN · ACTIVE', bg: '#EA4335', color: '#FFFFFF' }
+                ? { label: 'ADMIN · ACTIVE', bg: '#137333', color: '#FFFFFF' }
                 : entitlement.planTier !== 'Free'
                   ? { label: `${entitlement.planTier.toUpperCase()} · ACTIVE`, bg: '#34A853', color: '#FFFFFF' }
-                  : { label: 'FREE TIER', bg: '#5F6368', color: '#FFFFFF' };
+                  : { label: 'FREE TIER', bg: '#E6F4EA', color: '#137333' };
 
   return (
     <div className="space-y-4">
@@ -327,7 +327,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 onDeactivateLicense();
                 onToast('Switched back to Free Tier.');
               }}
-              className="min-h-[38px] px-3.5 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="min-h-[38px] px-3.5 bg-white hover:bg-[#FCE8E6] text-[#C5221F] border border-[#EA4335] text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               Deactivate License
             </button>

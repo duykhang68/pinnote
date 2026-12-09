@@ -5,7 +5,7 @@ import {
   Check,
   Chrome,
   LogOut,
-  ShieldAlert,
+  Crown,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -41,12 +41,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
 }) => {
   const roleBadge =
     effectiveRole === 'admin'
-      ? { label: 'ADMIN (VERIFIED)', bg: '#EA4335', color: '#FFFFFF' }
+      ? { label: 'ADMIN (VERIFIED)', bg: '#137333', color: '#FFFFFF' }
       : effectiveRole === 'lifetime'
         ? { label: 'LIFETIME', bg: '#FBBC05', color: '#202124' }
         : effectiveRole === 'pro'
           ? { label: 'PRO', bg: '#34A853', color: '#FFFFFF' }
-          : { label: googleProfile ? 'FREE ACCOUNT' : 'GUEST', bg: '#5F6368', color: '#FFFFFF' };
+          : { label: googleProfile ? 'FREE ACCOUNT' : 'GUEST', bg: '#E6F4EA', color: '#137333' };
 
   return (
     <div className="space-y-4">
@@ -135,7 +135,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     type="button"
                     onClick={onSignOutGoogle}
                     disabled={authLoading}
-                    className="min-h-[44px] px-3 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>
@@ -190,9 +190,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAdmin}
-                  className="min-h-[44px] px-4 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <Crown className="w-3.5 h-3.5" />
                   <span>Open Admin Zone (/admin)</span>
                 </button>
               )}

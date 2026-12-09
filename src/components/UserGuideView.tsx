@@ -342,7 +342,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 {googleProfile ? (
                   <ShieldCheck className="w-4 h-4 text-[#34A853] shrink-0" />
                 ) : (
-                  <Lock className="w-4 h-4 text-[#EA4335] shrink-0" />
+                  <Lock className="w-4 h-4 text-[#B06000] shrink-0" />
                 )}
                 <BilingualBlock
                   variant="label"
@@ -392,7 +392,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
 
           {/* Unauthenticated Login Gate Prompt */}
           {!googleProfile && (loginGatePrompt ? (
-            <div className="bg-white border border-[#EA4335] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-white border border-[#B06000] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <BilingualBlock
                 variant="compact"
                 text={{
