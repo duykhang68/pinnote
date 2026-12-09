@@ -53,6 +53,7 @@ import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucket';
 import { useActiveRetention } from './hooks/useActiveRetention';
 import { grantProWelcomeGiftBox } from './lib/labubuGame';
+import { loadWordBreakScore } from './lib/wordBreakScore';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
@@ -278,6 +279,10 @@ export default function App() {
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>('wordbreak');
+  const [wordBreakPoints, setWordBreakPoints] = useState<number>(() =>
+    loadWordBreakScore(null).lifetimePoints
+  );
+
   const { secondsRef: retentionSecondsRef, minuteTick: retentionMinuteTick } = useActiveRetention();
   const prevPaidAccountRef = useRef<{ sub: string | null; paid: boolean }>({ sub: null, paid: false });
   const [adminState, setAdminState] = useState<AdminStoreState>(() => loadAdminStateSync());
@@ -285,6 +290,10 @@ export default function App() {
     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
   );
   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+
+  useEffect(() => {
+    setWordBreakPoints(loadWordBreakScore(googleProfile?.sub ?? null).lifetimePoints);
+  }, [googleProfile?.sub]);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [sandboxOpen, setSandboxOpen] = useState<boolean>(() => {
@@ -2747,12 +2756,18 @@ export default function App() {
         retentionMinuteTick={retentionMinuteTick}
         goldenWindows={adminState.gameEconomy.goldenWindows}
         blindBoxEnabled={adminState.featureFlags.lifetimeBlindBoxGoldenWindows}
+        wordBreakPoints={wordBreakPoints}
         onToast={(msg) => showToast(msg)}
         onSignInGoogle={handleGoogleSignIn}
         onOpenUpgrade={() => navigateToTab('pro')}
       />
     ) : (
-      <WordBreakGame onReturnToNote={handleReturnToNote} onToast={(msg) => showToast(msg)} />
+      <WordBreakGame
+        onReturnToNote={handleReturnToNote}
+        onToast={(msg) => showToast(msg)}
+        googleSub={googleProfile?.sub ?? null}
+        onScoreRecorded={setWordBreakPoints}
+      />
     );
 
   const rootStyle = themeTokens.vars as React.CSSProperties;

@@ -17,6 +17,7 @@ import {
   type BlindBoxWindow,
   type LabubuBlindTier,
   LABUBU_BLIND_DROP_RATES,
+  computeEffectiveBlindRates,
   type LabubuCharacterDef,
   type LabubuSanctuaryState,
 } from '../lib/labubuGame';
@@ -57,6 +58,8 @@ export interface LabubuPetCuddleProps {
   retentionMinuteTick: number;
   goldenWindows: readonly BlindBoxWindow[];
   blindBoxEnabled: boolean;
+  /** Word Break lifetime points — raises Blind Box rare odds on top of tier rates. */
+  wordBreakPoints: number;
   onToast: (msg: string) => void;
   onSignInGoogle: () => void;
   onOpenUpgrade: () => void;
@@ -79,6 +82,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   retentionMinuteTick,
   goldenWindows,
   blindBoxEnabled,
+  wordBreakPoints,
   onToast,
   onSignInGoogle,
   onOpenUpgrade,
@@ -273,7 +277,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
 
   const handleRipBlindBox = () => {
     if (!windowState.activeWindow || !blindOpenKey || blindAlreadyOpened) return;
-    const roll = rollBlindBox(sanctuary.unlockedIds, blindTier);
+    const roll = rollBlindBox(sanctuary.unlockedIds, blindTier, wordBreakPoints);
     updateSanctuary((prev) => ({
       ...prev,
       unlockedIds: roll.character ? [...prev.unlockedIds, roll.character.id] : prev.unlockedIds,
@@ -453,9 +457,21 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
             </span>
           </div>
           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-            Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38% — hạng càng cao càng dễ ra hàng hiếm, ai cũng xé được trong khung giờ vàng.
+            Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
+            {(() => {
+              const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+              return eff.wordBreakBonusPercent > 0
+                ? ` — của bạn: ${eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">${wordBreakPoints}</strong> giúp +${eff.wordBreakBonusPercent}%).`
+                : '.';
+            })()}
             <span className="block">
-              Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38% — higher tiers roll rarer; everyone can rip during golden windows.
+              Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%
+              {(() => {
+                const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+                return eff.wordBreakBonusPercent > 0
+                  ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
+                  : '. Higher tiers roll rarer; everyone can rip during golden windows.';
+              })()}
             </span>
           </p>
           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">

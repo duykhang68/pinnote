@@ -1,3 +1,4 @@
+import { computeWordBreakBoost } from './wordBreakScore';
 import happyImg from '../assets/labubu/labubu-happy.webp';
 import macaronImg from '../assets/labubu/labubu-macaron.webp';
 import matchaImg from '../assets/labubu/labubu-matcha-zen.webp';
@@ -631,6 +632,37 @@ export function rollProGiftBox(
   return { character, bonusMinutes: 0 };
 }
 
+/**
+ * Effective Blind Box rates for a tier after the Word Break lifetime-score
+ * boost: up to `bonusPercent` points are shifted out of COMMON into
+ * RARE (45%) / SECRET (35%) / MYTHIC (20%), keeping COMMON >= 5% and the
+ * total at 100. Higher Word Break points => proportionally rarer pulls,
+ * stacked on top of the membership-tier base rates.
+ */
+export function computeEffectiveBlindRates(
+  tier: LabubuBlindTier,
+  wordBreakPoints = 0
+): { rates: Record<LabubuRarity, number>; wordBreakBonusPercent: number; rarePlusPercent: number } {
+  const base = LABUBU_BLIND_DROP_RATES[tier];
+  const { bonusPercent } = computeWordBreakBoost(wordBreakPoints);
+  const shift = Math.min(bonusPercent, Math.max(0, base.COMMON - 5));
+  const round1 = (v: number) => Math.round(v * 10) / 10;
+  const rates: Record<LabubuRarity, number> = {
+    COMMON: round1(base.COMMON - shift),
+    RARE: round1(base.RARE + shift * 0.45),
+    SECRET: round1(base.SECRET + shift * 0.35),
+    MYTHIC: round1(base.MYTHIC + shift * 0.2),
+  };
+  // Absorb rounding drift into COMMON so the table always sums to 100.
+  const total = rates.COMMON + rates.RARE + rates.SECRET + rates.MYTHIC;
+  rates.COMMON = round1(rates.COMMON + (100 - total));
+  return {
+    rates,
+    wordBreakBonusPercent: bonusPercent,
+    rarePlusPercent: round1(100 - rates.COMMON),
+  };
+}
+
 /** Bonus retention minutes when a Blind Box duplicates a rarity tier. */
 export const LABUBU_DUPLICATE_BONUS_BY_RARITY: Record<LabubuRarity, number> = {
   COMMON: 30,
@@ -662,9 +694,10 @@ export const LABUBU_BLIND_DROP_RATES: Record<LabubuBlindTier, Record<LabubuRarit
  */
 export function rollBlindBox(
   unlockedIds: readonly string[],
-  tier: LabubuBlindTier = 'guest-free'
+  tier: LabubuBlindTier = 'guest-free',
+  wordBreakPoints = 0
 ): { character: LabubuCharacterDef | null; bonusMinutes: number; rarity: LabubuRarity } {
-  const rates = LABUBU_BLIND_DROP_RATES[tier];
+  const rates = computeEffectiveBlindRates(tier, wordBreakPoints).rates;
   const rarities: LabubuRarity[] = ['COMMON', 'RARE', 'SECRET', 'MYTHIC'];
   let roll = Math.random() * 100;
   let rarity: LabubuRarity = 'COMMON';

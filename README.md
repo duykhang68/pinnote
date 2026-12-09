@@ -46,5 +46,11 @@ Trên host tĩnh (GitHub Pages), ứng dụng **không** gửi `POST /api/v1/syn
 
 On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` on a static host (which answers 405): the client probes `GET /api/v1/health` once, detects no backend, and switches to device-local mode (notes still save instantly via localStorage + per-sub vault, manual JSON export/import) without looping failed retries. With a real Node backend deployed (same-origin or via `VITE_SYNC_API_BASE_URL` + `GUIDE_API_ALLOWED_ORIGINS`), `/api/v1/sync/login|auto|manual` work as before behind Firebase token auth.
 
+### Điểm Word Break tích lũy & tỉ lệ Túi Mù / Accumulated Word Break score & Blind Box odds
+
+Điểm Word Break được **tích lũy và lưu bền vào hệ thống** theo tài khoản (khóa theo Google `sub` khi đã đăng nhập, khóa `guest` theo thiết bị khi chưa đăng nhập; đồng bộ sang `chrome.storage.local` trong extension, có migration từ điểm toàn cục cũ). Điểm tích lũy càng cao, tỉ lệ ra hàng hiếm trong Túi Mù Labubu càng cao theo bậc (+4% ở 500đ … tối đa +40% ở 50.000đ), cộng hưởng với tỉ lệ gốc theo hạng gói (Khách/Free 38% · Pro 60% · Lifetime 82% hàng hiếm).
+
+Word Break points are **accumulated and persisted per account** (keyed by Google `sub` when signed in, device-local `guest` otherwise; mirrored to `chrome.storage.local` in the extension, with one-time migration from the legacy global score). The higher the lifetime points, the higher the Labubu Blind Box rare-drop chance in tiers (+4% at 500 pts … capped +40% at 50,000 pts), stacked on top of the membership base rates (Guest/Free 38% · Pro 60% · Lifetime 82% rare).
+
 ## Demo Pro Key
 - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.

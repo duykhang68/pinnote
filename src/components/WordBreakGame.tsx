@@ -12,6 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { WORD_PUZZLES, type WordPuzzle } from '../data/wordPuzzles';
+import {
+  computeWordBreakBoost,
+  loadWordBreakScore,
+  recordWordBreakPoints,
+} from '../lib/wordBreakScore';
 
 const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
 
@@ -149,13 +154,36 @@ interface FeedbackBanner {
 interface WordBreakGameProps {
   onReturnToNote: () => void;
   onToast?: (message: string) => void;
+  /** Google sub khi đã đăng nhập; null = khách (điểm lưu theo thiết bị). */
+  googleSub?: string | null;
+  /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
+  onScoreRecorded?: (lifetimePoints: number) => void;
 }
 
 export const WordBreakGame: React.FC<WordBreakGameProps> = ({
   onReturnToNote,
   onToast,
+  googleSub = null,
+  onScoreRecorded,
 }) => {
   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
+  const [lifetimePoints, setLifetimePoints] = useState<number>(
+    () => loadWordBreakScore(googleSub).lifetimePoints
+  );
+
+  // Reload the persisted lifetime balance when the signed-in account changes.
+  useEffect(() => {
+    setLifetimePoints(loadWordBreakScore(googleSub).lifetimePoints);
+  }, [googleSub]);
+
+  const recordEarnedPoints = useCallback(
+    (delta: number, streakNow: number) => {
+      const record = recordWordBreakPoints(googleSub, delta, streakNow);
+      setLifetimePoints(record.lifetimePoints);
+      onScoreRecorded?.(record.lifetimePoints);
+    },
+    [googleSub, onScoreRecorded]
+  );
   const puzzle: WordPuzzle = WORD_PUZZLES[gameState.puzzleIndex] ?? WORD_PUZZLES[0];
 
   const [rackOrder, setRackOrder] = useState<number[]>(() =>
@@ -307,8 +335,10 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           };
         });
 
+        recordEarnedPoints(earned, gameState.streak + 1);
+
         if (justFinished && onToast) {
-          onToast(`Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts.`);
+          onToast(`Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts. Hoàn thành! +${earned} điểm.`);
         }
         return;
       }
@@ -347,6 +377,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             },
           };
         });
+        recordEarnedPoints(bonusPts, gameState.streak + 1);
         return;
       }
 
@@ -362,6 +393,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       onToast,
       puzzle,
       solvedSet,
+      recordEarnedPoints,
       updateGame,
     ]
   );
@@ -664,6 +696,16 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           </div>
           <div className="text-[9px] font-semibold text-[#5F6368]">BONUS</div>
         </div>
+      </div>
+
+      <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
+        <span className="text-[#5F6368]">
+          Điểm tích lũy · Lifetime points{' '}
+          <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
+        </span>
+        <span className="font-bold text-[#137333]">
+          Túi Mù hiếm +{computeWordBreakBoost(lifetimePoints).bonusPercent}% · Blind Box rare +{computeWordBreakBoost(lifetimePoints).bonusPercent}%
+        </span>
       </div>
 
       {/* Compact Crossword Grid Area */}
