@@ -65,6 +65,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.11+24.53005c9] — 2 commits lên production
+<!-- deploy-entry sha=53005c9af92ace425629cc7b862c33756c444765 version=v2026.12.10.11+24.53005c9 run=48420897525 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:30:42 GMT+7 (2026-12-09T22:30:42.571Z)
+- **Commit deploy:** `53005c9af92ace425629cc7b862c33756c444765` (ordinal 24)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420897525 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +155 / −0 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `bd9a735` (changelog) record successful deploy c07cf6b [skip ci]
+- `53005c9` (workflow) Vietnamese-first bilingual gate + standing auto-push on green CI
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `AGENTS.md` | 83 | 0 |
+| M | `changelog.md` | 36 | 0 |
+| M | `public/changelog.md` | 36 | 0 |
+
 ## [v2026.12.10.10+22.c07cf6b] — 2 commits lên production
 <!-- deploy-entry sha=c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1 version=v2026.12.10.10+22.c07cf6b run=48420438582 -->
 
