@@ -38,7 +38,7 @@ export const HeaderNoticeTicker: React.FC<HeaderNoticeTickerProps> = ({
 
   // Preserve zero-CLS flex spacer if admin unpins all notices
   if (!activeNotice) {
-    return <div className="flex-1 min-w-0 mx-1.5 sm:mx-2 h-[38px]" aria-hidden="true" />;
+    return <div className="flex-1 min-w-0 mx-1.5 sm:mx-2 h-[44px]" aria-hidden="true" />;
   }
 
   const badge = BADGE_STYLE[activeNotice.category];
@@ -53,7 +53,7 @@ export const HeaderNoticeTicker: React.FC<HeaderNoticeTickerProps> = ({
       onBlur={() => setPaused(false)}
       title={`${badge.label}: ${activeNotice.headline} — Click to read full notice`}
       aria-label={`${badge.label}: ${activeNotice.headline}. Open Notices and Press Releases.`}
-      className="flex-1 min-w-0 mx-1.5 sm:mx-2 h-[38px] min-h-[38px] max-h-[38px] px-2 sm:px-2.5 bg-[#F8F9FA] border border-[#DADCE0] hover:border-[#4285F4] flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer overflow-hidden text-left"
+      className="flex-1 min-w-0 mx-1.5 sm:mx-2 h-[44px] min-h-[44px] max-h-[44px] px-2 sm:px-2.5 bg-[#F8F9FA] border border-[#DADCE0] hover:border-[#4285F4] flex items-center gap-1.5 sm:gap-2 transition-colors cursor-pointer overflow-hidden text-left"
     >
       <span
         className="font-mono-num text-[10px] font-bold px-1.5 py-0.5 uppercase leading-none shrink-0"
@@ -69,7 +69,7 @@ export const HeaderNoticeTicker: React.FC<HeaderNoticeTickerProps> = ({
         {activeNotice.headline}
       </span>
 
-      <ArrowUpRight className="w-3.5 h-3.5 text-[#5F6368] shrink-0" />
+      <ArrowUpRight className="hidden sm:block w-3.5 h-3.5 text-[#5F6368] shrink-0" />
     </button>
   );
 };

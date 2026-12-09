@@ -51,7 +51,7 @@ import {
   exportNotesAsTxt,
 } from './lib/backupEngine';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
-import { useViewportBucket } from './hooks/useViewportBucket';
+import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucket';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
@@ -961,7 +961,7 @@ export default function App() {
 
   const isDuoSplitViewport = useCallback(() => {
     if (typeof window === 'undefined') return false;
-    return window.innerWidth >= 600;
+    return window.innerWidth >= VIEWPORT_DUO_MIN_PX;
   }, []);
 
   const handleOpenWordBreak = useCallback(() => {
@@ -993,7 +993,7 @@ export default function App() {
     window.requestAnimationFrame(() => {
       // Single-column (stacked) layouts only: on split viewports Pane 1 is
       // already visible beside Pane 2, so no scroll (and no layout shift).
-      if (typeof window !== 'undefined' && window.innerWidth < 600) {
+      if (typeof window !== 'undefined' && window.innerWidth < VIEWPORT_DUO_MIN_PX) {
         pane1SectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       const editor = noteEditorRefs.current[slotIndex];
@@ -2607,7 +2607,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-dvh w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
+      className="min-h-dvh w-full max-w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
       style={rootStyle}
       data-viewport-bucket={viewportBucket}
     >
@@ -2758,20 +2758,20 @@ export default function App() {
         }`}
       >
         {/* Sticky Top App Header — Locked 52px height, zero CLS */}
-        <header className="sticky top-0 lg:top-[44px] z-30 h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt print:hidden">
+        <header className="sticky top-0 lg:top-[44px] z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden">
           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => navigateToTab('notes')}
               title="PinNote — Dual-Screen Quick Notes"
               aria-label="PinNote Home"
-              className="w-7 h-7 shrink-0 flex items-center justify-center bg-[#4285F4] text-white font-mono-num font-bold text-xs cursor-pointer select-none"
+              className="w-11 h-11 min-w-[44px] shrink-0 flex items-center justify-center bg-[#4285F4] text-white font-mono-num font-bold text-xs cursor-pointer select-none"
             >
               PN
             </button>
 
-            <div className="relative shrink-0 w-[84px] sm:w-[132px]">
+            <div className="relative shrink-0 w-[60px] sm:w-[132px]">
               <select
                 value={activeFolder.id}
                 onChange={(e) =>
@@ -2782,7 +2782,7 @@ export default function App() {
                   }))
                 }
                 aria-label="Active folder"
-                className="w-full h-[38px] min-h-[38px] pl-2 pr-6 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] appearance-none truncate cursor-pointer"
+                className="w-full h-[44px] min-h-[44px] pl-2 pr-6 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] appearance-none truncate cursor-pointer"
               >
                 {state.folders.map((folder) => (
                   <option key={folder.id} value={folder.id}>
@@ -2801,7 +2801,7 @@ export default function App() {
               }}
               title="Create new folder"
               aria-label="Create new folder"
-              className="h-[38px] shrink-0 flex items-center justify-center bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] transition-colors cursor-pointer w-[34px] sm:w-[38px]"
+              className="h-[44px] min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] transition-colors cursor-pointer w-[44px]"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -2814,7 +2814,7 @@ export default function App() {
           />
 
           {/* Right Zone: Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {isAdmin && (
               <button
                 type="button"
@@ -2823,7 +2823,7 @@ export default function App() {
                 }
                 aria-pressed={state.activeTab === 'admin'}
                 title="Open Admin Zone (/admin)"
-                className="h-[38px] min-h-[38px] px-2 flex items-center gap-1 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="h-[44px] min-h-[44px] px-2 flex items-center gap-1 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Admin</span>
@@ -2847,7 +2847,7 @@ export default function App() {
                 }}
                 aria-pressed={isGameActive}
                 title="Play Word Break mini-game"
-                className="h-[38px] min-h-[38px] px-2 flex items-center gap-1 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="h-[44px] min-h-[44px] px-2 hidden sm:flex items-center gap-1 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: isGameActive ? '#34A853' : '#FFFFFF',
                   color: isGameActive ? '#FFFFFF' : '#34A853',
@@ -2865,7 +2865,7 @@ export default function App() {
                 onClick={() => setAccountMenuOpen((v) => !v)}
                 aria-expanded={accountMenuOpen}
                 aria-label="Account and plan menu"
-                className="min-h-[38px] px-2 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] h-[44px] px-2 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {googleProfile?.picture && (
                   <img
@@ -2876,7 +2876,7 @@ export default function App() {
                   />
                 )}
                 <span
-                  className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
+                  className="hidden min-[420px]:inline-block px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
                   style={{ backgroundColor: planBadge.bg, color: planBadge.color }}
                 >
                   {planBadge.label}
@@ -2893,7 +2893,7 @@ export default function App() {
                 <div
                   role="menu"
                   aria-label="Account actions"
-                  className="absolute right-0 top-[44px] z-50 w-[256px] max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+                  className="absolute right-0 top-[48px] z-50 w-[256px] max-w-[calc(100vw-16px)] max-h-[calc(100dvh-120px)] overflow-y-auto overscroll-contain bg-white border border-[#202124] divide-y divide-[#DADCE0]"
                 >
                   {/* 1. Compact Profile Summary */}
                   <div className="p-3 space-y-1 bg-[#F8F9FA]">
@@ -3172,7 +3172,7 @@ export default function App() {
               {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
               <div
                 aria-label="Google account sync bar"
-                className="min-h-[38px] bg-white border border-[#DADCE0] px-2.5 py-1.5 flex items-center justify-between gap-2 print:hidden"
+                className="min-h-[44px] bg-white border border-[#DADCE0] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 print:hidden"
               >
                 <button
                   type="button"
@@ -3219,7 +3219,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handleRetryAutoSync}
-                      className="h-[26px] px-2 bg-[#EA4335] hover:bg-[#C5221F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-2 bg-[#EA4335] hover:bg-[#C5221F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Retry</span>
@@ -3238,7 +3238,7 @@ export default function App() {
                           ? 'Daily manual sync limit reached (3/3 used today) — resets tomorrow'
                           : `Trigger on-demand manual sync (${manualSyncQuota.remaining}/${manualSyncQuota.limit} left today)`
                       }
-                      className={`h-[26px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
+                      className={`min-h-[44px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
                         manualSyncQuota.remaining <= 0 || !isOnline
                           ? 'bg-[#F1F3F4] text-[#5F6368] border-[#DADCE0] cursor-not-allowed'
                           : 'bg-[#4285F4] hover:bg-[#3367D6] text-white border-[#4285F4] cursor-pointer'
@@ -3256,7 +3256,7 @@ export default function App() {
                       type="button"
                       onClick={handleGoogleSignIn}
                       disabled={authLoading}
-                      className="h-[26px] px-2 bg-[#202124] hover:bg-[#3C4043] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-2 bg-[#202124] hover:bg-[#3C4043] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
                     >
                       Sign in to Sync
                     </button>
@@ -3272,7 +3272,7 @@ export default function App() {
                 className="space-y-3 min-w-0"
               >
                 {/* Pane 1 Action Strip */}
-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex items-center justify-between gap-2">
+                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white shrink-0">
                       PANE 1
@@ -3286,7 +3286,7 @@ export default function App() {
                         onClick={() => handleDeleteFolder(activeFolder.id)}
                         title={`Delete folder "${activeFolder.name}"`}
                         aria-label={`Delete folder ${activeFolder.name}`}
-                        className="h-[22px] w-[22px] inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer shrink-0"
+                        className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -3306,7 +3306,7 @@ export default function App() {
                         }
                         aria-pressed={state.viewArrangement === 'stacked'}
                         title="Stacked 3-note grid"
-                        className="h-[30px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor:
                             state.viewArrangement === 'stacked' ? '#4285F4' : '#FFFFFF',
@@ -3323,7 +3323,7 @@ export default function App() {
                         }
                         aria-pressed={state.viewArrangement === 'columns'}
                         title="3-column grid"
-                        className="h-[30px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor:
                             state.viewArrangement === 'columns' ? '#4285F4' : '#FFFFFF',
@@ -3340,7 +3340,7 @@ export default function App() {
                       onClick={() => setSyncModalOpen(true)}
                       title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
                       aria-label="Open Sync and Quick Capture center"
-                      className="h-[30px] px-2 flex items-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-2 flex items-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                       style={{
                         backgroundColor:
                           syncStatus === 'conflict'
@@ -3367,7 +3367,7 @@ export default function App() {
                       ) : (
                         <CloudOff className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span>
+                      <span className="hidden min-[420px]:inline">
                         {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
                       </span>
                     </button>
@@ -3381,10 +3381,10 @@ export default function App() {
                       }}
                       title="Export .txt"
                       aria-label="Export all notes as text"
-                      className="h-[30px] px-2 flex items-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-2 flex items-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>.txt</span>
+                      <span className="hidden sm:inline">.txt</span>
                     </button>
                   </div>
                 </div>
@@ -3408,7 +3408,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleOpenWordBreak}
-                        className="h-[28px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                       >
                         Play Break
                       </button>
@@ -3416,7 +3416,7 @@ export default function App() {
                         type="button"
                         onClick={handleDismissBreakSuggestion}
                         aria-label="Dismiss break suggestion"
-                        className="w-[28px] h-[28px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#202124] hover:text-[#202124] cursor-pointer"
+                        className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#202124] hover:text-[#202124] cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -3427,7 +3427,7 @@ export default function App() {
                 {/* 3 Note Cards */}
                 <div
                   className={
-                    state.viewArrangement === 'columns'
+                    state.viewArrangement === 'columns' && viewportBucket === 'desktop'
                       ? 'grid grid-cols-3 gap-2'
                       : 'flex flex-col gap-2.5'
                   }
@@ -3490,7 +3490,7 @@ export default function App() {
                 className="space-y-3 min-w-0"
               >
                 {/* Pane 2 Independent Mode Selector */}
-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex items-center justify-between gap-2">
+                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white shrink-0">
                     PANE 2
                   </span>
@@ -3529,7 +3529,7 @@ export default function App() {
                               updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
                             }
                           }}
-                          className="h-[30px] px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                          className="min-h-[44px] px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                           style={{
                             backgroundColor: active
                               ? mode.id === 'break'
@@ -3554,7 +3554,7 @@ export default function App() {
                 {/* Pane 2 Content: 2nd Independent Folder */}
                 {state.duoRightMode === 'folder' && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 bg-[var(--ws-surface)] border border-[var(--ws-border)] px-2.5 py-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--ws-surface)] border border-[var(--ws-border)] px-2.5 py-1.5">
                       <span className="text-[11px] font-semibold text-[var(--ws-muted)]">
                         Compare / Edit Folder:
                       </span>
@@ -3568,7 +3568,7 @@ export default function App() {
                           }))
                         }
                         aria-label="Secondary Duo folder"
-                        className="h-[30px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#34A853] cursor-pointer"
+                        className="min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#34A853] cursor-pointer max-w-full"
                       >
                         {state.folders.map((f) => (
                           <option key={f.id} value={f.id}>
@@ -4114,7 +4114,7 @@ export default function App() {
         {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], 5 tabs (6th Admin tab ONLY when role === 'admin') */}
         <nav
           aria-label="Primary navigation"
-          className={`sticky bottom-0 z-30 min-h-[58px] shrink-0 grid bg-white border-t border-[#DADCE0] safe-pb print:hidden ${
+          className={`sticky bottom-0 z-30 min-h-[58px] shrink-0 grid bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden ${
             isAdmin ? 'grid-cols-6' : 'grid-cols-5'
           }`}
         >

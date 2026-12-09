@@ -19,6 +19,7 @@ import {
   type MarkdownEditorHandle,
 } from './MarkdownSlashEditor';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { useViewportBucket } from '../hooks/useViewportBucket';
 
 type NoteViewMode = 'edit' | 'split' | 'preview';
 
@@ -59,7 +60,10 @@ export const NoteCard: React.FC<NoteCardProps> = ({
   const [viewMode, setViewMode] = useState<NoteViewMode>('edit');
   const localEditorRef = useRef<MarkdownEditorHandle | null>(null);
   const { words, chars } = countWordsAndChars(note.content);
-  const isColumns = arrangement === 'columns';
+  // 3-column cards are only usable at true desktop width; on phones/duo the
+  // same arrangement falls back to stacked full-width cards (toolbar intact).
+  const viewportBucket = useViewportBucket();
+  const isColumns = arrangement === 'columns' && viewportBucket === 'desktop';
   const effectiveMode: NoteViewMode = isColumns && viewMode === 'split' ? 'edit' : viewMode;
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -111,7 +115,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       className="flex flex-col bg-[var(--ws-surface)] border transition-colors"
       style={{
         borderColor: isActive ? accentColor : 'var(--ws-border)',
-        height: isColumns ? '248px' : '172px',
+        height: isColumns ? '264px' : '192px',
       }}
     >
       {/* Top 3px solid accent indicator bar */}
@@ -121,7 +125,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       />
 
       {/* Fixed 36px Note Card Header */}
-      <div className="h-[36px] shrink-0 flex items-center justify-between gap-1.5 px-2.5 border-b border-[var(--ws-border)] bg-[var(--ws-surface)]">
+      <div className="min-h-[44px] shrink-0 flex items-center justify-between gap-1.5 px-2.5 border-b border-[var(--ws-border)] bg-[var(--ws-surface)]">
         <div className="flex items-center gap-1.5 min-w-0 flex-1">
           <span
             className="w-5 h-5 flex items-center justify-center text-[10px] font-bold font-mono-num shrink-0 select-none"
@@ -157,7 +161,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               aria-pressed={Boolean(note.pinned)}
               title={note.pinned ? 'Unpin note' : 'Pin note (syncs across PWA & Extension)'}
               aria-label={note.pinned ? `Unpin ${note.title}` : `Pin ${note.title}`}
-              className="h-[26px] w-[26px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               style={{
                 backgroundColor: note.pinned ? '#FBBC05' : 'var(--ws-surface)',
                 color: note.pinned ? '#202124' : 'var(--ws-muted)',
@@ -177,7 +181,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             aria-pressed={effectiveMode === 'preview'}
             title={effectiveMode === 'preview' ? 'Switch to Live Edit' : 'Markdown Preview'}
             aria-label={effectiveMode === 'preview' ? 'Edit note' : 'Preview rendered Markdown'}
-            className="h-[26px] w-[26px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             style={{
               backgroundColor: effectiveMode === 'preview' ? '#4285F4' : 'var(--ws-surface)',
               color: effectiveMode === 'preview' ? '#FFFFFF' : 'var(--ws-muted)',
@@ -201,7 +205,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               aria-pressed={effectiveMode === 'split'}
               title="Split Edit & Live Preview"
               aria-label="Toggle split edit and preview"
-              className="h-[26px] w-[26px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               style={{
                 backgroundColor: effectiveMode === 'split' ? '#4285F4' : 'var(--ws-surface)',
                 color: effectiveMode === 'split' ? '#FFFFFF' : 'var(--ws-muted)',
@@ -221,7 +225,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
               }}
               title="Print / Export A4 PDF"
               aria-label={`Print ${note.title} as A4 PDF`}
-              className="h-[26px] w-[26px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
+              className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
             </button>
@@ -232,7 +236,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             onClick={handleCopy}
             title={copied ? 'Copied' : 'Copy note'}
             aria-label={`Copy ${note.title}`}
-            className="h-[26px] w-[26px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
+            className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
           >
             {copied ? (
               <Check className="w-3.5 h-3.5 text-[#34A853]" />
@@ -247,7 +251,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             disabled={!note.content}
             title="Clear note"
             aria-label={`Clear ${note.title}`}
-            className="h-[26px] w-[26px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#EA4335] hover:bg-[#EA4335]/[0.06] disabled:opacity-35 disabled:pointer-events-none transition-colors shrink-0 cursor-pointer"
+            className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#EA4335] hover:bg-[#EA4335]/[0.06] disabled:opacity-35 disabled:pointer-events-none transition-colors shrink-0 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -261,7 +265,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             }}
             title="Focus Mode"
             aria-label={`Focus ${note.title}`}
-            className="h-[26px] w-[26px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
+            className="min-h-[44px] w-[32px] min-w-[32px] flex items-center justify-center bg-[var(--ws-surface)] text-[var(--ws-muted)] hover:text-[#4285F4] transition-colors shrink-0 cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
@@ -319,7 +323,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
       )}
 
       {/* Fixed 26px Monospace Metrics Footer with Synced Tags & 1-tap / Slash Menu Trigger */}
-      <div className="h-[26px] shrink-0 flex items-center justify-between gap-2 px-3 border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px] text-[var(--ws-muted)] select-none">
+      <div className="min-h-[36px] shrink-0 flex items-center justify-between gap-2 px-3 border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px] text-[var(--ws-muted)] select-none">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="font-mono-num truncate">
             {isColumns ? `${words}w / ${chars}c` : `${words} words · ${chars} chars`}
@@ -342,7 +346,7 @@ export const NoteCard: React.FC<NoteCardProps> = ({
             type="button"
             onClick={handleTriggerSlash}
             title="Open / Slash Command Menu"
-            className="inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#4285F4] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-[36px] px-1 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#4285F4] transition-colors cursor-pointer shrink-0"
           >
             <Slash className="w-2.5 h-2.5 text-[#4285F4]" />
             <span>

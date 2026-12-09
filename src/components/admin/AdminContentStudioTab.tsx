@@ -96,7 +96,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               setConfirmDeleteId(null);
               onDelete();
             }}
-            className="min-h-[30px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3 h-3" />
             <span>Confirm</span>
@@ -104,7 +104,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDeleteId(null)}
-            className="min-h-[30px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+            className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
@@ -115,7 +115,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
       <button
         type="button"
         onClick={() => setConfirmDeleteId(id)}
-        className="min-h-[30px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+        className="min-h-[44px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
       >
         <Trash2 className="w-3 h-3" />
         <span>Delete</span>
@@ -492,7 +492,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   setNoticePinned(true);
                   setNoticeFormOpen((v) => !v);
                 }}
-                className="min-h-[34px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{noticeFormOpen && !editingNoticeId ? 'Close Composer' : '+ New Notice'}</span>
@@ -500,7 +500,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenNoticesSection()}
-                className="min-h-[34px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>View Live</span>
@@ -536,7 +536,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   <select
                     value={noticeCategory}
                     onChange={(e) => setNoticeCategory(e.target.value as 'notice' | 'urgent')}
-                    className="w-full min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
                     <option value="notice">Admin Notice (Blue)</option>
                     <option value="urgent">System Alert (Red)</option>
@@ -548,7 +548,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   <select
                     value={noticeStatus}
                     onChange={(e) => setNoticeStatus(e.target.value as NoticeStatus)}
-                    className="w-full min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
                     <option value="published">Published (Live)</option>
                     <option value="scheduled">Scheduled</option>
@@ -562,7 +562,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="date"
                     value={noticeDate}
                     onChange={(e) => setNoticeDate(e.target.value)}
-                    className="w-full min-h-[36px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
 
@@ -574,7 +574,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="datetime-local"
                     value={noticeSchedule}
                     onChange={(e) => setNoticeSchedule(e.target.value)}
-                    className="w-full min-h-[36px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
               </div>
@@ -588,7 +588,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   value={noticeHeadline}
                   onChange={(e) => setNoticeHeadline(e.target.value)}
                   placeholder="Enter concise broadcast headline..."
-                  className="w-full min-h-[36px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -616,7 +616,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
                 <button
                   type="submit"
-                  className="min-h-[36px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{editingNoticeId ? 'Save Changes' : 'Publish Notice'}</span>
@@ -674,7 +674,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleNoticePin(notice.id)}
-                        className={`min-h-[30px] px-2.5 border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                        className={`min-h-[44px] px-2.5 border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
                           notice.pinnedToHeader
                             ? 'bg-[#202124] text-white border-[#202124]'
                             : 'bg-white text-[#202124] border-[#DADCE0] hover:border-[#4285F4]'
@@ -696,7 +696,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       <button
                         type="button"
                         onClick={() => openEditNotice(notice)}
-                        className="min-h-[30px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Edit3 className="w-3 h-3" />
                         <span>Edit</span>
@@ -705,7 +705,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenNoticesSection(notice.id)}
-                        className="min-h-[30px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Eye className="w-3 h-3" />
                         <span>Preview</span>
@@ -747,7 +747,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   setPressPinned(true);
                   setPressFormOpen((v) => !v);
                 }}
-                className="min-h-[34px] px-3 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-3 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>
@@ -757,7 +757,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenNoticesSection()}
-                className="min-h-[34px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>View Press Room</span>
@@ -802,7 +802,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="date"
                     value={pressDate}
                     onChange={(e) => setPressDate(e.target.value)}
-                    className="w-full min-h-[36px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
 
@@ -811,7 +811,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   <select
                     value={pressStatus}
                     onChange={(e) => setPressStatus(e.target.value as NoticeStatus)}
-                    className="w-full min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
                     <option value="published">Published (Live)</option>
                     <option value="draft">Draft</option>
@@ -839,7 +839,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   value={pressHeadline}
                   onChange={(e) => setPressHeadline(e.target.value)}
                   placeholder="e.g. PinNote Launches Bilingual User Guides & Direct Brand Sponsorships"
-                  className="w-full min-h-[36px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -852,7 +852,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   value={pressSubtitle}
                   onChange={(e) => setPressSubtitle(e.target.value)}
                   placeholder="Ho Chi Minh City · Official Press Release"
-                  className="w-full min-h-[34px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -905,13 +905,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     setPressFormOpen(false);
                     setEditingPressId(null);
                   }}
-                  className="min-h-[34px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
+                  className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[34px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{editingPressId ? 'Save Press Release' : 'Publish Press Release'}</span>
@@ -960,7 +960,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => openEditPress(pr)}
-                      className="min-h-[30px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
                       <span>Edit Release</span>
@@ -968,7 +968,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onToggleNoticePin(pr.id)}
-                      className="min-h-[30px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       {pr.pinnedToHeader ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3 text-[#4285F4]" />}
                       <span>{pr.pinnedToHeader ? 'Unpin' : 'Pin Header'}</span>
@@ -976,7 +976,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenNoticesSection(pr.id)}
-                      className="min-h-[30px] px-2.5 bg-white border border-[#DADCE0] text-[#4285F4] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#4285F4] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3 h-3" />
                       <span>Live Preview</span>
@@ -1013,14 +1013,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 <button
                   type="button"
                   onClick={onOpenBrandingPage}
-                  className="min-h-[32px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Open /branding-identity</span>
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[32px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Brand Identity</span>
@@ -1036,7 +1036,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="text"
                     value={bkHeroTitle}
                     onChange={(e) => setBkHeroTitle(e.target.value)}
-                    className="w-full min-h-[34px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
                 <label className="space-y-1 block">
@@ -1045,7 +1045,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="text"
                     value={bkVersionBadge}
                     onChange={(e) => setBkVersionBadge(e.target.value)}
-                    className="w-full min-h-[34px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
               </div>
@@ -1056,7 +1056,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   type="text"
                   value={bkTagline}
                   onChange={(e) => setBkTagline(e.target.value)}
-                  className="w-full min-h-[34px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -1077,7 +1077,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="text"
                     value={bkTelexHeading}
                     onChange={(e) => setBkTelexHeading(e.target.value)}
-                    className="w-full min-h-[34px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
                 <label className="space-y-1 block">
@@ -1086,7 +1086,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     type="text"
                     value={bkTelexRationale}
                     onChange={(e) => setBkTelexRationale(e.target.value)}
-                    className="w-full min-h-[34px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                   />
                 </label>
               </div>
@@ -1117,7 +1117,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="submit"
-                  className="min-h-[36px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Brand Identity</span>
@@ -1146,7 +1146,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 setPostStatus('published');
                 setPostFormOpen((v) => !v);
               }}
-              className="min-h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{postFormOpen && !editingPostId ? 'Close Composer' : '+ New Branding Post'}</span>
@@ -1189,7 +1189,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     onChange={(e) =>
                       setPostCategory(e.target.value as BrandingKitPost['category'])
                     }
-                    className="w-full min-h-[34px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
                     <option value="Brand Story">Brand Story</option>
                     <option value="Visual Guidelines">Visual Guidelines</option>
@@ -1203,7 +1203,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   <select
                     value={postStatus}
                     onChange={(e) => setPostStatus(e.target.value as 'published' | 'draft')}
-                    className="w-full min-h-[34px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                    className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
                     <option value="published">Published on /branding-identity</option>
                     <option value="draft">Draft (Admin Only)</option>
@@ -1218,7 +1218,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
                   placeholder="e.g. Logo Clearspace & 0px Component Rules"
-                  className="w-full min-h-[34px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -1229,7 +1229,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   value={postSummary}
                   onChange={(e) => setPostSummary(e.target.value)}
                   placeholder="1-sentence overview shown under the post heading..."
-                  className="w-full min-h-[34px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                  className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
@@ -1258,13 +1258,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     setPostFormOpen(false);
                     setEditingPostId(null);
                   }}
-                  className="min-h-[32px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
+                  className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[32px] px-4 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{editingPostId ? 'Update Post' : 'Publish Post'}</span>
@@ -1293,7 +1293,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   <button
                     type="button"
                     onClick={() => openEditPost(post)}
-                    className="min-h-[30px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Edit3 className="w-3 h-3" />
                     <span>Edit Post</span>
@@ -1305,7 +1305,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         status: post.status === 'published' ? 'draft' : 'published',
                       })
                     }
-                    className="min-h-[30px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold cursor-pointer"
                   >
                     {post.status === 'published' ? 'Move to Draft' : 'Publish'}
                   </button>

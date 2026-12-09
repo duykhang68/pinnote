@@ -22,7 +22,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       disabled={loading}
       aria-busy={loading}
       className={`${fullWidth ? 'w-full' : ''} ${
-        compact ? 'min-h-[36px] px-3 text-xs' : 'min-h-[42px] px-4 text-xs sm:text-[13px]'
+        compact ? 'min-h-[44px] px-3 text-xs' : 'min-h-[44px] px-4 text-xs sm:text-[13px]'
       } inline-flex items-center justify-center gap-2.5 bg-white hover:bg-[#F8F9FA] text-[#202124] border border-[#202124] hover:border-[#4285F4] font-semibold transition-colors cursor-pointer disabled:opacity-55 whitespace-nowrap`}
     >
       <span className="w-[18px] h-[18px] shrink-0 flex items-center justify-center" aria-hidden="true">

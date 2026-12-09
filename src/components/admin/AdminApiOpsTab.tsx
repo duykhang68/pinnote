@@ -265,7 +265,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
 
         {/* Search & Role Filter Bar */}
         <div className="p-2.5 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white border border-[#DADCE0] px-2 h-[30px]">
+          <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white border border-[#DADCE0] px-2 min-h-[44px]">
             <Search className="w-3.5 h-3.5 text-[#5F6368] shrink-0" />
             <input
               type="text"
@@ -281,7 +281,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                 key={r}
                 type="button"
                 onClick={() => setGuideRoleFilter(r)}
-                className={`h-[26px] px-2 border font-mono-num text-[10px] font-bold uppercase cursor-pointer ${
+                className={`min-h-[44px] px-2 border font-mono-num text-[10px] font-bold uppercase cursor-pointer ${
                   guideRoleFilter === r
                     ? 'bg-[#202124] text-white border-[#202124]'
                     : 'bg-white text-[#5F6368] border-[#DADCE0]'
@@ -449,7 +449,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       });
                       onToast(`Granted +100,000 API credits to ${user.email}`);
                     }}
-                    className="h-[26px] px-2 bg-[#E6F4EA] hover:bg-[#CEEAD6] border border-[#34A853] text-[#137333] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-2 bg-[#E6F4EA] hover:bg-[#CEEAD6] border border-[#34A853] text-[#137333] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <PlusCircle className="w-3 h-3" /> +100K Credits
                   </button>
@@ -459,7 +459,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     onClick={() =>
                       isEditing ? setEditingSub(null) : openOverrideEditor(user)
                     }
-                    className="h-[26px] px-2 bg-white hover:bg-[#F8F9FA] border border-[#DADCE0] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-2 bg-white hover:bg-[#F8F9FA] border border-[#DADCE0] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <SlidersHorizontal className="w-3 h-3" /> Limits
                   </button>
@@ -479,7 +479,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                           `${nextSuspended ? 'Suspended' : 'Re-enabled'} API access for ${user.email}`
                         );
                       }}
-                      className={`h-[26px] px-2 border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                      className={`min-h-[44px] px-2 border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
                         entitlement.apiSuspended
                           ? 'bg-[#E6F4EA] border-[#34A853] text-[#137333]'
                           : 'bg-[#FCE8E6] border-[#EA4335] text-[#C5221F]'
@@ -543,7 +543,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       value={customQuotaInput}
                       onChange={(e) => setCustomQuotaInput(e.target.value)}
                       placeholder="Default by plan"
-                      className="w-full h-[30px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
+                      className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
                     />
                   </div>
                   <div>
@@ -556,7 +556,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       value={customRateInput}
                       onChange={(e) => setCustomRateInput(e.target.value)}
                       placeholder="Default by plan"
-                      className="w-full h-[30px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
+                      className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
                     />
                   </div>
                   <div>
@@ -568,21 +568,21 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       value={overrideNoteInput}
                       onChange={(e) => setOverrideNoteInput(e.target.value)}
                       placeholder="Reason for override"
-                      className="w-full h-[30px] px-2 border border-[#DADCE0] bg-white text-xs"
+                      className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleSaveCustomOverride(user)}
-                      className="flex-1 h-[30px] bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer"
+                      className="flex-1 min-h-[44px] bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer"
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingSub(null)}
-                      className="h-[30px] px-2 border border-[#DADCE0] bg-white text-[11px] font-semibold cursor-pointer"
+                      className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-[11px] font-semibold cursor-pointer"
                     >
                       Cancel
                     </button>

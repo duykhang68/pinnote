@@ -127,7 +127,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     type="button"
                     onClick={onSignInGoogle}
                     disabled={authLoading}
-                    className="min-h-[36px] px-3 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-3 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
                   >
                     Switch Account
                   </button>
@@ -135,7 +135,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     type="button"
                     onClick={onSignOutGoogle}
                     disabled={authLoading}
-                    className="min-h-[36px] px-3 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] px-3 bg-[#EA4335] hover:bg-[#C5221F] text-white border border-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>
@@ -181,7 +181,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenWorkspace}
-                className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Open Note Workspace</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -190,7 +190,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAdmin}
-                  className="min-h-[38px] px-4 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[44px] px-4 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Open Admin Zone (/admin)</span>
@@ -199,7 +199,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenPricing}
-                className="min-h-[38px] px-3.5 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-3.5 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-semibold cursor-pointer"
               >
                 Manage Plan &amp; License
               </button>

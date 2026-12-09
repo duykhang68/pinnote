@@ -266,7 +266,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <button
             type="button"
             onClick={onBackToWorkspace}
-            className="min-h-[36px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+            className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
           >
             Back to Workspace
           </button>
@@ -392,7 +392,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <button
             type="button"
             onClick={() => launchStudioAction('notices', true)}
-            className="h-[28px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3 h-3" />
             <span>New Notice</span>
@@ -400,7 +400,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <button
             type="button"
             onClick={() => launchStudioAction('press', true)}
-            className="h-[28px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Newspaper className="w-3 h-3" />
             <span>New Press Release</span>
@@ -408,7 +408,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <button
             type="button"
             onClick={() => launchStudioAction('branding', false)}
-            className="h-[28px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Palette className="w-3 h-3" />
             <span>Edit Branding Kit</span>
@@ -420,7 +420,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               setApiView('api-ops');
               onRefreshGuideDownloads();
             }}
-            className="h-[28px] px-2.5 bg-white hover:border-[#202124] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            className="min-h-[44px] px-2.5 bg-white hover:border-[#202124] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <KeyRound className="w-3 h-3 text-[#4285F4]" />
             <span>Guide Downloads ({guideDownloads.totalDownloads})</span>
@@ -478,7 +478,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setContentView('studio')}
               aria-pressed={contentView === 'studio'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'studio'
                   ? 'bg-[#34A853] text-white border-[#34A853]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -491,7 +491,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setContentView('changelog')}
               aria-pressed={contentView === 'changelog'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'changelog'
                   ? 'bg-[#34A853] text-white border-[#34A853]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -506,7 +506,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setContentView('tech-notes')}
               aria-pressed={contentView === 'tech-notes'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'tech-notes'
                   ? 'bg-[#34A853] text-white border-[#34A853]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -524,7 +524,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setApiView('api-ops')}
               aria-pressed={apiView === 'api-ops'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'api-ops'
                   ? 'bg-[#4285F4] text-white border-[#4285F4]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -537,7 +537,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setApiView('analytics')}
               aria-pressed={apiView === 'analytics'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'analytics'
                   ? 'bg-[#4285F4] text-white border-[#4285F4]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -550,7 +550,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setApiView('audit')}
               aria-pressed={apiView === 'audit'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'audit'
                   ? 'bg-[#4285F4] text-white border-[#4285F4]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -568,7 +568,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setPeopleView('users')}
               aria-pressed={peopleView === 'users'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 peopleView === 'users'
                   ? 'bg-[#202124] text-white border-[#202124]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -581,7 +581,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setPeopleView('payments')}
               aria-pressed={peopleView === 'payments'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 peopleView === 'payments'
                   ? 'bg-[#202124] text-white border-[#202124]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -601,7 +601,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setAdsOpsView('ads')}
               aria-pressed={adsOpsView === 'ads'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 adsOpsView === 'ads'
                   ? 'bg-[#202124] text-white border-[#202124]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -614,7 +614,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               onClick={() => setAdsOpsView('ops')}
               aria-pressed={adsOpsView === 'ops'}
-              className={`h-[30px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 adsOpsView === 'ops'
                   ? 'bg-[#202124] text-white border-[#202124]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
@@ -694,7 +694,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         {activePillar === 'api-dashboard' && apiView === 'audit' && (
           <div className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
             <div className="p-3 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 flex-1 min-w-[180px] bg-white border border-[#DADCE0] px-2 h-[32px]">
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] bg-white border border-[#DADCE0] px-2 min-h-[44px]">
                 <Search className="w-3.5 h-3.5 text-[#5F6368] shrink-0" />
                 <input
                   type="text"

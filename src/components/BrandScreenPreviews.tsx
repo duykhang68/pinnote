@@ -22,7 +22,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
   const isV1 = version === 'v1';
   const isDuo = viewport === 'duo';
 
-  const frameWidthClass = isDuo ? 'w-full' : 'w-[220px] mx-auto';
+  const frameWidthClass = isDuo ? 'w-full' : 'w-full max-w-[220px] mx-auto';
 
   if (isV1) {
     return (

@@ -40,12 +40,31 @@
     margin: 0;
     padding: 0;
     width: 100%;
+    max-width: 100%;
     min-height: 100%;
     background-color: var(--ws-canvas);
     color: var(--ws-ink);
     font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Stop mobile browsers inflating text on rotation (layout stability). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Page-level horizontal-overflow guard (mobile-first, CLS-safe):
+     `clip` never creates a scroll container, so sticky headers and inner
+     overflow-x-auto sub-bars keep working; `hidden` is the legacy fallback.
+     Wide content must scroll inside its own contained region, never the page. */
+  html,
+  body {
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  img,
+  video {
+    max-width: 100%;
   }
 
   button,
@@ -70,6 +89,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Prevent iOS Safari focus auto-zoom (font-size < 16px) which shifts layout
+   on every field focus. Unlayered on purpose: beats Tailwind text-xs utilities. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .frosted-paywall {
   background-color: rgba(241, 243, 244, 0.86);
   backdrop-filter: blur(8px);
@@ -83,6 +112,20 @@
 
 .safe-pb {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Horizontal safe-area padding matching the header/nav rhythm (10px, 12px >= sm)
+   but never sliding under a landscape notch. Unlayered: wins over px-* utilities. */
+.safe-px {
+  padding-left: max(10px, env(safe-area-inset-left, 0px));
+  padding-right: max(10px, env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 640px) {
+  .safe-px {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
 }
 
 /* iPhone Duo Responsive Split Grid Architecture */

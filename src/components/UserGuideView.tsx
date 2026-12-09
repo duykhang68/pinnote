@@ -93,7 +93,7 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <div className="text-[13px] font-bold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[11px] font-medium leading-snug text-[#5F6368]">{text.en}</div>
+        <div className="text-[10.5px] font-medium leading-normal text-[#5F6368]">{text.en}</div>
       </div>
     );
   }
@@ -101,14 +101,14 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <div className="text-[13px] font-semibold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[11px] leading-snug text-[#5F6368]">{text.en}</div>
+        <div className="text-[10.5px] leading-normal text-[#5F6368]">{text.en}</div>
       </div>
     );
   }
   return (
     <div className={className}>
       <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{text.vi}</p>
-      <p className="m-0 mt-0.5 text-[11.5px] leading-relaxed text-[#5F6368]">{text.en}</p>
+      <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[#5F6368]">{text.en}</p>
     </div>
   );
 };
@@ -241,14 +241,14 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
             <button
               type="button"
               onClick={onOpenBrandingKit}
-              className="min-h-[36px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               Branding Kit
             </button>
             <button
               type="button"
               onClick={onBackToWorkspace}
-              className="min-h-[36px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Workspace</span>
@@ -260,7 +260,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
         <div
           role="tablist"
           aria-label="Select User Guide by role"
-          className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#DADCE0] bg-[#F8F9FA]"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#DADCE0]"
         >
           {USER_GUIDE_ROLE_ORDER.map((roleId) => {
             const item = BILINGUAL_USER_GUIDES[roleId];
@@ -272,7 +272,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleSwitchRole(roleId)}
-                className="relative p-2.5 text-left transition-colors cursor-pointer min-w-0"
+                className="relative p-2.5 min-h-[56px] text-left transition-colors cursor-pointer min-w-0"
                 style={{
                   backgroundColor: isSelected ? '#FFFFFF' : '#F8F9FA',
                 }}
@@ -287,10 +287,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 <div className="font-mono-num text-[10px] font-bold text-[#5F6368] truncate">
                   {item.badgeCode}
                 </div>
-                <div className="mt-0.5 text-[13px] font-bold text-[#202124] truncate">
+                <div className="mt-0.5 text-[13px] font-bold leading-snug text-[#202124]">
                   {item.shortLabel.vi}
                 </div>
-                <div className="text-[10.5px] font-medium text-[#5F6368] truncate">
+                <div className="text-[10.5px] font-medium leading-snug text-[#5F6368]">
                   {item.shortLabel.en}
                 </div>
               </button>
@@ -301,7 +301,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
 
       {/* Active Role Guide Overview + Login-Gated Download Strip */}
       <section className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
-        <div className="p-4 space-y-3">
+        <div className="p-3 sm:p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num text-[#5F6368]">
             <span className="font-bold" style={{ color: guide.accentColor === '#FBBC05' ? '#B06000' : guide.accentColor }}>
               {guide.badgeCode}
@@ -448,7 +448,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyTrackingCode(lastReceipt.trackingCode)}
-                className="min-h-[32px] px-2.5 bg-[#F8F9FA] hover:border-[#202124] border border-[#DADCE0] font-mono-num text-[11px] font-bold text-[#202124] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="min-h-[44px] px-2.5 bg-[#F8F9FA] hover:border-[#202124] border border-[#DADCE0] font-mono-num text-[11px] font-bold text-[#202124] inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 {copiedCode ? (
                   <>
@@ -484,11 +484,11 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
               </div>
             </div>
 
-            <div className="p-4 space-y-3">
+            <div className="p-3 sm:p-4 space-y-3">
               {section.steps.map((step) => (
                 <article
                   key={step.id}
-                  className="bg-white border border-[#DADCE0] p-3.5 flex items-start gap-3"
+                  className="bg-white border border-[#DADCE0] p-3 sm:p-3.5 flex items-start gap-3"
                 >
                   <div className="w-7 h-7 bg-[#F8F9FA] border border-[#DADCE0] font-mono-num text-xs font-bold text-[#4285F4] flex items-center justify-center shrink-0">
                     {step.stepNumber}

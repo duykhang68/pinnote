@@ -82,7 +82,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-0">
             {!isLifetime && onUpgradeLifetime && (
               <button
                 type="button"
@@ -90,7 +90,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
                   onClose();
                   onUpgradeLifetime();
                 }}
-                className="h-[32px] px-2.5 bg-[#FBBC05] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] px-2.5 bg-[#FBBC05] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <Crown className="w-3.5 h-3.5" />
                 <span>Remove Watermark</span>
@@ -99,7 +99,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-[32px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / PDF</span>
@@ -108,7 +108,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close print preview"
-              className="w-[32px] h-[32px] flex items-center justify-center bg-[#3C4043] hover:bg-[#EA4335] text-white cursor-pointer"
+              className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] shrink-0 flex items-center justify-center bg-[#3C4043] hover:bg-[#EA4335] text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -116,10 +116,10 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
         </div>
 
         {/* Printable A4 Sheet */}
-        <div className="flex-1 min-h-[540px] p-6 sm:p-8 bg-white text-[#202124] flex flex-col justify-between gap-6 print:p-0 print:min-h-[260mm]">
+        <div className="flex-1 min-h-[540px] p-4 sm:p-8 bg-white text-[#202124] flex flex-col justify-between gap-6 print:p-0 print:min-h-[260mm]">
           <div className="space-y-5">
             {/* Editorial Document Header */}
-            <div className="flex items-start justify-between gap-4 pb-4 border-b-2 border-[#202124]">
+            <div className="flex items-start justify-between gap-3 sm:gap-4 pb-4 border-b-2 border-[#202124]">
               <div className="flex items-start gap-3 min-w-0">
                 <div className="w-9 h-9 bg-[#4285F4] text-white font-mono-num font-bold text-xs flex items-center justify-center shrink-0">
                   PN
@@ -128,12 +128,12 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
                   <div className="text-[10px] font-mono-num font-bold uppercase tracking-wider text-[#5F6368]">
                     PinNote · {folderName} · Slot 0{note.slotIndex + 1}
                   </div>
-                  <h1 className="m-0 mt-0.5 text-[22px] font-bold leading-[1.25] tracking-tight text-[#202124] break-words">
+                  <h1 className="m-0 mt-0.5 text-[18px] sm:text-[22px] font-bold leading-[1.25] tracking-tight text-[#202124] break-words">
                     {note.title || `Note ${note.slotIndex + 1}`}
                   </h1>
                 </div>
               </div>
-              <div className="text-right shrink-0 font-mono-num text-[10px] text-[#5F6368] space-y-0.5">
+              <div className="text-right min-w-0 font-mono-num text-[10px] text-[#5F6368] space-y-0.5 break-words">
                 <div className="font-bold text-[#202124]">
                   {words} words · {chars} chars
                 </div>
@@ -173,6 +173,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
 
               <div className="shrink-0 bg-white border border-[#DADCE0] px-2.5 py-2 flex flex-col items-center gap-1">
                 <svg
+                  className="max-w-full"
                   width={Math.min(220, barcode.totalWidth)}
                   height="32"
                   viewBox={`0 0 ${barcode.totalWidth} 32`}

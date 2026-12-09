@@ -189,13 +189,16 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
     (el: HTMLTextAreaElement, textBeforeTrigger = '') => {
       const rect = el.getBoundingClientRect();
       const menuHeight = 296;
-      const menuWidth = 248;
+      // Never wider than a narrow phone viewport (menu CSS also caps via max-w).
+      const menuWidth = Math.min(248, Math.max(0, window.innerWidth - 16));
       const spaceBelow = window.innerHeight - rect.bottom;
       const placement: 'below' | 'above' =
         spaceBelow < menuHeight && rect.top > menuHeight ? 'above' : 'below';
       const top =
         placement === 'below'
-          ? Math.min(window.innerHeight - 60, rect.bottom + 4)
+          ? // Keep the whole menu on-screen even when the caret sits near the
+            // bottom of a short (landscape/small) viewport.
+            Math.min(rect.bottom + 4, Math.max(8, window.innerHeight - menuHeight - 8))
           : Math.max(8, rect.top - menuHeight - 4);
       const caretOffsetX = measureCaretOffsetPx(el, textBeforeTrigger);
       const desiredLeft = rect.left + caretOffsetX;
@@ -1022,7 +1025,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
             ref={menuRef}
             role="listbox"
             aria-label="Slash command blocks"
-            className="fixed z-40 w-[248px] bg-white border border-[#202124] divide-y divide-[#DADCE0] print:hidden"
+            className="fixed z-40 w-[248px] max-w-[calc(100vw-16px)] bg-white border border-[#202124] divide-y divide-[#DADCE0] print:hidden"
             style={{
               top: `${slashMenu.top}px`,
               left: `${slashMenu.left}px`,
