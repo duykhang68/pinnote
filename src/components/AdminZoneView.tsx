@@ -10,6 +10,7 @@ import {
   ListChecks,
   Lock,
   Megaphone,
+  Network,
   Newspaper,
   Palette,
   Plus,
@@ -48,6 +49,7 @@ import {
 } from './admin/AdminContentStudioTab';
 import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
 import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
+import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
 import { ReceiptModal } from './ReceiptModal';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -57,7 +59,7 @@ import type { DirectAdsState } from '../types/ads';
 import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
-type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog';
+type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ops';
@@ -103,6 +105,10 @@ interface AdminZoneViewProps {
   onUnpublishTechBlogPost: (id: string) => void;
   onDeleteTechBlogPost: (id: string) => void;
   onPreviewTechBlogPost: (slug: string) => void;
+  /** Reports the current admin trail segment up to the global Smart Breadcrumb. */
+  onAdminTrailChange?: (segment: { vi: string; en: string } | null) => void;
+  /** Deep-link slug under /admin/* (e.g. 'sitemap' from /admin/sitemap). */
+  initialAdminSlug?: string | null;
   onToggleFeatureFlag: (flag: keyof FeatureFlags) => void;
   onUpdateEconomy: (economy: GameEconomyConfig) => void;
   onImportFullState: (next: AdminStoreState) => void;
@@ -174,6 +180,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onUnpublishTechBlogPost,
   onDeleteTechBlogPost,
   onPreviewTechBlogPost,
+  onAdminTrailChange,
+  initialAdminSlug,
   onToggleFeatureFlag,
   onUpdateEconomy,
   onImportFullState,
@@ -227,6 +235,51 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [apiView, setApiView] = useState<ApiSubView>('api-ops');
   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
+
+  // Deep link /admin/sitemap -> Content Studio > Sitemap (also honours back/forward).
+  useEffect(() => {
+    if (initialAdminSlug === 'sitemap') {
+      setActivePillar('content-studio');
+      setContentView('sitemap');
+    }
+  }, [initialAdminSlug]);
+
+  // Report the current trail segment to the global Smart Breadcrumb.
+  useEffect(() => {
+    if (!onAdminTrailChange) return;
+    const pillarLabels: Record<AdminPillarId, { vi: string; en: string }> = {
+      'content-studio': { vi: 'Trung tâm nội dung', en: 'Content Studio' },
+      'api-dashboard': { vi: 'Bảng điều khiển API', en: 'API Dashboard' },
+      people: { vi: 'Người dùng & Gói', en: 'Users & Plans' },
+      'ads-ops': { vi: 'Quảng cáo & Vận hành', en: 'Ads & Ops' },
+    };
+    const subLabels: Record<string, { vi: string; en: string }> = {
+      studio: { vi: 'Studio', en: 'Studio' },
+      changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
+      'tech-notes': { vi: 'Ghi chú kỹ thuật', en: 'Tech Notes' },
+      'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
+      sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
+      'api-ops': { vi: 'Vận hành API', en: 'API Ops' },
+      analytics: { vi: 'Phân tích', en: 'Analytics' },
+      audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
+      users: { vi: 'Người dùng', en: 'Users' },
+      payments: { vi: 'Thanh toán', en: 'Payments' },
+      ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
+      ops: { vi: 'Vận hành', en: 'Ops' },
+    };
+    const pillar = pillarLabels[activePillar];
+    const subKey =
+      activePillar === 'content-studio'
+        ? contentView
+        : activePillar === 'api-dashboard'
+          ? apiView
+          : activePillar === 'people'
+            ? peopleView
+            : adsOpsView;
+    const sub = subLabels[subKey] ?? subLabels.studio;
+    onAdminTrailChange({ vi: `${pillar.vi} · ${sub.vi}`, en: `${pillar.en} · ${sub.en}` });
+  }, [activePillar, contentView, apiView, peopleView, adsOpsView, onAdminTrailChange]);
+
   const [receiptOrder, setReceiptOrder] = useState<PaymentOrder | null>(null);
   const [auditCategory, setAuditCategory] = useState<'ALL' | AuditLogEntry['category']>('ALL');
   const [auditSearch, setAuditSearch] = useState('');
@@ -543,6 +596,27 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <Feather className="w-3.5 h-3.5" />
               <span>Tech Blog</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setContentView('sitemap');
+                try {
+                  const base = import.meta.env.BASE_URL || '/';
+                  window.history.pushState({}, '', `${base.endsWith('/') ? base : `${base}/`}admin/sitemap`);
+                } catch {
+                  // Ignore restricted history API contexts
+                }
+              }}
+              aria-pressed={contentView === 'sitemap'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'sitemap'
+                  ? 'bg-[#137333] text-white border-[#137333]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>Sitemap</span>
+            </button>
           </>
         )}
 
@@ -710,6 +784,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onPreviewPost={onPreviewTechBlogPost}
             onToast={onToast}
           />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'sitemap' && (
+          <AdminSitemapTab onToast={onToast} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'api-ops' && (

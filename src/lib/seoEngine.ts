@@ -210,9 +210,12 @@ export function parseLocationRoute(
   }
 
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
+    const adminSlug = normalized.startsWith('/admin/')
+      ? decodeURIComponent(normalized.slice('/admin/'.length)).trim().split('/')[0] || null
+      : null;
     return {
       tab: 'admin',
-      slug: null,
+      slug: adminSlug,
       pathname: normalized,
       isPrivateWorkspacePath: true,
     };
@@ -298,7 +301,7 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
     case 'changelog':
       return '/changelog';
     case 'admin':
-      return '/admin';
+      return slug ? `/admin/${encodeURIComponent(slug)}` : '/admin';
     case 'partner-report':
       return slug ? `/partner-report/${encodeURIComponent(slug)}` : '/partner-report';
     case 'auth':

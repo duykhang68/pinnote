@@ -78,6 +78,7 @@ import { AuthView } from './components/AuthView';
 import { DeveloperApiView } from './components/DeveloperApiView';
 import { BrandAdReportView } from './components/BrandAdReportView';
 import { BlogView } from './components/BlogView';
+import { SmartBreadcrumb } from './components/SmartBreadcrumb';
 import { UserGuideView } from './components/UserGuideView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { SyncStatusModal } from './components/SyncStatusModal';
@@ -282,6 +283,7 @@ export default function App() {
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>('wordbreak');
+  const [adminTrailSegment, setAdminTrailSegment] = useState<{ vi: string; en: string } | null>(null);
   const [wordBreakPoints, setWordBreakPoints] = useState<number>(() =>
     loadWordBreakScore(null).lifetimePoints
   );
@@ -3389,6 +3391,32 @@ export default function App() {
           </div>
         </header>
 
+        {/* Smart Breadcrumb — fixed 40px slot on every route/role (CLS = 0) */}
+        <SmartBreadcrumb
+          activeTab={state.activeTab}
+          slug={routeSlug}
+          folderName={activeFolder.name}
+          noteTitle={activeFolder.notes[state.activeNoteIndex]?.title?.trim() ? activeFolder.notes[state.activeNoteIndex].title : null}
+          folders={state.folders}
+          activeFolderId={state.activeFolderId}
+          onSelectFolder={(folderId) =>
+            updateState((prev) => ({ ...prev, activeFolderId: folderId, activeNoteIndex: 0 }))
+          }
+          miniGameMode={miniGameMode}
+          onSelectMiniGame={setMiniGameMode}
+          canLabubu={labubuEnabled}
+          blogPostTitle={
+            state.activeTab === 'blog' && routeSlug
+              ? (() => {
+                  const post = adminState.techBlogPosts.find((p) => p.slug === routeSlug);
+                  return post ? { vi: post.titleVi, en: post.titleEn || post.titleVi } : null;
+                })()
+              : null
+          }
+          adminSegment={state.activeTab === 'admin' ? adminTrailSegment : null}
+          onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
+        />
+
         {/* Maintenance Mode Banner (Controlled live by Admin Ops Kill-Switch) */}
         {adminState.featureFlags.maintenanceMode && !isAdmin && (
           <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
@@ -4175,6 +4203,8 @@ export default function App() {
               onUnpublishTechBlogPost={handleAdminUnpublishTechBlogPost}
               onDeleteTechBlogPost={handleAdminDeleteTechBlogPost}
               onPreviewTechBlogPost={(slug) => navigateToTab('blog', slug)}
+              onAdminTrailChange={setAdminTrailSegment}
+              initialAdminSlug={routeSlug}
               onToggleFeatureFlag={handleAdminToggleFlag}
               onUpdateEconomy={handleAdminUpdateEconomy}
               onImportFullState={handleAdminImportFullState}
