@@ -9,6 +9,7 @@ import {
   KeyRound,
   ListChecks,
   Lock,
+  BadgePercent,
   Megaphone,
   Network,
   Newspaper,
@@ -28,6 +29,7 @@ import type {
   BrandingKitPost,
   ChangelogEntry,
   TechBlogPostEntry,
+  PromoCodeEntry,
   FeatureFlags,
   GameEconomyConfig,
   NoticeEntry,
@@ -51,6 +53,7 @@ import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
 import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
 import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
 import { ReceiptModal } from './ReceiptModal';
@@ -61,7 +64,7 @@ import type { DirectAdsState } from '../types/ads';
 import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
-type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap';
+type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ops';
@@ -107,6 +110,9 @@ interface AdminZoneViewProps {
   onUnpublishTechBlogPost: (id: string) => void;
   onDeleteTechBlogPost: (id: string) => void;
   onPreviewTechBlogPost: (slug: string) => void;
+  onCreatePromoCode: (code: Omit<PromoCodeEntry, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onExtendPromoCode: (id: string, extraDays: number) => void;
+  onRevokePromoCode: (id: string) => void;
   /** Reports the current admin trail segment up to the global Smart Breadcrumb. */
   onAdminTrailChange?: (segment: { vi: string; en: string } | null) => void;
   /** This-device navigation telemetry for SEO insights (menu visits + blog reads). */
@@ -185,6 +191,9 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onUnpublishTechBlogPost,
   onDeleteTechBlogPost,
   onPreviewTechBlogPost,
+  onCreatePromoCode,
+  onExtendPromoCode,
+  onRevokePromoCode,
   onAdminTrailChange,
   menuVisits,
   blogVisits,
@@ -266,6 +275,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       'tech-notes': { vi: 'Ghi chú kỹ thuật', en: 'Tech Notes' },
       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
+      'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
       'api-ops': { vi: 'Vận hành API', en: 'API Ops' },
       analytics: { vi: 'Phân tích', en: 'Analytics' },
       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
@@ -625,6 +635,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <Network className="w-3.5 h-3.5" />
               <span>Sitemap</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setContentView('promo-codes')}
+              aria-pressed={contentView === 'promo-codes'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'promo-codes'
+                  ? 'bg-[#137333] text-white border-[#137333]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <BadgePercent className="w-3.5 h-3.5" />
+              <span>Promo codes</span>
+            </button>
           </>
         )}
 
@@ -809,6 +832,17 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'content-studio' && contentView === 'sitemap' && (
           <AdminSitemapTab onToast={onToast} />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'promo-codes' && (
+          <AdminPromoCodesTab
+            codes={adminState.promoCodes}
+            redemptions={adminState.promoRedemptions}
+            onCreatePromo={onCreatePromoCode}
+            onExtendPromo={onExtendPromoCode}
+            onRevokePromo={onRevokePromoCode}
+            onToast={onToast}
+          />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'api-ops' && (

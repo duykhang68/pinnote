@@ -208,6 +208,38 @@ export interface AuditLogEntry {
   details: string;
 }
 
+export interface PromoCodeEntry {
+  id: string;
+  code: string;
+  /** Locked to the daily limit plan (business rule). */
+  planId: 'daily-limit';
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  /** Target user segment key from PROMO_TARGET_OPTIONS ('all' = any signed-in user). */
+  targetUserType: string;
+  perUserLimit: number;
+  globalCap: number | null;
+  startsAt: string; // ISO instant
+  expiresAt: string; // ISO instant
+  note?: string;
+  status: 'active' | 'revoked';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PromoRedemptionEntry {
+  id: string;
+  promoId: string;
+  code: string;
+  sub: string;
+  userEmail: string;
+  planId: 'daily-limit';
+  discountLabel: string;
+  coversFully: boolean;
+  accessUntil: string;
+  redeemedAt: string;
+}
+
 export interface AdminStoreState {
   version: number;
   users: AdminUserRecord[];
@@ -217,6 +249,8 @@ export interface AdminStoreState {
   brandingKit: BrandingKitContent;
   techNotes: TechNoteEntry[];
   techBlogPosts: TechBlogPostEntry[];
+  promoCodes: PromoCodeEntry[];
+  promoRedemptions: PromoRedemptionEntry[];
   featureFlags: FeatureFlags;
   gameEconomy: GameEconomyConfig;
   analyticsConfig: AnalyticsConfig;

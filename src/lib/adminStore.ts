@@ -556,6 +556,8 @@ export function createInitialAdminState(): AdminStoreState {
         updatedAt: '2026-12-10T02:20:00.000Z',
       },
     ],
+    promoCodes: [],
+    promoRedemptions: [],
     techNotes: [
       {
         id: 'tn-05',
@@ -738,6 +740,10 @@ export function loadAdminStateSync(): AdminStoreState {
         Array.isArray(parsed.techBlogPosts) && parsed.techBlogPosts.length > 0
           ? parsed.techBlogPosts
           : fallback.techBlogPosts,
+      promoCodes: Array.isArray(parsed.promoCodes) ? parsed.promoCodes : fallback.promoCodes,
+      promoRedemptions: Array.isArray(parsed.promoRedemptions)
+        ? parsed.promoRedemptions
+        : fallback.promoRedemptions,
       featureFlags: {
         ...fallback.featureFlags,
         ...(parsed.featureFlags ?? {}),

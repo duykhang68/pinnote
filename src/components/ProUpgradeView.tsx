@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  BadgePercent,
   Check,
   Clock,
   CreditCard,
@@ -15,6 +16,12 @@ import {
 } from 'lucide-react';
 import { createPolarCheckout, fetchPolarStatus, type PolarStatusResponse } from '../lib/polarClient';
 import type { PolarPlanId } from '../lib/polarConfig';
+import {
+  DAILY_LIMIT_PRICE_USD,
+  formatGmt7,
+  formatVndFromUsd,
+  getDailyLimitWindowState,
+} from '../lib/promoCodes';
 import type { PricingPlanId, ProLicense } from '../types/notes';
 import type { PlanTier } from '../types/admin';
 import type { GoogleUserProfile } from '../lib/googleAuth';
@@ -74,6 +81,16 @@ const PRICING_TIERS: PricingTier[] = [
     mappedAdminTier: 'Pro Yearly',
   },
   {
+    id: 'daily-limit',
+    name: 'daily limit',
+    price: '$1',
+    period: '/31 ngày',
+    billingNote: 'Chỉ qua mã promo · Promo-code only · Hết hạn 10-01-2027 06:32 GMT+7',
+    amountUsd: 1,
+    mappedAdminTier: 'Pro Monthly',
+    tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+  },
+  {
     id: 'lifetime',
     name: 'Lifetime License',
     price: '$99',
@@ -100,6 +117,12 @@ interface ProUpgradeViewProps {
   onActivateLicense: (license: ProLicense) => void;
   onDeactivateLicense: () => void;
   onOpenDeveloperApi?: () => void;
+  onRedeemDailyLimitPromo?: (code: string) => {
+    ok: boolean;
+    messageVi: string;
+    messageEn: string;
+    accessUntil?: string;
+  };
   onToast: (message: string) => void;
 }
 
@@ -113,6 +136,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   onActivateLicense,
   onDeactivateLicense,
   onOpenDeveloperApi,
+  onRedeemDailyLimitPromo,
   onToast,
 }) => {
   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
@@ -126,6 +150,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
   const [polarBusy, setPolarBusy] = useState(false);
   const [polarError, setPolarError] = useState('');
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [promoResult, setPromoResult] = useState<{ ok: boolean; vi: string; en: string } | null>(null);
+  const [nowTick, setNowTick] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (googleProfile?.email) {
@@ -164,6 +196,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   }, []);
 
   const activeTier = PRICING_TIERS.find((t) => t.id === selectedPlan) ?? PRICING_TIERS[0];
+  const dailyLimitWindow = getDailyLimitWindowState(nowTick);
+  const dailyLimitClosed = dailyLimitWindow.status === 'closed';
 
   const handleActivateKey = (e: React.FormEvent) => {
     e.preventDefault();
@@ -469,6 +503,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               <button
                 key={tier.id}
                 type="button"
+                disabled={tier.id === 'daily-limit' && dailyLimitClosed}
                 onClick={() => {
                   setSelectedPlan(tier.id);
                   onToast(`Selected ${tier.name} (${tier.price}${tier.period}).`);
@@ -514,6 +549,116 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
           })}
         </div>
       </section>
+
+      {/* daily limit — promo-code-only redemption (Google SSO required) */}
+      {selectedPlan === 'daily-limit' && (
+        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label="Đổi mã promo daily limit · Redeem daily limit promo code">
+          <div className="p-3.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
+                <BadgePercent className="w-4 h-4 text-[#B06000]" />
+                <span>
+                  daily limit — chỉ qua mã promo
+                  <span className="block text-[9px] font-medium text-[#5F6368]">Promo-code only · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                </span>
+              </div>
+              <span
+                className={`px-2 py-1 font-mono-num tabular-nums text-[10px] font-bold border ${
+                  dailyLimitWindow.status === 'open'
+                    ? 'border-[#137333] bg-[#E6F4EA] text-[#137333]'
+                    : dailyLimitWindow.status === 'upcoming'
+                      ? 'border-[#FBBC05] bg-[#FEF7E0] text-[#B06000]'
+                      : 'border-[#BDC1C6] bg-[#F8F9FA] text-[#5F6368]'
+                }`}
+              >
+                {dailyLimitWindow.status === 'open'
+                  ? `ĐANG MỞ · OPEN — đóng sau ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h · closes in ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h`
+                  : dailyLimitWindow.status === 'upcoming'
+                    ? `SẮP MỞ · OPENS IN ${Math.floor(dailyLimitWindow.secondsToOpen / 86400)}d ${Math.floor((dailyLimitWindow.secondsToOpen % 86400) / 3600)}h`
+                    : 'ĐÃ ĐÓNG CỬA SỔ · WINDOW CLOSED'}
+              </span>
+            </div>
+
+            <p className="m-0 font-mono-num text-[10px] tabular-nums text-[#5F6368]">
+              Cửa sổ 31 ngày · 31-day window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
+            </p>
+
+            {dailyLimitWindow.status === 'closed' ? (
+              <p className="m-0 text-xs leading-relaxed text-[#5F6368]" role="status">
+                Cửa sổ daily limit đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.
+                <span className="block text-[10px] text-[#444746]">The daily limit window has closed — promo codes can no longer be redeemed. Choose another plan above.</span>
+              </p>
+            ) : googleProfile ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!onRedeemDailyLimitPromo) return;
+                  const result = onRedeemDailyLimitPromo(promoCodeInput);
+                  setPromoResult({ ok: result.ok, vi: result.messageVi, en: result.messageEn });
+                  if (result.ok) setPromoCodeInput('');
+                }}
+                className="space-y-2"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    value={promoCodeInput}
+                    onChange={(e) => {
+                      setPromoCodeInput(e.target.value.toUpperCase());
+                      setPromoResult(null);
+                    }}
+                    placeholder="Nhập mã promo · Enter promo code (e.g. DAILY100-XXXXXXXX)"
+                    aria-label="Mã promo daily limit · Daily limit promo code"
+                    disabled={dailyLimitWindow.status !== 'open'}
+                    className="sm:col-span-8 min-h-[44px] px-3 font-mono-num text-xs uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)] disabled:opacity-50"
+                  />
+                  <button
+                    type="submit"
+                    disabled={dailyLimitWindow.status !== 'open' || !promoCodeInput.trim()}
+                    className="sm:col-span-4 min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Đổi mã · Redeem
+                  </button>
+                </div>
+                <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+                  Yêu cầu đăng nhập Google SSO thành công. Mã đủ bao phủ ($1 = {formatVndFromUsd(1)}) sẽ mở khóa miễn phí đến hết cửa sổ.
+                  <span className="block text-[#444746]">Successful Google SSO sign-in required. Fully-covering codes (100% / $1) unlock free until the window ends.</span>
+                </p>
+                {promoResult && (
+                  <p
+                    role={promoResult.ok ? 'status' : 'alert'}
+                    className={`m-0 text-xs px-2.5 py-2 border flex items-start gap-1.5 ${
+                      promoResult.ok
+                        ? 'text-[#137333] bg-[#E6F4EA] border-[#137333]'
+                        : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'
+                    }`}
+                  >
+                    <span>
+                      {promoResult.vi}
+                      <span className="block text-[10px] opacity-90">{promoResult.en}</span>
+                    </span>
+                  </p>
+                )}
+              </form>
+            ) : (
+              <div className="space-y-2">
+                <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+                  Đăng nhập Google SSO trước để đổi mã — mã luôn gắn với tài khoản đã xác thực của bạn.
+                  <span className="block text-[10px] text-[#444746]">Sign in with Google first — codes always bind to your verified account.</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={onSignInGoogle}
+                  disabled={authLoading}
+                  className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+                >
+                  Đăng nhập Google · Sign in with Google
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Google-ID Account Activation Request (Links selected existing tier to Admin Approval Queue) */}
       <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] border-l-[3px] border-l-[#4285F4] divide-y divide-[var(--ws-border)]">
@@ -583,6 +728,17 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                     Thiếu · Missing: {polarStatus.missing.join(', ')}
                   </div>
                 )}
+              </div>
+            ) : selectedPlan === 'daily-limit' ? (
+              <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                <div className="text-xs font-bold text-[#202124]">
+                  daily limit chỉ mở khóa bằng mã promo
+                  <span className="block text-[10px] font-medium text-[#444746]">daily limit unlocks with a promo code only</span>
+                </div>
+                <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                  Gói này không bán qua thẻ Polar — hãy nhập mã promo ở mục daily limit phía trên.
+                  <span className="block text-[10px] text-[#444746]">This plan is not sold via Polar checkout — enter its promo code in the daily limit panel above.</span>
+                </p>
               </div>
             ) : !(polarStatus.products[selectedPlan as PolarPlanId] ?? false) ? (
               <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-1.5" role="status">

@@ -56,6 +56,7 @@ export type ViewArrangement = 'stacked' | 'columns';
 export type PricingPlanId =
   | 'monthly'
   | 'yearly'
+  | 'daily-limit'
   | 'pack-3'
   | 'student'
   | 'lifetime';
@@ -68,7 +69,7 @@ export interface ProLicense {
   email: string;
   plan: string;
   activatedAt: number | null;
-  source: 'key' | 'review' | 'admin' | 'google-request' | null;
+  source: 'key' | 'review' | 'admin' | 'google-request' | 'promo' | null;
   googleSub?: string;
   status?: EntitlementStatus;
   orderId?: string;

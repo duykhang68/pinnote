@@ -56,6 +56,15 @@ import { useActiveRetention } from './hooks/useActiveRetention';
 import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { loadWordBreakScore } from './lib/wordBreakScore';
 import {
+  DAILY_LIMIT_PRICE_USD,
+  DAILY_LIMIT_WINDOW_END_ISO,
+  formatGmt7,
+  formatVndFromUsd,
+  promoDiscountUsdValue,
+  validatePromoRedemption,
+  type PromoUserSegment,
+} from './lib/promoCodes';
+import {
   loadBlogVisits,
   loadMenuVisits,
   recordBlogVisit,
@@ -170,6 +179,8 @@ import type {
   PlanTier,
   TechNoteEntry,
   TechBlogPostEntry,
+  PromoCodeEntry,
+  PromoRedemptionEntry,
   UserRole,
 } from './types/admin';
 import {
@@ -2243,6 +2254,195 @@ export default function App() {
     showToast('Đã xóa bài viết · Post deleted');
   };
 
+  const handleAdminCreatePromoCode = (post: Omit<PromoCodeEntry, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!isAdmin) return;
+    const now = new Date().toISOString();
+    const created: PromoCodeEntry = { ...post, id: `promo-${Date.now()}`, createdAt: now, updatedAt: now };
+    updateAdminState((prev) => ({
+      ...prev,
+      promoCodes: [created, ...prev.promoCodes],
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'PROMO_CREATED', 'TECH_BLOG', `Created promo code ${created.code} for daily limit.`),
+    }));
+  };
+
+  const handleAdminExtendPromoCode = (id: string, extraDays: number) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      promoCodes: prev.promoCodes.map((c) =>
+        c.id === id
+          ? { ...c, expiresAt: new Date(Date.parse(c.expiresAt) + extraDays * 86_400_000).toISOString(), updatedAt: new Date().toISOString() }
+          : c
+      ),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'PROMO_EXTENDED', 'TECH_BLOG', `Extended promo code ${id} by ${extraDays}d.`),
+    }));
+    showToast(`Đã gia hạn mã thêm ${extraDays} ngày · Extended by ${extraDays} day(s)`);
+  };
+
+  const handleAdminRevokePromoCode = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.promoCodes.find((c) => c.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      promoCodes: prev.promoCodes.map((c) =>
+        c.id === id ? { ...c, status: 'revoked', updatedAt: new Date().toISOString() } : c
+      ),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'PROMO_REVOKED', 'TECH_BLOG', `Revoked promo code ${target.code}.`),
+    }));
+    showToast(`Đã thu hồi mã ${target.code} · Revoked code ${target.code}`);
+  };
+
+  const handleRedeemDailyLimitPromo = (
+    codeInput: string
+  ): { ok: boolean; messageVi: string; messageEn: string; accessUntil?: string } => {
+    if (!googleProfile?.sub) {
+      return {
+        ok: false,
+        messageVi: 'Bạn cần đăng nhập Google SSO thành công trước khi đổi mã daily limit.',
+        messageEn: 'You must complete Google SSO sign-in before redeeming daily limit.',
+      };
+    }
+    if (accountEntitlement.isLocked) {
+      return {
+        ok: false,
+        messageVi: 'Tài khoản đang bị khóa nên không đổi được mã. Hãy liên hệ admin.',
+        messageEn: 'Your account is locked, so codes cannot be redeemed. Please contact an admin.',
+      };
+    }
+    const licensePlanLabel = state.license.plan || '';
+    const segment: PromoUserSegment =
+      licensePlanLabel.toLowerCase().includes('student')
+        ? 'student'
+        : accountEntitlement.planTier === 'Lifetime'
+          ? 'lifetime'
+          : accountEntitlement.planTier === 'Pro Yearly'
+            ? 'pro_yearly'
+            : accountEntitlement.planTier === 'Pro Monthly'
+              ? 'pro_monthly'
+              : 'free';
+    const result = validatePromoRedemption({
+      codeInput,
+      codes: adminState.promoCodes,
+      redemptions: adminState.promoRedemptions,
+      sub: googleProfile.sub,
+      segment,
+    });
+    if (!result.ok) {
+      return { ok: false, messageVi: result.reasonVi, messageEn: result.reasonEn };
+    }
+    const promo = result.promo;
+    const accessUntil = DAILY_LIMIT_WINDOW_END_ISO;
+    const discountLabel =
+      promo.discountType === 'percent'
+        ? `${promo.discountValue}% · ${formatVndFromUsd(promoDiscountUsdValue(promo))}`
+        : `$${promo.discountValue} · ${formatVndFromUsd(promo.discountValue)}`;
+    const redemption: PromoRedemptionEntry = {
+      id: `promor-${Date.now()}`,
+      promoId: promo.id,
+      code: promo.code,
+      sub: googleProfile.sub,
+      userEmail: googleProfile.email,
+      planId: 'daily-limit',
+      discountLabel,
+      coversFully: result.coversFully,
+      accessUntil,
+      redeemedAt: new Date().toISOString(),
+    };
+
+    if (!result.coversFully) {
+      const remaining = Math.max(0, Math.round((DAILY_LIMIT_PRICE_USD - result.discountUsd) * 100) / 100);
+      const orderCode = `PN-${new Date().toISOString().slice(2, 7).replace('-', '')}-${String(
+        Math.floor(1000 + Math.random() * 9000)
+      )}`;
+      updateAdminState((prev) => ({
+        ...prev,
+        promoRedemptions: [redemption, ...prev.promoRedemptions],
+        orders: [
+          {
+            id: `ord-${Date.now()}`,
+            orderCode,
+            googleSub: googleProfile.sub,
+            userEmail: googleProfile.email,
+            userName: googleProfile.name,
+            planTier: 'Pro Monthly',
+            pricingPlanId: 'daily-limit',
+            amountUsd: remaining,
+            proofNote: `PROMO ${promo.code} (-${discountLabel}) · daily limit`,
+            status: 'Pending',
+            createdAt: new Date().toISOString(),
+            originSurface: isExtension ? 'Extension' : 'PWA',
+          },
+          ...prev.orders,
+        ],
+        auditLog: appendAuditEntry(prev.auditLog, googleProfile.email, 'PROMO_REDEEMED_PARTIAL', 'TECH_BLOG', `Promo ${promo.code} partial redeem; remainder $${remaining} pending.`),
+      }));
+      return {
+        ok: true,
+        messageVi: `Mã giảm ${discountLabel} đã áp dụng — còn lại $${remaining} (${formatVndFromUsd(remaining)}) thanh toán qua QR để admin duyệt.`,
+        messageEn: `Code applied ${discountLabel} — $${remaining} remains via QR for admin approval.`,
+        accessUntil,
+      };
+    }
+
+    const orderCode = `PN-PROMO-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    updateAdminState((prev) => {
+      const withUser = upsertGoogleUserInDirectory(prev.users, googleProfile, isExtension ? 'Extension' : 'PWA');
+      return {
+        ...prev,
+        promoRedemptions: [redemption, ...prev.promoRedemptions],
+        users: withUser.map((u) =>
+          u.googleSub === googleProfile.sub
+            ? { ...u, planTier: 'Pro Monthly' as const, entitlementStatus: 'active' as const, lastAdminNote: `Daily limit promo ${promo.code} redeemed` }
+            : u
+        ),
+        orders: [
+          {
+            id: `ord-${Date.now()}`,
+            orderCode,
+            googleSub: googleProfile.sub,
+            userEmail: googleProfile.email,
+            userName: googleProfile.name,
+            planTier: 'Pro Monthly',
+            pricingPlanId: 'daily-limit',
+            amountUsd: 0,
+            proofNote: `PROMO ${promo.code} · daily limit (100% · ${formatVndFromUsd(DAILY_LIMIT_PRICE_USD)})`,
+            status: 'Approved',
+            createdAt: new Date().toISOString(),
+            processedAt: new Date().toISOString(),
+            reviewedBy: 'promo-redemption',
+            adminNote: 'Auto-approved promo redemption (daily limit)',
+            receiptNumber: `RCP-PROMO-${Date.now().toString().slice(-6)}`,
+            perkGranted: 'daily limit via promo (until 2027-01-10)',
+            originSurface: isExtension ? 'Extension' : 'PWA',
+          } as import('./types/admin').PaymentOrder,
+          ...prev.orders,
+        ],
+        auditLog: appendAuditEntry(prev.auditLog, googleProfile.email, 'PROMO_REDEEMED', 'TECH_BLOG', `Redeemed promo ${promo.code} for daily limit (free).`),
+      };
+    });
+    updateState((prev) => ({
+      ...prev,
+      license: {
+        active: true,
+        key: `PROMO-${promo.code}`,
+        email: googleProfile.email,
+        plan: 'daily limit',
+        activatedAt: Date.now(),
+        source: 'promo',
+        googleSub: googleProfile.sub,
+        status: 'active',
+        updatedAt: Date.now(),
+      },
+    }));
+    return {
+      ok: true,
+      messageVi: `Đã mở khóa daily limit miễn phí đến ${formatGmt7(accessUntil)}!`,
+      messageEn: `Daily limit unlocked for free until ${formatGmt7(accessUntil)}!`,
+      accessUntil,
+    };
+  };
+
   const handleAdminDeleteChangelog = (id: string) => {
     if (!isAdmin) return;
     const target = adminState.changelogs.find((c) => c.id === id);
@@ -4149,6 +4349,7 @@ export default function App() {
               onActivateLicense={handleActivateLicense}
               onDeactivateLicense={handleDeactivateLicense}
               onOpenDeveloperApi={() => navigateToTab('api')}
+              onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
               onToast={(msg) => showToast(msg)}
             />
           )}
@@ -4251,6 +4452,9 @@ export default function App() {
               onUnpublishTechBlogPost={handleAdminUnpublishTechBlogPost}
               onDeleteTechBlogPost={handleAdminDeleteTechBlogPost}
               onPreviewTechBlogPost={(slug) => navigateToTab('blog', slug)}
+              onCreatePromoCode={handleAdminCreatePromoCode}
+              onExtendPromoCode={handleAdminExtendPromoCode}
+              onRevokePromoCode={handleAdminRevokePromoCode}
               onAdminTrailChange={setAdminTrailSegment}
               menuVisits={menuVisits}
               blogVisits={blogVisits}
