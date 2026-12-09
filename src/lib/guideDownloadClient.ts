@@ -16,6 +16,25 @@ import type {
 
 const GUIDE_DOWNLOADS_STORAGE_KEY = 'pinnote_guide_download_logs_v1';
 
+/**
+ * Optional cross-origin backend base for guide telemetry (e.g. a separately
+ * deployed `server.ts`). Unset (default) keeps same-origin `/api/...` calls —
+ * on the static GitHub Pages build those fail cleanly and downloads fall back
+ * to device-local `origin:'local'` rows. When set at build time
+ * (`VITE_GUIDE_API_BASE_URL=https://api.example.com`) the backend must also
+ * allow this site's origin via `GUIDE_API_ALLOWED_ORIGINS` (see README).
+ */
+const GUIDE_API_BASE_URL = (
+  (import.meta.env.VITE_GUIDE_API_BASE_URL as string | undefined) || ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+export function guideApiUrl(path: string): string {
+  const suffix = path.startsWith('/') ? path : `/${path}`;
+  return GUIDE_API_BASE_URL ? `${GUIDE_API_BASE_URL}${suffix}` : suffix;
+}
+
 const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
   {
     id: 'gdl-seed-01',
@@ -29,6 +48,8 @@ const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
     downloadedAt: '2026-05-10T08:42:15.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-02',
@@ -42,6 +63,8 @@ const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
     downloadedAt: '2026-05-10T07:18:04.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-03',
@@ -55,6 +78,8 @@ const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
     downloadedAt: '2026-05-09T19:54:31.000Z',
     surface: 'extension',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-04',
@@ -68,6 +93,8 @@ const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
     downloadedAt: '2026-05-09T15:11:20.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
 ];
 
@@ -81,12 +108,20 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
   const uniqueSubs = new Set<string>();
   const deduped: GuideDownloadLogEntry[] = [];
   const seenKeys = new Set<string>();
+  let sampleCount = 0;
+  let totalDownloads = 0;
 
   for (const item of logs) {
     const key = `${item.trackingCode}:${item.guideRole}:${item.userSub}`;
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     deduped.push(item);
+    // Sample/demo rows stay visible in the table (badged) but never count.
+    if (item.isSample || item.origin === 'seed') {
+      sampleCount += 1;
+      continue;
+    }
+    totalDownloads += 1;
     byRole[item.guideRole] = (byRole[item.guideRole] ?? 0) + 1;
     uniqueSubs.add(item.userSub);
   }
@@ -94,9 +129,10 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
   deduped.sort((a, b) => b.downloadedAt.localeCompare(a.downloadedAt));
 
   return {
-    totalDownloads: deduped.length,
+    totalDownloads,
     uniqueUsers: uniqueSubs.size,
     byRole,
+    sampleCount,
     logs: deduped.slice(0, 200),
   };
 }
@@ -164,7 +200,7 @@ export async function requestAuthenticatedGuideDownload(
   if (idToken) {
     try {
       const resp = await fetch(
-        `/api/guides/download?guide=${encodeURIComponent(guideRole)}&code=${encodeURIComponent(trackingCode)}&format=${encodeURIComponent(format)}`,
+        guideApiUrl(`/api/guides/download?guide=${encodeURIComponent(guideRole)}&code=${encodeURIComponent(trackingCode)}&format=${encodeURIComponent(format)}`),
         {
           method: 'POST',
           headers: {
@@ -242,6 +278,8 @@ export async function requestAuthenticatedGuideDownload(
     downloadUrl,
     downloadedAt,
     surface,
+    origin: 'local',
+    isSample: false,
   };
   const analytics = saveLocalGuideDownloadEntry(entry);
 
@@ -264,7 +302,7 @@ export async function fetchAdminGuideDownloadAnalytics(): Promise<GuideDownloadA
   }
 
   try {
-    const resp = await fetch('/api/admin/guide-downloads', {
+    const resp = await fetch(guideApiUrl('/api/admin/guide-downloads'), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${idToken}`,

@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+# Server-persisted User Guide download telemetry (real events, runtime data)
+# Root-anchored: plain `data/` would also ignore src/data/.
+/data/

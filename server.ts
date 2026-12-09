@@ -227,7 +227,8 @@ function generateServerTrackingCode(): string {
   return chars.join('');
 }
 
-const guideDownloadLogs: GuideDownloadLogEntry[] = [
+// Built-in demo rows: clearly flagged as samples and NEVER counted in metrics.
+const GUIDE_DOWNLOAD_SEED_LOGS: GuideDownloadLogEntry[] = [
   {
     id: 'gdl-seed-01',
     trackingCode: 'A7K92M4X',
@@ -240,6 +241,8 @@ const guideDownloadLogs: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
     downloadedAt: '2026-05-10T08:42:15.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-02',
@@ -253,6 +256,8 @@ const guideDownloadLogs: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
     downloadedAt: '2026-05-10T07:18:04.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-03',
@@ -266,6 +271,8 @@ const guideDownloadLogs: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
     downloadedAt: '2026-05-09T19:54:31.000Z',
     surface: 'extension',
+    origin: 'seed',
+    isSample: true,
   },
   {
     id: 'gdl-seed-04',
@@ -279,7 +286,73 @@ const guideDownloadLogs: GuideDownloadLogEntry[] = [
     downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
     downloadedAt: '2026-05-09T15:11:20.000Z',
     surface: 'pwa',
+    origin: 'seed',
+    isSample: true,
   },
+];
+
+// Durable on-disk store for REAL download events (survives restarts, shared
+// across every device because the Admin Dashboard reads it via the API).
+// Override location with GUIDE_DOWNLOADS_FILE (useful on ephemeral hosts).
+const GUIDE_DOWNLOADS_STORE_PATH =
+  process.env.GUIDE_DOWNLOADS_FILE ||
+  path.resolve(process.cwd(), 'data', 'guide-downloads.json');
+const GUIDE_DOWNLOADS_MAX_PERSISTED = 500;
+
+function isPersistableGuideLog(raw: unknown): raw is GuideDownloadLogEntry {
+  if (!raw || typeof raw !== 'object') return false;
+  const e = raw as Partial<GuideDownloadLogEntry>;
+  return (
+    typeof e.id === 'string' &&
+    isValidTrackingCode(e.trackingCode) &&
+    VALID_GUIDE_ROLES.includes(e.guideRole as UserGuideRoleId) &&
+    (e.format === 'html' || e.format === 'md') &&
+    typeof e.userSub === 'string' && e.userSub.length > 0 &&
+    typeof e.userEmail === 'string' && e.userEmail.length > 0 &&
+    typeof e.downloadedAt === 'string'
+  );
+}
+
+function loadPersistedGuideDownloadLogs(): GuideDownloadLogEntry[] {
+  try {
+    if (!fs.existsSync(GUIDE_DOWNLOADS_STORE_PATH)) return [];
+    const parsed = JSON.parse(fs.readFileSync(GUIDE_DOWNLOADS_STORE_PATH, 'utf-8')) as unknown;
+    const rows = Array.isArray(parsed) ? parsed.filter(isPersistableGuideLog) : [];
+    // Persisted rows are real events by definition, whatever an older file says.
+    return rows
+      .map(
+        (e): GuideDownloadLogEntry => ({
+          ...e,
+          isSample: false,
+          origin: e.origin === 'local' ? 'local' : 'api',
+        })
+      )
+      .slice(0, GUIDE_DOWNLOADS_MAX_PERSISTED);
+  } catch {
+    return [];
+  }
+}
+
+let persistedGuideDownloadLogs: GuideDownloadLogEntry[] = loadPersistedGuideDownloadLogs();
+console.log(
+  `PinNote guide-download telemetry: loaded ${persistedGuideDownloadLogs.length} persisted real event(s) from ${GUIDE_DOWNLOADS_STORE_PATH}`
+);
+
+function persistGuideDownloadLogs(): void {
+  try {
+    fs.mkdirSync(path.dirname(GUIDE_DOWNLOADS_STORE_PATH), { recursive: true });
+    const tmpPath = `${GUIDE_DOWNLOADS_STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(persistedGuideDownloadLogs, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, GUIDE_DOWNLOADS_STORE_PATH);
+  } catch {
+    // In-memory state still serves the current process if the disk is unavailable.
+  }
+}
+
+// Real persisted events first, demo rows appended (flagged, never metric-counted).
+const guideDownloadLogs: GuideDownloadLogEntry[] = [
+  ...persistedGuideDownloadLogs,
+  ...GUIDE_DOWNLOAD_SEED_LOGS,
 ];
 
 function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
@@ -290,15 +363,26 @@ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
     guest: 0,
   };
   const uniqueSubs = new Set<string>();
+  let sampleCount = 0;
+  let totalDownloads = 0;
   for (const log of guideDownloadLogs) {
+    if (log.isSample || log.origin === 'seed') {
+      sampleCount += 1;
+      continue;
+    }
+    totalDownloads += 1;
     byRole[log.guideRole] = (byRole[log.guideRole] ?? 0) + 1;
     uniqueSubs.add(log.userSub);
   }
+  const sorted = [...guideDownloadLogs].sort((a, b) =>
+    b.downloadedAt.localeCompare(a.downloadedAt)
+  );
   return {
-    totalDownloads: guideDownloadLogs.length,
+    totalDownloads,
     uniqueUsers: uniqueSubs.size,
     byRole,
-    logs: guideDownloadLogs.slice(0, 200),
+    sampleCount,
+    logs: sorted.slice(0, 200),
   };
 }
 
@@ -781,6 +865,39 @@ async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
+
+  // Optional cross-origin support ONLY for the guide-telemetry / client-ip
+  // routes, so the static GitHub Pages build can talk to a separately deployed
+  // backend (VITE_GUIDE_API_BASE_URL on the client). Default: no reflection
+  // (same-origin only, existing behavior). Allowlist via env, exact origins:
+  //   GUIDE_API_ALLOWED_ORIGINS=https://pinnote.shday.app
+  const guideApiAllowedOrigins = new Set(
+    String(process.env.GUIDE_API_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean)
+  );
+  const guideApiPath = (p: string) =>
+    p === '/api/client-ip' ||
+    p.startsWith('/api/guides/download') ||
+    p.startsWith('/api/admin/guide-downloads') ||
+    p === '/api/v1/client-ip' ||
+    p.startsWith('/api/v1/guides/download') ||
+    p.startsWith('/api/v1/admin/guide-downloads');
+  app.use((req, res, next) => {
+    if (!guideApiPath(req.path)) return next();
+    const origin = String(req.headers.origin || '');
+    if (origin && guideApiAllowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      res.setHeader('Vary', 'Origin');
+      if (req.method === 'OPTIONS') return res.status(204).end();
+    } else if (req.method === 'OPTIONS') {
+      return res.status(204).end();
+    }
+    return next();
+  });
 
   const apiRouter = express.Router();
 
@@ -1878,7 +1995,15 @@ async function startServer(): Promise<void> {
 
     const guideRole = rawRole as UserGuideRoleId;
     const format: GuideDownloadFormat = rawFormat === 'md' ? 'md' : 'html';
-    const trackingCode = isValidTrackingCode(rawCode) ? rawCode : generateServerTrackingCode();
+    // Every download binds a UNIQUE 8-char code: reuse the client-supplied code only when it is
+    // a valid letter+digit [A-Z0-9]{8} code not already recorded; otherwise issue a fresh one.
+    let trackingCode =
+      isValidTrackingCode(rawCode) && !guideDownloadLogs.some((e) => e.trackingCode === rawCode)
+        ? rawCode
+        : generateServerTrackingCode();
+    while (guideDownloadLogs.some((e) => e.trackingCode === trackingCode)) {
+      trackingCode = generateServerTrackingCode();
+    }
     const downloadedAt = new Date().toISOString();
     const downloadUrl = `/api/guides/download?guide=${encodeURIComponent(guideRole)}&code=${encodeURIComponent(trackingCode)}&format=${encodeURIComponent(format)}`;
     const accountMirror = accountMirrors.get(identity.sub);
@@ -1898,12 +2023,20 @@ async function startServer(): Promise<void> {
       downloadUrl,
       downloadedAt,
       surface,
+      origin: 'api',
+      isSample: false,
     };
 
     guideDownloadLogs.unshift(logEntry);
-    if (guideDownloadLogs.length > 500) {
-      guideDownloadLogs.length = 500;
+    persistedGuideDownloadLogs.unshift(logEntry);
+    if (persistedGuideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED) {
+      persistedGuideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED;
     }
+    // Keep the combined view bounded too (real persisted rows always retained first).
+    if (guideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length) {
+      guideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length;
+    }
+    persistGuideDownloadLogs();
 
     const guide = BILINGUAL_USER_GUIDES[guideRole];
     const meta = {

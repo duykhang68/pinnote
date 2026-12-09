@@ -54,11 +54,20 @@ export interface GuideDownloadLogEntry {
   downloadUrl: string;
   downloadedAt: string; // ISO timestamp
   surface: 'pwa' | 'extension';
+  /** seed = built-in demo rows; api = server-recorded; local = offline/local fallback */
+  origin?: 'seed' | 'api' | 'local';
+  /** True for demo/sample rows that must never pollute real production metrics. */
+  isSample?: boolean;
 }
 
 export interface GuideDownloadAnalyticsSummary {
+  /** Real (non-sample) downloads only. */
   totalDownloads: number;
+  /** Real (non-sample) unique downloading accounts. */
   uniqueUsers: number;
+  /** Real (non-sample) downloads per guide role. */
   byRole: Record<UserGuideRoleId, number>;
+  /** Demo/sample rows present in `logs` but excluded from every metric above. */
+  sampleCount?: number;
   logs: GuideDownloadLogEntry[];
 }

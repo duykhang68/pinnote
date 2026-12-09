@@ -184,7 +184,10 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
             {guideDownloads.totalDownloads.toLocaleString()}
           </div>
           <div className="text-[10px] text-[#5F6368] font-mono">
-            {guideDownloads.uniqueUsers} verified accounts
+            {guideDownloads.uniqueUsers} real accounts
+            {(guideDownloads.sampleCount ?? 0) > 0
+              ? ` · ${guideDownloads.sampleCount} sample excluded`
+              : ''}
           </div>
         </div>
       </div>
@@ -252,6 +255,14 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
           })}
         </div>
 
+        {(guideDownloads.sampleCount ?? 0) > 0 && (
+          <div className="px-3 py-2 bg-[#FEF7E0] border-b border-[#DADCE0] font-mono-num text-[10px] leading-relaxed text-[#B06000]">
+            SAMPLE DATA: {guideDownloads.sampleCount} built-in demo rows are shown below with a
+            SAMPLE badge and are excluded from every total above. Real downloads persist on the
+            server (data/guide-downloads.json) and appear here automatically across devices.
+          </div>
+        )}
+
         {/* Search & Role Filter Bar */}
         <div className="p-2.5 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white border border-[#DADCE0] px-2 h-[30px]">
@@ -283,6 +294,12 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
         </div>
 
         {/* Download Events Table */}
+        {filteredGuideLogs.length > 0 && (
+          <div className="px-2.5 py-1.5 bg-white border-b border-[#DADCE0] font-mono-num text-[10px] text-[#5F6368]">
+            Showing {Math.min(50, filteredGuideLogs.length)} of {filteredGuideLogs.length} matching
+            rows (incl. samples) · {guideDownloads.totalDownloads} real downloads recorded
+          </div>
+        )}
         {filteredGuideLogs.length === 0 ? (
           <div className="p-4 text-xs text-[#5F6368]">
             No User Guide download logs match the current filter.
@@ -332,6 +349,16 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     </td>
                     <td className="py-1.5 px-2.5 uppercase text-[#5F6368] whitespace-nowrap">
                       {entry.format} · {entry.surface}
+                      {(entry.isSample || entry.origin === 'seed') && (
+                        <span className="ml-1.5 px-1 py-px bg-[#FBBC05] text-[#202124] font-bold">
+                          SAMPLE
+                        </span>
+                      )}
+                      {entry.origin === 'local' && (
+                        <span className="ml-1.5 px-1 py-px bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
+                          LOCAL
+                        </span>
+                      )}
                     </td>
                     <td className="py-1.5 px-2.5 text-[#5F6368] tabular-nums whitespace-nowrap">
                       {entry.downloadedAt.slice(0, 19).replace('T', ' ')}
