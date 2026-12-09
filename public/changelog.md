@@ -65,6 +65,92 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.7+16.fbf1b91] — 7 commits lên production
+<!-- deploy-entry sha=fbf1b91978451b3cfa85e841bb14140208a31061 version=v2026.12.10.7+16.fbf1b91 run=48416042654 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:04:00 GMT+7 (2026-12-09T22:04:00.434Z)
+- **Commit deploy:** `fbf1b91978451b3cfa85e841bb14140208a31061` (ordinal 16)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48416042654 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 7 commit · 31 file thay đổi · +1162 / −627 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `c0b4b7c` (admin) prominent studio lanes, visibility badges, safe deletes
+- `51d3ab8` (guide) bilingual user guide (VI primary, EN below) + SEO routes
+- `156978a` (telemetry) durable guide-download persistence, sample exclusion
+- `b2c1373` (print) device IP left of date in A4 export footer
+- `4f3089c` (responsive) mobile-first header, editor, print and bilingual guide
+- `fbf1b91` (ads) durable direct-ads store, event eligibility, report sanitization
+
+**docs**
+
+- `e685286` (changelog) record successful deploy 96a678e [skip ci]
+
+Chi tiết từ body commit `c0b4b7c`:
+
+- Compact 3-lane Notices/Press/Brand segmented bar, nowrap quick-edit strip, no nested scroll trap, LIVE/SCHEDULED/DRAFT badges via isNoticePubliclyVisible(), two-step deletes, bottom Brand Save bar. Consume-once initialSection deep link (removes stale remount key). Delete orphaned AdminNoticesTab (dead code, never imported).
+
+Chi tiết từ body commit `51d3ab8`:
+
+- Strict stacked VI/EN pairing on all headings, steps, callouts and download buttons for Admin/Paid/Free/Guest guides. Desktop /user-guide utility button. Allow /user-guide* in robots.txt and add guide URLs to sitemap.xml.
+
+Chi tiết từ body commit `156978a`:
+
+- Persist real download events to data/guide-downloads.json (atomic rename, cap 500, GUIDE_DOWNLOADS_FILE override; root-anchored /data/ in gitignore). Seed rows flagged origin=seed/isSample and excluded from all metrics server+client; Admin dashboard badges SAMPLE/LOCAL. Unique [A-Z0-9]{8} letter+digit codes enforced server-side. Optional split deployment: VITE_GUIDE_API_BASE_URL (client) + GUIDE_API_ALLOWED_ORIGINS (server CORS, guide routes only); defaults unchanged so static GitHub Pages local fallback (origin=local) still works. Deployment matrix documented in README.
+
+Chi tiết từ body commit `b2c1373`:
+
+- Footer renders IP: <device-ip> · <date/time> (single-line, nowrap tabular-nums) in both Clean A4 and Verified Export branches. Resolution: optional VITE_GUIDE_API_BASE_URL backend /api/client-ip -> same-origin /api/client-ip -> api.ipify.org -> stale cache -> IP: N/A; 30-min cache (memory+localStorage), per-request timeouts, never blocks print. Server echo uses first X-Forwarded-For hop or socket IP, Cache-Control: no-store.
+
+Chi tiết từ body commit `4f3089c`:
+
+- Global overflow-x clip guard, iOS focus-zoom prevention, safe-area x padding. Header reclaimed for ticker on narrow phones (badge/game hidden <sm/420px, 44px targets). NoteCard 44px toolbar, 3-column only on desktop bucket, slash menu clamped to viewport. A4 print action bar wraps, document meta no longer squeezes title. /user-guide role tabs wrap labels with gap-px hairlines, EN lines smaller/calmer, 44px copy action. Admin studio/API/auth controls raised to 44px touch targets.
+
+Chi tiết từ body commit `fbf1b91`:
+
+- Persist DirectAdsState to data/direct-ads.json (DIRECT_ADS_FILE override, atomic rename) so admin edits and recorded events survive restarts. Server re-validates every impression/click (active creative/campaign/advertiser, flight window, booked slot+surface, total/daily impression caps) before counting. Public partner reports strip internal booking notes. Fair rotation among equal-priority campaigns by session impressions; 44px ad CTAs and report actions. Documented deployment/entitlement matrix in README.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 15 | 0 |
+| M | `.gitignore` | 3 | 0 |
+| M | `README.md` | 18 | 0 |
+| M | `changelog.md` | 38 | 1 |
+| M | `public/changelog.md` | 38 | 1 |
+| M | `public/robots.txt` | 2 | 0 |
+| M | `public/sitemap.xml` | 30 | 0 |
+| M | `server.ts` | 268 | 11 |
+| M | `src/App.tsx` | 51 | 37 |
+| M | `src/components/AdminZoneView.tsx` | 48 | 22 |
+| M | `src/components/AuthView.tsx` | 5 | 5 |
+| M | `src/components/BrandAdReportView.tsx` | 7 | 7 |
+| M | `src/components/BrandIdentityView.tsx` | 2 | 1 |
+| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
+| M | `src/components/GoogleSignInButton.tsx` | 1 | 1 |
+| M | `src/components/HeaderNoticeTicker.tsx` | 5 | 4 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 6 | 3 |
+| M | `src/components/NoteCard.tsx` | 16 | 12 |
+| M | `src/components/NotePrintModal.tsx` | 21 | 11 |
+| M | `src/components/SponsorBanner.tsx` | 13 | 7 |
+| M | `src/components/UserGuideView.tsx` | 53 | 33 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 38 | 11 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 174 | 84 |
+| D | `src/components/admin/AdminNoticesTab.tsx` | 0 | 371 |
+| M | `src/data/bilingualUserGuides.ts` | 13 | 1 |
+| A | `src/hooks/useDeviceIp.ts` | 24 | 0 |
+| M | `src/index.css` | 43 | 0 |
+| M | `src/lib/adminStore.ts` | 20 | 0 |
+| A | `src/lib/deviceIp.ts` | 159 | 0 |
+| M | `src/lib/guideDownloadClient.ts` | 41 | 3 |
+| M | `src/types/userGuide.ts` | 9 | 0 |
+
 ## [v2026.12.10.6+9.96a678e] — 2 commits lên production
 <!-- deploy-entry sha=96a678e4c209e754e4806b0313b864131334ccf4 version=v2026.12.10.6+9.96a678e run=48375862272 -->
 
