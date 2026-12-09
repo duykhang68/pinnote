@@ -2650,6 +2650,20 @@ export default function App() {
           <button
             type="button"
             onClick={() =>
+              navigateToTab(state.activeTab === 'user-guide' ? 'notes' : 'user-guide')
+            }
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'user-guide' ? '#137333' : '#FFFFFF',
+              color: state.activeTab === 'user-guide' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'user-guide' ? '#137333' : '#DADCE0',
+            }}
+          >
+            /user-guide
+          </button>
+          <button
+            type="button"
+            onClick={() =>
               navigateToTab(state.activeTab === 'extension' ? 'notes' : 'extension')
             }
             className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"

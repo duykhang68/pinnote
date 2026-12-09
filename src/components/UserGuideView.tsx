@@ -306,7 +306,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
             <span className="font-bold" style={{ color: guide.accentColor === '#FBBC05' ? '#B06000' : guide.accentColor }}>
               {guide.badgeCode}
             </span>
-            <span>{guide.readTime.vi} · {guide.readTime.en}</span>
+            <span className="text-right">
+              <span className="block text-[11px]">{guide.readTime.vi}</span>
+              <span className="block text-[10px] text-[#5F6368]">{guide.readTime.en}</span>
+            </span>
           </div>
 
           <BilingualBlock variant="hero" text={guide.audienceTitle} />
@@ -314,10 +317,12 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
 
           {/* Key Capabilities Matrix */}
           <div className="bg-[#F8F9FA] border border-[#DADCE0] p-3 space-y-2">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#202124]">
-              <BookOpen className="w-3.5 h-3.5 text-[#4285F4]" />
-              <span>Nội dung trọng tâm</span>
-              <span className="text-[#5F6368] font-normal">· Key Takeaways</span>
+            <div className="flex items-start gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-[#4285F4] mt-0.5 shrink-0" />
+              <BilingualBlock
+                variant="label"
+                text={{ vi: 'Nội dung trọng tâm', en: 'Key Takeaways' }}
+              />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {guide.keyCapabilities.map((cap, idx) => (
@@ -354,26 +359,32 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 type="button"
                 disabled={downloadingFormat !== null}
                 onClick={() => void handleDownloadGuide('html')}
-                className="min-h-[38px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                className="min-h-[46px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>
-                  {downloadingFormat === 'html'
-                    ? 'Đang tạo bản in…'
-                    : 'Tải bản in PDF/HTML'}
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-left leading-tight">
+                  <span className="block text-xs font-bold">
+                    {downloadingFormat === 'html' ? 'Đang tạo bản in…' : 'Tải bản in PDF/HTML'}
+                  </span>
+                  <span className="block text-[10px] font-medium opacity-80">
+                    {downloadingFormat === 'html' ? 'Generating…' : 'Printable PDF/HTML'}
+                  </span>
                 </span>
               </button>
               <button
                 type="button"
                 disabled={downloadingFormat !== null}
                 onClick={() => void handleDownloadGuide('md')}
-                className="min-h-[38px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                className="min-h-[46px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>
-                  {downloadingFormat === 'md'
-                    ? 'Đang xuất…'
-                    : 'Tải Markdown (.md)'}
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-left leading-tight">
+                  <span className="block text-xs font-bold">
+                    {downloadingFormat === 'md' ? 'Đang xuất…' : 'Tải Markdown (.md)'}
+                  </span>
+                  <span className="block text-[10px] font-medium opacity-80">
+                    {downloadingFormat === 'md' ? 'Exporting…' : 'Download Markdown'}
+                  </span>
                 </span>
               </button>
             </div>
@@ -419,9 +430,13 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
           {lastReceipt && lastReceipt.guideRole === activeRole && (
             <div className="bg-white border border-[#34A853] p-3 flex flex-wrap items-center justify-between gap-2.5">
               <div className="space-y-0.5 min-w-0">
-                <div className="text-[12.5px] font-bold text-[#137333]">
-                  Đã xác thực &amp; ghi nhận lượt tải qua API · Verified API Download Recorded
-                </div>
+                <BilingualBlock
+                  variant="label"
+                  text={{
+                    vi: 'Đã xác thực & ghi nhận lượt tải qua API',
+                    en: 'Verified API Download Recorded',
+                  }}
+                />
                 <div className="font-mono-num text-[11px] text-[#202124] break-all">
                   Tracking Code: <strong>{lastReceipt.trackingCode}</strong> ·{' '}
                   <span className="text-[#5F6368]">{lastReceipt.downloadUrl}</span>
@@ -481,6 +496,11 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <BilingualBlock variant="stepTitle" text={step.title} />
                     <BilingualBlock variant="body" text={step.body} />
+                    {step.tip && (
+                      <div className="bg-[#F8F9FA] border border-[#DADCE0] border-l-[3px] border-l-[#FBBC05] px-2.5 py-2">
+                        <BilingualBlock variant="compact" text={step.tip} />
+                      </div>
+                    )}
                     {step.routeHint && (
                       <div className="pt-1 flex items-center gap-1.5 font-mono-num text-[10.5px] text-[#4285F4]">
                         <FileText className="w-3 h-3 shrink-0" />

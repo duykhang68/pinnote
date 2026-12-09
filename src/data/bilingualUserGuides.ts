@@ -637,7 +637,13 @@ export function generateAlphanumericTrackingCode(): string {
 }
 
 export function isValidTrackingCode(code: unknown): code is string {
-  return typeof code === 'string' && /^[A-Z0-9]{8}$/.test(code);
+  // Strict [A-Z0-9]{8} PLUS a genuine letter+digit combination (never all-letters/all-digits).
+  return (
+    typeof code === 'string' &&
+    /^[A-Z0-9]{8}$/.test(code) &&
+    /[A-Z]/.test(code) &&
+    /[0-9]/.test(code)
+  );
 }
 
 function escapeHtmlText(raw: string): string {
@@ -688,6 +694,10 @@ export function buildBilingualGuideMarkdown(
       lines.push('');
       lines.push(step.body.vi);
       lines.push(`_${step.body.en}_`);
+      if (step.tip) {
+        lines.push(`> **${step.tip.vi}**  `);
+        lines.push(`> _${step.tip.en}_`);
+      }
       if (step.routeHint) {
         lines.push(`- Route: \`${step.routeHint}\``);
       }
@@ -727,6 +737,7 @@ export function buildBilingualGuidePrintableHtml(
               <div class="en-sub">${e(st.title.en)}</div>
               <p class="vi-p">${e(st.body.vi)}</p>
               <p class="en-p">${e(st.body.en)}</p>
+              ${st.tip ? `<div class="step-tip"><div class="vi-cap">${e(st.tip.vi)}</div><div class="en-cap">${e(st.tip.en)}</div></div>` : ''}
               ${st.routeHint ? `<div class="route-hint">${e(st.routeHint)}</div>` : ''}
             </div>
           </div>`
@@ -805,6 +816,7 @@ export function buildBilingualGuidePrintableHtml(
     .vi-title { font-size: 14px; font-weight: 700; color: #202124; }
     .en-sub { font-size: 11.5px; color: #5F6368; }
     .route-hint { display: inline-block; margin-top: 4px; font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: #4285F4; background: #F8F9FA; border: 1px solid #DADCE0; padding: 2px 6px; }
+    .step-tip { margin-top: 6px; padding: 8px 10px; background: #F8F9FA; border: 1px solid #DADCE0; border-left: 3px solid #FBBC05; }
     .callout { margin-top: 12px; padding: 12px 14px; background: #F8F9FA; border: 1px solid #202124; }
     .vi-callout-title { font-size: 13px; font-weight: 700; color: #202124; }
     @media print { body { background: #fff; } .sheet { border: none; margin: 0; max-width: 100%; } }
