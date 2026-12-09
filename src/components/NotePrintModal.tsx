@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Crown, FileText, Printer, ShieldCheck, X } from 'lucide-react';
+import { Crown, Printer, ShieldCheck, X } from 'lucide-react';
 import type { NoteSlot } from '../types/notes';
 import type { UserRole } from '../types/admin';
 import { countWordsAndChars } from '../lib/backupEngine';
@@ -9,6 +9,7 @@ import {
 } from '../lib/markdownEngine';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { useDeviceIp } from '../hooks/useDeviceIp';
+import { APP_VERSION } from '../lib/appVersion';
 
 interface NotePrintModalProps {
   note: NoteSlot;
@@ -67,10 +68,6 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
         {/* Non-printable Action Bar */}
         <div className="px-4 py-2.5 bg-[#202124] text-white flex flex-wrap items-center justify-between gap-2 print:hidden shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="w-4 h-4 text-[#4285F4] shrink-0" />
-            <span className="text-xs font-bold truncate">
-              A4 Markdown Export · {note.title || `Note ${note.slotIndex + 1}`}
-            </span>
             <span
               className="px-1.5 py-0.5 text-[10px] font-mono-num font-bold shrink-0"
               style={{
@@ -155,9 +152,13 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               className="mt-auto pt-4 border-t-2 border-[#202124] bg-[#F8F9FA] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none"
             >
               <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono-num font-bold uppercase tracking-wider text-[#202124]">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-[#202124]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
-                  <span>PinNote Verified Export · Non-Removable Footer</span>
+                  <span>
+                    <span className="font-bold text-[#202124]">PinNote</span>{' '}
+                    <span className="font-semibold text-[#202124]">{APP_VERSION}</span> · Verified
+                    Export
+                  </span>
                 </div>
                 <div className="font-mono-num text-xs font-bold text-[#202124] break-all">
                   GOOGLE SUB ID: {googleSubId}
@@ -166,8 +167,9 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
                   Generated on {userRole.toUpperCase()} tier · Upgrade to PinNote Lifetime for
                   watermark-free A4 PDF exports.
                 </div>
-                <div className="font-mono-num text-[10px] text-[#5F6368] whitespace-nowrap tabular-nums">
-                  IP: {deviceIp} · {formattedDate}
+                <div className="font-mono-num text-[9px] sm:text-[10px] text-[#5F6368] whitespace-nowrap tabular-nums">
+                  <span className="font-semibold text-[#202124]">IP: {deviceIp}</span> |{' '}
+                  {formattedDate}
                 </div>
               </div>
 
@@ -198,10 +200,14 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="mt-auto pt-3 border-t border-[#DADCE0] flex items-center justify-between gap-3 text-[10px] font-mono-num text-[#5F6368]">
-              <span className="min-w-0 truncate">PinNote · Clean A4 Markdown Export</span>
+            <div className="mt-auto pt-3 border-t border-[#DADCE0] flex flex-col items-start gap-1 min-[560px]:flex-row min-[560px]:items-center min-[560px]:justify-between min-[560px]:gap-3 text-[10px] font-mono-num text-[#5F6368]">
+              <span className="min-w-0 truncate">
+                <span className="font-bold text-[#202124]">PinNote</span>{' '}
+                <span className="font-semibold text-[#202124]">{APP_VERSION}</span>
+              </span>
               <span className="shrink-0 whitespace-nowrap tabular-nums">
-                IP: {deviceIp} · {formattedDate}
+                <span className="font-semibold text-[#202124]">IP: {deviceIp}</span> |{' '}
+                {formattedDate}
               </span>
             </div>
           )}
