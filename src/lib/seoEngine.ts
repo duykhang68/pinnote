@@ -98,6 +98,47 @@ export function parseLocationRoute(
     };
   }
 
+  if (normalized === '/game' || normalized === '/mini-game') {
+    return {
+      tab: 'game',
+      slug: null,
+      pathname: '/game',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/game/')) {
+    const slug = decodeURIComponent(normalized.slice('/game/'.length)).trim().split('/')[0] || null;
+    return {
+      tab: 'game',
+      slug,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/mini-game/')) {
+    const slug = decodeURIComponent(normalized.slice('/mini-game/'.length)).trim().split('/')[0] || null;
+    return {
+      tab: 'game',
+      slug,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/focus') {
+    return { tab: 'focus', slug: null, pathname: '/focus', isPrivateWorkspacePath: true };
+  }
+
+  if (normalized === '/themes') {
+    return { tab: 'themes', slug: null, pathname: '/themes', isPrivateWorkspacePath: true };
+  }
+
+  if (normalized === '/backup') {
+    return { tab: 'backup', slug: null, pathname: '/backup', isPrivateWorkspacePath: true };
+  }
+
   if (normalized === '/templates') {
     return {
       tab: 'templates',
@@ -310,13 +351,13 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
     case 'api':
       return '/developers';
     case 'focus':
-      return '/app?tab=focus';
+      return '/focus';
     case 'themes':
-      return '/app?tab=themes';
+      return '/themes';
     case 'backup':
-      return '/settings';
+      return '/backup';
     case 'game':
-      return '/app';
+      return slug === 'labubu' ? '/game/labubu' : '/game';
     case 'notes':
     default:
       return '/';

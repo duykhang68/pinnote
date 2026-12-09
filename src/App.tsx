@@ -457,6 +457,50 @@ export default function App() {
     }
   }, [state.activeTab]);
 
+  // Mini-game mode selection stays in sync with the /game[/labubu] sub-route
+  // whenever the full-page Game tab is active (duo-pane switching is internal).
+  const handleSelectMiniGame = useCallback(
+    (mode: 'wordbreak' | 'labubu') => {
+      setMiniGameMode(mode);
+      if (state.activeTab === 'game') {
+        const nextPath = syncBrowserPath('game', mode === 'labubu' ? 'labubu' : null);
+        setRouteSlug(mode === 'labubu' ? 'labubu' : null);
+        setCurrentPathname(nextPath);
+      }
+    },
+    [state.activeTab]
+  );
+
+  // Deep links: /game/labubu lands directly in Labubu Pet Cuddle.
+  useEffect(() => {
+    if (state.activeTab !== 'game') return;
+    if (routeSlug === 'labubu') setMiniGameMode('labubu');
+    else if (routeSlug === 'wordbreak') setMiniGameMode('wordbreak');
+  }, [state.activeTab, routeSlug]);
+
+  // Copy the exact current sub-route URL (breadcrumb copy-link button).
+  const handleCopyCurrentLink = useCallback(() => {
+    const url = window.location.href;
+    const done = () => showToast('Đã sao chép link · Copied');
+    try {
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(url).then(done).catch(() => done());
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        done();
+      }
+    } catch {
+      done();
+    }
+  }, [showToast]);
+
   const handleToggleLocale = useCallback(() => {
     setLocale((prev) => {
       const next: SupportedLocale = prev === 'en' ? 'vi' : 'en';
@@ -1114,6 +1158,7 @@ export default function App() {
     setBreakSuggestion(null);
     if (isDuoSplitViewport()) {
       syncBrowserPath('notes');
+      setRouteSlug(null);
       updateState((prev) => {
         if (prev.duoRightMode !== 'break') {
           previousRightModeRef.current = prev.duoRightMode;
@@ -1122,6 +1167,7 @@ export default function App() {
       });
     } else {
       syncBrowserPath('game');
+      setRouteSlug(null);
       updateState((prev) => ({ ...prev, activeTab: 'game' }));
     }
   }, [isDuoSplitViewport, updateState]);
@@ -3033,7 +3079,7 @@ export default function App() {
         type="button"
         role="tab"
         aria-selected={miniGameMode === 'wordbreak'}
-        onClick={() => setMiniGameMode('wordbreak')}
+        onClick={() => handleSelectMiniGame('wordbreak')}
         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
       >
         Giải đố chữ
@@ -3043,7 +3089,7 @@ export default function App() {
         type="button"
         role="tab"
         aria-selected={miniGameMode === 'labubu'}
-        onClick={() => setMiniGameMode('labubu')}
+        onClick={() => handleSelectMiniGame('labubu')}
         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
       >
         Labubu Pet Cuddle
@@ -3648,7 +3694,7 @@ export default function App() {
             updateState((prev) => ({ ...prev, activeFolderId: folderId, activeNoteIndex: 0 }))
           }
           miniGameMode={miniGameMode}
-          onSelectMiniGame={setMiniGameMode}
+          onSelectMiniGame={handleSelectMiniGame}
           canLabubu={labubuEnabled}
           blogPostTitle={
             state.activeTab === 'blog' && routeSlug
@@ -3660,6 +3706,7 @@ export default function App() {
           }
           adminSegment={state.activeTab === 'admin' ? adminTrailSegment : null}
           onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
+          onCopyCurrentLink={handleCopyCurrentLink}
         />
 
         {/* Maintenance Mode Banner (Controlled live by Admin Ops Kill-Switch) */}
@@ -3990,13 +4037,10 @@ export default function App() {
                         setPrintNoteTarget({ note, folderName: activeFolder.name })
                       }
                       onTogglePin={() => handleToggleNotePin(activeFolder.id, note.slotIndex)}
-                      onRequestFocusMode={() =>
-                        updateState((prev) => ({
-                          ...prev,
-                          activeNoteIndex: note.slotIndex,
-                          activeTab: 'focus',
-                        }))
-                      }
+                      onRequestFocusMode={() => {
+                        updateState((prev) => ({ ...prev, activeNoteIndex: note.slotIndex }));
+                        navigateToTab('focus');
+                      }}
                     />
                   ))}
                 </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -252,11 +252,79 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
 
-  // Deep link /admin/sitemap -> Content Studio > Sitemap (also honours back/forward).
+  // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
+  const pushAdminSlug = useCallback((slug: string) => {
+    try {
+      const base = import.meta.env.BASE_URL || '/';
+      window.history.pushState({}, '', `${base.endsWith('/') ? base : `${base}/`}admin/${slug}`);
+    } catch {
+      // Ignore restricted history API contexts
+    }
+  }, []);
+
   useEffect(() => {
-    if (initialAdminSlug === 'sitemap') {
-      setActivePillar('content-studio');
-      setContentView('sitemap');
+    switch (initialAdminSlug) {
+      case 'sitemap':
+        setActivePillar('content-studio');
+        setContentView('sitemap');
+        break;
+      case 'promo-codes':
+        setActivePillar('content-studio');
+        setContentView('promo-codes');
+        break;
+      case 'tech-blog':
+        setActivePillar('content-studio');
+        setContentView('tech-blog');
+        break;
+      case 'changelog':
+        setActivePillar('content-studio');
+        setContentView('changelog');
+        break;
+      case 'tech-notes':
+        setActivePillar('content-studio');
+        setContentView('tech-notes');
+        break;
+      case 'studio':
+      case 'content-studio':
+        setActivePillar('content-studio');
+        setContentView('studio');
+        break;
+      case 'api-dashboard':
+        setActivePillar('api-dashboard');
+        setApiView('api-ops');
+        break;
+      case 'analytics':
+        setActivePillar('api-dashboard');
+        setApiView('analytics');
+        break;
+      case 'audit':
+        setActivePillar('api-dashboard');
+        setApiView('audit');
+        break;
+      case 'seo-insights':
+        setActivePillar('api-dashboard');
+        setApiView('seo-insights');
+        break;
+      case 'people':
+      case 'users':
+        setActivePillar('people');
+        setPeopleView('users');
+        break;
+      case 'payments':
+        setActivePillar('people');
+        setPeopleView('payments');
+        break;
+      case 'ads-ops':
+      case 'ads':
+        setActivePillar('ads-ops');
+        setAdsOpsView('ads');
+        break;
+      case 'ops':
+        setActivePillar('ads-ops');
+        setAdsOpsView('ops');
+        break;
+      default:
+        break;
     }
   }, [initialAdminSlug]);
 
@@ -529,7 +597,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActivePillar(pillar.id)}
+              onClick={() => { setActivePillar(pillar.id); pushAdminSlug(pillar.id === 'content-studio' ? 'studio' : pillar.id); }}
               className="relative h-[44px] px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors cursor-pointer min-w-0"
               style={{
                 backgroundColor: active ? 'rgba(32, 33, 36, 0.04)' : '#FFFFFF',
@@ -562,7 +630,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setContentView('studio')}
+              onClick={() => { setContentView('studio'); pushAdminSlug('studio'); }}
               aria-pressed={contentView === 'studio'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'studio'
@@ -575,7 +643,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setContentView('changelog')}
+              onClick={() => { setContentView('changelog'); pushAdminSlug('changelog'); }}
               aria-pressed={contentView === 'changelog'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'changelog'
@@ -590,7 +658,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setContentView('tech-notes')}
+              onClick={() => { setContentView('tech-notes'); pushAdminSlug('tech-notes'); }}
               aria-pressed={contentView === 'tech-notes'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'tech-notes'
@@ -603,7 +671,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setContentView('tech-blog')}
+              onClick={() => { setContentView('tech-blog'); pushAdminSlug('tech-blog'); }}
               aria-pressed={contentView === 'tech-blog'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'tech-blog'
@@ -637,7 +705,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setContentView('promo-codes')}
+              onClick={() => { setContentView('promo-codes'); pushAdminSlug('promo-codes'); }}
               aria-pressed={contentView === 'promo-codes'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 contentView === 'promo-codes'
@@ -655,7 +723,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setApiView('api-ops')}
+              onClick={() => { setApiView('api-ops'); pushAdminSlug('api-dashboard'); }}
               aria-pressed={apiView === 'api-ops'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'api-ops'
@@ -668,7 +736,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setApiView('analytics')}
+              onClick={() => { setApiView('analytics'); pushAdminSlug('analytics'); }}
               aria-pressed={apiView === 'analytics'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'analytics'
@@ -681,7 +749,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setApiView('audit')}
+              onClick={() => { setApiView('audit'); pushAdminSlug('audit'); }}
               aria-pressed={apiView === 'audit'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'audit'
@@ -694,7 +762,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setApiView('seo-insights')}
+              onClick={() => { setApiView('seo-insights'); pushAdminSlug('seo-insights'); }}
               aria-pressed={apiView === 'seo-insights'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'seo-insights'
@@ -712,7 +780,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setPeopleView('users')}
+              onClick={() => { setPeopleView('users'); pushAdminSlug('users'); }}
               aria-pressed={peopleView === 'users'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 peopleView === 'users'
@@ -725,7 +793,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setPeopleView('payments')}
+              onClick={() => { setPeopleView('payments'); pushAdminSlug('payments'); }}
               aria-pressed={peopleView === 'payments'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 peopleView === 'payments'
@@ -745,7 +813,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => setAdsOpsView('ads')}
+              onClick={() => { setAdsOpsView('ads'); pushAdminSlug('ads'); }}
               aria-pressed={adsOpsView === 'ads'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 adsOpsView === 'ads'
@@ -758,7 +826,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setAdsOpsView('ops')}
+              onClick={() => { setAdsOpsView('ops'); pushAdminSlug('ops'); }}
               aria-pressed={adsOpsView === 'ops'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 adsOpsView === 'ops'

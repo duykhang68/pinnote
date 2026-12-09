@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, Home } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Home, Link2 } from 'lucide-react';
 import type { NavTab } from '../types/notes';
 import { PUBLIC_TEMPLATES } from '../data/seoContent';
 import { BILINGUAL_USER_GUIDES } from '../data/bilingualUserGuides';
@@ -34,6 +34,8 @@ export interface SmartBreadcrumbProps {
   blogPostTitle: { vi: string; en: string } | null;
   adminSegment: { vi: string; en: string } | null;
   onNavigate: (tab: NavTab, slug?: string | null) => void;
+  /** Copies the exact current sub-route URL (VI-first confirmation toast lives in App). */
+  onCopyCurrentLink?: () => void;
 }
 
 const GUIDE_SECTION_LABELS: Record<string, { vi: string; en: string }> = {
@@ -68,8 +70,10 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
   blogPostTitle,
   adminSegment,
   onNavigate,
+  onCopyCurrentLink,
 }) => {
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const segments = useMemo<BreadcrumbSegment[]>(() => {
     const home: BreadcrumbSegment = {
@@ -368,6 +372,22 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
           );
         })}
       </ol>
+
+      {onCopyCurrentLink && (
+        <button
+          type="button"
+          aria-label="Sao chép link trang này · Copy this page link"
+          title="Sao chép link trang này · Copy this page link"
+          onClick={() => {
+            onCopyCurrentLink();
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1400);
+          }}
+          className="flex h-[40px] w-[36px] shrink-0 items-center justify-center text-[#5F6368] hover:text-[#137333] cursor-pointer"
+        >
+          {copied ? <Check className="w-4 h-4 text-[#137333]" /> : <Link2 className="w-4 h-4" />}
+        </button>
+      )}
 
       <span className="hidden sm:flex shrink-0 items-center gap-1 font-mono-num text-[9px] text-[#BDC1C6]" aria-hidden="true">
         <Home className="w-3 h-3" />
