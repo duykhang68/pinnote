@@ -3,14 +3,18 @@ import {
   AlertCircle,
   Check,
   Clock,
+  CreditCard,
   KeyRound,
   Lock,
+  QrCode,
   Send,
   ShieldCheck,
   Star,
   Terminal,
   UserCheck,
 } from 'lucide-react';
+import { createPolarCheckout, fetchPolarStatus, type PolarStatusResponse } from '../lib/polarClient';
+import type { PolarPlanId } from '../lib/polarConfig';
 import type { PricingPlanId, ProLicense } from '../types/notes';
 import type { PlanTier } from '../types/admin';
 import type { GoogleUserProfile } from '../lib/googleAuth';
@@ -118,12 +122,46 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   const [activationProof, setActivationProof] = useState('');
   const [activationError, setActivationError] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+  const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+  const [polarBusy, setPolarBusy] = useState(false);
+  const [polarError, setPolarError] = useState('');
 
   useEffect(() => {
     if (googleProfile?.email) {
       setEmailInput(googleProfile.email);
     }
   }, [googleProfile?.email]);
+
+  // Polar readiness probe (silent on static hosting — QR flow stays default).
+  useEffect(() => {
+    let alive = true;
+    void fetchPolarStatus().then((status) => {
+      if (alive) setPolarStatus(status);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Return from Polar hosted checkout (?polar=success&checkout_id=…).
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('polar') === 'success') {
+        onToast(
+          'Polar đã tiếp nhận thanh toán — quyền lợi sẽ tự kích hoạt qua webhook. · Polar payment received — your entitlement activates via webhook shortly.'
+        );
+        params.delete('polar');
+        params.delete('checkout_id');
+        const next = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+        window.history.replaceState({}, '', next);
+      }
+    } catch {
+      // Ignore malformed return URLs
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeTier = PRICING_TIERS.find((t) => t.id === selectedPlan) ?? PRICING_TIERS[0];
 
@@ -493,6 +531,132 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             </span>
           )}
         </div>
+        {/* Payment method selector — QR (existing) vs International Card via Polar */}
+        <div className="px-3.5 pt-3.5">
+          <div role="group" aria-label="Phương thức thanh toán · Payment method" className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]">
+            <button
+              type="button"
+              aria-pressed={paymentMethod === 'qr'}
+              onClick={() => setPaymentMethod('qr')}
+              className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'qr' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+            >
+              <QrCode className="w-4 h-4 shrink-0" />
+              <span>
+                QR / Chuyển khoản
+                <span className="block text-[9px] font-medium opacity-80">VietQR · Bank transfer</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={paymentMethod === 'polar'}
+              onClick={() => setPaymentMethod('polar')}
+              className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'polar' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+            >
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span>
+                Thẻ quốc tế · Polar
+                <span className="block text-[9px] font-medium opacity-80">International Card</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {paymentMethod === 'polar' && (
+          <div className="p-3.5 pt-3 min-h-[168px]">
+            {!polarStatus ? (
+              <p className="m-0 text-xs text-[#5F6368]">
+                Đang kiểm tra cấu hình thanh toán thẻ…{' '}
+                <span className="text-[10px] text-[#444746]">Checking card-payment configuration…</span>
+              </p>
+            ) : !polarStatus.enabled ? (
+              <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                <div className="text-xs font-bold text-[#202124]">
+                  Thanh toán thẻ quốc tế chưa được cấu hình
+                  <span className="block text-[10px] font-medium text-[#444746]">International card payments are not configured yet</span>
+                </div>
+                <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                  Máy chủ chưa có khóa Polar/Product ID — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.
+                  <span className="block text-[10px] text-[#444746]">The server has no Polar keys/product IDs yet — QR/bank transfer above keeps working meanwhile.</span>
+                </p>
+                {polarStatus.missing.length > 0 && (
+                  <div className="font-mono-num text-[9px] text-[#8A5A00] break-all">
+                    Thiếu · Missing: {polarStatus.missing.join(', ')}
+                  </div>
+                )}
+              </div>
+            ) : !(polarStatus.products[selectedPlan as PolarPlanId] ?? false) ? (
+              <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                <div className="text-xs font-bold text-[#202124]">
+                  Sản phẩm Polar cho gói này chưa sẵn sàng
+                  <span className="block text-[10px] font-medium text-[#444746]">This plan's Polar product is not configured yet</span>
+                </div>
+                <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                  Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác hoặc dùng QR/chuyển khoản.
+                  <span className="block text-[10px] text-[#444746]">The selected plan has no Polar Product ID yet. Pick another plan or use QR/bank transfer.</span>
+                </p>
+              </div>
+            ) : googleProfile ? (
+              <div className="space-y-2.5">
+                <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+                  Thanh toán <strong className="text-[#202124]">{activeTier.name}</strong> ({activeTier.price}
+                  {activeTier.period}) bằng thẻ quốc tế qua cổng Polar bảo mật. Quyền lợi được kích hoạt tự động khi Polar xác nhận qua webhook.
+                  <span className="block text-[10px] text-[#444746]">
+                    Pay for {activeTier.name} ({activeTier.price}
+                    {activeTier.period}) by international card via Polar's secure checkout. Entitlement activates automatically once Polar confirms via webhook.
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  disabled={polarBusy}
+                  onClick={() => {
+                    setPolarBusy(true);
+                    setPolarError('');
+                    createPolarCheckout(selectedPlan as PolarPlanId)
+                      .then(({ url }) => {
+                        window.location.assign(url);
+                      })
+                      .catch((err: unknown) => {
+                        setPolarBusy(false);
+                        setPolarError(err instanceof Error ? err.message : 'Không tạo được phiên thanh toán. · Could not create the checkout session.');
+                      });
+                  }}
+                  className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>
+                    {polarBusy ? 'Đang tạo phiên thanh toán…' : 'Thanh toán bằng thẻ · Pay with Card'}
+                    <span className="block text-[9px] font-medium opacity-85">
+                      {polarBusy ? 'Creating checkout…' : `Qua Polar · via Polar · ${activeTier.price}${activeTier.period}`}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+                  Đăng nhập Google trước để gắn thanh toán thẻ với tài khoản của bạn.
+                  <span className="block text-[10px] text-[#444746]">Sign in with Google first so card payment binds to your account.</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={onSignInGoogle}
+                  disabled={authLoading}
+                  className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+                >
+                  Đăng nhập để thanh toán thẻ · Sign in to pay by card
+                </button>
+              </div>
+            )}
+            {polarError && (
+              <p role="alert" className="mt-2.5 m-0 text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-2.5 py-2 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{polarError}</span>
+              </p>
+            )}
+          </div>
+        )}
+
+        {paymentMethod === 'qr' && (
         <form onSubmit={handleRequestGoogleActivation} className="p-3.5 space-y-2.5">
           <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
             Paid via VietQR, Momo, Stripe, or bank transfer? Submit your payment reference linked
@@ -535,6 +699,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             </p>
           )}
         </form>
+        )}
       </section>
 
       {/* Bottom 2-Column Split: License Activation | Free Pro via Review */}

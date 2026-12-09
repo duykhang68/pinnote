@@ -24,6 +24,15 @@ import {
   validateSafeWebhookUrl,
 } from './src/lib/apiTierPolicy.ts';
 import { isOriginAllowedForApiKey } from './src/lib/appOriginPolicy.ts';
+import {
+  getAppBaseUrl,
+  getPolarAccessToken,
+  getPolarApiBaseUrl,
+  getPolarProductId,
+  getPolarReadiness,
+  getPolarWebhookSecret,
+  type PolarPlanId,
+} from './src/lib/polarConfig.ts';
 import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
 import {
   buildCampaignPerformanceReport,
@@ -230,6 +239,170 @@ function persistDirectAdsStore(): void {
   } catch {
     // In-memory state still serves the current process if the disk is unavailable.
   }
+}
+
+// --- Polar.sh payments (durable, idempotent; inert until env-configured) ---
+const POLAR_PAYMENTS_STORE_PATH =
+  process.env.POLAR_PAYMENTS_FILE || path.resolve(process.cwd(), 'data', 'polar-payments.json');
+const POLAR_PAYMENTS_MAX_RECORDS = 500;
+const POLAR_PROCESSED_EVENTS_MAX = 1000;
+const POLAR_WEBHOOK_TOLERANCE_SEC = 300;
+
+interface PolarPaymentRecord {
+  id: string;
+  checkoutId?: string;
+  orderId?: string;
+  eventId: string;
+  eventType: string;
+  googleSub: string;
+  userEmail: string;
+  planId: PolarPlanId;
+  planTier: PlanTier;
+  amountUsd?: number;
+  currency?: string;
+  status: 'pending' | 'paid' | 'failed';
+  granted: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface PolarPaymentsStore {
+  records: PolarPaymentRecord[];
+  processedEventIds: string[];
+}
+
+function loadPolarPaymentsStore(): PolarPaymentsStore {
+  try {
+    if (!fs.existsSync(POLAR_PAYMENTS_STORE_PATH)) return { records: [], processedEventIds: [] };
+    const parsed = JSON.parse(fs.readFileSync(POLAR_PAYMENTS_STORE_PATH, 'utf-8')) as Partial<PolarPaymentsStore>;
+    return {
+      records: Array.isArray(parsed.records) ? parsed.records.slice(0, POLAR_PAYMENTS_MAX_RECORDS) : [],
+      processedEventIds: Array.isArray(parsed.processedEventIds) ? parsed.processedEventIds.slice(0, POLAR_PROCESSED_EVENTS_MAX) : [],
+    };
+  } catch {
+    return { records: [], processedEventIds: [] };
+  }
+}
+
+let polarPaymentsStore: PolarPaymentsStore = loadPolarPaymentsStore();
+console.log(
+  `PinNote Polar payments: loaded ${polarPaymentsStore.records.length} record(s), ${polarPaymentsStore.processedEventIds.length} processed event(s) from ${POLAR_PAYMENTS_STORE_PATH} (enabled=${getPolarReadiness().enabled})`
+);
+
+function persistPolarPaymentsStore(): void {
+  try {
+    fs.mkdirSync(path.dirname(POLAR_PAYMENTS_STORE_PATH), { recursive: true });
+    const tmpPath = `${POLAR_PAYMENTS_STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(polarPaymentsStore, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, POLAR_PAYMENTS_STORE_PATH);
+  } catch {
+    // In-memory state still serves the current process if the disk is unavailable.
+  }
+}
+
+const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, PlanTier> = {
+  monthly: 'Pro Monthly',
+  yearly: 'Pro Yearly',
+  'pack-3': 'Pro Yearly',
+  student: 'Pro Yearly',
+  lifetime: 'Lifetime',
+};
+const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+  monthly: 5,
+  yearly: 48,
+  'pack-3': 60,
+  student: 18,
+  lifetime: 99,
+};
+const PLAN_TIER_RANK: Record<PlanTier, number> = { Free: 0, 'Pro Monthly': 1, 'Pro Yearly': 2, Lifetime: 3 };
+
+function polarGrantTierForSub(sub: string): PlanTier | null {
+  let best: PlanTier | null = null;
+  for (const record of polarPaymentsStore.records) {
+    if (record.googleSub !== sub || record.status !== 'paid' || !record.granted) continue;
+    if (!best || PLAN_TIER_RANK[record.planTier] > PLAN_TIER_RANK[best]) best = record.planTier;
+  }
+  return best;
+}
+
+/** Re-applies any paid Polar grant onto the account mirror (sync writes carry client-claimed tiers). */
+function applyPolarGrantToMirror(sub: string): void {
+  const grantTier = polarGrantTierForSub(sub);
+  if (!grantTier) return;
+  const mirror = accountMirrors.get(sub);
+  if (!mirror) return;
+  if (PLAN_TIER_RANK[grantTier] > PLAN_TIER_RANK[mirror.planTier]) {
+    mirror.planTier = grantTier;
+    mirror.role = grantTier === 'Lifetime' ? 'lifetime' : 'pro';
+    mirror.updatedAt = Date.now();
+  }
+}
+
+function timingSafeEqualBuffers(a: Buffer, b: Buffer): boolean {
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Standard Webhooks verification for Polar: HMAC-SHA256 over
+ * `${webhook-id}.${webhook-timestamp}.${rawBody}`, signature header may carry
+ * several `v1,<base64>` entries. Secret candidates: raw UTF-8 bytes and, for
+ * `polar_whs_…`-style secrets, the base64-decoded remainder.
+ */
+function verifyPolarWebhookSignature(args: {
+  secret: string;
+  webhookId: string;
+  timestamp: string;
+  signatureHeader: string;
+  rawBody: Buffer;
+  nowSec?: number;
+}): boolean {
+  const { secret, webhookId, timestamp, signatureHeader, rawBody } = args;
+  const ts = Number(timestamp);
+  if (!webhookId || !Number.isFinite(ts)) return false;
+  const nowSec = args.nowSec ?? Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - ts) > POLAR_WEBHOOK_TOLERANCE_SEC) return false;
+
+  const signedContent = Buffer.concat([
+    Buffer.from(`${webhookId}.${timestamp}.`, 'utf-8'),
+    rawBody,
+  ]);
+  const secretBytesList: Buffer[] = [Buffer.from(secret, 'utf-8')];
+  const knownPrefix = secret.startsWith('polar_whs_')
+    ? 'polar_whs_'
+    : secret.startsWith('whsec_')
+      ? 'whsec_'
+      : null;
+  const prefixIdx = knownPrefix ? knownPrefix.length - 1 : secret.lastIndexOf('_');
+  if (prefixIdx >= 0) {
+    const rest = secret.slice(prefixIdx + 1);
+    if (/^[A-Za-z0-9+/=_-]+$/.test(rest)) {
+      try {
+        secretBytesList.push(Buffer.from(rest.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+      } catch {
+        // ignore undecodable candidate
+      }
+    }
+  }
+  const provided: Buffer[] = [];
+  for (const part of signatureHeader.split(/\s+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const b64 = trimmed.startsWith('v1,') ? trimmed.slice(3) : trimmed;
+    if (!b64) continue;
+    try {
+      provided.push(Buffer.from(b64.replace(/-/g, '+').replace(/_/g, '/'), 'base64'));
+    } catch {
+      // Ignore undecodable signature entries
+    }
+  }
+  if (provided.length === 0) return false;
+
+  for (const secretBytes of secretBytesList) {
+    const expected = crypto.createHmac('sha256', secretBytes).update(signedContent).digest();
+    if (provided.some((candidate) => timingSafeEqualBuffers(candidate, expected))) return true;
+  }
+  return false;
 }
 
 const adEventRateByIp = new Map<string, number[]>();
@@ -918,6 +1091,8 @@ async function requireAdminSession(
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
+  // Polar webhook needs the exact raw bytes for signature verification.
+  app.use('/api/v1/payments/polar/webhook', express.raw({ type: '*/*', limit: '1mb' }));
   app.use(express.json({ limit: '1mb' }));
 
   // Optional cross-origin support ONLY for the guide-telemetry / client-ip
@@ -1368,9 +1543,249 @@ async function startServer(): Promise<void> {
       updatedAt: now,
       notes: flattenFoldersToApiNotes(nextFolders),
     });
+    applyPolarGrantToMirror(identity.sub);
 
     return record;
   }
+
+  // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
+  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
+
+  apiRouter.get('/payments/polar/status', (_req, res) => {
+    const readiness = getPolarReadiness();
+    res.json({
+      ok: true,
+      data: {
+        enabled: readiness.enabled,
+        env: readiness.env,
+        products: readiness.consideredProducts,
+        missing: readiness.missing,
+      },
+    });
+  });
+
+  apiRouter.post('/payments/polar/checkout', requireGoogleSession, async (req, res) => {
+    const identity = (req as Request & { sessionIdentity: VerifiedSessionIdentity }).sessionIdentity;
+    const planId = String(req.body?.planId || '') as PolarPlanId;
+    if (!VALID_POLAR_PLAN_IDS.includes(planId)) {
+      sendApiError(res, 400, 'INVALID_PLAN', 'Plan không hợp lệ. · Invalid plan.');
+      return;
+    }
+    const productId = getPolarProductId(planId);
+    const token = getPolarAccessToken();
+    if (!token || !productId) {
+      sendApiError(
+        res,
+        503,
+        'POLAR_NOT_CONFIGURED',
+        'Thanh toán thẻ quốc tế qua Polar chưa được cấu hình — hãy dùng QR/chuyển khoản. · International card payments via Polar are not configured yet — please use QR/bank transfer.'
+      );
+      return;
+    }
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const appBaseUrl = getAppBaseUrl(host ? `${proto}://${host}` : undefined);
+    const priorRecord = polarPaymentsStore.records.find(
+      (r) => r.googleSub === identity.sub && r.planId === planId && r.status === 'pending'
+    );
+    try {
+      const upstream = await fetch(`${getPolarApiBaseUrl()}/v1/checkouts`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          products: [productId],
+          success_url: `${appBaseUrl}/pricing?polar=success&checkout_id={CHECKOUT_ID}`,
+          customer_email: identity.email,
+          customer_name: identity.name,
+          external_customer_id: identity.sub,
+          metadata: {
+            sub: identity.sub,
+            user_id: identity.sub,
+            plan_id: planId,
+            pricing_plan_id: planId,
+            prior_checkout_id: priorRecord?.checkoutId ?? '',
+          },
+        }),
+      });
+      const payload = (await upstream.json().catch(() => null)) as {
+        id?: string;
+        url?: string;
+        detail?: string;
+      } | null;
+      if (!upstream.ok || !payload?.id || !payload?.url) {
+        sendApiError(
+          res,
+          502,
+          'POLAR_CHECKOUT_FAILED',
+          'Không tạo được phiên thanh toán Polar — thử lại sau hoặc dùng QR. · Could not create a Polar checkout — retry later or use QR.'
+        );
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const record: PolarPaymentRecord = {
+        id: `polar-${payload.id}`,
+        checkoutId: payload.id,
+        eventId: '',
+        eventType: 'checkout.session.created',
+        googleSub: identity.sub,
+        userEmail: identity.email,
+        planId,
+        planTier: POLAR_PLAN_TIER_MAP[planId],
+        amountUsd: POLAR_PLAN_AMOUNT_USD[planId],
+        status: 'pending',
+        granted: false,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      polarPaymentsStore.records = [record, ...polarPaymentsStore.records].slice(0, POLAR_PAYMENTS_MAX_RECORDS);
+      persistPolarPaymentsStore();
+      res.status(201).json({ ok: true, data: { checkoutId: payload.id, url: payload.url } });
+    } catch {
+      sendApiError(
+        res,
+        502,
+        'POLAR_CHECKOUT_FAILED',
+        'Không kết nối được Polar — thử lại sau hoặc dùng QR. · Could not reach Polar — retry later or use QR.'
+      );
+    }
+  });
+
+  apiRouter.post('/payments/polar/webhook', (req, res) => {
+    const secret = getPolarWebhookSecret();
+    if (!secret) {
+      sendApiError(res, 503, 'POLAR_WEBHOOK_NOT_CONFIGURED', 'Webhook chưa được cấu hình. · Webhook is not configured.');
+      return;
+    }
+    const rawBody: Buffer = Buffer.isBuffer(req.body)
+      ? req.body
+      : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {}), 'utf-8');
+    const webhookId = String(req.headers['webhook-id'] || '');
+    const timestamp = String(req.headers['webhook-timestamp'] || '');
+    const signature = String(req.headers['webhook-signature'] || '');
+    const verified = verifyPolarWebhookSignature({
+      secret,
+      webhookId,
+      timestamp,
+      signatureHeader: signature,
+      rawBody,
+    });
+    if (!verified) {
+      sendApiError(res, 400, 'INVALID_WEBHOOK_SIGNATURE', 'Chữ ký webhook không hợp lệ. · Invalid webhook signature.');
+      return;
+    }
+
+    let event: { type?: string; data?: Record<string, unknown> } | null = null;
+    try {
+      event = JSON.parse(rawBody.toString('utf-8')) as { type?: string; data?: Record<string, unknown> };
+    } catch {
+      sendApiError(res, 400, 'INVALID_WEBHOOK_BODY', 'Nội dung webhook không hợp lệ. · Invalid webhook body.');
+      return;
+    }
+    const eventType = String(event?.type || '');
+    const data = (event?.data ?? {}) as Record<string, unknown>;
+
+    // Idempotency: the same webhook-id is never granted twice.
+    if (polarPaymentsStore.processedEventIds.includes(webhookId)) {
+      res.json({ ok: true, data: { received: true, duplicate: true } });
+      return;
+    }
+
+    const checkoutId =
+      (typeof data.checkout_id === 'string' && data.checkout_id) ||
+      (typeof data.id === 'string' && eventType.startsWith('checkout') ? data.id : '') ||
+      '';
+    const orderId =
+      typeof data.id === 'string' && eventType.startsWith('order') ? data.id : '';
+    const metadata = (data.metadata ?? {}) as Record<string, unknown>;
+    const sub =
+      (typeof metadata.sub === 'string' && metadata.sub) ||
+      (typeof metadata.user_id === 'string' && metadata.user_id) ||
+      (typeof data.external_customer_id === 'string' && data.external_customer_id) ||
+      (typeof data.customer_external_id === 'string' && data.customer_external_id) ||
+      '';
+    const planIdRaw =
+      (typeof metadata.plan_id === 'string' && metadata.plan_id) ||
+      (typeof metadata.pricing_plan_id === 'string' && metadata.pricing_plan_id) ||
+      '';
+    const planId = (VALID_POLAR_PLAN_IDS.includes(planIdRaw as PolarPlanId)
+      ? planIdRaw
+      : '') as PolarPlanId;
+
+    const isPaidEvent =
+      eventType === 'order.paid' ||
+      eventType === 'checkout.succeeded' ||
+      (eventType === 'order.created' && data.status === 'paid') ||
+      (eventType === 'checkout.updated' && data.status === 'succeeded');
+
+    const pendingRecord = checkoutId
+      ? polarPaymentsStore.records.find((r) => r.checkoutId === checkoutId)
+      : undefined;
+    const effectiveSub = sub || pendingRecord?.googleSub || '';
+    const effectivePlanId = (planId || pendingRecord?.planId || '') as PolarPlanId;
+    const nowIso = new Date().toISOString();
+
+    if (isPaidEvent && effectiveSub && VALID_POLAR_PLAN_IDS.includes(effectivePlanId)) {
+      const planTier = POLAR_PLAN_TIER_MAP[effectivePlanId];
+      const amountRaw = data.total_amount ?? data.amount;
+      const amountUsd =
+        typeof amountRaw === 'number' && Number.isFinite(amountRaw)
+          ? Math.round((amountRaw / 100) * 100) / 100
+          : (pendingRecord?.amountUsd ?? POLAR_PLAN_AMOUNT_USD[effectivePlanId]);
+      const email =
+        (typeof data.customer_email === 'string' && data.customer_email) ||
+        pendingRecord?.userEmail ||
+        '';
+      if (pendingRecord) {
+        pendingRecord.status = 'paid';
+        pendingRecord.granted = true;
+        pendingRecord.eventId = webhookId;
+        pendingRecord.eventType = eventType;
+        if (orderId) pendingRecord.orderId = orderId;
+        pendingRecord.amountUsd = amountUsd;
+        pendingRecord.updatedAt = nowIso;
+      } else {
+        const record: PolarPaymentRecord = {
+          id: orderId ? `polar-${orderId}` : `polar-${checkoutId || webhookId}`,
+          checkoutId: checkoutId || undefined,
+          orderId: orderId || undefined,
+          eventId: webhookId,
+          eventType,
+          googleSub: effectiveSub,
+          userEmail: email,
+          planId: effectivePlanId,
+          planTier,
+          amountUsd,
+          currency: typeof data.currency === 'string' ? data.currency : 'USD',
+          status: 'paid',
+          granted: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        polarPaymentsStore.records = [record, ...polarPaymentsStore.records].slice(0, POLAR_PAYMENTS_MAX_RECORDS);
+      }
+      // Grant entitlement on the account mirror (preserved across later syncs).
+      const existingMirror = accountMirrors.get(effectiveSub);
+      accountMirrors.set(effectiveSub, {
+        googleSub: effectiveSub,
+        email: email || existingMirror?.email || '',
+        name: existingMirror?.name || '',
+        planTier,
+        role: planTier === 'Lifetime' ? 'lifetime' : 'pro',
+        updatedAt: Date.now(),
+        notes: existingMirror?.notes ?? [],
+      });
+    }
+
+    polarPaymentsStore.processedEventIds = [
+      webhookId,
+      ...polarPaymentsStore.processedEventIds.filter((id) => id !== webhookId),
+    ].slice(0, POLAR_PROCESSED_EVENTS_MAX);
+    persistPolarPaymentsStore();
+    res.json({ ok: true, data: { received: true, duplicate: false, granted: Boolean(isPaidEvent && effectiveSub) } });
+  });
 
   // Check current sync status & remaining 3/day manual sync allowance
   apiRouter.get('/sync/status', requireGoogleSession, (req, res) => {
@@ -1499,8 +1914,20 @@ async function startServer(): Promise<void> {
   apiRouter.get('/account/state', requireGoogleSession, (req, res) => {
     const identity = (req as Request & { sessionIdentity: VerifiedSessionIdentity }).sessionIdentity;
     const mirror = accountMirrors.get(identity.sub);
-    const planTier: PlanTier = identity.isAdmin ? 'Lifetime' : mirror?.planTier ?? 'Free';
-    const role: UserRole = identity.isAdmin ? 'admin' : mirror?.role ?? 'free';
+    const polarGrantTier = polarGrantTierForSub(identity.sub);
+    const basePlanTier: PlanTier = mirror?.planTier ?? 'Free';
+    const planTier: PlanTier = identity.isAdmin
+      ? 'Lifetime'
+      : polarGrantTier && PLAN_TIER_RANK[polarGrantTier] > PLAN_TIER_RANK[basePlanTier]
+        ? polarGrantTier
+        : basePlanTier;
+    const role: UserRole = identity.isAdmin
+      ? 'admin'
+      : planTier === 'Lifetime'
+        ? 'lifetime'
+        : planTier === 'Free'
+          ? (mirror?.role ?? 'free')
+          : 'pro';
     const override = overridesBySub.get(identity.sub) ?? null;
     const entitlement = resolveEffectiveApiEntitlement(planTier, role, override);
     const usage = refreshAccountCounts(identity.sub);
