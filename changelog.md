@@ -64,7 +64,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
 2. **Sau khi deploy thành công**, workflow chạy `scripts/update-changelog.mjs`.
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
-   dưới marker `<!-- ENTRIES:START -->` (mục mới nhất lên trên cùng).
+   dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.6+9.96a678e] — 2 commits lên production
+<!-- deploy-entry sha=96a678e4c209e754e4806b0313b864131334ccf4 version=v2026.12.10.6+9.96a678e run=48375862272 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 01:37:20 GMT+7 (2026-12-09T18:37:20.568Z)
+- **Commit deploy:** `96a678e4c209e754e4806b0313b864131334ccf4` (ordinal 9)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48375862272 — attempt 2 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +879 / −1 dòng
+- **Tác giả commit:** duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `f69dfb9` (changelog) add deploy changelog with auto-versioning system
+
+**chore**
+
+- `96a678e` (ci) trigger GitHub Pages deploy for changelog system
+
+Chi tiết từ body commit `f69dfb9`:
+
+- - changelog.md + public/changelog.md: deploy log backfilled from 5 verified successful GitHub Pages sessions (v2026.12.10.1..5) plus pre-CI appendix; served at https://pinnote.shday.app/changelog.md
+- - scripts/update-changelog.mjs: appends one entry per successful deploy; auto version v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha> (GMT+7 CalVer, N = deploy ordinal within day, ordinal = git rev-list --count) unless --version/CHANGELOG_VERSION is given; idempotent via deploy-entry markers
+- - deploy.yml: fetch-depth 0, contents: write, and a post-success step records the deploy and commits changelog back with [skip ci]; package.json gains npm run changelog
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/deploy.yml` | 25 | 1 |
+| A | `changelog.md` | 283 | 0 |
+| M | `package.json` | 1 | 0 |
+| A | `public/changelog.md` | 283 | 0 |
+| A | `scripts/update-changelog.mjs` | 287 | 0 |
+` (mục mới nhất lên trên cùng).
 3. Workflow commit ngược `changelog.md` + `public/changelog.md` về `main`
    với thông điệp `docs(changelog): record successful deploy <sha> [skip ci]`
    — `[skip ci]` (kèm cơ chế mặc định của GitHub: push bằng `GITHUB_TOKEN`
