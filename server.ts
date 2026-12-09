@@ -2089,6 +2089,26 @@ async function startServer(): Promise<void> {
   apiRouter.post('/guides/download', requireGoogleSession, handleAuthenticatedGuideDownload);
   apiRouter.get('/guides/download', requireGoogleSession, handleAuthenticatedGuideDownload);
 
+  // --- Device/Caller IP Echo (for print/export footers; no auth, no-store) ---
+  // Reflects real request metadata: first X-Forwarded-For hop when behind a
+  // trusted proxy (`trust proxy` is enabled above), otherwise the socket IP.
+  function handleClientIp(req: Request, res: Response) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '')
+      .split(',')[0]
+      ?.trim();
+    const raw = forwarded || req.ip || req.socket.remoteAddress || '';
+    const ip = raw.replace(/^::ffff:/i, '').trim();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      data: {
+        ip: ip || null,
+        source: forwarded ? 'x-forwarded-for' : 'socket',
+      },
+    });
+  }
+  apiRouter.get('/client-ip', handleClientIp);
+
   // Strictly Admin-Protected User Guide Download Telemetry
   apiRouter.get('/admin/guide-downloads', requireAdminSession, (_req, res) => {
     res.json({
@@ -2106,6 +2126,7 @@ async function startServer(): Promise<void> {
       data: buildGuideDownloadAnalytics(),
     });
   });
+  app.get('/api/client-ip', handleClientIp);
 
   // Catch-all 404 for unknown /api/v1/* routes (always JSON, never HTML)
   apiRouter.use((_req, res) => {

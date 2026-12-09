@@ -8,6 +8,7 @@ import {
   getDeterministicGoogleSubId,
 } from '../lib/markdownEngine';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { useDeviceIp } from '../hooks/useDeviceIp';
 
 interface NotePrintModalProps {
   note: NoteSlot;
@@ -30,6 +31,9 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
 }) => {
   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
   const { words, chars } = countWordsAndChars(note.content);
+  // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
+  // resolution never blocks printing/exporting).
+  const deviceIp = useDeviceIp();
 
   const googleSubId = useMemo(
     () =>
@@ -162,6 +166,9 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
                   Generated on {userRole.toUpperCase()} tier · Upgrade to PinNote Lifetime for
                   watermark-free A4 PDF exports.
                 </div>
+                <div className="font-mono-num text-[10px] text-[#5F6368] whitespace-nowrap tabular-nums">
+                  IP: {deviceIp} · {formattedDate}
+                </div>
               </div>
 
               <div className="shrink-0 bg-white border border-[#DADCE0] px-2.5 py-2 flex flex-col items-center gap-1">
@@ -190,9 +197,11 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="mt-auto pt-3 border-t border-[#DADCE0] flex items-center justify-between text-[10px] font-mono-num text-[#5F6368]">
-              <span>PinNote · Clean A4 Markdown Export</span>
-              <span>{formattedDate}</span>
+            <div className="mt-auto pt-3 border-t border-[#DADCE0] flex items-center justify-between gap-3 text-[10px] font-mono-num text-[#5F6368]">
+              <span className="min-w-0 truncate">PinNote · Clean A4 Markdown Export</span>
+              <span className="shrink-0 whitespace-nowrap tabular-nums">
+                IP: {deviceIp} · {formattedDate}
+              </span>
             </div>
           )}
         </div>
