@@ -65,6 +65,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.22+47.6ff97a0] — 2 commits lên production
+<!-- deploy-entry sha=6ff97a02054fee3bfad6aee51f71458c3f1339ff version=v2026.12.10.22+47.6ff97a0 run=48433313773 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:44:51 GMT+7 (2026-12-09T23:44:51.838Z)
+- **Commit deploy:** `6ff97a02054fee3bfad6aee51f71458c3f1339ff` (ordinal 47)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433313773 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 10 file thay đổi · +1204 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `6ff97a0` (promo) daily limit plan (31-day window) + Admin promo code generator
+
+**docs**
+
+- `507e477` (changelog) record successful deploy fc68593 [skip ci]
+
+Chi tiết từ body commit `6ff97a0`:
+
+- New daily limit tier ( = 27,000 VND fixed) available only inside 2026-12-10 06:32 -> 2027-01-10 06:32 GMT+7 with live window countdown and closed-card disabling. Promo-code-only redemption gated on verified Google SSO: fully-covering codes activate instantly (Approved order + promo license source + audit), partial codes file a pending order for the remainder via QR. Admin Promo codes sub-menu: duration presets/custom, percent-vs-fixed discount with live VND conversion, code prefix + randomize, locked daily-limit target, target user type, per-user/global limits, GMT+7 window fields, note; stats list below with extend (+1d/+7d/+30d) and two-step revoke.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 36 | 0 |
+| M | `public/changelog.md` | 36 | 0 |
+| M | `src/App.tsx` | 204 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 35 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 156 | 0 |
+| A | `src/components/admin/AdminPromoCodesTab.tsx` | 447 | 0 |
+| M | `src/lib/adminStore.ts` | 6 | 0 |
+| A | `src/lib/promoCodes.ts` | 248 | 0 |
+| M | `src/types/admin.ts` | 34 | 0 |
+| M | `src/types/notes.ts` | 2 | 1 |
+
 ## [v2026.12.10.21+45.fc68593] — 2 commits lên production
 <!-- deploy-entry sha=fc6859310d73009660d3e6be3ab4eb9bf948e41f version=v2026.12.10.21+45.fc68593 run=48432802363 -->
 
