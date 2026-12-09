@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { NoticeCategory, NoticeEntry } from '../types/admin';
+import { isNoticePubliclyVisible } from '../lib/adminStore';
 
 interface HeaderNoticeTickerProps {
   notices: NoticeEntry[];
@@ -18,7 +19,7 @@ export const HeaderNoticeTicker: React.FC<HeaderNoticeTickerProps> = ({
   onOpenNotice,
 }) => {
   const pinnedNotices = notices.filter(
-    (n) => n.pinnedToHeader && (n.status ?? 'published') !== 'draft'
+    (n) => n.pinnedToHeader && isNoticePubliclyVisible(n)
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);

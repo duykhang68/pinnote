@@ -3867,13 +3867,13 @@ export default function App() {
 
           {state.activeTab === 'admin' && (
             <AdminZoneView
-              key={adminInitialSection ?? 'default-admin'}
               role={effectiveRole}
               googleProfile={googleProfile}
               authLoading={authLoading}
               onSignInGoogle={handleGoogleSignIn}
               adminState={adminState}
               initialSection={adminInitialSection}
+              onConsumeInitialSection={() => setAdminInitialSection(null)}
               onChangeUserPlan={handleAdminChangeUserPlan}
               onRevokeUserEntitlement={handleAdminRevokeUserEntitlement}
               onGrantLabubu={handleAdminGrantLabubu}

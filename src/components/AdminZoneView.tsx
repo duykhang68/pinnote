@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -66,6 +66,7 @@ interface AdminZoneViewProps {
   onSignInGoogle: () => void;
   adminState: AdminStoreState;
   initialSection?: 'studio-notices' | 'studio-press' | 'studio-branding' | 'api-dashboard' | null;
+  onConsumeInitialSection?: () => void;
   onChangeUserPlan: (userId: string, tier: PlanTier) => void;
   onRevokeUserEntitlement: (userId: string) => void;
   onGrantLabubu: (userId: string) => void;
@@ -130,6 +131,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onSignInGoogle,
   adminState,
   initialSection = null,
+  onConsumeInitialSection,
   onChangeUserPlan,
   onRevokeUserEntitlement,
   onGrantLabubu,
@@ -183,6 +185,29 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         ? 'branding'
         : 'notices'
   );
+  // Apply (and immediately consume) deep-link sections such as
+  // "Edit Branding Kit" from /branding-identity, so revisiting /admin later
+  // always lands on the default studio instead of a stale sub-tab.
+  useEffect(() => {
+    if (!initialSection) return;
+    if (initialSection === 'api-dashboard') {
+      setActivePillar('api-dashboard');
+    } else {
+      setActivePillar('content-studio');
+      setContentView('studio');
+      setStudioSection(
+        initialSection === 'studio-press'
+          ? 'press'
+          : initialSection === 'studio-branding'
+            ? 'branding'
+            : 'notices'
+      );
+    }
+    onConsumeInitialSection?.();
+    // onConsumeInitialSection is intentionally applied once per section change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSection]);
+
   const [quickCreateNonce, setQuickCreateNonce] = useState(0);
   const [apiView, setApiView] = useState<ApiSubView>('api-ops');
   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
@@ -360,8 +385,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         </div>
 
         {/* 1-Click Direct Publishing Shortcuts — Never Hunt for Editors */}
-        <div className="px-3 py-2 bg-[#F8F9FA] flex flex-wrap items-center gap-1.5">
-          <span className="font-mono-num text-[10px] font-bold text-[#5F6368] mr-1">
+        <div className="px-3 py-2 bg-[#F8F9FA] flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain">
+          <span className="font-mono-num text-[10px] font-bold text-[#5F6368] mr-1 shrink-0">
             QUICK EDIT:
           </span>
           <button
@@ -446,7 +471,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       </div>
 
       {/* Contextual Sub-View Bar per Pillar */}
-      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 flex flex-wrap items-center gap-1">
+      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         {activePillar === 'content-studio' && (
           <>
             <button
@@ -602,8 +627,9 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         )}
       </div>
 
-      {/* Bounded, Independently Scrollable Operational Panel */}
-      <div className="max-h-[calc(100dvh-310px)] min-h-[360px] overflow-y-auto overscroll-contain pr-0.5 space-y-3">
+      {/* Operational panel flows with the page (no nested scroll trap):
+          editors opened from Quick Edit / Edit buttons scroll naturally into view. */}
+      <div className="space-y-3">
         {activePillar === 'content-studio' && contentView === 'studio' && (
           <AdminContentStudioTab
             activeSection={studioSection}

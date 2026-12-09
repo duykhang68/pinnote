@@ -21,6 +21,7 @@ import {
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { useViewportBucket } from '../hooks/useViewportBucket';
 import type { BrandingKitContent, NoticeEntry } from '../types/admin';
+import { isNoticePubliclyVisible } from '../lib/adminStore';
 
 interface BrandIdentityViewProps {
   notices: NoticeEntry[];
@@ -126,7 +127,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   onBackToWorkspace,
   onToast,
 }) => {
-  const publishedNotices = notices.filter((n) => (n.status ?? 'published') !== 'draft');
+  const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
   // Screen previews follow the visitor's REAL viewport automatically —

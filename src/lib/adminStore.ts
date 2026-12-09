@@ -2,6 +2,7 @@ import type {
   AdminStoreState,
   AdminUserRecord,
   AuditLogEntry,
+  NoticeEntry,
   PlanTier,
   UserRole,
 } from '../types/admin';
@@ -14,6 +15,25 @@ export const PLAN_PRICES_USD: Record<Exclude<PlanTier, 'Free'>, number> = {
   'Pro Yearly': 32,
   Lifetime: 59,
 };
+
+/**
+ * Public visibility gate for notices & press releases (Header Ticker + /branding-identity#notices).
+ * Drafts are never public; scheduled items stay hidden until their scheduled time
+ * (or publish date when no explicit schedule time is set) has passed.
+ */
+export function isNoticePubliclyVisible(notice: NoticeEntry, now: Date = new Date()): boolean {
+  const status = notice.status ?? 'published';
+  if (status === 'draft') return false;
+  if (notice.scheduledFor) {
+    const scheduledAt = Date.parse(notice.scheduledFor);
+    if (!Number.isNaN(scheduledAt) && scheduledAt > now.getTime()) return false;
+  }
+  if (status === 'scheduled' && notice.publishDate) {
+    const publishAt = Date.parse(notice.publishDate);
+    if (!Number.isNaN(publishAt) && publishAt > now.getTime()) return false;
+  }
+  return true;
+}
 
 export function createInitialAdminState(): AdminStoreState {
   return {

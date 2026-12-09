@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   Edit3,
@@ -21,6 +21,7 @@ import type {
   NoticeStatus,
 } from '../../types/admin';
 import { MarkdownRenderer } from '../MarkdownRenderer';
+import { isNoticePubliclyVisible } from '../../lib/adminStore';
 
 export type ContentStudioSection = 'notices' | 'press' | 'branding';
 
@@ -66,6 +67,62 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const pressReleases = notices.filter((n) => n.category === 'press');
   const pinnedNoticesCount = notices.filter((n) => n.pinnedToHeader).length;
 
+  // Two-step delete confirmation (notice/press/branding post): first tap arms
+  // the button, second tap within the same render confirms — no accidental loss.
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Predictable public-visibility label, driven by the same gate the public
+  // Header Ticker and /branding-identity pages use.
+  const visibilityMeta = (entry: NoticeEntry): { label: string; color: string } => {
+    const status = entry.status ?? 'published';
+    if (status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
+    if (!isNoticePubliclyVisible(entry)) {
+      const when = entry.scheduledFor
+        ? entry.scheduledFor.replace('T', ' ')
+        : entry.publishDate;
+      return { label: `SCHEDULED · LIVE FROM ${when.toUpperCase()}`, color: '#B06000' };
+    }
+    return { label: 'LIVE NOW', color: '#137333' };
+  };
+
+  const renderDeleteControl = (id: string, onDelete: () => void, label: string) => {
+    if (confirmDeleteId === id) {
+      return (
+        <span className="ml-auto inline-flex items-center gap-1.5">
+          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">DELETE {label}?</span>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmDeleteId(null);
+              onDelete();
+            }}
+            className="min-h-[30px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Confirm</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteId(null)}
+            className="min-h-[30px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+          >
+            Cancel
+          </button>
+        </span>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirmDeleteId(id)}
+        className="min-h-[30px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+      >
+        <Trash2 className="w-3 h-3" />
+        <span>Delete</span>
+      </button>
+    );
+  };
+
   // --- System Notice Composer / Editor State ---
   const [noticeFormOpen, setNoticeFormOpen] = useState(false);
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
@@ -107,6 +164,36 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const [postSummary, setPostSummary] = useState('');
   const [postBodyMd, setPostBodyMd] = useState('');
   const [postStatus, setPostStatus] = useState<'published' | 'draft'>('published');
+
+  // Bring any freshly opened composer/editor into view inside the bounded Admin scroll panel,
+  // so Quick-Edit shortcuts and Edit buttons never leave the admin hunting for the form.
+  const noticeFormRef = useRef<HTMLFormElement | null>(null);
+  const pressFormRef = useRef<HTMLFormElement | null>(null);
+  const postFormRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    if (!noticeFormOpen) return;
+    const raf = window.requestAnimationFrame(() =>
+      noticeFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    );
+    return () => window.cancelAnimationFrame(raf);
+  }, [noticeFormOpen, editingNoticeId]);
+
+  useEffect(() => {
+    if (!pressFormOpen) return;
+    const raf = window.requestAnimationFrame(() =>
+      pressFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    );
+    return () => window.cancelAnimationFrame(raf);
+  }, [pressFormOpen, editingPressId]);
+
+  useEffect(() => {
+    if (!postFormOpen) return;
+    const raf = window.requestAnimationFrame(() =>
+      postFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    );
+    return () => window.cancelAnimationFrame(raf);
+  }, [postFormOpen, editingPostId]);
 
   useEffect(() => {
     setBkHeroTitle(brandingKit.heroTitle);
@@ -270,11 +357,15 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
       onToast('Enter a post title and Markdown content.');
       return;
     }
-    const slug = postTitle
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || `brand-post-${Date.now()}`;
+    const slug =
+      postTitle
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || `brand-post-${Date.now()}`;
     const payload: Omit<BrandingKitPost, 'id'> = {
       slug,
       category: postCategory,
@@ -300,12 +391,12 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
     <div className="space-y-3">
       {/* Studio Sub-Navigation (Zero CLS, 3 Distinct Direct Publishing Lanes) */}
       <div className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
+        <div className="grid grid-cols-3 divide-x divide-[#DADCE0]">
           <button
             type="button"
             onClick={() => onChangeSection('notices')}
             aria-pressed={activeSection === 'notices'}
-            className="p-3 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            className="p-2.5 min-h-[56px] text-left flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
             style={{
               backgroundColor:
                 activeSection === 'notices' ? 'rgba(66, 133, 244, 0.08)' : '#FFFFFF',
@@ -314,13 +405,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Megaphone className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
-                <span className="truncate">System Notices &amp; Header</span>
+                <span className="truncate">Notices &amp; Header</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
-                {systemNotices.length} notices · {pinnedNoticesCount} pinned
+                {systemNotices.length} · {pinnedNoticesCount} pinned
               </div>
             </div>
-            <span className="font-mono-num text-[10px] font-bold text-[#4285F4] shrink-0">
+            <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#4285F4] shrink-0">
               {activeSection === 'notices' ? 'ACTIVE' : 'OPEN'}
             </span>
           </button>
@@ -329,7 +420,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             type="button"
             onClick={() => onChangeSection('press')}
             aria-pressed={activeSection === 'press'}
-            className="p-3 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            className="p-2.5 min-h-[56px] text-left flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
             style={{
               backgroundColor:
                 activeSection === 'press' ? 'rgba(251, 188, 5, 0.14)' : '#FFFFFF',
@@ -338,13 +429,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Newspaper className="w-3.5 h-3.5 text-[#B06000] shrink-0" />
-                <span className="truncate">Press Releases (Báo chí)</span>
+                <span className="truncate">Press (Báo chí)</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
-                {pressReleases.length} releases · Markdown + Preview
+                {pressReleases.length} · Markdown
               </div>
             </div>
-            <span className="font-mono-num text-[10px] font-bold text-[#B06000] shrink-0">
+            <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#B06000] shrink-0">
               {activeSection === 'press' ? 'ACTIVE' : 'OPEN'}
             </span>
           </button>
@@ -353,7 +444,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             type="button"
             onClick={() => onChangeSection('branding')}
             aria-pressed={activeSection === 'branding'}
-            className="p-3 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors"
+            className="p-2.5 min-h-[56px] text-left flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
             style={{
               backgroundColor:
                 activeSection === 'branding' ? 'rgba(52, 168, 83, 0.09)' : '#FFFFFF',
@@ -362,13 +453,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Palette className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
-                <span className="truncate">Brand Identity &amp; Kit</span>
+                <span className="truncate">Brand Kit</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
-                {brandingKit.posts.length} posts · /branding-identity
+                {brandingKit.posts.length} posts
               </div>
             </div>
-            <span className="font-mono-num text-[10px] font-bold text-[#34A853] shrink-0">
+            <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#34A853] shrink-0">
               {activeSection === 'branding' ? 'ACTIVE' : 'OPEN'}
             </span>
           </button>
@@ -419,6 +510,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
           {noticeFormOpen && (
             <form
+              ref={noticeFormRef}
               onSubmit={submitNoticeForm}
               className="bg-white border border-[#202124] p-3.5 space-y-3"
             >
@@ -555,8 +647,11 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                           {isUrgent ? 'SYSTEM ALERT' : 'ADMIN NOTICE'}
                         </span>
                         <span className="text-[#5F6368]">·</span>
-                        <span className="uppercase text-[#5F6368]">
-                          {notice.status ?? 'published'}
+                        <span
+                          className="uppercase font-bold"
+                          style={{ color: visibilityMeta(notice).color }}
+                        >
+                          {visibilityMeta(notice).label}
                         </span>
                         {notice.pinnedToHeader && (
                           <>
@@ -616,14 +711,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         <span>Preview</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => onDeleteNotice(notice.id)}
-                        className="min-h-[30px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        <span>Delete</span>
-                      </button>
+                      {renderDeleteControl(notice.id, () => onDeleteNotice(notice.id), 'NOTICE')}
                     </div>
                   </div>
                 );
@@ -679,6 +767,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
           {pressFormOpen && (
             <form
+              ref={pressFormRef}
               onSubmit={submitPressForm}
               className="bg-white border border-[#202124] p-3.5 space-y-3"
             >
@@ -846,7 +935,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-[#B06000]">PRESS RELEASE</span>
                       <span className="text-[#5F6368]">·</span>
-                      <span className="uppercase text-[#5F6368]">{pr.status ?? 'published'}</span>
+                      <span className="uppercase font-bold" style={{ color: visibilityMeta(pr).color }}>
+                        {visibilityMeta(pr).label}
+                      </span>
                       {pr.pinnedToHeader && (
                         <>
                           <span className="text-[#5F6368]">·</span>
@@ -890,14 +981,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       <Eye className="w-3 h-3" />
                       <span>Live Preview</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteNotice(pr.id)}
-                      className="min-h-[30px] px-2 bg-white border border-[#DADCE0] text-[#EA4335] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Delete</span>
-                    </button>
+                    {renderDeleteControl(pr.id, () => onDeleteNotice(pr.id), 'RELEASE')}
                   </div>
                 </article>
               ))
@@ -1027,6 +1111,18 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   />
                 </label>
               </div>
+
+              {/* Bottom save mirrors the header button so long forms never
+                  require scrolling back to the top on phones. */}
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="submit"
+                  className="min-h-[36px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Brand Identity</span>
+                </button>
+              </div>
             </div>
           </form>
 
@@ -1059,6 +1155,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
           {postFormOpen && (
             <form
+              ref={postFormRef}
               onSubmit={submitBrandingPost}
               className="bg-white border border-[#202124] p-3.5 space-y-2.5"
             >
@@ -1212,14 +1309,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   >
                     {post.status === 'published' ? 'Move to Draft' : 'Publish'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteBrandingPost(post.id)}
-                    className="min-h-[30px] px-2 bg-white border border-[#DADCE0] text-[#EA4335] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                    <span>Delete</span>
-                  </button>
+                  {renderDeleteControl(post.id, () => onDeleteBrandingPost(post.id), 'POST')}
                 </div>
               </div>
             ))}
