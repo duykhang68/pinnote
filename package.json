@@ -9,6 +9,7 @@
     "build": "vite build",
     "build:github-pages": "node scripts/build-github-pages.mjs",
     "preview": "vite preview",
+    "changelog": "node scripts/update-changelog.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

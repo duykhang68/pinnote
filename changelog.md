@@ -1,0 +1,283 @@
+# PinNote — Deploy Changelog
+
+> **Mục đích.** File này ghi nhận **mỗi phiên deploy thành công** lên production
+> (`https://pinnote.shday.app/`) kèm chi tiết mọi thay đổi trong phiên đó.
+> Đây là nguồn dữ liệu (source of truth) để sau này dựng một trang changelog
+> riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
+> mỗi heading, không cần sửa file này bằng tay.
+>
+> **Hai bản của cùng một file:**
+>
+> | Bản | Đường dẫn | Vai trò |
+> |---|---|---|
+> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
+> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
+>
+> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
+> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
+> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
+> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
+>
+> **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
+> `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại
+> không được ghi (cố ý gọi script với `--status=FAILED` sẽ bị từ chối trừ khi
+> thêm `--allow-failed`).
+
+## Quy tắc & công thức phiên bản
+
+### Phiên bản tự sinh (khi không có phiên bản đặt tay)
+
+```text
+v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
+```
+
+| Thành phần | Định nghĩa | Ví dụ ở phiên gần nhất |
+|---|---|---|
+| `YYYY.MM.DD` | Ngày bắt đầu phiên deploy theo giờ `Asia/Ho_Chi_Minh` (GMT+7) | `2026.12.10` |
+| `N` | Số thứ tự phiên deploy thành công trong ngày đó: `1 + số mục đã có cùng ngày trong file này` | `.5` |
+| `ordinal` | `git rev-list --count <commit được deploy>` — số thứ tự tuyệt đối của commit trong toàn bộ lịch sử | `7` |
+| `shortSha` | 7 ký tự đầu của SHA commit được deploy (SHA đầy đủ nằm trong marker HTML của mục) | `e7b063e` |
+
+**Vì sao công thức này (đơn điệu & truy vết được):**
+
+- Cụm `<YYYY>.<MM>.<DD>.<N>` tăng **nghiêm ngặt** theo thời gian: qua ngày mới
+  thì ngày tăng, trong cùng một ngày thì `N` luôn tăng đúng 1 mỗi phiên —
+  không bao giờ trùng, không bao giờ đi ngược.
+- Cụm `+<ordinal>.<shortSha>` là build metadata: pin chính xác mã nguồn đã
+  deploy. Redeploy lại đúng một commit (ví dụ bấm `workflow_dispatch` lần nữa)
+  sẽ nhận `N` mới nhưng giữ nguyên `+<ordinal>.<shortSha>` — nhìn vào là biết
+  ngay "phiên mới, code cũ".
+- Mọi thành phần đều suy ra bằng toán học từ dữ liệu sẵn có (đồng hồ + lịch sử
+  git + nội dung file này), không cần con người nhớ hay tự đặt số.
+
+### Phiên bản đặt tay (khi người quản lý muốn tự chọn)
+
+- Truyền `--version=vX.Y.Z` (format `v<1>.<2>.<3>` hoặc
+  `v<1>.<2>.<3>.<4>`, có thể kèm `+metadata`) hoặc đặt biến môi trường
+  `CHANGELOG_VERSION` — hệ thống dùng nguyên văn, không tự sinh.
+- Phiên bản đặt tay đã tồn tại trong file sẽ bị từ chối (exit 1) để tránh trùng.
+
+### Hệ thống tự động ghi (cơ chế hoạt động)
+
+1. Mỗi lần push lên `main` (hoặc chạy tay workflow), GitHub Actions build và
+   deploy lên GitHub Pages bằng `.github/workflows/deploy.yml`.
+2. **Sau khi deploy thành công**, workflow chạy `scripts/update-changelog.mjs`.
+   Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
+   ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
+   dưới marker `<!-- ENTRIES:START -->` (mục mới nhất lên trên cùng).
+3. Workflow commit ngược `changelog.md` + `public/changelog.md` về `main`
+   với thông điệp `docs(changelog): record successful deploy <sha> [skip ci]`
+   — `[skip ci]` (kèm cơ chế mặc định của GitHub: push bằng `GITHUB_TOKEN`
+   không kích hoạt workflow) ngăn vòng lặp deploy vô tận. Hệ quả cần biết:
+   mục của phiên hiện tại có mặt trong repo ngay sau deploy, nhưng file
+   `changelog.md` trên production phản ánh nó từ phiên deploy **kế tiếp**.
+4. Chống trùng: mỗi mục có marker
+   `<!-- deploy-entry sha=<40 ký tự> version=<...> run=<run-id> -->`.
+   Chạy lại cùng một (commit + run id) không tạo mục trùng; chạy tay local
+   (không có run id) thì chống trùng theo commit.
+
+**Chạy tay khi cần** (sau một phiên deploy thành công):
+
+```bash
+npm run changelog                                   # ghi mục cho HEAD hiện tại
+node scripts/update-changelog.mjs --dry-run         # xem trước mục sẽ sinh, không ghi file
+node scripts/update-changelog.mjs --version=v3.0.0  # đặt phiên bản thủ công
+```
+
+### Schema của mỗi mục (đủ dữ liệu để dựng trang changelog sau này)
+
+Heading `## [<version>] — <tiêu đề>` + marker HTML (chứa SHA đầy đủ và run id),
+rồi: trạng thái ✅ SUCCESS, thời điểm ghi nhận (GMT+7 + ISO UTC), commit deploy
+kèm ordinal, URL phiên GitHub Actions + trigger + người kích hoạt, URL
+production, quy mô phiên (số commit/file/dòng thêm-xoá/binary), tác giả, danh
+sách commit nhóm theo loại, chi tiết từ body commit, và bảng file thay đổi
+(kèm +/− từng file; phiên quá lớn thì tổng hợp theo thư mục).
+
+<!-- ENTRIES:START -->
+## [v2026.12.10.5+7.e7b063e] — docs(copy): changelog notice reflects automatic viewport adaptation (no manual toggle)
+<!-- deploy-entry sha=e7b063e282b5f7a10a8c530ee8ff6fe731cad562 version=v2026.12.10.5+7.e7b063e run=48373468692 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:24:42 GMT+7 (2026-12-09T18:24:42Z)
+- **Commit deploy:** `e7b063e282b5f7a10a8c530ee8ff6fe731cad562` (ordinal 7)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373468692 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 1 commit · 1 file thay đổi · +1 / −1 dòng
+- **Tác giả commit:** duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `e7b063e` (copy) changelog notice reflects automatic viewport adaptation (no manual toggle)
+
+### Thay đổi chi tiết
+
+- `src/lib/adminStore.ts`: sửa nội dung thông báo `ntc-duo-arch` ("Dual-Screen iPhone Duo & 60s Word Break Now Live in Pane 2") cho khớp tính năng viewport tự động đã lên ở phiên `.4` — bỏ câu nói người dùng "toggle seamlessly between Single Phone (390px) and iPhone Duo (780px) modes", thay bằng mô tả layout tự thích ứng theo chiều rộng màn hình thật, không còn thao tác chọn thủ công.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/lib/adminStore.ts` | 1 | 1 |
+
+## [v2026.12.10.4+6.cc12bec] — 2 commits lên production (gồm cả commit chưa từng có phiên riêng)
+<!-- deploy-entry sha=cc12beccef1d6f4da83542b1bd6a056e5a46e134 version=v2026.12.10.4+6.cc12bec run=48373188630 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:23:19 GMT+7 (2026-12-09T18:23:19Z)
+- **Commit deploy:** `cc12beccef1d6f4da83542b1bd6a056e5a46e134` (ordinal 6)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373188630 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit (`6a14190`, `cc12bec`) · 15 file thay đổi (net diff từ `b11ff4b`) · +1404 / −126 dòng
+- **Tác giả commit:** duykhang68
+- **Ghi chú trung thực về lịch sử:** commit `6a14190` (fix auth) được push lúc 01:23:08 GMT+7, chỉ 4 giây trước `cc12bec` (01:23:12) — GitHub Actions không tạo run riêng cho `6a14190`, toàn bộ thay đổi của nó lên production trong phiên này (headSha = `cc12bec`). Vì vậy mục này bao gồm cả 2 commit và không tồn tại một phiên deploy riêng cho `6a14190`.
+
+### Commit trong phiên
+
+**fix**
+
+- `6a14190` (auth) allow *.shday.app origins, robust Google SSO flows, fix ID-token helper
+
+**feat**
+
+- `cc12bec` (ui) automatic viewport adaptation, remove simulator switcher; publish techblog1
+
+Chi tiết từ body commit `6a14190`:
+
+- Thêm `src/lib/appOriginPolicy.ts`: giữ host đã cấu hình, cho phép mọi subdomain `https://*.shday.app` với khớp biên dấu chấm an toàn; áp dụng làm tiền kiểm Google Sign-In và mỏ neo CORS theo API key.
+- Extension manifest: thêm match `https://*.shday.app/*` cho content script.
+- `googleAuth`: popup-blocked → tự fallback sang redirect flow, mobile Safari dùng redirect + tiêu thụ `getRedirectResult`, hướng dẫn riêng cho in-app browser, ánh xạ mã lỗi auth chi tiết hơn. CLS không đổi (dùng lại vùng toast/lỗi sẵn có).
+- `guideDownloadClient`: gọi đúng `getFirebaseIdToken` (trước đó gọi hàm không tồn tại `getGoogleAuthIdToken`); `tsc` về 0 lỗi.
+
+Chi tiết từ body commit `cc12bec`:
+
+- Gỡ toggle mô phỏng thủ công Single Phone (390px) / iPhone Duo (780px) và nhãn debug khỏi thanh trên cùng của desktop và thư viện brand.
+- Layout theo thiết bị thật: CSS media queries + `useViewportBucket` (`matchMedia`, chỉ bắn khi qua breakpoint); `simMode` bị gỡ khỏi state lưu trữ; vỏ `lg` dạng fluid `max-w-1100px`.
+- `App.tsx` xử lý thêm kết quả Google Sign-In khởi phát từ redirect.
+- Xuất bản `techblog1.md` (root + `public/`) mô tả chẩn đoán và xử lý `auth/unauthorized-domain` đầu-cuối — bài này đọc trực tiếp tại <https://pinnote.shday.app/techblog1.md>.
+
+### File thay đổi (net diff `b11ff4b..cc12bec`)
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 8 | 0 |
+| M | `extension-manifest.json` | 1 | 0 |
+| M | `public/extension-manifest.json` | 1 | 0 |
+| A | `public/techblog1.md` | 516 | 0 |
+| M | `server.ts` | 3 | 2 |
+| M | `src/App.tsx` | 33 | 65 |
+| M | `src/components/BrandIdentityView.tsx` | 5 | 30 |
+| A | `src/hooks/useViewportBucket.ts` | 46 | 0 |
+| M | `src/index.css` | 4 | 13 |
+| A | `src/lib/appOriginPolicy.ts` | 140 | 0 |
+| M | `src/lib/googleAuth.ts` | 129 | 6 |
+| M | `src/lib/guideDownloadClient.ts` | 2 | 2 |
+| M | `src/lib/storageAdapter.ts` | 0 | 5 |
+| M | `src/types/notes.ts` | 0 | 3 |
+| A | `techblog1.md` | 516 | 0 |
+
+## [v2026.12.10.3+4.b11ff4b] — fix(seo): sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
+<!-- deploy-entry sha=b11ff4bad5d9437cc1073765b83659f8eee2c61d version=v2026.12.10.3+4.b11ff4b run=48367139855 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:53:29 GMT+7 (2026-12-09T17:53:29Z)
+- **Commit deploy:** `b11ff4bad5d9437cc1073765b83659f8eee2c61d` (ordinal 4)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48367139855 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 1 commit · 6 file thay đổi · +82 / −53 dòng
+- **Tác giả commit:** duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `b11ff4b` (seo) sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
+
+### Thay đổi chi tiết
+
+- Đổi toàn bộ origin cũ `https://pinnote.app` sang origin production `https://pinnote.shday.app`: `homepage_url` và host match trong cả hai bản extension manifest, URL mở tab chào mừng trong `public/extension-background.js`, dòng `Sitemap:` trong `robots.txt`, và mọi `<loc>` trong `sitemap.xml` (kèm `lastmod` 2026-12-10, bỏ namespace/xhtml alternate cũ).
+- `robots.txt` viết lại theo hướng tối ưu: phân tách rõ trang public được index và vùng private (workspace/ghi chú, cài đặt, auth, admin) bị chặn (`Disallow: /orangev3`...), khai báo `Sitemap: https://pinnote.shday.app/sitemap.xml`.
+- `scripts/build-github-pages.mjs` (+31 dòng): bổ sung bước validate trong lúc build Pages — kiểm tra `dist/sitemap.xml` là file thật ở gốc `dist/` với XML declaration chuẩn, urlset sitemap 0.9 đóng mở đúng, không còn origin cũ, không `<loc>` lệch origin/chứa query; `robots.txt` phải chứa dòng `Sitemap:` đúng origin. Sai lệch → build fail thay vì deploy hỏng âm thầm.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `extension-manifest.json` | 2 | 2 |
+| M | `public/extension-background.js` | 1 | 1 |
+| M | `public/extension-manifest.json` | 2 | 2 |
+| M | `public/robots.txt` | 7 | 5 |
+| M | `public/sitemap.xml` | 39 | 43 |
+| M | `scripts/build-github-pages.mjs` | 31 | 0 |
+
+## [v2026.12.10.2+3.8ab680f] — Redeploy thủ công cùng commit của phiên .1 (không đổi code)
+<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.2+3.8ab680f run=48365682798 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:46:15 GMT+7 (2026-12-09T17:46:15Z)
+- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3) — trùng commit với phiên `.1`
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48365682798 · trigger: `workflow_dispatch` (chạy tay) · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 0 commit mới kể từ phiên `.1` (chạy lại cùng headSha `8ab680f`) · 0 file thay đổi so với phiên trước
+- **Tác giả commit:** duykhang68
+
+### Thay đổi chi tiết
+
+- Không có thay đổi code: đây là phiên redeploy thủ công (`workflow_dispatch`) của đúng commit `8ab680f` đã deploy ở phiên `.1`, cách phiên trước 9 phút 33 giây. Phiên bản vẫn tăng `N` (`.1` → `.2`) theo quy tắc "mỗi phiên deploy thành công một mục", trong khi cụm `+3.8ab680f` giữ nguyên để chứng minh mã nguồn không đổi. Nội dung đã lên production ở phiên này chính là nội dung mô tả tại phiên `.1`.
+
+## [v2026.12.10.1+3.8ab680f] — feat(pages): GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
+<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.1+3.8ab680f run=48363745573 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công (phiên GitHub Pages đầu tiên trong lịch sử repo)
+- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:36:42 GMT+7 (2026-12-09T17:36:42Z)
+- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48363745573 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`; build type của Pages là `workflow`)
+- **Quy mô phiên:** 1 commit · 9 file thay đổi · +195 / −17 dòng
+- **Tác giả commit:** duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `8ab680f` (pages) GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
+
+### Thay đổi chi tiết
+
+- Thêm `.github/workflows/deploy.yml`: workflow `Deploy to GitHub Pages` chạy trên push nhánh `main` và `workflow_dispatch`; quyền tối thiểu cho Pages (`contents: read`, `pages: write`, `id-token: write`), chống chạy chồng bằng concurrency group `github-pages`; các bước checkout → cài Bun → cài Node 24 → `bun install --frozen-lockfile` → build bằng `scripts/build-github-pages.mjs` với `VITE_BASE=/` và `CUSTOM_DOMAIN=pinnote.shday.app` → cấu hình Pages → upload artifact `dist/` → `actions/deploy-pages@v4`.
+- Thêm `scripts/build-github-pages.mjs`: chạy `vite build`, chép `dist/index.html` thành `dist/404.html` (SPA fallback cho deep link), ghi `.nojekyll`, ghi `CNAME` khi có custom domain, tự suy base từ env (mặc định `/pinnote/` cho bản github.io, workflow production dùng `/` + `CUSTOM_DOMAIN`).
+- `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `index.html`, `public/sw.js`: căn chỉnh base/scope theo `VITE_BASE` để một codebase phục vụ cả custom domain gốc lẫn sub-path `duykhang68.github.io/pinnote/`.
+- `src/lib/seoEngine.ts`: chuẩn hoá canonical/origin theo domain production.
+- `package.json`: thêm script `build:github-pages`.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.github/workflows/deploy.yml` | 58 | 0 |
+| M | `index.html` | 2 | 2 |
+| M | `package.json` | 1 | 0 |
+| M | `public/sw.js` | 7 | 11 |
+| A | `scripts/build-github-pages.mjs` | 86 | 0 |
+| M | `src/App.tsx` | 5 | 1 |
+| M | `src/lib/seoEngine.ts` | 25 | 1 |
+| M | `src/main.tsx` | 4 | 2 |
+| A | `vite.config.ts` | 7 | 0 |
+
+<!-- ENTRIES:END -->
+
+---
+
+## Phụ lục: lịch sử tiền CI (chưa có phiên deploy GitHub Pages nào được ghi nhận)
+
+Hai commit đầu của repo tồn tại trước khi workflow GitHub Pages ra đời (phiên
+`.1` ở trên), và GitHub Actions không có run nào cho chúng — nên chúng không
+phải là "phiên deploy thành công" theo định nghĩa của file này. Chúng được liệt
+kê ở đây để lịch sử liền mạch khi tra cứu, và cố ý **không** cấp số phiên bản
+deploy.
+
+| Ordinal | Commit | Thời điểm (GMT+7) | Tác giả | Nội dung |
+|---:|---|---|---|---|
+| 1 | `87ec3db` | 2026-12-10 00:16:46 | Harry | Initial commit — thêm `README.md` (11 dòng). 1 file, +11 |
+| 2 | `c6ce073` | 2026-12-10 00:17:10 | Harry | `feat: add Chrome Extension MV3 manifest and core PWA configuration` — khởi tạo toàn bộ ứng dụng: 87 file, +37180 / −6 (gồm `bun.lock` 814 dòng). Phân theo thư mục: `src/components/` 25 file (+7 file trong `src/components/admin/`), `src/lib/` 16 file, `public/` 15 file (manifest, service worker, icons, robots, sitemap), `src/types/` 5 file, `src/data/` 3 file, còn lại là `server.ts`, `index.html`, cấu hình Vite/TypeScript, `package.json` và manifest MV3 cho Chrome/Edge/Brave/Cốc Cốc. |
