@@ -5,7 +5,7 @@ import {
   Check,
   Chrome,
   LogOut,
-  Crown,
+  Lightbulb,
   ShieldCheck,
   Smartphone,
   UserCheck,
@@ -192,8 +192,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   onClick={onOpenAdmin}
                   className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Crown className="w-3.5 h-3.5" />
-                  <span>Open Admin Zone (/admin)</span>
+                  <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
+                  <span>
+                    Mở Admin Zone (/admin)
+                    <span className="block text-[9px] font-medium opacity-85">Open Admin Zone</span>
+                  </span>
                 </button>
               )}
               <button

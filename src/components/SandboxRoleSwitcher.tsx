@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, Terminal, X } from 'lucide-react';
+import { Lightbulb, Terminal, X } from 'lucide-react';
 import type { UserRole } from '../types/admin';
 
 interface SandboxRoleSwitcherProps {
@@ -91,7 +91,7 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
               onClick={onOpenAdmin}
               className="h-[26px] px-2 bg-[#137333] hover:bg-[#0F5C28] text-white font-mono-num text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
             >
-              <Crown className="w-3 h-3" />
+              <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3 h-3" />
               <span>/admin</span>
             </button>
           )}

@@ -8,6 +8,7 @@ import {
   Coffee,
   Columns3,
   Crown,
+  Lightbulb,
   Download,
   Gamepad2,
   LogOut,
@@ -2770,7 +2771,7 @@ export default function App() {
         {
           id: 'admin' as NavTab,
           label: 'Admin',
-          icon: Crown,
+          icon: Lightbulb,
           badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
           badgeBg: '#FBBC05',
           badgeText: '#202124',
@@ -3070,10 +3071,10 @@ export default function App() {
                   navigateToTab(state.activeTab === 'admin' ? 'notes' : 'admin')
                 }
                 aria-pressed={state.activeTab === 'admin'}
-                title="Open Admin Zone (/admin)"
+                title="Mở Admin Zone (/admin) · Open Admin Zone (/admin)"
                 className="h-[44px] min-h-[44px] px-2 flex items-center gap-1 bg-[#137333] hover:bg-[#0F5C28] text-white border border-[#137333] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Crown className="w-3.5 h-3.5 shrink-0" />
+                <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Admin</span>
                 {pendingOrdersCount > 0 && (
                   <span className="px-1 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold leading-none">
@@ -3356,8 +3357,8 @@ export default function App() {
                         className="w-full min-h-[40px] px-3 flex items-center justify-between text-left text-xs font-bold bg-[#137333]/[0.06] text-[#137333] hover:bg-[#137333] hover:text-white transition-colors cursor-pointer"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <Crown className="w-3.5 h-3.5" />
-                          <span>Admin Zone</span>
+                          <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
+                          <span>Admin Zone · Quản trị</span>
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono-num text-[10px]">
                           {pendingOrdersCount > 0 && (

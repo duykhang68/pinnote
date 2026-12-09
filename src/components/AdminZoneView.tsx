@@ -15,7 +15,7 @@ import {
   Palette,
   Plus,
   Search,
-  Crown,
+  Lightbulb,
   ShieldCheck,
   Sliders,
   Users,
@@ -412,7 +412,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 bg-[#137333] text-white flex items-center justify-center shrink-0">
-              <Crown className="w-4 h-4" />
+              <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
