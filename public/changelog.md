@@ -65,6 +65,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.15+32.63efedc] — 2 commits lên production
+<!-- deploy-entry sha=63efedc8c359377a861ece814a9d25416373c6ef version=v2026.12.10.15+32.63efedc run=48425581361 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:57:35 GMT+7 (2026-12-09T22:57:35.497Z)
+- **Commit deploy:** `63efedc8c359377a861ece814a9d25416373c6ef` (ordinal 32)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48425581361 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +406 / −7 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `63efedc` (game) persisted Word Break lifetime points boost Blind Box rare rates
+
+**docs**
+
+- `7b74c01` (changelog) record successful deploy b56ed46 [skip ci]
+
+Chi tiết từ body commit `63efedc`:
+
+- New per-account Word Break score system (localStorage keyed by Google sub / guest device, chrome.storage mirror, one-time migration from legacy global score): every earned word/bonus point accumulates and persists. Lifetime points grant Blind Box rare-drop boost tiers (+4% at 500pts up to +40% at 50k, shifted from COMMON into RARE/SECRET/MYTHIC) stacked on membership base rates (Guest/Free 38% > Pro 60% > Lifetime 82% rare+). Word Break score strip shows lifetime points + current boost; Labubu blind section shows your effective rare chance. VI-first copy with EN pass throughout.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `README.md` | 6 | 0 |
+| M | `changelog.md` | 57 | 0 |
+| M | `public/changelog.md` | 57 | 0 |
+| M | `src/App.tsx` | 16 | 1 |
+| M | `src/components/LabubuPetCuddle.tsx` | 19 | 3 |
+| M | `src/components/WordBreakGame.tsx` | 43 | 1 |
+| M | `src/lib/labubuGame.ts` | 35 | 2 |
+| A | `src/lib/wordBreakScore.ts` | 173 | 0 |
+
 ## [v2026.12.10.14+30.b56ed46] — 2 commits lên production
 <!-- deploy-entry sha=b56ed46a792e873d24d1478b51ced8e86ae485cb version=v2026.12.10.14+30.b56ed46 run=48424848548 -->
 
