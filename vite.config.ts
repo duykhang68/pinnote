@@ -4,10 +4,10 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-// GitHub Pages: mặc định serve dưới sub-path `/pinnote/`
-// (https://duykhang68.github.io/pinnote/). Khi dùng custom domain gốc
-// pinnote.shday.app, workflow build đặt VITE_BASE='/' (scripts/build-github-pages.mjs).
-const rawBase = process.env.VITE_BASE ?? '/pinnote/';
+// Cloudflare Pages: mặc định serve tại gốc '/' trên custom domain
+// pinnote.shday.app (xem wrangler.jsonc + .github/workflows/cloudflare-pages.yml).
+// Chỉ ghi đè VITE_BASE khi build thử nghiệm sub-path cục bộ.
+const rawBase = process.env.VITE_BASE ?? '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 export default defineConfig(() => {

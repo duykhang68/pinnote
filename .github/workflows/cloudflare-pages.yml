@@ -1,0 +1,93 @@
+name: Deploy to Cloudflare Pages
+
+# Production frontend: Cloudflare Pages project `pinnote` (wrangler.jsonc).
+# GitHub is ONLY the source repository + CI trigger: this workflow builds
+# `dist/` and deploys it to Cloudflare with Wrangler. There is no GitHub
+# Pages deployment any more (no configure-pages/upload-pages-artifact/
+# deploy-pages actions, no CNAME publishing).
+#
+# Required repository secrets (set once in GitHub Settings → Secrets):
+#   CLOUDFLARE_API_TOKEN    API token with Cloudflare Pages: Edit permission
+#   CLOUDFLARE_ACCOUNT_ID   Cloudflare account ID
+# While either secret is missing the build still runs and stays green, but
+# the deploy step is skipped with a warning and the live site keeps serving
+# the last successful deployment.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  # contents: write chỉ dùng cho bước cuối ghi changelog.md sau deploy
+  # thành công ([skip ci]); build/deploy vẫn chỉ đọc mã nguồn.
+  contents: write
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Cần toàn bộ lịch sử git để scripts/update-changelog.mjs tính
+          # ordinal, commit kể từ phiên deploy đã ghi gần nhất.
+          fetch-depth: 0
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check Cloudflare secrets are configured
+        id: cf-secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare secrets found — sẽ deploy lên Cloudflare Pages. · Cloudflare secrets found — deploying to Cloudflare Pages."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Chưa cấu hình CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID — bỏ qua bước deploy, site live vẫn giữ bản cũ. · Cloudflare secrets are not configured yet — skipping deploy; the live site keeps serving the previous deployment."
+          fi
+
+      - name: Build static site for Cloudflare Pages (base /)
+        env:
+          VITE_BASE: /
+        run: node scripts/build-cloudflare-pages.mjs
+
+      - name: Deploy to Cloudflare Pages (Wrangler)
+        if: steps.cf-secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=pinnote
+
+      # Chỉ chạy khi deploy thật sự xảy ra và thành công (bỏ qua khi chưa có secrets).
+      - name: Record successful deploy in changelog.md
+        if: steps.cf-secrets.outputs.ready == 'true'
+        env:
+          DEPLOY_URL: https://pinnote.shday.app
+        run: |
+          node scripts/update-changelog.mjs
+          if git diff --quiet -- changelog.md public/changelog.md; then
+            echo "changelog.md không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898272+github-actions[bot]@users.noreply.github.com"
+          git add changelog.md public/changelog.md
+          git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
+          git push origin HEAD:main

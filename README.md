@@ -28,11 +28,15 @@ User Guide download telemetry (`origin:'api' | 'local' | 'seed'`) behaves differ
 
 | Deployment | Where telemetry persists | Cross-device Admin visibility |
 | --- | --- | --- |
-| **Static GitHub Pages (current production, `.github/workflows/deploy.yml`)** | Nowhere server-side — there is no `server.ts` process and no writable disk. Downloads record `origin:'local'` in that browser's `localStorage` only. | No — each device only sees its own local rows (plus the flagged `SAMPLE`/`LOCAL` badges in Admin → API Dashboard). |
+| **Static Cloudflare Pages frontend (`wrangler.jsonc` + `.github/workflows/cloudflare-pages.yml`)** | Nowhere server-side — there is no `server.ts` process and no writable disk. Downloads record `origin:'local'` in that browser's `localStorage` only. | No — each device only sees its own local rows (plus the flagged `SAMPLE`/`LOCAL` badges in Admin → API Dashboard). |
 | **Node server, same origin (`npm run dev` / `npm start`)** | `server.ts` appends real events (`origin:'api'`) to `data/guide-downloads.json` (atomic tmp+rename, capped at 500 rows; `data/` is gitignored). Override the path with `GUIDE_DOWNLOADS_FILE` — point it at a **persistent volume** on ephemeral hosts (containers/serverless filesystems are wiped on redeploy). Rows are re-validated and reloaded on startup. | Yes — `GET /api/admin/guide-downloads` (Admin RBAC) serves the same store to every admin device. |
 | **Split: Pages frontend + separate Node backend** | Same file store on the backend host. Build the frontend with `VITE_GUIDE_API_BASE_URL=https://<backend-host>` and set `GUIDE_API_ALLOWED_ORIGINS=https://pinnote.shday.app` on the backend (exact-origin CORS, guide/client-ip routes only; unset = same-origin only). | Yes, once both env vars are set. Without them the client silently keeps the static `local` fallback — nothing breaks. |
 
 Never commit the runtime `data/` directory; back it up like any other production data file.
+
+**Kích hoạt Cloudflare Pages (một lần):** tạo Pages project tên `pinnote` trong Cloudflare Dashboard; thêm hai secrets vào GitHub repo — `CLOUDFLARE_API_TOKEN` (token có quyền Pages: Edit) và `CLOUDFLARE_ACCOUNT_ID`; gắn custom domain `pinnote.shday.app` cho project và xóa bản ghi CNAME cũ trỏ tới `duykhang68.github.io`. Khi thiếu secrets, workflow vẫn build xanh nhưng bỏ qua bước deploy (site live giữ nguyên bản đã deploy trước đó).
+
+**Activating Cloudflare Pages (one time):** create a Pages project named `pinnote` in the Cloudflare Dashboard; add two repository secrets — `CLOUDFLARE_API_TOKEN` (Pages: Edit token) and `CLOUDFLARE_ACCOUNT_ID`; attach the `pinnote.shday.app` custom domain to the project and delete the old CNAME record pointing at `duykhang68.github.io`. While the secrets are missing the workflow still builds green but skips the deploy step (the live site keeps serving the previous deployment).
 
 ### Direct Brand Ads (no AdSense in this phase)
 

@@ -1,0 +1,11 @@
+{
+  // Cloudflare Pages project for the PinNote static frontend.
+  // GitHub is the source/CI trigger only: .github/workflows/cloudflare-pages.yml
+  // builds `dist/` and deploys it here with Wrangler (`pages deploy`).
+  // The Express backend in server.ts is NOT part of this deployment — it
+  // keeps running as the optional Node API (see README "Deployment").
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pinnote",
+  "compatibility_date": "2025-06-01",
+  "pages_build_output_dir": "dist"
+}

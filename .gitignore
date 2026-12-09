@@ -9,5 +9,6 @@ coverage/
 # Server-persisted User Guide download telemetry (real events, runtime data)
 # Root-anchored: plain `data/` would also ignore src/data/.
 /data/
+.wrangler/
 # Uploaded Labubu pixel-art masters — shipped derivatives live in src/assets/labubu/*.webp
 /labubu/
