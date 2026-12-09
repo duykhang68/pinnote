@@ -77,6 +77,7 @@ import { ExtensionWelcomeView } from './components/ExtensionWelcomeView';
 import { AuthView } from './components/AuthView';
 import { DeveloperApiView } from './components/DeveloperApiView';
 import { BrandAdReportView } from './components/BrandAdReportView';
+import { BlogView } from './components/BlogView';
 import { UserGuideView } from './components/UserGuideView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { SyncStatusModal } from './components/SyncStatusModal';
@@ -158,12 +159,14 @@ import type {
   PaymentOrder,
   PlanTier,
   TechNoteEntry,
+  TechBlogPostEntry,
   UserRole,
 } from './types/admin';
 import {
   appendAuditEntry,
   buildUserDisplayRecord,
   loadAdminStateSync,
+  isTechBlogPubliclyVisible,
   loadSandboxRoleSync,
   mapPlanTierToRole,
   saveAdminState,
@@ -2132,6 +2135,68 @@ export default function App() {
     showToast(`Moved ${target.version} back to draft.`);
   };
 
+  const handleAdminAddTechBlogPost = (post: Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'>) => {
+    if (!isAdmin) return;
+    const now = new Date().toISOString();
+    const created: TechBlogPostEntry = { ...post, id: `blog-${Date.now()}`, createdAt: now, updatedAt: now };
+    updateAdminState((prev) => ({
+      ...prev,
+      techBlogPosts: [created, ...prev.techBlogPosts],
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'TECH_BLOG_CREATED', 'TECH_BLOG', `Created tech blog post “${created.titleVi}”.`),
+    }));
+    showToast(`Đã tạo bài “${created.titleVi}” · Created “${created.titleVi}”`);
+  };
+
+  const handleAdminUpdateTechBlogPost = (id: string, patch: Partial<TechBlogPostEntry>) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      techBlogPosts: prev.techBlogPosts.map((p) =>
+        p.id === id ? { ...p, ...patch, updatedAt: new Date().toISOString() } : p
+      ),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'TECH_BLOG_UPDATED', 'TECH_BLOG', `Updated tech blog post ${id}.`),
+    }));
+    showToast('Đã lưu bài viết · Post saved');
+  };
+
+  const handleAdminPublishTechBlogPost = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.techBlogPosts.find((p) => p.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      techBlogPosts: prev.techBlogPosts.map((p) =>
+        p.id === id ? { ...p, status: 'published', updatedAt: new Date().toISOString() } : p
+      ),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'TECH_BLOG_PUBLISHED', 'TECH_BLOG', `Published “${target.titleVi}” to /blog.`),
+    }));
+    showToast(`Đã đăng “${target.titleVi}” lên /blog · Published to /blog`);
+  };
+
+  const handleAdminUnpublishTechBlogPost = (id: string) => {
+    if (!isAdmin) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      techBlogPosts: prev.techBlogPosts.map((p) =>
+        p.id === id ? { ...p, status: 'draft', updatedAt: new Date().toISOString() } : p
+      ),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'TECH_BLOG_UNPUBLISHED', 'TECH_BLOG', `Moved tech blog post ${id} back to draft.`),
+    }));
+    showToast('Đã chuyển bài về bản nháp · Moved back to draft');
+  };
+
+  const handleAdminDeleteTechBlogPost = (id: string) => {
+    if (!isAdmin) return;
+    const target = adminState.techBlogPosts.find((p) => p.id === id);
+    if (!target) return;
+    updateAdminState((prev) => ({
+      ...prev,
+      techBlogPosts: prev.techBlogPosts.filter((p) => p.id !== id),
+      auditLog: appendAuditEntry(prev.auditLog, adminActorEmail, 'TECH_BLOG_DELETED', 'TECH_BLOG', `Deleted tech blog post “${target.titleVi}”.`),
+    }));
+    showToast('Đã xóa bài viết · Post deleted');
+  };
+
   const handleAdminDeleteChangelog = (id: string) => {
     if (!isAdmin) return;
     const target = adminState.changelogs.find((c) => c.id === id);
@@ -2827,6 +2892,20 @@ export default function App() {
             }}
           >
             /user-guide
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              navigateToTab(state.activeTab === 'blog' ? 'notes' : 'blog')
+            }
+            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              backgroundColor: state.activeTab === 'blog' ? '#137333' : '#FFFFFF',
+              color: state.activeTab === 'blog' ? '#FFFFFF' : '#202124',
+              borderColor: state.activeTab === 'blog' ? '#137333' : '#DADCE0',
+            }}
+          >
+            /blog
           </button>
           <button
             type="button"
@@ -4044,6 +4123,16 @@ export default function App() {
             />
           )}
 
+          {state.activeTab === 'blog' && (
+            <BlogView
+              posts={adminState.techBlogPosts.filter((p) => isTechBlogPubliclyVisible(p))}
+              slug={routeSlug}
+              onOpenPost={(slug) => navigateToTab('blog', slug)}
+              onBackToList={() => navigateToTab('blog')}
+              onBackToWorkspace={() => navigateToTab('notes')}
+            />
+          )}
+
           {state.activeTab === 'admin' && (
             <AdminZoneView
               role={effectiveRole}
@@ -4080,6 +4169,12 @@ export default function App() {
               onOpenBrandingPage={() => navigateToTab('branding')}
               onOpenUserGuide={() => navigateToTab('user-guide')}
               onAddTechNote={handleAdminAddTechNote}
+              onAddTechBlogPost={handleAdminAddTechBlogPost}
+              onUpdateTechBlogPost={handleAdminUpdateTechBlogPost}
+              onPublishTechBlogPost={handleAdminPublishTechBlogPost}
+              onUnpublishTechBlogPost={handleAdminUnpublishTechBlogPost}
+              onDeleteTechBlogPost={handleAdminDeleteTechBlogPost}
+              onPreviewTechBlogPost={(slug) => navigateToTab('blog', slug)}
               onToggleFeatureFlag={handleAdminToggleFlag}
               onUpdateEconomy={handleAdminUpdateEconomy}
               onImportFullState={handleAdminImportFullState}
@@ -4236,6 +4331,14 @@ export default function App() {
               className="font-semibold text-[#137333] hover:underline cursor-pointer"
             >
               User Guide (VI/EN)
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToTab('blog')}
+              className="font-semibold text-[#137333] hover:underline cursor-pointer"
+              title="Nhật ký kỹ thuật PinNote · The PinNote technical journal"
+            >
+              Tech Blog
             </button>
             <button
               type="button"

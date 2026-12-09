@@ -76,7 +76,22 @@ interface GroupedSingleLine {
   parsed: ParsedMarkdownLine;
 }
 
-type RenderNode = GroupedCodeBlock | GroupedSingleLine;
+interface GroupedTable {
+  kind: 'table';
+  startLine: number;
+  rows: string[][];
+}
+
+type RenderNode = GroupedCodeBlock | GroupedSingleLine | GroupedTable;
+
+function splitTableRow(raw: string): string[] {
+  const trimmed = raw.trim().replace(/^\|/, '').replace(/\|$/, '');
+  return trimmed.split('|').map((c) => c.trim());
+}
+
+function isTableSeparator(raw: string): boolean {
+  return /^\|?[\s:|-]+\|?$/.test(raw.trim()) && raw.includes('-');
+}
 
 function groupParsedLines(parsed: ParsedMarkdownLine[]): RenderNode[] {
   const nodes: RenderNode[] = [];
@@ -98,6 +113,21 @@ function groupParsedLines(parsed: ParsedMarkdownLine[]): RenderNode[] {
       }
       nodes.push({ kind: 'code', startLine, language, lines: codeLines });
       continue;
+    }
+
+    // Pipe tables: consecutive `| ... |` lines (optional `|---|---|` separator).
+    if (item.body.trim().startsWith('|')) {
+      const startLine = item.lineIndex;
+      const rows: string[][] = [];
+      while (i < parsed.length && parsed[i].body.trim().startsWith('|')) {
+        const rawLine = parsed[i].body;
+        if (!isTableSeparator(rawLine)) rows.push(splitTableRow(rawLine));
+        i += 1;
+      }
+      if (rows.length > 0) {
+        nodes.push({ kind: 'table', startLine, rows });
+        continue;
+      }
     }
 
     nodes.push({ kind: 'line', parsed: item });
@@ -143,6 +173,38 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
               <pre className="m-0 px-3 py-2 font-mono-num text-[12px] leading-[1.55] text-[#202124] whitespace-pre-wrap break-words">
                 <code>{node.lines.join('\n') || ' '}</code>
               </pre>
+            </div>
+          );
+        }
+
+        if (node.kind === 'table') {
+          const [head, ...bodyRows] = node.rows;
+          return (
+            <div key={`table-${node.startLine}`} className="overflow-x-auto border border-[#DADCE0]">
+              <table className="w-full border-collapse text-left text-[12px]">
+                {head && (
+                  <thead>
+                    <tr className="bg-[#F8F9FA]">
+                      {head.map((cell, ci) => (
+                        <th key={ci} className="border-b border-r border-[#DADCE0] px-2.5 py-1.5 font-bold text-[#202124] last:border-r-0">
+                          <InlineSpans text={cell} />
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {bodyRows.map((row, ri) => (
+                    <tr key={ri}>
+                      {row.map((cell, ci) => (
+                        <td key={ci} className="border-b border-r border-[#DADCE0] px-2.5 py-1.5 leading-relaxed text-[#202124] last:border-r-0">
+                          <InlineSpans text={cell} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           );
         }

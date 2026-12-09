@@ -46,7 +46,8 @@ export type NavTab =
   | 'auth'
   | 'api'
   | 'partner-report'
-  | 'user-guide';
+  | 'user-guide'
+  | 'blog';
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
 

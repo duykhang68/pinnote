@@ -16,6 +16,8 @@ Allow: /changelog
 Allow: /branding-identity
 Allow: /user-guide
 Allow: /user-guide/
+Allow: /blog
+Allow: /blog/
 
 Disallow: /app
 Disallow: /app/

@@ -1,0 +1,672 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Eye, Feather, Pin, PinOff, Plus, Save, Send, Trash2, X } from 'lucide-react';
+import type { TechBlogPostEntry } from '../../types/admin';
+import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
+import { countWordsAndChars } from '../../lib/backupEngine';
+import { MarkdownSlashEditor, type MarkdownEditorHandle } from '../MarkdownSlashEditor';
+import { MarkdownRenderer } from '../MarkdownRenderer';
+
+interface AdminTechBlogTabProps {
+  posts: TechBlogPostEntry[];
+  onCreatePost: (post: Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onUpdatePost: (id: string, patch: Partial<TechBlogPostEntry>) => void;
+  onPublishPost: (id: string) => void;
+  onUnpublishPost: (id: string) => void;
+  onDeletePost: (id: string) => void;
+  onPreviewPost: (slug: string) => void;
+  onToast: (msg: string) => void;
+}
+
+type BlogStatus = TechBlogPostEntry['status'];
+type BodyMode = 'write' | 'split' | 'preview';
+
+const DRAFT_KEY_PREFIX = 'pinnote_techblog_draft_v1_';
+
+interface BlogDraft {
+  slug: string;
+  titleVi: string;
+  titleEn: string;
+  excerptVi: string;
+  excerptEn: string;
+  bodyVi: string;
+  bodyEn: string;
+  tags: string[];
+  status: BlogStatus;
+  featured: boolean;
+  publishDate: string;
+  scheduledFor: string;
+  savedAt: number;
+}
+
+function slugifyVi(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+function toLocalInputValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function visibilityMeta(post: TechBlogPostEntry): { label: string; color: string } {
+  if (post.status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
+  if (isTechBlogPubliclyVisible(post)) return { label: 'LIVE NOW', color: '#137333' };
+  const when =
+    post.status === 'scheduled'
+      ? post.scheduledFor || post.publishDate
+      : post.scheduledFor || post.publishDate;
+  return { label: `SCHEDULED · LIVE FROM ${when}`, color: '#B06000' };
+}
+
+/**
+ * Tech Blog composer — inherits the Admin Zone composers' unique traits:
+ * Write/Split/Preview modes + live preview (Press), slash-command markdown
+ * editor with ghost text + metrics/COMMANDS footer (Note editor), draft/
+ * published/scheduled + featured pin + visibility badges (Content Studio),
+ * publish toggle (Changelog), two-step delete (Studio), bottom Save bar
+ * (Branding form), list search (Tech Notes) — plus note-style autosave of
+ * the in-progress draft to localStorage so a reload never loses writing.
+ */
+export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+  posts,
+  onCreatePost,
+  onUpdatePost,
+  onPublishPost,
+  onUnpublishPost,
+  onDeletePost,
+  onPreviewPost,
+  onToast,
+}) => {
+  const [search, setSearch] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [bodyMode, setBodyMode] = useState<BodyMode>('split');
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
+
+  const [slug, setSlug] = useState('');
+  const slugDirtyRef = useRef(false);
+  const [titleVi, setTitleVi] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+  const [excerptVi, setExcerptVi] = useState('');
+  const [excerptEn, setExcerptEn] = useState('');
+  const [bodyVi, setBodyVi] = useState('');
+  const [bodyEn, setBodyEn] = useState('');
+  const [tagsStr, setTagsStr] = useState('');
+  const [status, setStatus] = useState<BlogStatus>('draft');
+  const [featured, setFeatured] = useState(false);
+  const [publishDate, setPublishDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [scheduledFor, setScheduledFor] = useState('');
+
+  const bodyViEditorRef = useRef<MarkdownEditorHandle | null>(null);
+  const bodyEnEditorRef = useRef<MarkdownEditorHandle | null>(null);
+
+  const draftKey = `${DRAFT_KEY_PREFIX}${editingId ?? 'new'}`;
+
+  const resetForm = useCallback(() => {
+    setEditingId(null);
+    slugDirtyRef.current = false;
+    setSlug('');
+    setTitleVi('');
+    setTitleEn('');
+    setExcerptVi('');
+    setExcerptEn('');
+    setBodyVi('');
+    setBodyEn('');
+    setTagsStr('');
+    setStatus('draft');
+    setFeatured(false);
+    setPublishDate(new Date().toISOString().slice(0, 10));
+    setScheduledFor('');
+    setDraftRestored(false);
+    setDraftSavedAt(null);
+  }, []);
+
+  const openEditorForPost = (post: TechBlogPostEntry) => {
+    setEditingId(post.id);
+    slugDirtyRef.current = true;
+    setSlug(post.slug);
+    setTitleVi(post.titleVi);
+    setTitleEn(post.titleEn);
+    setExcerptVi(post.excerptVi);
+    setExcerptEn(post.excerptEn);
+    setBodyVi(post.bodyVi);
+    setBodyEn(post.bodyEn);
+    setTagsStr(post.tags.join(', '));
+    setStatus(post.status);
+    setFeatured(post.featured);
+    setPublishDate(post.publishDate);
+    setScheduledFor(post.scheduledFor ? toLocalInputValue(post.scheduledFor) : '');
+    setFormOpen(true);
+    setDraftRestored(false);
+    // Restore an autosaved newer draft for this post if one exists.
+    try {
+      const raw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}${post.id}`);
+      if (raw) {
+        const draft = JSON.parse(raw) as BlogDraft;
+        if (draft.savedAt > new Date(post.updatedAt).getTime()) {
+          setSlug(draft.slug);
+          setTitleVi(draft.titleVi);
+          setTitleEn(draft.titleEn);
+          setExcerptVi(draft.excerptVi);
+          setExcerptEn(draft.excerptEn);
+          setBodyVi(draft.bodyVi);
+          setBodyEn(draft.bodyEn);
+          setTagsStr(draft.tags.join(', '));
+          setStatus(draft.status);
+          setFeatured(draft.featured);
+          setPublishDate(draft.publishDate);
+          setScheduledFor(draft.scheduledFor);
+          setDraftRestored(true);
+          setDraftSavedAt(draft.savedAt);
+        }
+      }
+    } catch {
+      // Ignore malformed draft cache
+    }
+  };
+
+  // Note-style autosave: persist the in-progress composer draft on every change (debounced).
+  useEffect(() => {
+    if (!formOpen) return;
+    const timer = window.setTimeout(() => {
+      const draft: BlogDraft = {
+        slug,
+        titleVi,
+        titleEn,
+        excerptVi,
+        excerptEn,
+        bodyVi,
+        bodyEn,
+        tags: tagsStr.split(',').map((t) => t.trim()).filter(Boolean),
+        status,
+        featured,
+        publishDate,
+        scheduledFor,
+        savedAt: Date.now(),
+      };
+      try {
+        window.localStorage.setItem(draftKey, JSON.stringify(draft));
+        setDraftSavedAt(draft.savedAt);
+      } catch {
+        // Ignore quota errors
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [formOpen, draftKey, slug, titleVi, titleEn, excerptVi, excerptEn, bodyVi, bodyEn, tagsStr, status, featured, publishDate, scheduledFor]);
+
+  // Restore autosaved draft when opening a brand-new post.
+  useEffect(() => {
+    if (!formOpen || editingId) return;
+    try {
+      const raw = window.localStorage.getItem(`${DRAFT_KEY_PREFIX}new`);
+      if (!raw) return;
+      const draft = JSON.parse(raw) as BlogDraft;
+      setSlug(draft.slug);
+      slugDirtyRef.current = Boolean(draft.slug);
+      setTitleVi(draft.titleVi);
+      setTitleEn(draft.titleEn);
+      setExcerptVi(draft.excerptVi);
+      setExcerptEn(draft.excerptEn);
+      setBodyVi(draft.bodyVi);
+      setBodyEn(draft.bodyEn);
+      setTagsStr(draft.tags.join(', '));
+      setStatus(draft.status);
+      setFeatured(draft.featured);
+      setPublishDate(draft.publishDate);
+      setScheduledFor(draft.scheduledFor);
+      setDraftRestored(true);
+      setDraftSavedAt(draft.savedAt);
+    } catch {
+      // Ignore malformed draft cache
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formOpen, editingId]);
+
+  const handleTitleViChange = (value: string) => {
+    setTitleVi(value);
+    if (!slugDirtyRef.current) setSlug(slugifyVi(value));
+  };
+
+  const clearDraft = () => {
+    try {
+      window.localStorage.removeItem(draftKey);
+    } catch {
+      // Ignore
+    }
+    setDraftSavedAt(null);
+  };
+
+  const buildPayload = (): Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'> | null => {
+    const finalSlug = slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!titleVi.trim() || !finalSlug) {
+      onToast('Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề. · Please enter a Vietnamese title — the slug is generated from it.');
+      return null;
+    }
+    const duplicate = posts.find((p) => p.slug === finalSlug && p.id !== editingId);
+    if (duplicate) {
+      onToast(`Slug “${finalSlug}” đã được dùng. · Slug “${finalSlug}” is already taken.`);
+      return null;
+    }
+    return {
+      slug: finalSlug,
+      titleVi: titleVi.trim(),
+      titleEn: titleEn.trim(),
+      excerptVi: excerptVi.trim(),
+      excerptEn: excerptEn.trim(),
+      bodyVi,
+      bodyEn,
+      tags: tagsStr.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8),
+      status,
+      featured,
+      publishDate,
+      scheduledFor: status === 'scheduled' && scheduledFor ? new Date(scheduledFor).toISOString() : undefined,
+      author: 'PinNote Team',
+    };
+  };
+
+  const handleSave = () => {
+    const payload = buildPayload();
+    if (!payload) return;
+    if (editingId) {
+      onUpdatePost(editingId, payload);
+    } else {
+      onCreatePost(payload);
+    }
+    clearDraft();
+    setFormOpen(false);
+    resetForm();
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const sorted = [...posts].sort((a, b) => Number(b.featured) - Number(a.featured) || b.publishDate.localeCompare(a.publishDate));
+    if (!q) return sorted;
+    return sorted.filter((p) =>
+      [p.titleVi, p.titleEn, p.slug, p.tags.join(' ')].join(' ').toLowerCase().includes(q)
+    );
+  }, [posts, search]);
+
+  const viCounts = useMemo(() => countWordsAndChars(bodyVi), [bodyVi]);
+  const enCounts = useMemo(() => countWordsAndChars(bodyEn), [bodyEn]);
+
+  const fieldLabel = (vi: string, en: string) => (
+    <span className="block text-[10px] font-bold uppercase text-[#5F6368]">
+      {vi} <span className="normal-case font-semibold text-[#8A9199]">· {en}</span>
+    </span>
+  );
+
+  return (
+    <div className="space-y-3">
+      {/* Header + create */}
+      <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="m-0 text-xs font-bold text-[#202124] flex items-center gap-1.5">
+            <Feather className="w-3.5 h-3.5 text-[#137333]" />
+            Bài viết Tech Blog ({posts.length})
+          </h3>
+          <p className="m-0 text-[10px] text-[#5F6368]">
+            Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.
+            <span className="block text-[10px] text-[#444746]">Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (formOpen) {
+              setFormOpen(false);
+            } else {
+              resetForm();
+              setFormOpen(true);
+            }
+          }}
+          className="min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>{formOpen ? 'Đóng trình soạn · Close composer' : 'Bài mới · New post'}</span>
+        </button>
+      </div>
+
+      {/* Composer */}
+      {formOpen && (
+        <div className="bg-white border border-[#202124] p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#202124]">
+              {editingId ? 'Sửa bài viết (Markdown)' : 'Bài viết mới (Markdown)'}
+              <span className="block text-[10px] font-medium text-[#444746]">
+                {editingId ? 'Edit tech blog post (Markdown)' : 'New tech blog post (Markdown)'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label="Chế độ xem thân bài · Body view mode">
+              {(['write', 'split', 'preview'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={bodyMode === m}
+                  onClick={() => setBodyMode(m)}
+                  className={`min-h-[36px] px-2.5 text-[10px] font-bold uppercase cursor-pointer ${bodyMode === m ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+                >
+                  {m === 'write' ? 'Soạn' : m === 'split' ? 'Chia đôi' : 'Xem trước'}
+                  <span className="block text-[8px] font-medium normal-case opacity-80">{m}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(draftRestored || draftSavedAt) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-1.5 text-[10px] text-[#444746]">
+              <span>
+                {draftRestored ? 'Đã khôi phục bản nháp tự lưu. ' : 'Bản nháp đã tự lưu. '}
+                {draftSavedAt ? `· ${new Date(draftSavedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                <span className="block">{draftRestored ? 'Autosaved draft restored. ' : 'Draft autosaved. '}Reloading this tab will not lose your writing.</span>
+              </span>
+              <button
+                type="button"
+                onClick={clearDraft}
+                className="min-h-[32px] px-2 border border-[#DADCE0] bg-white text-[10px] font-bold cursor-pointer"
+              >
+                Xóa nháp · Discard draft
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="space-y-1 block sm:col-span-1">
+              {fieldLabel('Ngày đăng', 'Publish date')}
+              <input type="date" value={publishDate} onChange={(e) => setPublishDate(e.target.value)} className="w-full min-h-[44px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+            </label>
+            <label className="space-y-1 block">
+              {fieldLabel('Trạng thái', 'Status')}
+              <select value={status} onChange={(e) => setStatus(e.target.value as BlogStatus)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+                <option value="published">Đã đăng (trực tiếp) · Published (Live)</option>
+                <option value="draft">Bản nháp · Draft</option>
+                <option value="scheduled">Hẹn giờ đăng · Scheduled</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 pt-4 sm:pt-5 text-xs font-semibold text-[#202124] cursor-pointer">
+              <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="w-4 h-4 accent-[#137333]" />
+              <span>
+                Ghim nổi bật đầu trang
+                <span className="block text-[9px] font-medium text-[#5F6368]">Featured on /blog</span>
+              </span>
+            </label>
+          </div>
+
+          {status === 'scheduled' && (
+            <label className="space-y-1 block sm:max-w-[320px]">
+              {fieldLabel('Giờ đăng hẹn', 'Scheduled time')}
+              <input type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} className="w-full min-h-[44px] px-2 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+            </label>
+          )}
+
+          <label className="space-y-1 block">
+            {fieldLabel('Đường dẫn (slug)', 'URL slug')}
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono-num text-[11px] text-[#5F6368] shrink-0">/blog/</span>
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => {
+                  slugDirtyRef.current = true;
+                  setSlug(e.target.value);
+                }}
+                placeholder="google-sign-in-unauthorized-domain"
+                className="flex-1 min-w-0 min-h-[44px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+              />
+            </div>
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <label className="space-y-1 block">
+              {fieldLabel('Tiêu đề tiếng Việt *', 'Vietnamese title *')}
+              <input type="text" value={titleVi} onChange={(e) => handleTitleViChange(e.target.value)} placeholder="Ví dụ: Khi Google Sign-In Từ Chối Domain Production" className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]" />
+            </label>
+            <label className="space-y-1 block">
+              {fieldLabel('Tiêu đề English', 'English title')}
+              <input type="text" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} placeholder="e.g. When Google Sign-In Rejects Its Own Production Domain" className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]" />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            <label className="space-y-1 block">
+              {fieldLabel('Tóm tắt tiếng Việt', 'Vietnamese excerpt')}
+              <textarea rows={2} value={excerptVi} onChange={(e) => setExcerptVi(e.target.value)} className="w-full p-2.5 text-xs leading-relaxed bg-[#F8F9FA] border border-[#DADCE0] resize-y" />
+            </label>
+            <label className="space-y-1 block">
+              {fieldLabel('Tóm tắt English', 'English excerpt')}
+              <textarea rows={2} value={excerptEn} onChange={(e) => setExcerptEn(e.target.value)} className="w-full p-2.5 text-xs leading-relaxed bg-[#F8F9FA] border border-[#DADCE0] resize-y" />
+            </label>
+          </div>
+
+          <label className="space-y-1 block">
+            {fieldLabel('Thẻ (cách nhau bằng dấu phẩy)', 'Tags (comma-separated)')}
+            <input type="text" value={tagsStr} onChange={(e) => setTagsStr(e.target.value)} placeholder="Firebase Auth, PWA, TypeScript" className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+          </label>
+
+          {/* Vietnamese body — slash-command editor (Write/Split/Preview) */}
+          <div className="space-y-1">
+            {fieldLabel('Thân bài tiếng Việt — gõ / để chèn khối Markdown', 'Vietnamese body — type / for Markdown blocks')}
+            <div className={bodyMode === 'split' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'space-y-2'}>
+              {(bodyMode === 'write' || bodyMode === 'split') && (
+                <div className="h-[340px] flex flex-col border border-[#DADCE0] bg-[#F8F9FA]">
+                  <MarkdownSlashEditor
+                    value={bodyVi}
+                    onChange={setBodyVi}
+                    placeholder="Viết bài bằng tiếng Việt trước — gõ / cho lệnh khối…"
+                    ariaLabel="Thân bài tiếng Việt · Vietnamese body editor"
+                    editorRef={(handle) => {
+                      bodyViEditorRef.current = handle;
+                    }}
+                  />
+                  <div className="shrink-0 min-h-[36px] flex items-center justify-between gap-2 px-3 border-t border-[#DADCE0] bg-[#F8F9FA] text-[10px] text-[#5F6368]">
+                    <span className="font-mono-num tabular-nums truncate">
+                      {viCounts.words} từ VI · {viCounts.chars} ký tự
+                      <span className="block text-[9px]">{viCounts.words} words VI · {viCounts.chars} chars</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => bodyViEditorRef.current?.openSlashMenu()}
+                      className="inline-flex items-center gap-1 min-h-[32px] px-1.5 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer shrink-0"
+                    >
+                      / Lệnh · COMMANDS
+                    </button>
+                  </div>
+                </div>
+              )}
+              {(bodyMode === 'preview' || bodyMode === 'split') && (
+                <div className="h-[340px] overflow-y-auto flat-scroll p-3 bg-white border border-[#DADCE0]">
+                  <div className="text-[10px] font-bold uppercase text-[#5F6368] mb-1">Xem trước trực tiếp · Live preview</div>
+                  <MarkdownRenderer content={bodyVi || '_Bắt đầu soạn bằng tiếng Việt… · Start writing in Vietnamese…_'} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* English body — translation pass */}
+          <div className="space-y-1">
+            {fieldLabel('Thân bài English (bản dịch — để trống nếu chưa dịch)', 'English body (translation — leave blank if pending)')}
+            <div className="h-[220px] flex flex-col border border-dashed border-[#BDC1C6] bg-white">
+              <MarkdownSlashEditor
+                value={bodyEn}
+                onChange={setBodyEn}
+                placeholder="English translation of the article…"
+                ariaLabel="English body editor"
+                editorRef={(handle) => {
+                  bodyEnEditorRef.current = handle;
+                }}
+              />
+              <div className="shrink-0 min-h-[36px] flex items-center justify-between gap-2 px-3 border-t border-[#DADCE0] bg-white text-[10px] text-[#5F6368]">
+                <span className="font-mono-num tabular-nums truncate">
+                  {enCounts.words} words EN · {enCounts.chars} chars
+                </span>
+                <button
+                  type="button"
+                  onClick={() => bodyEnEditorRef.current?.openSlashMenu()}
+                  className="inline-flex items-center gap-1 min-h-[32px] px-1.5 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer shrink-0"
+                >
+                  / COMMANDS
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom save bar (mirrors the header actions so long forms never scroll back) */}
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setFormOpen(false);
+                resetForm();
+              }}
+              className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              Hủy · Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {editingId ? 'Lưu thay đổi · Save changes' : 'Tạo bài viết · Create post'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className="flex items-center gap-2 bg-white border border-[#DADCE0] px-2.5 min-h-[44px]">
+        <span className="text-[10px] font-bold uppercase text-[#5F6368] shrink-0">Tìm · Search</span>
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Tìm theo tiêu đề VI/EN, slug, thẻ… · Search by VI/EN title, slug, tags…"
+          aria-label="Tìm bài viết · Search posts"
+          className="flex-1 min-w-0 text-xs bg-transparent focus:outline-none"
+        />
+      </div>
+
+      {/* Post list */}
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
+          Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!
+          <span className="block text-[10px] text-[#444746]">No posts match your search. Create the first one!</span>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((post) => {
+            const meta = visibilityMeta(post);
+            const visible = isTechBlogPubliclyVisible(post);
+            return (
+              <article key={post.id} className="bg-white border border-[#DADCE0] p-3 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="m-0 flex-1 min-w-0 text-xs font-bold text-[#202124] truncate">{post.titleVi}</h4>
+                  {post.featured && <Pin className="w-3.5 h-3.5 text-[#137333] shrink-0" aria-label="Ghim nổi bật · Featured" />}
+                  <span className="font-mono-num text-[9px] font-bold uppercase shrink-0" style={{ color: meta.color }}>
+                    {meta.label}
+                  </span>
+                </div>
+                {post.titleEn && <div className="text-[10px] text-[#444746] truncate">{post.titleEn}</div>}
+                <div className="flex flex-wrap items-center gap-x-2 text-[10px] text-[#5F6368]">
+                  <span className="font-mono-num">/blog/{post.slug}</span>
+                  <span>·</span>
+                  <span className="font-mono-num tabular-nums">{post.publishDate}</span>
+                  <span>·</span>
+                  <span>{post.tags.join(', ') || '—'}</span>
+                  {!post.bodyEn && (
+                    <>
+                      <span>·</span>
+                      <span className="font-semibold text-[#B06000]">Chưa có bản EN · EN pending</span>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openEditorForPost(post)}
+                    className="min-h-[36px] px-2.5 bg-[#202124] text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    Sửa · Edit
+                  </button>
+                  {visible ? (
+                    <button
+                      type="button"
+                      onClick={() => onPreviewPost(post.slug)}
+                      className="min-h-[36px] px-2.5 bg-white border border-[#4285F4] text-[#4285F4] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" />
+                      Xem trực tiếp · Live preview
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onPublishPost(post.id)}
+                      className="min-h-[36px] px-2.5 bg-[#137333] hover:bg-[#0F5C28] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Send className="w-3 h-3" />
+                      Đăng · Publish
+                    </button>
+                  )}
+                  {post.status === 'published' && (
+                    <button
+                      type="button"
+                      onClick={() => onUnpublishPost(post.id)}
+                      className="min-h-[36px] px-2.5 bg-white border border-[#DADCE0] text-[#5F6368] text-[11px] font-bold cursor-pointer"
+                    >
+                      Gỡ xuống nháp · Unpublish
+                    </button>
+                  )}
+                  {confirmDeleteId === post.id ? (
+                    <span className="ml-auto inline-flex items-center gap-1.5">
+                      <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">XÓA BÀI NÀY? · DELETE?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          onDeletePost(post.id);
+                        }}
+                        className="min-h-[36px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Xác nhận · Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+                      >
+                        Hủy · Cancel
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(post.id)}
+                      className="min-h-[36px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Xóa · Delete
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

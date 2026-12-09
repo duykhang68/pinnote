@@ -115,6 +115,29 @@ export interface ChangelogEntry {
 export type DeployEnvironment = 'Production' | 'Staging' | 'Chrome Web Store';
 export type RollbackRisk = 'Safe to Revert' | 'Requires Storage Migration';
 
+export interface TechBlogPostEntry {
+  id: string;
+  slug: string;
+  /** Vietnamese-first title (source baseline). */
+  titleVi: string;
+  /** English translation pass. */
+  titleEn: string;
+  excerptVi: string;
+  excerptEn: string;
+  /** Article body authored in Vietnamese first (Markdown). */
+  bodyVi: string;
+  /** Optional English translation of the body; empty = translation pending. */
+  bodyEn: string;
+  tags: string[];
+  status: 'draft' | 'published' | 'scheduled';
+  featured: boolean;
+  publishDate: string; // YYYY-MM-DD
+  scheduledFor?: string; // ISO datetime when status === 'scheduled'
+  author: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface TechNoteEntry {
   id: string;
   versionTag: string;
@@ -174,7 +197,7 @@ export interface AuditLogEntry {
     | 'NOTICE'
     | 'BRANDING'
     | 'GUIDE'
-    | 'TECH'
+    | 'TECH' | 'TECH_BLOG'
     | 'OPS'
     | 'ANALYTICS'
     | 'ADS';
@@ -189,6 +212,7 @@ export interface AdminStoreState {
   notices: NoticeEntry[];
   brandingKit: BrandingKitContent;
   techNotes: TechNoteEntry[];
+  techBlogPosts: TechBlogPostEntry[];
   featureFlags: FeatureFlags;
   gameEconomy: GameEconomyConfig;
   analyticsConfig: AnalyticsConfig;

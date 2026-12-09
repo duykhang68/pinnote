@@ -6,6 +6,7 @@ import type {
   PlanTier,
   UserRole,
 } from '../types/admin';
+import techblog1Body from '../content/techblog1.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -30,6 +31,23 @@ export function isNoticePubliclyVisible(notice: NoticeEntry, now: Date = new Dat
   }
   if (status === 'scheduled' && notice.publishDate) {
     const publishAt = Date.parse(notice.publishDate);
+    if (!Number.isNaN(publishAt) && publishAt > now.getTime()) return false;
+  }
+  return true;
+}
+
+/** Public visibility gate for tech blog posts — same scheduling semantics as notices. */
+export function isTechBlogPubliclyVisible(
+  post: { status: string; publishDate?: string; scheduledFor?: string },
+  now: Date = new Date()
+): boolean {
+  if (post.status === 'draft') return false;
+  if (post.scheduledFor) {
+    const scheduledAt = Date.parse(post.scheduledFor);
+    if (!Number.isNaN(scheduledAt) && scheduledAt > now.getTime()) return false;
+  }
+  if (post.status === 'scheduled' && post.publishDate) {
+    const publishAt = Date.parse(post.publishDate);
     if (!Number.isNaN(publishAt) && publishAt > now.getTime()) return false;
   }
   return true;
@@ -421,6 +439,27 @@ export function createInitialAdminState(): AdminStoreState {
         },
       ],
     },
+    techBlogPosts: [
+      {
+        id: 'blog-techblog1',
+        slug: 'google-sign-in-unauthorized-domain-production',
+        titleVi: 'Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình',
+        titleEn: 'When Google Sign-In Rejects Its Own Production Domain',
+        excerptVi:
+          'Giải phẫu lỗi auth/unauthorized-domain cho pinnote.shday.app: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa tận gốc để không lặp lại.',
+        excerptEn:
+          'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
+        bodyVi: techblog1Body,
+        bodyEn: '',
+        tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
+        status: 'published',
+        featured: true,
+        publishDate: '2026-12-09',
+        author: 'PinNote Team',
+        createdAt: '2026-12-09T16:39:00.000Z',
+        updatedAt: '2026-12-09T16:39:00.000Z',
+      },
+    ],
     techNotes: [
       {
         id: 'tn-05',
@@ -599,6 +638,10 @@ export function loadAdminStateSync(): AdminStoreState {
           }
         : fallback.brandingKit,
       techNotes: Array.isArray(parsed.techNotes) ? parsed.techNotes : fallback.techNotes,
+      techBlogPosts:
+        Array.isArray(parsed.techBlogPosts) && parsed.techBlogPosts.length > 0
+          ? parsed.techBlogPosts
+          : fallback.techBlogPosts,
       featureFlags: {
         ...fallback.featureFlags,
         ...(parsed.featureFlags ?? {}),

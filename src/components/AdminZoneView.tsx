@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   CreditCard,
+  Feather,
   FileCode2,
   KeyRound,
   ListChecks,
@@ -25,6 +26,7 @@ import type {
   BrandingKitContent,
   BrandingKitPost,
   ChangelogEntry,
+  TechBlogPostEntry,
   FeatureFlags,
   GameEconomyConfig,
   NoticeEntry,
@@ -45,6 +47,7 @@ import {
   type ContentStudioSection,
 } from './admin/AdminContentStudioTab';
 import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
+import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
 import { ReceiptModal } from './ReceiptModal';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -54,7 +57,7 @@ import type { DirectAdsState } from '../types/ads';
 import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
-type ContentSubView = 'studio' | 'changelog' | 'tech-notes';
+type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ops';
@@ -94,6 +97,12 @@ interface AdminZoneViewProps {
   onOpenBrandingPage: () => void;
   onOpenUserGuide: () => void;
   onAddTechNote: (note: Omit<TechNoteEntry, 'id'>) => void;
+  onAddTechBlogPost: (post: Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'>) => void;
+  onUpdateTechBlogPost: (id: string, patch: Partial<TechBlogPostEntry>) => void;
+  onPublishTechBlogPost: (id: string) => void;
+  onUnpublishTechBlogPost: (id: string) => void;
+  onDeleteTechBlogPost: (id: string) => void;
+  onPreviewTechBlogPost: (slug: string) => void;
   onToggleFeatureFlag: (flag: keyof FeatureFlags) => void;
   onUpdateEconomy: (economy: GameEconomyConfig) => void;
   onImportFullState: (next: AdminStoreState) => void;
@@ -159,6 +168,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onOpenBrandingPage,
   onOpenUserGuide,
   onAddTechNote,
+  onAddTechBlogPost,
+  onUpdateTechBlogPost,
+  onPublishTechBlogPost,
+  onUnpublishTechBlogPost,
+  onDeleteTechBlogPost,
+  onPreviewTechBlogPost,
   onToggleFeatureFlag,
   onUpdateEconomy,
   onImportFullState,
@@ -515,6 +530,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <FileCode2 className="w-3.5 h-3.5" />
               <span>Tech Notes</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setContentView('tech-blog')}
+              aria-pressed={contentView === 'tech-blog'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'tech-blog'
+                  ? 'bg-[#137333] text-white border-[#137333]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Feather className="w-3.5 h-3.5" />
+              <span>Tech Blog</span>
+            </button>
           </>
         )}
 
@@ -667,6 +695,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <AdminTechNotesTab
             notes={adminState.techNotes}
             onAddTechNote={onAddTechNote}
+            onToast={onToast}
+          />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'tech-blog' && (
+          <AdminTechBlogTab
+            posts={adminState.techBlogPosts}
+            onCreatePost={onAddTechBlogPost}
+            onUpdatePost={onUpdateTechBlogPost}
+            onPublishPost={onPublishTechBlogPost}
+            onUnpublishPost={onUnpublishTechBlogPost}
+            onDeletePost={onDeleteTechBlogPost}
+            onPreviewPost={onPreviewTechBlogPost}
             onToast={onToast}
           />
         )}

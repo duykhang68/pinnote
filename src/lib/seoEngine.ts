@@ -144,6 +144,25 @@ export function parseLocationRoute(
     };
   }
 
+  if (normalized === '/blog') {
+    return {
+      tab: 'blog',
+      slug: null,
+      pathname: '/blog',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized.startsWith('/blog/')) {
+    const slug = decodeURIComponent(normalized.slice('/blog/'.length)).trim();
+    return {
+      tab: 'blog',
+      slug: slug || null,
+      pathname: normalized,
+      isPrivateWorkspacePath: false,
+    };
+  }
+
   if (normalized.startsWith('/guides/')) {
     const slug = decodeURIComponent(normalized.slice('/guides/'.length)).trim();
     return {
@@ -270,6 +289,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return slug ? `/guides/${encodeURIComponent(slug)}` : '/guides';
     case 'user-guide':
       return slug ? `/user-guide/${encodeURIComponent(slug)}` : '/user-guide';
+    case 'blog':
+      return slug ? `/blog/${encodeURIComponent(slug)}` : '/blog';
     case 'pro':
       return '/pricing';
     case 'branding':
@@ -507,6 +528,18 @@ export function resolveRouteSeoMeta(
       canonicalPath: '/branding-identity',
       indexable: true,
       ogType: 'website',
+      jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'blog') {
+    return {
+      title: slug ? 'Tech Blog – PinNote' : 'Tech Blog · Nhật ký kỹ thuật PinNote',
+      description:
+        'Bài viết kỹ thuật song ngữ Việt–English của PinNote: chẩn đoán lỗi thật, quyết định kiến trúc và bài học vận hành. · Bilingual Vietnamese–English technical writing from the PinNote team.',
+      canonicalPath: slug ? `/blog/${encodeURIComponent(slug)}` : '/blog',
+      indexable: true,
+      ogType: 'article',
       jsonLdGraph: [baseApp],
     };
   }
