@@ -65,6 +65,57 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.19+41.2d6c657] — 2 commits lên production
+<!-- deploy-entry sha=2d6c657ecfe590c6626fe622a9a7ba612337db55 version=v2026.12.10.19+41.2d6c657 run=48430669880 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:28:06 GMT+7 (2026-12-09T23:28:06.811Z)
+- **Commit deploy:** `2d6c657ecfe590c6626fe622a9a7ba612337db55` (ordinal 41)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48430669880 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 21 file thay đổi · +1572 / −20 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `2d6c657` (seo) iPhone Duo keyword optimization, 3 blog posts, SEO insights + demographics
+
+**docs**
+
+- `4c67ec2` (changelog) record successful deploy 303cb9c [skip ci]
+
+Chi tiết từ body commit `2d6c657`:
+
+- SEO: home/blog meta, OG/Twitter, SoftwareApplication keywords and per-post BlogPosting JSON-LD targeting 'App Thích Hợp Với iPhone Duo', 'app ghi chú cho iphone DUO', 'ứng dụng note cho DUO iphone'; three new VI-first blog articles with full EN translations, keyword intro block and Workspace/Duo CTAs on /blog; sitemap updated. Admin SEO insights sub-page: live keyword coverage, per-route meta/schema/index health with internal-link indegree, per-post optimization scores with visits, and menu visit-frequency ranking with dwell from real in-app navigation tracking on this device. Demographics: optional self-declared age/gender/location (Google profile carries none) stored per Google sub with consent, merged/deduped by sub in Admin Analytics with Chưa cập nhật · Unspecified buckets and coverage rates.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 42 | 0 |
+| M | `index.html` | 10 | 9 |
+| M | `public/changelog.md` | 42 | 0 |
+| M | `public/sitemap.xml` | 18 | 0 |
+| M | `src/App.tsx` | 52 | 2 |
+| M | `src/components/AdminZoneView.tsx` | 31 | 1 |
+| M | `src/components/AuthView.tsx` | 84 | 1 |
+| M | `src/components/BlogView.tsx` | 41 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 86 | 0 |
+| A | `src/components/admin/AdminSeoInsightsTab.tsx` | 311 | 0 |
+| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 31 | 0 |
+| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 31 | 0 |
+| A | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 33 | 0 |
+| A | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 33 | 0 |
+| A | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 32 | 0 |
+| A | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 32 | 0 |
+| M | `src/lib/adminStore.ts` | 75 | 0 |
+| A | `src/lib/demographics.ts` | 226 | 0 |
+| M | `src/lib/seoEngine.ts` | 51 | 6 |
+| A | `src/lib/seoInsights.ts` | 307 | 0 |
+| M | `src/types/admin.ts` | 4 | 0 |
+
 ## [v2026.12.10.18+39.303cb9c] — 3 commits lên production
 <!-- deploy-entry sha=303cb9c7163ae36d3296de3590144e1726e404ad version=v2026.12.10.18+39.303cb9c run=48429813884 -->
 
