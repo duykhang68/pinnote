@@ -65,6 +65,63 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.14+30.b56ed46] — 2 commits lên production
+<!-- deploy-entry sha=b56ed46a792e873d24d1478b51ced8e86ae485cb version=v2026.12.10.14+30.b56ed46 run=48424848548 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:53:15 GMT+7 (2026-12-09T22:53:15.905Z)
+- **Commit deploy:** `b56ed46a792e873d24d1478b51ced8e86ae485cb` (ordinal 30)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48424848548 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 27 file thay đổi · +412 / −26 dòng · 22 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `b56ed46` (game) Rare-Night roster + blind box for all tiers with tiered drop rates
+
+**docs**
+
+- `2e49f1c` (changelog) record successful deploy 81e1b83 [skip ci]
+
+Chi tiết từ body commit `b56ed46`:
+
+- Convert 20 Rare-Night Labubu SVGs to lossless WebP in src/assets/labubu; official art replaces generated Cyber/Diamond/Obsidian. Roster grows to 32 (10 retention + 22 blind-only: 4 Rare, 6 Secret, 12 Mythic incl. Sakura Mochi & Taro Cloud). Blind Box now open to every tier during golden windows with weighted drop rates — Guest/Free 38% rare+, Pro 60%, Lifetime 82% (Mythic 4/9/18%) — duplicates convert to rarity-scaled bonus minutes. Guest/Free rips stay ephemeral; paid accounts persist.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 54 | 0 |
+| M | `public/changelog.md` | 54 | 0 |
+| M | `src/App.tsx` | 7 | 1 |
+| A | `src/assets/labubu/labubu-amber-fossil.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-celestial-angel.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-coral-mermaid.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-crystal-aurora.webp` | binary | binary |
+| D | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-cyber-neon.webp` | binary | binary |
+| D | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-emerald-dragon.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-espresso-barista.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-jade-lotus.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-lunar-eclipse.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-moss-guardian.webp` | binary | binary |
+| M | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-phantom-opera.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-phoenix-ember.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-porcelain-ming.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-prism-diamond.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-samurai-shogun.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-starlight-alchemist.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-steampunk-clock.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-thunder-kirin.webp` | binary | binary |
+| A | `src/assets/labubu/labubu-velvet-vampire.webp` | binary | binary |
+| M | `src/components/LabubuPetCuddle.tsx` | 20 | 11 |
+| M | `src/lib/labubuGame.ts` | 277 | 14 |
+
 ## [v2026.12.10.13+28.81e1b83] — 2 commits lên production
 <!-- deploy-entry sha=81e1b835649f841c0d665ee8e7eb68b0842f9e6e version=v2026.12.10.13+28.81e1b83 run=48423104417 -->
 
