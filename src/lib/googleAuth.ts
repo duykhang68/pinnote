@@ -1,14 +1,21 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
   type User,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
+import {
+  getCurrentHostname,
+  isGoogleSignInDomainAuthorized,
+  isShdayAppSubdomain,
+} from './appOriginPolicy';
 import type { AdminUserRecord, UserRole } from '../types/admin';
 import type { ProLicense } from '../types/notes';
 
@@ -217,9 +224,64 @@ function syncExtensionPublicProfile(profile: GoogleUserProfile | null): void {
   }
 }
 
+/**
+ * In-app webviews (Facebook/Instagram/Line/Zalo/WeChat/TikTok, Android WebView)
+ * block Firebase popups and partition auth cookies, so neither popup nor
+ * redirect sign-in can complete there. We fail fast with clear guidance to
+ * open the page in the system browser instead of a half-broken flow.
+ */
+export function isInAppBrowser(userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
+  if (!userAgent) return false;
+  return (
+    /micromessenger|fban|fbav|instagram|line\/|tiktok|musical_ly|linkedin|snapchat|zalo/i.test(userAgent) ||
+    /; wv\)/.test(userAgent) ||
+    /\bwv\b/.test(userAgent)
+  );
+}
+
+/**
+ * Mobile Safari (incl. iPadOS desktop-UA + touch) and iOS Chrome — popup
+ * windows are routinely blocked there; Firebase's recommended flow is the
+ * top-level redirect.
+ */
+export function isMobileSafariFamily(userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
+  if (!userAgent) return false;
+  const isIosDevice = /iphone|ipad|ipod/i.test(userAgent);
+  const isIpadOsDesktopUa =
+    /macintosh/i.test(userAgent) &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.maxTouchPoints === 'number' &&
+    navigator.maxTouchPoints > 1;
+  return (isIosDevice || isIpadOsDesktopUa) && /applewebkit|safari|crios|fxios/i.test(userAgent);
+}
+
+export function shouldUseRedirectSignIn(): boolean {
+  return isMobileSafariFamily() && !isInAppBrowser();
+}
+
+let redirectResultHandled = false;
+
+/** Consumes a completed redirect sign-in exactly once per page load. */
+function consumeRedirectResult(onProfileChange: (profile: GoogleUserProfile | null) => void): void {
+  if (redirectResultHandled) return;
+  redirectResultHandled = true;
+  getRedirectResult(auth)
+    .then((result) => {
+      if (!result) return;
+      cachedAccessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken ?? null;
+      const profile = extractGoogleProfile(result.user);
+      syncExtensionPublicProfile(profile);
+      onProfileChange(profile);
+    })
+    .catch(() => {
+      // No pending redirect (normal popup/session loads) — ignore quietly.
+    });
+}
+
 export function subscribeGoogleAuth(
   onProfileChange: (profile: GoogleUserProfile | null) => void
 ): () => void {
+  consumeRedirectResult(onProfileChange);
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
       const profile = extractGoogleProfile(user);
@@ -246,11 +308,23 @@ export function mapGoogleAuthError(error: unknown): string {
     case 'auth/cancelled-popup-request':
       return 'Google sign-in was cancelled. You can continue using PinNote as a guest or try again anytime.';
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in popup. Allow popups for this site and try again.';
+      return 'Your browser blocked the Google sign-in popup and the redirect fallback could not start. Allow popups for this site, or open PinNote in Safari/Chrome and try again.';
+    case 'auth/in-app-browser':
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.';
+    case 'auth/web-storage-unsupported':
+      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for pinnote.shday.app, then try sign-in again.';
+    case 'auth/user-disabled':
+      return 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.';
     case 'auth/network-request-failed':
       return 'Network error while contacting Google Sign-In. Your local notes remain 100% accessible offline.';
     case 'auth/unauthorized-domain':
-      return 'This preview domain is not authorized yet for Google Sign-In. Try from the primary app URL.';
+      // *.shday.app hosts pass the app-level guard; if Firebase still rejects
+      // one, that host is not yet in Firebase Auth's server-side allowlist.
+      if (isShdayAppSubdomain(getCurrentHostname())) {
+        return `Google Sign-In is not yet enabled for ${getCurrentHostname()} in Firebase (Authentication → Settings → Authorized domains) and Google OAuth JavaScript origins. Until it is added there, sign in from https://pinnote.shday.app.`;
+      }
+      return 'This preview domain is not authorized yet for Google Sign-In. Try from the primary app URL https://pinnote.shday.app.';
     case 'auth/account-exists-with-different-credential':
       return 'An account already exists with this email under a different sign-in provider.';
     default:
@@ -258,13 +332,58 @@ export function mapGoogleAuthError(error: unknown): string {
   }
 }
 
-export async function signInWithGoogleSSO(): Promise<{
-  profile: GoogleUserProfile;
+export interface GoogleSignInResult {
+  /** Null only when `redirectInitiated` is true (page is navigating to Google). */
+  profile: GoogleUserProfile | null;
   hasAccessToken: boolean;
-}> {
+  redirectInitiated: boolean;
+}
+
+function authCodedError(code: string): Error & { code: string } {
+  return Object.assign(new Error(code), { code });
+}
+
+async function startRedirectSignIn(): Promise<GoogleSignInResult> {
+  await signInWithRedirect(auth, googleProvider);
+  return { profile: null, hasAccessToken: false, redirectInitiated: true };
+}
+
+export async function signInWithGoogleSSO(): Promise<GoogleSignInResult> {
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, googleProvider);
+    // App-level domain guard (CLS-neutral: reuses the existing auth-error /
+    // toast path, renders nothing new). Configured hosts, localhost dev,
+    // chrome-extension:// pages, and any https *.shday.app subdomain pass;
+    // foreign preview hosts fail fast instead of firing a doomed Firebase
+    // popup that would surface the same unauthorized-domain error.
+    if (!isGoogleSignInDomainAuthorized()) {
+      throw authCodedError('auth/unauthorized-domain');
+    }
+    // In-app webviews (FB/IG/Line/…) can complete neither popup nor redirect
+    // flows — guide the user to the system browser instead of failing obscurely.
+    if (isInAppBrowser()) {
+      throw authCodedError('auth/in-app-browser');
+    }
+    // Mobile Safari / iOS Chrome routinely block popups: go straight to the
+    // top-level redirect flow Firebase recommends for those environments.
+    // On return, subscribeGoogleAuth() consumes the redirect result.
+    if (shouldUseRedirectSignIn()) {
+      return await startRedirectSignIn();
+    }
+    let result;
+    try {
+      result = await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code ?? '')
+          : '';
+      // Popup blocked / unsupported here → automatic redirect fallback.
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        return await startRedirectSignIn();
+      }
+      throw error;
+    }
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken ?? null;
     const profile = extractGoogleProfile(result.user);
@@ -272,6 +391,7 @@ export async function signInWithGoogleSSO(): Promise<{
     return {
       profile,
       hasAccessToken: Boolean(cachedAccessToken),
+      redirectInitiated: false,
     };
   } finally {
     isSigningIn = false;
@@ -301,3 +421,6 @@ export async function getFirebaseIdToken(forceRefresh = false): Promise<string |
     return null;
   }
 }
+
+/** Alias kept so callers never drift onto an undefined helper name again. */
+export const getGoogleAuthIdToken = getFirebaseIdToken;

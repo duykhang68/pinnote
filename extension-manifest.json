@@ -13,6 +13,7 @@
     {
       "matches": [
         "https://pinnote.shday.app/*",
+        "https://*.shday.app/*",
         "http://localhost:3000/*"
       ],
       "js": ["extension-content.js"],

@@ -159,7 +159,7 @@ export async function requestAuthenticatedGuideDownload(
 ): Promise<GuideDownloadResult> {
   const trackingCode = generateAlphanumericTrackingCode();
   const surface = getCurrentSurface();
-  const idToken = await getGoogleAuthIdToken();
+  const idToken = await getFirebaseIdToken();
 
   if (idToken) {
     try {
@@ -258,7 +258,7 @@ export async function requestAuthenticatedGuideDownload(
  */
 export async function fetchAdminGuideDownloadAnalytics(): Promise<GuideDownloadAnalyticsSummary> {
   const localLogs = loadLocalGuideDownloadLogs();
-  const idToken = await getGoogleAuthIdToken();
+  const idToken = await getFirebaseIdToken();
   if (!idToken) {
     return summarizeLogs(localLogs);
   }

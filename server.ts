@@ -23,6 +23,7 @@ import {
   validateOriginList,
   validateSafeWebhookUrl,
 } from './src/lib/apiTierPolicy.ts';
+import { isOriginAllowedForApiKey } from './src/lib/appOriginPolicy.ts';
 import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
 import {
   buildCampaignPerformanceReport,
@@ -578,7 +579,7 @@ function requirePaidApiKey(requiredScopes: ApiScope[]) {
 
     // Strict per-key explicit CORS origin reflection (never wildcard `*` on authenticated endpoints)
     const requestOrigin = req.headers.origin;
-    if (requestOrigin && matchedKey.allowedOrigins.includes(requestOrigin)) {
+    if (requestOrigin && isOriginAllowedForApiKey(matchedKey.allowedOrigins, requestOrigin)) {
       res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
     }
@@ -789,7 +790,7 @@ async function startServer(): Promise<void> {
     if (origin) {
       let allowed = false;
       for (const k of apiKeysById.values()) {
-        if (k.status === 'active' && k.allowedOrigins.includes(origin)) {
+        if (k.status === 'active' && isOriginAllowedForApiKey(k.allowedOrigins, origin)) {
           allowed = true;
           break;
         }
