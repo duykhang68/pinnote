@@ -65,6 +65,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.21+45.fc68593] — 2 commits lên production
+<!-- deploy-entry sha=fc6859310d73009660d3e6be3ab4eb9bf948e41f version=v2026.12.10.21+45.fc68593 run=48432802363 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:41:41 GMT+7 (2026-12-09T23:41:41.569Z)
+- **Commit deploy:** `fc6859310d73009660d3e6be3ab4eb9bf948e41f` (ordinal 45)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432802363 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +371 / −0 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `fc68593` (blog) Polar.sh registration from Vietnam — step-by-step illustrated guide
+
+**docs**
+
+- `21ee1c4` (changelog) record successful deploy 377d548 [skip ci]
+
+Chi tiết từ body commit `fc68593`:
+
+- New published post 'Đăng Ký Polar.sh Từ Việt Nam' (VI-first body + full EN translation): account/organization setup, Stripe Connect Express payout account with a Vietnamese VND bank (Vietnam is a supported payout country), review checklist, product creation, money-flow fees/settlement, API key + webhook wiring for this app's env vars, sandbox-to-production go-live checklist — with ASCII screen illustrations at each step. Added to sitemap.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| M | `public/changelog.md` | 38 | 0 |
+| M | `public/sitemap.xml` | 6 | 0 |
+| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.en.md` | 134 | 0 |
+| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.md` | 134 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+
 ## [v2026.12.10.20+43.377d548] — 2 commits lên production
 <!-- deploy-entry sha=377d5489e723d864e016d5c3a5cfe49b7f119977 version=v2026.12.10.20+43.377d548 run=48432542166 -->
 
