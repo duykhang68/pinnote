@@ -23,6 +23,7 @@ type BodyMode = 'write' | 'split' | 'preview';
 const DRAFT_KEY_PREFIX = 'pinnote_techblog_draft_v1_';
 
 interface BlogDraft {
+  coverImage: string;
   slug: string;
   titleVi: string;
   titleEn: string;
@@ -104,6 +105,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
   const [bodyVi, setBodyVi] = useState('');
   const [bodyEn, setBodyEn] = useState('');
   const [tagsStr, setTagsStr] = useState('');
+  const [coverImage, setCoverImage] = useState('');
   const [status, setStatus] = useState<BlogStatus>('draft');
   const [featured, setFeatured] = useState(false);
   const [publishDate, setPublishDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -125,6 +127,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
     setBodyVi('');
     setBodyEn('');
     setTagsStr('');
+    setCoverImage('');
     setStatus('draft');
     setFeatured(false);
     setPublishDate(new Date().toISOString().slice(0, 10));
@@ -144,6 +147,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
     setBodyVi(post.bodyVi);
     setBodyEn(post.bodyEn);
     setTagsStr(post.tags.join(', '));
+    setCoverImage(post.coverImage ?? '');
     setStatus(post.status);
     setFeatured(post.featured);
     setPublishDate(post.publishDate);
@@ -164,6 +168,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
           setBodyVi(draft.bodyVi);
           setBodyEn(draft.bodyEn);
           setTagsStr(draft.tags.join(', '));
+          setCoverImage(draft.coverImage ?? '');
           setStatus(draft.status);
           setFeatured(draft.featured);
           setPublishDate(draft.publishDate);
@@ -189,6 +194,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
         excerptEn,
         bodyVi,
         bodyEn,
+        coverImage,
         tags: tagsStr.split(',').map((t) => t.trim()).filter(Boolean),
         status,
         featured,
@@ -204,7 +210,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
       }
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [formOpen, draftKey, slug, titleVi, titleEn, excerptVi, excerptEn, bodyVi, bodyEn, tagsStr, status, featured, publishDate, scheduledFor]);
+  }, [formOpen, draftKey, slug, titleVi, titleEn, excerptVi, excerptEn, bodyVi, bodyEn, tagsStr, coverImage, status, featured, publishDate, scheduledFor]);
 
   // Restore autosaved draft when opening a brand-new post.
   useEffect(() => {
@@ -222,6 +228,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
       setBodyVi(draft.bodyVi);
       setBodyEn(draft.bodyEn);
       setTagsStr(draft.tags.join(', '));
+          setCoverImage(draft.coverImage ?? '');
       setStatus(draft.status);
       setFeatured(draft.featured);
       setPublishDate(draft.publishDate);
@@ -267,6 +274,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
       excerptEn: excerptEn.trim(),
       bodyVi,
       bodyEn,
+      coverImage: coverImage.trim() || undefined,
       tags: tagsStr.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8),
       status,
       featured,
@@ -452,6 +460,21 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
           <label className="space-y-1 block">
             {fieldLabel('Thẻ (cách nhau bằng dấu phẩy)', 'Tags (comma-separated)')}
             <input type="text" value={tagsStr} onChange={(e) => setTagsStr(e.target.value)} placeholder="Firebase Auth, PWA, TypeScript" className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+          </label>
+
+          <label className="space-y-1 block">
+            {fieldLabel('Ảnh bìa / OG (URL hoặc /og/… — để trống = tự sinh)', 'Cover / OG image (URL or /og/… — blank = auto-generated)')}
+            <input
+              type="text"
+              value={coverImage}
+              onChange={(e) => setCoverImage(e.target.value)}
+              placeholder="https://… hoặc /og/<slug>.png"
+              className="w-full min-h-[44px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+            />
+            <span className="block text-[9px] text-[#8A9199]">
+              Pipeline sinh ảnh: chạy <span className="font-mono-num">npm run og:generate</span> cho các bài trong src/content.
+              <span className="block">Pipeline: run npm run og:generate for posts under src/content.</span>
+            </span>
           </label>
 
           {/* Vietnamese body — slash-command editor (Write/Split/Preview) */}

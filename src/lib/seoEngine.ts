@@ -13,6 +13,7 @@ export interface RouteSeoMeta {
   indexable: boolean;
   ogType: 'website' | 'article';
   jsonLdGraph: Record<string, unknown>[];
+  image?: { url: string; width: number; height: number; alt: string };
 }
 
 export interface ParsedAppRoute {
@@ -370,6 +371,14 @@ export interface BlogPostSeoInput {
   publishDate: string;
   tags: string[];
   author: string;
+  coverImage?: string;
+}
+
+function ogImageUrl(origin: string, sitePath: string): string {
+  if (/^https?:\/\//i.test(sitePath)) return sitePath;
+  const base = import.meta.env.BASE_URL || '/';
+  const withBase = `${base.endsWith('/') ? base : `${base}/`}${sitePath.replace(/^\//, '')}`;
+  return `${origin.replace(/\/+$/, '')}${withBase}`;
 }
 
 export function resolveRouteSeoMeta(
@@ -572,6 +581,7 @@ export function resolveRouteSeoMeta(
         ],
         inLanguage: ['vi', 'en'],
       };
+      const coverPath = blogPost.coverImage || `/og/${slug}.png`;
       return {
         title: `${blogPost.titleVi} | PinNote Tech Blog`,
         description: blogPost.excerptVi || blogPost.excerptEn,
@@ -579,6 +589,12 @@ export function resolveRouteSeoMeta(
         indexable: true,
         ogType: 'article',
         jsonLdGraph: [baseApp, blogPosting],
+        image: {
+          url: ogImageUrl(origin, coverPath),
+          width: 1200,
+          height: 630,
+          alt: blogPost.titleEn ? `${blogPost.titleVi} · ${blogPost.titleEn}` : blogPost.titleVi,
+        },
       };
     }
     return {
@@ -589,6 +605,12 @@ export function resolveRouteSeoMeta(
       indexable: true,
       ogType: 'article',
       jsonLdGraph: [baseApp],
+      image: {
+        url: ogImageUrl(origin, '/og/blog.png'),
+        width: 1200,
+        height: 630,
+        alt: 'Nhật ký kỹ thuật PinNote · The PinNote technical journal',
+      },
     };
   }
 
@@ -612,6 +634,12 @@ export function resolveRouteSeoMeta(
     indexable: true,
     ogType: 'website',
     jsonLdGraph: [baseApp, baseFaq],
+    image: {
+      url: ogImageUrl(origin, '/og/blog.png'),
+      width: 1200,
+      height: 630,
+      alt: 'PinNote — App Ghi Chú Cho iPhone Duo · Dual-screen notes',
+    },
   };
 }
 
@@ -688,6 +716,26 @@ export function applyRouteSeoHead(
   upsertMetaTag('name', 'twitter:card', 'summary_large_image');
   upsertMetaTag('name', 'twitter:title', meta.title);
   upsertMetaTag('name', 'twitter:description', meta.description);
+
+  // OG/Twitter image: set when the route carries one, otherwise remove stale tags from the previous route.
+  const removeMetaTag = (attrName: 'name' | 'property', attrValue: string) => {
+    document.head
+      .querySelectorAll(`meta[${attrName}="${attrValue}"]`)
+      .forEach((el) => el.remove());
+  };
+  if (meta.image) {
+    upsertMetaTag('property', 'og:image', meta.image.url);
+    upsertMetaTag('property', 'og:image:width', String(meta.image.width));
+    upsertMetaTag('property', 'og:image:height', String(meta.image.height));
+    upsertMetaTag('property', 'og:image:alt', meta.image.alt);
+    upsertMetaTag('name', 'twitter:image', meta.image.url);
+  } else {
+    removeMetaTag('property', 'og:image');
+    removeMetaTag('property', 'og:image:width');
+    removeMetaTag('property', 'og:image:height');
+    removeMetaTag('property', 'og:image:alt');
+    removeMetaTag('name', 'twitter:image');
+  }
 
   // Canonical & hreflang links (only advertise alternates on indexable public routes)
   upsertLinkTag('canonical', canonicalUrl);

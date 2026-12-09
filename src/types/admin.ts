@@ -133,6 +133,8 @@ export interface TechBlogPostEntry {
   /** Optional English translation of the body; empty = translation pending. */
   bodyEn: string;
   tags: string[];
+  /** Optional explicit cover/OG image URL or path; falls back to the generated OG manifest. */
+  coverImage?: string;
   status: 'draft' | 'published' | 'scheduled';
   featured: boolean;
   publishDate: string; // YYYY-MM-DD

@@ -568,6 +568,7 @@ export default function App() {
             publishDate: seoBlogPost.publishDate,
             tags: seoBlogPost.tags,
             author: seoBlogPost.author,
+            coverImage: seoBlogPost.coverImage,
           }
         : null
     );

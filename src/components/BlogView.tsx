@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, Feather, Pin, Tag } from 'lucide-react';
 import type { TechBlogPostEntry } from '../types/admin';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { ogImageForSlug } from '../lib/ogImages';
 
 interface BlogViewProps {
   posts: TechBlogPostEntry[];
@@ -137,6 +138,23 @@ export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onB
                 key={post.id}
                 className="bg-white border border-[#DADCE0] hover:border-[#202124] transition-colors p-4 space-y-2 flex flex-col"
               >
+                {(post.coverImage || ogImageForSlug(post.slug)) && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPost(post.slug)}
+                    className="block w-full aspect-[1200/630] overflow-hidden border border-[#DADCE0] cursor-pointer shrink-0"
+                    aria-label={`Đọc bài: ${post.titleVi} · Read: ${post.titleEn || post.titleVi}`}
+                  >
+                    <img
+                      src={post.coverImage || ogImageForSlug(post.slug)}
+                      alt={post.titleEn ? `${post.titleVi} · ${post.titleEn}` : post.titleVi}
+                      width={1200}
+                      height={630}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                )}
                 <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#5F6368]">
                   {post.featured && (
                     <span className="inline-flex items-center gap-1 font-bold text-[#137333]">
@@ -225,6 +243,18 @@ export const BlogView: React.FC<BlogViewProps> = ({ posts, slug, onOpenPost, onB
             </div>
           )}
         </header>
+
+        {(post.coverImage || ogImageForSlug(post.slug)) && (
+          <figure className="m-0 border border-[#DADCE0]">
+            <img
+              src={post.coverImage || ogImageForSlug(post.slug)}
+              alt={post.titleEn ? `${post.titleVi} · ${post.titleEn}` : post.titleVi}
+              width={1200}
+              height={630}
+              className="block w-full aspect-[1200/630] object-cover"
+            />
+          </figure>
+        )}
 
         {post.excerptVi && (
           <div className="border-l-[3px] border-l-[#137333] bg-[#F8F9FA] px-3 py-2.5 space-y-1">
