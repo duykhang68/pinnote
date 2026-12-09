@@ -337,7 +337,7 @@ export function createInitialAdminState(): AdminStoreState {
         id: 'ntc-duo-arch',
         category: 'notice',
         headline: 'Dual-Screen iPhone Duo (780px) & 60s Offline Word Break Now Live in Pane 2',
-        body: 'Users on desktop and foldable displays can now toggle seamlessly between Single Phone (390px) and iPhone Duo (780px) modes. Pane 2 runs independently alongside your 3 primary notes—switch between a second folder, live Focus Canvas, Workspace Tools, or our 32-puzzle offline Word Break mini-game that restores your exact cursor position on return.',
+        body: 'On desktop and foldable displays the workspace now adapts automatically to the real screen width — a single column on narrow phones, a side-by-side dual-pane split on wide displays, with no manual screen-size selection. Pane 2 runs independently alongside your 3 primary notes—switch between a second folder, live Focus Canvas, Workspace Tools, or our 32-puzzle offline Word Break mini-game that restores your exact cursor position on return.',
         publishDate: '2026-05-06',
         pinnedToHeader: true,
         author: 'PinNote Admin Team',
