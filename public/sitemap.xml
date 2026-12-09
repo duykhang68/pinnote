@@ -1,120 +1,116 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://pinnote.app/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pinnote.app/" />
-    <xhtml:link rel="alternate" hreflang="vi" href="https://pinnote.app/?lang=vi" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://pinnote.app/" />
   </url>
   <url>
-    <loc>https://pinnote.app/features/iphone-duo-tablet</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/features/iphone-duo-tablet</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/chrome-extension</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/chrome-extension</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/daily-pinned-priorities</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/daily-pinned-priorities</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/sprint-meeting-scratchpad</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/sprint-meeting-scratchpad</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/hcmc-expat-arrival-checklist</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/hcmc-expat-arrival-checklist</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/chrome-research-web-clipper</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/chrome-research-web-clipper</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/ipad-iphone-duo-comparison</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/ipad-iphone-duo-comparison</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/templates/lightweight-notion-alternative-inbox</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/templates/lightweight-notion-alternative-inbox</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/guides</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/guides</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/guides/install-pinnote-pwa-iphone-ipad</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/guides/install-pinnote-pwa-iphone-ipad</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/guides/remote-expat-productivity-ho-chi-minh-city</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/guides/remote-expat-productivity-ho-chi-minh-city</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/guides/chrome-extension-quick-capture-workflow</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/guides/chrome-extension-quick-capture-workflow</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/guides/lightweight-alternative-to-heavy-note-apps</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/guides/lightweight-alternative-to-heavy-note-apps</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/pricing</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/pricing</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/developers</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/developers</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/changelog</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/changelog</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://pinnote.app/branding-identity</loc>
-    <lastmod>2026-12-09</lastmod>
+    <loc>https://pinnote.shday.app/branding-identity</loc>
+    <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>

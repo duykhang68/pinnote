@@ -1,7 +1,8 @@
-# PinNote — Strict Public vs. Private Indexability Boundaries
-User-agent: *
+# PinNote — robots.txt tối ưu cho https://pinnote.shday.app
+# Public: trang giới thiệu, tính năng, template, hướng dẫn, giá, nhà phát triển.
+# Private: workspace ghi chú, cài đặt, xác thực, quản trị — không index.
 
-# Public discovery, feature, template, guide, and pricing routes
+User-agent: *
 Allow: /
 Allow: /features/iphone-duo-tablet
 Allow: /chrome-extension
@@ -14,7 +15,6 @@ Allow: /developers
 Allow: /changelog
 Allow: /branding-identity
 
-# Private user note workspaces, account settings, auth callbacks, onboarding, and admin
 Disallow: /app
 Disallow: /app/
 Disallow: /notes
@@ -25,8 +25,10 @@ Disallow: /auth
 Disallow: /auth/
 Disallow: /admin
 Disallow: /admin/
+Disallow: /orangev3
+Disallow: /orangev3/
 Disallow: /partner-report
 Disallow: /partner-report/
 Disallow: /extension-welcome
 
-Sitemap: https://pinnote.app/sitemap.xml
+Sitemap: https://pinnote.shday.app/sitemap.xml

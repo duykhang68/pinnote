@@ -83,4 +83,35 @@ if (!existsSync(path.join(dist, 'sw.js'))) {
   process.exit(1);
 }
 
+// Sitemap/robots phải là file thật ở gốc dist (không rơi vào SPA fallback 404.html):
+// XML hợp lệ theo Search Console, mọi <loc> thuộc origin production pinnote.shday.app.
+const sitemapPath = path.join(dist, 'sitemap.xml');
+if (!existsSync(sitemapPath)) {
+  console.error('[github-pages] thiếu dist/sitemap.xml — SPA fallback sẽ nuốt /sitemap.xml');
+  process.exit(1);
+}
+const sitemap = readFileSync(sitemapPath, 'utf8');
+if (!sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')) {
+  console.error('[github-pages] sitemap.xml thiếu XML declaration chuẩn');
+  process.exit(1);
+}
+if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') || !sitemap.includes('</urlset>')) {
+  console.error('[github-pages] sitemap.xml thiếu <urlset> sitemap 0.9 đóng mở đúng chuẩn');
+  process.exit(1);
+}
+if (sitemap.includes('https://pinnote.app/')) {
+  console.error('[github-pages] sitemap.xml còn origin cũ pinnote.app — phải là pinnote.shday.app');
+  process.exit(1);
+}
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+if (locs.length === 0 || locs.some((u) => !u.startsWith('https://pinnote.shday.app/') || u.includes('?'))) {
+  console.error('[github-pages] sitemap.xml có <loc> lệch origin hoặc chứa query string');
+  process.exit(1);
+}
+const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
+if (!robots.includes('Sitemap: https://pinnote.shday.app/sitemap.xml')) {
+  console.error('[github-pages] robots.txt thiếu dòng Sitemap đúng origin pinnote.shday.app');
+  process.exit(1);
+}
+
 console.log(`[github-pages] OK — base=${BASE}${CUSTOM_DOMAIN ? ` custom-domain=${CUSTOM_DOMAIN}` : ''} (index.html, 404.html, .nojekyll${CUSTOM_DOMAIN ? ', CNAME' : ''}).`);
