@@ -128,6 +128,8 @@ import {
   syncAfterNoteEdit,
   syncOnGoogleLogin,
   triggerManualAccountSync,
+  isSyncBackendUnavailable,
+  getSyncBackoffRemainingMs,
 } from './lib/googleSyncClient';
 import {
   LOCALE_COPY,
@@ -739,12 +741,15 @@ export default function App() {
           state.folders,
           accountEntitlement.planTier
         ).then((res) => {
-          if (res.ok) {
+          if (res.ok || res.backendUnavailable) {
             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
             setPendingChangesCount(0);
-            setLastSyncTrigger('auto-edit');
+            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
             setLastSyncedAt(res.syncedAt ?? Date.now());
             setSyncStatus('synced');
+          } else if (res.suppressed) {
+            setPendingChangesCount((c) => Math.max(1, c));
+            setSyncStatus('pending');
           } else {
             setSyncStatus('retry');
           }
@@ -829,14 +834,14 @@ export default function App() {
         accountEntitlement.planTier
       ).then((res) => {
         if (cancelled) return;
-        if (res.ok) {
+        if (res.ok || res.backendUnavailable) {
           if (res.folders && res.folders.length > 0) {
             mergeVaultFolders(res.folders, getCurrentSurface());
           }
           if (res.manualQuota) {
             setManualSyncQuota(res.manualQuota);
           }
-          setLastSyncTrigger('login');
+          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'login');
           setLastSyncedAt(res.syncedAt ?? Date.now());
           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
         } else {
@@ -915,12 +920,15 @@ export default function App() {
           capturedFolders,
           accountEntitlement.planTier
         ).then((res) => {
-          if (res.ok) {
+          if (res.ok || res.backendUnavailable) {
             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
             setPendingChangesCount(0);
-            setLastSyncTrigger('auto-edit');
+            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
             setLastSyncedAt(res.syncedAt ?? Date.now());
             setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+          } else if (res.suppressed) {
+            setPendingChangesCount((c) => Math.max(1, c));
+            setSyncStatus('pending');
           } else {
             setSyncStatus('retry');
           }
@@ -1071,12 +1079,17 @@ export default function App() {
         foldersToSync,
         accountEntitlement.planTier
       ).then((res) => {
-        if (res.ok) {
+        if (res.ok || res.backendUnavailable) {
           if (res.manualQuota) setManualSyncQuota(res.manualQuota);
           setPendingChangesCount(0);
-          setLastSyncTrigger('auto-edit');
+          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
           setLastSyncedAt(res.syncedAt ?? Date.now());
           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+        } else if (res.suppressed) {
+          // Backoff active: stay queued without a Retry loop; the next edit
+          // after the cooldown retries automatically.
+          setPendingChangesCount((c) => Math.max(1, c));
+          setSyncStatus('pending');
         } else {
           setPendingChangesCount((c) => Math.max(1, c));
           setSyncStatus('retry');
@@ -1201,11 +1214,25 @@ export default function App() {
   const handleRetryAutoSync = useCallback(() => {
     if (!isOnline) {
       setSyncStatus('offline');
-      showToast('Still offline — notes stay safely queued on this device.');
+      showToast('Vẫn ngoại tuyến — ghi chú vẫn được xếp hàng an toàn trên thiết bị này · Still offline — notes stay safely queued on this device.');
+      return;
+    }
+    if (isSyncBackendUnavailable()) {
+      // Static hosting has no sync backend to retry against: notes are already
+      // safe locally, so settle into local mode instead of looping POSTs.
+      setPendingChangesCount(0);
+      setLastSyncTrigger('local');
+      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+      showToast('Chế độ cục bộ trên máy này — ghi chú đã lưu an toàn trên thiết bị · Local mode on this device — notes are saved safely on this device');
+      return;
+    }
+    if (getSyncBackoffRemainingMs() > 0) {
+      setSyncStatus('pending');
+      showToast('Đồng bộ tự động đang tạm dừng sau lỗi lặp lại — ghi chú đã lưu cục bộ · Auto-sync paused after repeated failures — notes are saved locally');
       return;
     }
     flushEditAutoSync(latestFoldersRef.current);
-    showToast('Retrying automatic Google account sync…');
+    showToast('Đang thử đồng bộ tài khoản Google tự động… · Retrying automatic Google account sync…');
   }, [isOnline, flushEditAutoSync, showToast]);
 
   // MANUAL SYNC BUTTON: Strictly capped at 3 times per day per signed-in Google account (resets daily)
@@ -1285,11 +1312,15 @@ export default function App() {
     }
 
     setPendingChangesCount(0);
-    setLastSyncTrigger('manual');
+    setLastSyncTrigger(result.backendUnavailable ? 'local' : 'manual');
     setLastSyncedAt(result.syncedAt ?? Date.now());
     setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
     const rem = result.manualQuota?.remaining ?? Math.max(0, currentQuota.remaining - 1);
-    showToast(`Manual sync complete (${rem}/3 left today).`);
+    showToast(
+      result.backendUnavailable
+        ? 'Đã lưu cục bộ trên thiết bị (host tĩnh không có backend đồng bộ) · Saved locally on this device (static host has no sync backend)'
+        : `Manual sync complete (${rem}/3 left today). Đồng bộ thủ công hoàn tất (${rem}/3 còn hôm nay).`
+    );
   }, [
     googleProfile,
     isOnline,

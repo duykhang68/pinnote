@@ -95,6 +95,131 @@ export interface CloudSyncResponse {
   folders?: Folder[];
   syncedAt?: number;
   manualQuota?: ManualSyncQuotaState;
+  /**
+   * True when no sync backend answered (static hosting such as GitHub Pages
+   * returns 405/404 HTML instead of JSON). Notes are already saved locally;
+   * callers must treat this as a completed local save, never as a retryable
+   * server failure, so the UI does not loop on Retry.
+   */
+  backendUnavailable?: boolean;
+  /** True when an auto-sync attempt was skipped due to failure backoff (no network call was made). */
+  suppressed?: boolean;
+}
+
+/**
+ * Optional cross-origin sync backend base (split deployment: static frontend
+ * + separately deployed `server.ts`). Unset (default) = same-origin `/api/...`,
+ * which is exactly what a static host cannot serve — the probe below detects
+ * that once and switches the whole client to local-first mode.
+ */
+const SYNC_API_BASE_URL = (
+  (import.meta.env.VITE_SYNC_API_BASE_URL as string | undefined) || ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+function syncApiUrl(path: string): string {
+  const suffix = path.startsWith('/') ? path : `/${path}`;
+  return SYNC_API_BASE_URL ? `${SYNC_API_BASE_URL}${suffix}` : suffix;
+}
+
+type BackendAvailability = 'unknown' | 'available' | 'unavailable';
+let backendAvailability: BackendAvailability = 'unknown';
+let backendProbeInFlight: Promise<boolean> | null = null;
+
+/** Synchronous last-known availability (for Retry-button guards in the UI). */
+export function isSyncBackendUnavailable(): boolean {
+  return backendAvailability === 'unavailable';
+}
+
+function markBackendUnavailable(): void {
+  backendAvailability = 'unavailable';
+}
+
+/**
+ * Probes the sync backend once per load (cached promise). Definitive answers
+ * (non-OK or non-JSON — e.g. GitHub Pages answering a static 404/405 page)
+ * are cached as `unavailable`; a thrown network error is treated as
+ * unavailable for this call only and may be re-probed later.
+ */
+export function probeSyncBackend(): Promise<boolean> {
+  if (backendAvailability === 'available') return Promise.resolve(true);
+  if (backendAvailability === 'unavailable') return Promise.resolve(false);
+  if (backendProbeInFlight) return backendProbeInFlight;
+  backendProbeInFlight = (async (): Promise<boolean> => {
+    if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+      backendAvailability = 'unavailable';
+      return false;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 2500);
+    try {
+      const resp = await fetch(syncApiUrl('/api/v1/health'), {
+        method: 'GET',
+        credentials: 'omit',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      const contentType = resp.headers.get('content-type') || '';
+      if (resp.ok && contentType.includes('application/json')) {
+        backendAvailability = 'available';
+        return true;
+      }
+      backendAvailability = 'unavailable';
+      return false;
+    } catch {
+      // Offline/transient: do not cache permanently, but report unavailable now.
+      return false;
+    } finally {
+      window.clearTimeout(timer);
+      backendProbeInFlight = null;
+    }
+  })();
+  return backendProbeInFlight;
+}
+
+// --- Auto-sync failure backoff (stops POST spam / Retry loops) ---
+let autoSyncConsecutiveFailures = 0;
+let autoSyncSuppressedUntil = 0;
+
+function recordAutoSyncFailure(): void {
+  autoSyncConsecutiveFailures = Math.min(autoSyncConsecutiveFailures + 1, 6);
+  const backoffMs = Math.min(30_000 * 2 ** (autoSyncConsecutiveFailures - 1), 300_000);
+  autoSyncSuppressedUntil = Date.now() + backoffMs;
+}
+
+function recordAutoSyncSuccess(): void {
+  autoSyncConsecutiveFailures = 0;
+  autoSyncSuppressedUntil = 0;
+}
+
+function isAutoSyncSuppressed(): boolean {
+  return Date.now() < autoSyncSuppressedUntil;
+}
+
+/** Remaining auto-sync backoff in ms (0 when not suppressed) — for Retry-button UI guards. */
+export function getSyncBackoffRemainingMs(): number {
+  return Math.max(0, autoSyncSuppressedUntil - Date.now());
+}
+
+/** Safely parses a response body; sync endpoints must answer JSON, anything else means "no backend here". */
+async function parseJsonResponse(resp: Response): Promise<unknown | null> {
+  try {
+    const text = await resp.text();
+    return text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+function localFallbackResponse(googleSub: string, extra?: Partial<CloudSyncResponse>): CloudSyncResponse {
+  return {
+    ok: true,
+    source: 'local-fallback',
+    syncedAt: Date.now(),
+    manualQuota: loadManualSyncQuotaSync(googleSub),
+    ...extra,
+  };
 }
 
 async function authHeaders(): Promise<Record<string, string> | null> {
@@ -126,16 +251,14 @@ export async function syncOnGoogleLogin(
 
   const headers = await authHeaders();
   if (!headers) {
-    return {
-      ok: true,
-      source: 'local-fallback',
-      syncedAt: Date.now(),
-      manualQuota: loadManualSyncQuotaSync(googleSub),
-    };
+    return localFallbackResponse(googleSub);
+  }
+  if (!(await probeSyncBackend())) {
+    return localFallbackResponse(googleSub, { backendUnavailable: true });
   }
 
   try {
-    const resp = await fetch('/api/v1/sync/login', {
+    const resp = await fetch(syncApiUrl('/api/v1/sync/login'), {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -145,7 +268,12 @@ export async function syncOnGoogleLogin(
         dateKey: getLocalDateKey(),
       }),
     });
-    const json = (await resp.json()) as {
+    const parsed = await parseJsonResponse(resp);
+    if (parsed === null) {
+      markBackendUnavailable();
+      return localFallbackResponse(googleSub, { backendUnavailable: true });
+    }
+    const json = parsed as {
       ok?: boolean;
       data?: {
         folders?: Folder[];
@@ -155,12 +283,16 @@ export async function syncOnGoogleLogin(
       error?: { message?: string };
     };
     if (!resp.ok || !json.ok || !json.data) {
+      recordAutoSyncFailure();
       return {
         ok: false,
         source: 'server',
-        errorMessage: json.error?.message || 'Login sync failed',
+        errorMessage:
+          json.error?.message ||
+          'Đồng bộ đăng nhập thất bại · Login sync failed',
       };
     }
+    recordAutoSyncSuccess();
     if (json.data.manualQuota) {
       saveManualSyncQuotaSync(googleSub, json.data.manualQuota);
     }
@@ -172,10 +304,11 @@ export async function syncOnGoogleLogin(
       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
     };
   } catch {
+    recordAutoSyncFailure();
     return {
       ok: false,
       source: 'server',
-      errorMessage: 'Network error during login sync',
+      errorMessage: 'Lỗi mạng khi đồng bộ đăng nhập · Network error during login sync',
     };
   }
 }
@@ -200,16 +333,27 @@ export async function syncAfterNoteEdit(
 
   const headers = await authHeaders();
   if (!headers) {
+    return localFallbackResponse(googleSub);
+  }
+  if (isAutoSyncSuppressed()) {
+    // Backoff window after repeated failures: skip the network entirely so
+    // editing/Retry cannot spam a failing endpoint.
     return {
-      ok: true,
+      ok: false,
       source: 'local-fallback',
-      syncedAt: Date.now(),
+      suppressed: true,
+      backendUnavailable: backendAvailability === 'unavailable',
       manualQuota: loadManualSyncQuotaSync(googleSub),
+      errorMessage:
+        'Đồng bộ tự động đang tạm dừng sau lỗi lặp lại · Auto-sync paused after repeated failures',
     };
+  }
+  if (!(await probeSyncBackend())) {
+    return localFallbackResponse(googleSub, { backendUnavailable: true });
   }
 
   try {
-    const resp = await fetch('/api/v1/sync/auto', {
+    const resp = await fetch(syncApiUrl('/api/v1/sync/auto'), {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -219,7 +363,12 @@ export async function syncAfterNoteEdit(
         dateKey: getLocalDateKey(),
       }),
     });
-    const json = (await resp.json()) as {
+    const parsed = await parseJsonResponse(resp);
+    if (parsed === null || resp.status === 405 || resp.status === 404 || resp.status === 501) {
+      markBackendUnavailable();
+      return localFallbackResponse(googleSub, { backendUnavailable: true });
+    }
+    const json = parsed as {
       ok?: boolean;
       data?: {
         syncedAt?: number;
@@ -228,12 +377,15 @@ export async function syncAfterNoteEdit(
       error?: { message?: string };
     };
     if (!resp.ok || !json.ok || !json.data) {
+      recordAutoSyncFailure();
       return {
         ok: false,
         source: 'server',
-        errorMessage: json.error?.message || 'Auto-sync failed',
+        errorMessage:
+          json.error?.message || 'Đồng bộ tự động thất bại · Auto-sync failed',
       };
     }
+    recordAutoSyncSuccess();
     if (json.data.manualQuota) {
       saveManualSyncQuotaSync(googleSub, json.data.manualQuota);
     }
@@ -244,10 +396,11 @@ export async function syncAfterNoteEdit(
       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
     };
   } catch {
+    recordAutoSyncFailure();
     return {
       ok: false,
       source: 'server',
-      errorMessage: 'Network error during auto-sync',
+      errorMessage: 'Lỗi mạng khi đồng bộ tự động · Network error during auto-sync',
     };
   }
 }
@@ -295,8 +448,20 @@ export async function triggerManualAccountSync(
     };
   }
 
+  if (!(await probeSyncBackend())) {
+    const consumed = consumeLocalManualSyncQuota(googleSub);
+    return {
+      ok: consumed.allowed,
+      source: 'local-fallback',
+      backendUnavailable: true,
+      limitReached: !consumed.allowed,
+      syncedAt: Date.now(),
+      manualQuota: consumed.quota,
+    };
+  }
+
   try {
-    const resp = await fetch('/api/v1/sync/manual', {
+    const resp = await fetch(syncApiUrl('/api/v1/sync/manual'), {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -306,7 +471,20 @@ export async function triggerManualAccountSync(
         dateKey: getLocalDateKey(),
       }),
     });
-    const json = (await resp.json()) as {
+    const parsed = await parseJsonResponse(resp);
+    if (parsed === null || resp.status === 405 || resp.status === 404 || resp.status === 501) {
+      markBackendUnavailable();
+      const consumed = consumeLocalManualSyncQuota(googleSub);
+      return {
+        ok: consumed.allowed,
+        source: 'local-fallback',
+        backendUnavailable: true,
+        limitReached: !consumed.allowed,
+        syncedAt: Date.now(),
+        manualQuota: consumed.quota,
+      };
+    }
+    const json = parsed as {
       ok?: boolean;
       data?: {
         folders?: Folder[];
@@ -357,7 +535,8 @@ export async function triggerManualAccountSync(
     return {
       ok: false,
       source: 'server',
-      errorMessage: 'Unable to reach cloud sync server — check connection and retry.',
+      errorMessage:
+        'Không kết nối được máy chủ đồng bộ đám mây — kiểm tra kết nối rồi thử lại · Unable to reach cloud sync server — check connection and retry.',
     };
   }
 }
@@ -389,7 +568,7 @@ export const CURRENT_SYNC_STORAGE_AUDIT: readonly StorageAuditItem[] = [
     active: true,
     scope: 'Keyed strictly by verified Google sub ID',
     summary:
-      'Authenticated via Firebase Google ID token; runs auto-sync on Google login, auto-sync after note edits, and server-enforced 3/day manual sync.',
+      'Khi có backend Node/Worker: xác thực bằng Firebase token, đồng bộ khi đăng nhập + sau khi sửa ghi chú, đồng bộ thủ công 3 lần/ngày do server thực thi. Trên host tĩnh (GitHub Pages) không có backend: ghi chú lưu cục bộ trên thiết bị và xuất/nhập JSON — không gửi POST nào tới /api. · With a Node/Worker backend: Firebase-token auth, login + post-edit auto-sync, server-enforced 3/day manual sync. On static hosting (GitHub Pages) there is no backend: notes stay device-local with JSON export/import — no POST is sent to /api.',
   },
   {
     layer: 'Gmail / Email Inbox Storage',

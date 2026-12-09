@@ -937,7 +937,11 @@ async function startServer(): Promise<void> {
     p.startsWith('/api/admin/guide-downloads') ||
     p === '/api/v1/client-ip' ||
     p.startsWith('/api/v1/guides/download') ||
-    p.startsWith('/api/v1/admin/guide-downloads');
+    p.startsWith('/api/v1/admin/guide-downloads') ||
+    // Split deployment (static frontend + this backend): allow the Pages
+    // origin to call the sync vault + health probe cross-origin too.
+    p === '/api/v1/health' ||
+    p.startsWith('/api/v1/sync/');
   app.use((req, res, next) => {
     if (!guideApiPath(req.path)) return next();
     const origin = String(req.headers.origin || '');

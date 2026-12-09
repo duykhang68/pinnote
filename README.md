@@ -40,5 +40,11 @@ First-party sponsorships only — max **1 slot per view** in 3 locked-height pla
 
 **Entitlement matrix** (existing pricing tiers unchanged): Guest → limited direct ads; Free account → limited direct ads; Pro (Monthly/Yearly) → 100% ad-free; Lifetime → 100% ad-free; active Review Pass → ad-free; Admin → exempt (protects metric integrity). No eligible campaign ⇒ slot unmounts cleanly with no empty box. Performance reporting lives at Admin → Ads Ops → partner report and the shareable `/partner-report/<token>` view (impressions, clicks, CTR, pacing, slot/surface/creative breakdowns, CSV/JSON/print export); public reports never expose advertiser contacts or internal booking notes. On the static GitHub Pages build there is no server — ads state/telemetry are device-local (`localStorage` + `chrome.storage` sync for the extension) until a Node backend is deployed.
 
+### Đồng bộ ghi chú theo môi trường triển khai / Note sync per deployment
+
+Trên host tĩnh (GitHub Pages), ứng dụng **không** gửi `POST /api/v1/sync/*` lên máy chủ tĩnh (nơi đó trả 405): client thăm dò `GET /api/v1/health` một lần, phát hiện không có backend thì chuyển sang chế độ cục bộ trên thiết bị (ghi chú vẫn lưu ngay bằng localStorage + vault theo Google sub, xuất/nhập JSON thủ công) và không lặp lại các lần thử thất bại. Khi deploy Node backend thật (cùng origin hoặc qua `VITE_SYNC_API_BASE_URL` + `GUIDE_API_ALLOWED_ORIGINS`), các endpoint `/api/v1/sync/login|auto|manual` hoạt động như cũ với xác thực Firebase token.
+
+On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` on a static host (which answers 405): the client probes `GET /api/v1/health` once, detects no backend, and switches to device-local mode (notes still save instantly via localStorage + per-sub vault, manual JSON export/import) without looping failed retries. With a real Node backend deployed (same-origin or via `VITE_SYNC_API_BASE_URL` + `GUIDE_API_ALLOWED_ORIGINS`), `/api/v1/sync/login|auto|manual` work as before behind Firebase token auth.
+
 ## Demo Pro Key
 - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.
