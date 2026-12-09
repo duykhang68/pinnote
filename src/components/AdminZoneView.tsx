@@ -7,6 +7,7 @@ import {
   Feather,
   FileCode2,
   KeyRound,
+  Link2,
   ListChecks,
   Lock,
   BadgePercent,
@@ -53,6 +54,7 @@ import { AdminApiOpsTab } from './admin/AdminApiOpsTab';
 import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
 import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
@@ -65,7 +67,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ops';
 
@@ -302,8 +304,27 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setApiView('audit');
         break;
       case 'seo-insights':
+      case 'api/seo-insights':
         setActivePillar('api-dashboard');
         setApiView('seo-insights');
+        break;
+      case 'api':
+      case 'api/api-ops':
+        setActivePillar('api-dashboard');
+        setApiView('api-ops');
+        break;
+      case 'api/analytics':
+        setActivePillar('api-dashboard');
+        setApiView('analytics');
+        break;
+      case 'api/audit':
+        setActivePillar('api-dashboard');
+        setApiView('audit');
+        break;
+      case 'route-tracking':
+      case 'api/route-tracking':
+        setActivePillar('api-dashboard');
+        setApiView('route-tracking');
         break;
       case 'people':
       case 'users':
@@ -333,7 +354,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     if (!onAdminTrailChange) return;
     const pillarLabels: Record<AdminPillarId, { vi: string; en: string }> = {
       'content-studio': { vi: 'Trung tâm nội dung', en: 'Content Studio' },
-      'api-dashboard': { vi: 'Bảng điều khiển API', en: 'API Dashboard' },
+      'api-dashboard': { vi: 'Tổng API', en: 'API Hub' },
       people: { vi: 'Người dùng & Gói', en: 'Users & Plans' },
       'ads-ops': { vi: 'Quảng cáo & Vận hành', en: 'Ads & Ops' },
     };
@@ -348,6 +369,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       analytics: { vi: 'Phân tích', en: 'Analytics' },
       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
+      'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
       users: { vi: 'Người dùng', en: 'Users' },
       payments: { vi: 'Thanh toán', en: 'Payments' },
       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
@@ -460,7 +482,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     },
     {
       id: 'api-dashboard',
-      label: 'API Dashboard',
+      label: 'API Hub · Tổng API',
       shortLabel: 'API',
       icon: KeyRound,
       accent: '#4285F4',
@@ -597,7 +619,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => { setActivePillar(pillar.id); pushAdminSlug(pillar.id === 'content-studio' ? 'studio' : pillar.id); }}
+              onClick={() => { setActivePillar(pillar.id); pushAdminSlug(pillar.id === 'content-studio' ? 'studio' : pillar.id === 'api-dashboard' ? 'api' : pillar.id); }}
               className="relative h-[44px] px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors cursor-pointer min-w-0"
               style={{
                 backgroundColor: active ? 'rgba(32, 33, 36, 0.04)' : '#FFFFFF',
@@ -723,7 +745,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           <>
             <button
               type="button"
-              onClick={() => { setApiView('api-ops'); pushAdminSlug('api-dashboard'); }}
+              onClick={() => { setApiView('api-ops'); pushAdminSlug('api'); }}
               aria-pressed={apiView === 'api-ops'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'api-ops'
@@ -736,7 +758,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => { setApiView('analytics'); pushAdminSlug('analytics'); }}
+              onClick={() => { setApiView('analytics'); pushAdminSlug('api/analytics'); }}
               aria-pressed={apiView === 'analytics'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'analytics'
@@ -749,7 +771,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => { setApiView('audit'); pushAdminSlug('audit'); }}
+              onClick={() => { setApiView('audit'); pushAdminSlug('api/audit'); }}
               aria-pressed={apiView === 'audit'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'audit'
@@ -762,7 +784,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => { setApiView('seo-insights'); pushAdminSlug('seo-insights'); }}
+              onClick={() => { setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); }}
               aria-pressed={apiView === 'seo-insights'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
                 apiView === 'seo-insights'
@@ -772,6 +794,22 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             >
               <Search className="w-3.5 h-3.5" />
               <span>SEO insights</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); }}
+              aria-pressed={apiView === 'route-tracking'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'route-tracking'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>
+                Thống kê Tracking Link
+                <span className="block text-[9px] font-medium opacity-80">Route Tracking Analytics</span>
+              </span>
             </button>
           </>
         )}
@@ -931,6 +969,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onSaveAnalyticsConfig={onSaveAnalyticsConfig}
             onToast={onToast}
           />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'route-tracking' && (
+          <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (

@@ -55,6 +55,7 @@ import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucke
 import { useActiveRetention } from './hooks/useActiveRetention';
 import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { loadWordBreakScore } from './lib/wordBreakScore';
+import { recordRouteVisit } from './lib/routeTracking';
 import {
   DAILY_LIMIT_PRICE_USD,
   DAILY_LIMIT_WINDOW_END_ISO,
@@ -500,6 +501,22 @@ export default function App() {
       done();
     }
   }, [showToast]);
+
+  const googleSubRef = useRef<string | null>(null);
+  useEffect(() => {
+    googleSubRef.current = googleProfile?.sub ?? null;
+  }, [googleProfile?.sub]);
+
+  // Route tracking: record each distinct (tab, slug, pathname) landing once
+  // per navigation (covers tab clicks, popstate, and deep-link arrivals).
+  const lastRecordedRouteRef = useRef<string>('');
+  useEffect(() => {
+    const key = `${state.activeTab}:${routeSlug ?? ''}:${currentPathname}`;
+    if (lastRecordedRouteRef.current === key) return;
+    lastRecordedRouteRef.current = key;
+    const canonicalPath = buildPathForTab(state.activeTab, routeSlug).split('?')[0];
+    recordRouteVisit(canonicalPath, { tab: state.activeTab, sub: googleSubRef.current });
+  }, [state.activeTab, routeSlug, currentPathname, googleProfile?.sub]);
 
   const handleToggleLocale = useCallback(() => {
     setLocale((prev) => {

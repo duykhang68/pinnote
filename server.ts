@@ -405,6 +405,51 @@ function verifyPolarWebhookSignature(args: {
   return false;
 }
 
+// --- Route tracking events (trk_api_... codes; durable, deduped by event id) ---
+const ROUTE_TRACKING_STORE_PATH =
+  process.env.ROUTE_TRACKING_FILE || path.resolve(process.cwd(), 'data', 'route-tracking.json');
+const ROUTE_TRACKING_MAX_EVENTS = 2000;
+
+interface RouteTrackingEventRecord {
+  id: string;
+  code: string;
+  path: string;
+  tab: string;
+  sub: string | null;
+  sessionId: string;
+  ts: number;
+}
+
+function loadRouteTrackingStore(): RouteTrackingEventRecord[] {
+  try {
+    if (!fs.existsSync(ROUTE_TRACKING_STORE_PATH)) return [];
+    const parsed = JSON.parse(fs.readFileSync(ROUTE_TRACKING_STORE_PATH, 'utf-8')) as { events?: RouteTrackingEventRecord[] };
+    return Array.isArray(parsed.events)
+      ? parsed.events.filter((e) => e && typeof e.id === 'string' && typeof e.code === 'string').slice(-ROUTE_TRACKING_MAX_EVENTS)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+let routeTrackingEvents: RouteTrackingEventRecord[] = loadRouteTrackingStore();
+const routeTrackingEventIds = new Set(routeTrackingEvents.map((e) => e.id));
+const routeTrackingRateByIp = new Map<string, number[]>();
+console.log(
+  `PinNote route tracking: loaded ${routeTrackingEvents.length} event(s) from ${ROUTE_TRACKING_STORE_PATH}`
+);
+
+function persistRouteTrackingStore(): void {
+  try {
+    fs.mkdirSync(path.dirname(ROUTE_TRACKING_STORE_PATH), { recursive: true });
+    const tmpPath = `${ROUTE_TRACKING_STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify({ events: routeTrackingEvents.slice(-ROUTE_TRACKING_MAX_EVENTS) }, null, 2), 'utf-8');
+    fs.renameSync(tmpPath, ROUTE_TRACKING_STORE_PATH);
+  } catch {
+    // In-memory state still serves the current process if the disk is unavailable.
+  }
+}
+
 const adEventRateByIp = new Map<string, number[]>();
 
 // Google-Account-Keyed Cloud Sync Vaults & Daily 3x Manual Sync Quota (never stores notes in Gmail)
@@ -1785,6 +1830,61 @@ async function startServer(): Promise<void> {
     ].slice(0, POLAR_PROCESSED_EVENTS_MAX);
     persistPolarPaymentsStore();
     res.json({ ok: true, data: { received: true, duplicate: false, granted: Boolean(isPaidEvent && effectiveSub) } });
+  });
+
+  // --- Route Tracking ingestion + Admin read/clear (trk_api_... codes) ---
+  apiRouter.post('/tracking/route', (req, res) => {
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    const recent = (routeTrackingRateByIp.get(ip) ?? []).filter((t) => t > now - 60_000);
+    if (recent.length >= 120) {
+      sendApiError(res, 429, 'ROUTE_TRACKING_RATE_LIMITED', 'Quá nhiều sự kiện tracking. · Too many tracking events.');
+      return;
+    }
+    recent.push(now);
+    routeTrackingRateByIp.set(ip, recent);
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const pathValue = typeof body.path === 'string' ? body.path.trim() : '';
+    const id = typeof body.id === 'string' ? body.id.trim().slice(0, 80) : '';
+    if (!/^trk_api_[a-z0-9][a-z0-9_-]*$/.test(code) || !pathValue.startsWith('/') || pathValue.length > 120 || !id) {
+      sendApiError(res, 400, 'INVALID_ROUTE_EVENT', 'Sự kiện route không hợp lệ. · Invalid route event.');
+      return;
+    }
+    if (routeTrackingEventIds.has(id)) {
+      res.json({ ok: true, data: { duplicate: true } });
+      return;
+    }
+    const rawTs = typeof body.ts === 'number' && Number.isFinite(body.ts) ? body.ts : now;
+    const ts = Math.abs(now - rawTs) > 10 * 60_000 ? now : rawTs;
+    const event: RouteTrackingEventRecord = {
+      id,
+      code,
+      path: pathValue,
+      tab: typeof body.tab === 'string' ? body.tab.slice(0, 40) : '',
+      sub: typeof body.sub === 'string' && body.sub ? body.sub.slice(0, 80) : null,
+      sessionId: typeof body.sessionId === 'string' ? body.sessionId.slice(0, 80) : 'unknown-session',
+      ts,
+    };
+    routeTrackingEvents.push(event);
+    if (routeTrackingEvents.length > ROUTE_TRACKING_MAX_EVENTS) {
+      routeTrackingEvents = routeTrackingEvents.slice(-ROUTE_TRACKING_MAX_EVENTS);
+    }
+    routeTrackingEventIds.add(id);
+    persistRouteTrackingStore();
+    res.status(201).json({ ok: true, data: { recorded: true } });
+  });
+
+  apiRouter.get('/admin/tracking/routes', requireAdminSession, (_req, res) => {
+    res.json({ ok: true, data: { events: routeTrackingEvents.slice(-ROUTE_TRACKING_MAX_EVENTS) } });
+  });
+
+  apiRouter.delete('/admin/tracking/routes', requireAdminSession, (_req, res) => {
+    routeTrackingEvents = [];
+    routeTrackingEventIds.clear();
+    persistRouteTrackingStore();
+    res.json({ ok: true, data: { cleared: true } });
   });
 
   // Check current sync status & remaining 3/day manual sync allowance
