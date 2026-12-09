@@ -65,6 +65,50 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.16+34.04a9773] — 2 commits lên production
+<!-- deploy-entry sha=04a9773cc09712470184678a1a57583aac2d79fd version=v2026.12.10.16+34.04a9773 run=48427822908 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:10:50 GMT+7 (2026-12-09T23:10:50.452Z)
+- **Commit deploy:** `04a9773cc09712470184678a1a57583aac2d79fd` (ordinal 34)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48427822908 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 14 file thay đổi · +1837 / −4 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `04a9773` (blog) Admin tech-blog composer + public /blog with seeded techblog1
+
+**docs**
+
+- `795e896` (changelog) record successful deploy 63efedc [skip ci]
+
+Chi tiết từ body commit `04a9773`:
+
+- Admin composer inherits Content Studio/Note editor traits: Write/Split/Preview with MarkdownSlashEditor (slash menu + ghost text), metrics footer with COMMANDS, autosaved drafts, draft/published/scheduled + featured pin + visibility badges, publish toggles, two-step delete, bottom save bar, list search. Public /blog index + article pages (VI primary, EN paired below, EN body section when translated), /blog routing + SEO + sitemap/robots, desktop-bar and footer entry points. Seed post imports techblog1 as canonical src/content copy (public .md URL kept). MarkdownRenderer gains pipe-table rendering.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| M | `public/changelog.md` | 38 | 0 |
+| M | `public/robots.txt` | 2 | 0 |
+| M | `public/sitemap.xml` | 12 | 0 |
+| M | `src/App.tsx` | 103 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 42 | 1 |
+| A | `src/components/BlogView.tsx` | 248 | 0 |
+| M | `src/components/MarkdownRenderer.tsx` | 63 | 1 |
+| A | `src/components/admin/AdminTechBlogTab.tsx` | 672 | 0 |
+| A | `src/content/techblog1.md` | 516 | 0 |
+| M | `src/lib/adminStore.ts` | 43 | 0 |
+| M | `src/lib/seoEngine.ts` | 33 | 0 |
+| M | `src/types/admin.ts` | 25 | 1 |
+| M | `src/types/notes.ts` | 2 | 1 |
+
 ## [v2026.12.10.15+32.63efedc] — 2 commits lên production
 <!-- deploy-entry sha=63efedc8c359377a861ece814a9d25416373c6ef version=v2026.12.10.15+32.63efedc run=48425581361 -->
 
