@@ -8,11 +8,28 @@ import pumpkinImg from '../assets/labubu/labubu-pumpkin-boo.webp';
 import berryImg from '../assets/labubu/labubu-berry-secret.webp';
 import galaxyImg from '../assets/labubu/labubu-galaxy-astro.webp';
 import goldImg from '../assets/labubu/labubu-gold-imperial.webp';
-import cyberImg from '../assets/labubu/labubu-cyber-glitch.webp';
-import diamondImg from '../assets/labubu/labubu-diamond-prism.webp';
+import cyberImg from '../assets/labubu/labubu-cyber-neon.webp';
+import diamondImg from '../assets/labubu/labubu-prism-diamond.webp';
 import sakuraImg from '../assets/labubu/labubu-sakura-mochi.webp';
 import taroImg from '../assets/labubu/labubu-taro-cloud.webp';
 import obsidianImg from '../assets/labubu/labubu-obsidian-king.webp';
+import amberFossilImg from '../assets/labubu/labubu-amber-fossil.webp';
+import celestialImg from '../assets/labubu/labubu-celestial-angel.webp';
+import coralImg from '../assets/labubu/labubu-coral-mermaid.webp';
+import crystalImg from '../assets/labubu/labubu-crystal-aurora.webp';
+import emeraldDragonImg from '../assets/labubu/labubu-emerald-dragon.webp';
+import espressoImg from '../assets/labubu/labubu-espresso-barista.webp';
+import jadeLotusImg from '../assets/labubu/labubu-jade-lotus.webp';
+import lunarImg from '../assets/labubu/labubu-lunar-eclipse.webp';
+import mossImg from '../assets/labubu/labubu-moss-guardian.webp';
+import phantomImg from '../assets/labubu/labubu-phantom-opera.webp';
+import phoenixImg from '../assets/labubu/labubu-phoenix-ember.webp';
+import porcelainImg from '../assets/labubu/labubu-porcelain-ming.webp';
+import samuraiImg from '../assets/labubu/labubu-samurai-shogun.webp';
+import alchemistImg from '../assets/labubu/labubu-starlight-alchemist.webp';
+import steampunkImg from '../assets/labubu/labubu-steampunk-clock.webp';
+import kirinImg from '../assets/labubu/labubu-thunder-kirin.webp';
+import vampireImg from '../assets/labubu/labubu-velvet-vampire.webp';
 
 /**
  * Labubu Pet Cuddle — roster, retention-exchange economy, and the strict
@@ -196,8 +213,8 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
   },
   {
     id: 'cyber',
-    name: 'Labubu Cyber Glitch',
-    titleVi: 'Bốn màu Google lệch kênh, mắt glitch, tín hiệu nhiễu đáng yêu',
+    name: 'Labubu Cyber Neon',
+    titleVi: 'Cyber Neon đêm: bốn màu Google lệch kênh, tín hiệu nhiễu đáng yêu',
     titleEn: 'Google 4-color channel-shift glitch, static-heart signature',
     rarity: 'MYTHIC',
     thresholdMinutes: null,
@@ -208,8 +225,8 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
   },
   {
     id: 'diamond',
-    name: 'Labubu Diamond Prism',
-    titleVi: 'Bộ lông trắng pha lê, ngực gắn kim cương cầu vồng',
+    name: 'Labubu Prism Diamond',
+    titleVi: 'Kim cương lăng kính đêm, ngực gắn bảo thạch cầu vồng',
     titleEn: 'Crystal-white suit with a rainbow prism gem on its chest',
     rarity: 'MYTHIC',
     thresholdMinutes: null,
@@ -241,6 +258,210 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
     accessory: 'obsidian-crown',
     palette: { suit: '#2B2B33', suitShade: '#17171D', face: '#E8E4F5', innerEar: '#8E7CC3', cheek: '#B39DDB', accent: '#8E7CC3' },
     image: obsidianImg,
+  },
+  {
+    id: 'moss',
+    name: 'Labubu Moss Guardian',
+    titleVi: 'Hộ vệ rêu rừng — người gác thầm lặng của khu vườn đêm',
+    titleEn: 'Moss Guardian — quiet keeper of the night garden',
+    rarity: 'RARE',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'sprout',
+    palette: { suit: '#7A9B6D', suitShade: '#5C7A52', face: '#FFF6E9', innerEar: '#B9D9A8', cheek: '#A8C69A', accent: '#137333' },
+    image: mossImg,
+  },
+  {
+    id: 'espresso',
+    name: 'Labubu Espresso Barista',
+    titleVi: 'Barista espresso đêm — thức khuya cùng bạn',
+    titleEn: 'Night espresso barista — keeps you company past midnight',
+    rarity: 'RARE',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'heart',
+    palette: { suit: '#8D6E63', suitShade: '#6D4C41', face: '#FFF3E0', innerEar: '#D7CCC8', cheek: '#BCAAA4', accent: '#FBBC05' },
+    image: espressoImg,
+  },
+  {
+    id: 'jade-lotus',
+    name: 'Labubu Jade Lotus',
+    titleVi: 'Sen ngọc bích thanh tịnh giữa hồ đêm',
+    titleEn: 'Jade lotus serenity on a midnight pond',
+    rarity: 'RARE',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'leaf-crown',
+    palette: { suit: '#57B98A', suitShade: '#3E9A6A', face: '#EFFAF3', innerEar: '#B9E7CC', cheek: '#8FD0AE', accent: '#F8BBD0' },
+    image: jadeLotusImg,
+  },
+  {
+    id: 'coral',
+    name: 'Labubu Coral Mermaid',
+    titleVi: 'Nàng tiên cá san hô dưới làn nước đêm',
+    titleEn: 'Coral mermaid beneath moonlit water',
+    rarity: 'RARE',
+    thresholdMinutes: null,
+    eyes: 'heart',
+    accessory: 'heart',
+    palette: { suit: '#F08A7A', suitShade: '#D96A57', face: '#FFF1EA', innerEar: '#FFC9B8', cheek: '#FF9E8A', accent: '#4285F4' },
+    image: coralImg,
+  },
+  {
+    id: 'lunar',
+    name: 'Labubu Lunar Eclipse',
+    titleVi: 'Nhật thực đêm — vành hào quang quanh người',
+    titleEn: 'Lunar eclipse — a corona halo around its silhouette',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'visor',
+    palette: { suit: '#3C4043', suitShade: '#202124', face: '#E8EAED', innerEar: '#9AA0A6', cheek: '#BDC1C6', accent: '#FBBC05' },
+    image: lunarImg,
+  },
+  {
+    id: 'vampire',
+    name: 'Labubu Velvet Vampire',
+    titleVi: 'Ma cà rồng nhung — quý tộc của màn đêm',
+    titleEn: 'Velvet vampire — royalty of the night',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'hat',
+    palette: { suit: '#5E2129', suitShade: '#40161D', face: '#F1E4E4', innerEar: '#D7A1A1', cheek: '#C98A94', accent: '#EA4335' },
+    image: vampireImg,
+  },
+  {
+    id: 'phantom',
+    name: 'Labubu Phantom Opera',
+    titleVi: 'Bóng ma nhà hát — giai điệu ám ảnh dưới đèn chùm',
+    titleEn: 'Phantom of the opera — haunting melodies under the chandelier',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'hat',
+    palette: { suit: '#444B6E', suitShade: '#323757', face: '#ECEFFA', innerEar: '#C5CAE9', cheek: '#9FA8DA', accent: '#FBBC05' },
+    image: phantomImg,
+  },
+  {
+    id: 'celestial',
+    name: 'Labubu Celestial Angel',
+    titleVi: 'Thiên thần giáng thế — cánh trắng ánh sao',
+    titleEn: 'Celestial angel — starlit white wings',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'heart',
+    accessory: 'wings',
+    palette: { suit: '#F5F0E6', suitShade: '#E3D8C3', face: '#FFFFFF', innerEar: '#FFE9A8', cheek: '#F8BBD0', accent: '#FBBC05' },
+    image: celestialImg,
+  },
+  {
+    id: 'crystal',
+    name: 'Labubu Crystal Aurora',
+    titleVi: 'Cực quang pha lê — ánh bắc cực chảy trên bộ lông',
+    titleEn: 'Crystal aurora — northern lights flowing over its fur',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'prism',
+    palette: { suit: '#A8D8EA', suitShade: '#7FB8D4', face: '#F2FBFF', innerEar: '#C8F0FF', cheek: '#A8D8EA', accent: '#34A853' },
+    image: crystalImg,
+  },
+  {
+    id: 'porcelain',
+    name: 'Labubu Porcelain Ming',
+    titleVi: 'Sứ Minh hoa lam — thanh nhã như đồ gốm quý',
+    titleEn: 'Ming porcelain blue-and-white — elegant as fine ceramic',
+    rarity: 'SECRET',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'leaf-crown',
+    palette: { suit: '#F4F8FC', suitShade: '#D6E4F0', face: '#FFFFFF', innerEar: '#A8C8E8', cheek: '#B9D2EC', accent: '#4285F4' },
+    image: porcelainImg,
+  },
+  {
+    id: 'amber',
+    name: 'Labubu Amber Fossil',
+    titleVi: 'Hóa thạch hổ phách — bảo vật từ thời xa xưa',
+    titleEn: 'Amber fossil — a treasure from ancient times',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'prism',
+    palette: { suit: '#D98E2B', suitShade: '#B06E14', face: '#FFF3D6', innerEar: '#FFD98A', cheek: '#F2B95E', accent: '#8D5524' },
+    image: amberFossilImg,
+  },
+  {
+    id: 'emerald-dragon',
+    name: 'Labubu Emerald Dragon',
+    titleVi: 'Rồng ngọc lục bảo — hơi thở thần thoại',
+    titleEn: 'Emerald dragon — a mythic breath of legend',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'leaf-crown',
+    palette: { suit: '#0E7A5F', suitShade: '#095C48', face: '#E2F5EC', innerEar: '#8FE3C0', cheek: '#5FC9A0', accent: '#FBBC05' },
+    image: emeraldDragonImg,
+  },
+  {
+    id: 'phoenix',
+    name: 'Labubu Phoenix Ember',
+    titleVi: 'Phượng hoàng than lửa — tái sinh từ tro tàn',
+    titleEn: 'Phoenix ember — reborn from the ashes',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'wings',
+    palette: { suit: '#E8590C', suitShade: '#C2410C', face: '#FFF1E0', innerEar: '#FFD8A8', cheek: '#FFA94D', accent: '#FBBC05' },
+    image: phoenixImg,
+  },
+  {
+    id: 'samurai',
+    name: 'Labubu Samurai Shogun',
+    titleVi: 'Võ sĩ Shogun — danh dự và kiếm trong đêm',
+    titleEn: 'Samurai Shogun — honor and blade in the night',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'hat',
+    palette: { suit: '#37474F', suitShade: '#263238', face: '#ECEFF1', innerEar: '#B0BEC5', cheek: '#90A4AE', accent: '#EA4335' },
+    image: samuraiImg,
+  },
+  {
+    id: 'alchemist',
+    name: 'Labubu Starlight Alchemist',
+    titleVi: 'Nhà giả kim ánh sao — biến đêm thành vàng',
+    titleEn: 'Starlight alchemist — turns night into gold',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'visor',
+    palette: { suit: '#5E35B1', suitShade: '#4527A0', face: '#EDE7F6', innerEar: '#B39DDB', cheek: '#9575CD', accent: '#FBBC05' },
+    image: alchemistImg,
+  },
+  {
+    id: 'steampunk',
+    name: 'Labubu Steampunk Clock',
+    titleVi: 'Đồng hồ hơi nước — người canh giữ thời gian',
+    titleEn: 'Steampunk clock — keeper of time itself',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'round',
+    accessory: 'crown',
+    palette: { suit: '#8D6E63', suitShade: '#6D4C41', face: '#FBE9D9', innerEar: '#D2A679', cheek: '#BCAAA4', accent: '#E8A317' },
+    image: steampunkImg,
+  },
+  {
+    id: 'kirin',
+    name: 'Labubu Thunder Kirin',
+    titleVi: 'Kỳ lân sấm — thánh thú gọi bão đêm',
+    titleEn: 'Thunder Kirin — sacred beast calling the storm',
+    rarity: 'MYTHIC',
+    thresholdMinutes: null,
+    eyes: 'squint',
+    accessory: 'visor',
+    palette: { suit: '#78909C', suitShade: '#546E7A', face: '#E3F2FD', innerEar: '#BBDEFB', cheek: '#90CAF9', accent: '#34E1E1' },
+    image: kirinImg,
   },
   {
     id: 'taro',
@@ -410,16 +631,58 @@ export function rollProGiftBox(
   return { character, bonusMinutes: 0 };
 }
 
-/** Lifetime Blind Box roll: Mythic only, unowned first; duplicates convert to bonus minutes. */
+/** Bonus retention minutes when a Blind Box duplicates a rarity tier. */
+export const LABUBU_DUPLICATE_BONUS_BY_RARITY: Record<LabubuRarity, number> = {
+  COMMON: 30,
+  RARE: 60,
+  SECRET: 120,
+  MYTHIC: 180,
+};
+
+export type LabubuBlindTier = 'guest-free' | 'pro' | 'lifetime';
+
+/**
+ * Blind Box drop rates per membership tier (percent, sums to 100).
+ * Everyone may rip during golden windows; higher tiers simply roll rarer.
+ * - Guest/Free:  COMMON 62 / RARE 24 / SECRET 10 / MYTHIC 4  (rare+ = 38%)
+ * - Pro:         COMMON 40 / RARE 32 / SECRET 19 / MYTHIC 9  (rare+ = 60%)
+ * - Lifetime:    COMMON 18 / RARE 33 / SECRET 31 / MYTHIC 18 (rare+ = 82%)
+ */
+export const LABUBU_BLIND_DROP_RATES: Record<LabubuBlindTier, Record<LabubuRarity, number>> = {
+  'guest-free': { COMMON: 62, RARE: 24, SECRET: 10, MYTHIC: 4 },
+  pro: { COMMON: 40, RARE: 32, SECRET: 19, MYTHIC: 9 },
+  lifetime: { COMMON: 18, RARE: 33, SECRET: 31, MYTHIC: 18 },
+};
+
+/**
+ * Blind Box roll for ANY tier: weighted rarity first (per-tier drop rates),
+ * then a random unowned character of that rarity; duplicates of the rolled
+ * rarity convert to bonus retention minutes. Unowned is preferred so a rip
+ * almost always grows the collection while anything relevant is missing.
+ */
 export function rollBlindBox(
-  unlockedIds: readonly string[]
-): { character: LabubuCharacterDef | null; bonusMinutes: number } {
-  const unowned = LABUBU_MYTHIC_ROSTER.filter((c) => !unlockedIds.includes(c.id));
-  const character = pickRandom(unowned);
-  if (!character) {
-    return { character: null, bonusMinutes: LABUBU_BLIND_ALL_OWNED_BONUS_MINUTES };
+  unlockedIds: readonly string[],
+  tier: LabubuBlindTier = 'guest-free'
+): { character: LabubuCharacterDef | null; bonusMinutes: number; rarity: LabubuRarity } {
+  const rates = LABUBU_BLIND_DROP_RATES[tier];
+  const rarities: LabubuRarity[] = ['COMMON', 'RARE', 'SECRET', 'MYTHIC'];
+  let roll = Math.random() * 100;
+  let rarity: LabubuRarity = 'COMMON';
+  for (const r of rarities) {
+    roll -= rates[r];
+    if (roll < 0) {
+      rarity = r;
+      break;
+    }
+    rarity = r;
   }
-  return { character, bonusMinutes: 0 };
+  const pool = LABUBU_ROSTER.filter((c) => c.rarity === rarity);
+  const unowned = pool.filter((c) => !unlockedIds.includes(c.id));
+  const character = pickRandom(unowned.length > 0 ? unowned : pool);
+  if (!character || unlockedIds.includes(character.id)) {
+    return { character: null, bonusMinutes: LABUBU_DUPLICATE_BONUS_BY_RARITY[rarity], rarity };
+  }
+  return { character, bonusMinutes: 0, rarity };
 }
 
 // --- Blind Box drop windows (admin-configurable Golden Windows) ---

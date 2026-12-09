@@ -2736,7 +2736,13 @@ export default function App() {
       <LabubuPetCuddle
         googleSub={googleProfile?.sub ?? null}
         isPaidLoggedIn={Boolean(googleProfile && isPro)}
-        isLifetime={effectiveRole === 'lifetime' || accountEntitlement.planTier === 'Lifetime'}
+        blindTier={
+          !googleProfile || !isPro
+            ? 'guest-free'
+            : effectiveRole === 'lifetime' || accountEntitlement.planTier === 'Lifetime'
+              ? 'lifetime'
+              : 'pro'
+        }
         retentionSecondsRef={retentionSecondsRef}
         retentionMinuteTick={retentionMinuteTick}
         goldenWindows={adminState.gameEconomy.goldenWindows}

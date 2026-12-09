@@ -15,6 +15,8 @@ import {
   rollProGiftBox,
   savePaidSanctuary,
   type BlindBoxWindow,
+  type LabubuBlindTier,
+  LABUBU_BLIND_DROP_RATES,
   type LabubuCharacterDef,
   type LabubuSanctuaryState,
 } from '../lib/labubuGame';
@@ -47,7 +49,8 @@ export interface LabubuPetCuddleProps {
   googleSub: string | null;
   /** Logged-in AND active paid plan (Pro Monthly/Yearly/Student/3-Devices/Lifetime). */
   isPaidLoggedIn: boolean;
-  isLifetime: boolean;
+  /** Blind Box drop-rate tier: everyone may rip; rarer odds scale up with membership. */
+  blindTier: LabubuBlindTier;
   /** Live-reflected active retention seconds for this browser session. */
   retentionSecondsRef: React.MutableRefObject<number>;
   /** Increments each time a new active minute is earned app-wide. */
@@ -71,7 +74,7 @@ export interface LabubuPetCuddleProps {
 export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   googleSub,
   isPaidLoggedIn,
-  isLifetime,
+  blindTier,
   retentionSecondsRef,
   retentionMinuteTick,
   goldenWindows,
@@ -269,8 +272,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   };
 
   const handleRipBlindBox = () => {
-    if (!isLifetime || !windowState.activeWindow || !blindOpenKey || blindAlreadyOpened) return;
-    const roll = rollBlindBox(sanctuary.unlockedIds);
+    if (!windowState.activeWindow || !blindOpenKey || blindAlreadyOpened) return;
+    const roll = rollBlindBox(sanctuary.unlockedIds, blindTier);
     updateSanctuary((prev) => ({
       ...prev,
       unlockedIds: roll.character ? [...prev.unlockedIds, roll.character.id] : prev.unlockedIds,
@@ -283,8 +286,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     spawnHearts();
     onToast(
       roll.character
-        ? `Xé Túi Mù: ${roll.character.name} MYTHIC xuất hiện! · Blind Box Rip: MYTHIC ${roll.character.name} appeared!`
-        : `Xé Túi Mù: +${roll.bonusMinutes} phút gắn bó thưởng! · Blind Box Rip: +${roll.bonusMinutes} bonus retention minutes!`
+        ? `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện! · Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!`
+        : `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng! · Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!`
     );
   };
 
@@ -436,8 +439,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
         </section>
       )}
 
-      {/* Lifetime Blind Box windows */}
-      {isLifetime && blindBoxEnabled && (
+      {/* Blind Box golden windows — every tier may rip; rarer odds scale with membership */}
+      {blindBoxEnabled && (
         <section className="bg-white border border-[#202124] p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <Bi
@@ -449,6 +452,12 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
               {formatCountdown(windowState.secondsToFlip)}
             </span>
           </div>
+          <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+            Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38% — hạng càng cao càng dễ ra hàng hiếm, ai cũng xé được trong khung giờ vàng.
+            <span className="block">
+              Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38% — higher tiers roll rarer; everyone can rip during golden windows.
+            </span>
+          </p>
           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
             {windowState.activeWindow
               ? `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`
@@ -684,7 +693,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                     className="w-full min-h-[36px] px-2 bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-not-allowed"
                   >
                     <Lock className="w-3 h-3" />
-                    Chỉ Túi Mù Lifetime
+                    Trong Túi Mù · Blind Box
                   </button>
                 ) : (
                   <button
@@ -704,9 +713,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
         </div>
 
         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-          Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); Lifetime mở Túi Mù theo khung giờ vàng để săn Mythic.
+          Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).
           <span className="block">
-            Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); Lifetime opens Blind Boxes during golden windows for Mythics.
+            Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).
           </span>
         </p>
       </section>
