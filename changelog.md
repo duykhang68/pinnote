@@ -65,6 +65,49 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.9+20.e0742c6] — 2 commits lên production
+<!-- deploy-entry sha=e0742c63caceb6832da13cc71c4f8a93a2f9f170 version=v2026.12.10.9+20.e0742c6 run=48419631893 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 05:23:46 GMT+7 (2026-12-09T22:23:46.607Z)
+- **Commit deploy:** `e0742c63caceb6832da13cc71c4f8a93a2f9f170` (ordinal 20)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48419631893 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 13 file thay đổi · +117 / −50 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e0742c6` (theme) calm color semantics — emerald admin, positive free states
+
+**docs**
+
+- `74c639e` (changelog) record successful deploy ee6282b [skip ci]
+
+Chi tiết từ body commit `e0742c6`:
+
+- Replace alarmist red Admin badge/icon (ShieldAlert) with forest emerald #137333 + Crown across header, bottom-nav, account menu, auth, admin masthead/gate and sandbox. FREE/GUEST indicators move from punitive grey to soft emerald tint; Pro nav badge '!' becomes amber spark; guide lock gate and upsell notes move red -> warm amber; sign-out/deactivate lose solid red. Quota-at-limit bars red -> amber. Red reserved for genuine errors/destructive actions. Color-only changes, identical dimensions (CLS unchanged).
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `public/changelog.md` | 34 | 0 |
+| M | `src/App.tsx` | 14 | 15 |
+| M | `src/components/AdminZoneView.tsx` | 9 | 9 |
+| M | `src/components/AuthView.tsx` | 6 | 6 |
+| M | `src/components/BrandIdentityView.tsx` | 2 | 2 |
+| M | `src/components/DeveloperApiView.tsx` | 4 | 4 |
+| M | `src/components/ProUpgradeView.tsx` | 3 | 3 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 3 | 3 |
+| M | `src/components/SyncStatusModal.tsx` | 1 | 1 |
+| M | `src/components/UserGuideView.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 2 | 2 |
+
 ## [v2026.12.10.8+18.ee6282b] — 2 commits lên production
 <!-- deploy-entry sha=ee6282b44ef85335911e8a59579f939e9b4a3be8 version=v2026.12.10.8+18.ee6282b run=48418485892 -->
 
