@@ -65,6 +65,48 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.18+39.303cb9c] — 3 commits lên production
+<!-- deploy-entry sha=303cb9c7163ae36d3296de3590144e1726e404ad version=v2026.12.10.18+39.303cb9c run=48429813884 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:22:44 GMT+7 (2026-12-09T23:22:44.728Z)
+- **Commit deploy:** `303cb9c7163ae36d3296de3590144e1726e404ad` (ordinal 39)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48429813884 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +122 / −12 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `303cb9c` (theme) Admin crown icons -> glowing lightbulb
+
+**docs**
+
+- `bfb7ef0` (changelog) record successful deploy 9b4d755 [skip ci]
+- `6cf541b` (agents) add 'pp' shortcut for live-status report
+
+Chi tiết từ body commit `6cf541b`:
+
+- Define the pp trigger in both project and global AGENTS.md: typing pp alone runs the live check (git status, unpushed commits, deploy runs, production verification) and reports in the standard ASCII Vietnamese table. Report-only — never commits/pushes changes by itself.
+
+Chi tiết từ body commit `303cb9c`:
+
+- Replace every Admin-related Crown with lucide Lightbulb (built-in emission rays, amber translucent fill) keeping forest-green stroke and amber count badge: bottom-nav Admin tab, header Admin button, account-menu Admin Zone entry, /auth Open Admin Zone button (now bilingual label), Admin Zone masthead, sandbox /admin button. Crown remains only where it means Pro/premium (Pro nav, upgrade prompts, watermark removal). Icon-only swap at identical sizes — CLS unchanged.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 30 | 0 |
+| M | `changelog.md` | 38 | 0 |
+| M | `public/changelog.md` | 38 | 0 |
+| M | `src/App.tsx` | 6 | 5 |
+| M | `src/components/AdminZoneView.tsx` | 2 | 2 |
+| M | `src/components/AuthView.tsx` | 6 | 3 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 2 | 2 |
+
 ## [v2026.12.10.17+36.9b4d755] — 2 commits lên production
 <!-- deploy-entry sha=9b4d755c47b07e2d6a61d0be9835f67eacdfabea version=v2026.12.10.17+36.9b4d755 run=48428600459 -->
 
