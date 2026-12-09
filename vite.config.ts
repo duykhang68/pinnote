@@ -4,8 +4,15 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// GitHub Pages: mặc định serve dưới sub-path `/pinnote/`
+// (https://duykhang68.github.io/pinnote/). Khi dùng custom domain gốc
+// pinnote.shday.app, workflow build đặt VITE_BASE='/' (scripts/build-github-pages.mjs).
+const rawBase = process.env.VITE_BASE ?? '/pinnote/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
 export default defineConfig(() => {
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),

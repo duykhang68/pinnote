@@ -39,11 +39,31 @@ export function isPrivatePath(pathname: string): boolean {
   );
 }
 
+// GitHub Pages sub-path (`/pinnote/` trên github.io): strip tiền tố base của
+// Vite khỏi pathname trước khi khớp route nội bộ. Ở custom domain gốc
+// (BASE_URL='/') hàm này là no-op, giữ nguyên hành vi cũ.
+const BASE_PATH =
+  typeof import.meta.env.BASE_URL === 'string' && import.meta.env.BASE_URL !== '/'
+    ? import.meta.env.BASE_URL.replace(/\/$/, '')
+    : '';
+
+export function stripBasePath(pathname: string): string {
+  if (!BASE_PATH) return pathname;
+  if (pathname === BASE_PATH) return '/';
+  if (pathname.startsWith(`${BASE_PATH}/`)) return pathname.slice(BASE_PATH.length) || '/';
+  return pathname;
+}
+
+export function withBasePath(path: string): string {
+  if (!BASE_PATH || !path.startsWith('/')) return path;
+  return `${BASE_PATH}${path}`;
+}
+
 export function parseLocationRoute(
   pathname: string,
   search: string
 ): ParsedAppRoute {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const normalized = stripBasePath(pathname).replace(/\/+$/, '') || '/';
   const params = new URLSearchParams(search);
 
   // Chrome Extension post-install query trigger
@@ -233,6 +253,10 @@ export function parseLocationRoute(
 }
 
 export function buildPathForTab(tab: NavTab, slug?: string | null): string {
+  return withBasePath(buildPathForTabInternal(tab, slug));
+}
+
+function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
   switch (tab) {
     case 'features':
       return '/features/iphone-duo-tablet';

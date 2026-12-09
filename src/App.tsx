@@ -2037,7 +2037,11 @@ export default function App() {
       setScrollToNoticesNonce((n) => n + 1);
       if (typeof window !== 'undefined' && window.location.protocol !== 'chrome-extension:') {
         try {
-          window.history.pushState({ tab: 'branding' }, '', '/branding-identity#notices');
+          window.history.pushState(
+            { tab: 'branding' },
+            '',
+            `${import.meta.env.BASE_URL}branding-identity#notices`
+          );
         } catch {
           // Ignore restricted history API contexts
         }

@@ -4,16 +4,12 @@ const CACHE_VERSION = 'v1.0.0';
 const STATIC_CACHE = `sticky-notes-pro-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
 
-const APP_SHELL_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
-];
+// URL shell suy từ scope của chính SW này (`/` ở custom domain pinnote.shday.app,
+// `/pinnote/` trên github.io) nên một file sw.js dùng được cho cả hai bản build.
+const SCOPE_URL = new URL('./', self.location.href);
+const APP_SHELL_URLS = ['', 'index.html', 'manifest.json', 'icon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'apple-touch-icon.png'].map(
+  (p) => new URL(p, SCOPE_URL).href
+);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -62,7 +58,7 @@ self.addEventListener('fetch', (event) => {
         .catch(async () => {
           const cached = await caches.match(request);
           if (cached) return cached;
-          return caches.match('/index.html');
+          return caches.match(new URL('index.html', SCOPE_URL).href);
         })
     );
     return;

@@ -1,0 +1,58 @@
+name: Deploy to GitHub Pages
+
+# Production: custom domain gốc https://pinnote.shday.app/ (README/DNS: CNAME
+# pinnote -> duykhang68.github.io, DNS-only trong Cloudflare) nên build base '/'.
+# Bản github.io theo sub-path /pinnote/ vẫn build được thủ công:
+#   VITE_BASE=/pinnote/ node scripts/build-github-pages.mjs
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      VITE_BASE: /
+      CUSTOM_DOMAIN: pinnote.shday.app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build static site (base / + CNAME pinnote.shday.app)
+        run: node scripts/build-github-pages.mjs
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
