@@ -63,6 +63,36 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
    ambiguous, or hard-to-reverse changes, and always honor any direct
    stop instruction from the user in-session.
 
+## Phím tắt báo cáo `pp` / Report shortcut `pp`
+
+- Khi người dùng nhập đúng một tin nhắn chỉ gồm `pp` rồi nhấn Enter, đó là
+  **lệnh chạy báo cáo trạng thái live ngay** — agent thực thi luôn, không
+  hỏi lại, không giải thích, không coi đó là nội dung cần phân tích.
+- Các bước kiểm tra bắt buộc: `git status` (file chưa commit), `git log
+  origin/main..HEAD` (commit chưa push), `gh run list` (lượt deploy gần
+  nhất), và đối chiếu production thật (trang chủ trả 200, bundle JS đang
+  phục vụ chứa tính năng mới nhất, thuộc tính `lang`).
+- Báo cáo bằng tiếng Việt theo khung bảng ASCII chuẩn ở mục Quy ước thường
+  trực bên dưới (Hạng mục | Trạng thái | Tiến | ETA GMT+7), kèm khung
+  `GHI CHÚ` nếu còn điểm nghẽn; nêu rõ “lên live hết rồi” khi mọi mục DONE.
+- `pp` chỉ kích hoạt báo cáo — không tự commit/push thay đổi mới khi chạy
+  `pp` (quy tắc ủy quyền thường trực ở mục 4 áp dụng cho các thay đổi code).
+
+- When the user sends a message consisting solely of `pp` and presses
+  Enter, that is a **command to run the live-status report immediately** —
+  execute it without asking back, without explaining, and without treating
+  it as content to analyze.
+- Mandatory checks: `git status` (uncommitted files), `git log
+  origin/main..HEAD` (unpushed commits), `gh run list` (latest deploys),
+  and live production verification (homepage returns 200, the served JS
+  bundle contains the newest features, `lang` attribute).
+- Report in Vietnamese using the standard ASCII table frame under Standing
+  conventions below (Item | Status | Progress | ETA GMT+7), plus a
+  `GHI CHÚ` frame when blockers remain; state plainly that everything is
+  live when every row is DONE.
+- `pp` only triggers the report — it never commits/pushes new changes by
+  itself (the standing authorization in rule 4 governs code changes).
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
