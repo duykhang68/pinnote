@@ -65,6 +65,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.17+36.9b4d755] — 2 commits lên production
+<!-- deploy-entry sha=9b4d755c47b07e2d6a61d0be9835f67eacdfabea version=v2026.12.10.17+36.9b4d755 run=48428600459 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 06:15:25 GMT+7 (2026-12-09T23:15:25.525Z)
+- **Commit deploy:** `9b4d755c47b07e2d6a61d0be9835f67eacdfabea` (ordinal 36)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48428600459 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +1091 / −3 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `9b4d755` (nav) global smart breadcrumb + Admin ASCII sitemap sub-page
+
+**docs**
+
+- `25a7e7c` (changelog) record successful deploy 04a9773 [skip ci]
+
+Chi tiết từ body commit `9b4d755`:
+
+- SmartBreadcrumb renders a fixed 40px CLS-safe trail on every route/role: context-aware segments (workspace folders with sibling jump menu, note title, templates, guide roles, mini-game modes, blog posts, admin pillar/sub-view reported from AdminZoneView), back-to-parent button, ellipsis collapse of middle segments under 640px with interactive popover, VI primary over smaller EN on every label. Admin adds Sitemap sub-view at /admin/sitemap: fetches live sitemap.xml (static fallback manifest offline), groups routes Public/Workspace/Guides/Admin+Internal, elastic ASCII tree via ResizeObserver (badges drop and paths middle-truncate on narrow widths, branches collapse, search/filter, click-to-open routes, Copy ASCII Sitemap). VI-first copy with complete EN pass.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 44 | 0 |
+| M | `public/changelog.md` | 44 | 0 |
+| M | `src/App.tsx` | 30 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 79 | 1 |
+| A | `src/components/SmartBreadcrumb.tsx` | 416 | 0 |
+| A | `src/components/admin/AdminSitemapTab.tsx` | 295 | 0 |
+| M | `src/lib/seoEngine.ts` | 5 | 2 |
+| A | `src/lib/sitemapTree.ts` | 178 | 0 |
+
 ## [v2026.12.10.16+34.04a9773] — 2 commits lên production
 <!-- deploy-entry sha=04a9773cc09712470184678a1a57583aac2d79fd version=v2026.12.10.16+34.04a9773 run=48427822908 -->
 
