@@ -65,6 +65,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.28+63.0e26f57] — 2 commits lên production
+<!-- deploy-entry sha=0e26f5766b924afcc875ad0c06f0988dea312110 version=v2026.12.10.28+63.0e26f57 run=48443142865 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 07:49:56 GMT+7 (2026-12-10T00:49:56.710Z)
+- **Commit deploy:** `0e26f5766b924afcc875ad0c06f0988dea312110` (ordinal 63)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48443142865 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +1545 / −27 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `0e26f57` (admin) AD Spot Manage — managed ad spot registry with CRUD/toggle/reorder
+
+**docs**
+
+- `c7d9f54` (changelog) record successful Cloudflare deploy bf5cef8 [skip ci]
+
+Chi tiết từ body commit `0e26f57`:
+
+- Audit found Direct Ads managed campaigns/brands/creatives but slots were hardcoded constants with only a read-only Slots & Rules block. AdSpot[] now lives in DirectAdsState.spots (normalizeAdSpots re-seeds the 3 system placements, clamps locked height 40-240px, dedupes valid ids). Serving (selectAdForSlot, SponsorBanner locked heights, server /ads/serve + /ads/events) requires an active spot with a mounted surface; new spots are manageable immediately and appear in campaign/creative pickers. New AD Spot Manage tab + /admin/ad-spots sub-view: create/edit/enable/pause/reorder, delete non-system spots unused by campaigns, show campaign/creative/impression/click bindings. Vietnamese-first bilingual copy, flat 0px, zero shadows, CLS=0.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 41 | 0 |
+| M | `coding.md` | 886 | 0 |
+| M | `public/changelog.md` | 41 | 0 |
+| M | `server.ts` | 10 | 12 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 29 | 2 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 537 | 13 |
+
 ## [v2026.12.10.27+61.bf5cef8] — 2 commits lên production
 <!-- deploy-entry sha=bf5cef83f7499eb612c27432444a2774c01c89eb version=v2026.12.10.27+61.bf5cef8 run=48440081177 -->
 
