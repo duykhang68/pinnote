@@ -1087,11 +1087,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         )}
 
         {activePillar === 'content-studio' && contentView === 'sitemap' && (
-          <AdminSitemapTab onToast={onToast} />
+          <AdminSitemapTab
+            locale={locale} onToast={onToast} />
         )}
 
         {activePillar === 'content-studio' && contentView === 'promo-codes' && (
-          <AdminPromoCodesTab
+          <AdminPromoCodesTab locale={locale}
             codes={adminState.promoCodes}
             redemptions={adminState.promoRedemptions}
             onCreatePromo={onCreatePromoCode}
@@ -1128,6 +1129,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
           <AdminSeoInsightsTab
+            locale={locale}
             posts={adminState.techBlogPosts}
             menuVisits={menuVisits ?? {}}
             blogVisits={blogVisits ?? {}}

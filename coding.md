@@ -51,6 +51,790 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-4-pha-n-4-chua-n-hoa-ngo-n-ngu-promo-seo-s-20261210-225214-fbad59a] Batch 4 (phần 4): Chuẩn hoá ngôn ngữ Promo/SEO/Sitemap trong Admin
+<!-- coding-task id=batch-4-pha-n-4-chua-n-hoa-ngo-n-ngu-promo-seo-s-20261210-225214-fbad59a -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:52:14 GMT+7 (2026-12-10T15:52:14.397Z)
+- **HEAD lúc ghi:** `fbad59a026f6bedda07a36eb7dbaeaf0396a25c4` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +118 / −134 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 4 (part 4): Single-language Admin Promo/SEO/Sitemap
+- **VI:** AdminPromoCodesTab, AdminSeoInsightsTab và AdminSitemapTab chuyển toàn bộ sang pick theo locale (form sinh mã, thông kê SEO, cây sitemap ASCII trong lib cũng chọn một ngôn ngữ theo locale); truyền locale từ AdminZoneView vào cả ba panel. Audit-locale trên 3 file: 0 vi phạm.
+- **EN:** AdminPromoCodesTab, AdminSeoInsightsTab and AdminSitemapTab fully converted to locale pick() rendering (promo generator form, SEO insights sections, ASCII sitemap tree in the lib also following locale); locale passed from AdminZoneView into all three. audit-locale on the 3 files: 0 violations.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/AdminZoneView.tsx` | 4 | 2 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 42 | 41 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 39 | 55 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 28 | 32 |
+| M | `src/lib/sitemapTree.ts` | 5 | 4 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 7a87892..ac23278 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -1087,11 +1087,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         )}
+ 
+         {activePillar === 'content-studio' && contentView === 'sitemap' && (
+-          <AdminSitemapTab onToast={onToast} />
++          <AdminSitemapTab
++            locale={locale} onToast={onToast} />
+         )}
+ 
+         {activePillar === 'content-studio' && contentView === 'promo-codes' && (
+-          <AdminPromoCodesTab
++          <AdminPromoCodesTab locale={locale}
+             codes={adminState.promoCodes}
+             redemptions={adminState.promoRedemptions}
+             onCreatePromo={onCreatePromoCode}
+@@ -1128,6 +1129,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+ 
+         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
+           <AdminSeoInsightsTab
++            locale={locale}
+             posts={adminState.techBlogPosts}
+             menuVisits={menuVisits ?? {}}
+             blogVisits={blogVisits ?? {}}
+diff --git a/src/components/admin/AdminPromoCodesTab.tsx b/src/components/admin/AdminPromoCodesTab.tsx
+index 5a4c185..fa93177 100644
+--- a/src/components/admin/AdminPromoCodesTab.tsx
++++ b/src/components/admin/AdminPromoCodesTab.tsx
+@@ -20,6 +20,7 @@ interface AdminPromoCodesTabProps {
+   onExtendPromo: (id: string, extraDays: number) => void;
+   onRevokePromo: (id: string) => void;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ type DiscountType = PromoCodeEntry['discountType'];
+@@ -58,7 +59,9 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+   onExtendPromo,
+   onRevokePromo,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [codeText, setCodeText] = useState('');
+   const [prefix, setPrefix] = useState('DAILY');
+   const [discountType, setDiscountType] = useState<DiscountType>('percent');
+@@ -102,15 +105,15 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+       ? normalizePromoCode(codeText)
+       : generatePromoCodeString(prefix);
+     if (!finalCode) {
+-      onToast('Hãy nhập mã hoặc bấm ngẫu nhiên trước. · Enter a code or click Randomize first.');
++      onToast(pick({ vi: 'Hãy nhập mã hoặc bấm ngẫu nhiên trước.', en: 'Enter a code or click Randomize first.' }));
+       return;
+     }
+     if (codes.some((c) => normalizePromoCode(c.code) === finalCode)) {
+-      onToast(`Mã “${finalCode}” đã tồn tại. · Code “${finalCode}” already exists.`);
++      onToast(pick({ vi: `Mã “${finalCode}” đã tồn tại.`, en: `Code “${finalCode}” already exists.` }));
+       return;
+     }
+     if (!(discountValue > 0)) {
+-      onToast('Giá trị giảm phải lớn hơn 0. · Discount value must be greater than 0.');
++      onToast(pick({ vi: 'Giá trị giảm phải lớn hơn 0.', en: 'Discount value must be greater than 0.' }));
+       return;
+     }
+     onCreatePromo({
+@@ -127,13 +130,13 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+       status: 'active',
+     });
+     onToast(
+-      `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho daily limit). · Created code ${finalCode} for daily limit.`
++      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho Daily Limit).`, en: `Created code ${finalCode} for Daily Limit.` })
+     );
+   };
+ 
+   const fieldLabel = (vi: string, en: string) => (
+     <span className="block text-[10px] font-bold uppercase text-[#5F6368]">
+-      {vi} <span className="normal-case font-semibold text-[#8A9199]">· {en}</span>
++      {pick({ vi, en })}
+     </span>
+   );
+ 
+@@ -145,12 +148,12 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+             <BadgePercent className="w-4 h-4 text-[#137333]" />
+             <span>
+-              Bộ sinh mã Promo
+-              <span className="block text-[9px] font-medium text-[#5F6368]">Promo Code Generator — daily limit only</span>
++              {pick({ vi: 'Bộ sinh mã Promo', en: 'Promo Code Generator' })}
++              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho Daily Limit', en: 'Daily Limit only' })}</span>
+             </span>
+           </div>
+           <span className="px-2 py-1 bg-[#FEF7E0] border border-[#FBBC05] font-mono-num text-[9px] font-bold text-[#B06000]">
+-            GÓI KHÓA · LOCKED: daily limit
++            {pick({ vi: 'GÓI KHOÁ: Daily Limit', en: 'LOCKED: Daily Limit' })}
+           </span>
+         </div>
+ 
+@@ -171,7 +174,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                 className="min-h-[44px] px-2.5 bg-white border border-[#137333] text-[#137333] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+               >
+                 <RefreshCw className="w-3.5 h-3.5" />
+-                Ngẫu nhiên · Randomize
++                {pick({ vi: 'Ngẫu nhiên', en: 'Randomize' })}
+               </button>
+             </div>
+           </label>
+@@ -190,14 +193,14 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+           <div className="space-y-1">
+             {fieldLabel('Kiểu giảm giá', 'Discount mode')}
+-            <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label="Kiểu giảm giá · Discount mode">
++            <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label={pick({ vi: 'Kiểu giảm giá', en: 'Discount mode' })}>
+               <button
+                 type="button"
+                 aria-pressed={discountType === 'percent'}
+                 onClick={() => setDiscountType('percent')}
+                 className={`flex-1 min-h-[44px] text-xs font-bold cursor-pointer ${discountType === 'percent' ? 'bg-[#137333] text-white' : 'bg-white text-[#5F6368]'}`}
+               >
+-                Phần trăm %
++                {pick({ vi: 'Phần trăm %', en: 'Percent %' })}
+               </button>
+               <button
+                 type="button"
+@@ -205,7 +208,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                 onClick={() => setDiscountType('fixed')}
+                 className={`flex-1 min-h-[44px] text-xs font-bold cursor-pointer ${discountType === 'fixed' ? 'bg-[#137333] text-white' : 'bg-white text-[#5F6368]'}`}
+               >
+-                Tiền cố định $
++                {pick({ vi: 'Tiền cố định $', en: 'Fixed amount $' })}
+               </button>
+             </div>
+           </div>
+@@ -250,9 +253,9 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             {fieldLabel('Thời lượng hiệu lực', 'Validity duration')}
+             <select value={durationKey} onChange={(e) => setDurationKey(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+               {DURATION_PRESETS.map((p) => (
+-                <option key={p.key} value={p.key}>{p.vi} · {p.en}</option>
++                <option key={p.key} value={p.key}>{locale === 'vi' ? p.vi : p.en}</option>
+               ))}
+-              <option value="custom">Tùy chỉnh ngày · Custom days</option>
++              <option value="custom">{pick({ vi: 'Tuỳ chỉnh ngày', en: 'Custom days' })}</option>
+             </select>
+           </label>
+           {durationKey === 'custom' && (
+@@ -265,7 +268,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             {fieldLabel('Loại người dùng áp dụng', 'Target user type')}
+             <select value={targetUserType} onChange={(e) => setTargetUserType(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+               {PROMO_TARGET_OPTIONS.map((o) => (
+-                <option key={o.value} value={o.value}>{o.vi} · {o.en}</option>
++                <option key={o.value} value={o.value}>{locale === 'vi' ? o.vi : o.en}</option>
+               ))}
+             </select>
+           </label>
+@@ -286,11 +289,11 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             <div className="min-h-[44px] flex items-center px-2.5 border border-dashed border-[#BDC1C6] bg-white font-mono-num tabular-nums text-[11px] text-[#3C4043]">
+               {formatGmt7(clampedExpiresAtIso)}
+               {clampedExpiresAtIso !== expiresAtIso && (
+-                <span className="ml-2 text-[9px] font-bold text-[#B06000]">KẸP THEO CỬA SỔ · CLAMPED TO WINDOW</span>
++                <span className="ml-2 text-[9px] font-bold text-[#B06000]">{pick({ vi: 'KẸP THEO CỬA SỔ', en: 'CLAMPED TO WINDOW' })}</span>
+               )}
+             </div>
+             <span className="block text-[9px] text-[#8A9199]">
+-              Cửa sổ daily limit: {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
++              {pick({ vi: 'Cửa sổ Daily Limit:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
+             </span>
+           </div>
+         </div>
+@@ -299,8 +302,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+           <label className="flex items-end gap-2 min-h-[44px] text-xs font-semibold text-[#202124] cursor-pointer">
+             <input type="checkbox" checked={globalCapEnabled} onChange={(e) => setGlobalCapEnabled(e.target.checked)} className="w-4 h-4 accent-[#137333]" />
+             <span>
+-              Giới hạn tổng lượt toàn cục
+-              <span className="block text-[9px] font-medium text-[#5F6368]">Global redemption cap</span>
++              {pick({ vi: 'Giới hạn tổng lượt toàn cục', en: 'Global redemption cap' })}
+             </span>
+           </label>
+           {globalCapEnabled && (
+@@ -313,7 +315,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+ 
+         <label className="space-y-1 block">
+           {fieldLabel('Ghi chú / chiến dịch (tùy chọn)', 'Admin note / campaign tag (optional)')}
+-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: đợt ra mắt daily limit tháng 12 · e.g. December daily-limit launch" className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
++          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Daily Limit tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+         </label>
+ 
+         <div className="flex justify-end pt-1">
+@@ -324,27 +326,26 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+           >
+             <Ticket className="w-4 h-4" />
+             <span>
+-              Tạo mã Promo · Generate Promo Code
+-              <span className="block text-[9px] font-medium opacity-90">daily limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
++              {pick({ vi: 'Tạo mã Promo', en: 'Generate Promo Code' })}
++              <span className="block text-[9px] font-medium opacity-90">Daily Limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
+             </span>
+           </button>
+         </div>
+       </section>
+ 
+       {/* Statistics & management list */}
+-      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-2.5" aria-label="Danh sách thống kê mã promo · Promo statistics list">
++      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-2.5" aria-label={pick({ vi: 'Danh sách thống kê mã promo', en: 'Promo statistics list' })}>
+         <div className="flex flex-wrap items-center justify-between gap-2">
+           <div className="text-xs font-bold text-[#202124]">
+-            Danh sách thống kê mã promo
+-            <span className="block text-[9px] font-medium text-[#5F6368]">Promo statistics & management — {codes.length} mã · codes · {activeCount} đang hoạt động · active · {redemptions.length} lượt đổi · redemptions</span>
++            {pick({ vi: 'Danh sách thống kê mã promo', en: 'Promo statistics & management' })}
++            <span className="block text-[9px] font-medium text-[#5F6368]">{codes.length} {pick({ vi: 'mã', en: 'codes' })} · {activeCount} {pick({ vi: 'đang hoạt động', en: 'active' })} · {redemptions.length} {pick({ vi: 'lượt đổi', en: 'redemptions' })}</span>
+           </div>
+           <span className="font-mono-num text-[9px] tabular-nums text-[#8A9199]">1 USD = {USD_TO_VND_RATE.toLocaleString('en-US')} VND</span>
+         </div>
+ 
+         {codes.length === 0 ? (
+           <p className="m-0 text-xs text-[#5F6368] border border-dashed border-[#BDC1C6] p-3 bg-[#F8F9FA]">
+-            Chưa có mã promo nào — hãy tạo mã daily limit đầu tiên bằng form phía trên.
+-            <span className="block text-[10px] text-[#444746]">No promo codes yet — generate the first daily-limit code with the form above.</span>
++            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Daily Limit đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
+           </p>
+         ) : (
+           <div className="space-y-2">
+@@ -354,12 +355,12 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+               const targetLabel = PROMO_TARGET_OPTIONS.find((o) => o.value === code.targetUserType);
+               const badge =
+                 display === 'active'
+-                  ? { text: 'ĐANG MỞ · ACTIVE', cls: 'border-[#137333] bg-[#E6F4EA] text-[#137333]' }
++                  ? { text: pick({ vi: 'ĐANG MỞ', en: 'ACTIVE' }), cls: 'border-[#137333] bg-[#E6F4EA] text-[#137333]' }
+                   : display === 'revoked'
+-                    ? { text: 'ĐÃ THU HỒI · REVOKED', cls: 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]' }
++                    ? { text: pick({ vi: 'ĐÃ THU HỒI', en: 'REVOKED' }), cls: 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]' }
+                     : display === 'expired'
+-                      ? { text: 'HẾT HẠN · EXPIRED', cls: 'border-[#B06000] bg-[#FEF7E0] text-[#B06000]' }
+-                      : { text: 'CHƯA BẮT ĐẦU · UPCOMING', cls: 'border-[#4285F4] bg-[#E8F0FE] text-[#4285F4]' };
++                      ? { text: pick({ vi: 'HẾT HẠN', en: 'EXPIRED' }), cls: 'border-[#B06000] bg-[#FEF7E0] text-[#B06000]' }
++                      : { text: pick({ vi: 'CHƯA BẮT ĐẦU', en: 'UPCOMING' }), cls: 'border-[#4285F4] bg-[#E8F0FE] text-[#4285F4]' };
+               return (
+                 <article key={code.id} className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <div className="flex flex-wrap items-center gap-2">
+@@ -372,16 +373,16 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                   </div>
+                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+                     <span>
+-                      Đối tượng · Target: <strong className="text-[#202124]">{targetLabel ? `${targetLabel.vi}` : code.targetUserType}</strong>
++                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (locale === 'vi' ? targetLabel.vi : targetLabel.en) : code.targetUserType}</strong>
+                     </span>
+                     <span className="font-mono-num tabular-nums">
+-                      Hết hạn · Expires {formatGmt7(code.expiresAt)}
++                      {pick({ vi: 'Hết hạn', en: 'Expires' })} {formatGmt7(code.expiresAt)}
+                     </span>
+                     <span className="font-mono-num tabular-nums">
+-                      Đã đổi · Redeemed {used}
+-                      {code.globalCap !== null ? `/${code.globalCap}` : ' (không giới hạn · uncapped)'} · mỗi người tối đa {code.perUserLimit}/user
++                      {pick({ vi: 'Đã đổi', en: 'Redeemed' })} {used}
++                      {code.globalCap !== null ? `/${code.globalCap}` : pick({ vi: ' (không giới hạn)', en: ' (uncapped)' })} · {pick({ vi: 'mỗi người tối đa', en: 'per-user max' })} {code.perUserLimit}
+                     </span>
+-                    {code.note && <span>Ghi chú · Note: {code.note}</span>}
++                    {code.note && <span>{pick({ vi: 'Ghi chú:', en: 'Note:' })} {code.note}</span>}
+                   </div>
+                   <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+                     <div
+@@ -391,7 +392,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                   </div>
+                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#5F6368]">
+-                      <Timer className="w-3 h-3" /> Gia hạn · Extend:
++                      <Timer className="w-3 h-3" /> {pick({ vi: 'Gia hạn:', en: 'Extend:' })}
+                     </span>
+                     {[1, 7, 30].map((days) => (
+                       <button
+@@ -407,7 +408,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                     {display !== 'revoked' &&
+                       (revokeConfirmId === code.id ? (
+                         <span className="ml-auto inline-flex items-center gap-1.5">
+-                          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">THU HỒI MÃ NÀY? · REVOKE?</span>
++                          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'THU HỒI MÃ NÀY?', en: 'REVOKE THIS CODE?' })}</span>
+                           <button
+                             type="button"
+                             onClick={() => {
+@@ -416,14 +417,14 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                             }}
+                             className="min-h-[36px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold cursor-pointer"
+                           >
+-                            Xác nhận thu hồi · Confirm revoke
++                            {pick({ vi: 'Xác nhận thu hồi', en: 'Confirm revoke' })}
+                           </button>
+                           <button
+                             type="button"
+                             onClick={() => setRevokeConfirmId(null)}
+                             className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+                           >
+-                            Hủy · Cancel
++                            {pick({ vi: 'Hủy', en: 'Cancel' })}
+                           </button>
+                         </span>
+                       ) : (
+@@ -432,7 +433,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                           onClick={() => setRevokeConfirmId(code.id)}
+                           className="min-h-[36px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#EA4335] text-[11px] font-bold cursor-pointer ml-auto"
+                         >
+-                          Thu hồi · Revoke
++                          {pick({ vi: 'Thu hồi', en: 'Revoke' })}
+                         </button>
+                       ))}
+                   </div>
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index efe748c..2819957 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -17,27 +17,25 @@ interface AdminSeoInsightsTabProps {
+   menuVisits: MenuVisitsMap;
+   blogVisits: Record<string, number>;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ const ORIGIN = 'https://pinnote.shday.app';
+ 
+-function Flag({ ok, vi, en }: { ok: boolean; vi: string; en: string }) {
++function Flag({ ok, vi, en, locale = 'vi' }: { ok: boolean; vi: string; en: string; locale?: 'vi' | 'en' }) {
+   return (
+-    <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${ok ? 'text-[#137333]' : 'text-[#B06000]'}`} title={`${vi} · ${en}`}>
++    <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${ok ? 'text-[#137333]' : 'text-[#B06000]'}`} title={locale === 'vi' ? vi : en}>
+       {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+-      {ok ? 'ĐẠT · OK' : 'THIẾU · MISS'}
++      {ok ? (locale === 'vi' ? 'ĐẠT' : 'OK') : (locale === 'vi' ? 'THIẾU' : 'MISS')}
+     </span>
+   );
+ }
+ 
+-function SectionTitle({ vi, en, icon }: { vi: string; en: string; icon: React.ReactNode }) {
++function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string; icon: React.ReactNode; locale?: 'vi' | 'en' }) {
+   return (
+     <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+       <span className="text-[#137333]">{icon}</span>
+-      <span>
+-        {vi}
+-        <span className="block text-[9px] font-medium text-[#5F6368]">{en}</span>
+-      </span>
++      <span>{locale === 'vi' ? vi : en}</span>
+     </div>
+   );
+ }
+@@ -47,7 +45,8 @@ function SectionTitle({ vi, en, icon }: { vi: string; en: string; icon: React.Re
+  * per-route metadata/schema health, per-blog optimization scores, and the
+  * menu visit-frequency ranking measured on this device.
+  */
+-export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits }) => {
++export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
+   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+@@ -120,22 +119,19 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+         <div className="p-3">
+           <div className="font-mono-num text-lg font-bold tabular-nums text-[#137333]">{keywordCoveragePercent}%</div>
+           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+-            Bao phủ từ khóa đích
+-            <span className="block normal-case">Target-keyword coverage</span>
++            {pick({ vi: 'Bao phủ từ khóa đích', en: 'Target-keyword coverage' })}
+           </div>
+         </div>
+         <div className="p-3">
+           <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{avgBlogScore}%</div>
+           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+-            Điểm SEO blog TB
+-            <span className="block normal-case">Avg blog SEO score</span>
++            {pick({ vi: 'Điểm SEO blog TB', en: 'Avg blog SEO score' })}
+           </div>
+         </div>
+         <div className="p-3">
+           <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{indexedRoutes}/{routeHealth.length}</div>
+           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+-            Route được lập chỉ mục
+-            <span className="block normal-case">Indexable routes</span>
++            {pick({ vi: 'Route được lập chỉ mục', en: 'Indexable routes' })}
+           </div>
+         </div>
+         <div className="p-3">
+@@ -143,41 +139,37 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+             {measuredLoadMs !== null ? `${measuredLoadMs}ms` : 'CLS 0'}
+           </div>
+           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+-            Tải trang thiết bị này · CLS 0
+-            <span className="block normal-case">This-device load · Zero layout shift by design</span>
++            {pick({ vi: 'Tải trang thiết bị này · CLS 0', en: 'This-device load · Zero layout shift by design' })}
+           </div>
+         </div>
+       </div>
+ 
+       <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-        Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.
+-        <span className="block">
+-          Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app's live metadata.
+-        </span>
++        {pick({ vi: 'Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.', en: 'Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app’s live metadata.' })}
+       </p>
+ 
+       {/* Keyword coverage */}
+       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+-        <SectionTitle vi="Bao phủ từ khóa đích — iPhone Duo" en="Target-keyword coverage — iPhone Duo" icon={<Globe className="w-4 h-4" />} />
++        <SectionTitle vi="Bao phủ từ khóa đích — iPhone Duo" en="Target-keyword coverage — iPhone Duo" icon={<Globe className="w-4 h-4" />} locale={locale} />
+         <div className="space-y-2">
+           {keywordRows.map((row) => (
+             <div key={row.phrase} className="border border-[#DADCE0] p-2.5 space-y-1.5">
+               <div className="flex flex-wrap items-center justify-between gap-2">
+                 <span className="text-xs font-bold text-[#202124]">{row.phrase}</span>
+                 <span className="font-mono-num text-[10px] tabular-nums text-[#5F6368]">
+-                  {row.totalOccurrences} lần xuất hiện · occurrences
++                  {row.totalOccurrences} {pick({ vi: 'lần xuất hiện', en: 'occurrences' })}
+                 </span>
+               </div>
+               <div className="flex flex-wrap gap-x-4 gap-y-1">
+-                <Flag ok={row.inHomeTitle} vi="Title trang chủ" en="Home title" />
+-                <Flag ok={row.inHomeDescription} vi="Mô tả trang chủ" en="Home description" />
+-                <Flag ok={row.inBlogIndexMeta} vi="Meta /blog" en="Blog index meta" />
++                <Flag ok={row.inHomeTitle} vi="Title trang chủ" en="Home title" locale={locale} />
++                <Flag ok={row.inHomeDescription} vi="Mô tả trang chủ" en="Home description" locale={locale} />
++                <Flag ok={row.inBlogIndexMeta} vi="Meta /blog" en="Blog index meta" locale={locale} />
+                 <span className="text-[10px] text-[#444746]">
+-                  Bài blog chứa · Posts containing:{' '}
++                  {pick({ vi: 'Bài blog chứa:', en: 'Posts containing:' })}{' '}
+                   <strong className="font-mono-num tabular-nums text-[#202124]">
+                     {row.blogPostsHit}/{row.blogPostsTotal}
+                   </strong>
+-                  <span className="text-[#5F6368]"> · trong tiêu đề · in titles: {row.titleHits}</span>
++                  <span className="text-[#5F6368]"> · {pick({ vi: 'trong tiêu đề:', en: 'in titles:' })} {row.titleHits}</span>
+                 </span>
+               </div>
+             </div>
+@@ -187,17 +179,17 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+ 
+       {/* Route health */}
+       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+-        <SectionTitle vi="Sức khỏe SEO theo route (toàn dự án)" en="Per-route SEO health (whole project)" icon={<FileText className="w-4 h-4" />} />
++        <SectionTitle vi="Sức khỏe SEO theo route (toàn dự án)" en="Per-route SEO health (whole project)" icon={<FileText className="w-4 h-4" />} locale={locale} />
+         <div className="overflow-x-auto flat-scroll">
+           <table className="w-full border-collapse text-left text-[11px]">
+             <thead>
+               <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[9px] uppercase text-[#5F6368]">
+-                <th className="px-2 py-1.5">Đường dẫn · Path</th>
++                <th className="px-2 py-1.5">{pick({ vi: 'Đường dẫn', en: 'Path' })}</th>
+                 <th className="px-2 py-1.5 text-right">Title</th>
+-                <th className="px-2 py-1.5 text-right">Mô tả · Desc</th>
++                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Mô tả', en: 'Desc' })}</th>
+                 <th className="px-2 py-1.5 text-right">Schema</th>
+-                <th className="px-2 py-1.5 text-right">Liên kết vào · In-deg</th>
+-                <th className="px-2 py-1.5 text-right">Chỉ mục · Index</th>
++                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Liên kết vào', en: 'In-deg' })}</th>
++                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Chỉ mục', en: 'Index' })}</th>
+               </tr>
+             </thead>
+             <tbody className="divide-y divide-[#DADCE0]">
+@@ -224,11 +216,10 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+ 
+       {/* Per-blog performance */}
+       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+-        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} />
++        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
+         {blogAnalyses.length === 0 ? (
+           <p className="m-0 text-xs text-[#5F6368]">
+-            Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!
+-            <span className="block text-[10px] text-[#444746]">No published posts yet. Publish the first one from the Tech Blog tab!</span>
++            {pick({ vi: 'Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!', en: 'No published posts yet. Publish the first one from the Tech Blog tab!' })}
+           </p>
+         ) : (
+           <div className="space-y-2">
+@@ -243,19 +234,19 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+                 </div>
+                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+                   <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
+-                  <span>{a.wordsVi} từ VI · {a.wordsEn} EN words</span>
+-                  <span>{a.headingCount} heading</span>
+-                  <span>{a.internalLinkCount} CTA nội bộ · internal</span>
+-                  <span>~{a.readMinutesVi} phút đọc · min read</span>
++                  <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
++                  <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
++                  <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
++                  <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
+                   <span>
+-                    Lượt đọc · Reads:{' '}
++                    {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
+                     <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
+                   </span>
+-                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">Chưa có thân bài EN · EN body missing</span>}
++                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
+                 </div>
+                 <div className="flex flex-wrap gap-x-3 gap-y-1">
+                   {a.checks.map((c) => (
+-                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} />
++                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
+                   ))}
+                 </div>
+               </div>
+@@ -266,28 +257,21 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+ 
+       {/* Menu visit frequency heatmap ranking */}
+       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+-        <SectionTitle vi="Bảng xếp hạng lượt thăm menu" en="Menu visit frequency ranking" icon={<Menu className="w-4 h-4" />} />
++        <SectionTitle vi="Bảng xếp hạng lượt thăm menu" en="Menu visit frequency ranking" icon={<Menu className="w-4 h-4" />} locale={locale} />
+         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-          Đo từ điều hướng thật trên thiết bị này: {totalVisits} lượt thăm
+-          {topMenu ? ` — mục được thăm nhiều nhất: ${topMenu.vi} (${topMenu.sharePercent}%).` : '.'}
+-          <span className="block">
+-            Measured from real navigation on this device: {totalVisits} visits
+-            {topMenu ? ` — most-visited: ${topMenu.en} (${topMenu.sharePercent}%).` : '.'}
+-          </span>
++          {pick({ vi: `Đo từ điều hướng thật trên thiết bị này: ${totalVisits} lượt thăm${topMenu ? ` — mục được thăm nhiều nhất: ${topMenu.vi} (${topMenu.sharePercent}%).` : '.'}`, en: `Measured from real navigation on this device: ${totalVisits} visits${topMenu ? ` — most-visited: ${topMenu.en} (${topMenu.sharePercent}%).` : '.'}` })}
+         </p>
+         {menuRanking.length === 0 ? (
+           <div className="flex items-center gap-2 text-[11px] text-[#5F6368]">
+             <BarChart3 className="w-3.5 h-3.5" />
+-            Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.
+-            <span className="text-[#444746]">No visits recorded yet — navigate a few pages and come back.</span>
++            {pick({ vi: 'Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.', en: 'No visits recorded yet — navigate a few pages and come back.' })}
+           </div>
+         ) : (
+           <div className="space-y-1.5">
+             {menuRanking.map((row) => (
+               <div key={row.tab} className="flex items-center gap-2 text-[11px]">
+                 <span className="w-[132px] shrink-0 min-w-0">
+-                  <span className="block truncate font-semibold text-[#202124]">{row.vi}</span>
+-                  <span className="block truncate text-[8.5px] text-[#8A9199]">{row.en}</span>
++                  <span className="block truncate font-semibold text-[#202124]">{locale === 'vi' ? row.vi : row.en}</span>
+                 </span>
+                 <span className="flex-1 h-[12px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
+                   <span
+@@ -299,7 +283,7 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+                   />
+                 </span>
+                 <span className="w-[150px] shrink-0 text-right font-mono-num tabular-nums text-[#3C4043]">
+-                  {row.visits} lượt · {row.sharePercent}% · TB {row.avgDwellSeconds}s
++                  {row.visits} {pick({ vi: 'lượt', en: 'visits' })} · {row.sharePercent}% · {pick({ vi: 'TB', en: 'Avg' })} {row.avgDwellSeconds}s
+                 </span>
+               </div>
+             ))}
+diff --git a/src/components/admin/AdminSitemapTab.tsx b/src/components/admin/AdminSitemapTab.tsx
+index b60319d..f0bcf74 100644
+--- a/src/components/admin/AdminSitemapTab.tsx
++++ b/src/components/admin/AdminSitemapTab.tsx
+@@ -12,6 +12,7 @@ import {
+ 
+ interface AdminSitemapTabProps {
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ type BadgeLevel = 0 | 1 | 2 | 3;
+@@ -38,7 +39,8 @@ function truncateMiddle(path: string, budget: number): string {
+  * progressively on narrow screens and over-long paths truncate in the
+  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
+  */
+-export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) => {
++export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [entries, setEntries] = useState<SitemapEntry[]>([]);
+   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
+   const [loading, setLoading] = useState(true);
+@@ -111,13 +113,13 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+       vi: 'Sơ đồ trang PinNote',
+       en: 'PinNote site map',
+       count: entries.length,
+-      source: source === 'live' ? 'sitemap.xml (trực tiếp · live)' : 'manifest dự phòng · static fallback',
+-    });
++      source: source === 'live' ? pick({ vi: 'sitemap.xml (trực tiếp)', en: 'sitemap.xml (live)' }) : pick({ vi: 'manifest dự phòng', en: 'static fallback manifest' }),
++    }, locale);
+     try {
+       await navigator.clipboard.writeText(text);
+-      onToast(`Đã sao chép cây ASCII (${entries.length} đường dẫn) · ASCII tree copied (${entries.length} routes)`);
++      onToast(pick({ vi: `Đã sao chép cây ASCII (${entries.length} đường dẫn)`, en: `ASCII tree copied (${entries.length} routes)` }));
+     } catch {
+-      onToast('Không sao chép được — trình duyệt chặn clipboard. · Clipboard blocked by the browser.');
++      onToast(pick({ vi: 'Không sao chép được — trình duyệt chặn clipboard.', en: 'Clipboard blocked by the browser.' }));
+     }
+   };
+ 
+@@ -138,7 +140,7 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+       badges.push(chip('d', entry.lastmod, 'border-[#DADCE0] bg-white text-[#5F6368]'));
+     }
+     if (entry.internal) {
+-      badges.push(chip('i', 'NỘI BỘ · INTERNAL', 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]'));
++      badges.push(chip('i', pick({ vi: 'NỘI BỘ', en: 'INTERNAL' }), 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]'));
+     }
+     return badges;
+   };
+@@ -153,13 +155,10 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+           <div className="min-w-0">
+             <h3 className="m-0 text-xs font-bold text-[#202124] flex items-center gap-1.5">
+               <Network className="w-3.5 h-3.5 text-[#137333]" />
+-              Sơ đồ trang trực tiếp · Live sitemap
++              {pick({ vi: 'Sơ đồ trang trực tiếp', en: 'Live sitemap' })}
+             </h3>
+             <p className="m-0 text-[10px] text-[#5F6368]">
+-              Đọc trực tiếp từ `sitemap.xml` đang triển khai; mất mạng sẽ dùng manifest dự phòng trong code.
+-              <span className="block text-[10px] text-[#444746]">
+-                Read live from the deployed `sitemap.xml`; offline it falls back to the in-code route manifest.
+-              </span>
++              {pick({ vi: 'Đọc trực tiếp từ `sitemap.xml` đang triển khai; mất mạng sẽ dùng manifest dự phòng trong code.', en: 'Read live from the deployed `sitemap.xml`; offline it falls back to the in-code route manifest.' })}
+             </p>
+           </div>
+           <div className="flex flex-wrap items-center gap-1.5">
+@@ -169,7 +168,7 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+               className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+               <RefreshCw className="w-3.5 h-3.5" />
+-              Tải lại · Reload
++              {pick({ vi: 'Tải lại', en: 'Reload' })}
+             </button>
+             <button
+               type="button"
+@@ -177,28 +176,28 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+               className="min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+               <Copy className="w-3.5 h-3.5" />
+-              Sao chép cây ASCII · Copy ASCII Sitemap
++              {pick({ vi: 'Sao chép cây ASCII', en: 'Copy ASCII Sitemap' })}
+             </button>
+           </div>
+         </div>
+ 
+         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-[#5F6368]">
+           <span>
+-            Tổng đường dẫn · Routes:{' '}
++            {pick({ vi: 'Tổng đường dẫn:', en: 'Routes:' })}{' '}
+             <strong className="font-mono-num tabular-nums text-[#202124]">{entries.length}</strong>
+           </span>
+           <span>
+-            Nhóm · Groups: <strong className="font-mono-num tabular-nums text-[#202124]">{groups.length}</strong>
++            {pick({ vi: 'Nhóm:', en: 'Groups:' })} <strong className="font-mono-num tabular-nums text-[#202124]">{groups.length}</strong>
+           </span>
+           {latestUpdate && (
+             <span>
+-              Mới nhất · Latest: <strong className="font-mono-num tabular-nums text-[#202124]">{latestUpdate}</strong>
++              {pick({ vi: 'Mới nhất:', en: 'Latest:' })} <strong className="font-mono-num tabular-nums text-[#202124]">{latestUpdate}</strong>
+             </span>
+           )}
+           <span
+             className={`px-1.5 py-0.5 border text-[9px] font-bold ${source === 'live' ? 'border-[#137333] bg-[#E6F4EA] text-[#137333]' : 'border-[#FBBC05] bg-[#FEF7E0] text-[#B06000]'}`}
+           >
+-            {source === 'live' ? 'NGUỒN: SITEMAP.XML TRỰC TIẾP · LIVE' : 'NGUỒN: MANIFEST DỰ PHÒNG · FALLBACK'}
++            {source === 'live' ? pick({ vi: 'NGUỒN: SITEMAP.XML TRỰC TIẾP', en: 'SOURCE: LIVE SITEMAP.XML' }) : pick({ vi: 'NGUỒN: MANIFEST DỰ PHÒNG', en: 'SOURCE: STATIC FALLBACK' })}
+           </span>
+         </div>
+ 
+@@ -208,8 +207,8 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+             type="text"
+             value={query}
+             onChange={(e) => setQuery(e.target.value)}
+-            placeholder="Tìm đường dẫn… · Filter routes (e.g. blog, user-guide)"
+-            aria-label="Tìm đường dẫn · Filter routes"
++            placeholder={pick({ vi: 'Tìm đường dẫn… (ví dụ blog, user-guide)', en: 'Filter routes (e.g. blog, user-guide)' })}
++            aria-label={pick({ vi: 'Tìm đường dẫn', en: 'Filter routes' })}
+             className="flex-1 min-w-0 bg-transparent text-xs focus:outline-none"
+           />
+           {searching && (
+@@ -218,7 +217,7 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+               onClick={() => setQuery('')}
+               className="min-h-[32px] px-2 text-[10px] font-bold text-[#5F6368] cursor-pointer shrink-0"
+             >
+-              Xóa · Clear
++              {pick({ vi: 'Xóa', en: 'Clear' })}
+             </button>
+           )}
+         </div>
+@@ -226,12 +225,12 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+ 
+       {/* ASCII tree (elastic; fixed row height, no wrapping) */}
+       <div ref={containerRef} className="bg-[#202124] border border-[#202124] p-3 overflow-x-auto flat-scroll">
+-        <div className="font-mono-num text-[11px] leading-[1.6] text-[#E8EAED] whitespace-pre min-w-0" aria-label="Cây sơ đồ trang ASCII · ASCII sitemap tree">
++        <div className="font-mono-num text-[11px] leading-[1.6] text-[#E8EAED] whitespace-pre min-w-0" aria-label={pick({ vi: 'Cây sơ đồ trang ASCII', en: 'ASCII sitemap tree' })}>
+           <div>
+             <span className="text-[#34A853]">┌──</span> <span className="font-bold text-white">pinnote.shday.app</span>
+-            <span className="text-[#9AA0A6]"> — {entries.length} đường dẫn · routes</span>
++            <span className="text-[#9AA0A6]"> — {entries.length} {pick({ vi: 'đường dẫn', en: 'routes' })}</span>
+           </div>
+-          {loading && <div className="text-[#9AA0A6]">Đang tải sitemap.xml… · Loading sitemap.xml…</div>}
++          {loading && <div className="text-[#9AA0A6]">{pick({ vi: 'Đang tải sitemap.xml…', en: 'Loading sitemap.xml…' })}</div>}
+           {!loading &&
+             groups.map((group, gi) => {
+               const groupLast = gi === groups.length - 1;
+@@ -243,13 +242,13 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+                     type="button"
+                     onClick={() => toggleGroup(group.def.id)}
+                     aria-expanded={!isCollapsed}
+-                    aria-label={`${isCollapsed ? 'Mở rộng' : 'Thu gọn'} nhóm ${group.def.labelVi} · Toggle ${group.def.labelEn} branch`}
++                    aria-label={pick({ vi: `${isCollapsed ? 'Mở rộng' : 'Thu gọn'} nhóm ${group.def.labelVi}`, en: `${isCollapsed ? 'Expand' : 'Collapse'} ${group.def.labelEn} branch` })}
+                     className="block w-full text-left cursor-pointer"
+                   >
+                     <span className="text-[#34A853]">{groupLast ? '└──' : '├──'}</span>{' '}
+                     <span className="text-white">{isCollapsed ? '[+]' : '[−]'}</span>{' '}
+-                    <span className="font-bold text-white">{group.def.labelVi}</span>
+-                    <span className="text-[#9AA0A6]"> · {group.def.labelEn} ({group.entries.length})</span>
++                    <span className="font-bold text-white">{locale === 'vi' ? group.def.labelVi : group.def.labelEn}</span>
++                    <span className="text-[#9AA0A6]"> ({group.entries.length})</span>
+                   </button>
+                   {!isCollapsed &&
+                     group.entries.map((entry, ei) => {
+@@ -266,7 +265,7 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+                             href={href}
+                             target="_blank"
+                             rel="noreferrer"
+-                            title={`${entry.loc} · Mở trong tab mới · Open in new tab`}
++                            title={pick({ vi: `${entry.loc} · Mở trong tab mới`, en: `${entry.loc} · Open in new tab` })}
+                             className="text-[#7DB4FF] hover:text-white hover:underline"
+                           >
+                             {displayPath}
+@@ -279,16 +278,13 @@ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast }) =>
+               );
+             })}
+           {!loading && groups.length === 0 && (
+-            <div className="text-[#9AA0A6]">Không có đường dẫn nào khớp · No routes match your filter.</div>
++            <div className="text-[#9AA0A6]">{pick({ vi: 'Không có đường dẫn nào khớp bộ lọc.', en: 'No routes match your filter.' })}</div>
+           )}
+         </div>
+       </div>
+ 
+       <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-        Cây tự co giãn theo bề rộng màn hình: màn hẹp sẽ ẩn bớt cột ngày/thay đổi và rút gọn đường dẫn dài ở giữa — bấm vào đường dẫn để mở trang thật. Các đường dẫn Nội bộ (đỏ) không nằm trong sitemap công khai.
+-        <span className="block">
+-          The tree elastically adapts to container width: narrow screens drop date/frequency badges and middle-truncate long paths — click a route to open it. Red INTERNAL routes never appear in the public sitemap.
+-        </span>
++        {pick({ vi: 'Cây tự co giãn theo bề rộng màn hình: màn hẹp sẽ ẩn bớt cột ngày/thay đổi và rút gọn đường dẫn dài ở giữa — bấm vào đường dẫn để mở trang thật. Các đường dẫn Nội bộ (đỏ) không nằm trong sitemap công khai.', en: 'The tree elastically adapts to container width: narrow screens drop date/frequency badges and middle-truncate long paths — click a route to open it. Red INTERNAL routes never appear in the public sitemap.' })}
+       </p>
+     </div>
+   );
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index bc629e6..4ca1108 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -155,12 +155,13 @@ function entryBadgeSuffix(entry: SitemapEntry): string {
+  */
+ export function buildSitemapTreeText(
+   groups: readonly SitemapTreeGroup[],
+-  header?: { vi: string; en: string; count: number; source: string }
++  header?: { vi: string; en: string; count: number; source: string },
++  locale: 'vi' | 'en' = 'vi'
+ ): string {
+   const lines: string[] = [];
+   if (header) {
+-    lines.push(`${header.vi} · ${header.en} (${header.count} đường dẫn · routes)`);
+-    lines.push(`Nguồn · Source: ${header.source}`);
++    lines.push(locale === 'vi' ? `${header.vi} (${header.count} đường dẫn)` : `${header.en} (${header.count} routes)`);
++    lines.push(locale === 'vi' ? `Nguồn: ${header.source}` : `Source: ${header.source}`);
+     lines.push('');
+   }
+   lines.push('shday.app');
+@@ -168,7 +169,7 @@ export function buildSitemapTreeText(
+   groups.forEach((group, gi) => {
+     const groupLast = gi === lastGroupIdx;
+     const connector = groupLast ? '└──' : '├──';
+-    lines.push(`${connector} ${group.def.labelVi} · ${group.def.labelEn} (${group.entries.length})`);
++    lines.push(`${connector} ${locale === 'vi' ? group.def.labelVi : group.def.labelEn} (${group.entries.length})`);
+     const continuation = groupLast ? '    ' : '│   ';
+     group.entries.forEach((entry, ei) => {
+       const leaf = ei === group.entries.length - 1 ? '└──' : '├──';
+```
+
 ## [thu-o-ng-ma-i-trang-pricing-a-y-u-trang-checkout-20261210-225051-0d30133] Thương mại: trang /pricing đầy đủ + trang /checkout chuyên biệt (VietQR + Polar)
 <!-- coding-task id=thu-o-ng-ma-i-trang-pricing-a-y-u-trang-checkout-20261210-225051-0d30133 -->
 

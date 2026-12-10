@@ -20,6 +20,7 @@ interface AdminPromoCodesTabProps {
   onExtendPromo: (id: string, extraDays: number) => void;
   onRevokePromo: (id: string) => void;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 type DiscountType = PromoCodeEntry['discountType'];
@@ -58,7 +59,9 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
   onExtendPromo,
   onRevokePromo,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [codeText, setCodeText] = useState('');
   const [prefix, setPrefix] = useState('DAILY');
   const [discountType, setDiscountType] = useState<DiscountType>('percent');
@@ -102,15 +105,15 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
       ? normalizePromoCode(codeText)
       : generatePromoCodeString(prefix);
     if (!finalCode) {
-      onToast('Hãy nhập mã hoặc bấm ngẫu nhiên trước. · Enter a code or click Randomize first.');
+      onToast(pick({ vi: 'Hãy nhập mã hoặc bấm ngẫu nhiên trước.', en: 'Enter a code or click Randomize first.' }));
       return;
     }
     if (codes.some((c) => normalizePromoCode(c.code) === finalCode)) {
-      onToast(`Mã “${finalCode}” đã tồn tại. · Code “${finalCode}” already exists.`);
+      onToast(pick({ vi: `Mã “${finalCode}” đã tồn tại.`, en: `Code “${finalCode}” already exists.` }));
       return;
     }
     if (!(discountValue > 0)) {
-      onToast('Giá trị giảm phải lớn hơn 0. · Discount value must be greater than 0.');
+      onToast(pick({ vi: 'Giá trị giảm phải lớn hơn 0.', en: 'Discount value must be greater than 0.' }));
       return;
     }
     onCreatePromo({
@@ -127,13 +130,13 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
       status: 'active',
     });
     onToast(
-      `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho daily limit). · Created code ${finalCode} for daily limit.`
+      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho Daily Limit).`, en: `Created code ${finalCode} for Daily Limit.` })
     );
   };
 
   const fieldLabel = (vi: string, en: string) => (
     <span className="block text-[10px] font-bold uppercase text-[#5F6368]">
-      {vi} <span className="normal-case font-semibold text-[#8A9199]">· {en}</span>
+      {pick({ vi, en })}
     </span>
   );
 
@@ -145,12 +148,12 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
             <BadgePercent className="w-4 h-4 text-[#137333]" />
             <span>
-              Bộ sinh mã Promo
-              <span className="block text-[9px] font-medium text-[#5F6368]">Promo Code Generator — daily limit only</span>
+              {pick({ vi: 'Bộ sinh mã Promo', en: 'Promo Code Generator' })}
+              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho Daily Limit', en: 'Daily Limit only' })}</span>
             </span>
           </div>
           <span className="px-2 py-1 bg-[#FEF7E0] border border-[#FBBC05] font-mono-num text-[9px] font-bold text-[#B06000]">
-            GÓI KHÓA · LOCKED: daily limit
+            {pick({ vi: 'GÓI KHOÁ: Daily Limit', en: 'LOCKED: Daily Limit' })}
           </span>
         </div>
 
@@ -171,7 +174,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                 className="min-h-[44px] px-2.5 bg-white border border-[#137333] text-[#137333] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                Ngẫu nhiên · Randomize
+                {pick({ vi: 'Ngẫu nhiên', en: 'Randomize' })}
               </button>
             </div>
           </label>
@@ -190,14 +193,14 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div className="space-y-1">
             {fieldLabel('Kiểu giảm giá', 'Discount mode')}
-            <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label="Kiểu giảm giá · Discount mode">
+            <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label={pick({ vi: 'Kiểu giảm giá', en: 'Discount mode' })}>
               <button
                 type="button"
                 aria-pressed={discountType === 'percent'}
                 onClick={() => setDiscountType('percent')}
                 className={`flex-1 min-h-[44px] text-xs font-bold cursor-pointer ${discountType === 'percent' ? 'bg-[#137333] text-white' : 'bg-white text-[#5F6368]'}`}
               >
-                Phần trăm %
+                {pick({ vi: 'Phần trăm %', en: 'Percent %' })}
               </button>
               <button
                 type="button"
@@ -205,7 +208,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                 onClick={() => setDiscountType('fixed')}
                 className={`flex-1 min-h-[44px] text-xs font-bold cursor-pointer ${discountType === 'fixed' ? 'bg-[#137333] text-white' : 'bg-white text-[#5F6368]'}`}
               >
-                Tiền cố định $
+                {pick({ vi: 'Tiền cố định $', en: 'Fixed amount $' })}
               </button>
             </div>
           </div>
@@ -250,9 +253,9 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             {fieldLabel('Thời lượng hiệu lực', 'Validity duration')}
             <select value={durationKey} onChange={(e) => setDurationKey(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
               {DURATION_PRESETS.map((p) => (
-                <option key={p.key} value={p.key}>{p.vi} · {p.en}</option>
+                <option key={p.key} value={p.key}>{locale === 'vi' ? p.vi : p.en}</option>
               ))}
-              <option value="custom">Tùy chỉnh ngày · Custom days</option>
+              <option value="custom">{pick({ vi: 'Tuỳ chỉnh ngày', en: 'Custom days' })}</option>
             </select>
           </label>
           {durationKey === 'custom' && (
@@ -265,7 +268,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             {fieldLabel('Loại người dùng áp dụng', 'Target user type')}
             <select value={targetUserType} onChange={(e) => setTargetUserType(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
               {PROMO_TARGET_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.vi} · {o.en}</option>
+                <option key={o.value} value={o.value}>{locale === 'vi' ? o.vi : o.en}</option>
               ))}
             </select>
           </label>
@@ -286,11 +289,11 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             <div className="min-h-[44px] flex items-center px-2.5 border border-dashed border-[#BDC1C6] bg-white font-mono-num tabular-nums text-[11px] text-[#3C4043]">
               {formatGmt7(clampedExpiresAtIso)}
               {clampedExpiresAtIso !== expiresAtIso && (
-                <span className="ml-2 text-[9px] font-bold text-[#B06000]">KẸP THEO CỬA SỔ · CLAMPED TO WINDOW</span>
+                <span className="ml-2 text-[9px] font-bold text-[#B06000]">{pick({ vi: 'KẸP THEO CỬA SỔ', en: 'CLAMPED TO WINDOW' })}</span>
               )}
             </div>
             <span className="block text-[9px] text-[#8A9199]">
-              Cửa sổ daily limit: {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
+              {pick({ vi: 'Cửa sổ Daily Limit:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
             </span>
           </div>
         </div>
@@ -299,8 +302,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
           <label className="flex items-end gap-2 min-h-[44px] text-xs font-semibold text-[#202124] cursor-pointer">
             <input type="checkbox" checked={globalCapEnabled} onChange={(e) => setGlobalCapEnabled(e.target.checked)} className="w-4 h-4 accent-[#137333]" />
             <span>
-              Giới hạn tổng lượt toàn cục
-              <span className="block text-[9px] font-medium text-[#5F6368]">Global redemption cap</span>
+              {pick({ vi: 'Giới hạn tổng lượt toàn cục', en: 'Global redemption cap' })}
             </span>
           </label>
           {globalCapEnabled && (
@@ -313,7 +315,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
 
         <label className="space-y-1 block">
           {fieldLabel('Ghi chú / chiến dịch (tùy chọn)', 'Admin note / campaign tag (optional)')}
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: đợt ra mắt daily limit tháng 12 · e.g. December daily-limit launch" className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Daily Limit tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
         </label>
 
         <div className="flex justify-end pt-1">
@@ -324,27 +326,26 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
           >
             <Ticket className="w-4 h-4" />
             <span>
-              Tạo mã Promo · Generate Promo Code
-              <span className="block text-[9px] font-medium opacity-90">daily limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
+              {pick({ vi: 'Tạo mã Promo', en: 'Generate Promo Code' })}
+              <span className="block text-[9px] font-medium opacity-90">Daily Limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
             </span>
           </button>
         </div>
       </section>
 
       {/* Statistics & management list */}
-      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-2.5" aria-label="Danh sách thống kê mã promo · Promo statistics list">
+      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-2.5" aria-label={pick({ vi: 'Danh sách thống kê mã promo', en: 'Promo statistics list' })}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold text-[#202124]">
-            Danh sách thống kê mã promo
-            <span className="block text-[9px] font-medium text-[#5F6368]">Promo statistics & management — {codes.length} mã · codes · {activeCount} đang hoạt động · active · {redemptions.length} lượt đổi · redemptions</span>
+            {pick({ vi: 'Danh sách thống kê mã promo', en: 'Promo statistics & management' })}
+            <span className="block text-[9px] font-medium text-[#5F6368]">{codes.length} {pick({ vi: 'mã', en: 'codes' })} · {activeCount} {pick({ vi: 'đang hoạt động', en: 'active' })} · {redemptions.length} {pick({ vi: 'lượt đổi', en: 'redemptions' })}</span>
           </div>
           <span className="font-mono-num text-[9px] tabular-nums text-[#8A9199]">1 USD = {USD_TO_VND_RATE.toLocaleString('en-US')} VND</span>
         </div>
 
         {codes.length === 0 ? (
           <p className="m-0 text-xs text-[#5F6368] border border-dashed border-[#BDC1C6] p-3 bg-[#F8F9FA]">
-            Chưa có mã promo nào — hãy tạo mã daily limit đầu tiên bằng form phía trên.
-            <span className="block text-[10px] text-[#444746]">No promo codes yet — generate the first daily-limit code with the form above.</span>
+            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Daily Limit đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
           </p>
         ) : (
           <div className="space-y-2">
@@ -354,12 +355,12 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
               const targetLabel = PROMO_TARGET_OPTIONS.find((o) => o.value === code.targetUserType);
               const badge =
                 display === 'active'
-                  ? { text: 'ĐANG MỞ · ACTIVE', cls: 'border-[#137333] bg-[#E6F4EA] text-[#137333]' }
+                  ? { text: pick({ vi: 'ĐANG MỞ', en: 'ACTIVE' }), cls: 'border-[#137333] bg-[#E6F4EA] text-[#137333]' }
                   : display === 'revoked'
-                    ? { text: 'ĐÃ THU HỒI · REVOKED', cls: 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]' }
+                    ? { text: pick({ vi: 'ĐÃ THU HỒI', en: 'REVOKED' }), cls: 'border-[#EA4335] bg-[#FCE8E6] text-[#C5221F]' }
                     : display === 'expired'
-                      ? { text: 'HẾT HẠN · EXPIRED', cls: 'border-[#B06000] bg-[#FEF7E0] text-[#B06000]' }
-                      : { text: 'CHƯA BẮT ĐẦU · UPCOMING', cls: 'border-[#4285F4] bg-[#E8F0FE] text-[#4285F4]' };
+                      ? { text: pick({ vi: 'HẾT HẠN', en: 'EXPIRED' }), cls: 'border-[#B06000] bg-[#FEF7E0] text-[#B06000]' }
+                      : { text: pick({ vi: 'CHƯA BẮT ĐẦU', en: 'UPCOMING' }), cls: 'border-[#4285F4] bg-[#E8F0FE] text-[#4285F4]' };
               return (
                 <article key={code.id} className="border border-[#DADCE0] p-3 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -372,16 +373,16 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
                     <span>
-                      Đối tượng · Target: <strong className="text-[#202124]">{targetLabel ? `${targetLabel.vi}` : code.targetUserType}</strong>
+                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (locale === 'vi' ? targetLabel.vi : targetLabel.en) : code.targetUserType}</strong>
                     </span>
                     <span className="font-mono-num tabular-nums">
-                      Hết hạn · Expires {formatGmt7(code.expiresAt)}
+                      {pick({ vi: 'Hết hạn', en: 'Expires' })} {formatGmt7(code.expiresAt)}
                     </span>
                     <span className="font-mono-num tabular-nums">
-                      Đã đổi · Redeemed {used}
-                      {code.globalCap !== null ? `/${code.globalCap}` : ' (không giới hạn · uncapped)'} · mỗi người tối đa {code.perUserLimit}/user
+                      {pick({ vi: 'Đã đổi', en: 'Redeemed' })} {used}
+                      {code.globalCap !== null ? `/${code.globalCap}` : pick({ vi: ' (không giới hạn)', en: ' (uncapped)' })} · {pick({ vi: 'mỗi người tối đa', en: 'per-user max' })} {code.perUserLimit}
                     </span>
-                    {code.note && <span>Ghi chú · Note: {code.note}</span>}
+                    {code.note && <span>{pick({ vi: 'Ghi chú:', en: 'Note:' })} {code.note}</span>}
                   </div>
                   <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
                     <div
@@ -391,7 +392,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#5F6368]">
-                      <Timer className="w-3 h-3" /> Gia hạn · Extend:
+                      <Timer className="w-3 h-3" /> {pick({ vi: 'Gia hạn:', en: 'Extend:' })}
                     </span>
                     {[1, 7, 30].map((days) => (
                       <button
@@ -407,7 +408,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                     {display !== 'revoked' &&
                       (revokeConfirmId === code.id ? (
                         <span className="ml-auto inline-flex items-center gap-1.5">
-                          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">THU HỒI MÃ NÀY? · REVOKE?</span>
+                          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'THU HỒI MÃ NÀY?', en: 'REVOKE THIS CODE?' })}</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -416,14 +417,14 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                             }}
                             className="min-h-[36px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold cursor-pointer"
                           >
-                            Xác nhận thu hồi · Confirm revoke
+                            {pick({ vi: 'Xác nhận thu hồi', en: 'Confirm revoke' })}
                           </button>
                           <button
                             type="button"
                             onClick={() => setRevokeConfirmId(null)}
                             className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
                           >
-                            Hủy · Cancel
+                            {pick({ vi: 'Hủy', en: 'Cancel' })}
                           </button>
                         </span>
                       ) : (
@@ -432,7 +433,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                           onClick={() => setRevokeConfirmId(code.id)}
                           className="min-h-[36px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#EA4335] text-[11px] font-bold cursor-pointer ml-auto"
                         >
-                          Thu hồi · Revoke
+                          {pick({ vi: 'Thu hồi', en: 'Revoke' })}
                         </button>
                       ))}
                   </div>

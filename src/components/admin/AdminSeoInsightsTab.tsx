@@ -17,27 +17,25 @@ interface AdminSeoInsightsTabProps {
   menuVisits: MenuVisitsMap;
   blogVisits: Record<string, number>;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 const ORIGIN = 'https://pinnote.shday.app';
 
-function Flag({ ok, vi, en }: { ok: boolean; vi: string; en: string }) {
+function Flag({ ok, vi, en, locale = 'vi' }: { ok: boolean; vi: string; en: string; locale?: 'vi' | 'en' }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${ok ? 'text-[#137333]' : 'text-[#B06000]'}`} title={`${vi} · ${en}`}>
+    <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${ok ? 'text-[#137333]' : 'text-[#B06000]'}`} title={locale === 'vi' ? vi : en}>
       {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-      {ok ? 'ĐẠT · OK' : 'THIẾU · MISS'}
+      {ok ? (locale === 'vi' ? 'ĐẠT' : 'OK') : (locale === 'vi' ? 'THIẾU' : 'MISS')}
     </span>
   );
 }
 
-function SectionTitle({ vi, en, icon }: { vi: string; en: string; icon: React.ReactNode }) {
+function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string; icon: React.ReactNode; locale?: 'vi' | 'en' }) {
   return (
     <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
       <span className="text-[#137333]">{icon}</span>
-      <span>
-        {vi}
-        <span className="block text-[9px] font-medium text-[#5F6368]">{en}</span>
-      </span>
+      <span>{locale === 'vi' ? vi : en}</span>
     </div>
   );
 }
@@ -47,7 +45,8 @@ function SectionTitle({ vi, en, icon }: { vi: string; en: string; icon: React.Re
  * per-route metadata/schema health, per-blog optimization scores, and the
  * menu visit-frequency ranking measured on this device.
  */
-export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits }) => {
+export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
@@ -120,22 +119,19 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
         <div className="p-3">
           <div className="font-mono-num text-lg font-bold tabular-nums text-[#137333]">{keywordCoveragePercent}%</div>
           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
-            Bao phủ từ khóa đích
-            <span className="block normal-case">Target-keyword coverage</span>
+            {pick({ vi: 'Bao phủ từ khóa đích', en: 'Target-keyword coverage' })}
           </div>
         </div>
         <div className="p-3">
           <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{avgBlogScore}%</div>
           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
-            Điểm SEO blog TB
-            <span className="block normal-case">Avg blog SEO score</span>
+            {pick({ vi: 'Điểm SEO blog TB', en: 'Avg blog SEO score' })}
           </div>
         </div>
         <div className="p-3">
           <div className="font-mono-num text-lg font-bold tabular-nums text-[#202124]">{indexedRoutes}/{routeHealth.length}</div>
           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
-            Route được lập chỉ mục
-            <span className="block normal-case">Indexable routes</span>
+            {pick({ vi: 'Route được lập chỉ mục', en: 'Indexable routes' })}
           </div>
         </div>
         <div className="p-3">
@@ -143,41 +139,37 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
             {measuredLoadMs !== null ? `${measuredLoadMs}ms` : 'CLS 0'}
           </div>
           <div className="text-[9px] font-bold uppercase text-[#5F6368]">
-            Tải trang thiết bị này · CLS 0
-            <span className="block normal-case">This-device load · Zero layout shift by design</span>
+            {pick({ vi: 'Tải trang thiết bị này · CLS 0', en: 'This-device load · Zero layout shift by design' })}
           </div>
         </div>
       </div>
 
       <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-        Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.
-        <span className="block">
-          Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app's live metadata.
-        </span>
+        {pick({ vi: 'Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.', en: 'Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app’s live metadata.' })}
       </p>
 
       {/* Keyword coverage */}
       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
-        <SectionTitle vi="Bao phủ từ khóa đích — iPhone Duo" en="Target-keyword coverage — iPhone Duo" icon={<Globe className="w-4 h-4" />} />
+        <SectionTitle vi="Bao phủ từ khóa đích — iPhone Duo" en="Target-keyword coverage — iPhone Duo" icon={<Globe className="w-4 h-4" />} locale={locale} />
         <div className="space-y-2">
           {keywordRows.map((row) => (
             <div key={row.phrase} className="border border-[#DADCE0] p-2.5 space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[#202124]">{row.phrase}</span>
                 <span className="font-mono-num text-[10px] tabular-nums text-[#5F6368]">
-                  {row.totalOccurrences} lần xuất hiện · occurrences
+                  {row.totalOccurrences} {pick({ vi: 'lần xuất hiện', en: 'occurrences' })}
                 </span>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <Flag ok={row.inHomeTitle} vi="Title trang chủ" en="Home title" />
-                <Flag ok={row.inHomeDescription} vi="Mô tả trang chủ" en="Home description" />
-                <Flag ok={row.inBlogIndexMeta} vi="Meta /blog" en="Blog index meta" />
+                <Flag ok={row.inHomeTitle} vi="Title trang chủ" en="Home title" locale={locale} />
+                <Flag ok={row.inHomeDescription} vi="Mô tả trang chủ" en="Home description" locale={locale} />
+                <Flag ok={row.inBlogIndexMeta} vi="Meta /blog" en="Blog index meta" locale={locale} />
                 <span className="text-[10px] text-[#444746]">
-                  Bài blog chứa · Posts containing:{' '}
+                  {pick({ vi: 'Bài blog chứa:', en: 'Posts containing:' })}{' '}
                   <strong className="font-mono-num tabular-nums text-[#202124]">
                     {row.blogPostsHit}/{row.blogPostsTotal}
                   </strong>
-                  <span className="text-[#5F6368]"> · trong tiêu đề · in titles: {row.titleHits}</span>
+                  <span className="text-[#5F6368]"> · {pick({ vi: 'trong tiêu đề:', en: 'in titles:' })} {row.titleHits}</span>
                 </span>
               </div>
             </div>
@@ -187,17 +179,17 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
 
       {/* Route health */}
       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
-        <SectionTitle vi="Sức khỏe SEO theo route (toàn dự án)" en="Per-route SEO health (whole project)" icon={<FileText className="w-4 h-4" />} />
+        <SectionTitle vi="Sức khỏe SEO theo route (toàn dự án)" en="Per-route SEO health (whole project)" icon={<FileText className="w-4 h-4" />} locale={locale} />
         <div className="overflow-x-auto flat-scroll">
           <table className="w-full border-collapse text-left text-[11px]">
             <thead>
               <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[9px] uppercase text-[#5F6368]">
-                <th className="px-2 py-1.5">Đường dẫn · Path</th>
+                <th className="px-2 py-1.5">{pick({ vi: 'Đường dẫn', en: 'Path' })}</th>
                 <th className="px-2 py-1.5 text-right">Title</th>
-                <th className="px-2 py-1.5 text-right">Mô tả · Desc</th>
+                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Mô tả', en: 'Desc' })}</th>
                 <th className="px-2 py-1.5 text-right">Schema</th>
-                <th className="px-2 py-1.5 text-right">Liên kết vào · In-deg</th>
-                <th className="px-2 py-1.5 text-right">Chỉ mục · Index</th>
+                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Liên kết vào', en: 'In-deg' })}</th>
+                <th className="px-2 py-1.5 text-right">{pick({ vi: 'Chỉ mục', en: 'Index' })}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DADCE0]">
@@ -224,11 +216,10 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
 
       {/* Per-blog performance */}
       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
-        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} />
+        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
         {blogAnalyses.length === 0 ? (
           <p className="m-0 text-xs text-[#5F6368]">
-            Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!
-            <span className="block text-[10px] text-[#444746]">No published posts yet. Publish the first one from the Tech Blog tab!</span>
+            {pick({ vi: 'Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!', en: 'No published posts yet. Publish the first one from the Tech Blog tab!' })}
           </p>
         ) : (
           <div className="space-y-2">
@@ -243,19 +234,19 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
                   <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
-                  <span>{a.wordsVi} từ VI · {a.wordsEn} EN words</span>
-                  <span>{a.headingCount} heading</span>
-                  <span>{a.internalLinkCount} CTA nội bộ · internal</span>
-                  <span>~{a.readMinutesVi} phút đọc · min read</span>
+                  <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
+                  <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
+                  <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
+                  <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
                   <span>
-                    Lượt đọc · Reads:{' '}
+                    {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
                     <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
                   </span>
-                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">Chưa có thân bài EN · EN body missing</span>}
+                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1">
                   {a.checks.map((c) => (
-                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} />
+                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
                   ))}
                 </div>
               </div>
@@ -266,28 +257,21 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
 
       {/* Menu visit frequency heatmap ranking */}
       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
-        <SectionTitle vi="Bảng xếp hạng lượt thăm menu" en="Menu visit frequency ranking" icon={<Menu className="w-4 h-4" />} />
+        <SectionTitle vi="Bảng xếp hạng lượt thăm menu" en="Menu visit frequency ranking" icon={<Menu className="w-4 h-4" />} locale={locale} />
         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-          Đo từ điều hướng thật trên thiết bị này: {totalVisits} lượt thăm
-          {topMenu ? ` — mục được thăm nhiều nhất: ${topMenu.vi} (${topMenu.sharePercent}%).` : '.'}
-          <span className="block">
-            Measured from real navigation on this device: {totalVisits} visits
-            {topMenu ? ` — most-visited: ${topMenu.en} (${topMenu.sharePercent}%).` : '.'}
-          </span>
+          {pick({ vi: `Đo từ điều hướng thật trên thiết bị này: ${totalVisits} lượt thăm${topMenu ? ` — mục được thăm nhiều nhất: ${topMenu.vi} (${topMenu.sharePercent}%).` : '.'}`, en: `Measured from real navigation on this device: ${totalVisits} visits${topMenu ? ` — most-visited: ${topMenu.en} (${topMenu.sharePercent}%).` : '.'}` })}
         </p>
         {menuRanking.length === 0 ? (
           <div className="flex items-center gap-2 text-[11px] text-[#5F6368]">
             <BarChart3 className="w-3.5 h-3.5" />
-            Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.
-            <span className="text-[#444746]">No visits recorded yet — navigate a few pages and come back.</span>
+            {pick({ vi: 'Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.', en: 'No visits recorded yet — navigate a few pages and come back.' })}
           </div>
         ) : (
           <div className="space-y-1.5">
             {menuRanking.map((row) => (
               <div key={row.tab} className="flex items-center gap-2 text-[11px]">
                 <span className="w-[132px] shrink-0 min-w-0">
-                  <span className="block truncate font-semibold text-[#202124]">{row.vi}</span>
-                  <span className="block truncate text-[8.5px] text-[#8A9199]">{row.en}</span>
+                  <span className="block truncate font-semibold text-[#202124]">{locale === 'vi' ? row.vi : row.en}</span>
                 </span>
                 <span className="flex-1 h-[12px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
                   <span
@@ -299,7 +283,7 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
                   />
                 </span>
                 <span className="w-[150px] shrink-0 text-right font-mono-num tabular-nums text-[#3C4043]">
-                  {row.visits} lượt · {row.sharePercent}% · TB {row.avgDwellSeconds}s
+                  {row.visits} {pick({ vi: 'lượt', en: 'visits' })} · {row.sharePercent}% · {pick({ vi: 'TB', en: 'Avg' })} {row.avgDwellSeconds}s
                 </span>
               </div>
             ))}

@@ -155,12 +155,13 @@ function entryBadgeSuffix(entry: SitemapEntry): string {
  */
 export function buildSitemapTreeText(
   groups: readonly SitemapTreeGroup[],
-  header?: { vi: string; en: string; count: number; source: string }
+  header?: { vi: string; en: string; count: number; source: string },
+  locale: 'vi' | 'en' = 'vi'
 ): string {
   const lines: string[] = [];
   if (header) {
-    lines.push(`${header.vi} · ${header.en} (${header.count} đường dẫn · routes)`);
-    lines.push(`Nguồn · Source: ${header.source}`);
+    lines.push(locale === 'vi' ? `${header.vi} (${header.count} đường dẫn)` : `${header.en} (${header.count} routes)`);
+    lines.push(locale === 'vi' ? `Nguồn: ${header.source}` : `Source: ${header.source}`);
     lines.push('');
   }
   lines.push('shday.app');
@@ -168,7 +169,7 @@ export function buildSitemapTreeText(
   groups.forEach((group, gi) => {
     const groupLast = gi === lastGroupIdx;
     const connector = groupLast ? '└──' : '├──';
-    lines.push(`${connector} ${group.def.labelVi} · ${group.def.labelEn} (${group.entries.length})`);
+    lines.push(`${connector} ${locale === 'vi' ? group.def.labelVi : group.def.labelEn} (${group.entries.length})`);
     const continuation = groupLast ? '    ' : '│   ';
     group.entries.forEach((entry, ei) => {
       const leaf = ei === group.entries.length - 1 ? '└──' : '├──';
