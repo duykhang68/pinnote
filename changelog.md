@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.39+89.ae6231e] — 2 commits lên production
+<!-- deploy-entry sha=ae6231eddd4a87140d45f4d8d83cdadeb0348b9b version=v2026.12.10.39+89.ae6231e run=48570866241 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:41:56 GMT+7 (2026-12-10T14:41:56.780Z)
+- **Commit deploy:** `ae6231eddd4a87140d45f4d8d83cdadeb0348b9b` (ordinal 89)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48570866241 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +310 / −15 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `ae6231e` (partner-report) admins see D1 dashboard even without campaigns
+
+**docs**
+
+- `0935777` (changelog) record successful Cloudflare deploy b546888 [skip ci]
+
+Chi tiết từ body commit `ae6231e`:
+
+- The unavailable early-return hid BrandD1Dashboard, so a signed-in
+- admin on a device with no campaigns was locked out of D1 analytics.
+- Render the admin-specific message + BrandD1Dashboard in that branch.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 49 | 0 |
+| M | `coding.md` | 95 | 0 |
+| M | `src/components/BrandAdReportView.tsx` | 28 | 14 |
+| M | `src/lib/changelogData.generated.ts` | 138 | 1 |
+
 ## [v2026.12.10.38+87.b546888] — 2 commits lên production
 <!-- deploy-entry sha=b546888b1656dea28827cae76337dae1324dfd7f version=v2026.12.10.38+87.b546888 run=48570086634 -->
 

@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:38:07.589Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:41:56.815Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ae6231e",
+  "version": "v2026.12.10.39+89.ae6231e",
+  "publicVersion": "v2026.12.10.39",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:41:56 GMT+7",
+  "recordedAtIso": "2026-12-10T14:41:56.780Z",
+  "sha": "ae6231eddd4a87140d45f4d8d83cdadeb0348b9b",
+  "shortSha": "ae6231e",
+  "ordinal": 89,
+  "runId": "48570866241",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48570866241",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 310,
+  "deletions": 15,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ae6231e",
+    "type": "fix",
+    "scope": "partner-report",
+    "label": "admins see D1 dashboard even without campaigns",
+    "body": "The unavailable early-return hid BrandD1Dashboard, so a signed-in\nadmin on a device with no campaigns was locked out of D1 analytics.\nRender the admin-specific message + BrandD1Dashboard in that branch."
+   },
+   {
+    "shortSha": "0935777",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy b546888 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 49,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 95,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandAdReportView.tsx",
+    "additions": 28,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 138,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "b546888b1656dea28827cae76337dae1324dfd7f"
+ },
  {
   "id": "deploy-b546888",
   "version": "v2026.12.10.38+87.b546888",
@@ -4175,6 +4243,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ae6231e",
+  "version": "v2026.12.10.39",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Partner-report — admins see D1 dashboard even without campaigns",
+  "titleEn": "Partner-report — admins see D1 dashboard even without campaigns",
+  "changesVi": [
+   "Partner-report — admins see D1 dashboard even without campaigns"
+  ],
+  "changesEn": [
+   "Partner-report — admins see D1 dashboard even without campaigns"
+  ],
+  "sourceSha": "ae6231eddd4a87140d45f4d8d83cdadeb0348b9b",
+  "sourceShortSha": "ae6231e"
+ },
  {
   "id": "auto-b546888",
   "version": "v2026.12.10.38",
