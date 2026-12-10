@@ -215,6 +215,23 @@ Sheets plugin's `gsheets` CLI).
    (after the bilingual gate + green `tsc`/build, before `git commit`/`git
    push`), exactly once per code task (not for docs-only commits).
 
+## Bắt buộc: Gắn Prompt-ID vào commit message / Mandatory: Include Prompt-ID in commit messages
+
+Khi agent triển khai một task gắn với một Prompt-ID (`PRM-XXX`), agent **phải**
+gắn `[PRM-XXX]` vào Git commit message (ví dụ `ci: add automated prompt deploy
+status tracker [PRM-143]`) để GitHub Actions tự động cập nhật `Status`,
+`Result`, `Run Count` và `Last Run Info` trong `Prompt_Archive` qua webhook
+tracker sau deploy (`PRM_TRACKER_URL` / `PRM_TRACKER_SECRET` trong GitHub
+Repository Secrets — không hardcode giá trị secret vào repo).
+
+Whenever an AI agent implements a task associated with a prompt ID (`PRM-XXX`),
+it **MUST** include `[PRM-XXX]` in the Git commit message (e.g. `ci: add
+automated prompt deploy status tracker [PRM-143]`) so GitHub Actions
+automatically updates `Status`, `Result`, `Run Count`, and `Last Run Info` in
+`Prompt_Archive` via the post-deploy tracker webhook (`PRM_TRACKER_URL` /
+`PRM_TRACKER_SECRET` in GitHub Repository Secrets — never hardcode secret
+values into the repository).
+
 ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
 ## Mandatory: Clean up test data after every deploy
 

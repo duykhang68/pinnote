@@ -114,3 +114,24 @@ jobs:
           git add changelog.md src/lib/changelogData.generated.ts
           git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
           git push origin HEAD:main
+
+      # Báo cáo trạng thái deploy (SUCCESS/FAILED) về Google Sheet Prompt_Archive
+      # theo Prompt-ID trích từ commit message của lượt push ([PRM-XXX]).
+      # Non-blocking: webhook không tới được cũng không bao giờ làm đỏ pipeline.
+      - name: Report Prompt Deploy Status to Google Sheet
+        if: always()
+        env:
+          PRM_TRACKER_URL: ${{ secrets.PRM_TRACKER_URL }}
+          PRM_TRACKER_SECRET: ${{ secrets.PRM_TRACKER_SECRET }}
+        run: |
+          PRM_ID=$(git log -1 --pretty=%B "$GITHUB_SHA" | grep -oE 'PRM-[0-9]+' | head -n 1 || true)
+          if [ -n "$PRM_ID" ] && [ -n "$PRM_TRACKER_URL" ]; then
+            RESULT="FAILED"
+            if [ "${{ job.status }}" = "success" ]; then RESULT="SUCCESS"; fi
+            curl -sSL --max-time 15 -X POST "$PRM_TRACKER_URL" \
+              -H "Content-Type: application/json" \
+              -d "{\"secret\":\"$PRM_TRACKER_SECRET\",\"prompt_id\":\"$PRM_ID\",\"result\":\"$RESULT\",\"source\":\"GitHub Actions\",\"commit\":\"${GITHUB_SHA::7}\"}" \
+              || echo "::warning::Prompt tracker webhook call failed (non-blocking)"
+          else
+            echo "No PRM-XXX tag in commit message or PRM_TRACKER_URL not set; skipping tracker."
+          fi
