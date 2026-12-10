@@ -99,6 +99,51 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.35+82.766c05c] — 2 commits lên production
+<!-- deploy-entry sha=766c05c009509b3b9e611758315d5f858cac109d version=v2026.12.10.35+82.766c05c run=48566081616 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:18:31 GMT+7 (2026-12-10T14:18:31.245Z)
+- **Commit deploy:** `766c05c009509b3b9e611758315d5f858cac109d` (ordinal 82)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48566081616 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +1033 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `766c05c` (polar) wire Polar status/checkout/webhook into Pages Worker + D1 grant
+
+**docs**
+
+- `1f9924b` (changelog) record successful Cloudflare deploy da3f0af [skip ci]
+
+Chi tiết từ body commit `766c05c`:
+
+- - Port Polar status/checkout/webhook from server.ts to worker/index.ts
+- (the production Pages backend): checkout binds Google sub via
+- external_customer_id + metadata sub/google_id/user_id + customer_email;
+- webhook verifies Standard Webhooks HMAC-SHA256, idempotent via
+- processed_webhook_events, writes polar_payments and unlocks
+- account_vaults plan_tier in D1, downgrades on subscription.revoked.
+- Alias /api/webhooks/polar also routes to the same handler.
+- - wrangler.jsonc vars: POLAR_ENV=production, APP_BASE_URL and all 6 live
+- Product IDs + 5 Polar Checkout Link URLs (Daily stays promo-only).
+- - polarClient: optional checkoutLinks in status response.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 93 | 0 |
+| M | `coding.md` | 366 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 294 | 1 |
+| M | `src/lib/polarClient.ts` | 2 | 0 |
+| M | `worker/index.ts` | 260 | 0 |
+| M | `wrangler.jsonc` | 18 | 0 |
+
 ## [v2026.12.10.34+80.da3f0af] — 7 commits lên production
 <!-- deploy-entry sha=da3f0af3a068cb7f90b8c164a0ab137c790bd32c version=v2026.12.10.34+80.da3f0af run=48565305921 -->
 

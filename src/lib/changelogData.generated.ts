@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:14:34.754Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:18:31.276Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-766c05c",
+  "version": "v2026.12.10.35+82.766c05c",
+  "publicVersion": "v2026.12.10.35",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:18:31 GMT+7",
+  "recordedAtIso": "2026-12-10T14:18:31.245Z",
+  "sha": "766c05c009509b3b9e611758315d5f858cac109d",
+  "shortSha": "766c05c",
+  "ordinal": 82,
+  "runId": "48566081616",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48566081616",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 1033,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "766c05c",
+    "type": "feat",
+    "scope": "polar",
+    "label": "wire Polar status/checkout/webhook into Pages Worker + D1 grant",
+    "body": "- Port Polar status/checkout/webhook from server.ts to worker/index.ts\n(the production Pages backend): checkout binds Google sub via\nexternal_customer_id + metadata sub/google_id/user_id + customer_email;\nwebhook verifies Standard Webhooks HMAC-SHA256, idempotent via\nprocessed_webhook_events, writes polar_payments and unlocks\naccount_vaults plan_tier in D1, downgrades on subscription.revoked.\nAlias /api/webhooks/polar also routes to the same handler.\n- wrangler.jsonc vars: POLAR_ENV=production, APP_BASE_URL and all 6 live\nProduct IDs + 5 Polar Checkout Link URLs (Daily stays promo-only).\n- po…"
+   },
+   {
+    "shortSha": "1f9924b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy da3f0af [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 93,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 366,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 294,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarClient.ts",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 260,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 18,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "da3f0af3a068cb7f90b8c164a0ab137c790bd32c"
+ },
  {
   "id": "deploy-da3f0af",
   "version": "v2026.12.10.34+80.da3f0af",
@@ -3815,6 +3895,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-766c05c",
+  "version": "v2026.12.10.35",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Polar — wire Polar status/checkout/webhook into Pages Worker + D1 grant",
+  "titleEn": "Polar — wire Polar status/checkout/webhook into Pages Worker + D1 grant",
+  "changesVi": [
+   "Polar — wire Polar status/checkout/webhook into Pages Worker + D1 grant"
+  ],
+  "changesEn": [
+   "Polar — wire Polar status/checkout/webhook into Pages Worker + D1 grant"
+  ],
+  "sourceSha": "766c05c009509b3b9e611758315d5f858cac109d",
+  "sourceShortSha": "766c05c"
+ },
  {
   "id": "auto-da3f0af",
   "version": "v2026.12.10.34",
