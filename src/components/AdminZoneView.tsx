@@ -1115,6 +1115,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'api-dashboard' && apiView === 'analytics' && (
           <AdminAnalyticsPanel
+            locale={locale}
             adminState={adminState}
             onSaveAnalyticsConfig={onSaveAnalyticsConfig}
             onToast={onToast}
