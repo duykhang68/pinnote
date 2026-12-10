@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:11:22.243Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:12:23.161Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-32b0d87",
+  "version": "v2026.12.11.10+141.32b0d87",
+  "publicVersion": "v2026.12.11.10",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:12:23 GMT+7",
+  "recordedAtIso": "2026-12-10T20:12:23.083Z",
+  "sha": "32b0d875074df346db212b960f2aeb3fec3c61b3",
+  "shortSha": "32b0d87",
+  "ordinal": 141,
+  "runId": "48637084864",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48637084864",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 141,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "32b0d87",
+    "type": "fix",
+    "scope": "techblog",
+    "label": "publish script writes footer-appended content to D1",
+    "body": ""
+   },
+   {
+    "shortSha": "7edbf8e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ce76894 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/publish-internal-techblog.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ce76894932996d749af5b442adef7db313c88265"
+ },
  {
   "id": "deploy-ce76894",
   "version": "v2026.12.11.9+139.ce76894",
@@ -6332,6 +6400,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-32b0d87",
+  "version": "v2026.12.11.10",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Techblog — publish script writes footer-appended content to D1",
+  "titleEn": "Techblog — publish script writes footer-appended content to D1",
+  "changesVi": [
+   "Techblog — publish script writes footer-appended content to D1"
+  ],
+  "changesEn": [
+   "Techblog — publish script writes footer-appended content to D1"
+  ],
+  "sourceSha": "32b0d875074df346db212b960f2aeb3fec3c61b3",
+  "sourceShortSha": "32b0d87"
+ },
  {
   "id": "auto-f1d7569",
   "version": "v2026.12.11.5",
