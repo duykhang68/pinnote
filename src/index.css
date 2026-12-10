@@ -104,6 +104,19 @@
     scroll-margin-top: var(--sticky-scroll-offset);
   }
 
+  /* PRM-164/165 typography wrapping: balanced multi-line headings kill
+     orphan syllables (Vietnamese diacritics included); pretty paragraphs
+     avoid single-word last lines. Applies at every viewport. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   img,
   video {
     max-width: 100%;

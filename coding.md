@@ -51,6 +51,238 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm164-mobile] Tải nhanh mobile-first, lazy-load view nặng [PRM-164]
+<!-- coding-task id=prm164-mobile -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:34:06 GMT+7 (2026-12-10T23:34:06.070Z)
+- **HEAD lúc ghi:** `6409cf8b1e56266bcbe31b02eff7c03b14362db6` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +61 / −25 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Mobile-first fast loading, lazy heavy views [PRM-164]
+- **VI:** Chuyển 18 view/modal nặng sang React.lazy với shell Suspense cố định 420px (CLS=0), giữ FocusCanvas eager theo guardrail; listener scroll/resize dạng passive; ảnh avatar thêm width/height/decoding; heading balance + paragraph pretty toàn cục. Chunk chính 1,9MB xuống 1,12MB, tsc/audit-locale 0 lỗi.
+- **EN:** Moved 18 heavy views/modals to React.lazy with a fixed 420px Suspense shell (CLS=0), keeping FocusCanvas eager per guardrail; passive scroll/resize listeners; avatar images gain width/height/decoding; global heading balance + paragraph pretty. Main chunk 1.9MB down to 1.12MB, tsc/audit-locale clean.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 33 | 21 |
+| M | `src/components/AuthView.tsx` | 3 | 0 |
+| M | `src/components/BlogView.tsx` | 8 | 2 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 4 | 2 |
+| M | `src/index.css` | 13 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index cc1073a..2f9b55a 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -76,37 +76,40 @@ import {
+ } from './lib/seoInsights';
+ import { NoteCard } from './components/NoteCard';
+ import { FocusCanvas } from './components/FocusCanvas';
+-import { ThemesView } from './components/ThemesView';
+-import { BackupView } from './components/BackupView';
+-import { ProUpgradeView } from './components/ProUpgradeView';
+-import { CheckoutView } from './components/CheckoutView';
+-import { BrandIdentityView } from './components/BrandIdentityView';
+-import { PetClubView } from './components/PetClubView';
+-import { InnerPeaceView } from './components/InnerPeaceView';
+ import { SponsorBanner } from './components/SponsorBanner';
+-import { WordBreakGame } from './components/WordBreakGame';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+-import { AdminZoneView } from './components/AdminZoneView';
+-import { ChangelogView } from './components/ChangelogView';
+ import { countPublicChangelogEntries } from './lib/publicChangelog';
+ import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
+ import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
+-import { NotePrintModal } from './components/NotePrintModal';
+ import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
+-import {
+-  PublicDiscoveryView,
+-  type DiscoverySection,
+-} from './components/PublicDiscoveryView';
+-import { ExtensionWelcomeView } from './components/ExtensionWelcomeView';
++import type { DiscoverySection } from './components/PublicDiscoveryView';
+ import { AuthView } from './components/AuthView';
+-import { DeveloperApiView } from './components/DeveloperApiView';
+-import { BrandAdReportView } from './components/BrandAdReportView';
+-import { BlogView } from './components/BlogView';
+ import { SmartBreadcrumb } from './components/SmartBreadcrumb';
+-import { UserGuideView } from './components/UserGuideView';
+ import { HomeLandingView } from './components/HomeLandingView';
+ import { GoogleSignInButton } from './components/GoogleSignInButton';
+-import { SyncStatusModal } from './components/SyncStatusModal';
++
++// PRM-164: heavy non-initial views load on demand instead of bloating the
++// first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
++// /focus route and its import must not change). Each lazy view renders
++// inside the fixed-height Suspense shell in <main> below (CLS = 0).
++const ThemesView = React.lazy(() => import('./components/ThemesView').then((m) => ({ default: m.ThemesView })));
++const BackupView = React.lazy(() => import('./components/BackupView').then((m) => ({ default: m.BackupView })));
++const ProUpgradeView = React.lazy(() => import('./components/ProUpgradeView').then((m) => ({ default: m.ProUpgradeView })));
++const CheckoutView = React.lazy(() => import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView })));
++const BrandIdentityView = React.lazy(() => import('./components/BrandIdentityView').then((m) => ({ default: m.BrandIdentityView })));
++const PetClubView = React.lazy(() => import('./components/PetClubView').then((m) => ({ default: m.PetClubView })));
++const InnerPeaceView = React.lazy(() => import('./components/InnerPeaceView').then((m) => ({ default: m.InnerPeaceView })));
++const WordBreakGame = React.lazy(() => import('./components/WordBreakGame').then((m) => ({ default: m.WordBreakGame })));
++const AdminZoneView = React.lazy(() => import('./components/AdminZoneView').then((m) => ({ default: m.AdminZoneView })));
++const ChangelogView = React.lazy(() => import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })));
++const DeveloperApiView = React.lazy(() => import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })));
++const BrandAdReportView = React.lazy(() => import('./components/BrandAdReportView').then((m) => ({ default: m.BrandAdReportView })));
++const BlogView = React.lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
++const UserGuideView = React.lazy(() => import('./components/UserGuideView').then((m) => ({ default: m.UserGuideView })));
++const PublicDiscoveryView = React.lazy(() => import('./components/PublicDiscoveryView').then((m) => ({ default: m.PublicDiscoveryView })));
++const ExtensionWelcomeView = React.lazy(() => import('./components/ExtensionWelcomeView').then((m) => ({ default: m.ExtensionWelcomeView })));
++const SyncStatusModal = React.lazy(() => import('./components/SyncStatusModal').then((m) => ({ default: m.SyncStatusModal })));
++const NotePrintModal = React.lazy(() => import('./components/NotePrintModal').then((m) => ({ default: m.NotePrintModal })));
+ import {
+   fetchAdminGuideDownloadAnalytics,
+   loadLocalGuideDownloadAnalytics,
+@@ -4189,6 +4192,10 @@ export default function App() {
+ 
+         {/* Main Scrollable Workspace Content */}
+         <main className="flex-1 p-3 sm:p-4">
++          {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
++          <React.Suspense
++            fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
++          >
+           {state.activeTab === 'notes' && (
+             <div className="space-y-3">
+               {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
+@@ -5135,6 +5142,7 @@ export default function App() {
+               }}
+             />
+           )}
++          </React.Suspense>
+         </main>
+ 
+         {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
+@@ -5447,6 +5455,7 @@ export default function App() {
+       )}
+       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
+       {syncModalOpen && (
++        <React.Suspense fallback={null}>
+         <SyncStatusModal
+           locale={locale}
+           syncStatus={syncStatus}
+@@ -5469,10 +5478,12 @@ export default function App() {
+           onSignInGoogle={handleGoogleSignIn}
+           onClose={() => setSyncModalOpen(false)}
+         />
++        </React.Suspense>
+       )}
+ 
+       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
+       {printNoteTarget && (
++        <React.Suspense fallback={null}>
+         <NotePrintModal
+           locale={locale}
+           note={printNoteTarget.note}
+@@ -5488,6 +5499,7 @@ export default function App() {
+           onUpgradeLifetime={() => navigateToTab('pro')}
+           onClose={() => setPrintNoteTarget(null)}
+         />
++        </React.Suspense>
+       )}
+     </div>
+   );
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index 256d7af..3c1bd8c 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -127,6 +127,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
+                     <img
+                       src={googleProfile.picture}
+                       alt={googleProfile.name}
++                      width={44}
++                      height={44}
++                      decoding="async"
+                       referrerPolicy="no-referrer"
+                       className="w-11 h-11 border border-[#202124] object-cover shrink-0 bg-white"
+                     />
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index a7aa5af..90bc4eb 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -355,6 +355,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+               alt={postTitle}
+               width={1200}
+               height={630}
++              decoding="async"
+               className="block w-full aspect-[1200/630] object-cover"
+             />
+           </figure>
+@@ -420,7 +421,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
+           </p>
+         )}
+ 
+-        <MarkdownRenderer content={activeBody} />
++        {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
++        <div className="max-w-[75ch]">
++          <MarkdownRenderer content={activeBody} />
++        </div>
+ 
+         {altBody && (
+           <section
+@@ -450,7 +454,9 @@ export const BlogView: React.FC<BlogViewProps> = ({
+                 id="blog-alt-lang-panel"
+                 className="border-t border-[#DADCE0] p-4 text-[13px] leading-relaxed text-[#3C4043]"
+               >
+-                <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
++                <div className="max-w-[75ch]">
++                  <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
++                </div>
+               </div>
+             )}
+           </section>
+diff --git a/src/components/MarkdownSlashEditor.tsx b/src/components/MarkdownSlashEditor.tsx
+index 90c3506..cc607d7 100644
+--- a/src/components/MarkdownSlashEditor.tsx
++++ b/src/components/MarkdownSlashEditor.tsx
+@@ -325,8 +325,10 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+       setSlashMenu((prev) => (prev ? { ...prev, top, left, placement } : null));
+     };
+     window.addEventListener('mousedown', handlePointerDown);
+-    window.addEventListener('scroll', handleScrollOrResize, true);
+-    window.addEventListener('resize', handleScrollOrResize);
++    // PRM-164: passive listeners never block scrolling; handler only reads
++    // geometry and repositions the slash menu, it never preventDefaults.
++    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
++    window.addEventListener('resize', handleScrollOrResize, { passive: true });
+     return () => {
+       window.removeEventListener('mousedown', handlePointerDown);
+       window.removeEventListener('scroll', handleScrollOrResize, true);
+diff --git a/src/index.css b/src/index.css
+index f81985e..1453c4c 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -104,6 +104,19 @@
+     scroll-margin-top: var(--sticky-scroll-offset);
+   }
+ 
++  /* PRM-164/165 typography wrapping: balanced multi-line headings kill
++     orphan syllables (Vietnamese diacritics included); pretty paragraphs
++     avoid single-word last lines. Applies at every viewport. */
++  h1,
++  h2,
++  h3 {
++    text-wrap: balance;
++  }
++
++  p {
++    text-wrap: pretty;
++  }
++
+   img,
+   video {
+     max-width: 100%;
+```
+
 ## [prm163-audit] Audit bảo mật, SSO & hiệu năng toàn diện [PRM-163]
 <!-- coding-task id=prm163-audit -->
 

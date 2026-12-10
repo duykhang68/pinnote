@@ -355,6 +355,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               alt={postTitle}
               width={1200}
               height={630}
+              decoding="async"
               className="block w-full aspect-[1200/630] object-cover"
             />
           </figure>
@@ -420,7 +421,10 @@ export const BlogView: React.FC<BlogViewProps> = ({
           </p>
         )}
 
-        <MarkdownRenderer content={activeBody} />
+        {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
+        <div className="max-w-[75ch]">
+          <MarkdownRenderer content={activeBody} />
+        </div>
 
         {altBody && (
           <section
@@ -450,7 +454,9 @@ export const BlogView: React.FC<BlogViewProps> = ({
                 id="blog-alt-lang-panel"
                 className="border-t border-[#DADCE0] p-4 text-[13px] leading-relaxed text-[#3C4043]"
               >
-                <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
+                <div className="max-w-[75ch]">
+                  <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
+                </div>
               </div>
             )}
           </section>

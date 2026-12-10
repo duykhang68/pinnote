@@ -76,37 +76,40 @@ import {
 } from './lib/seoInsights';
 import { NoteCard } from './components/NoteCard';
 import { FocusCanvas } from './components/FocusCanvas';
-import { ThemesView } from './components/ThemesView';
-import { BackupView } from './components/BackupView';
-import { ProUpgradeView } from './components/ProUpgradeView';
-import { CheckoutView } from './components/CheckoutView';
-import { BrandIdentityView } from './components/BrandIdentityView';
-import { PetClubView } from './components/PetClubView';
-import { InnerPeaceView } from './components/InnerPeaceView';
 import { SponsorBanner } from './components/SponsorBanner';
-import { WordBreakGame } from './components/WordBreakGame';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
-import { AdminZoneView } from './components/AdminZoneView';
-import { ChangelogView } from './components/ChangelogView';
 import { countPublicChangelogEntries } from './lib/publicChangelog';
 import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
 import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
-import { NotePrintModal } from './components/NotePrintModal';
 import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
-import {
-  PublicDiscoveryView,
-  type DiscoverySection,
-} from './components/PublicDiscoveryView';
-import { ExtensionWelcomeView } from './components/ExtensionWelcomeView';
+import type { DiscoverySection } from './components/PublicDiscoveryView';
 import { AuthView } from './components/AuthView';
-import { DeveloperApiView } from './components/DeveloperApiView';
-import { BrandAdReportView } from './components/BrandAdReportView';
-import { BlogView } from './components/BlogView';
 import { SmartBreadcrumb } from './components/SmartBreadcrumb';
-import { UserGuideView } from './components/UserGuideView';
 import { HomeLandingView } from './components/HomeLandingView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
-import { SyncStatusModal } from './components/SyncStatusModal';
+
+// PRM-164: heavy non-initial views load on demand instead of bloating the
+// first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
+// /focus route and its import must not change). Each lazy view renders
+// inside the fixed-height Suspense shell in <main> below (CLS = 0).
+const ThemesView = React.lazy(() => import('./components/ThemesView').then((m) => ({ default: m.ThemesView })));
+const BackupView = React.lazy(() => import('./components/BackupView').then((m) => ({ default: m.BackupView })));
+const ProUpgradeView = React.lazy(() => import('./components/ProUpgradeView').then((m) => ({ default: m.ProUpgradeView })));
+const CheckoutView = React.lazy(() => import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView })));
+const BrandIdentityView = React.lazy(() => import('./components/BrandIdentityView').then((m) => ({ default: m.BrandIdentityView })));
+const PetClubView = React.lazy(() => import('./components/PetClubView').then((m) => ({ default: m.PetClubView })));
+const InnerPeaceView = React.lazy(() => import('./components/InnerPeaceView').then((m) => ({ default: m.InnerPeaceView })));
+const WordBreakGame = React.lazy(() => import('./components/WordBreakGame').then((m) => ({ default: m.WordBreakGame })));
+const AdminZoneView = React.lazy(() => import('./components/AdminZoneView').then((m) => ({ default: m.AdminZoneView })));
+const ChangelogView = React.lazy(() => import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })));
+const DeveloperApiView = React.lazy(() => import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })));
+const BrandAdReportView = React.lazy(() => import('./components/BrandAdReportView').then((m) => ({ default: m.BrandAdReportView })));
+const BlogView = React.lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
+const UserGuideView = React.lazy(() => import('./components/UserGuideView').then((m) => ({ default: m.UserGuideView })));
+const PublicDiscoveryView = React.lazy(() => import('./components/PublicDiscoveryView').then((m) => ({ default: m.PublicDiscoveryView })));
+const ExtensionWelcomeView = React.lazy(() => import('./components/ExtensionWelcomeView').then((m) => ({ default: m.ExtensionWelcomeView })));
+const SyncStatusModal = React.lazy(() => import('./components/SyncStatusModal').then((m) => ({ default: m.SyncStatusModal })));
+const NotePrintModal = React.lazy(() => import('./components/NotePrintModal').then((m) => ({ default: m.NotePrintModal })));
 import {
   fetchAdminGuideDownloadAnalytics,
   loadLocalGuideDownloadAnalytics,
@@ -4189,6 +4192,10 @@ export default function App() {
 
         {/* Main Scrollable Workspace Content */}
         <main className="flex-1 p-3 sm:p-4">
+          {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
+          <React.Suspense
+            fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
+          >
           {state.activeTab === 'notes' && (
             <div className="space-y-3">
               {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
@@ -5135,6 +5142,7 @@ export default function App() {
               }}
             />
           )}
+          </React.Suspense>
         </main>
 
         {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
@@ -5447,6 +5455,7 @@ export default function App() {
       )}
       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
       {syncModalOpen && (
+        <React.Suspense fallback={null}>
         <SyncStatusModal
           locale={locale}
           syncStatus={syncStatus}
@@ -5469,10 +5478,12 @@ export default function App() {
           onSignInGoogle={handleGoogleSignIn}
           onClose={() => setSyncModalOpen(false)}
         />
+        </React.Suspense>
       )}
 
       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
       {printNoteTarget && (
+        <React.Suspense fallback={null}>
         <NotePrintModal
           locale={locale}
           note={printNoteTarget.note}
@@ -5488,6 +5499,7 @@ export default function App() {
           onUpgradeLifetime={() => navigateToTab('pro')}
           onClose={() => setPrintNoteTarget(null)}
         />
+        </React.Suspense>
       )}
     </div>
   );

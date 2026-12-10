@@ -127,6 +127,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     <img
                       src={googleProfile.picture}
                       alt={googleProfile.name}
+                      width={44}
+                      height={44}
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-11 h-11 border border-[#202124] object-cover shrink-0 bg-white"
                     />

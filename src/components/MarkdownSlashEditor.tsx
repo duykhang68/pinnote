@@ -325,8 +325,10 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
       setSlashMenu((prev) => (prev ? { ...prev, top, left, placement } : null));
     };
     window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('scroll', handleScrollOrResize, true);
-    window.addEventListener('resize', handleScrollOrResize);
+    // PRM-164: passive listeners never block scrolling; handler only reads
+    // geometry and repositions the slash menu, it never preventDefaults.
+    window.addEventListener('scroll', handleScrollOrResize, { capture: true, passive: true });
+    window.addEventListener('resize', handleScrollOrResize, { passive: true });
     return () => {
       window.removeEventListener('mousedown', handlePointerDown);
       window.removeEventListener('scroll', handleScrollOrResize, true);
