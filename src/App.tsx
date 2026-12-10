@@ -328,6 +328,14 @@ export default function App() {
   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+  // PRM-150 landing (`/`) is EN-first regardless of the workspace locale
+  // preference; only an explicit ?lang=vi starts it in Vietnamese.
+  const [landingLocale, setLandingLocale] = useState<SupportedLocale>(() =>
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('lang') === 'vi'
+      ? 'vi'
+      : 'en'
+  );
   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
     initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
   );
@@ -586,10 +594,22 @@ export default function App() {
     persistLocalePreference(next);
   }, []);
 
+  const handleLandingLocaleChange = useCallback(
+    (next: SupportedLocale) => {
+      setLandingLocale(next);
+      handleSetLocale(next);
+    },
+    [handleSetLocale]
+  );
+
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+  // On the EN-first landing the landing locale wins over the workspace one.
   useEffect(() => {
-    if (typeof document !== 'undefined') document.documentElement.lang = locale;
-  }, [locale]);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang =
+        state.activeTab === 'home' ? landingLocale : locale;
+    }
+  }, [locale, landingLocale, state.activeTab]);
 
   // Chrome Extension surfaces share one origin's localStorage, but adopt a
   // locale previously saved to chrome.storage.local when this surface has no
@@ -693,8 +713,11 @@ export default function App() {
           }
         : null
     );
-    applyRouteSeoHead(seoMeta, locale);
-  }, [state.activeTab, routeSlug, currentPathname, locale]);
+    applyRouteSeoHead(
+      seoMeta,
+      state.activeTab === 'home' ? landingLocale : locale
+    );
+  }, [state.activeTab, routeSlug, currentPathname, locale, landingLocale]);
 
   // Sync optional GA4 & GSC <head> tags whenever config changes
   useEffect(() => {
@@ -3447,11 +3470,12 @@ export default function App() {
           surface always renders the workspace (home is guarded above). */}
       {state.activeTab === 'home' && !isExtension ? (
         <HomeLandingView
+          locale={landingLocale}
           isPro={isPro}
           onOpenNotes={() => navigateToTab('notes')}
           onOpenPro={() => navigateToTab('pro')}
           onNavigate={(tab) => navigateToTab(tab)}
-          onLocaleChange={handleSetLocale}
+          onLocaleChange={handleLandingLocaleChange}
         />
       ) : (
       <>

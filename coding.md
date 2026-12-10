@@ -51,6 +51,364 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [su-a-locale-landing-en-first-ti-ch-ho-p-ai-studi-20261211-045306-15eb27f] Sửa locale landing EN-first + tích hợp AI Studio SW v2/ErrorBoundary
+<!-- coding-task id=su-a-locale-landing-en-first-ti-ch-ho-p-ai-studi-20261211-045306-15eb27f -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:53:06 GMT+7 (2026-12-10T21:53:06.232Z)
+- **HEAD lúc ghi:** `15eb27f1b73569ad2e9f3aeac0041f8d15ff820b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +201 / −44 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix EN-first landing locale + integrate AI Studio SW v2/error boundary
+- **VI:** Nối landingLocale controlled vào HomeLandingView (trước đó thiếu prop locale khiến landing crash khi render và tsc lỗi), lang/SEO trên / theo landingLocale; tích hợp public/sw.js v2 từ AI Studio (bỏ qua /api/ và endpoint dev, chỉ cache asset tĩnh) và src/main.tsx với RootErrorBoundary + dọn SW khi dev. Bỏ qua server.ts preview-only của AI Studio.
+- **EN:** Wire controlled landingLocale into HomeLandingView (previously missing locale prop crashed landing render and broke tsc), lang/SEO on / follow landingLocale; integrate AI Studio public/sw.js v2 (bypasses /api/ and dev endpoints, caches only static assets) and src/main.tsx RootErrorBoundary + dev SW purge. Skip AI Studio preview-only server.ts routes.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `public/sw.js` | 53 | 27 |
+| M | `src/App.tsx` | 29 | 5 |
+| M | `src/main.tsx` | 119 | 12 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/public/sw.js b/public/sw.js
+index 7e5c21c..0427b1b 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,21 +1,44 @@
+-/* Sticky Notes Pro — Service Worker (Network-First Navigation + Versioned Cache) */
+-
+-const CACHE_VERSION = 'v1.0.0';
++/* PinNote — Service Worker (Network-First Navigation + Safe Production Asset Cache) */
++const CACHE_VERSION = 'v2.0.0';
+ const STATIC_CACHE = `sticky-notes-pro-static-${CACHE_VERSION}`;
+ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
+ 
+-// URL shell suy từ scope của chính SW này (`/` ở custom domain pinnote.shday.app,
++// URL shell suy từ scope của chính SW này (`/` ở custom domain shday.app,
+ // `/pinnote/` trên github.io) nên một file sw.js dùng được cho cả hai bản build.
+ const SCOPE_URL = new URL('./', self.location.href);
+-const APP_SHELL_URLS = ['', 'index.html', 'manifest.json', 'icon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'apple-touch-icon.png'].map(
+-  (p) => new URL(p, SCOPE_URL).href
+-);
++const APP_SHELL_URLS = [
++  'manifest.json',
++  'icon.svg',
++  'pwa-192x192.png',
++  'pwa-512x512.png',
++  'pwa-maskable-512x512.png',
++  'apple-touch-icon.png',
++].map((p) => new URL(p, SCOPE_URL).href);
++
++function shouldBypassCache(url) {
++  const p = url.pathname;
++  // Never intercept API calls, Vite dev/HMR endpoints, source modules, or query-versioned dev deps
++  if (
++    p.startsWith('/api/') ||
++    p.startsWith('/src/') ||
++    p.startsWith('/@') ||
++    p.startsWith('/node_modules/') ||
++    p.endsWith('/sw.js') ||
++    p === '/sw.js'
++  ) {
++    return true;
++  }
++  if (url.searchParams.has('v') || url.searchParams.has('t') || url.searchParams.has('import')) {
++    return true;
++  }
++  return false;
++}
+ 
+ self.addEventListener('install', (event) => {
+   event.waitUntil(
+     caches
+       .open(STATIC_CACHE)
+-      .then((cache) => cache.addAll(APP_SHELL_URLS))
++      .then((cache) => cache.addAll(APP_SHELL_URLS).catch(() => undefined))
+       .then(() => self.skipWaiting())
+   );
+ });
+@@ -38,11 +61,12 @@ self.addEventListener('activate', (event) => {
+ 
+ self.addEventListener('fetch', (event) => {
+   const { request } = event;
+-
+-  // Only handle GET requests on http(s) origins
+   if (request.method !== 'GET') return;
++
+   const url = new URL(request.url);
+   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
++  if (url.origin !== self.location.origin) return;
++  if (shouldBypassCache(url)) return;
+ 
+   // Network-First strategy for HTML navigation requests
+   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+@@ -64,24 +88,26 @@ self.addEventListener('fetch', (event) => {
+     return;
+   }
+ 
+-  // Same-origin assets: Stale-While-Revalidate for instant offline boot + fresh builds
+-  if (url.origin === self.location.origin) {
+-    event.respondWith(
+-      caches.match(request).then((cachedResponse) => {
+-        const networkFetch = fetch(request)
+-          .then((networkResponse) => {
+-            if (networkResponse && networkResponse.ok) {
+-              const copy = networkResponse.clone();
+-              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+-            }
+-            return networkResponse;
+-          })
+-          .catch(() => cachedResponse);
++  // Only cache immutable hashed production bundles (/assets/*) and static public icons/images
++  const isCacheableStatic =
++    url.pathname.includes('/assets/') ||
++    /\.(?:png|svg|webp|ico|woff2?|json)$/i.test(url.pathname);
++  if (!isCacheableStatic) return;
+ 
+-        return cachedResponse || networkFetch;
+-      })
+-    );
+-  }
++  event.respondWith(
++    caches.match(request).then((cachedResponse) => {
++      const networkFetch = fetch(request)
++        .then((networkResponse) => {
++          if (networkResponse && networkResponse.ok) {
++            const copy = networkResponse.clone();
++            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
++          }
++          return networkResponse;
++        })
++        .catch(() => cachedResponse);
++      return cachedResponse || networkFetch;
++    })
++  );
+ });
+ 
+ self.addEventListener('message', (event) => {
+diff --git a/src/App.tsx b/src/App.tsx
+index 7c731f0..a930925 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -328,6 +328,14 @@ export default function App() {
+   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
+   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
+   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
++  // PRM-150 landing (`/`) is EN-first regardless of the workspace locale
++  // preference; only an explicit ?lang=vi starts it in Vietnamese.
++  const [landingLocale, setLandingLocale] = useState<SupportedLocale>(() =>
++    typeof window !== 'undefined' &&
++    new URLSearchParams(window.location.search).get('lang') === 'vi'
++      ? 'vi'
++      : 'en'
++  );
+   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
+     initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
+   );
+@@ -586,10 +594,22 @@ export default function App() {
+     persistLocalePreference(next);
+   }, []);
+ 
++  const handleLandingLocaleChange = useCallback(
++    (next: SupportedLocale) => {
++      setLandingLocale(next);
++      handleSetLocale(next);
++    },
++    [handleSetLocale]
++  );
++
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
++  // On the EN-first landing the landing locale wins over the workspace one.
+   useEffect(() => {
+-    if (typeof document !== 'undefined') document.documentElement.lang = locale;
+-  }, [locale]);
++    if (typeof document !== 'undefined') {
++      document.documentElement.lang =
++        state.activeTab === 'home' ? landingLocale : locale;
++    }
++  }, [locale, landingLocale, state.activeTab]);
+ 
+   // Chrome Extension surfaces share one origin's localStorage, but adopt a
+   // locale previously saved to chrome.storage.local when this surface has no
+@@ -693,8 +713,11 @@ export default function App() {
+           }
+         : null
+     );
+-    applyRouteSeoHead(seoMeta, locale);
+-  }, [state.activeTab, routeSlug, currentPathname, locale]);
++    applyRouteSeoHead(
++      seoMeta,
++      state.activeTab === 'home' ? landingLocale : locale
++    );
++  }, [state.activeTab, routeSlug, currentPathname, locale, landingLocale]);
+ 
+   // Sync optional GA4 & GSC <head> tags whenever config changes
+   useEffect(() => {
+@@ -3447,11 +3470,12 @@ export default function App() {
+           surface always renders the workspace (home is guarded above). */}
+       {state.activeTab === 'home' && !isExtension ? (
+         <HomeLandingView
++          locale={landingLocale}
+           isPro={isPro}
+           onOpenNotes={() => navigateToTab('notes')}
+           onOpenPro={() => navigateToTab('pro')}
+           onNavigate={(tab) => navigateToTab(tab)}
+-          onLocaleChange={handleSetLocale}
++          onLocaleChange={handleLandingLocaleChange}
+         />
+       ) : (
+       <>
+diff --git a/src/main.tsx b/src/main.tsx
+index 5e0dafc..a1dd2a1 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -1,20 +1,127 @@
++import React from 'react';
+ import { createRoot } from 'react-dom/client';
+ import App from './App.tsx';
+ import './index.css';
+ 
+-// Register offline Service Worker in PWA / HTTP(S) mode (skip chrome-extension://).
+-// Scope theo Vite base: `/` ở custom domain pinnote.shday.app, `/pinnote/` trên github.io.
++interface ErrorBoundaryState {
++  hasError: boolean;
++  message: string;
++}
++
++class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, ErrorBoundaryState> {
++  state: ErrorBoundaryState = { hasError: false, message: '' };
++
++  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
++    const message = error instanceof Error ? error.message : String(error || 'Unexpected render error');
++    return { hasError: true, message };
++  }
++
++  componentDidCatch(error: unknown) {
++    console.error('[PinNote] Render recovery boundary caught error:', error);
++  }
++
++  handleHardReload = async () => {
++    try {
++      if ('serviceWorker' in navigator) {
++        const regs = await navigator.serviceWorker.getRegistrations();
++        await Promise.all(regs.map((r) => r.unregister()));
++      }
++      if ('caches' in window) {
++        const keys = await caches.keys();
++        await Promise.all(keys.map((k) => caches.delete(k)));
++      }
++    } catch {
++      // Ignore cleanup errors and proceed to reload
++    }
++    window.location.reload();
++  };
++
++  render() {
++    if (!this.state.hasError) return this.props.children;
++    const isVi = (() => {
++      try {
++        return window.localStorage.getItem('pinnote_ui_locale_v1') !== 'en';
++      } catch {
++        return true;
++      }
++    })();
++
++    return (
++      <div className="min-h-screen bg-[#F8F9FA] text-[#202124] flex items-center justify-center p-4">
++        <div
++          className="w-full max-w-md bg-white border-2 border-[#202124] p-5 space-y-3"
++          style={{ borderRadius: 0, boxShadow: 'none' }}
++          role="alert"
++        >
++          <h1 className="text-base font-bold text-[#202124]">
++            {isVi ? 'PinNote gặp sự cố hiển thị' : 'PinNote hit a display issue'}
++          </h1>
++          <p className="text-xs text-[#5F6368] leading-relaxed">
++            {isVi
++              ? 'Bộ nhớ đệm cũ của trình duyệt có thể đang xung đột với bản cập nhật mới. Nhấn tải lại để tự động dọn cache và mở lại ứng dụng.'
++              : 'An outdated browser cache may conflict with the latest update. Reload to clear stale cache and reopen the app.'}
++          </p>
++          {this.state.message && (
++            <pre className="text-[11px] bg-[#F8F9FA] border border-[#DADCE0] p-2 overflow-x-auto text-[#B3261E] whitespace-pre-wrap break-words">
++              {this.state.message}
++            </pre>
++          )}
++          <button
++            type="button"
++            onClick={this.handleHardReload}
++            className="h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer hover:bg-[#3C4043]"
++            style={{ borderRadius: 0 }}
++          >
++            {isVi ? 'Dọn cache & tải lại ngay' : 'Clear cache & reload now'}
++          </button>
++        </div>
++      </div>
++    );
++  }
++}
++
++// Service Worker lifecycle:
++// - In production builds (Cloudflare Pages / shday.app): register offline SW.
++// - In dev mode (Vite / AI Studio preview): unregister any leftover SW and purge
++//   old caches so stale pre-pull modules can never cause a blank white screen.
+ const BASE_URL = import.meta.env.BASE_URL || '/';
+-if (
+-  typeof window !== 'undefined' &&
+-  'serviceWorker' in navigator &&
+-  (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
+-) {
+-  window.addEventListener('load', () => {
+-    navigator.serviceWorker.register(`${BASE_URL}sw.js`, { scope: BASE_URL }).catch(() => {
+-      // Service worker registration silently ignored in restricted preview sandboxes
++if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
++  if (import.meta.env.DEV) {
++    const hadController = Boolean(navigator.serviceWorker.controller);
++    void (async () => {
++      try {
++        const regs = await navigator.serviceWorker.getRegistrations();
++        await Promise.all(regs.map((r) => r.unregister()));
++        if ('caches' in window) {
++          const keys = await caches.keys();
++          await Promise.all(
++            keys
++              .filter((k) => k.startsWith('sticky-notes-pro-'))
++              .map((k) => caches.delete(k))
++          );
++        }
++        if (hadController && !window.sessionStorage.getItem('pinnote_sw_dev_cleaned')) {
++          window.sessionStorage.setItem('pinnote_sw_dev_cleaned', '1');
++          window.location.reload();
++        }
++      } catch {
++        // Ignore cleanup failures in restricted sandboxes
++      }
++    })();
++  } else if (
++    window.location.protocol === 'https:' ||
++    window.location.hostname === 'localhost'
++  ) {
++    window.addEventListener('load', () => {
++      navigator.serviceWorker.register(`${BASE_URL}sw.js`, { scope: BASE_URL }).catch(() => {
++        // Service worker registration silently ignored in restricted preview sandboxes
++      });
+     });
+-  });
++  }
+ }
+ 
+-createRoot(document.getElementById('root')!).render(<App />);
++createRoot(document.getElementById('root')!).render(
++  <RootErrorBoundary>
++    <App />
++  </RootErrorBoundary>
++);
+```
+
 ## [landing-trang-chu-en-first-ta-i-route-notes-pinn-20261211-044949-34c2d56] Landing trang chủ EN-first tại /, route Notes /pinnote, dọn top-bar pill thô [PRM-150]
 <!-- coding-task id=landing-trang-chu-en-first-ta-i-route-notes-pinn-20261211-044949-34c2d56 -->
 
