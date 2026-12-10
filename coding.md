@@ -51,6 +51,43 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [techblog-publish-footer-sql-fix] Sửa script publish: nhánh SQL dùng bản đã gắn footer [PRM-144]
+<!-- coding-task id=techblog-publish-footer-sql-fix -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:11:47 GMT+7 (2026-12-10T20:11:47.056Z)
+- **HEAD lúc ghi:** `ce76894932996d749af5b442adef7db313c88265` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +1 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix publish script: SQL path uses the footer-appended content [PRM-144]
+- **VI:** Nhánh wrangler SQL trong scripts/publish-internal-techblog.mjs vẫn escape biến contentMd gốc thay vì finalContentMd đã gắn footer Production/Nội bộ (dry-run/API dùng post nên đúng, SQL thì sai) — phát hiện khi publish Bài #2 (markers=0 trong D1). Sửa 1 dòng sang finalContentMd, publish lại Bài #2 và xác minh markers=1 kèm đuôi bài chứa link API/commit/run trong D1.
+- **EN:** The wrangler SQL path in scripts/publish-internal-techblog.mjs still escaped the raw contentMd variable instead of finalContentMd with the Production/Internal links footer appended (dry-run/API used post so they were correct, SQL was not) — caught while publishing Post #2 (markers=0 in D1). Fixed one line to finalContentMd, republished Post #2 and verified markers=1 with API/commit/run links at the article tail in D1.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/publish-internal-techblog.mjs` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/publish-internal-techblog.mjs b/scripts/publish-internal-techblog.mjs
+index fd9bc69..5971541 100644
+--- a/scripts/publish-internal-techblog.mjs
++++ b/scripts/publish-internal-techblog.mjs
+@@ -128,7 +128,7 @@ const nowIso = new Date().toISOString();
+ const sql = [
+   `INSERT INTO internal_techblog_posts
+      (slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at)
+-   VALUES (${sqlEscape(slug)}, ${sqlEscape(title)}, ${sqlEscape(summary)}, ${sqlEscape(contentMd)},
++   VALUES (${sqlEscape(slug)}, ${sqlEscape(title)}, ${sqlEscape(summary)}, ${sqlEscape(finalContentMd)},
+      ${sqlEscape(terminalLogExcerpt)}, ${sqlEscape(JSON.stringify(tags))}, ${sqlEscape(promptId)},
+      ${sqlEscape(commitSha)}, ${sqlEscape(author)}, ${sqlEscape(nowIso)}, ${sqlEscape(nowIso)})
+    ON CONFLICT(slug) DO UPDATE SET
+```
+
 ## [internal-techblog-post2-service-account] Blog #2: Google Service Account trên terminal, không đăng nhập Google
 <!-- coding-task id=internal-techblog-post2-service-account -->
 

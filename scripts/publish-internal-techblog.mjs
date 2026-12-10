@@ -128,7 +128,7 @@ const nowIso = new Date().toISOString();
 const sql = [
   `INSERT INTO internal_techblog_posts
      (slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at)
-   VALUES (${sqlEscape(slug)}, ${sqlEscape(title)}, ${sqlEscape(summary)}, ${sqlEscape(contentMd)},
+   VALUES (${sqlEscape(slug)}, ${sqlEscape(title)}, ${sqlEscape(summary)}, ${sqlEscape(finalContentMd)},
      ${sqlEscape(terminalLogExcerpt)}, ${sqlEscape(JSON.stringify(tags))}, ${sqlEscape(promptId)},
      ${sqlEscape(commitSha)}, ${sqlEscape(author)}, ${sqlEscape(nowIso)}, ${sqlEscape(nowIso)})
    ON CONFLICT(slug) DO UPDATE SET
