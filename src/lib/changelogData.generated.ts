@@ -6,9 +6,203 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T19:39:34.401Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T19:46:17.764Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5df1c71",
+  "version": "v2026.12.11.3+127.5df1c71",
+  "publicVersion": "v2026.12.11.3",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 02:46:17 GMT+7",
+  "recordedAtIso": "2026-12-10T19:46:17.740Z",
+  "sha": "5df1c71fd55434ab29ef307f699f03c2537d6fa0",
+  "shortSha": "5df1c71",
+  "ordinal": 127,
+  "runId": "48631980525",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48631980525",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 25,
+  "additions": 5721,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5df1c71",
+    "type": "feat",
+    "scope": "aiblog",
+    "label": "add bilingual static AI engineering blog on Cloudflare Workers",
+    "body": ""
+   },
+   {
+    "shortSha": "7cda3b5",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3a7f56e [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".gitignore",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/README.md",
+    "additions": 104,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/build.mjs",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/edge-llm-workers.en.md",
+    "additions": 187,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/edge-llm-workers.vi.md",
+    "additions": 187,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/prompt-contracts.en.md",
+    "additions": 162,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/prompt-contracts.vi.md",
+    "additions": 162,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/queues-ai-pipeline.en.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/queues-ai-pipeline.vi.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/rag-vectorize-d1.en.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/content/posts/rag-vectorize-d1.vi.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/lib/config.mjs",
+    "additions": 309,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/lib/content.mjs",
+    "additions": 153,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/lib/highlight.mjs",
+    "additions": 178,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/lib/markdown.mjs",
+    "additions": 228,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/lib/templates.mjs",
+    "additions": 621,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/static/app.js",
+    "additions": 252,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/static/favicon.svg",
+    "additions": 5,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/static/styles.css",
+    "additions": 1791,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/worker.mjs",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "aiblog/wrangler.jsonc",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 24,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 130,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 3,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 49,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3a7f56e2c1e29422d60e83d7026e0b0259c7faa3"
+ },
  {
   "id": "deploy-3a7f56e",
   "version": "v2026.12.11.2+125.3a7f56e",
@@ -5640,6 +5834,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5df1c71",
+  "version": "v2026.12.11.3",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Aiblog — add bilingual static AI engineering blog on Cloudflare Workers",
+  "titleEn": "Aiblog — add bilingual static AI engineering blog on Cloudflare Workers",
+  "changesVi": [
+   "Aiblog — add bilingual static AI engineering blog on Cloudflare Workers"
+  ],
+  "changesEn": [
+   "Aiblog — add bilingual static AI engineering blog on Cloudflare Workers"
+  ],
+  "sourceSha": "5df1c71fd55434ab29ef307f699f03c2537d6fa0",
+  "sourceShortSha": "5df1c71"
+ },
  {
   "id": "auto-103b2a0",
   "version": "v2026.12.10.51",

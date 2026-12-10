@@ -99,6 +99,57 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.3+127.5df1c71] — 2 commits lên production
+<!-- deploy-entry sha=5df1c71fd55434ab29ef307f699f03c2537d6fa0 version=v2026.12.11.3+127.5df1c71 run=48631980525 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 02:46:17 GMT+7 (2026-12-10T19:46:17.740Z)
+- **Commit deploy:** `5df1c71fd55434ab29ef307f699f03c2537d6fa0` (ordinal 127)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48631980525 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 25 file thay đổi · +5721 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `5df1c71` (aiblog) add bilingual static AI engineering blog on Cloudflare Workers
+
+**docs**
+
+- `7cda3b5` (changelog) record successful Cloudflare deploy 3a7f56e [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.gitignore` | 3 | 0 |
+| A | `aiblog/README.md` | 104 | 0 |
+| A | `aiblog/build.mjs` | 184 | 0 |
+| A | `aiblog/content/posts/edge-llm-workers.en.md` | 187 | 0 |
+| A | `aiblog/content/posts/edge-llm-workers.vi.md` | 187 | 0 |
+| A | `aiblog/content/posts/prompt-contracts.en.md` | 162 | 0 |
+| A | `aiblog/content/posts/prompt-contracts.vi.md` | 162 | 0 |
+| A | `aiblog/content/posts/queues-ai-pipeline.en.md` | 184 | 0 |
+| A | `aiblog/content/posts/queues-ai-pipeline.vi.md` | 184 | 0 |
+| A | `aiblog/content/posts/rag-vectorize-d1.en.md` | 184 | 0 |
+| A | `aiblog/content/posts/rag-vectorize-d1.vi.md` | 184 | 0 |
+| A | `aiblog/lib/config.mjs` | 309 | 0 |
+| A | `aiblog/lib/content.mjs` | 153 | 0 |
+| A | `aiblog/lib/highlight.mjs` | 178 | 0 |
+| A | `aiblog/lib/markdown.mjs` | 228 | 0 |
+| A | `aiblog/lib/templates.mjs` | 621 | 0 |
+| A | `aiblog/static/app.js` | 252 | 0 |
+| A | `aiblog/static/favicon.svg` | 5 | 0 |
+| A | `aiblog/static/styles.css` | 1791 | 0 |
+| A | `aiblog/worker.mjs` | 225 | 0 |
+| A | `aiblog/wrangler.jsonc` | 28 | 0 |
+| M | `changelog.md` | 24 | 0 |
+| M | `coding.md` | 130 | 0 |
+| M | `package.json` | 3 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 49 | 1 |
+
 ## [v2026.12.11.2+125.3a7f56e] — docs(changelog): record successful Cloudflare deploy 89fd9d2 [skip ci]
 <!-- deploy-entry sha=3a7f56e2c1e29422d60e83d7026e0b0259c7faa3 version=v2026.12.11.2+125.3a7f56e run=48630649068 -->
 
