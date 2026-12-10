@@ -35,6 +35,7 @@ export type NavTab =
   | 'themes'
   | 'backup'
   | 'pro'
+  | 'checkout'
   | 'branding'
   | 'changelog'
   | 'admin'

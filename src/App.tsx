@@ -79,6 +79,7 @@ import { FocusCanvas } from './components/FocusCanvas';
 import { ThemesView } from './components/ThemesView';
 import { BackupView } from './components/BackupView';
 import { ProUpgradeView } from './components/ProUpgradeView';
+import { CheckoutView } from './components/CheckoutView';
 import { BrandIdentityView } from './components/BrandIdentityView';
 import { SponsorBanner } from './components/SponsorBanner';
 import { WordBreakGame } from './components/WordBreakGame';
@@ -454,6 +455,23 @@ export default function App() {
       setCurrentPathname(nextPath);
       trackAnalyticsEvent('page_view', { page_path: nextPath });
       updateState((prev) => ({ ...prev, activeTab: tab }));
+    },
+    [updateState]
+  );
+
+  /** Dedicated checkout route with the selected plan preserved in the query string. */
+  const navigateToCheckout = useCallback(
+    (planId: PricingPlanId) => {
+      setMenuVisits(recordMenuVisit('checkout'));
+      try {
+        window.history.pushState({ tab: 'checkout', slug: null }, '', `/checkout?plan=${planId}`);
+      } catch {
+        // Ignore restricted history API contexts (extension surface)
+      }
+      setRouteSlug(null);
+      setCurrentPathname('/checkout');
+      trackAnalyticsEvent('page_view', { page_path: '/checkout' });
+      updateState((prev) => ({ ...prev, activeTab: 'checkout' }));
     },
     [updateState]
   );
@@ -4530,7 +4548,26 @@ export default function App() {
               onActivateLicense={handleActivateLicense}
               onDeactivateLicense={handleDeactivateLicense}
               onOpenDeveloperApi={() => navigateToTab('api')}
+              onGoCheckout={navigateToCheckout}
               onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
+              onToast={(msg) => showToast(msg)}
+              locale={locale}
+            />
+          )}
+
+          {state.activeTab === 'checkout' && (
+            <CheckoutView
+              license={state.license}
+              googleProfile={googleProfile}
+              entitlement={accountEntitlement}
+              authLoading={authLoading}
+              onSignInGoogle={handleGoogleSignIn}
+              onSubmitActivationRequest={handleSubmitActivationRequest}
+              onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
+              promoCodes={adminState.promoCodes}
+              promoRedemptions={adminState.promoRedemptions}
+              onGoPricing={() => navigateToTab('pro')}
+              onOpenWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
               locale={locale}
             />

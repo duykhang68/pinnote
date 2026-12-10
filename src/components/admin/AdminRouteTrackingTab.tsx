@@ -262,7 +262,7 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
                       </button>
                       <button
                         type="button"
-                        onClick={() => void copyText(`${window.location.origin}${row.path}`, 'Link', 'Link')}
+                        onClick={() => void copyText(`${window.location.origin}${row.path}`, { vi: 'Link', en: 'Link' })}
                         aria-label={pick({ vi: `Sao chép link ${row.path}`, en: `Copy link ${row.path}` })}
                         className="min-h-[36px] px-2 bg-white border border-[#137333] text-[#137333] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >

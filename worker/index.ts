@@ -70,6 +70,10 @@ export interface Env {
   POLAR_CHECKOUT_LINK_STUDENT?: string;
   POLAR_CHECKOUT_LINK_LIFETIME?: string;
   POLAR_CHECKOUT_LINK_DAILY_LIMIT?: string;
+  // VietQR receiver (public display values, served via the status endpoint)
+  VIETQR_BANK_BIN?: string;
+  VIETQR_ACCOUNT_NO?: string;
+  VIETQR_ACCOUNT_NAME?: string;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -276,10 +280,16 @@ function polarReadiness(env: Env) {
     if (link) checkoutLinks[planId] = link;
   }
   const anyProduct = Object.values(products).some(Boolean);
+  const vietqr = {
+    configured: Boolean(env.VIETQR_BANK_BIN?.trim() && env.VIETQR_ACCOUNT_NO?.trim()),
+    bankBin: env.VIETQR_BANK_BIN?.trim() ?? '',
+    accountNumber: env.VIETQR_ACCOUNT_NO?.trim() ?? '',
+    accountName: env.VIETQR_ACCOUNT_NAME?.trim() ?? '',
+  };
   return {
     enabled: Boolean(env.POLAR_ACCESS_TOKEN?.trim()) && anyProduct,
     env: env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'production' as const : 'sandbox' as const,
-    products, checkoutLinks, missing,
+    products, checkoutLinks, missing, vietqr,
   };
 }
 function handlePolarStatus(env: Env): Response {
@@ -293,6 +303,14 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
   const planId = String(body.planId || '') as PolarPlanId;
   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
+  if (planId === 'student') {
+    const domain = who.email.trim().toLowerCase().split('@').pop() ?? '';
+    if (!domain.endsWith('.edu') && !domain.endsWith('.edu.vn')) {
+      return err(403, 'STUDENT_EMAIL_REQUIRED',
+        'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
+        'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.');
+    }
+  }
   if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
     return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
       'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán.',
@@ -314,7 +332,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         products: [productId],
-        success_url: `${appBase}/pricing?polar=success&checkout_id={CHECKOUT_ID}`,
+        success_url: `${appBase}/checkout?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
         customer_email: who.email,
         external_customer_id: who.sub,
         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },

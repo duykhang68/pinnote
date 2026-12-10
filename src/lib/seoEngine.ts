@@ -213,12 +213,21 @@ export function parseLocationRoute(
     };
   }
 
-  if (normalized === '/pricing') {
+  if (normalized === '/pricing' || normalized === '/products') {
     return {
       tab: 'pro',
       slug: null,
       pathname: '/pricing',
       isPrivateWorkspacePath: false,
+    };
+  }
+
+  if (normalized === '/checkout') {
+    return {
+      tab: 'checkout',
+      slug: null,
+      pathname: '/checkout',
+      isPrivateWorkspacePath: true,
     };
   }
 
@@ -336,6 +345,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return slug ? `/blog/${encodeURIComponent(slug)}` : '/blog';
     case 'pro':
       return '/pricing';
+    case 'checkout':
+      return '/checkout';
     case 'branding':
       return '/branding-identity';
     case 'changelog':
@@ -441,10 +452,12 @@ export function resolveRouteSeoMeta(
     tab === 'backup' ||
     tab === 'game' ||
     tab === 'extension-welcome' ||
+    tab === 'checkout' ||
     tab === 'partner-report'
   ) {
     const labelMap: Partial<Record<NavTab, string>> = {
       admin: 'Admin Zone – PinNote',
+      checkout: 'PinNote Checkout – Thanh toán an toàn',
       'partner-report': 'Brand Sponsorship Performance Report – PinNote',
       auth: 'Sign In with Google – PinNote',
       focus: 'Focus Mode Workspace – PinNote',

@@ -152,6 +152,14 @@ export function validatePromoRedemption(params: {
   sub: string | null;
   segment: PromoUserSegment | null;
   now?: Date;
+  /** Plan price the discount is measured against (defaults to the $1 Daily Limit price). */
+  planPriceUsd?: number;
+  /**
+   * When false, the Daily Limit flash window is NOT enforced — used by the
+   * dedicated /checkout page to preview/apply campaign codes on any plan.
+   * Daily Limit redemption on /pricing keeps the window gate (default true).
+   */
+  requireDailyWindow?: boolean;
 }): PromoValidationResult {
   const now = params.now ?? new Date();
   const fail = (vi: string, en: string): PromoValidationResult => ({ ok: false, reasonVi: vi, reasonEn: en });
@@ -162,7 +170,9 @@ export function validatePromoRedemption(params: {
       'You must complete Google SSO sign-in before redeeming a code.'
     );
   }
-  const windowState = getDailyLimitWindowState(now);
+  const windowState = params.requireDailyWindow === false
+    ? { status: 'open' as const, opensAtIso: DAILY_LIMIT_WINDOW_START_ISO, closesAtIso: DAILY_LIMIT_WINDOW_END_ISO, secondsToOpen: 0, secondsToClose: 0 }
+    : getDailyLimitWindowState(now);
   if (windowState.status === 'upcoming') {
     return fail(
       `Gói daily limit chưa mở — mở lúc ${formatGmt7(windowState.opensAtIso)}.`,
@@ -225,11 +235,12 @@ export function validatePromoRedemption(params: {
     );
   }
 
+  const planPriceUsd = params.planPriceUsd ?? DAILY_LIMIT_PRICE_USD;
   return {
     ok: true,
     promo,
-    discountUsd: promoDiscountUsdValue(promo),
-    coversFully: promoCoversFully(promo),
+    discountUsd: promoDiscountUsdValue(promo, planPriceUsd),
+    coversFully: promoCoversFully(promo, planPriceUsd),
   };
 }
 

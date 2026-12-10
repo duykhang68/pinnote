@@ -26,7 +26,11 @@
     "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
     "POLAR_CHECKOUT_LINK_STUDENT": "https://buy.polar.sh/polar_cl_iHrMFnuIK4GD5AQ41ZhcKjQXhJGG5J6y75DHv3gwOnA",
     "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl",
-    "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67"
+    "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67",
+    // VietQR receiver for /checkout (public display values; fill BIN/account before enabling QR)
+    "VIETQR_BANK_BIN": "",
+    "VIETQR_ACCOUNT_NO": "",
+    "VIETQR_ACCOUNT_NAME": ""
   },
   "d1_databases": [
     {

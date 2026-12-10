@@ -73,6 +73,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
   { path: '/themes', tab: 'themes', labelVi: 'Giao diện', labelEn: 'Themes', group: 'workspace' },
   { path: '/backup', tab: 'backup', labelVi: 'Sao lưu', labelEn: 'Backup', group: 'workspace' },
   { path: '/pricing', tab: 'pro', labelVi: 'Bảng giá', labelEn: 'Pricing', group: 'tabs' },
+  { path: '/checkout', tab: 'checkout', labelVi: 'Thanh toán', labelEn: 'Checkout', group: 'tabs' },
   { path: '/templates', tab: 'templates', labelVi: 'Mẫu ghi chú', labelEn: 'Templates', group: 'tabs' },
   { path: '/guides', tab: 'guides', labelVi: 'Hướng dẫn khám phá', labelEn: 'Discovery Guides', group: 'guides' },
   { path: '/features/iphone-duo-tablet', tab: 'features', labelVi: 'iPhone Duo', labelEn: 'iPhone Duo', group: 'tabs' },

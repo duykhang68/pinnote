@@ -1,6 +1,13 @@
 import { getFirebaseIdToken } from './googleAuth';
 import type { PolarPlanId } from './polarConfig';
 
+export interface VietQrPublicConfig {
+  configured: boolean;
+  bankBin: string;
+  accountNumber: string;
+  accountName: string;
+}
+
 export interface PolarStatusResponse {
   enabled: boolean;
   env: 'sandbox' | 'production';
@@ -8,6 +15,8 @@ export interface PolarStatusResponse {
   missing: string[];
   /** Direct Polar checkout-link URLs per plan (fallback when session checkout is unavailable). */
   checkoutLinks?: Partial<Record<PolarPlanId, string>>;
+  /** Public VietQR receiver config (no secrets) served alongside Polar readiness. */
+  vietqr?: VietQrPublicConfig;
 }
 
 const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
@@ -15,6 +24,7 @@ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
   env: 'sandbox',
   products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
   missing: ['POLAR_ACCESS_TOKEN'],
+  vietqr: { configured: false, bankBin: '', accountNumber: '', accountName: '' },
 };
 
 /**
