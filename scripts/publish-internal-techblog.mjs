@@ -66,10 +66,39 @@ if (!/^[a-z0-9][a-z0-9-_]{1,120}$/.test(slug)) {
   process.exit(1);
 }
 
-const post = { slug, title, summary, contentMd, terminalLogExcerpt, tags, promptId, commitSha, author };
+// Kết luận bắt buộc cuối mỗi bài (AGENTS.md): khối link Production / Nội bộ /
+// Backend / GitHub. Script tự chèn nếu file nguồn chưa có marker; truyền
+// --internal-url / --api-url / --run-url theo bề mặt của từng task.
+const FOOTER_MARKER = '<!-- production-links-footer -->';
+function buildLinksFooter(body) {
+  if (body.includes(FOOTER_MARKER)) return body;
+  const lines = [
+    `- 🌐 **Production (công khai):** ${opt('--prod-url', 'https://shday.app')}`,
+  ];
+  const internalUrl = opt('--internal-url');
+  if (internalUrl) lines.push(`- 🔒 **Nội bộ (Admin-only):** ${internalUrl}`);
+  const apiUrl = opt('--api-url');
+  if (apiUrl) lines.push(`- ⚙️ **Backend / API:** ${apiUrl}`);
+  const footerLinks = [...lines];
+  if (commitSha) {
+    let repoPath = 'duykhang68/pinnote';
+    try {
+      const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+      const m = remote.match(/github\.com[:/]([^/]+)\/([^/.]+)/);
+      if (m) repoPath = `${m[1]}/${m[2]}`;
+    } catch { /* giữ mặc định pinnote */ }
+    footerLinks.push(`- **GitHub commit:** https://github.com/${repoPath}/commit/${commitSha}`);
+  }
+  const runUrl = opt('--run-url');
+  if (runUrl) footerLinks.push(`- **GitHub Actions run:** ${runUrl}`);
+  return `${body.trimEnd()}\n\n${FOOTER_MARKER}\n---\n\n## Liên kết Production / Nội bộ — Production / Internal links\n\n${footerLinks.join('\n')}\n`;
+}
+const finalContentMd = buildLinksFooter(contentMd);
+
+const post = { slug, title, summary, contentMd: finalContentMd, terminalLogExcerpt, tags, promptId, commitSha, author };
 
 if (has('--dry-run')) {
-  console.log(JSON.stringify({ ...post, contentMd: `[${contentMd.length} chars]` }, null, 2));
+  console.log(JSON.stringify({ ...post, contentMd: `[${finalContentMd.length} chars]` }, null, 2));
   console.log('[techblog] DRY-RUN: không ghi D1.');
   process.exit(0);
 }

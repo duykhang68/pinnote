@@ -51,6 +51,131 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-links-footer-prm144] Footer link Production/Nội bộ cuối mỗi bài Internal Techblog [PRM-144]
+<!-- coding-task id=internal-techblog-links-footer-prm144 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:08:52 GMT+7 (2026-12-10T20:08:52.215Z)
+- **HEAD lúc ghi:** `d6d4f165d126c2541daa3068051a181b30a29275` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +56 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Production/Internal links footer at the end of every Internal Techblog post [PRM-144]
+- **VI:** Mọi bài Internal Techblog kết luận bằng khối link Production (https://shday.app) / Nội bộ / Backend API / GitHub commit+run: script publish tự chèn khi file nguồn thiếu marker production-links-footer (tham số --internal-url/--api-url/--run-url), Post #1 gắn footer và publish lại (đã xác minh marker_count=1 trong D1), rule AGENTS.md cập nhật cả VI/EN. Đồng thời xác minh dòng PRM-144 đã có trong Prompt_Archive với Status=ran, Result=SUCCESS, Run Count=1 qua googleapis + service account.
+- **EN:** Every Internal Techblog post now concludes with the Production (https://shday.app) / Internal / Backend API / GitHub commit+run links block: the publish script auto-appends it when the source lacks the production-links-footer marker (--internal-url/--api-url/--run-url args), Post #1 carries the footer and was republished (marker_count=1 verified in D1), and the AGENTS.md rule is updated in both VI and EN. Also verified the PRM-144 row exists in Prompt_Archive with Status=ran, Result=SUCCESS, Run Count=1 via googleapis + the service account.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 12 | 2 |
+| M | `content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md` | 13 | 0 |
+| M | `scripts/publish-internal-techblog.mjs` | 31 | 2 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 430d5d2..2898fd2 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -243,7 +243,12 @@ D1 `pinnotedb` bảng `internal_techblog_posts`) — không chờ nhắc. Cấu
+ bài bắt buộc: **Vấn đề → Điều tra & Terminal Log → Giải pháp & Kiến trúc →
+ Kiểm chứng & Bài học**, dựa trên terminal log thật của phiên (lệnh đã
+ chạy, output quyết định, truy vết debug, nguyên nhân gốc, file/commit đã
+-đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Cách publish:
++đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Phần **kết luận cuối
++mỗi bài bắt buộc** là khối liên kết Production/Nội bộ/backend/GitHub
++(link frontend `https://shday.app`, link nội bộ của bề mặt task, endpoint
++API, commit + Actions run) — script tự chèn khối này khi publish nếu
++file nguồn chưa có marker `<!-- production-links-footer -->`; truyền
++`--internal-url` / `--api-url` / `--run-url` theo task. Cách publish:
+ 
+ ```bash
+ node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
+@@ -264,7 +269,12 @@ to be reminded. Required structure: **Problem → Investigation & Terminal
+ Log → Solution & Architecture → Verification & Takeaways**, grounded in
+ the session's real terminal log (commands run, decisive outputs, debug
+ trace, root cause, files/commits changed) — never fabricate logs or use
+-placeholder posts. Publish with:
++placeholder posts. Every post must **conclude** with the
++Production/Internal/backend/GitHub links block (frontend
++`https://shday.app`, the task surface's internal link, API endpoint,
++commit + Actions run) — the script auto-appends it on publish when the
++source file lacks the `<!-- production-links-footer -->` marker; pass
++`--internal-url` / `--api-url` / `--run-url` per task. Publish with:
+ 
+ ```bash
+ node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
+diff --git a/content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md b/content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md
+index 7901147..ec1cfd8 100644
+--- a/content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md
++++ b/content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md
+@@ -168,3 +168,16 @@ $ npx wrangler d1 migrations apply pinnotedb --remote
+ 5. **302 của Apps Script không phải lỗi**: đó là cách nền tảng giao kết quả `doPost`; đánh giá webhook phải nhìn tác động phía Sheet, không nhìn trang cuối của chuỗi redirect.
+ 
+ Từ nay mỗi task code khép lại bằng ba nhịp quen thuộc: cập nhật `coding.md`, nhật kí có trong `/admin/internal-changelog` sau deploy, và một bài nhật kí lập trình đầy đủ tại `/admin/internal-techblog` — để lần sau tra lại “lúc đó đã debug thế nào” chỉ tốn một lần mở trang, thay vì một buổi tối mò trong lịch sử terminal.
++
++<!-- production-links-footer -->
++---
++
++## Liên kết Production / Nội bộ — Production / Internal links
++
++- 🌐 **Production (công khai):** https://shday.app
++- 🔒 **Nội bộ (Admin-only):** https://shday.app/admin/internal-techblog
++- 🔒 **Bài này (deep-link):** https://shday.app/admin/internal-techblog/0001-prm143-prompt-tracker-internal-techblog
++- 🔒 **Internal Changelog:** https://shday.app/admin/internal-changelog
++- ⚙️ **Backend / API:** `GET https://shday.app/api/admin/internal-techblog` (Admin SSO Bearer — 401 khi chưa đăng nhập, 403 khi không phải admin) · `POST https://shday.app/api/admin/internal-techblog` (upsert bài, Admin SSO hoặc `x-internal-token`)
++- **GitHub commit:** https://github.com/duykhang68/pinnote/commit/f1d7569dfdc0174aeb99fb1be9471c2fee74aa37
++- **GitHub Actions run:** https://github.com/duykhang68/pinnote/actions/runs/48635342558
+diff --git a/scripts/publish-internal-techblog.mjs b/scripts/publish-internal-techblog.mjs
+index 8fb29a8..fd9bc69 100644
+--- a/scripts/publish-internal-techblog.mjs
++++ b/scripts/publish-internal-techblog.mjs
+@@ -66,10 +66,39 @@ if (!/^[a-z0-9][a-z0-9-_]{1,120}$/.test(slug)) {
+   process.exit(1);
+ }
+ 
+-const post = { slug, title, summary, contentMd, terminalLogExcerpt, tags, promptId, commitSha, author };
++// Kết luận bắt buộc cuối mỗi bài (AGENTS.md): khối link Production / Nội bộ /
++// Backend / GitHub. Script tự chèn nếu file nguồn chưa có marker; truyền
++// --internal-url / --api-url / --run-url theo bề mặt của từng task.
++const FOOTER_MARKER = '<!-- production-links-footer -->';
++function buildLinksFooter(body) {
++  if (body.includes(FOOTER_MARKER)) return body;
++  const lines = [
++    `- 🌐 **Production (công khai):** ${opt('--prod-url', 'https://shday.app')}`,
++  ];
++  const internalUrl = opt('--internal-url');
++  if (internalUrl) lines.push(`- 🔒 **Nội bộ (Admin-only):** ${internalUrl}`);
++  const apiUrl = opt('--api-url');
++  if (apiUrl) lines.push(`- ⚙️ **Backend / API:** ${apiUrl}`);
++  const footerLinks = [...lines];
++  if (commitSha) {
++    let repoPath = 'duykhang68/pinnote';
++    try {
++      const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
++      const m = remote.match(/github\.com[:/]([^/]+)\/([^/.]+)/);
++      if (m) repoPath = `${m[1]}/${m[2]}`;
++    } catch { /* giữ mặc định pinnote */ }
++    footerLinks.push(`- **GitHub commit:** https://github.com/${repoPath}/commit/${commitSha}`);
++  }
++  const runUrl = opt('--run-url');
++  if (runUrl) footerLinks.push(`- **GitHub Actions run:** ${runUrl}`);
++  return `${body.trimEnd()}\n\n${FOOTER_MARKER}\n---\n\n## Liên kết Production / Nội bộ — Production / Internal links\n\n${footerLinks.join('\n')}\n`;
++}
++const finalContentMd = buildLinksFooter(contentMd);
++
++const post = { slug, title, summary, contentMd: finalContentMd, terminalLogExcerpt, tags, promptId, commitSha, author };
+ 
+ if (has('--dry-run')) {
+-  console.log(JSON.stringify({ ...post, contentMd: `[${contentMd.length} chars]` }, null, 2));
++  console.log(JSON.stringify({ ...post, contentMd: `[${finalContentMd.length} chars]` }, null, 2));
+   console.log('[techblog] DRY-RUN: không ghi D1.');
+   process.exit(0);
+ }
+````
+
 ## [internal-techblog-nha-t-ki-la-p-tri-nh-admin-onl-20261211-030239-4a2a87f] Internal Techblog: nhật kí lập trình Admin-only + API D1 + script publish [PRM-144]
 <!-- coding-task id=internal-techblog-nha-t-ki-la-p-tri-nh-admin-onl-20261211-030239-4a2a87f -->
 

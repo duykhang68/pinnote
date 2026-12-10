@@ -243,7 +243,12 @@ D1 `pinnotedb` bảng `internal_techblog_posts`) — không chờ nhắc. Cấu 
 bài bắt buộc: **Vấn đề → Điều tra & Terminal Log → Giải pháp & Kiến trúc →
 Kiểm chứng & Bài học**, dựa trên terminal log thật của phiên (lệnh đã
 chạy, output quyết định, truy vết debug, nguyên nhân gốc, file/commit đã
-đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Cách publish:
+đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Phần **kết luận cuối
+mỗi bài bắt buộc** là khối liên kết Production/Nội bộ/backend/GitHub
+(link frontend `https://shday.app`, link nội bộ của bề mặt task, endpoint
+API, commit + Actions run) — script tự chèn khối này khi publish nếu
+file nguồn chưa có marker `<!-- production-links-footer -->`; truyền
+`--internal-url` / `--api-url` / `--run-url` theo task. Cách publish:
 
 ```bash
 node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
@@ -264,7 +269,12 @@ to be reminded. Required structure: **Problem → Investigation & Terminal
 Log → Solution & Architecture → Verification & Takeaways**, grounded in
 the session's real terminal log (commands run, decisive outputs, debug
 trace, root cause, files/commits changed) — never fabricate logs or use
-placeholder posts. Publish with:
+placeholder posts. Every post must **conclude** with the
+Production/Internal/backend/GitHub links block (frontend
+`https://shday.app`, the task surface's internal link, API endpoint,
+commit + Actions run) — the script auto-appends it on publish when the
+source file lacks the `<!-- production-links-footer -->` marker; pass
+`--internal-url` / `--api-url` / `--run-url` per task. Publish with:
 
 ```bash
 node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \

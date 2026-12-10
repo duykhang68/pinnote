@@ -168,3 +168,16 @@ $ npx wrangler d1 migrations apply pinnotedb --remote
 5. **302 của Apps Script không phải lỗi**: đó là cách nền tảng giao kết quả `doPost`; đánh giá webhook phải nhìn tác động phía Sheet, không nhìn trang cuối của chuỗi redirect.
 
 Từ nay mỗi task code khép lại bằng ba nhịp quen thuộc: cập nhật `coding.md`, nhật kí có trong `/admin/internal-changelog` sau deploy, và một bài nhật kí lập trình đầy đủ tại `/admin/internal-techblog` — để lần sau tra lại “lúc đó đã debug thế nào” chỉ tốn một lần mở trang, thay vì một buổi tối mò trong lịch sử terminal.
+
+<!-- production-links-footer -->
+---
+
+## Liên kết Production / Nội bộ — Production / Internal links
+
+- 🌐 **Production (công khai):** https://shday.app
+- 🔒 **Nội bộ (Admin-only):** https://shday.app/admin/internal-techblog
+- 🔒 **Bài này (deep-link):** https://shday.app/admin/internal-techblog/0001-prm143-prompt-tracker-internal-techblog
+- 🔒 **Internal Changelog:** https://shday.app/admin/internal-changelog
+- ⚙️ **Backend / API:** `GET https://shday.app/api/admin/internal-techblog` (Admin SSO Bearer — 401 khi chưa đăng nhập, 403 khi không phải admin) · `POST https://shday.app/api/admin/internal-techblog` (upsert bài, Admin SSO hoặc `x-internal-token`)
+- **GitHub commit:** https://github.com/duykhang68/pinnote/commit/f1d7569dfdc0174aeb99fb1be9471c2fee74aa37
+- **GitHub Actions run:** https://github.com/duykhang68/pinnote/actions/runs/48635342558
