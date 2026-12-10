@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:47:12.577Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:59:28.696Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3512808",
+  "version": "v2026.12.11.51+231.3512808",
+  "publicVersion": "v2026.12.11.51",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:59:28 GMT+7",
+  "recordedAtIso": "2026-12-10T23:59:28.657Z",
+  "sha": "3512808eb58ad4e415b496b042850ec0244db9b3",
+  "shortSha": "3512808",
+  "ordinal": 231,
+  "runId": "48677418662",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48677418662",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 206,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "4860891",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 51cff47 [PRM-167] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3512808",
+    "type": "docs",
+    "scope": "agents",
+    "label": "retire legacy /focus protection rule, English-first product scope [PRM-168]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 63,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 82,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "51cff47c35bedd9bc0127f5c6af7c44b8b5cfcc1"
+ },
  {
   "id": "deploy-51cff47",
   "version": "v2026.12.11.50+229.51cff47",
