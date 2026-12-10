@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:20:03.173Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:20:42.751Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c4cb523",
+  "version": "v2026.12.11.31+186.c4cb523",
+  "publicVersion": "v2026.12.11.31",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:20:42 GMT+7",
+  "recordedAtIso": "2026-12-10T22:20:42.721Z",
+  "sha": "c4cb523bfeeebcf650019df8b31980865a0404d5",
+  "shortSha": "c4cb523",
+  "ordinal": 186,
+  "runId": "48661257237",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48661257237",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 145,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "9983bd5",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 1eba905 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "c4cb523",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #10 pet-club source-trace retrospective [PRM-152]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0010-pet-club-source-trace-retrospective.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0010-terminal-excerpt.txt",
+    "additions": 24,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "1eba905021263e0a3319b21434d4a6ad2e84dd97"
+ },
  {
   "id": "deploy-1eba905",
   "version": "v2026.12.11.30+184.1eba905",

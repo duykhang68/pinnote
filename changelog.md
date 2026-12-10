@@ -99,6 +99,33 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.31+186.c4cb523] — 2 commits lên production
+<!-- deploy-entry sha=c4cb523bfeeebcf650019df8b31980865a0404d5 version=v2026.12.11.31+186.c4cb523 run=48661257237 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:20:42 GMT+7 (2026-12-10T22:20:42.721Z)
+- **Commit deploy:** `c4cb523bfeeebcf650019df8b31980865a0404d5` (ordinal 186)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48661257237 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +145 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `9983bd5` (changelog) record successful Cloudflare deploy 1eba905 [skip ci]
+- `c4cb523` (techblog) post #10 pet-club source-trace retrospective [PRM-152]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 29 | 0 |
+| A | `content/internal-techblog/0010-pet-club-source-trace-retrospective.md` | 29 | 0 |
+| A | `content/internal-techblog/0010-terminal-excerpt.txt` | 24 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.11.30+184.1eba905] — 2 commits lên production
 <!-- deploy-entry sha=1eba905021263e0a3319b21434d4a6ad2e84dd97 version=v2026.12.11.30+184.1eba905 run=48661038276 -->
 
