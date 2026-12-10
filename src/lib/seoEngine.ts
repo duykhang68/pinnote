@@ -5,6 +5,7 @@ import {
   SEO_FAQS,
   type SupportedLocale,
 } from '../data/seoContent';
+import { absoluteOgImageUrl, ogImageForPath, withOgVersion } from './ogImages';
 
 export interface RouteSeoMeta {
   title: string;
@@ -478,6 +479,7 @@ export interface BlogPostSeoInput {
 
 function ogImageUrl(origin: string, sitePath: string): string {
   if (/^https?:\/\//i.test(sitePath)) return sitePath;
+  sitePath = withOgVersion(sitePath);
   const base = import.meta.env.BASE_URL || '/';
   const withBase = `${base.endsWith('/') ? base : `${base}/`}${sitePath.replace(/^\//, '')}`;
   return `${origin.replace(/\/+$/, '')}${withBase}`;
@@ -526,6 +528,13 @@ export function resolveRouteSeoMeta(
       indexable: false,
       ogType: 'website',
       jsonLdGraph: [],
+      // Shareable noindex surfaces (checkout, word-break) still carry their
+      // own 1200x630 cover so pasted links render a proper wide card.
+      ...(tab === 'checkout'
+        ? { image: { url: ogImageUrl(origin, '/og/checkout.png'), width: 1200, height: 630, alt: 'PinNote Checkout – thanh toán an toàn trên shday.app' } }
+        : tab === 'game'
+          ? { image: { url: ogImageUrl(origin, '/og/word-break.png'), width: 1200, height: 630, alt: 'Word Break – trò chơi nối chữ trên shday.app' } }
+          : {}),
     };
   }
 
@@ -811,10 +820,10 @@ export function resolveRouteSeoMeta(
       ogType: 'website',
       jsonLdGraph: [baseApp, baseFaq],
       image: {
-        url: ogImageUrl(origin, '/og/blog.png'),
+        url: ogImageUrl(origin, '/og/home.png'),
         width: 1200,
         height: 630,
-        alt: 'PinNote — dual-screen quick notes',
+        alt: 'PinNote — Ứng dụng ghi chú hai màn hình cho iPhone Duo trên shday.app',
       },
     };
   }
@@ -909,14 +918,25 @@ export function applyRouteSeoHead(
       .querySelectorAll(`meta[${attrName}="${attrValue}"]`)
       .forEach((el) => el.remove());
   };
-  if (meta.image) {
-    upsertMetaTag('property', 'og:image', meta.image.url);
-    upsertMetaTag('property', 'og:image:width', String(meta.image.width));
-    upsertMetaTag('property', 'og:image:height', String(meta.image.height));
-    upsertMetaTag('property', 'og:image:alt', meta.image.alt);
-    upsertMetaTag('name', 'twitter:image', meta.image.url);
+  // Routes without an explicit image fall back to the generated OG manifest
+  // by canonical path, so every public route carries its own 1200x630 cover
+  // at runtime too (matching the static per-route stubs built for crawlers).
+  const fallbackPath = !meta.image ? ogImageForPath(meta.canonicalPath) : undefined;
+  const effectiveImage = meta.image ?? (fallbackPath
+    ? { url: absoluteOgImageUrl(origin, fallbackPath), width: 1200, height: 630, alt: meta.title }
+    : undefined);
+  if (effectiveImage) {
+    upsertMetaTag('property', 'og:image', effectiveImage.url);
+    if (effectiveImage.url.startsWith('https://')) {
+      upsertMetaTag('property', 'og:image:secure_url', effectiveImage.url);
+    }
+    upsertMetaTag('property', 'og:image:width', String(effectiveImage.width));
+    upsertMetaTag('property', 'og:image:height', String(effectiveImage.height));
+    upsertMetaTag('property', 'og:image:alt', effectiveImage.alt);
+    upsertMetaTag('name', 'twitter:image', effectiveImage.url);
   } else {
     removeMetaTag('property', 'og:image');
+    removeMetaTag('property', 'og:image:secure_url');
     removeMetaTag('property', 'og:image:width');
     removeMetaTag('property', 'og:image:height');
     removeMetaTag('property', 'og:image:alt');

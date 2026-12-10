@@ -57,6 +57,8 @@ function resolveScrollBehavior(requested?: ScrollBehavior): ScrollBehavior {
   return 'smooth';
 }
 
+let activeJumpToken = 0;
+
 /**
  * Scrolls the viewport to exact Y coordinates for `el`, accounting for live sticky headers,
  * and runs one post-settle verification check so layout expansion never causes drift.
@@ -79,27 +81,34 @@ export function smartJumpToElement(
   const { targetY } = computeTargetY();
   window.scrollTo({ top: targetY, behavior });
 
-  // Post-settle correction (PRM-153): if collapsing/expanding sections
-  // shifted height during the initial scroll, snap cleanly onto the exact
-  // target once scrolling settles (`scrollend`), with a 550ms fallback for
-  // engines without it (and for instant jumps).
-  let settled = false;
-  const settle = () => {
-    if (settled) return;
-    settled = true;
-    window.removeEventListener('scrollend', settle);
-    window.clearTimeout(fallbackId);
-    if (!document.contains(el)) return;
+  // Single-flight (OG/smart-jump fix): a newer jump supersedes this settle
+  // loop, so a stale correction can never fight the current scroll.
+  const token = ++activeJumpToken;
+
+  // Post-settle correction: poll until the scroll position is stable for
+  // two consecutive checks (80ms apart), then snap onto the exact target
+  // if expansion/image layout drifted it by more than 4px. Replaces the
+  // old fixed 550ms fallback, which fired mid-animation on long jumps
+  // (tall blog posts) and froze the scroll at wrong coordinates.
+  let lastScrollY = -1;
+  let stableChecks = 0;
+  let attempts = 0;
+  const tick = () => {
+    if (token !== activeJumpToken || !document.contains(el)) return;
+    const y = window.scrollY;
+    if (Math.abs(y - lastScrollY) < 1) stableChecks += 1;
+    else stableChecks = 0;
+    lastScrollY = y;
     const { targetY: settledY, offset } = computeTargetY();
-    const currentTop = el.getBoundingClientRect().top;
-    if (Math.abs(currentTop - offset) > 4) {
-      window.scrollTo({ top: settledY, behavior: 'auto' });
+    const drift = Math.abs(el.getBoundingClientRect().top - offset);
+    if (stableChecks >= 2 || attempts >= 20) {
+      if (drift > 4) window.scrollTo({ top: settledY, behavior: 'auto' });
+      return;
     }
+    attempts += 1;
+    window.setTimeout(tick, 80);
   };
-  const fallbackId = window.setTimeout(settle, behavior === 'smooth' ? 550 : 60);
-  if (behavior === 'smooth' && typeof window.addEventListener === 'function') {
-    window.addEventListener('scrollend', settle);
-  }
+  window.setTimeout(tick, behavior === 'smooth' ? 120 : 60);
 
   return true;
 }
@@ -107,7 +116,7 @@ export function smartJumpToElement(
 /**
  * Smart-jump to any element by ID across the entire site:
  * 1. Broadcasts `pinnote:smart-jump-expand` so collapsed target sections expand immediately.
- * 2. Waits two animation frames for React + browser layout to commit expanded dimensions.
+ * 2. Polls until the target's document position is stable (expansion/image layout settled).
  * 3. Scrolls to exact measured Y coordinates beneath sticky headers with zero drift.
  */
 export function smartJumpToId(rawId: string, options: SmartJumpOptions = {}): boolean {
@@ -132,18 +141,36 @@ export function smartJumpToId(rawId: string, options: SmartJumpOptions = {}): bo
   // Ask any matching collapsed section (or ancestor of the target) to expand first.
   window.dispatchEvent(new CustomEvent<{ id: string }>(SMART_JUMP_EXPAND_EVENT, { detail: { id } }));
 
-  const performScroll = () => {
+  // Wait for layout to stabilise before measuring: expanding a collapsed
+  // section (blog TOC / alt-language body) or decoding the cover image can
+  // shift the target for well over two animation frames, which is how the
+  // old fixed two-frame wait landed on stale coordinates. Poll the
+  // target's document position every 50ms until it holds still twice
+  // (max ~600ms), then jump.
+  let lastDocY: number | null = null;
+  let stableChecks = 0;
+  let attempts = 0;
+  const attempt = () => {
     const target = document.getElementById(id);
-    if (!target) return;
-    smartJumpToElement(target, options);
+    if (!target) {
+      if (attempts < 12) {
+        attempts += 1;
+        window.setTimeout(attempt, 50);
+      }
+      return;
+    }
+    const docY = Math.round(window.scrollY + target.getBoundingClientRect().top);
+    if (lastDocY !== null && Math.abs(docY - lastDocY) < 2) stableChecks += 1;
+    else stableChecks = 0;
+    lastDocY = docY;
+    if (stableChecks >= 2 || attempts >= 12) {
+      smartJumpToElement(target, options);
+      return;
+    }
+    attempts += 1;
+    window.setTimeout(attempt, 50);
   };
-
-  // Wait two frames so React commits expanded state and layout measurements reflect real heights.
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      performScroll();
-    });
-  });
+  window.requestAnimationFrame(attempt);
 
   return true;
 }

@@ -17,7 +17,7 @@
  *   still re-prefix manifest.json.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -141,6 +141,72 @@ const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
 if (!robots.includes('Sitemap: https://shday.app/sitemap.xml')) {
   console.error('[cloudflare-pages] robots.txt thiếu dòng Sitemap đúng origin shday.app');
   process.exit(1);
+}
+
+// --- Per-route static HTML stubs for social crawlers (OG Image v2) -------
+// Facebook/Zalo/Telegram crawlers do not run JavaScript, so the SPA shell's
+// runtime-injected meta tags are invisible to them. For every public route
+// listed in scripts/og-routes.json (emitted by scripts/generate_og_images.py
+// as the single source for artwork + meta), clone dist/index.html into
+// dist/<route>/index.html with route-exact <title>, og:* and twitter:*
+// tags. Cloudflare Pages serves these static files ahead of the
+// `/* /index.html 200` SPA fallback, only /api/* touches the Worker, and
+// the SPA still boots normally from each stub (absolute /assets paths).
+if (BASE === '/') {
+  const routesPath = path.join(root, 'scripts', 'og-routes.json');
+  if (!existsSync(routesPath)) {
+    console.error('[cloudflare-pages] thiếu scripts/og-routes.json — chạy python3 scripts/generate_og_images.py trước');
+    process.exit(1);
+  }
+  const ogRoutes = JSON.parse(readFileSync(routesPath, 'utf8'));
+  const ORIGIN = 'https://shday.app';
+  const esc = (s) =>
+    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function setMeta(doc, attr, key, value) {
+    const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
+    const re = new RegExp(`<meta\\s+${attr}="${escRe(key)}"[^>]*>`);
+    return re.test(doc) ? doc.replace(re, tag) : doc.replace('</head>', `  ${tag}\n  </head>`);
+  }
+  function setCanonical(doc, url) {
+    const tag = `<link rel="canonical" href="${esc(url)}" />`;
+    const re = /<link\s+rel="canonical"[^>]*>/;
+    return re.test(doc) ? doc.replace(re, tag) : doc.replace('</head>', `  ${tag}\n  </head>`);
+  }
+  let stubCount = 0;
+  for (const route of ogRoutes) {
+    if (route.path === '/') continue;
+    let doc = html;
+    doc = doc.replace(/<title>[^<]*<\/title>/, `<title>${esc(route.title)}</title>`);
+    doc = setMeta(doc, 'name', 'robots', route.indexable ? 'index, follow' : 'noindex, nofollow');
+    doc = setMeta(doc, 'name', 'description', route.description);
+    doc = setMeta(doc, 'property', 'og:type', route.ogType);
+    doc = setMeta(doc, 'property', 'og:title', route.title);
+    doc = setMeta(doc, 'property', 'og:description', route.description);
+    doc = setMeta(doc, 'property', 'og:url', `${ORIGIN}${route.path}`);
+    doc = setMeta(doc, 'property', 'og:image', route.image);
+    doc = setMeta(doc, 'property', 'og:image:secure_url', route.image);
+    doc = setMeta(doc, 'property', 'og:image:type', 'image/png');
+    doc = setMeta(doc, 'property', 'og:image:width', '1200');
+    doc = setMeta(doc, 'property', 'og:image:height', '630');
+    doc = setMeta(doc, 'property', 'og:image:alt', route.alt);
+    doc = setMeta(doc, 'name', 'twitter:card', 'summary_large_image');
+    doc = setMeta(doc, 'name', 'twitter:title', route.title);
+    doc = setMeta(doc, 'name', 'twitter:description', route.description);
+    doc = setMeta(doc, 'name', 'twitter:image', route.image);
+    doc = setCanonical(doc, `${ORIGIN}${route.path}`);
+    if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
+      console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
+      process.exit(1);
+    }
+    const stubDir = path.join(dist, route.path);
+    mkdirSync(stubDir, { recursive: true });
+    writeFileSync(path.join(stubDir, 'index.html'), doc);
+    stubCount += 1;
+  }
+  console.log(`[cloudflare-pages] OG stubs: ${stubCount} route HTML tĩnh (crawler đọc og:image đúng từng link).`);
+} else {
+  console.log('[cloudflare-pages] bỏ qua OG stubs trên sub-path build (chỉ chạy khi BASE=/).');
 }
 
 console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA fallback, không CNAME).`);

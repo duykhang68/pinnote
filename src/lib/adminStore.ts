@@ -15,6 +15,8 @@ import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?r
 import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
 import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw';
 import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
+import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
+import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -299,6 +301,25 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-10T02:20:00.000Z',
         updatedAt: '2026-12-10T02:20:00.000Z',
+      },
+      {
+        id: 'blog-og-image-v2',
+        slug: 'nang-cap-og-image-1200x630-cho-pinnote',
+        titleVi: 'Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link',
+        titleEn: 'New 1200×630 OG Images for PinNote: A Dedicated Cover for Every Link',
+        excerptVi:
+          'Vì sao mọi link shday.app từng hiện icon vuông 512px, cách hệ thống OG mới giữ khung ba tầng nhưng thay màu trầm sâu đạt WCAG AAA, font Việt cục bộ và HTML tĩnh theo từng route để crawler đọc đúng ảnh riêng.',
+        excerptEn:
+          'Why every shday.app link used to show a 512px square icon, and how the new OG system keeps the three-tier frame while adding deep-tone AAA-safe colors, bundled Vietnamese fonts, and per-route static HTML for crawlers.',
+        bodyVi: blogOgImageViBody,
+        bodyEn: blogOgImageEnBody,
+        tags: ['Open Graph', 'SEO', '1200x630', 'Cloudflare Pages', 'PinNote'],
+        status: 'published',
+        featured: true,
+        publishDate: '2026-12-11',
+        author: 'PinNote Team',
+        createdAt: '2026-12-11T00:00:00.000Z',
+        updatedAt: '2026-12-11T00:00:00.000Z',
       },
     ],
     promoCodes: [],

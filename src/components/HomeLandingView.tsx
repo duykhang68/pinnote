@@ -181,7 +181,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   return (
     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
       {/* Header — fixed 56px slot, CLS = 0 */}
-      <header className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
+      <header data-sticky-header="true" className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"

@@ -1,0 +1,342 @@
+[
+  {
+    "path": "/",
+    "key": "home",
+    "image": "https://shday.app/og/home.png?v=2",
+    "title": "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
+    "description": "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.",
+    "alt": "Ghi chú hai màn hình cho iPhone Duo",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/features/iphone-duo-tablet",
+    "key": "features",
+    "image": "https://shday.app/og/features.png?v=2",
+    "title": "PinNote iPhone Duo & iPad Split-Screen Quick Notes",
+    "description": "Explore PinNote dual-screen 780px iPhone Duo, iPad split view, 390px Single Phone mode, live Markdown slash commands, and zero-latency offline PWA design.",
+    "alt": "iPhone Duo & iPad: hai màn hình, một mạch ghi chú",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/chrome-extension",
+    "key": "chrome-extension",
+    "image": "https://shday.app/og/chrome-extension.png?v=2",
+    "title": "PinNote Chrome Extension (Manifest V3) – Quick Capture",
+    "description": "Pin a zero-latency Markdown scratchpad to your Chrome toolbar. Capture links, snippets, and checklists with Alt+Shift+P and local-first privacy.",
+    "alt": "PinNote cho Chrome: ghi nhanh trên mọi tab",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/templates",
+    "key": "templates",
+    "image": "https://shday.app/og/templates.png?v=2",
+    "title": "PinNote Markdown Templates – Daily, Sprint & HCMC Expat",
+    "description": "Browse ready-to-use Markdown scratchpad templates for daily priorities, engineering standups, Ho Chi Minh City expat checklists, and Chrome clipping.",
+    "alt": "Mẫu ghi chú Markdown dùng ngay",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/daily-pinned-priorities",
+    "key": "templates/daily-pinned-priorities",
+    "image": "https://shday.app/og/templates-daily-pinned-priorities.png?v=2",
+    "title": "Daily Pinned Priorities Scratchpad Template – PinNote",
+    "description": "Start each morning with 3 pinned priorities, interactive Markdown checkboxes, and a quick distraction-free scratchpad on iPhone, iPad, and Chrome.",
+    "alt": "Ưu tiên đầu ngày trên 3 ô ghi chú ghim",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/sprint-meeting-scratchpad",
+    "key": "templates/sprint-meeting-scratchpad",
+    "image": "https://shday.app/og/templates-sprint-meeting-scratchpad.png?v=2",
+    "title": "Engineering Sprint & Meeting Notes Template – PinNote",
+    "description": "Capture live standup updates, decisions, blockers, and Markdown action items side-by-side in PinNote iPhone Duo or Chrome Extension.",
+    "alt": "Ghi chú sprint & họp nhóm gọn một trang",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/hcmc-expat-arrival-checklist",
+    "key": "templates/hcmc-expat-arrival-checklist",
+    "image": "https://shday.app/og/templates-hcmc-expat-arrival-checklist.png?v=2",
+    "title": "Ho Chi Minh City Expat & Remote Work Checklist – PinNote",
+    "description": "Offline-ready Ho Chi Minh City & Vietnam expat checklist for visa/TRC dates, District 1 & Thao Dien coworking spots, banking, and local essentials.",
+    "alt": "Checklist đến Sài Gòn cho người nước ngoài",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/chrome-research-web-clipper",
+    "key": "templates/chrome-research-web-clipper",
+    "image": "https://shday.app/og/templates-chrome-research-web-clipper.png?v=2",
+    "title": "Chrome Research & Reading Clipper Sheet – PinNote",
+    "description": "Clip quotes, research links, and key takeaways directly from Chrome into a fast, zero-bloat Markdown scratchpad.",
+    "alt": "Tờ clip nghiên cứu từ Chrome trong một chạm",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/ipad-iphone-duo-comparison",
+    "key": "templates/ipad-iphone-duo-comparison",
+    "image": "https://shday.app/og/templates-ipad-iphone-duo-comparison.png?v=2",
+    "title": "iPad & iPhone Duo Split-Screen Comparison Template – PinNote",
+    "description": "Compare options, drafts, or budgets side-by-side using PinNote dual-screen 780px Duo mode on iPhone, iPad, and desktop.",
+    "alt": "Ma trận so sánh iPad & iPhone Duo hai bên",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/templates/lightweight-notion-alternative-inbox",
+    "key": "templates/lightweight-notion-alternative-inbox",
+    "image": "https://shday.app/og/templates-lightweight-notion-alternative-inbox.png?v=2",
+    "title": "Lightweight Notion Alternative Scratchpad Template – PinNote",
+    "description": "Replace slow, bloated note apps with an instant 3-slot Markdown capture inbox that opens in under 50ms on mobile and Chrome.",
+    "alt": "Hộp đến ghi nhanh thay thế Notion nặng nề",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/guides",
+    "key": "guides",
+    "image": "https://shday.app/og/guides.png?v=2",
+    "title": "PinNote Productivity Guides – iPhone PWA & Remote Work",
+    "description": "Practical guides on iPhone & iPad PWA setup, Chrome quick-capture workflows, and offline-first remote productivity in Ho Chi Minh City and worldwide.",
+    "alt": "Hướng dẫn năng suất từ đội PinNote",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/guides/install-pinnote-pwa-iphone-ipad",
+    "key": "guides/install-pinnote-pwa-iphone-ipad",
+    "image": "https://shday.app/og/guides-install-pinnote-pwa-iphone-ipad.png?v=2",
+    "title": "Install PinNote Quick-Note PWA on iPhone & iPad – Guide",
+    "description": "Step-by-step guide to adding PinNote to your iPhone or iPad Home Screen via Safari for full-screen, zero-latency offline Markdown note-taking.",
+    "alt": "Cài PinNote PWA trên iPhone & iPad trong 10 giây",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/guides/remote-expat-productivity-ho-chi-minh-city",
+    "key": "guides/remote-expat-productivity-ho-chi-minh-city",
+    "image": "https://shday.app/og/guides-remote-expat-productivity-ho-chi-minh-city.png?v=2",
+    "title": "Remote & Expat Productivity Workflow in Ho Chi Minh City – PinNote",
+    "description": "Stay productive across Ho Chi Minh City cafes, coworking hubs, and flights with an offline-first quick-note PWA and Chrome Extension built for zero-latency work.",
+    "alt": "Năng suất offline cho dân remote tại Sài Gòn",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/guides/chrome-extension-quick-capture-workflow",
+    "key": "guides/chrome-extension-quick-capture-workflow",
+    "image": "https://shday.app/og/guides-chrome-extension-quick-capture-workflow.png?v=2",
+    "title": "Chrome Extension Quick-Capture Scratchpad Guide – PinNote",
+    "description": "Learn how to pin the PinNote Manifest V3 Chrome Extension, trigger Alt+Shift+P quick capture, and move notes effortlessly between Chrome and iPhone.",
+    "alt": "Ghim PinNote vào Chrome: bắt ý tưởng một chạm",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/guides/lightweight-alternative-to-heavy-note-apps",
+    "key": "guides/lightweight-alternative-to-heavy-note-apps",
+    "image": "https://shday.app/og/guides-lightweight-alternative-to-heavy-note-apps.png?v=2",
+    "title": "Lightweight Alternative to Heavy Note Apps – PinNote Guide",
+    "description": "Discover why pairing a zero-latency 3-note Markdown scratchpad with your main knowledge base eliminates tab overload and boosts daily execution.",
+    "alt": "Vì sao sổ ghi 3 ô thắng ứng dụng ghi chú nặng",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/pricing",
+    "key": "pricing",
+    "image": "https://shday.app/og/pricing.png?v=2",
+    "title": "PinNote Pricing – Free Forever, Pro & Lifetime Plans",
+    "description": "Compare PinNote Free, Pro ($4/mo yearly), Multi-Device Pack, and Lifetime ($99) plans with Focus Mode, AES-256 backups, Paid Sync API, and clean A4 PDF export.",
+    "alt": "Bảng giá PinNote: miễn phí, Pro và trọn đời",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/checkout",
+    "key": "checkout",
+    "image": "https://shday.app/og/checkout.png?v=2",
+    "title": "PinNote Checkout – Thanh toán an toàn",
+    "description": "Thanh toán PinNote Pro và Lifetime an toàn qua Polar/VietQR, kích hoạt tức thì trên mọi thiết bị.",
+    "alt": "Thanh toán an toàn cho PinNote Pro",
+    "ogType": "website",
+    "indexable": false
+  },
+  {
+    "path": "/developers",
+    "key": "developers",
+    "image": "https://shday.app/og/developers.png?v=2",
+    "title": "PinNote Paid Sync API – Personal Website & Device Sync Docs",
+    "description": "Sync PinNote Markdown notes to Astro, Next.js, static blogs, and personal devices via authenticated REST endpoints, scoped API keys, and HMAC-signed webhooks.",
+    "alt": "API đồng bộ cá nhân cho website của bạn",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/changelog",
+    "key": "changelog",
+    "image": "https://shday.app/og/changelog.png?v=2",
+    "title": "PinNote Changelog – Product Releases & Updates",
+    "description": "Track the latest PinNote PWA and Chrome Extension updates, including Markdown slash commands, iPhone Duo layout upgrades, and offline tools.",
+    "alt": "Nhật ký thay đổi PinNote",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/branding-identity",
+    "key": "branding-identity",
+    "image": "https://shday.app/og/branding-identity.png?v=2",
+    "title": "PinNote Brand Identity & Press Notices",
+    "description": "Explore PinNote flat 0px visual architecture, Google 4-color palette tokens, Vietnamese Telex-safe naming, and official notices.",
+    "alt": "Nhận diện thương hiệu PinNote phẳng 0px",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/pet-club",
+    "key": "pet-club",
+    "image": "https://shday.app/og/pet-club.png?v=2",
+    "title": "Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote",
+    "description": "Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm.",
+    "alt": "Xé túi mù Labubu online miễn phí",
+    "ogType": "website",
+    "indexable": true
+  },
+  {
+    "path": "/word-break",
+    "key": "word-break",
+    "image": "https://shday.app/og/word-break.png?v=2",
+    "title": "Word Break – PinNote",
+    "description": "Word Break trên PinNote: trò chơi nối chữ giải trí nhanh ngay trong không gian ghi chú của bạn.",
+    "alt": "Word Break: nối chữ, ghi nhớ mỗi ngày",
+    "ogType": "website",
+    "indexable": false
+  },
+  {
+    "path": "/user-guide",
+    "key": "user-guide",
+    "image": "https://shday.app/og/user-guide.png?v=2",
+    "title": "PinNote Bilingual User Guide (Tiếng Việt & English)",
+    "description": "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.",
+    "alt": "Hướng dẫn sử dụng PinNote đầy đủ",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/user-guide/admin",
+    "key": "user-guide/admin",
+    "image": "https://shday.app/og/user-guide-admin.png?v=2",
+    "title": "PinNote Bilingual User Guide (Tiếng Việt & English)",
+    "description": "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.",
+    "alt": "Hướng dẫn quản trị PinNote cho Admin",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/user-guide/paid",
+    "key": "user-guide/paid",
+    "image": "https://shday.app/og/user-guide-paid.png?v=2",
+    "title": "PinNote Bilingual User Guide (Tiếng Việt & English)",
+    "description": "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.",
+    "alt": "Hướng dẫn người dùng Pro & Lifetime",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/user-guide/free",
+    "key": "user-guide/free",
+    "image": "https://shday.app/og/user-guide-free.png?v=2",
+    "title": "PinNote Bilingual User Guide (Tiếng Việt & English)",
+    "description": "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.",
+    "alt": "Hướng dẫn người dùng miễn phí đã đăng nhập",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/user-guide/guest",
+    "key": "user-guide/guest",
+    "image": "https://shday.app/og/user-guide-guest.png?v=2",
+    "title": "PinNote Bilingual User Guide (Tiếng Việt & English)",
+    "description": "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.",
+    "alt": "Hướng dẫn khách truy cập không cần đăng nhập",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog",
+    "key": "blog",
+    "image": "https://shday.app/og/blog.png?v=2",
+    "title": "Tech Blog · Nhật ký kỹ thuật PinNote — App Thích Hợp Với iPhone Duo",
+    "description": "Bài viết kỹ thuật song ngữ Việt–English của PinNote về app thích hợp với iPhone Duo, app ghi chú cho iPhone DUO và ứng dụng note cho DUO iPhone: chẩn đoán lỗi thật, quy trình split-screen 780px và bài học vận hành. · Bilingual Vietnamese–English technical writing from the PinNote team.",
+    "alt": "Nhật ký kỹ thuật PinNote",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/app-ghi-chu-cho-iphone-duo",
+    "key": "app-ghi-chu-cho-iphone-duo",
+    "image": "https://shday.app/og/app-ghi-chu-cho-iphone-duo.png?v=2",
+    "title": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch | PinNote Tech Blog",
+    "description": "Khi tìm một **app ghi chú cho iPhone Duo**, người ta thường hỏi về tính năng. Nhưng sau vài tuần sử dụng thực tế, câu hỏi đúng hơn là: *app có khiến luồng ghi — xem — sửa liền mạch không?* Trên màn hì",
+    "alt": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/app-thich-hop-voi-iphone-duo",
+    "key": "app-thich-hop-voi-iphone-duo",
+    "image": "https://shday.app/og/app-thich-hop-voi-iphone-duo.png?v=2",
+    "title": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây | PinNote Tech Blog",
+    "description": "iPhone Duo không phải một chiếc điện thoại dài hơn bình thường — đó là hai màn hình đặt cạnh nhau, và cách bạn ghi chú thay đổi hoàn toàn khi tận dụng được cả hai nửa. Một **app thích hợp với iPhone D",
+    "alt": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/dang-ky-polar-sh-o-viet-nam",
+    "key": "dang-ky-polar-sh-o-viet-nam",
+    "image": "https://shday.app/og/dang-ky-polar-sh-o-viet-nam.png?v=2",
+    "title": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế | PinNote Tech Blog",
+    "description": "Nếu bạn đang vận hành một sản phẩm số và muốn thu tiền từ khách nước ngoài bằng thẻ quốc tế, Polar.sh là một trong những lựa chọn thực tế nhất cho người bán ở Việt Nam. Lý do cốt lõi: **Việt Nam nằm t",
+    "alt": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/nang-cap-og-image-1200x630-cho-pinnote",
+    "key": "nang-cap-og-image-1200x630-cho-pinnote",
+    "image": "https://shday.app/og/nang-cap-og-image-1200x630-cho-pinnote.png?v=2",
+    "title": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link | PinNote Tech Blog",
+    "description": "Khi bạn dán một đường link PinNote vào Facebook, Zalo hay Telegram, ảnh đại diện hiện ra quyết định ngay người đọc có bấm vào hay không. Trước đây, mọi đường link trên `shday.app` đều hiện cùng một ic",
+    "alt": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/ung-dung-note-cho-duo-iphone",
+    "key": "ung-dung-note-cho-duo-iphone",
+    "image": "https://shday.app/og/ung-dung-note-cho-duo-iphone.png?v=2",
+    "title": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn? | PinNote Tech Blog",
+    "description": "Câu trả lời ngắn: có — nhưng chỉ khi **ứng dụng note cho DUO iPhone** được thiết kế để khai thác đúng hai màn hình. Nếu ứng dụng chỉ hiển thị một cột được phóng to, máy hai màn hình không mang lại lợi",
+    "alt": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn?",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
+    "path": "/blog/google-sign-in-unauthorized-domain-production",
+    "key": "google-sign-in-unauthorized-domain-production",
+    "image": "https://shday.app/og/google-sign-in-unauthorized-domain-production.png?v=2",
+    "title": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình | PinNote Tech Blog",
+    "description": "**Giải phẫu một lỗi `auth/unauthorized-domain` cho `pinnote.shday.app`: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa/root-cause để không lặ",
+    "alt": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình",
+    "ogType": "article",
+    "indexable": true
+  }
+]

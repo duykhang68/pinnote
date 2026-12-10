@@ -51,6 +51,1423 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-156] Nâng cấp OG Image 1200×630 toàn hệ sinh thái + bài blog công khai + sửa smart jump
+<!-- coding-task id=PRM-156 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 05:56:04 GMT+7 (2026-12-10T22:56:04.148Z)
+- **HEAD lúc ghi:** `e381893df52cd733ec32d7d03abab593ede988aa` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 48 file · +792 / −262 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** OG image 1200x630 ecosystem upgrade + public blog post + smart-jump fix
+- **VI:** Giữ khung 3 tầng 1200×630; thay gradient neon bằng 5 theme màu phủ 2 điểm trầm sâu theo nhóm trang, thêm ensure_contrast() WCAG AAA tự động (mọi cặp chữ/nền ≥7.0:1), nhúng Be Vietnam Pro + JetBrains Mono cục bộ trong scripts/fonts/, bỏ pixel-heart/sparkle, sửa domain thật theo route và tiêu đề VI tối đa 2 dòng. Generator sinh 34 PNG cho toàn bộ route công khai (home, pricing, checkout, blog+6 bài gồm bài mới về chính đợt nâng cấp, user-guide, pet-club, word-break, templates, guides...) + og-manifest.ts + scripts/og-routes.json. index.html dùng og:image tuyệt đối home.png?v=2 1200×630; seoEngine/ogImages đồng bộ ?v=2 và suy ảnh theo route từ manifest (sửa home trỏ nhầm blog.png). build-cloudflare-pages.mjs sinh 33 stub HTML tĩnh theo route để crawler đọc og:image không cần JS. Sửa smart jump: single-flight, chờ layout ổn định thay mốc 550ms cứng, gắn data-sticky-header cho header landing /. Viết bài blog công khai VI+EN nang-cap-og-image-1200x630-cho-pinnote, đăng ký seed + sitemap. Kiểm chứng: --check 34 ảnh đạt 1200×630 <120KB AAA; tsc xanh; build:cloudflare xanh, grep dist không còn pwa-512 trong og:image; audit-locale 2 false-positive có sẵn từ HEAD.
+- **EN:** Kept the 1200x630 three-tier skeleton; replaced neon gradients with five deep-tone 2-stop overlay themes per page group, added automatic WCAG AAA ensure_contrast() (every text/background pair >= 7.0:1), bundled Be Vietnam Pro + JetBrains Mono in scripts/fonts/, removed pixel hearts/sparkles, fixed real per-route domains and 2-line VI headlines. Generator now renders 34 PNGs covering every public route (home, pricing, checkout, blog + 6 posts including the new post about this very upgrade, user-guide, pet-club, word-break, templates, guides...) plus og-manifest.ts and scripts/og-routes.json. index.html uses absolute og:image home.png?v=2 at 1200x630; seoEngine/ogImages sync ?v=2 and derive per-route images from the manifest (fixing home pointing at blog.png). build-cloudflare-pages.mjs emits 33 static per-route HTML stubs so crawlers read og:image without JS. Smart jump fixed: single-flight, layout-stability polling instead of the hard 550ms fallback, data-sticky-header on the landing header. New public blog post VI+EN nang-cap-og-image-1200x630-cho-pinnote registered in seed + sitemap. Verified: --check reports 34 images at 1200x630 <120KB AAA; tsc green; build:cloudflare green with no pwa-512 reference in dist og:image; audit-locale shows only 2 pre-existing false positives from HEAD.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `index.html` | 10 | 4 |
+| M | `public/og/app-ghi-chu-cho-iphone-duo.png` | binary | binary |
+| M | `public/og/app-thich-hop-voi-iphone-duo.png` | binary | binary |
+| M | `public/og/blog.png` | binary | binary |
+| M | `public/og/dang-ky-polar-sh-o-viet-nam.png` | binary | binary |
+| M | `public/og/google-sign-in-unauthorized-domain-production.png` | binary | binary |
+| M | `public/og/ung-dung-note-cho-duo-iphone.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 67 | 1 |
+| M | `scripts/generate_og_images.py` | 538 | 218 |
+| M | `src/assets/og-manifest.ts` | 28 | 0 |
+| M | `src/components/HomeLandingView.tsx` | 1 | 1 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| M | `src/lib/ogImages.ts` | 37 | 1 |
+| M | `src/lib/seoEngine.ts` | 28 | 8 |
+| M | `src/lib/smartJump.ts` | 56 | 29 |
+| A? | `public/og/branding-identity.png` | binary | binary |
+| A? | `public/og/changelog.png` | binary | binary |
+| A? | `public/og/checkout.png` | binary | binary |
+| A? | `public/og/chrome-extension.png` | binary | binary |
+| A? | `public/og/developers.png` | binary | binary |
+| A? | `public/og/features.png` | binary | binary |
+| A? | `public/og/guides-chrome-extension-quick-capture-workflow.png` | binary | binary |
+| A? | `public/og/guides-install-pinnote-pwa-iphone-ipad.png` | binary | binary |
+| A? | `public/og/guides-lightweight-alternative-to-heavy-note-apps.png` | binary | binary |
+| A? | `public/og/guides-remote-expat-productivity-ho-chi-minh-city.png` | binary | binary |
+| A? | `public/og/guides.png` | binary | binary |
+| A? | `public/og/home.png` | binary | binary |
+| A? | `public/og/nang-cap-og-image-1200x630-cho-pinnote.png` | binary | binary |
+| A? | `public/og/pet-club.png` | binary | binary |
+| A? | `public/og/pricing.png` | binary | binary |
+| A? | `public/og/templates-chrome-research-web-clipper.png` | binary | binary |
+| A? | `public/og/templates-daily-pinned-priorities.png` | binary | binary |
+| A? | `public/og/templates-hcmc-expat-arrival-checklist.png` | binary | binary |
+| A? | `public/og/templates-ipad-iphone-duo-comparison.png` | binary | binary |
+| A? | `public/og/templates-lightweight-notion-alternative-inbox.png` | binary | binary |
+| A? | `public/og/templates-sprint-meeting-scratchpad.png` | binary | binary |
+| A? | `public/og/templates.png` | binary | binary |
+| A? | `public/og/user-guide-admin.png` | binary | binary |
+| A? | `public/og/user-guide-free.png` | binary | binary |
+| A? | `public/og/user-guide-guest.png` | binary | binary |
+| A? | `public/og/user-guide-paid.png` | binary | binary |
+| A? | `public/og/user-guide.png` | binary | binary |
+| A? | `public/og/word-break.png` | binary | binary |
+| A? | `scripts/fonts/` | binary | binary |
+| A? | `scripts/og-routes.json` | binary | binary |
+| A? | `src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md` | binary | binary |
+| A? | `src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/index.html b/index.html
+index 17b1836..6fcd8bd 100644
+--- a/index.html
++++ b/index.html
+@@ -16,16 +16,22 @@
+     <meta property="og:title" content="PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone" />
+     <meta
+       property="og:description"
+-      content="App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị. The note app suited to iPhone Duo: dual-screen 780px split notes, instant capture, cross-device sync."
++      content="App ghi chú hai màn hình 780px cho iPhone Duo: ghi nhanh, lưu tức thì, xem trước Markdown trực tiếp và đồng bộ đa thiết bị."
+     />
+-    <meta property="og:image" content="%BASE_URL%pwa-512x512.png" />
++    <meta property="og:url" content="https://shday.app/" />
++    <meta property="og:image" content="https://shday.app/og/home.png?v=2" />
++    <meta property="og:image:secure_url" content="https://shday.app/og/home.png?v=2" />
++    <meta property="og:image:type" content="image/png" />
++    <meta property="og:image:width" content="1200" />
++    <meta property="og:image:height" content="630" />
++    <meta property="og:image:alt" content="PinNote — Ứng dụng ghi chú hai màn hình cho iPhone Duo trên shday.app" />
+     <meta name="twitter:card" content="summary_large_image" />
+     <meta name="twitter:title" content="PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone" />
+     <meta
+       name="twitter:description"
+-      content="App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO hai màn hình 780px, ghi nhanh và đồng bộ tức thì. The note app suited to iPhone Duo."
++      content="App ghi chú hai màn hình 780px cho iPhone Duo: ghi nhanh, lưu tức thì và đồng bộ đa thiết bị."
+     />
+-    <meta name="twitter:image" content="%BASE_URL%pwa-512x512.png" />
++    <meta name="twitter:image" content="https://shday.app/og/home.png?v=2" />
+     <meta name="theme-color" content="#4285F4" />
+     <meta name="mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+diff --git a/public/og/app-ghi-chu-cho-iphone-duo.png b/public/og/app-ghi-chu-cho-iphone-duo.png
+index 7da07cb..5c10500 100644
+Binary files a/public/og/app-ghi-chu-cho-iphone-duo.png and b/public/og/app-ghi-chu-cho-iphone-duo.png differ
+diff --git a/public/og/app-thich-hop-voi-iphone-duo.png b/public/og/app-thich-hop-voi-iphone-duo.png
+index 50f0823..468a09b 100644
+Binary files a/public/og/app-thich-hop-voi-iphone-duo.png and b/public/og/app-thich-hop-voi-iphone-duo.png differ
+diff --git a/public/og/blog.png b/public/og/blog.png
+index f0ad1f6..4c40615 100644
+Binary files a/public/og/blog.png and b/public/og/blog.png differ
+diff --git a/public/og/dang-ky-polar-sh-o-viet-nam.png b/public/og/dang-ky-polar-sh-o-viet-nam.png
+index ca540f9..bcfe904 100644
+Binary files a/public/og/dang-ky-polar-sh-o-viet-nam.png and b/public/og/dang-ky-polar-sh-o-viet-nam.png differ
+diff --git a/public/og/google-sign-in-unauthorized-domain-production.png b/public/og/google-sign-in-unauthorized-domain-production.png
+index 9475035..3f9ac32 100644
+Binary files a/public/og/google-sign-in-unauthorized-domain-production.png and b/public/og/google-sign-in-unauthorized-domain-production.png differ
+diff --git a/public/og/ung-dung-note-cho-duo-iphone.png b/public/og/ung-dung-note-cho-duo-iphone.png
+index f586b8e..5e67234 100644
+Binary files a/public/og/ung-dung-note-cho-duo-iphone.png and b/public/og/ung-dung-note-cho-duo-iphone.png differ
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index 719c822..f0208ff 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -192,4 +192,10 @@
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/blog/nang-cap-og-image-1200x630-cho-pinnote</loc>
++    <lastmod>2026-12-11</lastmod>
++    <changefreq>monthly</changefreq>
++    <priority>0.8</priority>
++  </url>
+ </urlset>
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index c3a6a50..4894da9 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -17,7 +17,7 @@
+  *   still re-prefix manifest.json.
+  */
+ import { execFileSync } from 'node:child_process';
+-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
++import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ 
+@@ -143,4 +143,70 @@ if (!robots.includes('Sitemap: https://shday.app/sitemap.xml')) {
+   process.exit(1);
+ }
+ 
++// --- Per-route static HTML stubs for social crawlers (OG Image v2) -------
++// Facebook/Zalo/Telegram crawlers do not run JavaScript, so the SPA shell's
++// runtime-injected meta tags are invisible to them. For every public route
++// listed in scripts/og-routes.json (emitted by scripts/generate_og_images.py
++// as the single source for artwork + meta), clone dist/index.html into
++// dist/<route>/index.html with route-exact <title>, og:* and twitter:*
++// tags. Cloudflare Pages serves these static files ahead of the
++// `/* /index.html 200` SPA fallback, only /api/* touches the Worker, and
++// the SPA still boots normally from each stub (absolute /assets paths).
++if (BASE === '/') {
++  const routesPath = path.join(root, 'scripts', 'og-routes.json');
++  if (!existsSync(routesPath)) {
++    console.error('[cloudflare-pages] thiếu scripts/og-routes.json — chạy python3 scripts/generate_og_images.py trước');
++    process.exit(1);
++  }
++  const ogRoutes = JSON.parse(readFileSync(routesPath, 'utf8'));
++  const ORIGIN = 'https://shday.app';
++  const esc = (s) =>
++    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
++  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
++  function setMeta(doc, attr, key, value) {
++    const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
++    const re = new RegExp(`<meta\\s+${attr}="${escRe(key)}"[^>]*>`);
++    return re.test(doc) ? doc.replace(re, tag) : doc.replace('</head>', `  ${tag}\n  </head>`);
++  }
++  function setCanonical(doc, url) {
++    const tag = `<link rel="canonical" href="${esc(url)}" />`;
++    const re = /<link\s+rel="canonical"[^>]*>/;
++    return re.test(doc) ? doc.replace(re, tag) : doc.replace('</head>', `  ${tag}\n  </head>`);
++  }
++  let stubCount = 0;
++  for (const route of ogRoutes) {
++    if (route.path === '/') continue;
++    let doc = html;
++    doc = doc.replace(/<title>[^<]*<\/title>/, `<title>${esc(route.title)}</title>`);
++    doc = setMeta(doc, 'name', 'robots', route.indexable ? 'index, follow' : 'noindex, nofollow');
++    doc = setMeta(doc, 'name', 'description', route.description);
++    doc = setMeta(doc, 'property', 'og:type', route.ogType);
++    doc = setMeta(doc, 'property', 'og:title', route.title);
++    doc = setMeta(doc, 'property', 'og:description', route.description);
++    doc = setMeta(doc, 'property', 'og:url', `${ORIGIN}${route.path}`);
++    doc = setMeta(doc, 'property', 'og:image', route.image);
++    doc = setMeta(doc, 'property', 'og:image:secure_url', route.image);
++    doc = setMeta(doc, 'property', 'og:image:type', 'image/png');
++    doc = setMeta(doc, 'property', 'og:image:width', '1200');
++    doc = setMeta(doc, 'property', 'og:image:height', '630');
++    doc = setMeta(doc, 'property', 'og:image:alt', route.alt);
++    doc = setMeta(doc, 'name', 'twitter:card', 'summary_large_image');
++    doc = setMeta(doc, 'name', 'twitter:title', route.title);
++    doc = setMeta(doc, 'name', 'twitter:description', route.description);
++    doc = setMeta(doc, 'name', 'twitter:image', route.image);
++    doc = setCanonical(doc, `${ORIGIN}${route.path}`);
++    if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
++      console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
++      process.exit(1);
++    }
++    const stubDir = path.join(dist, route.path);
++    mkdirSync(stubDir, { recursive: true });
++    writeFileSync(path.join(stubDir, 'index.html'), doc);
++    stubCount += 1;
++  }
++  console.log(`[cloudflare-pages] OG stubs: ${stubCount} route HTML tĩnh (crawler đọc og:image đúng từng link).`);
++} else {
++  console.log('[cloudflare-pages] bỏ qua OG stubs trên sub-path build (chỉ chạy khi BASE=/).');
++}
++
+ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA fallback, không CNAME).`);
+diff --git a/scripts/generate_og_images.py b/scripts/generate_og_images.py
+index cdf94b7..2c50d54 100644
+--- a/scripts/generate_og_images.py
++++ b/scripts/generate_og_images.py
+@@ -1,25 +1,20 @@
+ #!/usr/bin/env python3
+-"""Automated OG image pipeline for every PinNote blog post.
++"""OG image pipeline v2 — 1200x630 PNG per public route + per blog post.
+ 
+-Scans `src/content/*.md` (Vietnamese source, optional `*.en.md` pair),
+-detects posts that have no generated cover image yet, and renders a
+-deterministic 1200x630 Open Graph PNG per post into `public/og/<slug>.png`
+-plus `public/og/blog.png` for the blog index. Also rewrites
+-`src/assets/og-manifest.json` so the web app knows which slugs have art.
++Layout skeleton preserved (3 tiers):
++  1. y 0-298    flat workspace mock on a light technical grid
++  2. y 298-394  deep-tone 2-stop brand band (PN | PinNote + VI tagline)
++  3. y 394-630  white editorial footer (real domain, VI headline, meta row)
++
++Color system: curated deep-tone 2-stop overlays per page group, with
++automatic WCAG 2.1 AAA enforcement (>= 7.0:1) — ensure_contrast() darkens
++or lightens any text/background pair in 5% steps until it passes.
++Fonts are bundled in scripts/fonts/ (Be Vietnam Pro + JetBrains Mono, OFL).
+ 
+ Usage:
+-  python3 scripts/generate_og_images.py           # generate/refresh all
+-  python3 scripts/generate_og_images.py --check   # list missing, exit 1 if any
+-
+-Design (reference layout rhythm):
+-  1. Clean light scene (#F8F9FA) with a flat mock of the PinNote workspace.
+-  2. Vibrant gradient band (coral -> magenta -> violet family, rotated
+-     deterministically per slug) with the white PN brand block on the left
+-     and the right-aligned tagline on the right.
+-  3. White editorial footer band: domain label, bold dark VI headline
+-     (auto-shrunk + wrapped, never clipped), smaller EN subtitle,
+-     date/tag row.
+-No drop shadows, sharp 0px geometry everywhere.
++  python3 scripts/generate_og_images.py           # render everything
++  python3 scripts/generate_og_images.py --check   # verify size/contrast
++Outputs: public/og/<route>.png, src/assets/og-manifest.ts, scripts/og-routes.json
+ """
+ 
+ from __future__ import annotations
+@@ -35,69 +30,363 @@ from PIL import Image, ImageDraw, ImageFont
+ ROOT = Path(__file__).resolve().parent.parent
+ CONTENT_DIR = ROOT / "src" / "content"
+ OG_DIR = ROOT / "public" / "og"
++FONTS_DIR = ROOT / "scripts" / "fonts"
+ MANIFEST_PATH = ROOT / "src" / "assets" / "og-manifest.ts"
++ROUTES_JSON_PATH = ROOT / "scripts" / "og-routes.json"
++ORIGIN = "https://shday.app"
++OG_VERSION = 2
+ 
+ W, H = 1200, 630
+-
+-GRADIENT_VARIANTS = [
+-    [(255, 77, 109), (181, 23, 158), (94, 43, 255)],      # coral -> magenta -> violet
+-    [(66, 133, 244), (52, 168, 83), (23, 162, 184)],      # blue -> green -> teal
+-    [(255, 138, 36), (240, 65, 150), (124, 58, 237)],     # amber -> pink -> purple
+-    [(16, 185, 129), (59, 130, 246), (139, 92, 246)],     # emerald -> blue -> violet
+-]
+-
+-# Canonical content files whose slug does not follow the `blog-<slug>.md` rule.
+-SLUG_OVERRIDES = {
+-    "techblog1.md": "google-sign-in-unauthorized-domain-production",
++BAND_Y0, BAND_Y1 = 298, 394
++WHITE = (255, 255, 255)
++INK = (15, 23, 42)  # #0F172A
++META_GREY = (71, 85, 105)  # #475569 -> 7.58:1 on white
++SUBLINE = (203, 213, 225)  # #CBD5E1, lightened until AAA on the band
++
++# Bundled fonts (scripts/fonts/) — hard requirement, no system fallback.
++FONT_FILES = {
++    "bold": FONTS_DIR / "BeVietnamPro-Bold.ttf",
++    "semibold": FONTS_DIR / "BeVietnamPro-SemiBold.ttf",
++    "medium": FONTS_DIR / "BeVietnamPro-Medium.ttf",
++    "mono": FONTS_DIR / "JetBrainsMono-Medium.ttf",
++}
++for _k, _p in FONT_FILES.items():
++    if not _p.exists():
++        raise SystemExit(f"Missing bundled font {_p} (role {_k}). See scripts/fonts/.")
++
++_cache: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
++
++
++def font(size: int, role: str = "bold") -> ImageFont.FreeTypeFont:
++    key = (role, size)
++    if key not in _cache:
++        _cache[key] = ImageFont.truetype(str(FONT_FILES[role]), size)
++    return _cache[key]
++
++
++def hx(value: str) -> tuple[int, int, int]:
++    value = value.lstrip("#")
++    return tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
++
++
++def _lin(c: int) -> float:
++    c = c / 255.0
++    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
++
++
++def luminance(rgb: tuple[int, int, int]) -> float:
++    r, g, b = (_lin(rgb[0]), _lin(rgb[1]), _lin(rgb[2]))
++    return 0.2126 * r + 0.7152 * g + 0.0722 * b
++
++
++def contrast_ratio(a: tuple[int, int, int], b: tuple[int, int, int]) -> float:
++    la, lb = luminance(a), luminance(b)
++    hi, lo = max(la, lb), min(la, lb)
++    return (hi + 0.05) / (lo + 0.05)
++
++
++def _blend(c: tuple[int, int, int], target: tuple[int, int, int], t: float) -> tuple[int, int, int]:
++    return tuple(round(c[i] + (target[i] - c[i]) * t) for i in range(3))  # type: ignore[return-value]
++
++
++def ensure_contrast(
++    fg: tuple[int, int, int],
++    bg: tuple[int, int, int],
++    minimum: float = 7.0,
++    darken_fg: bool = True,
++) -> tuple[int, int, int]:
++    """Step fg 5% toward black (darken_fg) or white until contrast >= minimum."""
++    if contrast_ratio(fg, bg) >= minimum:
++        return fg
++    target = (0, 0, 0) if darken_fg else WHITE
++    out = fg
++    for _ in range(40):
++        out = _blend(out, target, 0.05)
++        if contrast_ratio(out, bg) >= minimum:
++            return out
++    return target
++
++
++def lerp_color(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
++    return _blend(a, b, t)
++
++
++# --- Theme system: curated deep-tone 2-stop overlays per page group -------
++# band_light is auto-darkened until white text passes AAA on it; accent is
++# auto-darkened until it passes AAA as text on white. Raw hex values below
++# are the design starting points from the brand spec.
++THEMES: dict[str, dict] = {
++    "home": {
++        "bg": "#F4F7FB", "grid": "#DCE5F2",
++        "band": ("#0B132B", "#1D4ED8"), "accent": "#1D4ED8",
++    },
++    "commerce": {
++        "bg": "#F2F9F6", "grid": "#D5ECE2",
++        "band": ("#052E24", "#0F766E"), "accent": "#047857",
++    },
++    "blog": {
++        "bg": "#F5F6FA", "grid": "#DFE3F0",
++        "band": ("#0F172A", "#312E81"), "accent": "#2563EB",
++    },
++    "guide": {
++        "bg": "#F8F7F4", "grid": "#E6E2DA",
++        "band": ("#1C1917", "#44403C"), "accent": "#B45309",
++    },
++    "play": {
++        "bg": "#F6F4FB", "grid": "#E4DDF5",
++        "band": ("#1E1B4B", "#5B21B6"), "accent": "#6D28D9",
++    },
+ }
++BLOG_ACCENTS = ["#2563EB", "#059669", "#D97706", "#DC2626"]
++
++
++def resolve_theme(name: str, accent_hex: str | None = None) -> dict:
++    raw = THEMES[name]
++    band = tuple(hx(c) for c in raw["band"])
++    # AAA: white text on the lightest band stop.
++    band = tuple(ensure_contrast(c, WHITE, 7.0, darken_fg=True) for c in band)
++    lightest = max(band, key=luminance)
++    accent = hx(accent_hex or raw["accent"])
++    return {
++        "name": name,
++        "bg": hx(raw["bg"]),
++        "grid": hx(raw["grid"]),
++        "band_dark": band[0],
++        "band_light": band[1],
++        "lightest_band": lightest,
++        "accent_raw": accent,
++        "accent_text": ensure_contrast(accent, WHITE, 7.0, darken_fg=True),
++        "subline": ensure_contrast(SUBLINE, lightest, 7.0, darken_fg=False),
++        "sidebar": _blend(hx(raw["bg"]), WHITE, 0.35),
++        "soft": _blend(hx(raw["bg"]), accent, 0.10),
++    }
++
++
++def theme_contrast_report(theme: dict) -> dict[str, float]:
++    return {
++        "band_white": round(contrast_ratio(WHITE, theme["lightest_band"]), 2),
++        "subline": round(contrast_ratio(theme["subline"], theme["lightest_band"]), 2),
++        "domain": round(contrast_ratio(theme["accent_text"], WHITE), 2),
++        "meta": round(contrast_ratio(META_GREY, WHITE), 2),
++        "title": round(contrast_ratio(INK, WHITE), 2),
++    }
++
++
++# --- Static page registry (single source for artwork copy + stub meta) ----
++# path, file key, theme, OG headline (VI), tagline 1, tagline 2, badge,
++# domain label, footer-left, footer-right, meta title/description (seoEngine
++# verbatim), ogType, indexable.
++def P(path, key, theme, title, tag1, tag2, badge, domain, foot_l, foot_r, meta_t, meta_d, og_type="website", indexable=True):
++    return {
++        "path": path, "key": key, "theme": theme, "titleVi": title,
++        "tag1": tag1, "tag2": tag2, "badge": badge, "domain": domain,
++        "footerLeft": foot_l, "footerRight": foot_r,
++        "metaTitle": meta_t, "metaDescription": meta_d,
++        "ogType": og_type, "indexable": indexable,
++    }
++
++
++STATIC_PAGES = [
++    P("/", "home", "home",
++      "Ghi chú hai màn hình cho iPhone Duo",
++      "GHI CHÚ HAI MÀN HÌNH 780PX", "NHANH · PHẲNG · ĐỒNG BỘ ĐA THIẾT BỊ", "780PX DUO", "SHDAY.APP",
++      "Ghi nhanh · Lưu tức thì · Đồng bộ đa thiết bị", "MIỄN PHÍ · PRO · TRỌN ĐỜI",
++      "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
++      "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices."),
++    P("/features/iphone-duo-tablet", "features", "home",
++      "iPhone Duo & iPad: hai màn hình, một mạch ghi chú",
++      "TÍNH NĂNG CHO MÀN HÌNH ĐÔI", "780PX DUO · 390PX ĐƠN · IPAD", "IPHONE DUO", "SHDAY.APP/FEATURES",
++      "Soạn bên trái · Xem trước bên phải · Không chuyển ngữ cảnh", "SPLIT-SCREEN 780PX",
++      "PinNote iPhone Duo & iPad Split-Screen Quick Notes",
++      "Explore PinNote dual-screen 780px iPhone Duo, iPad split view, 390px Single Phone mode, live Markdown slash commands, and zero-latency offline PWA design."),
++    P("/chrome-extension", "chrome-extension", "blog",
++      "PinNote cho Chrome: ghi nhanh trên mọi tab",
++      "TIỆN ÍCH CHROME MANIFEST V3", "ALT+SHIFT+P · LƯU TỨC THÌ · OFFLINE", "CHROME EXTENSION", "SHDAY.APP/CHROME-EXTENSION",
++      "Ghép link, đoạn trích và checklist trong một chạm", "MANIFEST V3",
++      "PinNote Chrome Extension (Manifest V3) – Quick Capture",
++      "Pin a zero-latency Markdown scratchpad to your Chrome toolbar. Capture links, snippets, and checklists with Alt+Shift+P and local-first privacy."),
++    P("/templates", "templates", "guide",
++      "Mẫu ghi chú Markdown dùng ngay",
++      "MẪU GHI CHÚ SẴN DÙNG", "NGÀY MỚI · SPRINT · CHECKLIST", "TEMPLATES", "SHDAY.APP/TEMPLATES",
++      "Sao chép vào sổ ghi chú của bạn trong vài giây", "6 MẪU SẴN DÙNG",
++      "PinNote Markdown Templates – Daily, Sprint & HCMC Expat",
++      "Browse ready-to-use Markdown scratchpad templates for daily priorities, engineering standups, Ho Chi Minh City expat checklists, and Chrome clipping.", "article"),
++    P("/templates/daily-pinned-priorities", "templates/daily-pinned-priorities", "guide",
++      "Ưu tiên đầu ngày trên 3 ô ghi chú ghim",
++      "MẪU ƯU TIÊN NGÀY MỚI", "3 Ô GHIM · CHECKLIST TƯƠNG TÁC", "DAILY", "SHDAY.APP/TEMPLATES/DAILY-PINNED-PRIORITIES",
++      "Bắt đầu mỗi buổi sáng bằng 3 việc quan trọng nhất", "MẪU DAILY",
++      "Daily Pinned Priorities Scratchpad Template – PinNote",
++      "Start each morning with 3 pinned priorities, interactive Markdown checkboxes, and a quick distraction-free scratchpad on iPhone, iPad, and Chrome.", "article"),
++    P("/templates/sprint-meeting-scratchpad", "templates/sprint-meeting-scratchpad", "guide",
++      "Ghi chú sprint & họp nhóm gọn một trang",
++      "MẪU SPRINT & HỌP NHÓM", "QUYẾT ĐỊNH · HÀNH ĐỘNG · STANDUP", "SPRINT", "SHDAY.APP/TEMPLATES/SPRINT-MEETING-SCRATCHPAD",
++      "Quyết định và việc cần làm, không lạc mất sau cuộc họp", "MẪU SPRINT",
++      "Engineering Sprint & Meeting Notes Template – PinNote",
++      "Capture live standup updates, decisions, blockers, and Markdown action items side-by-side in PinNote iPhone Duo or Chrome Extension.", "article"),
++    P("/templates/hcmc-expat-arrival-checklist", "templates/hcmc-expat-arrival-checklist", "guide",
++      "Checklist đến Sài Gòn cho người nước ngoài",
++      "MẪU HCMC EXPAT", "VISA · NGÂN HÀNG · KHÔNG GIAN LÀM VIỆC", "HCMC LIFE", "SHDAY.APP/TEMPLATES/HCMC-EXPAT-ARRIVAL-CHECKLIST",
++      "Offline-ready: visa, căn hộ và quán cà phê để làm việc", "MẪU HCMC",
++      "Ho Chi Minh City Expat & Remote Work Checklist – PinNote",
++      "Offline-ready Ho Chi Minh City & Vietnam expat checklist for visa/TRC dates, District 1 & Thao Dien coworking spots, banking, and local essentials.", "article"),
++    P("/templates/chrome-research-web-clipper", "templates/chrome-research-web-clipper", "guide",
++      "Tờ clip nghiên cứu từ Chrome trong một chạm",
++      "MẪU NGHIÊN CỨU CHROME", "TRÍCH DẪN · LINK · ĐIỂM CẦN ĐỌC LẠI", "RESEARCH", "SHDAY.APP/TEMPLATES/CHROME-RESEARCH-WEB-CLIPPER",
++      "Ghép highlight khi đọc, khỏi lạc tab nghiên cứu", "MẪU RESEARCH",
++      "Chrome Research & Reading Clipper Sheet – PinNote",
++      "Clip quotes, research links, and key takeaways directly from Chrome into a fast, zero-bloat Markdown scratchpad.", "article"),
++    P("/templates/ipad-iphone-duo-comparison", "templates/ipad-iphone-duo-comparison", "guide",
++      "Ma trận so sánh iPad & iPhone Duo hai bên",
++      "MẪU MA TRẬN SO SÁNH", "LỰA CHỌN A · LỰA CHỌN B · ĐIỂM SỐ", "DUO", "SHDAY.APP/TEMPLATES/IPAD-IPHONE-DUO-COMPARISON",
++      "Đặt hai phương án cạnh nhau và quyết định một lần", "MẪU DUO",
++      "iPad & iPhone Duo Split-Screen Comparison Template – PinNote",
++      "Compare options, drafts, or budgets side-by-side using PinNote dual-screen 780px Duo mode on iPhone, iPad, and desktop.", "article"),
++    P("/templates/lightweight-notion-alternative-inbox", "templates/lightweight-notion-alternative-inbox", "guide",
++      "Hộp đến ghi nhanh thay thế Notion nặng nề",
++      "MẪU HỘP ĐẾN NHANH", "GHI NGAY · PHÂN LOẠI CUỐI NGÀY", "FAST INBOX", "SHDAY.APP/TEMPLATES/LIGHTWEIGHT-NOTION-ALTERNATIVE-INBOX",
++      "Bắt ý tưởng ngay, dọn hộp đến lúc cuối ngày", "MẪU FAST",
++      "Lightweight Notion Alternative Scratchpad Template – PinNote",
++      "Replace slow, bloated note apps with an instant 3-slot Markdown capture inbox that opens in under 50ms on mobile and Chrome.", "article"),
++    P("/guides", "guides", "blog",
++      "Hướng dẫn năng suất từ đội PinNote",
++      "HƯỚNG DẪN THỰC TẾ", "IPHONE PWA · CHROME · LÀM VIỆC TỪ XA", "GUIDES", "SHDAY.APP/GUIDES",
++      "Bài hướng dẫn ngắn, làm theo được ngay", "4 HƯỚNG DẪN",
++      "PinNote Productivity Guides – iPhone PWA & Remote Work",
++      "Practical guides on iPhone & iPad PWA setup, Chrome quick-capture workflows, and offline-first remote productivity in Ho Chi Minh City and worldwide.", "article"),
++    P("/guides/install-pinnote-pwa-iphone-ipad", "guides/install-pinnote-pwa-iphone-ipad", "blog",
++      "Cài PinNote PWA trên iPhone & iPad trong 10 giây",
++      "HƯỚNG DẪN CÀI ĐẶT", "THÊM VÀO MÀN HÌNH CHÍNH · TOÀN MÀN HÌNH", "PWA GUIDE", "SHDAY.APP/GUIDES/INSTALL-PINNOTE-PWA-IPHONE-IPAD",
++      "Không App Store: mở Safari, thêm vào màn hình chính", "HƯỚNG DẪN PWA",
++      "Install PinNote Quick-Note PWA on iPhone & iPad – Guide",
++      "Step-by-step guide to adding PinNote to your iPhone or iPad Home Screen via Safari for full-screen, zero-latency offline Markdown note-taking.", "article"),
++    P("/guides/remote-expat-productivity-ho-chi-minh-city", "guides/remote-expat-productivity-ho-chi-minh-city", "blog",
++      "Năng suất offline cho dân remote tại Sài Gòn",
++      "HƯỚNG DẪN EXPAT & REMOTE", "QUÁN CÀ PHÊ · COWORKING · MẠNG YẾU", "HCMC REMOTE", "SHDAY.APP/GUIDES/REMOTE-EXPAT-PRODUCTIVITY-HO-CHI-MINH-CITY",
++      "Mất Wi-Fi vẫn không mất chữ nào khi đang chạy việc", "HƯỚNG DẪN REMOTE",
++      "Remote & Expat Productivity Workflow in Ho Chi Minh City – PinNote",
++      "Stay productive across Ho Chi Minh City cafes, coworking hubs, and flights with an offline-first quick-note PWA and Chrome Extension built for zero-latency work.", "article"),
++    P("/guides/chrome-extension-quick-capture-workflow", "guides/chrome-extension-quick-capture-workflow", "blog",
++      "Ghim PinNote vào Chrome: bắt ý tưởng một chạm",
++      "HƯỚNG DẪN CHROME", "ALT+SHIFT+P · CLIP LINK NHANH", "CHROME GUIDE", "SHDAY.APP/GUIDES/CHROME-EXTENSION-QUICK-CAPTURE-WORKFLOW",
++      "Ghi lại link và đoạn trích ngay trên tab đang đọc", "HƯỚNG DẪN CHROME",
++      "Chrome Extension Quick-Capture Scratchpad Guide – PinNote",
++      "Learn how to pin the PinNote Manifest V3 Chrome Extension, trigger Alt+Shift+P quick capture, and move notes effortlessly between Chrome and iPhone.", "article"),
++    P("/guides/lightweight-alternative-to-heavy-note-apps", "guides/lightweight-alternative-to-heavy-note-apps", "blog",
++      "Vì sao sổ ghi 3 ô thắng ứng dụng ghi chú nặng",
++      "HƯỚNG DẪN WORKFLOW", "BẮT Ý TƯỞNG 5 GIÂY · ÍT TAB HƠN", "WORKFLOW", "SHDAY.APP/GUIDES/LIGHTWEIGHT-ALTERNATIVE-TO-HEAVY-NOTE-APP",
++      "Phương pháp 3 ô ghim: bắt nhanh, dọn sau", "HƯỚNG DẪN WORKFLOW",
++      "Lightweight Alternative to Heavy Note Apps – PinNote Guide",
++      "Discover why pairing a zero-latency 3-note Markdown scratchpad with your main knowledge base eliminates tab overload and boosts daily execution.", "article"),
++    P("/pricing", "pricing", "commerce",
++      "Bảng giá PinNote: miễn phí, Pro và trọn đời",
++      "BẢNG GIÁ MINH BẠCH", "MIỄN PHÍ · PRO · TRỌN ĐỜI", "PRO & TRỌN ĐỜI", "SHDAY.APP/PRICING",
++      "Miễn phí dùng đủ ghi chú offline, không cần đăng nhập", "MIỄN PHÍ · PRO · TRỌN ĐỜI",
++      "PinNote Pricing – Free Forever, Pro & Lifetime Plans",
++      "Compare PinNote Free, Pro ($4/mo yearly), Multi-Device Pack, and Lifetime ($99) plans with Focus Mode, AES-256 backups, Paid Sync API, and clean A4 PDF export."),
++    P("/checkout", "checkout", "commerce",
++      "Thanh toán an toàn cho PinNote Pro",
++      "THANH TOÁN BẢO MẬT", "POLAR · VIETQR · XÁC NHẬN TỨC THÌ", "THANH TOÁN AN TOÀN", "SHDAY.APP/CHECKOUT",
++      "Xác nhận tức thì, mở quyền Pro trên mọi thiết bị", "PRO & TRỌN ĐỜI",
++      "PinNote Checkout – Thanh toán an toàn",
++      "Thanh toán PinNote Pro và Lifetime an toàn qua Polar/VietQR, kích hoạt tức thì trên mọi thiết bị.",
++      "website", False),
++    P("/developers", "developers", "blog",
++      "API đồng bộ cá nhân cho website của bạn",
++      "DEVELOPER API", "REST · API KEY · WEBHOOK KÝ HMAC", "DEVELOPER API", "SHDAY.APP/DEVELOPERS",
++      "Đẩy ghi chú Markdown lên blog, site cá nhân, thiết bị khác", "API ĐỒNG BỘ",
++      "PinNote Paid Sync API – Personal Website & Device Sync Docs",
++      "Sync PinNote Markdown notes to Astro, Next.js, static blogs, and personal devices via authenticated REST endpoints, scoped API keys, and HMAC-signed webhooks."),
++    P("/changelog", "changelog", "guide",
++      "Nhật ký thay đổi PinNote",
++      "CHANGELOG SẢN PHẨM", "PHIÊN BẢN · SỬA LỖI · NÂNG CẤP", "CHANGELOG", "SHDAY.APP/CHANGELOG",
++      "Theo dõi từng lần phát hành của PWA và Extension", "NHẬT KÝ THAY ĐỔI",
++      "PinNote Changelog – Product Releases & Updates",
++      "Track the latest PinNote PWA and Chrome Extension updates, including Markdown slash commands, iPhone Duo layout upgrades, and offline tools."),
++    P("/branding-identity", "branding-identity", "guide",
++      "Nhận diện thương hiệu PinNote phẳng 0px",
++      "NHẬN DIỆN THƯƠNG HIỆU", "PHẲNG 0PX · BẢNG MÀU CHUẨN", "BRANDING", "SHDAY.APP/BRANDING-IDENTITY",
++      "Kiến trúc hình ảnh và thông cáo chính thức của PinNote", "BRAND IDENTITY",
++      "PinNote Brand Identity & Press Notices",
++      "Explore PinNote flat 0px visual architecture, Google 4-color palette tokens, Vietnamese Telex-safe naming, and official notices."),
++    P("/pet-club", "pet-club", "play",
++      "Xé túi mù Labubu online miễn phí",
++      "LABUBU & PIKACHU CLUB", "3 KHUNG GIỜ VÀNG UTC+7 MỖI NGÀY", "PET CLUB", "SHDAY.APP/PET-CLUB",
++      "Nuôi thú pixel, tích độ thân thiết, săn nhân vật hiếm", "07:00 · 12:00 · 00:00 (UTC+7)",
++      "Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote",
++      "Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm."),
++    P("/word-break", "word-break", "play",
++      "Word Break: nối chữ, ghi nhớ mỗi ngày",
++      "TRÒ CHƠI NỐI CHỮ", "GIẢI TRÍ NHANH NGAY TRONG PINNOTE", "WORD BREAK", "SHDAY.APP/WORD-BREAK",
++      "Một lượt giải trí ngắn giữa giờ làm việc", "MINI-GAME",
++      "Word Break – PinNote",
++      "Word Break trên PinNote: trò chơi nối chữ giải trí nhanh ngay trong không gian ghi chú của bạn.",
++      "website", False),
++    P("/user-guide", "user-guide", "guide",
++      "Hướng dẫn sử dụng PinNote đầy đủ",
++      "HƯỚNG DẪN NGƯỜI DÙNG", "ADMIN · PRO · MIỄN PHÍ · KHÁCH", "USER GUIDE", "SHDAY.APP/USER-GUIDE",
++      "Chọn đúng bản hướng dẫn theo quyền của bạn", "ĐẦY ĐỦ 4 NHÓM NGƯỜI DÙNG",
++      "PinNote Bilingual User Guide (Tiếng Việt & English)",
++      "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.", "article"),
++    P("/user-guide/admin", "user-guide/admin", "guide",
++      "Hướng dẫn quản trị PinNote cho Admin",
++      "HƯỚNG DẪN ADMIN", "VẬN HÀNH · NỘI DUNG · BLOG", "ADMIN GUIDE", "SHDAY.APP/USER-GUIDE/ADMIN",
++      "Quản trị nội dung, đơn hàng và nhật ký triển khai", "HƯỚNG DẪN ADMIN",
++      "PinNote Bilingual User Guide (Tiếng Việt & English)",
++      "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.", "article"),
++    P("/user-guide/paid", "user-guide/paid", "guide",
++      "Hướng dẫn người dùng Pro & Lifetime",
++      "HƯỚNG DẪN PRO", "FOCUS · SAO LƯU MÃ HÓA · XUẤT PDF", "PRO GUIDE", "SHDAY.APP/USER-GUIDE/PAID",
++      "Khai thác trọn gói Pro trên mọi thiết bị", "HƯỚNG DẪN PRO",
++      "PinNote Bilingual User Guide (Tiếng Việt & English)",
++      "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.", "article"),
++    P("/user-guide/free", "user-guide/free", "guide",
++      "Hướng dẫn người dùng miễn phí đã đăng nhập",
++      "HƯỚNG DẪN MIỄN PHÍ", "GHI CHÚ OFFLINE · ĐỒNG BỘ ĐA THIẾT BỊ", "FREE GUIDE", "SHDAY.APP/USER-GUIDE/FREE",
++      "Đăng nhập Google để đồng bộ mà vẫn miễn phí", "HƯỚNG DẪN MIỄN PHÍ",
++      "PinNote Bilingual User Guide (Tiếng Việt & English)",
++      "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.", "article"),
++    P("/user-guide/guest", "user-guide/guest", "guide",
++      "Hướng dẫn khách truy cập không cần đăng nhập",
++      "HƯỚNG DẪN KHÁCH", "DÙNG NGAY · KHÔNG CẦN TÀI KHOẢN", "GUEST GUIDE", "SHDAY.APP/USER-GUIDE/GUEST",
++      "Mở là ghi được ngay, dữ liệu nằm trên máy của bạn", "HƯỚNG DẪN KHÁCH",
++      "PinNote Bilingual User Guide (Tiếng Việt & English)",
++      "Official Vietnamese–English paired PinNote User Guides for Admin, Paid Plan Users, Free Logged-In Google SSO Users, and Guests with verified offline downloads.", "article"),
++]
+ 
++BLOG_INDEX_PAGE = P("/blog", "blog", "blog",
++    "Nhật ký kỹ thuật PinNote",
++    "NHẬT KÝ KỸ THUẬT PINNOTE", "CHẨN ĐOÁN LỖI THẬT · BÀI HỌC VẬN HÀNH", "TECH BLOG", "SHDAY.APP/BLOG",
++    "Câu chuyện phía sau code, mỗi tuần một bài", "NHẬT KÝ KỸ THUẬT PINNOTE",
++    "Tech Blog · Nhật ký kỹ thuật PinNote — App Thích Hợp Với iPhone Duo",
++    "Bài viết kỹ thuật song ngữ Việt–English của PinNote về app thích hợp với iPhone Duo, app ghi chú cho iPhone DUO và ứng dụng note cho DUO iPhone: chẩn đoán lỗi thật, quy trình split-screen 780px và bài học vận hành. · Bilingual Vietnamese–English technical writing from the PinNote team.",
++    "article")
+ 
+-def find_font_pair() -> tuple[Path, Path]:
+-    """Locate a bold+regular sans pair with Vietnamese coverage."""
+-    env_bold = os.environ.get("OG_FONT_BOLD")
+-    env_regular = os.environ.get("OG_FONT_REGULAR")
+-    candidates: list[tuple[Path, Path]] = []
+-    home = Path.home()
+-    candidates.append((home / "Library/Fonts/NotoSansNerdFont-Bold.ttf", home / "Library/Fonts/NotoSansNerdFont-Regular.ttf"))
+-    candidates.append((home / "Library/Fonts/NotoSansNerdFont-SemiBold.ttf", home / "Library/Fonts/NotoSansNerdFont-Regular.ttf"))
+-    try:
+-        import matplotlib
+-
+-        mpl = Path(matplotlib.__file__).parent / "mpl-data" / "fonts" / "ttf"
+-        candidates.append((mpl / "DejaVuSans-Bold.ttf", mpl / "DejaVuSans.ttf"))
+-    except Exception:
+-        pass
+-    candidates.append((
+-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+-    ))
+-    candidates.append((
+-        Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+-        Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+-    ))
+-    if env_bold and env_regular:
+-        candidates.insert(0, (Path(env_bold), Path(env_regular)))
+-    for bold, regular in candidates:
+-        if bold.exists() and regular.exists():
+-            return bold, regular
+-    raise SystemExit("No suitable TTF font pair found. Set OG_FONT_BOLD / OG_FONT_REGULAR.")
+-
+-
+-FONT_BOLD_PATH, FONT_REGULAR_PATH = find_font_pair()
+-
+-
+-def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+-    return ImageFont.truetype(str(FONT_BOLD_PATH if bold else FONT_REGULAR_PATH), size)
++SLUG_OVERRIDES = {"techblog1.md": "google-sign-in-unauthorized-domain-production"}
+ 
+ 
+ def first_heading(text: str) -> str:
+     for line in text.splitlines():
+-        stripped = line.strip()
+-        if stripped.startswith("# "):
+-            return stripped[2:].strip()
++        if line.strip().startswith("# "):
++            return line.strip()[2:].strip()
+     return ""
+ 
+ 
++def first_paragraph(text: str) -> str:
++    body = []
++    for line in text.splitlines():
++        stripped = line.strip()
++        if stripped.startswith("#") or stripped.startswith("!") or stripped.startswith("|"):
++            if body:
++                break
++            continue
++        if not stripped:
++            if body:
++                break
++            continue
++        body.append(stripped)
++    return " ".join(body)[:200]
++
++
+ def slug_for_file(path: Path) -> str:
+     if path.name in SLUG_OVERRIDES:
+         return SLUG_OVERRIDES[path.name]
+@@ -105,56 +394,45 @@ def slug_for_file(path: Path) -> str:
+     return stem[5:] if stem.startswith("blog-") else stem
+ 
+ 
+-def discover_posts() -> list[dict]:
+-    posts: list[dict] = []
++def discover_blog_posts() -> list[dict]:
++    posts = []
+     for md_path in sorted(CONTENT_DIR.glob("*.md")):
+         if md_path.name.endswith(".en.md"):
+             continue
+         slug = slug_for_file(md_path)
+-        vi_text = md_path.read_text(encoding="utf-8")
+-        en_path = md_path.with_suffix("").with_suffix(".en.md") if False else Path(str(md_path)[:-3] + ".en.md")
+-        en_title = ""
+-        if en_path.exists():
+-            en_title = first_heading(en_path.read_text(encoding="utf-8"))
+-        posts.append(
+-            {
+-                "slug": slug,
+-                "source": md_path.name,
+-                "titleVi": first_heading(vi_text) or slug,
+-                "titleEn": en_title,
+-            }
+-        )
+-    posts.append(
+-        {
+-            "slug": "blog",
+-            "source": "(blog index)",
+-            "titleVi": "Nhật ký kỹ thuật PinNote",
+-            "titleEn": "The PinNote technical journal",
+-        }
+-    )
++        text = md_path.read_text(encoding="utf-8")
++        accent = BLOG_ACCENTS[int(hashlib.md5(slug.encode("utf-8")).hexdigest(), 16) % len(BLOG_ACCENTS)]
++        domain = f"SHDAY.APP/BLOG/{slug.upper()}"
++        if len(domain) > 36:
++            domain = "SHDAY.APP/BLOG/" + "-".join(slug.upper().split("-")[:3])
++        posts.append(P(
++            f"/blog/{slug}", slug, "blog",
++            first_heading(text) or slug,
++            "NHẬT KÝ KỸ THUẬT PINNOTE", "CHẨN ĐOÁN LỖI THẬT · BÀI HỌC VẬN HÀNH", "TECH BLOG",
++            domain,
++            "Nhật ký kỹ thuật PinNote", "TECH BLOG",
++            f"{first_heading(text) or slug} | PinNote Tech Blog",
++            first_paragraph(text),
++            "article",
++        ) | {"accentHex": accent})
+     return posts
+ 
+ 
+-def lerp_color(a: tuple[int, ...], b: tuple[int, ...], t: float) -> tuple[int, int, int]:
+-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))  # type: ignore[return-value]
++def all_pages() -> list[dict]:
++    return STATIC_PAGES + [BLOG_INDEX_PAGE] + discover_blog_posts()
+ 
+ 
+-def gradient_color(stops: list[tuple[int, int, int]], t: float) -> tuple[int, int, int]:
+-    if t <= 0:
+-        return stops[0]
+-    if t >= 1:
+-        return stops[-1]
+-    seg = t * (len(stops) - 1)
+-    idx = int(seg)
+-    frac = seg - idx
+-    return lerp_color(stops[idx], stops[idx + 1], frac)
++def file_for(page: dict) -> Path:
++    return OG_DIR / f"{page['key'].replace('/', '-')}.png" if "/" in page["key"] and not page["key"].startswith("blog") else OG_DIR / f"{page['key']}.png"
+ 
+ 
+-def wrap_text(draw: ImageDraw.ImageDraw, text: str, fnt: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
+-    words = text.split()
+-    lines: list[str] = []
+-    current = ""
+-    for word in words:
++def manifest_file(page: dict) -> str:
++    return f"/og/{page['key'].replace('/', '-')}.png" if page["key"] not in ("home", "blog") and ("/" in page["key"]) else f"/og/{page['key']}.png"
++
++
++def wrap_text(draw: ImageDraw.ImageDraw, text: str, fnt, max_width: int) -> list[str]:
++    lines, current = [], ""
++    for word in text.split():
+         trial = f"{current} {word}".strip()
+         if draw.textlength(trial, font=fnt) <= max_width or not current:
+             current = trial
+@@ -166,151 +444,193 @@ def wrap_text(draw: ImageDraw.ImageDraw, text: str, fnt: ImageFont.FreeTypeFont,
+     return lines
+ 
+ 
+-def draw_pixel_heart(draw: ImageDraw.ImageDraw, x: int, y: int, px: int, color: tuple[int, int, int]) -> None:
+-    rows = [".XX.XX", "XXXXXX", "XXXXXX", ".XXXX.", "..XX.."]
+-    for ry, row in enumerate(rows):
+-        for rx, ch in enumerate(row):
+-            if ch == "X":
+-                draw.rectangle([x + rx * px, y + ry * px, x + (rx + 1) * px - 1, y + (ry + 1) * px - 1], fill=color)
++def fit_title(draw: ImageDraw.ImageDraw, text: str, max_width: int):
++    """Shrink 46->32px; prefer <=2 lines with no orphan single word on line 2."""
++    fallback = None
++    for size in range(46, 31, -2):
++        fnt = font(size, "bold")
++        lines = wrap_text(draw, text, fnt, max_width)
++        fallback = (fnt, lines, size)
++        if len(lines) > 2:
++            continue
++        if len(lines) == 2 and len(lines[1].split()) == 1 and size > 34:
++            continue
++        return fnt, lines, size
++    return fallback
++
+ 
++def draw_centered_text(draw, cx, cy, text, fnt, fill):
++    bbox = draw.textbbox((0, 0), text, font=fnt)
++    w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
++    draw.text((cx - w / 2 - bbox[0], cy - h / 2 - bbox[1]), text, font=fnt, fill=fill)
+ 
+-def render_og(post: dict) -> Image.Image:
+-    slug: str = post["slug"]
+-    variant = GRADIENT_VARIANTS[int(hashlib.md5(slug.encode("utf-8")).hexdigest(), 16) % len(GRADIENT_VARIANTS)]
+ 
+-    img = Image.new("RGB", (W, H), (248, 249, 250))
++def render(page: dict) -> Image.Image:
++    theme = resolve_theme(page["theme"], page.get("accentHex"))
++    img = Image.new("RGB", (W, H), theme["bg"])
+     draw = ImageDraw.Draw(img)
+ 
+-    # --- Scene: flat PinNote workspace mock (sharp 0px geometry) ---
+-    win_x, win_y, win_w, win_h = 250, 30, 700, 252
+-    draw.rectangle([win_x, win_y, win_x + win_w, win_y + win_h], fill=(255, 255, 255), outline=(32, 33, 36), width=3)
+-    draw.rectangle([win_x, win_y, win_x + win_w, win_y + 34], fill=(32, 33, 36))
+-    for i, c in enumerate([(234, 67, 53), (251, 188, 5), (52, 168, 83)]):
+-        x = win_x + 14 + i * 22
+-        draw.rectangle([x, win_y + 12, x + 10, win_y + 22], fill=c)
++    # --- Tier 1: light scene + technical grid + refined flat mockup -------
++    for gx in range(0, W + 1, 24):
++        draw.line([(gx, 0), (gx, BAND_Y0)], fill=theme["grid"], width=1)
++    for gy in range(0, BAND_Y0 + 1, 24):
++        draw.line([(0, gy), (W, gy)], fill=theme["grid"], width=1)
++    draw.rectangle([0, 0, 210, 96], fill=_blend(theme["bg"], theme["accent_raw"], 0.07))
++    draw.rectangle([W - 230, BAND_Y0 - 104, W, BAND_Y0], fill=_blend(theme["bg"], theme["accent_raw"], 0.06))
++
++    win_x, win_y, win_w, win_h = 210, 26, 780, 252
++    draw.rectangle([win_x, win_y, win_x + win_w, win_y + win_h], fill=WHITE, outline=INK, width=2)
++    draw.rectangle([win_x, win_y, win_x + win_w, win_y + 30], fill=INK)
++    draw.text((win_x + 16, win_y + 7), "shday.app", font=font(15, "mono"), fill=WHITE)
++    for i in range(3):
++        sx = win_x + win_w - 22 - i * 20
++        draw.rectangle([sx, win_y + 10, sx + 10, win_y + 20], outline=WHITE, width=1)
++    body_y = win_y + 30
+     # sidebar
+-    draw.rectangle([win_x, win_y + 34, win_x + 150, win_y + win_h], fill=(232, 240, 254))
++    draw.rectangle([win_x, body_y, win_x + 150, win_y + win_h], fill=theme["sidebar"])
+     for i in range(4):
+-        ly = win_y + 54 + i * 34
+-        draw.rectangle([win_x + 16, ly, win_x + 16 + (110 if i == 0 else 84), ly + 10], fill=(66, 133, 244) if i == 0 else (176, 192, 214))
+-    # pane 1 (writing) + pane 2 (preview) text lines
+-    for i, wline in enumerate([120, 168, 96, 150, 72]):
+-        ly = win_y + 58 + i * 26
+-        draw.rectangle([win_x + 172, ly, win_x + 172 + wline, ly + 9], fill=(60, 64, 67))
+-    draw.rectangle([win_x + 172, win_y + 196, win_x + 182, win_y + 214], fill=(52, 168, 83))  # caret
+-    mid = win_x + 380
+-    draw.rectangle([mid, win_y + 34, mid + 2, win_y + win_h], fill=(218, 220, 224))
+-    draw.rectangle([mid + 2, win_y + 34, win_x + win_w, win_y + 62], fill=(230, 244, 234))
++        ly = body_y + 22 + i * 34
++        wline = 104 if i == 0 else 78
++        draw.rectangle([win_x + 16, ly, win_x + 16 + wline, ly + 7], fill=theme["accent_raw"] if i == 0 else (176, 192, 214))
++    # pane 1 (writing) — 7px text lines + accent heading highlight
++    draw.rectangle([win_x + 172, body_y + 24, win_x + 172 + 150, body_y + 33], fill=theme["accent_raw"])
++    for i, wline in enumerate([150, 176, 96, 140, 72]):
++        ly = body_y + 52 + i * 26
++        draw.rectangle([win_x + 172, ly, win_x + 172 + wline, ly + 7], fill=(60, 64, 67))
++    draw.rectangle([win_x + 330, body_y + 162, win_x + 338, body_y + 178], fill=theme["accent_raw"])
++    # divider + pane 2 (Markdown preview)
++    mid = win_x + 465
++    draw.line([(mid, body_y), (mid, win_y + win_h)], fill=(203, 213, 225), width=1)
++    draw.rectangle([mid + 1, body_y, win_x + win_w, body_y + 28], fill=_blend(theme["accent_raw"], WHITE, 0.88))
++    draw.rectangle([mid + 24, body_y + 40, mid + 24 + 130, body_y + 49], fill=theme["accent_raw"])
+     for i, wline in enumerate([140, 110, 164, 88]):
+-        ly = win_y + 80 + i * 26
+-        draw.rectangle([mid + 24, ly, mid + 24 + wline, ly + 9], fill=(95, 99, 104))
+-    draw_pixel_heart(draw, win_x + win_w - 64, win_y + 52, 7, (234, 67, 53))
+-    draw_pixel_heart(draw, win_x - 52, win_y + 120, 6, (240, 98, 146))
+-    # sparkle pluses
+-    for sx, sy in [(win_x - 70, win_y + 60), (win_x + win_w + 36, win_y + 170)]:
+-        draw.rectangle([sx, sy + 6, sx + 18, sy + 12], fill=(251, 188, 5))
+-        draw.rectangle([sx + 6, sy, sx + 12, sy + 18], fill=(251, 188, 5))
+-
+-    # --- Gradient band with brand mark + tagline ---
+-    band_y0, band_y1 = 298, 394
++        ly = body_y + 62 + i * 26
++        draw.rectangle([mid + 24, ly, mid + 24 + wline, ly + 7], fill=(95, 99, 104))
++    # context badge overlapping the window's top-right corner
++    badge = page["badge"]
++    f_badge = font(13, "bold")
++    bw = int(draw.textlength(badge, font=f_badge)) + 24
++    bx1, by1 = win_x + win_w - bw + 18, win_y - 14
++    draw.rectangle([bx1, by1, bx1 + bw, by1 + 28], fill=theme["accent_text"])
++    draw.text((bx1 + 12, by1 + 6), badge, font=f_badge, fill=WHITE)
++    # redraw the 2px window outline last so pane fills never cover the border
++    draw.rectangle([win_x, win_y, win_x + win_w, win_y + win_h], outline=INK, width=2)
++
++    # --- Tier 2: deep-tone band + accent bar + brand block -----------------
+     for x in range(W):
+-        draw.line([(x, band_y0), (x, band_y1)], fill=gradient_color(variant, x / W))
+-    # brand block
+-    draw.rectangle([48, band_y0 + 14, 112, band_y1 - 14], fill=(255, 255, 255))
+-    f_pn = font(34, bold=True)
+-    pn_text = "PN"
+-    pn_w = draw.textlength(pn_text, font=f_pn)
+-    draw.text((48 + (64 - pn_w) / 2, band_y0 + 30), pn_text, font=f_pn, fill=(32, 33, 36))
+-    f_brand = font(36, bold=True)
+-    draw.text((132, band_y0 + 28), "PinNote", font=f_brand, fill=(255, 255, 255))
+-    f_tag = font(21, bold=True)
+-    f_tag2 = font(16)
+-    tag1 = "APP GHI CHÚ CHO IPHONE DUO"
+-    tag2 = "DUAL-SCREEN NOTES · 780PX"
+-    draw.text((W - 48 - draw.textlength(tag1, font=f_tag), band_y0 + 26), tag1, font=f_tag, fill=(255, 255, 255))
+-    draw.text((W - 48 - draw.textlength(tag2, font=f_tag2), band_y0 + 56), tag2, font=f_tag2, fill=(255, 255, 255))
+-
+-    # --- Editorial footer band ---
+-    draw.rectangle([0, band_y1, W, H], fill=(255, 255, 255))
+-    f_domain = font(19, bold=True)
+-    draw.text((56, band_y1 + 20), "PINNOTE.SHDAY.APP/BLOG", font=f_domain, fill=(19, 115, 51))
+-
+-    title_vi: str = post["titleVi"]
+-    title_en: str = post.get("titleEn", "")
+-    max_w = W - 112
+-    size = 56
+-    while size > 30:
+-        fnt = font(size, bold=True)
+-        lines = wrap_text(draw, title_vi, fnt, max_w)
+-        # Prefer at most 2 lines; allow 3 only once the font is small enough
+-        # that the block cannot collide with the footer meta row.
+-        if len(lines) <= 2 or (len(lines) == 3 and size <= 44):
+-            break
+-        size -= 4
+-    fnt = font(size, bold=True)
+-    lines = wrap_text(draw, title_vi, fnt, max_w)[:3]
+-    y = band_y1 + 52
+-    line_h = int(size * 1.14)
+-    for line in lines:
+-        draw.text((56, y), line, font=fnt, fill=(32, 33, 36))
++        draw.line([(x, BAND_Y0), (x, BAND_Y1)], fill=lerp_color(theme["band_dark"], theme["band_light"], x / W), width=1)
++    draw.rectangle([0, BAND_Y0, W, BAND_Y0 + 4], fill=theme["accent_raw"])
++    # PN block 60x60, centered by real textbbox (no vertical drift)
++    draw.rectangle([48, BAND_Y0 + 18, 108, BAND_Y0 + 78], fill=WHITE)
++    draw_centered_text(draw, 78, BAND_Y0 + 48, "PN", font(34, "bold"), INK)
++    draw_centered_text(draw, 124 + draw.textlength("PinNote", font=font(36, "bold")) / 2, BAND_Y0 + 48, "PinNote", font(36, "bold"), WHITE)
++    f_tag1, f_tag2 = font(20, "bold"), font(15, "medium")
++    tag1 = page["tag1"]
++    draw.text((W - 48 - draw.textlength(tag1, font=f_tag1), BAND_Y0 + 24), tag1, font=f_tag1, fill=WHITE)
++    tag2 = page["tag2"]
++    draw.text((W - 48 - draw.textlength(tag2, font=f_tag2), BAND_Y0 + 56), tag2, font=f_tag2, fill=theme["subline"])
++
++    # --- Tier 3: white editorial footer ------------------------------------
++    draw.rectangle([0, BAND_Y1, W, H], fill=WHITE)
++    draw.line([(0, BAND_Y1), (W, BAND_Y1)], fill=(218, 220, 224), width=1)
++    draw.text((56, BAND_Y1 + 18), page["domain"], font=font(17, "mono"), fill=theme["accent_text"])
++    fnt, lines, size = fit_title(draw, page["titleVi"], W - 112)
++    y = BAND_Y1 + 52
++    line_h = int(size * 1.22)
++    for line in lines[:2]:
++        draw.text((56, y), line, font=fnt, fill=INK)
+         y += line_h
++    f_meta = font(17, "medium")
++    meta_y = H - 28 - 20
++    draw.text((56, meta_y), page["footerLeft"], font=f_meta, fill=META_GREY)
++    fr = page["footerRight"]
++    draw.text((W - 56 - draw.textlength(fr, font=f_meta), meta_y), fr, font=f_meta, fill=META_GREY)
++    return img
+ 
+-    if title_en and y + 30 < H - 44:
+-        f_en = font(24)
+-        en_lines = wrap_text(draw, title_en, f_en, max_w)
+-        if en_lines:
+-            draw.text((56, y + 4), en_lines[0], font=f_en, fill=(95, 99, 104))
+-            y += 34
+-
+-    f_meta = font(19)
+-    meta_y = H - 46
+-    draw.text((56, meta_y), "TECH BLOG · VIETNAMESE + ENGLISH", font=f_meta, fill=(138, 145, 153))
+-    meta_right = "780PX DUO · 390PX SINGLE"
+-    draw.text((W - 56 - draw.textlength(meta_right, font=f_meta), meta_y), meta_right, font=f_meta, fill=(138, 145, 153))
+ 
+-    return img
++def expected_outputs(pages: list[dict]) -> dict[str, Path]:
++    return {page["key"]: file_for(page) for page in pages}
+ 
+ 
+-def expected_outputs(posts: list[dict]) -> dict[str, Path]:
+-    return {post["slug"]: OG_DIR / f"{post['slug']}.png" for post in posts}
++def contrast_fails(pages: list[dict]) -> list[str]:
++    fails = []
++    for page in pages:
++        theme = resolve_theme(page["theme"], page.get("accentHex"))
++        for name, ratio in theme_contrast_report(theme).items():
++            if ratio < 7.0:
++                fails.append(f"{page['key']}: {name} = {ratio}:1 (< 7.0)")
++    return fails
+ 
+ 
+ def main() -> int:
+     check_only = "--check" in sys.argv
+-    posts = discover_posts()
+-    outputs = expected_outputs(posts)
++    pages = all_pages()
++    outputs = expected_outputs(pages)
+ 
+     if check_only:
+-        missing = [slug for slug, path in outputs.items() if not path.exists()]
+-        manifest_ok = MANIFEST_PATH.exists()
+-        if missing or not manifest_ok:
+-            print("MISSING OG IMAGES:")
+-            for slug in missing:
+-                print(f"  - {slug} -> {outputs[slug]}")
+-            if not manifest_ok:
+-                print(f"  - manifest -> {MANIFEST_PATH}")
++        problems = []
++        missing = [k for k, p in outputs.items() if not p.exists()]
++        problems += [f"missing {k} -> {outputs[k]}" for k in missing]
++        for key, path in outputs.items():
++            if not path.exists():
++                continue
++            with Image.open(path) as im:
++                if im.size != (W, H):
++                    problems.append(f"{key}: size {im.size} != 1200x630")
++            size_kb = path.stat().st_size
++            if size_kb >= 120 * 1024:
++                problems.append(f"{key}: {size_kb} bytes >= 120KB")
++        problems += contrast_fails(pages)
++        print(f"Checked {len(pages)} OG pages (themes: {sorted(set(p['theme'] for p in pages))})")
++        themes_seen = {}
++        for page in pages:
++            themes_seen[(page["theme"], page.get("accentHex"))] = theme_contrast_report(
++                resolve_theme(page["theme"], page.get("accentHex")))
++        for (tname, acc), rep in sorted(themes_seen.items(), key=lambda kv: str(kv[0])):
++            print(f"  theme {tname} accent={acc or 'group'}: " + ", ".join(f"{k} {v}:1" for k, v in rep.items()))
++        if problems:
++            print("OG CHECK FAILED:")
++            for p in problems:
++                print(f"  - {p}")
+             return 1
+-        print(f"All {len(outputs)} OG images present.")
++        print(f"All {len(outputs)} OG images present, 1200x630, <120KB, WCAG AAA >= 7.0:1 everywhere.")
+         return 0
+ 
+     OG_DIR.mkdir(parents=True, exist_ok=True)
+     manifest: dict[str, str] = {}
+-    for post in posts:
+-        slug = post["slug"]
+-        out = outputs[slug]
+-        img = render_og(post)
++    routes: list[dict] = []
++    for page in pages:
++        out = outputs[page["key"]]
++        img = render(page)
+         img.save(out, format="PNG", optimize=True)
+-        manifest[slug] = f"/og/{slug}.png"
++        manifest[page["key"]] = manifest_file(page)
++        routes.append({
++            "path": page["path"],
++            "key": page["key"],
++            "image": f"{ORIGIN}{manifest_file(page)}?v={OG_VERSION}",
++            "title": page["metaTitle"],
++            "description": page["metaDescription"],
++            "alt": page["titleVi"],
++            "ogType": page["ogType"],
++            "indexable": page["indexable"],
++        })
+         print(f"generated {out.relative_to(ROOT)} ({out.stat().st_size} bytes)")
+ 
+-    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
+     entries = ",\n".join(f'  "{k}": "{v}"' for k, v in sorted(manifest.items()))
+     MANIFEST_PATH.write_text(
+         "/** Generated by scripts/generate_og_images.py — do not edit by hand. */\n"
+         f"export const OG_IMAGE_BY_SLUG: Record<string, string> = {{\n{entries},\n}};\n",
+         encoding="utf-8",
+     )
+-    print(f"wrote {MANIFEST_PATH.relative_to(ROOT)} ({len(manifest)} entries)")
++    ROUTES_JSON_PATH.write_text(json.dumps(routes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
++    print(f"wrote {MANIFEST_PATH.relative_to(ROOT)} ({len(manifest)} entries), {ROUTES_JSON_PATH.relative_to(ROOT)} ({len(routes)} routes)")
++    fails = contrast_fails(pages)
++    if fails:
++        print("CONTRAST FAILURES:")
++        for f in fails:
++            print(f"  - {f}")
++        return 1
++    print("WCAG AAA verified: every text/background pair >= 7.0:1 after ensure_contrast().")
+     return 0
+ 
+ 
+diff --git a/src/assets/og-manifest.ts b/src/assets/og-manifest.ts
+index c3f8dfa..109500d 100644
+--- a/src/assets/og-manifest.ts
++++ b/src/assets/og-manifest.ts
+@@ -3,7 +3,35 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
+   "app-ghi-chu-cho-iphone-duo": "/og/app-ghi-chu-cho-iphone-duo.png",
+   "app-thich-hop-voi-iphone-duo": "/og/app-thich-hop-voi-iphone-duo.png",
+   "blog": "/og/blog.png",
++  "branding-identity": "/og/branding-identity.png",
++  "changelog": "/og/changelog.png",
++  "checkout": "/og/checkout.png",
++  "chrome-extension": "/og/chrome-extension.png",
+   "dang-ky-polar-sh-o-viet-nam": "/og/dang-ky-polar-sh-o-viet-nam.png",
++  "developers": "/og/developers.png",
++  "features": "/og/features.png",
+   "google-sign-in-unauthorized-domain-production": "/og/google-sign-in-unauthorized-domain-production.png",
++  "guides": "/og/guides.png",
++  "guides/chrome-extension-quick-capture-workflow": "/og/guides-chrome-extension-quick-capture-workflow.png",
++  "guides/install-pinnote-pwa-iphone-ipad": "/og/guides-install-pinnote-pwa-iphone-ipad.png",
++  "guides/lightweight-alternative-to-heavy-note-apps": "/og/guides-lightweight-alternative-to-heavy-note-apps.png",
++  "guides/remote-expat-productivity-ho-chi-minh-city": "/og/guides-remote-expat-productivity-ho-chi-minh-city.png",
++  "home": "/og/home.png",
++  "nang-cap-og-image-1200x630-cho-pinnote": "/og/nang-cap-og-image-1200x630-cho-pinnote.png",
++  "pet-club": "/og/pet-club.png",
++  "pricing": "/og/pricing.png",
++  "templates": "/og/templates.png",
++  "templates/chrome-research-web-clipper": "/og/templates-chrome-research-web-clipper.png",
++  "templates/daily-pinned-priorities": "/og/templates-daily-pinned-priorities.png",
++  "templates/hcmc-expat-arrival-checklist": "/og/templates-hcmc-expat-arrival-checklist.png",
++  "templates/ipad-iphone-duo-comparison": "/og/templates-ipad-iphone-duo-comparison.png",
++  "templates/lightweight-notion-alternative-inbox": "/og/templates-lightweight-notion-alternative-inbox.png",
++  "templates/sprint-meeting-scratchpad": "/og/templates-sprint-meeting-scratchpad.png",
+   "ung-dung-note-cho-duo-iphone": "/og/ung-dung-note-cho-duo-iphone.png",
++  "user-guide": "/og/user-guide.png",
++  "user-guide/admin": "/og/user-guide-admin.png",
++  "user-guide/free": "/og/user-guide-free.png",
++  "user-guide/guest": "/og/user-guide-guest.png",
++  "user-guide/paid": "/og/user-guide-paid.png",
++  "word-break": "/og/word-break.png",
+ };
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 19170e0..b17354f 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -181,7 +181,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+   return (
+     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
+       {/* Header — fixed 56px slot, CLS = 0 */}
+-      <header className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
++      <header data-sticky-header="true" className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
+         <div className="flex min-w-0 items-center gap-2">
+           <button
+             type="button"
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 6a390de..0092e62 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -15,6 +15,8 @@ import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?r
+ import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
+ import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw';
+ import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
++import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
++import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
+ 
+ export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
+ export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
+@@ -300,6 +302,25 @@ export function createInitialAdminState(): AdminStoreState {
+         createdAt: '2026-12-10T02:20:00.000Z',
+         updatedAt: '2026-12-10T02:20:00.000Z',
+       },
++      {
++        id: 'blog-og-image-v2',
++        slug: 'nang-cap-og-image-1200x630-cho-pinnote',
++        titleVi: 'Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link',
++        titleEn: 'New 1200×630 OG Images for PinNote: A Dedicated Cover for Every Link',
++        excerptVi:
++          'Vì sao mọi link shday.app từng hiện icon vuông 512px, cách hệ thống OG mới giữ khung ba tầng nhưng thay màu trầm sâu đạt WCAG AAA, font Việt cục bộ và HTML tĩnh theo từng route để crawler đọc đúng ảnh riêng.',
++        excerptEn:
++          'Why every shday.app link used to show a 512px square icon, and how the new OG system keeps the three-tier frame while adding deep-tone AAA-safe colors, bundled Vietnamese fonts, and per-route static HTML for crawlers.',
++        bodyVi: blogOgImageViBody,
++        bodyEn: blogOgImageEnBody,
++        tags: ['Open Graph', 'SEO', '1200x630', 'Cloudflare Pages', 'PinNote'],
++        status: 'published',
++        featured: true,
++        publishDate: '2026-12-11',
++        author: 'PinNote Team',
++        createdAt: '2026-12-11T00:00:00.000Z',
++        updatedAt: '2026-12-11T00:00:00.000Z',
++      },
+     ],
+     promoCodes: [],
+     promoRedemptions: [],
+diff --git a/src/lib/ogImages.ts b/src/lib/ogImages.ts
+index 624cb8b..4195bba 100644
+--- a/src/lib/ogImages.ts
++++ b/src/lib/ogImages.ts
+@@ -1,5 +1,8 @@
+ import { OG_IMAGE_BY_SLUG } from '../assets/og-manifest';
+ 
++/** Bump when OG artwork changes so Facebook/Zalo caches refresh via ?v=N. */
++export const OG_IMAGE_VERSION = 2;
++
+ /**
+  * Resolves the social/cover image for a blog slug.
+  * Priority: an explicit post `coverImage` (URL or site path) → the generated
+@@ -13,10 +16,43 @@ export function ogImageForSlug(slug: string | null | undefined): string | undefi
+ 
+ export const BLOG_INDEX_OG_IMAGE_PATH = OG_IMAGE_BY_SLUG['blog'] ?? '/og/blog.png';
+ 
++/**
++ * Resolves the OG image for any public route path from the generated
++ * manifest. Keys mirror the generator registry: `/` → `home`, plain routes
++ * keep their path (`pricing`, `templates`), nested routes keep the full
++ * path (`templates/<slug>`, `user-guide/admin`), blog posts use the bare
++ * slug. Falls back to progressively shorter prefixes, then the blog index.
++ */
++export function ogImageForPath(pathname: string): string | undefined {
++  const normalized = pathname.replace(/\/+$/, '') || '/';
++  if (normalized === '/') return OG_IMAGE_BY_SLUG['home'];
++  const path = normalized.replace(/^\//, '');
++  const candidates = [path];
++  if (path.startsWith('blog/')) candidates.push(path.slice('blog/'.length));
++  if (path.startsWith('user-guide/') || path.startsWith('templates/') || path.startsWith('guides/')) {
++    candidates.push(path.split('/')[0]);
++  }
++  if (path.startsWith('features/')) candidates.push('features');
++  if (path.startsWith('word-break/')) candidates.push('word-break');
++  candidates.push('home');
++  for (const key of candidates) {
++    const hit = OG_IMAGE_BY_SLUG[key];
++    if (hit) return hit;
++  }
++  return undefined;
++}
++
++/** Append the shared OG version query to generated `/og/*.png` paths. */
++export function withOgVersion(sitePath: string): string {
++  if (!sitePath.startsWith('/og/') || sitePath.includes('?')) return sitePath;
++  return `${sitePath}?v=${OG_IMAGE_VERSION}`;
++}
++
+ /** Absolute OG image URL for meta tags, respecting the Vite base path on sub-path builds. */
+ export function absoluteOgImageUrl(origin: string, sitePath: string): string {
+   if (/^https?:\/\//i.test(sitePath)) return sitePath;
++  const versioned = withOgVersion(sitePath);
+   const base = import.meta.env.BASE_URL || '/';
+-  const withBase = `${base.endsWith('/') ? base : `${base}/`}${sitePath.replace(/^\//, '')}`;
++  const withBase = `${base.endsWith('/') ? base : `${base}/`}${versioned.replace(/^\//, '')}`;
+   return `${origin.replace(/\/+$/, '')}${withBase}`;
+ }
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 2a6edf5..4115b98 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -5,6 +5,7 @@ import {
+   SEO_FAQS,
+   type SupportedLocale,
+ } from '../data/seoContent';
++import { absoluteOgImageUrl, ogImageForPath, withOgVersion } from './ogImages';
+ 
+ export interface RouteSeoMeta {
+   title: string;
+@@ -478,6 +479,7 @@ export interface BlogPostSeoInput {
+ 
+ function ogImageUrl(origin: string, sitePath: string): string {
+   if (/^https?:\/\//i.test(sitePath)) return sitePath;
++  sitePath = withOgVersion(sitePath);
+   const base = import.meta.env.BASE_URL || '/';
+   const withBase = `${base.endsWith('/') ? base : `${base}/`}${sitePath.replace(/^\//, '')}`;
+   return `${origin.replace(/\/+$/, '')}${withBase}`;
+@@ -526,6 +528,13 @@ export function resolveRouteSeoMeta(
+       indexable: false,
+       ogType: 'website',
+       jsonLdGraph: [],
++      // Shareable noindex surfaces (checkout, word-break) still carry their
++      // own 1200x630 cover so pasted links render a proper wide card.
++      ...(tab === 'checkout'
++        ? { image: { url: ogImageUrl(origin, '/og/checkout.png'), width: 1200, height: 630, alt: 'PinNote Checkout – thanh toán an toàn trên shday.app' } }
++        : tab === 'game'
++          ? { image: { url: ogImageUrl(origin, '/og/word-break.png'), width: 1200, height: 630, alt: 'Word Break – trò chơi nối chữ trên shday.app' } }
++          : {}),
+     };
+   }
+ 
+@@ -811,10 +820,10 @@ export function resolveRouteSeoMeta(
+       ogType: 'website',
+       jsonLdGraph: [baseApp, baseFaq],
+       image: {
+-        url: ogImageUrl(origin, '/og/blog.png'),
++        url: ogImageUrl(origin, '/og/home.png'),
+         width: 1200,
+         height: 630,
+-        alt: 'PinNote — dual-screen quick notes',
++        alt: 'PinNote — Ứng dụng ghi chú hai màn hình cho iPhone Duo trên shday.app',
+       },
+     };
+   }
+@@ -909,14 +918,25 @@ export function applyRouteSeoHead(
+       .querySelectorAll(`meta[${attrName}="${attrValue}"]`)
+       .forEach((el) => el.remove());
+   };
+-  if (meta.image) {
+-    upsertMetaTag('property', 'og:image', meta.image.url);
+-    upsertMetaTag('property', 'og:image:width', String(meta.image.width));
+-    upsertMetaTag('property', 'og:image:height', String(meta.image.height));
+-    upsertMetaTag('property', 'og:image:alt', meta.image.alt);
+-    upsertMetaTag('name', 'twitter:image', meta.image.url);
++  // Routes without an explicit image fall back to the generated OG manifest
++  // by canonical path, so every public route carries its own 1200x630 cover
++  // at runtime too (matching the static per-route stubs built for crawlers).
++  const fallbackPath = !meta.image ? ogImageForPath(meta.canonicalPath) : undefined;
++  const effectiveImage = meta.image ?? (fallbackPath
++    ? { url: absoluteOgImageUrl(origin, fallbackPath), width: 1200, height: 630, alt: meta.title }
++    : undefined);
++  if (effectiveImage) {
++    upsertMetaTag('property', 'og:image', effectiveImage.url);
++    if (effectiveImage.url.startsWith('https://')) {
++      upsertMetaTag('property', 'og:image:secure_url', effectiveImage.url);
++    }
++    upsertMetaTag('property', 'og:image:width', String(effectiveImage.width));
++    upsertMetaTag('property', 'og:image:height', String(effectiveImage.height));
++    upsertMetaTag('property', 'og:image:alt', effectiveImage.alt);
++    upsertMetaTag('name', 'twitter:image', effectiveImage.url);
+   } else {
+     removeMetaTag('property', 'og:image');
++    removeMetaTag('property', 'og:image:secure_url');
+     removeMetaTag('property', 'og:image:width');
+     removeMetaTag('property', 'og:image:height');
+     removeMetaTag('property', 'og:image:alt');
+diff --git a/src/lib/smartJump.ts b/src/lib/smartJump.ts
+index e2f1ac2..46bcb7e 100644
+--- a/src/lib/smartJump.ts
++++ b/src/lib/smartJump.ts
+@@ -57,6 +57,8 @@ function resolveScrollBehavior(requested?: ScrollBehavior): ScrollBehavior {
+   return 'smooth';
+ }
+ 
++let activeJumpToken = 0;
++
+ /**
+  * Scrolls the viewport to exact Y coordinates for `el`, accounting for live sticky headers,
+  * and runs one post-settle verification check so layout expansion never causes drift.
+@@ -79,27 +81,34 @@ export function smartJumpToElement(
+   const { targetY } = computeTargetY();
+   window.scrollTo({ top: targetY, behavior });
+ 
+-  // Post-settle correction (PRM-153): if collapsing/expanding sections
+-  // shifted height during the initial scroll, snap cleanly onto the exact
+-  // target once scrolling settles (`scrollend`), with a 550ms fallback for
+-  // engines without it (and for instant jumps).
+-  let settled = false;
+-  const settle = () => {
+-    if (settled) return;
+-    settled = true;
+-    window.removeEventListener('scrollend', settle);
+-    window.clearTimeout(fallbackId);
+-    if (!document.contains(el)) return;
++  // Single-flight (OG/smart-jump fix): a newer jump supersedes this settle
++  // loop, so a stale correction can never fight the current scroll.
++  const token = ++activeJumpToken;
++
++  // Post-settle correction: poll until the scroll position is stable for
++  // two consecutive checks (80ms apart), then snap onto the exact target
++  // if expansion/image layout drifted it by more than 4px. Replaces the
++  // old fixed 550ms fallback, which fired mid-animation on long jumps
++  // (tall blog posts) and froze the scroll at wrong coordinates.
++  let lastScrollY = -1;
++  let stableChecks = 0;
++  let attempts = 0;
++  const tick = () => {
++    if (token !== activeJumpToken || !document.contains(el)) return;
++    const y = window.scrollY;
++    if (Math.abs(y - lastScrollY) < 1) stableChecks += 1;
++    else stableChecks = 0;
++    lastScrollY = y;
+     const { targetY: settledY, offset } = computeTargetY();
+-    const currentTop = el.getBoundingClientRect().top;
+-    if (Math.abs(currentTop - offset) > 4) {
+-      window.scrollTo({ top: settledY, behavior: 'auto' });
++    const drift = Math.abs(el.getBoundingClientRect().top - offset);
++    if (stableChecks >= 2 || attempts >= 20) {
++      if (drift > 4) window.scrollTo({ top: settledY, behavior: 'auto' });
++      return;
+     }
++    attempts += 1;
++    window.setTimeout(tick, 80);
+   };
+-  const fallbackId = window.setTimeout(settle, behavior === 'smooth' ? 550 : 60);
+-  if (behavior === 'smooth' && typeof window.addEventListener === 'function') {
+-    window.addEventListener('scrollend', settle);
+-  }
++  window.setTimeout(tick, behavior === 'smooth' ? 120 : 60);
+ 
+   return true;
+ }
+@@ -107,7 +116,7 @@ export function smartJumpToElement(
+ /**
+  * Smart-jump to any element by ID across the entire site:
+  * 1. Broadcasts `pinnote:smart-jump-expand` so collapsed target sections expand immediately.
+- * 2. Waits two animation frames for React + browser layout to commit expanded dimensions.
++ * 2. Polls until the target's document position is stable (expansion/image layout settled).
+  * 3. Scrolls to exact measured Y coordinates beneath sticky headers with zero drift.
+  */
+ export function smartJumpToId(rawId: string, options: SmartJumpOptions = {}): boolean {
+@@ -132,18 +141,36 @@ export function smartJumpToId(rawId: string, options: SmartJumpOptions = {}): bo
+   // Ask any matching collapsed section (or ancestor of the target) to expand first.
+   window.dispatchEvent(new CustomEvent<{ id: string }>(SMART_JUMP_EXPAND_EVENT, { detail: { id } }));
+ 
+-  const performScroll = () => {
++  // Wait for layout to stabilise before measuring: expanding a collapsed
++  // section (blog TOC / alt-language body) or decoding the cover image can
++  // shift the target for well over two animation frames, which is how the
++  // old fixed two-frame wait landed on stale coordinates. Poll the
++  // target's document position every 50ms until it holds still twice
++  // (max ~600ms), then jump.
++  let lastDocY: number | null = null;
++  let stableChecks = 0;
++  let attempts = 0;
++  const attempt = () => {
+     const target = document.getElementById(id);
+-    if (!target) return;
+-    smartJumpToElement(target, options);
++    if (!target) {
++      if (attempts < 12) {
++        attempts += 1;
++        window.setTimeout(attempt, 50);
++      }
++      return;
++    }
++    const docY = Math.round(window.scrollY + target.getBoundingClientRect().top);
++    if (lastDocY !== null && Math.abs(docY - lastDocY) < 2) stableChecks += 1;
++    else stableChecks = 0;
++    lastDocY = docY;
++    if (stableChecks >= 2 || attempts >= 12) {
++      smartJumpToElement(target, options);
++      return;
++    }
++    attempts += 1;
++    window.setTimeout(attempt, 50);
+   };
+-
+-  // Wait two frames so React commits expanded state and layout measurements reflect real heights.
+-  window.requestAnimationFrame(() => {
+-    window.requestAnimationFrame(() => {
+-      performScroll();
+-    });
+-  });
++  window.requestAnimationFrame(attempt);
+ 
+   return true;
+ }
+```
+
 ## [inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de] Inner Peace: port Focus Garden từ aiblog sang shday.app/inner-peace, đổi toàn bộ concept sang khoảng lặng
 <!-- coding-task id=inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de -->
 
