@@ -20,6 +20,7 @@ import {
   restoreFromSnapshotPayload,
 } from '../lib/backupEngine';
 import { storageAdapter } from '../lib/storageAdapter';
+import type { SupportedLocale } from '../data/seoContent';
 
 interface BackupViewProps {
   isPro: boolean;
@@ -35,6 +36,7 @@ interface BackupViewProps {
   onDeleteSnapshot: (snapshotId: string) => void;
   onRestoreWorkspace: (folders: Folder[], activeFolderId: string) => void;
   onToast: (message: string) => void;
+  locale?: SupportedLocale;
 }
 
 export const BackupView: React.FC<BackupViewProps> = ({
@@ -51,7 +53,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
   onDeleteSnapshot,
   onRestoreWorkspace,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [label, setLabel] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,11 +82,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
       setPassphrase('');
       onToast(
         snap.encrypted
-          ? 'Encrypted AES-256-GCM snapshot saved.'
-          : 'Formatted JSON snapshot saved.'
+          ? pick({ vi: 'Đã lưu snapshot mã hoá AES-256-GCM.', en: 'Encrypted AES-256-GCM snapshot saved.' })
+          : pick({ vi: 'Đã lưu snapshot JSON đã định dạng.', en: 'Formatted JSON snapshot saved.' })
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create snapshot.');
+      setError(err instanceof Error ? err.message : pick({ vi: 'Không tạo được snapshot.', en: 'Failed to create snapshot.' }));
     } finally {
       setBusy(false);
     }
@@ -98,7 +102,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
     try {
       const restored = await restoreFromSnapshotPayload(payload);
       onRestoreWorkspace(restored.folders, restored.activeFolderId);
-      onToast(`Restored workspace from "${snapLabel}".`);
+      onToast(pick({ vi: `Đã khôi phục không gian từ “${snapLabel}”.`, en: `Restored workspace from "${snapLabel}".` }));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Restore failed.');
     }
@@ -112,11 +116,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
     try {
       const restored = await restoreFromSnapshotPayload(decryptTarget.payload, decryptPass);
       onRestoreWorkspace(restored.folders, restored.activeFolderId);
-      onToast(`Decrypted & restored "${decryptTarget.label}".`);
+      onToast(pick({ vi: `Đã giải mã & khôi phục “${decryptTarget.label}”.`, en: `Decrypted & restored "${decryptTarget.label}".` }));
       setDecryptTarget(null);
       setDecryptPass('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Decryption failed.');
+      setError(err instanceof Error ? err.message : pick({ vi: 'Giải mã thất bại.', en: 'Decryption failed.' }));
     } finally {
       setBusy(false);
     }
@@ -133,7 +137,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
       const isEncrypted = parsed?.format === 'sticky-notes-pro-encrypted-v1';
       await handleRestoreAttempt(text, file.name, isEncrypted);
     } catch {
-      setError('Invalid JSON snapshot file.');
+      setError(pick({ vi: 'Tệp snapshot JSON không hợp lệ.', en: 'Invalid JSON snapshot file.' }));
     }
   };
 
@@ -141,7 +145,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
     try {
       await navigator.clipboard.writeText(snap.payload);
       setCopiedId(snap.id);
-      onToast('Snapshot JSON copied to clipboard.');
+      onToast(pick({ vi: 'Đã chép snapshot JSON vào bộ nhớ tạm.', en: 'Snapshot JSON copied to clipboard.' }));
       window.setTimeout(() => setCopiedId(null), 1400);
     } catch {
       // Ignore clipboard failure
@@ -157,9 +161,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
           <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
             <div className="p-3.5 flex items-center justify-between">
               <div>
-                <h2 className="text-xs font-bold text-[var(--ws-ink)]">Direct Export</h2>
+                <h2 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Xuất trực tiếp', en: 'Direct Export' })}</h2>
                 <p className="text-[11px] text-[var(--ws-muted)]">
-                  Download all {folders.length} folders locally anytime.
+                  {pick({ vi: `Tải mọi ${folders.length} thư mục về máy bất cứ lúc nào.`, en: `Download all ${folders.length} folders locally anytime.` })}
                 </p>
               </div>
               <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
@@ -171,23 +175,23 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 type="button"
                 onClick={() => {
                   exportNotesAsTxt(folders);
-                  onToast('Exported all notes as .txt');
+                  onToast(pick({ vi: 'Đã xuất mọi ghi chú dạng .txt', en: 'Exported all notes as .txt' }));
                 }}
                 className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Export .txt</span>
+                <span>{pick({ vi: 'Xuất .txt', en: 'Export .txt' })}</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
                   exportNotesAsJson(folders, activeFolderId);
-                  onToast('Exported all notes as .json');
+                  onToast(pick({ vi: 'Đã xuất mọi ghi chú dạng .json', en: 'Exported all notes as .json' }));
                 }}
                 className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Export .json</span>
+                <span>{pick({ vi: 'Xuất .json', en: 'Export .json' })}</span>
               </button>
             </div>
           </section>
@@ -198,7 +202,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#34A853]" />
                 <h2 className="text-xs font-bold text-[var(--ws-ink)]">
-                  Encrypted Snapshot Generator
+                  {pick({ vi: 'Tạo snapshot mã hoá', en: 'Encrypted Snapshot Generator' })}
                 </h2>
               </div>
               <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#34A853] text-white">
@@ -209,28 +213,28 @@ export const BackupView: React.FC<BackupViewProps> = ({
             <form onSubmit={handleCreateSnapshot} className="p-3.5 space-y-2.5">
               <div>
                 <label htmlFor="snap-label" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
-                  Snapshot Label
+                  {pick({ vi: 'Nhãn snapshot', en: 'Snapshot Label' })}
                 </label>
                 <input
                   id="snap-label"
                   type="text"
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
-                  placeholder="e.g. Sprint Review Backup"
+                  placeholder={pick({ vi: 'Ví dụ: Sao lưu rà soát Sprint', en: 'e.g. Sprint Review Backup' })}
                   className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
                 />
               </div>
 
               <div>
                 <label htmlFor="snap-pass" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
-                  Optional Encryption Passphrase (AES-256-GCM)
+                  {pick({ vi: 'Cụm mật khẩu mã hoá (tuỳ chọn, AES-256-GCM)', en: 'Optional Encryption Passphrase (AES-256-GCM)' })}
                 </label>
                 <input
                   id="snap-pass"
                   type="password"
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder="Leave blank for plain formatted JSON"
+                  placeholder={pick({ vi: 'Để trống để lưu JSON định dạng thường', en: 'Leave blank for plain formatted JSON' })}
                   className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
                 />
               </div>
@@ -247,7 +251,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                   disabled={busy}
                   className="min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold whitespace-nowrap disabled:opacity-50 cursor-pointer"
                 >
-                  {busy ? 'Creating…' : 'Create Snapshot'}
+                  {busy ? pick({ vi: 'Đang tạo…', en: 'Creating…' }) : pick({ vi: 'Tạo snapshot', en: 'Create Snapshot' })}
                 </button>
                 <button
                   type="button"
@@ -255,7 +259,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                   className="min-h-[40px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  <span>Import .json</span>
+                  <span>{pick({ vi: 'Nhập .json', en: 'Import .json' })}</span>
                 </button>
                 <input
                   ref={fileInputRef}
@@ -272,17 +276,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 <div className="w-full bg-white border border-[#202124] p-4 space-y-2.5 text-center">
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                     <Lock className="w-3.5 h-3.5 text-[#4285F4]" />
-                    <span>Encrypted Snapshots (Pro)</span>
+                    <span>{pick({ vi: 'Snapshot mã hoá (Pro)', en: 'Encrypted Snapshots (Pro)' })}</span>
                   </div>
                   <p className="text-[11px] text-[#5F6368]">
-                    Create AES-256-GCM snapshots with timestamp history &amp; 1-click restore.
+                    {pick({ vi: 'Tạo snapshot AES-256-GCM kèm lịch sử thời gian & khôi phục 1 chạm.', en: 'Create AES-256-GCM snapshots with timestamp history & 1-click restore.' })}
                   </p>
                   <button
                     type="button"
                     onClick={onOpenUpgrade}
                     className="w-full min-h-[38px] bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
                   >
-                    Upgrade to Pro
+                    {pick({ vi: 'Nâng cấp Pro', en: 'Upgrade to Pro' })}
                   </button>
                 </div>
               </div>
@@ -306,11 +310,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
                   className="w-full min-h-[38px] px-3 flex items-center justify-center gap-2 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
                 >
                   <Smartphone className="w-4 h-4" />
-                  <span>{isIOS ? 'Install on iOS Safari' : 'Install Offline PWA'}</span>
+                  <span>{isIOS ? pick({ vi: 'Cài trên Safari iOS', en: 'Install on iOS Safari' }) : pick({ vi: 'Cài PWA ngoại tuyến', en: 'Install Offline PWA' })}</span>
                 </button>
               )}
               <p className="text-[11px] leading-relaxed text-[var(--ws-muted)]">
-                To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run{' '}
+                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run' })}{' '}
                 <code className="font-mono-num text-[var(--ws-ink)]">npm run build</code>, copy{' '}
                 <code className="font-mono-num text-[var(--ws-ink)]">extension-manifest.json</code>{' '}
                 to <code className="font-mono-num text-[var(--ws-ink)]">dist/manifest.json</code>,
@@ -324,17 +328,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
         {/* Right Column: Timestamped Snapshot History */}
         <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col">
           <div className="p-3.5 border-b border-[var(--ws-border)] flex items-center justify-between">
-            <h2 className="text-xs font-bold text-[var(--ws-ink)]">Snapshot History</h2>
+            <h2 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Lịch sử snapshot', en: 'Snapshot History' })}</h2>
             <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white">
-              {snapshots.length} SAVED
+              {snapshots.length} {pick({ vi: 'ĐÃ LƯU', en: 'SAVED' })}
             </span>
           </div>
 
           {snapshots.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <p className="text-xs font-semibold text-[var(--ws-ink)]">No snapshots created yet</p>
+              <p className="text-xs font-semibold text-[var(--ws-ink)]">{pick({ vi: 'Chưa có snapshot nào', en: 'No snapshots created yet' })}</p>
               <p className="mt-1 text-[11px] text-[var(--ws-muted)] max-w-[240px]">
-                Generate a formatted or AES-256 encrypted JSON snapshot to enable 1-click restore.
+                {pick({ vi: 'Tạo snapshot JSON định dạng thường hoặc mã hoá AES-256 để khôi phục 1 chạm.', en: 'Generate a formatted or AES-256 encrypted JSON snapshot to enable 1-click restore.' })}
               </p>
             </div>
           ) : (
@@ -359,15 +363,15 @@ export const BackupView: React.FC<BackupViewProps> = ({
                         </span>
                       </div>
                       <div className="mt-1 text-[11px] font-mono-num text-[var(--ws-muted)]">
-                        {new Date(snap.createdAt).toLocaleString()} · {snap.folderCount} folders ·{' '}
-                        {snap.totalWords} words
+                        {new Date(snap.createdAt).toLocaleString()} · {snap.folderCount} {pick({ vi: 'thư mục', en: 'folders' })} ·{' '}
+                        {snap.totalWords} {pick({ vi: 'từ', en: 'words' })}
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onDeleteSnapshot(snap.id)}
-                      aria-label={`Delete snapshot ${snap.label}`}
+                      aria-label={pick({ vi: `Xoá snapshot ${snap.label}`, en: `Delete snapshot ${snap.label}` })}
                       className="h-[32px] w-[32px] flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-muted)] hover:border-[#EA4335] hover:text-[#EA4335] hover:bg-[#EA4335]/[0.06] shrink-0 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -381,7 +385,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                       className="min-h-[34px] px-2 flex items-center justify-center gap-1 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Restore</span>
+                      <span>{pick({ vi: 'Khôi phục', en: 'Restore' })}</span>
                     </button>
                     <button
                       type="button"
@@ -399,12 +403,12 @@ export const BackupView: React.FC<BackupViewProps> = ({
                       {copiedId === snap.id ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-[#34A853]" />
-                          <span className="text-[#34A853]">Copied</span>
+                          <span className="text-[#34A853]">{pick({ vi: 'Đã chép', en: 'Copied' })}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5" />
-                          <span>Copy</span>
+                          <span>{pick({ vi: 'Chép', en: 'Copy' })}</span>
                         </>
                       )}
                     </button>
@@ -421,7 +425,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Decrypt snapshot"
+          aria-label={pick({ vi: 'Giải mã snapshot', en: 'Decrypt snapshot' })}
           className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-4"
         >
           <form
@@ -429,9 +433,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
           >
             <div className="p-4">
-              <h3 className="text-sm font-bold text-[#202124]">Decrypt &amp; Restore Snapshot</h3>
+              <h3 className="text-sm font-bold text-[#202124]">{pick({ vi: 'Giải mã & Khôi phục snapshot', en: 'Decrypt & Restore Snapshot' })}</h3>
               <p className="mt-1 text-xs text-[#5F6368]">
-                Enter the passphrase used to encrypt &ldquo;{decryptTarget.label}&rdquo;.
+                {pick({ vi: 'Nhập cụm mật khẩu đã dùng để mã hoá snapshot này.', en: 'Enter the passphrase used to encrypt this snapshot.' })}
               </p>
             </div>
             <div className="p-4 space-y-2.5">
@@ -440,7 +444,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 autoFocus
                 value={decryptPass}
                 onChange={(e) => setDecryptPass(e.target.value)}
-                placeholder="Passphrase…"
+                placeholder={pick({ vi: 'Cụm mật khẩu…', en: 'Passphrase…' })}
                 className="w-full min-h-[40px] px-3 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
               />
               {error && (
@@ -455,14 +459,14 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 onClick={() => setDecryptTarget(null)}
                 className="min-h-[38px] px-3.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] text-xs font-semibold cursor-pointer"
               >
-                Cancel
+                {pick({ vi: 'Huỷ', en: 'Cancel' })}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
               >
-                {busy ? 'Restoring…' : 'Decrypt & Restore'}
+                {busy ? pick({ vi: 'Đang khôi phục…', en: 'Restoring…' }) : pick({ vi: 'Giải mã & Khôi phục', en: 'Decrypt & Restore' })}
               </button>
             </div>
           </form>

@@ -28,6 +28,8 @@ for (const file of files) {
       if (!/\s/.test(text)) continue; // single word/symbol allowed
       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
       if (/^(VI|EN)$/.test(text)) continue;
+      // Proper names / code identifiers identical in both locales.
+      if (/^(A4 PDF|PWA &amp; Chrome MV3|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
       violations++;
     }

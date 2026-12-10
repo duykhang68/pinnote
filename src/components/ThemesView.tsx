@@ -2,12 +2,14 @@ import React from 'react';
 import { Check, Lock, Palette } from 'lucide-react';
 import type { ThemeId } from '../types/notes';
 import { THEME_LIST } from '../lib/themes';
+import type { SupportedLocale } from '../data/seoContent';
 
 interface ThemesViewProps {
   isPro: boolean;
   activeTheme: ThemeId;
   onSelectTheme: (theme: ThemeId) => void;
   onOpenUpgrade: () => void;
+  locale?: SupportedLocale;
 }
 
 export const ThemesView: React.FC<ThemesViewProps> = ({
@@ -15,17 +17,19 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
   activeTheme,
   onSelectTheme,
   onOpenUpgrade,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   return (
     <div className="space-y-4">
       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <Palette className="w-4 h-4 text-[#4285F4]" />
-            <h2 className="text-sm font-bold text-[var(--ws-ink)]">Workspace Themes</h2>
+            <h2 className="text-sm font-bold text-[var(--ws-ink)]">{pick({ vi: 'Giao diện không gian làm việc', en: 'Workspace Themes' })}</h2>
           </div>
           <p className="mt-1 text-xs text-[var(--ws-muted)]">
-            Zero border-radius, zero drop-shadows, high-contrast color palettes.
+            {pick({ vi: 'Bo góc 0px, không bóng đổ, bảng màu tương phản cao.', en: 'Zero border-radius, zero drop-shadows, high-contrast color palettes.' })}
           </p>
         </div>
 
@@ -35,7 +39,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
             onClick={onOpenUpgrade}
             className="min-h-[38px] px-3.5 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
-            Unlock All 6 Themes
+            {pick({ vi: 'Mở khoá cả 6 giao diện', en: 'Unlock All 6 Themes' })}
           </button>
         )}
       </div>
@@ -97,11 +101,11 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
                 ) : isSelected ? (
                   <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white inline-flex items-center gap-1 shrink-0">
                     <Check className="w-3 h-3" />
-                    ACTIVE
+                    {pick({ vi: 'ĐANG DÙNG', en: 'ACTIVE' })}
                   </span>
                 ) : (
                   <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num border border-[var(--ws-border)] text-[var(--ws-muted)] shrink-0">
-                    APPLY
+                    {pick({ vi: 'DÙNG', en: 'APPLY' })}
                   </span>
                 )}
               </div>
@@ -112,13 +116,13 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
 
       {/* Palette Token Reference Strip */}
       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 space-y-2.5">
-        <div className="text-xs font-bold text-[var(--ws-ink)]">Google 4-Color System Tokens</div>
+        <div className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Mã màu hệ thống Google 4 màu', en: 'Google 4-Color System Tokens' })}</div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {[
-            { name: 'Primary Blue', hex: '#4285F4', text: '#FFFFFF' },
+            { name: pick({ vi: 'Xanh chủ đạo', en: 'Primary Blue' }), hex: '#4285F4', text: '#FFFFFF' },
             { name: 'Pro Green', hex: '#34A853', text: '#FFFFFF' },
-            { name: 'Alert Red', hex: '#EA4335', text: '#FFFFFF' },
-            { name: 'Pass Yellow', hex: '#FBBC05', text: '#202124' },
+            { name: pick({ vi: 'Đỏ cảnh báo', en: 'Alert Red' }), hex: '#EA4335', text: '#FFFFFF' },
+            { name: pick({ vi: 'Vàng lượt qua', en: 'Pass Yellow' }), hex: '#FBBC05', text: '#202124' },
           ].map((swatch) => (
             <div
               key={swatch.hex}

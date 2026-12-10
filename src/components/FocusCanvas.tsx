@@ -15,6 +15,7 @@ import { countWordsAndChars } from '../lib/backupEngine';
 import { toggleTodoLine } from '../lib/markdownEngine';
 import { MarkdownSlashEditor } from './MarkdownSlashEditor';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import type { SupportedLocale } from '../data/seoContent';
 
 type FocusViewMode = 'edit' | 'split' | 'preview';
 
@@ -31,6 +32,7 @@ interface FocusCanvasProps {
   onOpenUpgrade: () => void;
   onRequestPrint?: (note: NoteSlot, folderName: string) => void;
   onExitFocus?: () => void;
+  locale?: SupportedLocale;
 }
 
 export const FocusCanvas: React.FC<FocusCanvasProps> = ({
@@ -46,7 +48,9 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
   onOpenUpgrade,
   onRequestPrint,
   onExitFocus,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
   const folder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
@@ -79,7 +83,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
           <select
             value={folder.id}
             onChange={(e) => onSelectFolder(e.target.value)}
-            aria-label="Focus mode folder"
+            aria-label={pick({ vi: 'Thư mục ở chế độ tập trung', en: 'Focus mode folder' })}
             className="h-[32px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] cursor-pointer"
           >
             {folders.map((f) => (
@@ -92,7 +96,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
           <div
             className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]"
             role="tablist"
-            aria-label="Focus note selector"
+            aria-label={pick({ vi: 'Chọn ghi chú tập trung', en: 'Focus note selector' })}
           >
             {([0, 1, 2] as const).map((idx) => {
               const selected = activeNoteIndex === idx;
@@ -120,14 +124,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
           {/* Edit / Split / Preview Mode Switcher */}
           <div
             role="group"
-            aria-label="Markdown view mode"
+            aria-label={pick({ vi: 'Chế độ xem Markdown', en: 'Markdown view mode' })}
             className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]"
           >
             <button
               type="button"
               onClick={() => setViewMode('edit')}
               aria-pressed={effectiveMode === 'edit'}
-              title="Live Markdown Edit"
+              title={pick({ vi: 'Sửa Markdown trực tiếp', en: 'Live Markdown Edit' })}
               className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: effectiveMode === 'edit' ? '#4285F4' : '#FFFFFF',
@@ -135,7 +139,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
               }}
             >
               <Pencil className="w-3 h-3" />
-              <span>Edit</span>
+              <span>{pick({ vi: 'Sửa', en: 'Edit' })}</span>
             </button>
 
             {!compact && (
@@ -143,7 +147,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
                 type="button"
                 onClick={() => setViewMode('split')}
                 aria-pressed={effectiveMode === 'split'}
-                title="Split Edit & Preview"
+                title={pick({ vi: 'Sửa & Xem trước tách đôi', en: 'Split Edit & Preview' })}
                 className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: effectiveMode === 'split' ? '#4285F4' : '#FFFFFF',
@@ -151,7 +155,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
                 }}
               >
                 <Columns2 className="w-3 h-3" />
-                <span>Split</span>
+                <span>{pick({ vi: 'Chia đôi', en: 'Split' })}</span>
               </button>
             )}
 
@@ -159,7 +163,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
               type="button"
               onClick={() => setViewMode('preview')}
               aria-pressed={effectiveMode === 'preview'}
-              title="Rendered Markdown Preview"
+              title={pick({ vi: 'Xem trước Markdown đã hiển thị', en: 'Rendered Markdown Preview' })}
               className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
               style={{
                 backgroundColor: effectiveMode === 'preview' ? '#4285F4' : '#FFFFFF',
@@ -167,7 +171,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
               }}
             >
               <Eye className="w-3 h-3" />
-              <span>Preview</span>
+              <span>{pick({ vi: 'Xem trước', en: 'Preview' })}</span>
             </button>
           </div>
 
@@ -175,7 +179,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             <button
               type="button"
               onClick={() => onRequestPrint(note, folder.name)}
-              title="Print / Export A4 PDF"
+              title={pick({ vi: 'In / Xuất PDF A4', en: 'Print / Export A4 PDF' })}
               className="min-h-[32px] px-2.5 flex items-center gap-1 text-xs font-semibold bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] whitespace-nowrap cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -193,7 +197,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
+            <span>{copied ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép', en: 'Copy' })}</span>
           </button>
 
           {onExitFocus && (
@@ -203,7 +207,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
               className="min-h-[32px] px-2.5 flex items-center gap-1 text-xs font-semibold bg-[#202124] text-white border border-[#202124] whitespace-nowrap cursor-pointer"
             >
               <Minimize2 className="w-3.5 h-3.5" />
-              <span>Notes</span>
+              <span>{pick({ vi: 'Ghi chú', en: 'Notes' })}</span>
             </button>
           )}
         </div>
@@ -216,8 +220,8 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             type="text"
             value={note.title}
             onChange={(e) => onChangeTitle(folder.id, activeNoteIndex, e.target.value)}
-            placeholder="Untitled note"
-            aria-label="Focus note title"
+            placeholder={pick({ vi: 'Ghi chú chưa đặt tên', en: 'Untitled note' })}
+            aria-label={pick({ vi: 'Tiêu đề ghi chú tập trung', en: 'Focus note title' })}
             className="w-full text-lg font-bold tracking-tight text-[#202124] placeholder:text-[#5F6368]/60 bg-transparent border-none p-0 focus:outline-none"
           />
         </div>
@@ -235,8 +239,8 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
                 value={note.content}
                 onChange={(next) => onChangeContent(folder.id, activeNoteIndex, next)}
                 largeText
-                placeholder="Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…"
-                ariaLabel="Focus mode Markdown canvas"
+                placeholder={pick({ vi: 'Gõ / để chèn khối Markdown (H1, H2, Todo, Trích dẫn, Code) hoặc viết tự do…', en: 'Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…' })}
+                ariaLabel={pick({ vi: 'Khung soạn Markdown tập trung', en: 'Focus mode Markdown canvas' })}
               />
             </div>
           )}
@@ -261,14 +265,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
       {/* Minimal Metrics Footer */}
       <div className="h-[34px] shrink-0 flex items-center justify-between px-4 border-t border-[#DADCE0] bg-[#F8F9FA] text-[11px] text-[#5F6368]">
         <span className="font-mono-num">
-          {words} words · {chars} chars
+          {words} {pick({ vi: 'từ', en: 'words' })} · {chars} {pick({ vi: 'ký tự', en: 'chars' })}
         </span>
         <span className="font-mono-num uppercase">
           {effectiveMode === 'split'
-            ? 'Split Markdown'
+            ? pick({ vi: 'Markdown chia đôi', en: 'Split Markdown' })
             : effectiveMode === 'preview'
-              ? 'Markdown Preview'
-              : 'Type / for blocks · Focus'}
+              ? pick({ vi: 'Xem trước Markdown', en: 'Markdown Preview' })
+              : pick({ vi: 'Gõ / để chèn khối · Tập trung', en: 'Type / for blocks · Focus' })}
         </span>
       </div>
 
@@ -280,15 +284,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#202124]">
                   <Lock className="w-4 h-4 text-[#4285F4]" />
-                  <span>Focus Mode</span>
+                  <span>{pick({ vi: 'Chế độ Tập trung', en: 'Focus Mode' })}</span>
                 </span>
                 <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#34A853] text-white">
                   PRO
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-[#5F6368]">
-                Strip away all UI distractions into a crisp monochrome Markdown surface with Split
-                Preview and A4 PDF export. Unlock with{' '}
+                {pick({ vi: 'Loại bỏ mọi thành phần gây xao nhãng vào một bề mặt Markdown đơn sắc sắc nét với Xem trước tách đôi và xuất PDF A4. Mở khoá bằng', en: 'Strip away all UI distractions into a crisp monochrome Markdown surface with Split Preview and A4 PDF export. Unlock with' })}{' '}
                 <span className="font-mono-num font-bold text-[#202124]">PRO-2026-UNLOCK</span>.
               </p>
             </div>
@@ -299,7 +302,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
                 className="w-full min-h-[40px] px-4 flex items-center justify-center gap-2 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Unlock Pro Workspace</span>
+                <span>{pick({ vi: 'Mở khoá không gian Pro', en: 'Unlock Pro Workspace' })}</span>
               </button>
             </div>
           </div>

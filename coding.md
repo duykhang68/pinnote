@@ -51,6 +51,709 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-3-pha-n-1-chua-n-hoa-ngo-n-ngu-focus-backu-20261210-224347-bc9d000] Batch 3 (phần 1): Chuẩn hoá ngôn ngữ Focus/Backup/Themes
+<!-- coding-task id=batch-3-pha-n-1-chua-n-hoa-ngo-n-ngu-focus-backu-20261210-224347-bc9d000 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:43:47 GMT+7 (2026-12-10T15:43:47.976Z)
+- **HEAD lúc ghi:** `bc9d000b1834192e9c53bb6a10f4d420577ab1f6` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +93 / −76 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 3 (part 1): Single-language Focus/Backup/Themes
+- **VI:** ThemesView, FocusCanvas và BackupView chuyển toàn bộ sang pick theo locale (nhãn nút, placeholder, aria-label, toast, paywall Focus, snapshot/backup và modal giải mã); truyền locale từ App vào cả 3 component. Audit-locale trên 3 file: 0 vi phạm.
+- **EN:** ThemesView, FocusCanvas and BackupView fully converted to locale pick() rendering (buttons, placeholders, aria-labels, toasts, Focus paywall, snapshot/backup flows and the decrypt modal); locale is now passed from App into all three. audit-locale on the 3 files: 0 violations.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/audit-locale.mjs` | 2 | 0 |
+| M | `src/App.tsx` | 5 | 1 |
+| M | `src/components/BackupView.tsx` | 46 | 42 |
+| M | `src/components/FocusCanvas.tsx` | 27 | 24 |
+| M | `src/components/ThemesView.tsx` | 13 | 9 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/audit-locale.mjs b/scripts/audit-locale.mjs
+index 0f4d3cb..66e2ab5 100644
+--- a/scripts/audit-locale.mjs
++++ b/scripts/audit-locale.mjs
+@@ -28,6 +28,8 @@ for (const file of files) {
+       if (!/\s/.test(text)) continue; // single word/symbol allowed
+       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
+       if (/^(VI|EN)$/.test(text)) continue;
++      // Proper names / code identifiers identical in both locales.
++      if (/^(A4 PDF|PWA &amp; Chrome MV3|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
+       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
+       violations++;
+     }
+diff --git a/src/App.tsx b/src/App.tsx
+index 1e3f11a..77af68f 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4320,6 +4320,7 @@ export default function App() {
+                 {/* Pane 2 Content: Live Side-by-Side Focus Canvas */}
+                 {state.duoRightMode === 'focus' && (
+                   <FocusCanvas
++                    locale={locale}
+                     folders={state.folders}
+                     activeFolderId={secondaryFolder.id}
+                     activeNoteIndex={state.secondaryNoteIndex}
+@@ -4462,6 +4463,7 @@ export default function App() {
+ 
+           {state.activeTab === 'focus' && (
+             <FocusCanvas
++              locale={locale}
+               folders={state.folders}
+               activeFolderId={activeFolder.id}
+               activeNoteIndex={state.activeNoteIndex}
+@@ -4486,11 +4488,12 @@ export default function App() {
+ 
+           {state.activeTab === 'themes' && (
+             <ThemesView
++              locale={locale}
+               isPro={isPro}
+               activeTheme={activeThemeId}
+               onSelectTheme={(nextTheme) => {
+                 updateState((prev) => ({ ...prev, theme: nextTheme }));
+-                showToast(`Applied "${THEMES[nextTheme].name}" theme.`);
++                showToast(locale === 'vi' ? `Đã áp dụng giao diện “${THEMES[nextTheme].name}”.` : `Applied "${THEMES[nextTheme].name}" theme.`);
+               }}
+               onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+             />
+@@ -4498,6 +4501,7 @@ export default function App() {
+ 
+           {state.activeTab === 'backup' && (
+             <BackupView
++              locale={locale}
+               isPro={isPro}
+               folders={state.folders}
+               activeFolderId={activeFolder.id}
+diff --git a/src/components/BackupView.tsx b/src/components/BackupView.tsx
+index 6d4f028..033ecd2 100644
+--- a/src/components/BackupView.tsx
++++ b/src/components/BackupView.tsx
+@@ -20,6 +20,7 @@ import {
+   restoreFromSnapshotPayload,
+ } from '../lib/backupEngine';
+ import { storageAdapter } from '../lib/storageAdapter';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface BackupViewProps {
+   isPro: boolean;
+@@ -35,6 +36,7 @@ interface BackupViewProps {
+   onDeleteSnapshot: (snapshotId: string) => void;
+   onRestoreWorkspace: (folders: Folder[], activeFolderId: string) => void;
+   onToast: (message: string) => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const BackupView: React.FC<BackupViewProps> = ({
+@@ -51,7 +53,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
+   onDeleteSnapshot,
+   onRestoreWorkspace,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [label, setLabel] = useState('');
+   const [passphrase, setPassphrase] = useState('');
+   const [busy, setBusy] = useState(false);
+@@ -78,11 +82,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
+       setPassphrase('');
+       onToast(
+         snap.encrypted
+-          ? 'Encrypted AES-256-GCM snapshot saved.'
+-          : 'Formatted JSON snapshot saved.'
++          ? pick({ vi: 'Đã lưu snapshot mã hoá AES-256-GCM.', en: 'Encrypted AES-256-GCM snapshot saved.' })
++          : pick({ vi: 'Đã lưu snapshot JSON đã định dạng.', en: 'Formatted JSON snapshot saved.' })
+       );
+     } catch (err) {
+-      setError(err instanceof Error ? err.message : 'Failed to create snapshot.');
++      setError(err instanceof Error ? err.message : pick({ vi: 'Không tạo được snapshot.', en: 'Failed to create snapshot.' }));
+     } finally {
+       setBusy(false);
+     }
+@@ -98,7 +102,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+     try {
+       const restored = await restoreFromSnapshotPayload(payload);
+       onRestoreWorkspace(restored.folders, restored.activeFolderId);
+-      onToast(`Restored workspace from "${snapLabel}".`);
++      onToast(pick({ vi: `Đã khôi phục không gian từ “${snapLabel}”.`, en: `Restored workspace from "${snapLabel}".` }));
+     } catch (err) {
+       setError(err instanceof Error ? err.message : 'Restore failed.');
+     }
+@@ -112,11 +116,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
+     try {
+       const restored = await restoreFromSnapshotPayload(decryptTarget.payload, decryptPass);
+       onRestoreWorkspace(restored.folders, restored.activeFolderId);
+-      onToast(`Decrypted & restored "${decryptTarget.label}".`);
++      onToast(pick({ vi: `Đã giải mã & khôi phục “${decryptTarget.label}”.`, en: `Decrypted & restored "${decryptTarget.label}".` }));
+       setDecryptTarget(null);
+       setDecryptPass('');
+     } catch (err) {
+-      setError(err instanceof Error ? err.message : 'Decryption failed.');
++      setError(err instanceof Error ? err.message : pick({ vi: 'Giải mã thất bại.', en: 'Decryption failed.' }));
+     } finally {
+       setBusy(false);
+     }
+@@ -133,7 +137,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+       const isEncrypted = parsed?.format === 'sticky-notes-pro-encrypted-v1';
+       await handleRestoreAttempt(text, file.name, isEncrypted);
+     } catch {
+-      setError('Invalid JSON snapshot file.');
++      setError(pick({ vi: 'Tệp snapshot JSON không hợp lệ.', en: 'Invalid JSON snapshot file.' }));
+     }
+   };
+ 
+@@ -141,7 +145,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+     try {
+       await navigator.clipboard.writeText(snap.payload);
+       setCopiedId(snap.id);
+-      onToast('Snapshot JSON copied to clipboard.');
++      onToast(pick({ vi: 'Đã chép snapshot JSON vào bộ nhớ tạm.', en: 'Snapshot JSON copied to clipboard.' }));
+       window.setTimeout(() => setCopiedId(null), 1400);
+     } catch {
+       // Ignore clipboard failure
+@@ -157,9 +161,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
+           <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+             <div className="p-3.5 flex items-center justify-between">
+               <div>
+-                <h2 className="text-xs font-bold text-[var(--ws-ink)]">Direct Export</h2>
++                <h2 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Xuất trực tiếp', en: 'Direct Export' })}</h2>
+                 <p className="text-[11px] text-[var(--ws-muted)]">
+-                  Download all {folders.length} folders locally anytime.
++                  {pick({ vi: `Tải mọi ${folders.length} thư mục về máy bất cứ lúc nào.`, en: `Download all ${folders.length} folders locally anytime.` })}
+                 </p>
+               </div>
+               <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
+@@ -171,23 +175,23 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 type="button"
+                 onClick={() => {
+                   exportNotesAsTxt(folders);
+-                  onToast('Exported all notes as .txt');
++                  onToast(pick({ vi: 'Đã xuất mọi ghi chú dạng .txt', en: 'Exported all notes as .txt' }));
+                 }}
+                 className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+               >
+                 <Download className="w-4 h-4" />
+-                <span>Export .txt</span>
++                <span>{pick({ vi: 'Xuất .txt', en: 'Export .txt' })}</span>
+               </button>
+               <button
+                 type="button"
+                 onClick={() => {
+                   exportNotesAsJson(folders, activeFolderId);
+-                  onToast('Exported all notes as .json');
++                  onToast(pick({ vi: 'Đã xuất mọi ghi chú dạng .json', en: 'Exported all notes as .json' }));
+                 }}
+                 className="min-h-[38px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+               >
+                 <Download className="w-4 h-4" />
+-                <span>Export .json</span>
++                <span>{pick({ vi: 'Xuất .json', en: 'Export .json' })}</span>
+               </button>
+             </div>
+           </section>
+@@ -198,7 +202,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+               <div className="flex items-center gap-2">
+                 <ShieldCheck className="w-4 h-4 text-[#34A853]" />
+                 <h2 className="text-xs font-bold text-[var(--ws-ink)]">
+-                  Encrypted Snapshot Generator
++                  {pick({ vi: 'Tạo snapshot mã hoá', en: 'Encrypted Snapshot Generator' })}
+                 </h2>
+               </div>
+               <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#34A853] text-white">
+@@ -209,28 +213,28 @@ export const BackupView: React.FC<BackupViewProps> = ({
+             <form onSubmit={handleCreateSnapshot} className="p-3.5 space-y-2.5">
+               <div>
+                 <label htmlFor="snap-label" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                  Snapshot Label
++                  {pick({ vi: 'Nhãn snapshot', en: 'Snapshot Label' })}
+                 </label>
+                 <input
+                   id="snap-label"
+                   type="text"
+                   value={label}
+                   onChange={(e) => setLabel(e.target.value)}
+-                  placeholder="e.g. Sprint Review Backup"
++                  placeholder={pick({ vi: 'Ví dụ: Sao lưu rà soát Sprint', en: 'e.g. Sprint Review Backup' })}
+                   className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+                 />
+               </div>
+ 
+               <div>
+                 <label htmlFor="snap-pass" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                  Optional Encryption Passphrase (AES-256-GCM)
++                  {pick({ vi: 'Cụm mật khẩu mã hoá (tuỳ chọn, AES-256-GCM)', en: 'Optional Encryption Passphrase (AES-256-GCM)' })}
+                 </label>
+                 <input
+                   id="snap-pass"
+                   type="password"
+                   value={passphrase}
+                   onChange={(e) => setPassphrase(e.target.value)}
+-                  placeholder="Leave blank for plain formatted JSON"
++                  placeholder={pick({ vi: 'Để trống để lưu JSON định dạng thường', en: 'Leave blank for plain formatted JSON' })}
+                   className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+                 />
+               </div>
+@@ -247,7 +251,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                   disabled={busy}
+                   className="min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                 >
+-                  {busy ? 'Creating…' : 'Create Snapshot'}
++                  {busy ? pick({ vi: 'Đang tạo…', en: 'Creating…' }) : pick({ vi: 'Tạo snapshot', en: 'Create Snapshot' })}
+                 </button>
+                 <button
+                   type="button"
+@@ -255,7 +259,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                   className="min-h-[40px] px-3 flex items-center justify-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+                 >
+                   <Upload className="w-4 h-4" />
+-                  <span>Import .json</span>
++                  <span>{pick({ vi: 'Nhập .json', en: 'Import .json' })}</span>
+                 </button>
+                 <input
+                   ref={fileInputRef}
+@@ -272,17 +276,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 <div className="w-full bg-white border border-[#202124] p-4 space-y-2.5 text-center">
+                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                     <Lock className="w-3.5 h-3.5 text-[#4285F4]" />
+-                    <span>Encrypted Snapshots (Pro)</span>
++                    <span>{pick({ vi: 'Snapshot mã hoá (Pro)', en: 'Encrypted Snapshots (Pro)' })}</span>
+                   </div>
+                   <p className="text-[11px] text-[#5F6368]">
+-                    Create AES-256-GCM snapshots with timestamp history &amp; 1-click restore.
++                    {pick({ vi: 'Tạo snapshot AES-256-GCM kèm lịch sử thời gian & khôi phục 1 chạm.', en: 'Create AES-256-GCM snapshots with timestamp history & 1-click restore.' })}
+                   </p>
+                   <button
+                     type="button"
+                     onClick={onOpenUpgrade}
+                     className="w-full min-h-[38px] bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+                   >
+-                    Upgrade to Pro
++                    {pick({ vi: 'Nâng cấp Pro', en: 'Upgrade to Pro' })}
+                   </button>
+                 </div>
+               </div>
+@@ -306,11 +310,11 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                   className="w-full min-h-[38px] px-3 flex items-center justify-center gap-2 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+                 >
+                   <Smartphone className="w-4 h-4" />
+-                  <span>{isIOS ? 'Install on iOS Safari' : 'Install Offline PWA'}</span>
++                  <span>{isIOS ? pick({ vi: 'Cài trên Safari iOS', en: 'Install on iOS Safari' }) : pick({ vi: 'Cài PWA ngoại tuyến', en: 'Install Offline PWA' })}</span>
+                 </button>
+               )}
+               <p className="text-[11px] leading-relaxed text-[var(--ws-muted)]">
+-                To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run{' '}
++                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run' })}{' '}
+                 <code className="font-mono-num text-[var(--ws-ink)]">npm run build</code>, copy{' '}
+                 <code className="font-mono-num text-[var(--ws-ink)]">extension-manifest.json</code>{' '}
+                 to <code className="font-mono-num text-[var(--ws-ink)]">dist/manifest.json</code>,
+@@ -324,17 +328,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
+         {/* Right Column: Timestamped Snapshot History */}
+         <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col">
+           <div className="p-3.5 border-b border-[var(--ws-border)] flex items-center justify-between">
+-            <h2 className="text-xs font-bold text-[var(--ws-ink)]">Snapshot History</h2>
++            <h2 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Lịch sử snapshot', en: 'Snapshot History' })}</h2>
+             <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white">
+-              {snapshots.length} SAVED
++              {snapshots.length} {pick({ vi: 'ĐÃ LƯU', en: 'SAVED' })}
+             </span>
+           </div>
+ 
+           {snapshots.length === 0 ? (
+             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+-              <p className="text-xs font-semibold text-[var(--ws-ink)]">No snapshots created yet</p>
++              <p className="text-xs font-semibold text-[var(--ws-ink)]">{pick({ vi: 'Chưa có snapshot nào', en: 'No snapshots created yet' })}</p>
+               <p className="mt-1 text-[11px] text-[var(--ws-muted)] max-w-[240px]">
+-                Generate a formatted or AES-256 encrypted JSON snapshot to enable 1-click restore.
++                {pick({ vi: 'Tạo snapshot JSON định dạng thường hoặc mã hoá AES-256 để khôi phục 1 chạm.', en: 'Generate a formatted or AES-256 encrypted JSON snapshot to enable 1-click restore.' })}
+               </p>
+             </div>
+           ) : (
+@@ -359,15 +363,15 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                         </span>
+                       </div>
+                       <div className="mt-1 text-[11px] font-mono-num text-[var(--ws-muted)]">
+-                        {new Date(snap.createdAt).toLocaleString()} · {snap.folderCount} folders ·{' '}
+-                        {snap.totalWords} words
++                        {new Date(snap.createdAt).toLocaleString()} · {snap.folderCount} {pick({ vi: 'thư mục', en: 'folders' })} ·{' '}
++                        {snap.totalWords} {pick({ vi: 'từ', en: 'words' })}
+                       </div>
+                     </div>
+ 
+                     <button
+                       type="button"
+                       onClick={() => onDeleteSnapshot(snap.id)}
+-                      aria-label={`Delete snapshot ${snap.label}`}
++                      aria-label={pick({ vi: `Xoá snapshot ${snap.label}`, en: `Delete snapshot ${snap.label}` })}
+                       className="h-[32px] w-[32px] flex items-center justify-center border border-[var(--ws-border)] text-[var(--ws-muted)] hover:border-[#EA4335] hover:text-[#EA4335] hover:bg-[#EA4335]/[0.06] shrink-0 cursor-pointer"
+                     >
+                       <Trash2 className="w-3.5 h-3.5" />
+@@ -381,7 +385,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                       className="min-h-[34px] px-2 flex items-center justify-center gap-1 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                     >
+                       <RotateCcw className="w-3.5 h-3.5" />
+-                      <span>Restore</span>
++                      <span>{pick({ vi: 'Khôi phục', en: 'Restore' })}</span>
+                     </button>
+                     <button
+                       type="button"
+@@ -399,12 +403,12 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                       {copiedId === snap.id ? (
+                         <>
+                           <Check className="w-3.5 h-3.5 text-[#34A853]" />
+-                          <span className="text-[#34A853]">Copied</span>
++                          <span className="text-[#34A853]">{pick({ vi: 'Đã chép', en: 'Copied' })}</span>
+                         </>
+                       ) : (
+                         <>
+                           <Copy className="w-3.5 h-3.5" />
+-                          <span>Copy</span>
++                          <span>{pick({ vi: 'Chép', en: 'Copy' })}</span>
+                         </>
+                       )}
+                     </button>
+@@ -421,7 +425,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+         <div
+           role="dialog"
+           aria-modal="true"
+-          aria-label="Decrypt snapshot"
++          aria-label={pick({ vi: 'Giải mã snapshot', en: 'Decrypt snapshot' })}
+           className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-4"
+         >
+           <form
+@@ -429,9 +433,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
+             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+           >
+             <div className="p-4">
+-              <h3 className="text-sm font-bold text-[#202124]">Decrypt &amp; Restore Snapshot</h3>
++              <h3 className="text-sm font-bold text-[#202124]">{pick({ vi: 'Giải mã & Khôi phục snapshot', en: 'Decrypt & Restore Snapshot' })}</h3>
+               <p className="mt-1 text-xs text-[#5F6368]">
+-                Enter the passphrase used to encrypt &ldquo;{decryptTarget.label}&rdquo;.
++                {pick({ vi: 'Nhập cụm mật khẩu đã dùng để mã hoá snapshot này.', en: 'Enter the passphrase used to encrypt this snapshot.' })}
+               </p>
+             </div>
+             <div className="p-4 space-y-2.5">
+@@ -440,7 +444,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 autoFocus
+                 value={decryptPass}
+                 onChange={(e) => setDecryptPass(e.target.value)}
+-                placeholder="Passphrase…"
++                placeholder={pick({ vi: 'Cụm mật khẩu…', en: 'Passphrase…' })}
+                 className="w-full min-h-[40px] px-3 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+               />
+               {error && (
+@@ -455,14 +459,14 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 onClick={() => setDecryptTarget(null)}
+                 className="min-h-[38px] px-3.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] text-xs font-semibold cursor-pointer"
+               >
+-                Cancel
++                {pick({ vi: 'Huỷ', en: 'Cancel' })}
+               </button>
+               <button
+                 type="submit"
+                 disabled={busy}
+                 className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+               >
+-                {busy ? 'Restoring…' : 'Decrypt & Restore'}
++                {busy ? pick({ vi: 'Đang khôi phục…', en: 'Restoring…' }) : pick({ vi: 'Giải mã & Khôi phục', en: 'Decrypt & Restore' })}
+               </button>
+             </div>
+           </form>
+diff --git a/src/components/FocusCanvas.tsx b/src/components/FocusCanvas.tsx
+index 0e160cc..ba35b1d 100644
+--- a/src/components/FocusCanvas.tsx
++++ b/src/components/FocusCanvas.tsx
+@@ -15,6 +15,7 @@ import { countWordsAndChars } from '../lib/backupEngine';
+ import { toggleTodoLine } from '../lib/markdownEngine';
+ import { MarkdownSlashEditor } from './MarkdownSlashEditor';
+ import { MarkdownRenderer } from './MarkdownRenderer';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ type FocusViewMode = 'edit' | 'split' | 'preview';
+ 
+@@ -31,6 +32,7 @@ interface FocusCanvasProps {
+   onOpenUpgrade: () => void;
+   onRequestPrint?: (note: NoteSlot, folderName: string) => void;
+   onExitFocus?: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+@@ -46,7 +48,9 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+   onOpenUpgrade,
+   onRequestPrint,
+   onExitFocus,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [copied, setCopied] = useState(false);
+   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
+   const folder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
+@@ -79,7 +83,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+           <select
+             value={folder.id}
+             onChange={(e) => onSelectFolder(e.target.value)}
+-            aria-label="Focus mode folder"
++            aria-label={pick({ vi: 'Thư mục ở chế độ tập trung', en: 'Focus mode folder' })}
+             className="h-[32px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] cursor-pointer"
+           >
+             {folders.map((f) => (
+@@ -92,7 +96,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+           <div
+             className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]"
+             role="tablist"
+-            aria-label="Focus note selector"
++            aria-label={pick({ vi: 'Chọn ghi chú tập trung', en: 'Focus note selector' })}
+           >
+             {([0, 1, 2] as const).map((idx) => {
+               const selected = activeNoteIndex === idx;
+@@ -120,14 +124,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+           {/* Edit / Split / Preview Mode Switcher */}
+           <div
+             role="group"
+-            aria-label="Markdown view mode"
++            aria-label={pick({ vi: 'Chế độ xem Markdown', en: 'Markdown view mode' })}
+             className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]"
+           >
+             <button
+               type="button"
+               onClick={() => setViewMode('edit')}
+               aria-pressed={effectiveMode === 'edit'}
+-              title="Live Markdown Edit"
++              title={pick({ vi: 'Sửa Markdown trực tiếp', en: 'Live Markdown Edit' })}
+               className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+               style={{
+                 backgroundColor: effectiveMode === 'edit' ? '#4285F4' : '#FFFFFF',
+@@ -135,7 +139,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+               }}
+             >
+               <Pencil className="w-3 h-3" />
+-              <span>Edit</span>
++              <span>{pick({ vi: 'Sửa', en: 'Edit' })}</span>
+             </button>
+ 
+             {!compact && (
+@@ -143,7 +147,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+                 type="button"
+                 onClick={() => setViewMode('split')}
+                 aria-pressed={effectiveMode === 'split'}
+-                title="Split Edit & Preview"
++                title={pick({ vi: 'Sửa & Xem trước tách đôi', en: 'Split Edit & Preview' })}
+                 className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                 style={{
+                   backgroundColor: effectiveMode === 'split' ? '#4285F4' : '#FFFFFF',
+@@ -151,7 +155,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+                 }}
+               >
+                 <Columns2 className="w-3 h-3" />
+-                <span>Split</span>
++                <span>{pick({ vi: 'Chia đôi', en: 'Split' })}</span>
+               </button>
+             )}
+ 
+@@ -159,7 +163,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+               type="button"
+               onClick={() => setViewMode('preview')}
+               aria-pressed={effectiveMode === 'preview'}
+-              title="Rendered Markdown Preview"
++              title={pick({ vi: 'Xem trước Markdown đã hiển thị', en: 'Rendered Markdown Preview' })}
+               className="h-[32px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+               style={{
+                 backgroundColor: effectiveMode === 'preview' ? '#4285F4' : '#FFFFFF',
+@@ -167,7 +171,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+               }}
+             >
+               <Eye className="w-3 h-3" />
+-              <span>Preview</span>
++              <span>{pick({ vi: 'Xem trước', en: 'Preview' })}</span>
+             </button>
+           </div>
+ 
+@@ -175,7 +179,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             <button
+               type="button"
+               onClick={() => onRequestPrint(note, folder.name)}
+-              title="Print / Export A4 PDF"
++              title={pick({ vi: 'In / Xuất PDF A4', en: 'Print / Export A4 PDF' })}
+               className="min-h-[32px] px-2.5 flex items-center gap-1 text-xs font-semibold bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] whitespace-nowrap cursor-pointer"
+             >
+               <Printer className="w-3.5 h-3.5" />
+@@ -193,7 +197,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             ) : (
+               <Copy className="w-3.5 h-3.5" />
+             )}
+-            <span>{copied ? 'Copied' : 'Copy'}</span>
++            <span>{copied ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép', en: 'Copy' })}</span>
+           </button>
+ 
+           {onExitFocus && (
+@@ -203,7 +207,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+               className="min-h-[32px] px-2.5 flex items-center gap-1 text-xs font-semibold bg-[#202124] text-white border border-[#202124] whitespace-nowrap cursor-pointer"
+             >
+               <Minimize2 className="w-3.5 h-3.5" />
+-              <span>Notes</span>
++              <span>{pick({ vi: 'Ghi chú', en: 'Notes' })}</span>
+             </button>
+           )}
+         </div>
+@@ -216,8 +220,8 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             type="text"
+             value={note.title}
+             onChange={(e) => onChangeTitle(folder.id, activeNoteIndex, e.target.value)}
+-            placeholder="Untitled note"
+-            aria-label="Focus note title"
++            placeholder={pick({ vi: 'Ghi chú chưa đặt tên', en: 'Untitled note' })}
++            aria-label={pick({ vi: 'Tiêu đề ghi chú tập trung', en: 'Focus note title' })}
+             className="w-full text-lg font-bold tracking-tight text-[#202124] placeholder:text-[#5F6368]/60 bg-transparent border-none p-0 focus:outline-none"
+           />
+         </div>
+@@ -235,8 +239,8 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+                 value={note.content}
+                 onChange={(next) => onChangeContent(folder.id, activeNoteIndex, next)}
+                 largeText
+-                placeholder="Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…"
+-                ariaLabel="Focus mode Markdown canvas"
++                placeholder={pick({ vi: 'Gõ / để chèn khối Markdown (H1, H2, Todo, Trích dẫn, Code) hoặc viết tự do…', en: 'Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…' })}
++                ariaLabel={pick({ vi: 'Khung soạn Markdown tập trung', en: 'Focus mode Markdown canvas' })}
+               />
+             </div>
+           )}
+@@ -261,14 +265,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+       {/* Minimal Metrics Footer */}
+       <div className="h-[34px] shrink-0 flex items-center justify-between px-4 border-t border-[#DADCE0] bg-[#F8F9FA] text-[11px] text-[#5F6368]">
+         <span className="font-mono-num">
+-          {words} words · {chars} chars
++          {words} {pick({ vi: 'từ', en: 'words' })} · {chars} {pick({ vi: 'ký tự', en: 'chars' })}
+         </span>
+         <span className="font-mono-num uppercase">
+           {effectiveMode === 'split'
+-            ? 'Split Markdown'
++            ? pick({ vi: 'Markdown chia đôi', en: 'Split Markdown' })
+             : effectiveMode === 'preview'
+-              ? 'Markdown Preview'
+-              : 'Type / for blocks · Focus'}
++              ? pick({ vi: 'Xem trước Markdown', en: 'Markdown Preview' })
++              : pick({ vi: 'Gõ / để chèn khối · Tập trung', en: 'Type / for blocks · Focus' })}
+         </span>
+       </div>
+ 
+@@ -280,15 +284,14 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+               <div className="flex items-center justify-between">
+                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#202124]">
+                   <Lock className="w-4 h-4 text-[#4285F4]" />
+-                  <span>Focus Mode</span>
++                  <span>{pick({ vi: 'Chế độ Tập trung', en: 'Focus Mode' })}</span>
+                 </span>
+                 <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#34A853] text-white">
+                   PRO
+                 </span>
+               </div>
+               <p className="text-xs leading-relaxed text-[#5F6368]">
+-                Strip away all UI distractions into a crisp monochrome Markdown surface with Split
+-                Preview and A4 PDF export. Unlock with{' '}
++                {pick({ vi: 'Loại bỏ mọi thành phần gây xao nhãng vào một bề mặt Markdown đơn sắc sắc nét với Xem trước tách đôi và xuất PDF A4. Mở khoá bằng', en: 'Strip away all UI distractions into a crisp monochrome Markdown surface with Split Preview and A4 PDF export. Unlock with' })}{' '}
+                 <span className="font-mono-num font-bold text-[#202124]">PRO-2026-UNLOCK</span>.
+               </p>
+             </div>
+@@ -299,7 +302,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+                 className="w-full min-h-[40px] px-4 flex items-center justify-center gap-2 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer whitespace-nowrap"
+               >
+                 <Sparkles className="w-4 h-4" />
+-                <span>Unlock Pro Workspace</span>
++                <span>{pick({ vi: 'Mở khoá không gian Pro', en: 'Unlock Pro Workspace' })}</span>
+               </button>
+             </div>
+           </div>
+diff --git a/src/components/ThemesView.tsx b/src/components/ThemesView.tsx
+index 869d652..769e927 100644
+--- a/src/components/ThemesView.tsx
++++ b/src/components/ThemesView.tsx
+@@ -2,12 +2,14 @@ import React from 'react';
+ import { Check, Lock, Palette } from 'lucide-react';
+ import type { ThemeId } from '../types/notes';
+ import { THEME_LIST } from '../lib/themes';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface ThemesViewProps {
+   isPro: boolean;
+   activeTheme: ThemeId;
+   onSelectTheme: (theme: ThemeId) => void;
+   onOpenUpgrade: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const ThemesView: React.FC<ThemesViewProps> = ({
+@@ -15,17 +17,19 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+   activeTheme,
+   onSelectTheme,
+   onOpenUpgrade,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   return (
+     <div className="space-y-4">
+       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
+         <div>
+           <div className="flex items-center gap-2">
+             <Palette className="w-4 h-4 text-[#4285F4]" />
+-            <h2 className="text-sm font-bold text-[var(--ws-ink)]">Workspace Themes</h2>
++            <h2 className="text-sm font-bold text-[var(--ws-ink)]">{pick({ vi: 'Giao diện không gian làm việc', en: 'Workspace Themes' })}</h2>
+           </div>
+           <p className="mt-1 text-xs text-[var(--ws-muted)]">
+-            Zero border-radius, zero drop-shadows, high-contrast color palettes.
++            {pick({ vi: 'Bo góc 0px, không bóng đổ, bảng màu tương phản cao.', en: 'Zero border-radius, zero drop-shadows, high-contrast color palettes.' })}
+           </p>
+         </div>
+ 
+@@ -35,7 +39,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+             onClick={onOpenUpgrade}
+             className="min-h-[38px] px-3.5 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold whitespace-nowrap cursor-pointer"
+           >
+-            Unlock All 6 Themes
++            {pick({ vi: 'Mở khoá cả 6 giao diện', en: 'Unlock All 6 Themes' })}
+           </button>
+         )}
+       </div>
+@@ -97,11 +101,11 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+                 ) : isSelected ? (
+                   <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white inline-flex items-center gap-1 shrink-0">
+                     <Check className="w-3 h-3" />
+-                    ACTIVE
++                    {pick({ vi: 'ĐANG DÙNG', en: 'ACTIVE' })}
+                   </span>
+                 ) : (
+                   <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num border border-[var(--ws-border)] text-[var(--ws-muted)] shrink-0">
+-                    APPLY
++                    {pick({ vi: 'DÙNG', en: 'APPLY' })}
+                   </span>
+                 )}
+               </div>
+@@ -112,13 +116,13 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+ 
+       {/* Palette Token Reference Strip */}
+       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 space-y-2.5">
+-        <div className="text-xs font-bold text-[var(--ws-ink)]">Google 4-Color System Tokens</div>
++        <div className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Mã màu hệ thống Google 4 màu', en: 'Google 4-Color System Tokens' })}</div>
+         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+           {[
+-            { name: 'Primary Blue', hex: '#4285F4', text: '#FFFFFF' },
++            { name: pick({ vi: 'Xanh chủ đạo', en: 'Primary Blue' }), hex: '#4285F4', text: '#FFFFFF' },
+             { name: 'Pro Green', hex: '#34A853', text: '#FFFFFF' },
+-            { name: 'Alert Red', hex: '#EA4335', text: '#FFFFFF' },
+-            { name: 'Pass Yellow', hex: '#FBBC05', text: '#202124' },
++            { name: pick({ vi: 'Đỏ cảnh báo', en: 'Alert Red' }), hex: '#EA4335', text: '#FFFFFF' },
++            { name: pick({ vi: 'Vàng lượt qua', en: 'Pass Yellow' }), hex: '#FBBC05', text: '#202124' },
+           ].map((swatch) => (
+             <div
+               key={swatch.hex}
+```
+
 ## [batch-2-chua-n-hoa-o-n-ngo-n-ngu-cho-ta-i-khoa-n-20261210-224116-e2841e4] Batch 2: Chuẩn hoá đơn ngôn ngữ cho Tài khoản/Auth
 <!-- coding-task id=batch-2-chua-n-hoa-o-n-ngo-n-ngu-cho-ta-i-khoa-n-20261210-224116-e2841e4 -->
 

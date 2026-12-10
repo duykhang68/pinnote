@@ -4320,6 +4320,7 @@ export default function App() {
                 {/* Pane 2 Content: Live Side-by-Side Focus Canvas */}
                 {state.duoRightMode === 'focus' && (
                   <FocusCanvas
+                    locale={locale}
                     folders={state.folders}
                     activeFolderId={secondaryFolder.id}
                     activeNoteIndex={state.secondaryNoteIndex}
@@ -4462,6 +4463,7 @@ export default function App() {
 
           {state.activeTab === 'focus' && (
             <FocusCanvas
+              locale={locale}
               folders={state.folders}
               activeFolderId={activeFolder.id}
               activeNoteIndex={state.activeNoteIndex}
@@ -4486,11 +4488,12 @@ export default function App() {
 
           {state.activeTab === 'themes' && (
             <ThemesView
+              locale={locale}
               isPro={isPro}
               activeTheme={activeThemeId}
               onSelectTheme={(nextTheme) => {
                 updateState((prev) => ({ ...prev, theme: nextTheme }));
-                showToast(`Applied "${THEMES[nextTheme].name}" theme.`);
+                showToast(locale === 'vi' ? `Đã áp dụng giao diện “${THEMES[nextTheme].name}”.` : `Applied "${THEMES[nextTheme].name}" theme.`);
               }}
               onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
             />
@@ -4498,6 +4501,7 @@ export default function App() {
 
           {state.activeTab === 'backup' && (
             <BackupView
+              locale={locale}
               isPro={isPro}
               folders={state.folders}
               activeFolderId={activeFolder.id}
