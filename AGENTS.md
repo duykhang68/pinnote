@@ -223,6 +223,37 @@ say so in the final report (Production URL + rows cleaned) instead of
 bulk-deleting. Real business records (Polar `pending/paid` orders, real
 users' demographics) are out of scope.
 
+## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định tiếng Việt /
+## Mandatory: Single-locale UI, Vietnamese by default
+
+Giao diện sản phẩm **chỉ hiện đúng một ngôn ngữ tại mỗi thời điểm** —
+ngôn ngữ đang chọn của người dùng (`locale`), mặc định là **tiếng Việt**
+(preference đã lưu hoặc `?lang=` vẫn thắng khi khởi động). **Cấm hiện
+chồng VI+EN** (khối song ngữ xếp lớp) trên bề mặt giao diện người dùng:
+mọi chuỗi mới phải đi qua cơ chế chọn theo locale (ví dụ `pick`/cặp
+`{vi, en}` được chọn bằng `locale`, `LOCALE_COPY`, hoặc prop `locale`),
+viết bản Việt trước rồi dịch English, và cả hai bản phải tồn tại trước
+commit (cổng song ngữ ở trên). Ngoại lệ duy nhất: nội dung hướng dẫn
+dài trong User Guide dùng cấu trúc `BilingualText` và Admin/debug nội
+bộ — bề mặt người dùng cuối (chrome, tab, nút, toast, pricing, auth)
+không được chồng ngôn ngữ. Trước mỗi commit, rà soát chuỗi cứng còn sót
+trong file đã sửa; bề mặt cũ còn tiếng Anh thuần phải được liệt kê
+trung thực trong báo cáo thay vì tuyên bố đã dịch xong toàn bộ.
+
+The product UI shows **exactly one language at a time** — the user's
+active `locale`, defaulting to **Vietnamese** (a saved preference or
+`?lang=` still wins at startup). **Stacked VI+EN blocks are banned** on
+end-user surfaces: every new string must go through locale selection
+(e.g. a `pick` helper, `{vi, en}` pairs selected by `locale`,
+`LOCALE_COPY`, or a `locale` prop), authored in Vietnamese first then
+translated to English, with both versions present before commit (the
+bilingual gate above). Sole exceptions: long-form User Guide content
+using `BilingualText` structures and internal admin/debug surfaces —
+end-user surfaces (chrome, tabs, buttons, toasts, pricing, auth) must
+never stack languages. Before every commit, audit the changed files
+for leftover hard-coded strings; legacy English-only surfaces must be
+reported honestly as remaining backlog, never claimed as translated.
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.

@@ -3117,6 +3117,8 @@ export default function App() {
     (state.activeTab === 'game' ||
       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
 
+  // UI renders in ONE active locale (default vi) — never stacked VI+EN.
+  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const baseNavItems: Array<{
     id: NavTab;
     label: string;
@@ -3125,14 +3127,14 @@ export default function App() {
     badgeBg?: string;
     badgeText?: string;
   }> = [
-    { id: 'notes', label: 'Notes', icon: StickyNote },
+    { id: 'notes', label: pickLabel('Ghi chú', 'Notes'), icon: StickyNote },
     gameEnabled
-      ? { id: 'game', label: 'Game', icon: Gamepad2 }
-      : { id: 'themes', label: 'Themes', icon: Palette },
-    { id: 'focus', label: 'Focus', icon: Maximize2 },
+      ? { id: 'game', label: pickLabel('Trò chơi', 'Game'), icon: Gamepad2 }
+      : { id: 'themes', label: pickLabel('Giao diện', 'Themes'), icon: Palette },
+    { id: 'focus', label: pickLabel('Tập trung', 'Focus'), icon: Maximize2 },
     {
       id: 'backup',
-      label: 'Backup',
+      label: pickLabel('Sao lưu', 'Backup'),
       icon: ShieldCheck,
       badge: state.snapshots.length > 0 ? String(state.snapshots.length) : undefined,
       badgeBg: '#4285F4',
@@ -3154,7 +3156,7 @@ export default function App() {
         ...baseNavItems,
         {
           id: 'admin' as NavTab,
-          label: 'Admin',
+          label: pickLabel('Quản trị', 'Admin'),
           icon: Lightbulb,
           badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
           badgeBg: '#FBBC05',
@@ -3355,7 +3357,7 @@ export default function App() {
             }}
           >
             {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}</span>
+            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}</span>
           </button>
           <button
             type="button"
@@ -3643,7 +3645,7 @@ export default function App() {
                     >
                       <span className="inline-flex items-center gap-2">
                         <Crown className="w-3.5 h-3.5" />
-                        <span>{isPro ? 'Manage Plan' : 'Upgrade to Pro ($4/mo)'}</span>
+                        <span>{isPro ? pickLabel('Quản lý gói', 'Manage Plan') : pickLabel('Nâng cấp Pro ($4/tháng)', 'Upgrade to Pro ($4/mo)')}</span>
                       </span>
                       <span className="font-mono-num text-[10px]">/pricing</span>
                     </button>
@@ -4159,10 +4161,10 @@ export default function App() {
                   >
                     {(
                       [
-                        { id: 'folder', label: 'Folder' },
-                        { id: 'focus', label: 'Focus' },
-                        ...(gameEnabled ? [{ id: 'break', label: 'Game' }] : []),
-                        { id: 'snapshots', label: 'Tools' },
+                        { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
+                        { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
+                        ...(gameEnabled ? [{ id: 'break', label: pickLabel('Trò chơi', 'Game') }] : []),
+                        { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
                       ] as Array<{ id: DuoRightMode; label: string }>
                     ).map((mode) => {
                       const active = state.duoRightMode === mode.id;

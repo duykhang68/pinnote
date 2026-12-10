@@ -51,6 +51,198 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [giao-die-n-mo-t-ngo-n-ngu-theo-locale-ma-c-i-nh--20261210-222011-181d842] Giao diện một ngôn ngữ theo locale, mặc định tiếng Việt
+<!-- coding-task id=giao-die-n-mo-t-ngo-n-ngu-theo-locale-ma-c-i-nh--20261210-222011-181d842 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:20:11 GMT+7 (2026-12-10T15:20:11.455Z)
+- **HEAD lúc ghi:** `181d84211b6f2cc1b529ac6d9efd206ab371a989` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +69 / −19 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Single-locale UI with Vietnamese as the default
+- **VI:** Sửa các bề mặt chrome chính còn cứng tiếng Anh sang chọn theo locale: nhãn tab dưới (Ghi chú/Trò chơi/Giao diện/Tập trung/Sao lưu/Quản trị), nút nâng cấp trong menu tài khoản, nhãn trạng thái đồng bộ (formatSyncStatusLabel nhận locale, mặc định vi) và bộ chọn Duo Pane 2. Thêm rule cứng vào AGENTS.md: giao diện người dùng chỉ hiện một ngôn ngữ tại mỗi thời điểm (mặc định VI, preference đã lưu/?lang= thắng), cấm chồng VI+EN trên bề mặt người dùng, mọi chuỗi mới phải có đủ cặp VI/EN chọn theo locale và rà soát chuỗi cứng trước commit.
+- **EN:** Converted the main hard-coded English chrome surfaces to locale-selected rendering: bottom tab labels (Ghi chú/Trò chơi/Giao diện/Tập trung/Sao lưu/Quản trị), the account-menu upgrade button, the sync-status label (formatSyncStatusLabel now takes locale, default vi) and the Duo Pane 2 selector. Added a hard rule to AGENTS.md: end-user UI shows exactly one language at a time (Vietnamese by default; saved preference/?lang= still wins), stacked VI+EN is banned on user surfaces, every new string must exist as a locale-selected VI/EN pair, audited before commit.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 31 | 0 |
+| M | `src/App.tsx` | 14 | 12 |
+| M | `src/lib/syncEngine.ts` | 24 | 7 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index bfecd37..8abf54b 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -223,6 +223,37 @@ say so in the final report (Production URL + rows cleaned) instead of
+ bulk-deleting. Real business records (Polar `pending/paid` orders, real
+ users' demographics) are out of scope.
+ 
++## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định tiếng Việt /
++## Mandatory: Single-locale UI, Vietnamese by default
++
++Giao diện sản phẩm **chỉ hiện đúng một ngôn ngữ tại mỗi thời điểm** —
++ngôn ngữ đang chọn của người dùng (`locale`), mặc định là **tiếng Việt**
++(preference đã lưu hoặc `?lang=` vẫn thắng khi khởi động). **Cấm hiện
++chồng VI+EN** (khối song ngữ xếp lớp) trên bề mặt giao diện người dùng:
++mọi chuỗi mới phải đi qua cơ chế chọn theo locale (ví dụ `pick`/cặp
++`{vi, en}` được chọn bằng `locale`, `LOCALE_COPY`, hoặc prop `locale`),
++viết bản Việt trước rồi dịch English, và cả hai bản phải tồn tại trước
++commit (cổng song ngữ ở trên). Ngoại lệ duy nhất: nội dung hướng dẫn
++dài trong User Guide dùng cấu trúc `BilingualText` và Admin/debug nội
++bộ — bề mặt người dùng cuối (chrome, tab, nút, toast, pricing, auth)
++không được chồng ngôn ngữ. Trước mỗi commit, rà soát chuỗi cứng còn sót
++trong file đã sửa; bề mặt cũ còn tiếng Anh thuần phải được liệt kê
++trung thực trong báo cáo thay vì tuyên bố đã dịch xong toàn bộ.
++
++The product UI shows **exactly one language at a time** — the user's
++active `locale`, defaulting to **Vietnamese** (a saved preference or
++`?lang=` still wins at startup). **Stacked VI+EN blocks are banned** on
++end-user surfaces: every new string must go through locale selection
++(e.g. a `pick` helper, `{vi, en}` pairs selected by `locale`,
++`LOCALE_COPY`, or a `locale` prop), authored in Vietnamese first then
++translated to English, with both versions present before commit (the
++bilingual gate above). Sole exceptions: long-form User Guide content
++using `BilingualText` structures and internal admin/debug surfaces —
++end-user surfaces (chrome, tabs, buttons, toasts, pricing, auth) must
++never stack languages. Before every commit, audit the changed files
++for leftover hard-coded strings; legacy English-only surfaces must be
++reported honestly as remaining backlog, never claimed as translated.
++
+ ## Quy ước thường trực / Standing conventions
+ 
+ - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
+diff --git a/src/App.tsx b/src/App.tsx
+index 542bea8..0607537 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3117,6 +3117,8 @@ export default function App() {
+     (state.activeTab === 'game' ||
+       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
+ 
++  // UI renders in ONE active locale (default vi) — never stacked VI+EN.
++  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const baseNavItems: Array<{
+     id: NavTab;
+     label: string;
+@@ -3125,14 +3127,14 @@ export default function App() {
+     badgeBg?: string;
+     badgeText?: string;
+   }> = [
+-    { id: 'notes', label: 'Notes', icon: StickyNote },
++    { id: 'notes', label: pickLabel('Ghi chú', 'Notes'), icon: StickyNote },
+     gameEnabled
+-      ? { id: 'game', label: 'Game', icon: Gamepad2 }
+-      : { id: 'themes', label: 'Themes', icon: Palette },
+-    { id: 'focus', label: 'Focus', icon: Maximize2 },
++      ? { id: 'game', label: pickLabel('Trò chơi', 'Game'), icon: Gamepad2 }
++      : { id: 'themes', label: pickLabel('Giao diện', 'Themes'), icon: Palette },
++    { id: 'focus', label: pickLabel('Tập trung', 'Focus'), icon: Maximize2 },
+     {
+       id: 'backup',
+-      label: 'Backup',
++      label: pickLabel('Sao lưu', 'Backup'),
+       icon: ShieldCheck,
+       badge: state.snapshots.length > 0 ? String(state.snapshots.length) : undefined,
+       badgeBg: '#4285F4',
+@@ -3154,7 +3156,7 @@ export default function App() {
+         ...baseNavItems,
+         {
+           id: 'admin' as NavTab,
+-          label: 'Admin',
++          label: pickLabel('Quản trị', 'Admin'),
+           icon: Lightbulb,
+           badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
+           badgeBg: '#FBBC05',
+@@ -3355,7 +3357,7 @@ export default function App() {
+             }}
+           >
+             {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
+-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}</span>
++            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}</span>
+           </button>
+           <button
+             type="button"
+@@ -3643,7 +3645,7 @@ export default function App() {
+                     >
+                       <span className="inline-flex items-center gap-2">
+                         <Crown className="w-3.5 h-3.5" />
+-                        <span>{isPro ? 'Manage Plan' : 'Upgrade to Pro ($4/mo)'}</span>
++                        <span>{isPro ? pickLabel('Quản lý gói', 'Manage Plan') : pickLabel('Nâng cấp Pro ($4/tháng)', 'Upgrade to Pro ($4/mo)')}</span>
+                       </span>
+                       <span className="font-mono-num text-[10px]">/pricing</span>
+                     </button>
+@@ -4159,10 +4161,10 @@ export default function App() {
+                   >
+                     {(
+                       [
+-                        { id: 'folder', label: 'Folder' },
+-                        { id: 'focus', label: 'Focus' },
+-                        ...(gameEnabled ? [{ id: 'break', label: 'Game' }] : []),
+-                        { id: 'snapshots', label: 'Tools' },
++                        { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
++                        { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
++                        ...(gameEnabled ? [{ id: 'break', label: pickLabel('Trò chơi', 'Game') }] : []),
++                        { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
+                       ] as Array<{ id: DuoRightMode; label: string }>
+                     ).map((mode) => {
+                       const active = state.duoRightMode === mode.id;
+diff --git a/src/lib/syncEngine.ts b/src/lib/syncEngine.ts
+index f0a0461..e7f9ba8 100644
+--- a/src/lib/syncEngine.ts
++++ b/src/lib/syncEngine.ts
+@@ -871,20 +871,37 @@ export function subscribeCrossSurfaceSync(handlers: SyncSubscriptionHandlers): (
+ export function formatSyncStatusLabel(
+   status: SyncHealthStatus,
+   pendingCount: number,
+-  conflictCount: number
++  conflictCount: number,
++  locale: 'vi' | 'en' = 'vi'
+ ): string {
++  if (locale === 'en') {
++    switch (status) {
++      case 'syncing':
++        return 'Syncing…';
++      case 'offline':
++        return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
++      case 'pending':
++        return `Queued (${pendingCount})`;
++      case 'retry':
++        return 'Retry Sync';
++      case 'conflict':
++        return `Conflict (${conflictCount})`;
++      default:
++        return 'Synced';
++    }
++  }
+   switch (status) {
+     case 'syncing':
+-      return 'Syncing…';
++      return 'Đang đồng bộ…';
+     case 'offline':
+-      return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
++      return pendingCount > 0 ? `Offline · Đang chờ (${pendingCount})` : 'Offline · Đang chờ';
+     case 'pending':
+-      return `Queued (${pendingCount})`;
++      return `Đang chờ (${pendingCount})`;
+     case 'retry':
+-      return 'Retry Sync';
++      return 'Đồng bộ lại';
+     case 'conflict':
+-      return `Conflict (${conflictCount})`;
++      return `Xung đột (${conflictCount})`;
+     default:
+-      return 'Synced';
++      return 'Đã đồng bộ';
+   }
+ }
+```
+
 ## [khai-u-nha-n-kha-u-ho-c-co-ng-10-hint-word-break-20261210-215135-d430482] Khai đủ nhân khẩu học cộng +10 hint Word-Break/ngày
 <!-- coding-task id=khai-u-nha-n-kha-u-ho-c-co-ng-10-hint-word-break-20261210-215135-d430482 -->
 

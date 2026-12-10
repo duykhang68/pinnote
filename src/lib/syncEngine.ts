@@ -871,20 +871,37 @@ export function subscribeCrossSurfaceSync(handlers: SyncSubscriptionHandlers): (
 export function formatSyncStatusLabel(
   status: SyncHealthStatus,
   pendingCount: number,
-  conflictCount: number
+  conflictCount: number,
+  locale: 'vi' | 'en' = 'vi'
 ): string {
+  if (locale === 'en') {
+    switch (status) {
+      case 'syncing':
+        return 'Syncing…';
+      case 'offline':
+        return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
+      case 'pending':
+        return `Queued (${pendingCount})`;
+      case 'retry':
+        return 'Retry Sync';
+      case 'conflict':
+        return `Conflict (${conflictCount})`;
+      default:
+        return 'Synced';
+    }
+  }
   switch (status) {
     case 'syncing':
-      return 'Syncing…';
+      return 'Đang đồng bộ…';
     case 'offline':
-      return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
+      return pendingCount > 0 ? `Offline · Đang chờ (${pendingCount})` : 'Offline · Đang chờ';
     case 'pending':
-      return `Queued (${pendingCount})`;
+      return `Đang chờ (${pendingCount})`;
     case 'retry':
-      return 'Retry Sync';
+      return 'Đồng bộ lại';
     case 'conflict':
-      return `Conflict (${conflictCount})`;
+      return `Xung đột (${conflictCount})`;
     default:
-      return 'Synced';
+      return 'Đã đồng bộ';
   }
 }
