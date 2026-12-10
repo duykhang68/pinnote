@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:05:16.013Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:06:01.424Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4abe3b0",
+  "version": "v2026.12.11.21+165.4abe3b0",
+  "publicVersion": "v2026.12.11.21",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:06:01 GMT+7",
+  "recordedAtIso": "2026-12-10T21:06:01.390Z",
+  "sha": "4abe3b0c5e958945493680dfc15cccbebeea9a4c",
+  "shortSha": "4abe3b0",
+  "ordinal": 165,
+  "runId": "48647381094",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48647381094",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 173,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "4abe3b0",
+    "type": "fix",
+    "scope": "word-break",
+    "label": "make retention HUD unmissable for signed-in users [PRM-147]",
+    "body": ""
+   },
+   {
+    "shortSha": "e76a955",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 69e01e6 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 60,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/RetentionHud.tsx",
+    "additions": 10,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "69e01e6ba9cfbdd13aef1d10e929f051da2c0093"
+ },
  {
   "id": "deploy-69e01e6",
   "version": "v2026.12.11.20+163.69e01e6",
@@ -7256,6 +7324,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4abe3b0",
+  "version": "v2026.12.11.21",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Word-break — make retention HUD unmissable for signed-in users [PRM-147]",
+  "titleEn": "Word-break — make retention HUD unmissable for signed-in users [PRM-147]",
+  "changesVi": [
+   "Word-break — make retention HUD unmissable for signed-in users [PRM-147]"
+  ],
+  "changesEn": [
+   "Word-break — make retention HUD unmissable for signed-in users [PRM-147]"
+  ],
+  "sourceSha": "4abe3b0c5e958945493680dfc15cccbebeea9a4c",
+  "sourceShortSha": "4abe3b0"
+ },
  {
   "id": "auto-5e574cf",
   "version": "v2026.12.11.19",
