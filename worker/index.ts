@@ -786,6 +786,111 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
   });
 }
 
+// --- Demographics sync + Word-Break daily hints (50/day, +10 if complete) ---
+const HINT_BASE_DAILY_LIMIT = 50;
+const HINT_DEMOGRAPHICS_BONUS = 10;
+function gmt7DayKey(now = new Date()): string {
+  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10);
+}
+function demographicsComplete(row: { age_group?: string; gender?: string; location_city?: string } | null): boolean {
+  if (!row) return false;
+  const filled = (v?: string) => { const s = v?.trim() ?? ''; return s.length > 0 && s !== 'Chưa cập nhật'; };
+  return filled(row.age_group) && filled(row.gender) && filled(row.location_city);
+}
+async function handleDemographicsSync(request: Request, env: Env): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  if (!env.PINNOTE_DB) return noDb();
+  let body: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
+  try { body = JSON.parse(await request.text()) as typeof body; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+  const nowIso = new Date().toISOString();
+  const ageGroup = String(body.ageGroup || '').trim().slice(0, 32);
+  const gender = String(body.gender || '').trim().slice(0, 32);
+  const location = String(body.location || '').trim().slice(0, 120);
+  const displayName = String(body.displayName || '').trim().slice(0, 120);
+  try {
+    await env.PINNOTE_DB.prepare(
+      `INSERT INTO user_demographics (user_id, display_name, age_group, gender, location_city, country, primary_device, preferred_lang, total_visits, last_seen_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, '', '', '', 0, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         display_name = CASE WHEN excluded.display_name <> '' THEN excluded.display_name ELSE user_demographics.display_name END,
+         age_group = CASE WHEN excluded.age_group <> '' THEN excluded.age_group ELSE user_demographics.age_group END,
+         gender = CASE WHEN excluded.gender <> '' THEN excluded.gender ELSE user_demographics.gender END,
+         location_city = CASE WHEN excluded.location_city <> '' THEN excluded.location_city ELSE user_demographics.location_city END,
+         updated_at = excluded.updated_at`
+    ).bind(who.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, nowIso, nowIso).run();
+    const row = await env.PINNOTE_DB.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
+      .bind(who.sub).first<{ age_group: string; gender: string; location_city: string }>();
+    const complete = demographicsComplete(row);
+    return json({
+      ok: true,
+      data: {
+        complete,
+        bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
+        dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
+      },
+    });
+  } catch {
+    return err(500, 'DEMOGRAPHICS_SAVE_FAILED', 'Không lưu được thông tin nhân khẩu học.', 'Could not save demographics.');
+  }
+}
+async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number }> {
+  let complete = false;
+  try {
+    const row = await env.PINNOTE_DB!.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
+      .bind(sub).first<{ age_group: string; gender: string; location_city: string }>();
+    complete = demographicsComplete(row);
+  } catch { /* treat as incomplete */ }
+  return { complete, limit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0) };
+}
+async function handleWordBreakHintStatus(request: Request, env: Env): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  if (!env.PINNOTE_DB) return noDb();
+  const { complete, limit } = await hintEntitlement(env, who.sub);
+  const day = gmt7DayKey();
+  let used = 0;
+  try {
+    const row = await env.PINNOTE_DB.prepare('SELECT hint_count FROM word_break_hint_usage WHERE user_id = ? AND usage_date = ?')
+      .bind(who.sub, day).first<{ hint_count: number }>();
+    used = row?.hint_count ?? 0;
+  } catch { /* ignore */ }
+  return json({ ok: true, data: { used, limit, remaining: Math.max(0, limit - used), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day } });
+}
+async function handleWordBreakHintConsume(request: Request, env: Env): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  if (!env.PINNOTE_DB) return noDb();
+  const { complete, limit } = await hintEntitlement(env, who.sub);
+  const day = gmt7DayKey();
+  const nowIso = new Date().toISOString();
+  try {
+    await env.PINNOTE_DB.prepare(
+      `INSERT INTO word_break_hint_usage (user_id, usage_date, hint_count, bonus_applied, updated_at)
+       VALUES (?, ?, 0, ?, ?) ON CONFLICT(user_id, usage_date) DO NOTHING`
+    ).bind(who.sub, day, complete ? 1 : 0, nowIso).run();
+    const row = await env.PINNOTE_DB.prepare('SELECT hint_count FROM word_break_hint_usage WHERE user_id = ? AND usage_date = ?')
+      .bind(who.sub, day).first<{ hint_count: number }>();
+    const used = row?.hint_count ?? 0;
+    if (used >= limit) {
+      return json({
+        ok: true,
+        data: { allowed: false, used, limit, remaining: 0, complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day },
+      });
+    }
+    await env.PINNOTE_DB.prepare(
+      `UPDATE word_break_hint_usage SET hint_count = hint_count + 1, bonus_applied = ?, updated_at = ?
+       WHERE user_id = ? AND usage_date = ?`
+    ).bind(complete ? 1 : 0, nowIso, who.sub, day).run();
+    return json({
+      ok: true,
+      data: { allowed: true, used: used + 1, limit, remaining: Math.max(0, limit - used - 1), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day },
+    });
+  } catch {
+    return err(500, 'HINT_CONSUME_FAILED', 'Không ghi được lượt hint.', 'Could not record hint usage.');
+  }
+}
+
 async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Response> {
   if (!env.ORIGIN_URL) {
     return err(404, 'ROUTE_NOT_FOUND', 'Không có API này.', 'No such API route.');
@@ -828,6 +933,9 @@ export default {
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+      if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
+      if (url.pathname === '/api/word-break/hint/status' && request.method === 'GET') return await handleWordBreakHintStatus(request, env);
+      if (url.pathname === '/api/word-break/hint' && request.method === 'POST') return await handleWordBreakHintConsume(request, env);
       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
         return await handleMedia(request, env, url);

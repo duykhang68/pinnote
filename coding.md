@@ -51,6 +51,434 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [khai-u-nha-n-kha-u-ho-c-co-ng-10-hint-word-break-20261210-215135-d430482] Khai đủ nhân khẩu học cộng +10 hint Word-Break/ngày
+<!-- coding-task id=khai-u-nha-n-kha-u-ho-c-co-ng-10-hint-word-break-20261210-215135-d430482 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:51:35 GMT+7 (2026-12-10T14:51:35.887Z)
+- **HEAD lúc ghi:** `d4304827c6cc9db61ab66af5af382a7f69250c48` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +283 / −8 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Complete demographics earns +10 Word-Break hints/day
+- **VI:** Word-Break trước đây dùng hint không giới hạn phía client. Nay giới hạn 50 hint/ngày/user: user đã đăng nhập đếm trên D1 (bảng word_break_hint_usage, migration 0004, theo ngày GMT+7), chưa đăng nhập/offline đếm local 50/ngày. Form nhân khẩu học trong trang Tài khoản (AuthView) khi lưu đồng bộ lên D1 qua POST /api/demographics và hiện trạng thái đủ/thiếu 3 mục; khai đủ tuổi + giới tính + nơi ở thì tự động được 60 hint/ngày (kiểm tra completeness phía server mỗi lần dùng hint), dữ liệu đồng thời chảy vào báo cáo nhân khẩu học D1. Nút Hint hiển thị số còn lại/tổng.
+- **EN:** Word-Break hints were previously unlimited on the client. They are now capped at 50/day per user: signed-in users are counted in D1 (word_break_hint_usage, migration 0004, GMT+7 day), guests/offline fall back to a local 50/day counter. The account demographics form (AuthView) now syncs to D1 via POST /api/demographics and shows complete/missing status for the 3 fields; completing age + gender + location automatically raises the limit to 60 hints/day (completeness is checked server-side on every hint), and the same data feeds the D1 demographics report. The Hint button shows remaining/total.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/AuthView.tsx` | 30 | 4 |
+| M | `src/components/WordBreakGame.tsx` | 109 | 4 |
+| M | `src/lib/demographics.ts` | 36 | 0 |
+| M | `worker/index.ts` | 108 | 0 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `migrations/0004_wordbreak_hint_usage.sql` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index f7054e5..c427447 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -16,8 +16,10 @@ import { GoogleSignInButton } from './GoogleSignInButton';
+ import {
+   AGE_GROUPS,
+   GENDER_OPTIONS,
++  isDemographicsComplete,
+   loadMyDemographicsRecord,
+   saveMyDemographics,
++  syncDemographicsToServer,
+ } from '../lib/demographics';
+ 
+ interface AuthViewProps {
+@@ -243,8 +245,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
+               <span className="block text-[9px] font-medium text-[#5F6368]">Demographics (optional) — helps brand reports in aggregate</span>
+             </div>
+             <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+-              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, chỉ lưu trên thiết bị này).
+-              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, stored on this device only).</span>
++              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, đồng bộ vào báo cáo nhân khẩu học D1 dạng tổng hợp ẩn danh).
++              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, synced into the anonymous D1 demographics report).</span>
++              <span className="block text-[9px] font-semibold text-[#137333]">
++                Khai đủ 3 mục (tuổi + giới tính + nơi ở) được cộng +10 lượt Hint Word-Break mỗi ngày: 50 → 60 lượt/ngày.
++                <span className="block">Complete all 3 fields (age + gender + location) to earn +10 Word-Break hints/day: 50 → 60/day.</span>
++              </span>
+             </p>
+             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+               <label className="space-y-1 block">
+@@ -279,17 +285,37 @@ export const AuthView: React.FC<AuthViewProps> = ({
+             <button
+               type="button"
+               onClick={() => {
+-                saveMyDemographics(googleProfile.sub, {
++                const payload = {
+                   ageGroup: demoAgeGroup || undefined,
+                   gender: demoGender || undefined,
+                   location: demoLocation.trim() || undefined,
++                };
++                saveMyDemographics(googleProfile.sub, payload);
++                const completeLocal = isDemographicsComplete(payload);
++                void syncDemographicsToServer(payload).then((res) => {
++                  const complete = res ? res.complete : completeLocal;
++                  onToast?.(
++                    complete
++                      ? 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt) · Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)'
++                      : 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày · Demographics saved — complete age + gender + location to earn +10 hints/day'
++                  );
+                 });
+-                onToast?.('Đã lưu thông tin nhân khẩu học cho tài khoản của bạn · Demographics saved for your account');
+               }}
+               className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
+             >
+               Lưu thông tin · Save demographics
+             </button>
++            <p className="m-0 min-h-[28px] text-[10px] leading-relaxed" role="status">
++              {isDemographicsComplete({ ageGroup: demoAgeGroup, gender: demoGender, location: demoLocation }) ? (
++                <span className="font-semibold text-[#137333]">
++                  Đủ điều kiện nhận +10 Hint/ngày (tổng 60 lượt/ngày) · Bonus unlocked: +10 hints/day (60/day)
++                </span>
++              ) : (
++                <span className="text-[#5F6368]">
++                  Còn thiếu: {[!demoAgeGroup && 'tuổi/age', !demoGender && 'giới tính/gender', !demoLocation.trim() && 'nơi ở/location'].filter(Boolean).join(' · ') || '—'}
++                </span>
++              )}
++            </p>
+           </div>
+         )}
+       </section>
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 3ee4b12..6890c08 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -20,6 +20,21 @@ import {
+ 
+ const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
+ 
++/** Daily hint limit: 50/day, or 60/day with complete D1 demographics (+10 bonus). */
++const HINT_DAILY_BASE_LIMIT = 50;
++function gmt7DayKey(): string {
++  return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
++}
++function loadLocalHintCount(day: string): number {
++  try {
++    return Number(localStorage.getItem(`pinnote_wb_hints_${day}`)) || 0;
++  } catch { return 0; }
++}
++function saveLocalHintCount(day: string, n: number): void {
++  try { localStorage.setItem(`pinnote_wb_hints_${day}`, String(n)); } catch { /* ignore */ }
++}
++interface HintStatus { used: number; limit: number; complete: boolean; }
++
+ interface PuzzleProgress {
+   solvedWords: string[];
+   bonusWords: string[];
+@@ -176,6 +191,40 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+     setLifetimePoints(loadWordBreakScore(googleSub).lifetimePoints);
+   }, [googleSub]);
+ 
++  const [hintStatus, setHintStatus] = useState<HintStatus>(() => ({
++    used: loadLocalHintCount(gmt7DayKey()), limit: HINT_DAILY_BASE_LIMIT, complete: false,
++  }));
++  const hintBusyRef = useRef(false);
++
++  // Signed-in: authoritative daily count + demographics bonus from D1.
++  // Guest / offline: local daily counter at the base limit.
++  useEffect(() => {
++    let alive = true;
++    const day = gmt7DayKey();
++    if (!googleSub) {
++      setHintStatus({ used: loadLocalHintCount(day), limit: HINT_DAILY_BASE_LIMIT, complete: false });
++      return;
++    }
++    void (async () => {
++      try {
++        const { getFirebaseIdToken } = await import('../lib/googleAuth');
++        const token = await getFirebaseIdToken();
++        if (!token) throw new Error('no token');
++        const resp = await fetch('/api/word-break/hint/status', { headers: { Authorization: `Bearer ${token}` } });
++        if (!resp.ok) throw new Error('status failed');
++        const json = (await resp.json()) as { ok?: boolean; data?: { used: number; limit: number; complete: boolean } };
++        if (alive && json.ok && json.data) {
++          setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
++          return;
++        }
++        throw new Error('bad payload');
++      } catch {
++        if (alive) setHintStatus({ used: loadLocalHintCount(day), limit: HINT_DAILY_BASE_LIMIT, complete: false });
++      }
++    })();
++    return () => { alive = false; };
++  }, [googleSub]);
++
+   const recordEarnedPoints = useCallback(
+     (delta: number, streakNow: number) => {
+       const record = recordWordBreakPoints(googleSub, delta, streakNow);
+@@ -471,7 +520,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+     playTone('tap', gameState.soundEnabled);
+   };
+ 
+-  const handleHint = () => {
++  const handleHint = async () => {
++    if (hintBusyRef.current || isPuzzleComplete) return;
+     // Reveal 1 unrevealed, unhinted cell
+     const hiddenKeys: string[] = [];
+     cellMap.forEach((cell, key) => {
+@@ -481,6 +531,60 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       flashFeedback('neutral', 'All letters already visible');
+       return;
+     }
++    // Daily limit gate: 50/day base, 60/day with complete D1 demographics.
++    hintBusyRef.current = true;
++    try {
++      const day = gmt7DayKey();
++      let allowed = false;
++      if (googleSub) {
++        try {
++          const { getFirebaseIdToken } = await import('../lib/googleAuth');
++          const token = await getFirebaseIdToken();
++          if (!token) throw new Error('no token');
++          const resp = await fetch('/api/word-break/hint', {
++            method: 'POST',
++            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
++            body: JSON.stringify({}),
++          });
++          const json = (await resp.json().catch(() => null)) as {
++            ok?: boolean;
++            data?: { allowed: boolean; used: number; limit: number; complete: boolean };
++          } | null;
++          if (!resp.ok || !json?.ok || !json.data) throw new Error('hint endpoint failed');
++          setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
++          allowed = json.data.allowed;
++          if (!allowed) {
++            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày · Complete demographics in Account for +10/day');
++            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++            return;
++          }
++        } catch {
++          // Offline fallback: local daily counter at the base limit.
++          const usedLocal = loadLocalHintCount(day);
++          if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
++            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached');
++            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++            return;
++          }
++          saveLocalHintCount(day, usedLocal + 1);
++          setHintStatus({ used: usedLocal + 1, limit: HINT_DAILY_BASE_LIMIT, complete: false });
++          allowed = true;
++        }
++      } else {
++        const usedLocal = loadLocalHintCount(day);
++        if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
++          flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày · Sign in and complete demographics for 60/day');
++          onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++          return;
++        }
++        saveLocalHintCount(day, usedLocal + 1);
++        setHintStatus({ used: usedLocal + 1, limit: HINT_DAILY_BASE_LIMIT, complete: false });
++        allowed = true;
++      }
++      if (!allowed) return;
++    } finally {
++      hintBusyRef.current = false;
++    }
+     const chosen = hiddenKeys[0];
+     playTone('bonus', gameState.soundEnabled);
+     flashFeedback('bonus', 'Revealed 1 letter hint');
+@@ -854,12 +958,13 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+ 
+           <button
+             type="button"
+-            onClick={handleHint}
+-            disabled={isPuzzleComplete}
++            onClick={() => void handleHint()}
++            disabled={isPuzzleComplete || hintStatus.used >= hintStatus.limit}
++            title={hintStatus.complete ? `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học) · ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` : `Giới hạn ${hintStatus.limit} hint/ngày · ${hintStatus.limit} hints/day limit`}
+             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#FBBC05] text-[#202124] border border-[#FBBC05] disabled:opacity-45 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+           >
+             <Lightbulb className="w-3.5 h-3.5" />
+-            <span>Hint</span>
++            <span>Hint · {Math.max(0, hintStatus.limit - hintStatus.used)}/{hintStatus.limit}</span>
+           </button>
+ 
+           {isPuzzleComplete ? (
+diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
+index e451f50..02fcc88 100644
+--- a/src/lib/demographics.ts
++++ b/src/lib/demographics.ts
+@@ -79,6 +79,42 @@ export function saveMyDemographics(sub: string, data: UserDemographics): MyDemog
+   return record;
+ }
+ 
++export interface DemographicsSyncResult {
++  complete: boolean;
++  bonusHints: number;
++  dailyHintLimit: number;
++}
++
++/** Age + gender + location all filled (the +10 Word-Break hints/day condition). */
++export function isDemographicsComplete(data: UserDemographics): boolean {
++  return Boolean(data.ageGroup?.trim() && data.gender?.trim() && data.location?.trim());
++}
++
++/**
++ * Syncs the voluntary demographics record to D1 (`POST /api/demographics`,
++ * Pages Worker) so it feeds the brand demographics report and unlocks the
++ * +10 hints/day bonus. Best-effort: the local record stays authoritative
++ * on this device when offline. Returns null when not signed in / unreachable.
++ */
++export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult | null> {
++  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') return null;
++  try {
++    const { getFirebaseIdToken } = await import('./googleAuth');
++    const token = await getFirebaseIdToken();
++    if (!token) return null;
++    const resp = await fetch('/api/demographics', {
++      method: 'POST',
++      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
++      body: JSON.stringify({ ageGroup: data.ageGroup ?? '', gender: data.gender ?? '', location: data.location ?? '' }),
++    });
++    if (!resp.ok) return null;
++    const json = (await resp.json()) as { ok?: boolean; data?: DemographicsSyncResult };
++    return json.ok && json.data ? json.data : null;
++  } catch {
++    return null;
++  }
++}
++
+ function clean(value: string | undefined): string | undefined {
+   const v = value?.trim();
+   return v ? v : undefined;
+diff --git a/worker/index.ts b/worker/index.ts
+index ce924a0..0425f10 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -786,6 +786,111 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
+   });
+ }
+ 
++// --- Demographics sync + Word-Break daily hints (50/day, +10 if complete) ---
++const HINT_BASE_DAILY_LIMIT = 50;
++const HINT_DEMOGRAPHICS_BONUS = 10;
++function gmt7DayKey(now = new Date()): string {
++  return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0, 10);
++}
++function demographicsComplete(row: { age_group?: string; gender?: string; location_city?: string } | null): boolean {
++  if (!row) return false;
++  const filled = (v?: string) => { const s = v?.trim() ?? ''; return s.length > 0 && s !== 'Chưa cập nhật'; };
++  return filled(row.age_group) && filled(row.gender) && filled(row.location_city);
++}
++async function handleDemographicsSync(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  let body: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
++  try { body = JSON.parse(await request.text()) as typeof body; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
++  const nowIso = new Date().toISOString();
++  const ageGroup = String(body.ageGroup || '').trim().slice(0, 32);
++  const gender = String(body.gender || '').trim().slice(0, 32);
++  const location = String(body.location || '').trim().slice(0, 120);
++  const displayName = String(body.displayName || '').trim().slice(0, 120);
++  try {
++    await env.PINNOTE_DB.prepare(
++      `INSERT INTO user_demographics (user_id, display_name, age_group, gender, location_city, country, primary_device, preferred_lang, total_visits, last_seen_at, updated_at)
++       VALUES (?, ?, ?, ?, ?, '', '', '', 0, ?, ?)
++       ON CONFLICT(user_id) DO UPDATE SET
++         display_name = CASE WHEN excluded.display_name <> '' THEN excluded.display_name ELSE user_demographics.display_name END,
++         age_group = CASE WHEN excluded.age_group <> '' THEN excluded.age_group ELSE user_demographics.age_group END,
++         gender = CASE WHEN excluded.gender <> '' THEN excluded.gender ELSE user_demographics.gender END,
++         location_city = CASE WHEN excluded.location_city <> '' THEN excluded.location_city ELSE user_demographics.location_city END,
++         updated_at = excluded.updated_at`
++    ).bind(who.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, nowIso, nowIso).run();
++    const row = await env.PINNOTE_DB.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
++      .bind(who.sub).first<{ age_group: string; gender: string; location_city: string }>();
++    const complete = demographicsComplete(row);
++    return json({
++      ok: true,
++      data: {
++        complete,
++        bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
++        dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
++      },
++    });
++  } catch {
++    return err(500, 'DEMOGRAPHICS_SAVE_FAILED', 'Không lưu được thông tin nhân khẩu học.', 'Could not save demographics.');
++  }
++}
++async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number }> {
++  let complete = false;
++  try {
++    const row = await env.PINNOTE_DB!.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
++      .bind(sub).first<{ age_group: string; gender: string; location_city: string }>();
++    complete = demographicsComplete(row);
++  } catch { /* treat as incomplete */ }
++  return { complete, limit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0) };
++}
++async function handleWordBreakHintStatus(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  const { complete, limit } = await hintEntitlement(env, who.sub);
++  const day = gmt7DayKey();
++  let used = 0;
++  try {
++    const row = await env.PINNOTE_DB.prepare('SELECT hint_count FROM word_break_hint_usage WHERE user_id = ? AND usage_date = ?')
++      .bind(who.sub, day).first<{ hint_count: number }>();
++    used = row?.hint_count ?? 0;
++  } catch { /* ignore */ }
++  return json({ ok: true, data: { used, limit, remaining: Math.max(0, limit - used), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day } });
++}
++async function handleWordBreakHintConsume(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  const { complete, limit } = await hintEntitlement(env, who.sub);
++  const day = gmt7DayKey();
++  const nowIso = new Date().toISOString();
++  try {
++    await env.PINNOTE_DB.prepare(
++      `INSERT INTO word_break_hint_usage (user_id, usage_date, hint_count, bonus_applied, updated_at)
++       VALUES (?, ?, 0, ?, ?) ON CONFLICT(user_id, usage_date) DO NOTHING`
++    ).bind(who.sub, day, complete ? 1 : 0, nowIso).run();
++    const row = await env.PINNOTE_DB.prepare('SELECT hint_count FROM word_break_hint_usage WHERE user_id = ? AND usage_date = ?')
++      .bind(who.sub, day).first<{ hint_count: number }>();
++    const used = row?.hint_count ?? 0;
++    if (used >= limit) {
++      return json({
++        ok: true,
++        data: { allowed: false, used, limit, remaining: 0, complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day },
++      });
++    }
++    await env.PINNOTE_DB.prepare(
++      `UPDATE word_break_hint_usage SET hint_count = hint_count + 1, bonus_applied = ?, updated_at = ?
++       WHERE user_id = ? AND usage_date = ?`
++    ).bind(complete ? 1 : 0, nowIso, who.sub, day).run();
++    return json({
++      ok: true,
++      data: { allowed: true, used: used + 1, limit, remaining: Math.max(0, limit - used - 1), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day },
++    });
++  } catch {
++    return err(500, 'HINT_CONSUME_FAILED', 'Không ghi được lượt hint.', 'Could not record hint usage.');
++  }
++}
++
+ async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Response> {
+   if (!env.ORIGIN_URL) {
+     return err(404, 'ROUTE_NOT_FOUND', 'Không có API này.', 'No such API route.');
+@@ -828,6 +933,9 @@ export default {
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
++      if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
++      if (url.pathname === '/api/word-break/hint/status' && request.method === 'GET') return await handleWordBreakHintStatus(request, env);
++      if (url.pathname === '/api/word-break/hint' && request.method === 'POST') return await handleWordBreakHintConsume(request, env);
+       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
+       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
+         return await handleMedia(request, env, url);
+```
+
 ## [tho-ng-ke-thie-t-bi-cu-the-layout-iphone-duo-20261210-214621-ae6231e] Thống kê thiết bị cụ thể & layout iPhone Duo
 <!-- coding-task id=tho-ng-ke-thie-t-bi-cu-the-layout-iphone-duo-20261210-214621-ae6231e -->
 

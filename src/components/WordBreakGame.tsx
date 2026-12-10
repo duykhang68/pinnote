@@ -20,6 +20,21 @@ import {
 
 const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
 
+/** Daily hint limit: 50/day, or 60/day with complete D1 demographics (+10 bonus). */
+const HINT_DAILY_BASE_LIMIT = 50;
+function gmt7DayKey(): string {
+  return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+}
+function loadLocalHintCount(day: string): number {
+  try {
+    return Number(localStorage.getItem(`pinnote_wb_hints_${day}`)) || 0;
+  } catch { return 0; }
+}
+function saveLocalHintCount(day: string, n: number): void {
+  try { localStorage.setItem(`pinnote_wb_hints_${day}`, String(n)); } catch { /* ignore */ }
+}
+interface HintStatus { used: number; limit: number; complete: boolean; }
+
 interface PuzzleProgress {
   solvedWords: string[];
   bonusWords: string[];
@@ -174,6 +189,40 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
   // Reload the persisted lifetime balance when the signed-in account changes.
   useEffect(() => {
     setLifetimePoints(loadWordBreakScore(googleSub).lifetimePoints);
+  }, [googleSub]);
+
+  const [hintStatus, setHintStatus] = useState<HintStatus>(() => ({
+    used: loadLocalHintCount(gmt7DayKey()), limit: HINT_DAILY_BASE_LIMIT, complete: false,
+  }));
+  const hintBusyRef = useRef(false);
+
+  // Signed-in: authoritative daily count + demographics bonus from D1.
+  // Guest / offline: local daily counter at the base limit.
+  useEffect(() => {
+    let alive = true;
+    const day = gmt7DayKey();
+    if (!googleSub) {
+      setHintStatus({ used: loadLocalHintCount(day), limit: HINT_DAILY_BASE_LIMIT, complete: false });
+      return;
+    }
+    void (async () => {
+      try {
+        const { getFirebaseIdToken } = await import('../lib/googleAuth');
+        const token = await getFirebaseIdToken();
+        if (!token) throw new Error('no token');
+        const resp = await fetch('/api/word-break/hint/status', { headers: { Authorization: `Bearer ${token}` } });
+        if (!resp.ok) throw new Error('status failed');
+        const json = (await resp.json()) as { ok?: boolean; data?: { used: number; limit: number; complete: boolean } };
+        if (alive && json.ok && json.data) {
+          setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
+          return;
+        }
+        throw new Error('bad payload');
+      } catch {
+        if (alive) setHintStatus({ used: loadLocalHintCount(day), limit: HINT_DAILY_BASE_LIMIT, complete: false });
+      }
+    })();
+    return () => { alive = false; };
   }, [googleSub]);
 
   const recordEarnedPoints = useCallback(
@@ -471,7 +520,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
     playTone('tap', gameState.soundEnabled);
   };
 
-  const handleHint = () => {
+  const handleHint = async () => {
+    if (hintBusyRef.current || isPuzzleComplete) return;
     // Reveal 1 unrevealed, unhinted cell
     const hiddenKeys: string[] = [];
     cellMap.forEach((cell, key) => {
@@ -480,6 +530,60 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
     if (hiddenKeys.length === 0) {
       flashFeedback('neutral', 'All letters already visible');
       return;
+    }
+    // Daily limit gate: 50/day base, 60/day with complete D1 demographics.
+    hintBusyRef.current = true;
+    try {
+      const day = gmt7DayKey();
+      let allowed = false;
+      if (googleSub) {
+        try {
+          const { getFirebaseIdToken } = await import('../lib/googleAuth');
+          const token = await getFirebaseIdToken();
+          if (!token) throw new Error('no token');
+          const resp = await fetch('/api/word-break/hint', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({}),
+          });
+          const json = (await resp.json().catch(() => null)) as {
+            ok?: boolean;
+            data?: { allowed: boolean; used: number; limit: number; complete: boolean };
+          } | null;
+          if (!resp.ok || !json?.ok || !json.data) throw new Error('hint endpoint failed');
+          setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
+          allowed = json.data.allowed;
+          if (!allowed) {
+            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày · Complete demographics in Account for +10/day');
+            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+            return;
+          }
+        } catch {
+          // Offline fallback: local daily counter at the base limit.
+          const usedLocal = loadLocalHintCount(day);
+          if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
+            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached');
+            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+            return;
+          }
+          saveLocalHintCount(day, usedLocal + 1);
+          setHintStatus({ used: usedLocal + 1, limit: HINT_DAILY_BASE_LIMIT, complete: false });
+          allowed = true;
+        }
+      } else {
+        const usedLocal = loadLocalHintCount(day);
+        if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
+          flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày · Sign in and complete demographics for 60/day');
+          onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+          return;
+        }
+        saveLocalHintCount(day, usedLocal + 1);
+        setHintStatus({ used: usedLocal + 1, limit: HINT_DAILY_BASE_LIMIT, complete: false });
+        allowed = true;
+      }
+      if (!allowed) return;
+    } finally {
+      hintBusyRef.current = false;
     }
     const chosen = hiddenKeys[0];
     playTone('bonus', gameState.soundEnabled);
@@ -854,12 +958,13 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
 
           <button
             type="button"
-            onClick={handleHint}
-            disabled={isPuzzleComplete}
+            onClick={() => void handleHint()}
+            disabled={isPuzzleComplete || hintStatus.used >= hintStatus.limit}
+            title={hintStatus.complete ? `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học) · ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` : `Giới hạn ${hintStatus.limit} hint/ngày · ${hintStatus.limit} hints/day limit`}
             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#FBBC05] text-[#202124] border border-[#FBBC05] disabled:opacity-45 text-[11px] font-bold cursor-pointer whitespace-nowrap"
           >
             <Lightbulb className="w-3.5 h-3.5" />
-            <span>Hint</span>
+            <span>Hint · {Math.max(0, hintStatus.limit - hintStatus.used)}/{hintStatus.limit}</span>
           </button>
 
           {isPuzzleComplete ? (

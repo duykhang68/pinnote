@@ -79,6 +79,42 @@ export function saveMyDemographics(sub: string, data: UserDemographics): MyDemog
   return record;
 }
 
+export interface DemographicsSyncResult {
+  complete: boolean;
+  bonusHints: number;
+  dailyHintLimit: number;
+}
+
+/** Age + gender + location all filled (the +10 Word-Break hints/day condition). */
+export function isDemographicsComplete(data: UserDemographics): boolean {
+  return Boolean(data.ageGroup?.trim() && data.gender?.trim() && data.location?.trim());
+}
+
+/**
+ * Syncs the voluntary demographics record to D1 (`POST /api/demographics`,
+ * Pages Worker) so it feeds the brand demographics report and unlocks the
+ * +10 hints/day bonus. Best-effort: the local record stays authoritative
+ * on this device when offline. Returns null when not signed in / unreachable.
+ */
+export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult | null> {
+  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') return null;
+  try {
+    const { getFirebaseIdToken } = await import('./googleAuth');
+    const token = await getFirebaseIdToken();
+    if (!token) return null;
+    const resp = await fetch('/api/demographics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ ageGroup: data.ageGroup ?? '', gender: data.gender ?? '', location: data.location ?? '' }),
+    });
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as { ok?: boolean; data?: DemographicsSyncResult };
+    return json.ok && json.data ? json.data : null;
+  } catch {
+    return null;
+  }
+}
+
 function clean(value: string | undefined): string | undefined {
   const v = value?.trim();
   return v ? v : undefined;

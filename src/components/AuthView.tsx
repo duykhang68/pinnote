@@ -16,8 +16,10 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 import {
   AGE_GROUPS,
   GENDER_OPTIONS,
+  isDemographicsComplete,
   loadMyDemographicsRecord,
   saveMyDemographics,
+  syncDemographicsToServer,
 } from '../lib/demographics';
 
 interface AuthViewProps {
@@ -243,8 +245,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
               <span className="block text-[9px] font-medium text-[#5F6368]">Demographics (optional) — helps brand reports in aggregate</span>
             </div>
             <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
-              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, chỉ lưu trên thiết bị này).
-              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, stored on this device only).</span>
+              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, đồng bộ vào báo cáo nhân khẩu học D1 dạng tổng hợp ẩn danh).
+              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, synced into the anonymous D1 demographics report).</span>
+              <span className="block text-[9px] font-semibold text-[#137333]">
+                Khai đủ 3 mục (tuổi + giới tính + nơi ở) được cộng +10 lượt Hint Word-Break mỗi ngày: 50 → 60 lượt/ngày.
+                <span className="block">Complete all 3 fields (age + gender + location) to earn +10 Word-Break hints/day: 50 → 60/day.</span>
+              </span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <label className="space-y-1 block">
@@ -279,17 +285,37 @@ export const AuthView: React.FC<AuthViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                saveMyDemographics(googleProfile.sub, {
+                const payload = {
                   ageGroup: demoAgeGroup || undefined,
                   gender: demoGender || undefined,
                   location: demoLocation.trim() || undefined,
+                };
+                saveMyDemographics(googleProfile.sub, payload);
+                const completeLocal = isDemographicsComplete(payload);
+                void syncDemographicsToServer(payload).then((res) => {
+                  const complete = res ? res.complete : completeLocal;
+                  onToast?.(
+                    complete
+                      ? 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt) · Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)'
+                      : 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày · Demographics saved — complete age + gender + location to earn +10 hints/day'
+                  );
                 });
-                onToast?.('Đã lưu thông tin nhân khẩu học cho tài khoản của bạn · Demographics saved for your account');
               }}
               className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
             >
               Lưu thông tin · Save demographics
             </button>
+            <p className="m-0 min-h-[28px] text-[10px] leading-relaxed" role="status">
+              {isDemographicsComplete({ ageGroup: demoAgeGroup, gender: demoGender, location: demoLocation }) ? (
+                <span className="font-semibold text-[#137333]">
+                  Đủ điều kiện nhận +10 Hint/ngày (tổng 60 lượt/ngày) · Bonus unlocked: +10 hints/day (60/day)
+                </span>
+              ) : (
+                <span className="text-[#5F6368]">
+                  Còn thiếu: {[!demoAgeGroup && 'tuổi/age', !demoGender && 'giới tính/gender', !demoLocation.trim() && 'nơi ở/location'].filter(Boolean).join(' · ') || '—'}
+                </span>
+              )}
+            </p>
           </div>
         )}
       </section>
