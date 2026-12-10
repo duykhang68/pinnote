@@ -91,7 +91,10 @@ interface Identity { sub: string; email: string; name: string; isAdmin: boolean;
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra },
+    // PRM-159: auth-bearing JSON must never be served stale by mobile/edge
+    // caches right after an OAuth callback — no-store + Vary on the inputs
+    // that change the payload (Bearer token / accepted language).
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'Authorization, Accept-Language', ...extra },
   });
 }
 

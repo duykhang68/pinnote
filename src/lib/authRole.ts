@@ -144,6 +144,7 @@ export async function fetchServerRole(): Promise<ServerRoleResult> {
     const resp = await fetch('/api/auth/me', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
+      credentials: 'include',
     });
     if (resp.status === 401 || resp.status === 403) return { kind: 'denied' };
     if (!resp.ok) return { kind: 'unavailable' };

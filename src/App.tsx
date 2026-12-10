@@ -367,6 +367,8 @@ export default function App() {
   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+  // PRM-159: live locale mirror for async auth callbacks (single-language errors).
+  const localeRef = useRef<SupportedLocale>(locale);
   // PRM-150 landing (`/`) is EN-first regardless of the workspace locale
   // preference; only an explicit ?lang=vi starts it in Vietnamese.
   const [landingLocale, setLandingLocale] = useState<SupportedLocale>(() =>
@@ -648,6 +650,7 @@ export default function App() {
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
   // On the EN-first landing the landing locale wins over the workspace one.
   useEffect(() => {
+    localeRef.current = locale;
     if (typeof document !== 'undefined') {
       document.documentElement.lang =
         state.activeTab === 'home' ? landingLocale : locale;
@@ -805,14 +808,21 @@ export default function App() {
   }, []);
 
   // Subscribe to unified Google SSO session state (PWA + Chrome Extension alignment)
+  // PRM-159: redirect-settlement errors (e.g. mobile storage partitioning)
+  // surface as a single-language message instead of a silent logged-out loop.
   useEffect(() => {
-    return subscribeGoogleAuth((profile) => {
-      setGoogleProfile(profile);
-      setAuthResolved(true);
-      if (profile) {
-        setAuthError(null);
+    return subscribeGoogleAuth(
+      (profile) => {
+        setGoogleProfile(profile);
+        setAuthResolved(true);
+        if (profile) {
+          setAuthError(null);
+        }
+      },
+      (error) => {
+        setAuthError(mapGoogleAuthError(error, localeRef.current === 'vi' ? 'vi' : 'en'));
       }
-    });
+    );
   }, []);
 
   // Silent global role pre-check: hydrate the authoritative role once per
@@ -2057,7 +2067,7 @@ export default function App() {
         showToast(`Signed in as ${profile.name} (${profile.email}).`);
       }
     } catch (error) {
-      const message = mapGoogleAuthError(error);
+      const message = mapGoogleAuthError(error, localeRef.current === 'vi' ? 'vi' : 'en');
       setAuthError(message);
       showToast(message);
     } finally {

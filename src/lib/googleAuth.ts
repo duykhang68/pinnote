@@ -1,8 +1,11 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  indexedDBLocalPersistence,
+  initializeAuth,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
@@ -62,7 +65,18 @@ const ADMIN_SUB_ALLOWLIST = new Set<string>(
 // Initialize Firebase App once (singleton safe for Vite HMR/reloads)
 const firebaseApp: FirebaseApp =
   getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth: Auth = getAuth(firebaseApp);
+// PRM-159 (mobile P0): explicit durable persistence chain so a mobile tab
+// evicted/suspended during the Google account picker never drops the session.
+// indexedDB first, browserLocal fallback for strict webviews/private modes.
+const auth: Auth = (() => {
+  try {
+    return initializeAuth(firebaseApp, {
+      persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+    });
+  } catch {
+    return getAuth(firebaseApp);
+  }
+})();
 
 const googleProvider = new GoogleAuthProvider();
 for (const scope of GOOGLE_OAUTH_SCOPES) {
@@ -240,9 +254,12 @@ export function isInAppBrowser(userAgent: string = typeof navigator !== 'undefin
 }
 
 /**
- * Mobile Safari (incl. iPadOS desktop-UA + touch) and iOS Chrome — popup
- * windows are routinely blocked there; Firebase's recommended flow is the
- * top-level redirect.
+ * Mobile Safari (incl. iPadOS desktop-UA + touch) and iOS Chrome detection.
+ * Retained for diagnostics/back-compat only: PRM-159 stopped forcing the
+ * cross-origin redirect flow for this family (see signInWithGoogleSSO) because
+ * Safari ITP / Chrome storage partitioning makes the cross-origin
+ * (*.firebaseapp.com) redirect credential unreadable from shday.app, which
+ * stranded mobile users in a permanent logged-out loop.
  */
 export function isMobileSafariFamily(userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
   if (!userAgent) return false;
@@ -255,83 +272,183 @@ export function isMobileSafariFamily(userAgent: string = typeof navigator !== 'u
   return (isIosDevice || isIpadOsDesktopUa) && /applewebkit|safari|crios|fxios/i.test(userAgent);
 }
 
+/** @deprecated PRM-159: popup-first is now attempted on every browser; redirect is fallback-only. */
 export function shouldUseRedirectSignIn(): boolean {
   return isMobileSafariFamily() && !isInAppBrowser();
 }
 
-let redirectResultHandled = false;
+// PRM-159: short-lived same-origin marker set right before a redirect login so
+// the callback return path can (a) surface real redirect errors instead of
+// swallowing them and (b) defer the logged-out emission until the redirect
+// result has settled — no premature "chưa đăng nhập" flash / authResolved race.
+const REDIRECT_PENDING_KEY = 'pinnote_sso_redirect_pending';
+const REDIRECT_PENDING_TTL_MS = 2 * 60_000;
 
-/** Consumes a completed redirect sign-in exactly once per page load. */
-function consumeRedirectResult(onProfileChange: (profile: GoogleUserProfile | null) => void): void {
-  if (redirectResultHandled) return;
-  redirectResultHandled = true;
-  getRedirectResult(auth)
-    .then((result) => {
+function markRedirectSignInPending(): void {
+  try {
+    sessionStorage.setItem(REDIRECT_PENDING_KEY, String(Date.now()));
+  } catch {
+    // Restricted storage contexts: settlement still runs, just without deferral.
+  }
+}
+
+export function hasRecentRedirectSignInPending(nowMs: number = Date.now()): boolean {
+  try {
+    const raw = sessionStorage.getItem(REDIRECT_PENDING_KEY);
+    if (!raw) return false;
+    const at = Number(raw);
+    if (!Number.isFinite(at) || at > nowMs || nowMs - at > REDIRECT_PENDING_TTL_MS) {
+      sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearRedirectSignInPending(): void {
+  try {
+    sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+  } catch {
+    // Ignore restricted storage contexts.
+  }
+}
+
+let redirectSettlement: Promise<void> | null = null;
+
+/**
+ * Settles a possible redirect sign-in exactly once per page load: waits for
+ * auth state readiness, then consumes getRedirectResult. Errors are surfaced
+ * via onAuthError ONLY when a redirect login was actually pending (normal
+ * popup/session loads have no pending marker and stay quiet).
+ */
+function settleRedirectResult(
+  onProfileChange: (profile: GoogleUserProfile | null) => void,
+  onAuthError?: (error: unknown) => void
+): Promise<void> {
+  if (redirectSettlement) return redirectSettlement;
+  redirectSettlement = (async () => {
+    try {
+      await auth.authStateReady();
+      const result = await getRedirectResult(auth);
       if (!result) return;
       cachedAccessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken ?? null;
       const profile = extractGoogleProfile(result.user);
       syncExtensionPublicProfile(profile);
       onProfileChange(profile);
-    })
-    .catch(() => {
-      // No pending redirect (normal popup/session loads) — ignore quietly.
-    });
+    } catch (error) {
+      if (hasRecentRedirectSignInPending()) {
+        onAuthError?.(error);
+      }
+    } finally {
+      clearRedirectSignInPending();
+    }
+  })();
+  return redirectSettlement;
 }
 
 export function subscribeGoogleAuth(
-  onProfileChange: (profile: GoogleUserProfile | null) => void
+  onProfileChange: (profile: GoogleUserProfile | null) => void,
+  onAuthError?: (error: unknown) => void
 ): () => void {
-  consumeRedirectResult(onProfileChange);
+  const settlement = settleRedirectResult(onProfileChange, onAuthError);
   return onAuthStateChanged(auth, (user: User | null) => {
     if (user) {
       const profile = extractGoogleProfile(user);
       syncExtensionPublicProfile(profile);
       onProfileChange(profile);
-    } else {
-      if (!isSigningIn) {
-        cachedAccessToken = null;
-      }
-      syncExtensionPublicProfile(null);
-      onProfileChange(null);
+      return;
     }
+    if (!isSigningIn) {
+      cachedAccessToken = null;
+    }
+    // PRM-159 race fix: right after a redirect return, onAuthStateChanged can
+    // fire null BEFORE getRedirectResult settles. Defer the logged-out
+    // emission until settlement, then re-check the live user — the UI never
+    // locks into a false logged-out state (and never flashes it).
+    if (hasRecentRedirectSignInPending()) {
+      void settlement.then(() => {
+        if (!auth.currentUser) {
+          syncExtensionPublicProfile(null);
+          onProfileChange(null);
+        }
+      });
+      return;
+    }
+    syncExtensionPublicProfile(null);
+    onProfileChange(null);
   });
 }
 
-export function mapGoogleAuthError(error: unknown): string {
+type AuthErrorLocale = 'vi' | 'en';
+
+// PRM-159: exactly ONE language per message (vi default when caller passes
+// 'vi'), resolved at call time — never a stacked `${vi} · ${en}` string.
+const AUTH_ERROR_COPY: Record<string, { vi: string; en: string }> = {
+  'auth/popup-closed-by-user': {
+    vi: 'Bạn đã hủy đăng nhập Google. Hãy tiếp tục dùng PinNote với tư cách khách hoặc đăng nhập lại bất cứ lúc nào.',
+    en: 'Google sign-in was cancelled. You can continue using PinNote as a guest or try again anytime.',
+  },
+  'auth/cancelled-popup-request': {
+    vi: 'Bạn đã hủy đăng nhập Google. Hãy tiếp tục dùng PinNote với tư cách khách hoặc đăng nhập lại bất cứ lúc nào.',
+    en: 'Google sign-in was cancelled. You can continue using PinNote as a guest or try again anytime.',
+  },
+  'auth/popup-blocked': {
+    vi: 'Trình duyệt đã chặn cửa sổ đăng nhập Google. Hãy cho phép cửa sổ bật lên với trang này, hoặc mở PinNote trong Safari/Chrome rồi thử lại.',
+    en: 'Your browser blocked the Google sign-in popup and the redirect fallback could not start. Allow popups for this site, or open PinNote in Safari/Chrome and try again.',
+  },
+  'auth/in-app-browser': {
+    vi: 'Trình duyệt tích hợp này chặn đăng nhập Google. Hãy mở trang này trong Safari hoặc Chrome (menu ⋯ → “Mở trong trình duyệt”) và đăng nhập tại đó — ghi chú của bạn vẫn dùng được với tư cách khách tại đây.',
+    en: 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.',
+  },
+  'auth/operation-not-supported-in-this-environment': {
+    vi: 'Trình duyệt tích hợp này chặn đăng nhập Google. Hãy mở trang này trong Safari hoặc Chrome (menu ⋯ → “Mở trong trình duyệt”) và đăng nhập tại đó — ghi chú của bạn vẫn dùng được với tư cách khách tại đây.',
+    en: 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.',
+  },
+  'auth/web-storage-unsupported': {
+    vi: 'Trình duyệt đang chặn lưu trữ (chế độ riêng tư hoặc cài đặt cookie). Hãy cho phép cookie/dữ liệu trang với shday.app rồi đăng nhập lại.',
+    en: 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for shday.app, then try sign-in again.',
+  },
+  'auth/user-disabled': {
+    vi: 'Tài khoản Google này đã bị vô hiệu hóa với PinNote. Hãy liên hệ quản trị viên hoặc dùng tài khoản Google khác.',
+    en: 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.',
+  },
+  'auth/network-request-failed': {
+    vi: 'Lỗi mạng khi kết nối đăng nhập Google. Ghi chú cục bộ của bạn vẫn truy cập được 100% khi ngoại tuyến.',
+    en: 'Network error while contacting Google Sign-In. Your local notes remain 100% accessible offline.',
+  },
+  'auth/account-exists-with-different-credential': {
+    vi: 'Email này đã có tài khoản dưới phương thức đăng nhập khác. Hãy đăng nhập bằng phương thức đó cho cùng email.',
+    en: 'An account already exists with this email under a different sign-in provider.',
+  },
+  'auth/missing-initial-state': {
+    vi: 'Phiên đăng nhập vừa rồi không hoàn tất được trên trình duyệt này. Hãy thử đăng nhập lại; nếu vẫn lỗi, hãy mở PinNote trong Safari/Chrome cập nhật nhất.',
+    en: 'The previous sign-in attempt could not finish in this browser. Please try again; if it keeps failing, open PinNote in an up-to-date Safari or Chrome.',
+  },
+};
+
+export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en'): string {
   const code =
     typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code ?? '')
       : '';
 
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return 'Google sign-in was cancelled. You can continue using PinNote as a guest or try again anytime.';
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in popup and the redirect fallback could not start. Allow popups for this site, or open PinNote in Safari/Chrome and try again.';
-    case 'auth/in-app-browser':
-    case 'auth/operation-not-supported-in-this-environment':
-      return 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.';
-    case 'auth/web-storage-unsupported':
-      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for shday.app, then try sign-in again.';
-    case 'auth/user-disabled':
-      return 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.';
-    case 'auth/network-request-failed':
-      return 'Network error while contacting Google Sign-In. Your local notes remain 100% accessible offline.';
-    case 'auth/unauthorized-domain': {
-      // *.shday.app and the configured Cloudflare Pages host pass the app-level
-      // guard; if Firebase still rejects one, that host is not yet in Firebase
-      // Auth's server-side allowlist (authorizedDomains) — see techblog1.
-      const host = getCurrentHostname();
-      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
-      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
-      return `${vi} · ${en}`;
-    }
-    case 'auth/account-exists-with-different-credential':
-      return 'An account already exists with this email under a different sign-in provider.';
-    default:
-      return 'Could not complete Google Sign-In right now. Please try again or continue in Guest mode.';
+  if (code === 'auth/unauthorized-domain') {
+    // *.shday.app and the configured Cloudflare Pages host pass the app-level
+    // guard; if Firebase still rejects one, that host is not yet in Firebase
+    // Auth's server-side allowlist (authorizedDomains) — see techblog1.
+    const host = getCurrentHostname();
+    return locale === 'vi'
+      ? `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`
+      : `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
   }
+
+  const pair = AUTH_ERROR_COPY[code];
+  if (pair) return locale === 'vi' ? pair.vi : pair.en;
+  return locale === 'vi'
+    ? 'Chưa hoàn tất được đăng nhập Google lúc này. Hãy thử lại hoặc tiếp tục với chế độ khách.'
+    : 'Could not complete Google Sign-In right now. Please try again or continue in Guest mode.';
 }
 
 export interface GoogleSignInResult {
@@ -346,6 +463,9 @@ function authCodedError(code: string): Error & { code: string } {
 }
 
 async function startRedirectSignIn(): Promise<GoogleSignInResult> {
+  // PRM-159: mark BEFORE navigating away so the return settlement can defer
+  // the logged-out emission and surface real redirect errors (2-min TTL).
+  markRedirectSignInPending();
   await signInWithRedirect(auth, googleProvider);
   return { profile: null, hasAccessToken: false, redirectInitiated: true };
 }
@@ -366,12 +486,14 @@ export async function signInWithGoogleSSO(): Promise<GoogleSignInResult> {
     if (isInAppBrowser()) {
       throw authCodedError('auth/in-app-browser');
     }
-    // Mobile Safari / iOS Chrome routinely block popups: go straight to the
-    // top-level redirect flow Firebase recommends for those environments.
-    // On return, subscribeGoogleAuth() consumes the redirect result.
-    if (shouldUseRedirectSignIn()) {
-      return await startRedirectSignIn();
-    }
+    // PRM-159 popup-first on EVERY browser (incl. mobile Safari / iOS Chrome):
+    // authDomain is cross-origin (*.firebaseapp.com), so forcing the redirect
+    // flow there writes the pending credential into partitioned storage that
+    // shday.app cannot read on return (getRedirectResult → null, permanent
+    // logged-out loop). A popup started synchronously inside the tap gesture
+    // (no await before this call — domain/in-app checks above are sync) works
+    // on modern mobile browsers via window.opener.postMessage. Redirect is
+    // now fallback-only, below, when the popup is genuinely blocked.
     let result;
     try {
       result = await signInWithPopup(auth, googleProvider);
