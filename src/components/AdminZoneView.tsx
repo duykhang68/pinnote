@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   CreditCard,
+  LayoutGrid,
   Feather,
   FileCode2,
   KeyRound,
@@ -69,7 +70,7 @@ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
 type PeopleSubView = 'users' | 'payments';
-type AdsOpsSubView = 'ads' | 'ops';
+type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
 
 interface AdminZoneViewProps {
   role: UserRole;
@@ -147,12 +148,14 @@ interface AdminZoneViewProps {
     >
   ) => void;
   onForceRevokeApiKey: (keyId: string) => void;
+  locale?: 'vi' | 'en';
   directAdsState: DirectAdsState;
   onUpdateDirectAdsState: (next: DirectAdsState, auditAction: string, auditDetails: string) => void;
   onOpenPartnerReport: (campaignId: string, shareToken: string) => void;
 }
 
 export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+  locale = 'vi',
   role,
   googleProfile,
   authLoading = false,
@@ -340,6 +343,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setActivePillar('ads-ops');
         setAdsOpsView('ads');
         break;
+      case 'ad-spots':
+      case 'ads/spots':
+        setActivePillar('ads-ops');
+        setAdsOpsView('ad-spots');
+        break;
       case 'ops':
         setActivePillar('ads-ops');
         setAdsOpsView('ops');
@@ -373,6 +381,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       users: { vi: 'Người dùng', en: 'Users' },
       payments: { vi: 'Thanh toán', en: 'Payments' },
       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
+      'ad-spots': { vi: 'Quản lý vị trí quảng cáo', en: 'AD Spot Manage' },
       ops: { vi: 'Vận hành', en: 'Ops' },
     };
     const pillar = pillarLabels[activePillar];
@@ -864,6 +873,22 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => { setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); }}
+              aria-pressed={adsOpsView === 'ad-spots'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                adsOpsView === 'ad-spots'
+                  ? 'bg-[#202124] text-white border-[#202124]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>
+                AD Spot Manage
+                <span className="block text-[9px] font-medium opacity-80">Quản lý vị trí quảng cáo ({directAdsState.spots?.length ?? 3})</span>
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => { setAdsOpsView('ops'); pushAdminSlug('ops'); }}
               aria-pressed={adsOpsView === 'ops'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
@@ -1079,8 +1104,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           />
         )}
 
-        {activePillar === 'ads-ops' && adsOpsView === 'ads' && (
+        {activePillar === 'ads-ops' && (adsOpsView === 'ads' || adsOpsView === 'ad-spots') && (
           <AdminDirectAdsTab
+            locale={locale}
+            initialSection={adsOpsView === 'ad-spots' ? 'spots' : undefined}
             adsState={directAdsState}
             onUpdateAdsState={onUpdateDirectAdsState}
             onOpenPartnerReport={onOpenPartnerReport}

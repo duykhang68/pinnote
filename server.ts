@@ -222,6 +222,7 @@ function loadDirectAdsStore(): DirectAdsState {
         enforceNoAdsInEditor: true,
         maxActiveSlotsPerPage: 1,
       },
+      spots: normalizeAdSpots(parsed.spots),
       advertisers: parsed.advertisers as DirectAdsState['advertisers'],
       campaigns: parsed.campaigns as DirectAdsState['campaigns'],
       creatives: parsed.creatives as DirectAdsState['creatives'],
@@ -2403,17 +2404,13 @@ async function startServer(): Promise<void> {
   });
 
   // --- Direct Brand Ad Serving, Telemetry & Shareable Partner Reporting ---
-  const VALID_AD_SLOTS: AdSlotId[] = [
-    'footer_strip_320x50',
-    'discovery_inline_card',
-    'extension_footer_compact',
-  ];
+  const isKnownAdSlot = (slotId: string): boolean => Boolean(getAdSpotById(directAdsStore, slotId));
 
   // Public sanitized ad serving (zero advertiser PII, budgets, or share tokens exposed)
   apiRouter.get('/ads/serve', (req, res) => {
-    const slotId = String(req.query.slot || 'footer_strip_320x50') as AdSlotId;
+    const slotId = String(req.query.slot || 'footer_strip_320x50');
     const surface: AdSurface = req.query.surface === 'extension' ? 'extension' : 'pwa';
-    if (!VALID_AD_SLOTS.includes(slotId)) {
+    if (!isKnownAdSlot(slotId)) {
       sendApiError(res, 400, 'INVALID_AD_SLOT', 'Unknown ad slot identifier.');
       return;
     }
@@ -2450,7 +2447,7 @@ async function startServer(): Promise<void> {
     const type = req.body?.type === 'click' ? 'click' : req.body?.type === 'impression' ? 'impression' : null;
     const campaignId = typeof req.body?.campaignId === 'string' ? req.body.campaignId.trim() : '';
     const creativeId = typeof req.body?.creativeId === 'string' ? req.body.creativeId.trim() : '';
-    const slotId = String(req.body?.slotId || '') as AdSlotId;
+    const slotId = String(req.body?.slotId || '');
     const surface: AdSurface = req.body?.surface === 'extension' ? 'extension' : 'pwa';
     const viewportBucket: AdViewportBucket =
       req.body?.viewportBucket === 'single-390' || req.body?.viewportBucket === 'duo-780'
@@ -2458,7 +2455,7 @@ async function startServer(): Promise<void> {
         : 'desktop';
     const userTier: 'guest' | 'free' = req.body?.userTier === 'free' ? 'free' : 'guest';
 
-    if (!type || !campaignId || !creativeId || !VALID_AD_SLOTS.includes(slotId)) {
+    if (!type || !campaignId || !creativeId || !isKnownAdSlot(slotId)) {
       sendApiError(res, 400, 'INVALID_AD_EVENT', 'Invalid ad telemetry payload.');
       return;
     }
@@ -2481,9 +2478,10 @@ async function startServer(): Promise<void> {
     // be active, campaign active & inside its flight window, advertiser active,
     // and the event must match the booked slot + targeted surface. Slot surface
     // is intrinsic: extension slot only serves extension and vice versa.
-    const slotSurface: AdSurface = slotId === 'extension_footer_compact' ? 'extension' : 'pwa';
+    const slotSurface: AdSurface = getAdSpotById(directAdsStore, slotId)?.surface ?? (slotId === 'extension_footer_compact' ? 'extension' : 'pwa');
     const todayIso = getTodayIsoDate();
     const eligible =
+      isAdSpotServable(directAdsStore, slotId) &&
       creative.status === 'active' &&
       creative.slotId === slotId &&
       campaign.status === 'active' &&
@@ -2552,8 +2550,7 @@ async function startServer(): Promise<void> {
       sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
       return;
     }
-    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
-    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
+    if (slotRaw && slotRaw !== 'all' && !isKnownAdSlot(slotRaw)) {
       sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
       return;
     }
@@ -2634,6 +2631,7 @@ async function startServer(): Promise<void> {
         maxActiveSlotsPerPage: 1,
         updatedAt: new Date().toISOString(),
       },
+      spots: normalizeAdSpots(incoming.spots ?? directAdsStore.spots),
       advertisers: sanitizedAdvertisers,
       campaigns: incoming.campaigns.slice(0, 100),
       creatives: sanitizedCreatives,

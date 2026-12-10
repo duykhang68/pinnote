@@ -4535,6 +4535,7 @@ export default function App() {
               directAdsState={directAdsState}
               onUpdateDirectAdsState={handleAdminUpdateDirectAdsState}
               onOpenPartnerReport={handleOpenPartnerReport}
+              locale={locale}
             />
           )}
           {(state.activeTab === 'templates' ||

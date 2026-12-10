@@ -51,6 +51,892 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [ad-spot-manage-20261210] Quản lý vị trí quảng cáo (AD Spot Manage) trong Admin Zone
+<!-- coding-task id=ad-spot-manage-20261210 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 07:31:39 GMT+7 (2026-12-10T00:31:39.661Z)
+- **HEAD lúc ghi:** `bf5cef83f7499eb612c27432444a2774c01c89eb` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +577 / −27 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** AD Spot Manage in the Admin Zone
+- **VI:** Audit: Direct Ads đã có campaign/brand/creative + block Slots & Rules chỉ-đọc, nhưng slot là hằng số cứng (3 vị trí trong adEntitlement, VALID_AD_SLOTS trong server, không toggle/CRUD/reorder từng vị trí). Biến registry thành dữ liệu quản lý được: AdSpot[] trong DirectAdsState.spots (normalizeAdSpots luôn giữ 3 spot hệ thống, kẹp chiều cao 40-240px, dedupe theo id hợp lệ); selectAdForSlot + server /ads/serve & /ads/events chỉ phát/ghi khi spot active VÀ đã gắn vùng hiển thị thật (MOUNTED_AD_SLOT_IDS); SponsorBanner dùng lockedHeightPx của spot cho cả 3 layout (CLS=0); tab AD Spot Manage mới trong AdminDirectAdsTab (tạo/sửa/bật-tắt/tạm dừng/xếp lại lên-xuống/xoá spot không-hệ-thống chưa được campaign dùng, hiển thị liên kết campaign/creative/impression/click) + sub-view Admin /admin/ad-spots; slot mới xuất hiện ngay trong picker gán campaign/creative và nhãn báo cáo. VI trước, EN sau; flat 0px, không bóng đổ.
+- **EN:** Audit: Direct Ads already had campaigns/brands/creatives plus a read-only Slots & Rules block, but slots were hardcoded constants (3 placements in adEntitlement, VALID_AD_SLOTS in server, no per-spot toggle/CRUD/reorder). Turned the registry into managed data: AdSpot[] in DirectAdsState.spots (normalizeAdSpots always keeps the 3 system spots, clamps locked height to 40-240px, dedupes by valid id); selectAdForSlot plus server /ads/serve & /ads/events only serve/record when the spot is active AND has a mounted surface (MOUNTED_AD_SLOT_IDS); SponsorBanner uses the spot lockedHeightPx for all three layouts (CLS=0); new AD Spot Manage tab in AdminDirectAdsTab (create/edit/enable/pause/reorder up-down/delete non-system spots not referenced by campaigns, shows campaign/creative/impression/click bindings) + Admin sub-view /admin/ad-spots; new spots appear immediately in campaign/creative assignment pickers and report labels. Vietnamese first, English second; flat 0px, zero shadows.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `server.ts` | 10 | 12 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 29 | 2 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 537 | 13 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/server.ts b/server.ts
+index c36a09f..489503b 100644
+--- a/server.ts
++++ b/server.ts
+@@ -222,6 +222,7 @@ function loadDirectAdsStore(): DirectAdsState {
+         enforceNoAdsInEditor: true,
+         maxActiveSlotsPerPage: 1,
+       },
++      spots: normalizeAdSpots(parsed.spots),
+       advertisers: parsed.advertisers as DirectAdsState['advertisers'],
+       campaigns: parsed.campaigns as DirectAdsState['campaigns'],
+       creatives: parsed.creatives as DirectAdsState['creatives'],
+@@ -2403,17 +2404,13 @@ async function startServer(): Promise<void> {
+   });
+ 
+   // --- Direct Brand Ad Serving, Telemetry & Shareable Partner Reporting ---
+-  const VALID_AD_SLOTS: AdSlotId[] = [
+-    'footer_strip_320x50',
+-    'discovery_inline_card',
+-    'extension_footer_compact',
+-  ];
++  const isKnownAdSlot = (slotId: string): boolean => Boolean(getAdSpotById(directAdsStore, slotId));
+ 
+   // Public sanitized ad serving (zero advertiser PII, budgets, or share tokens exposed)
+   apiRouter.get('/ads/serve', (req, res) => {
+-    const slotId = String(req.query.slot || 'footer_strip_320x50') as AdSlotId;
++    const slotId = String(req.query.slot || 'footer_strip_320x50');
+     const surface: AdSurface = req.query.surface === 'extension' ? 'extension' : 'pwa';
+-    if (!VALID_AD_SLOTS.includes(slotId)) {
++    if (!isKnownAdSlot(slotId)) {
+       sendApiError(res, 400, 'INVALID_AD_SLOT', 'Unknown ad slot identifier.');
+       return;
+     }
+@@ -2450,7 +2447,7 @@ async function startServer(): Promise<void> {
+     const type = req.body?.type === 'click' ? 'click' : req.body?.type === 'impression' ? 'impression' : null;
+     const campaignId = typeof req.body?.campaignId === 'string' ? req.body.campaignId.trim() : '';
+     const creativeId = typeof req.body?.creativeId === 'string' ? req.body.creativeId.trim() : '';
+-    const slotId = String(req.body?.slotId || '') as AdSlotId;
++    const slotId = String(req.body?.slotId || '');
+     const surface: AdSurface = req.body?.surface === 'extension' ? 'extension' : 'pwa';
+     const viewportBucket: AdViewportBucket =
+       req.body?.viewportBucket === 'single-390' || req.body?.viewportBucket === 'duo-780'
+@@ -2458,7 +2455,7 @@ async function startServer(): Promise<void> {
+         : 'desktop';
+     const userTier: 'guest' | 'free' = req.body?.userTier === 'free' ? 'free' : 'guest';
+ 
+-    if (!type || !campaignId || !creativeId || !VALID_AD_SLOTS.includes(slotId)) {
++    if (!type || !campaignId || !creativeId || !isKnownAdSlot(slotId)) {
+       sendApiError(res, 400, 'INVALID_AD_EVENT', 'Invalid ad telemetry payload.');
+       return;
+     }
+@@ -2481,9 +2478,10 @@ async function startServer(): Promise<void> {
+     // be active, campaign active & inside its flight window, advertiser active,
+     // and the event must match the booked slot + targeted surface. Slot surface
+     // is intrinsic: extension slot only serves extension and vice versa.
+-    const slotSurface: AdSurface = slotId === 'extension_footer_compact' ? 'extension' : 'pwa';
++    const slotSurface: AdSurface = getAdSpotById(directAdsStore, slotId)?.surface ?? (slotId === 'extension_footer_compact' ? 'extension' : 'pwa');
+     const todayIso = getTodayIsoDate();
+     const eligible =
++      isAdSpotServable(directAdsStore, slotId) &&
+       creative.status === 'active' &&
+       creative.slotId === slotId &&
+       campaign.status === 'active' &&
+@@ -2552,8 +2550,7 @@ async function startServer(): Promise<void> {
+       sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
+       return;
+     }
+-    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
+-    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
++    if (slotRaw && slotRaw !== 'all' && !isKnownAdSlot(slotRaw)) {
+       sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
+       return;
+     }
+@@ -2634,6 +2631,7 @@ async function startServer(): Promise<void> {
+         maxActiveSlotsPerPage: 1,
+         updatedAt: new Date().toISOString(),
+       },
++      spots: normalizeAdSpots(incoming.spots ?? directAdsStore.spots),
+       advertisers: sanitizedAdvertisers,
+       campaigns: incoming.campaigns.slice(0, 100),
+       creatives: sanitizedCreatives,
+diff --git a/src/App.tsx b/src/App.tsx
+index 7b28d10..99f83f4 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4535,6 +4535,7 @@ export default function App() {
+               directAdsState={directAdsState}
+               onUpdateDirectAdsState={handleAdminUpdateDirectAdsState}
+               onOpenPartnerReport={handleOpenPartnerReport}
++              locale={locale}
+             />
+           )}
+           {(state.activeTab === 'templates' ||
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 29a2540..add6eb7 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -4,6 +4,7 @@ import {
+   BarChart3,
+   BookOpen,
+   CreditCard,
++  LayoutGrid,
+   Feather,
+   FileCode2,
+   KeyRound,
+@@ -69,7 +70,7 @@ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+ type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+ type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
+ type PeopleSubView = 'users' | 'payments';
+-type AdsOpsSubView = 'ads' | 'ops';
++type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ 
+ interface AdminZoneViewProps {
+   role: UserRole;
+@@ -147,12 +148,14 @@ interface AdminZoneViewProps {
+     >
+   ) => void;
+   onForceRevokeApiKey: (keyId: string) => void;
++  locale?: 'vi' | 'en';
+   directAdsState: DirectAdsState;
+   onUpdateDirectAdsState: (next: DirectAdsState, auditAction: string, auditDetails: string) => void;
+   onOpenPartnerReport: (campaignId: string, shareToken: string) => void;
+ }
+ 
+ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
++  locale = 'vi',
+   role,
+   googleProfile,
+   authLoading = false,
+@@ -340,6 +343,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('ads-ops');
+         setAdsOpsView('ads');
+         break;
++      case 'ad-spots':
++      case 'ads/spots':
++        setActivePillar('ads-ops');
++        setAdsOpsView('ad-spots');
++        break;
+       case 'ops':
+         setActivePillar('ads-ops');
+         setAdsOpsView('ops');
+@@ -373,6 +381,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       users: { vi: 'Người dùng', en: 'Users' },
+       payments: { vi: 'Thanh toán', en: 'Payments' },
+       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
++      'ad-spots': { vi: 'Quản lý vị trí quảng cáo', en: 'AD Spot Manage' },
+       ops: { vi: 'Vận hành', en: 'Ops' },
+     };
+     const pillar = pillarLabels[activePillar];
+@@ -862,6 +871,22 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <BarChart3 className="w-3.5 h-3.5" />
+               <span>Direct Brand Ads ({activeAdCampaignsCount})</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); }}
++              aria-pressed={adsOpsView === 'ad-spots'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                adsOpsView === 'ad-spots'
++                  ? 'bg-[#202124] text-white border-[#202124]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <LayoutGrid className="w-3.5 h-3.5" />
++              <span>
++                AD Spot Manage
++                <span className="block text-[9px] font-medium opacity-80">Quản lý vị trí quảng cáo ({directAdsState.spots?.length ?? 3})</span>
++              </span>
++            </button>
+             <button
+               type="button"
+               onClick={() => { setAdsOpsView('ops'); pushAdminSlug('ops'); }}
+@@ -1079,8 +1104,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           />
+         )}
+ 
+-        {activePillar === 'ads-ops' && adsOpsView === 'ads' && (
++        {activePillar === 'ads-ops' && (adsOpsView === 'ads' || adsOpsView === 'ad-spots') && (
+           <AdminDirectAdsTab
++            locale={locale}
++            initialSection={adsOpsView === 'ad-spots' ? 'spots' : undefined}
+             adsState={directAdsState}
+             onUpdateAdsState={onUpdateDirectAdsState}
+             onOpenPartnerReport={onOpenPartnerReport}
+diff --git a/src/components/admin/AdminDirectAdsTab.tsx b/src/components/admin/AdminDirectAdsTab.tsx
+index b8b87d8..49ef42b 100644
+--- a/src/components/admin/AdminDirectAdsTab.tsx
++++ b/src/components/admin/AdminDirectAdsTab.tsx
+@@ -5,12 +5,17 @@ import {
+   Copy,
+   Eye,
+   FileSpreadsheet,
++  LayoutGrid,
+   Megaphone,
+   Pause,
+   Play,
+   Plus,
+   ShieldCheck,
+   Sliders,
++  ArrowDown,
++  ArrowUp,
++  Pencil,
++  Power,
+   Trash2,
+ } from 'lucide-react';
+ import type {
+@@ -18,7 +23,6 @@ import type {
+   AdCreative,
+   AdDisclosureBadge,
+   AdGovernanceConfig,
+-  AdSlotId,
+   AdSurface,
+   Advertiser,
+   CampaignPricingModel,
+@@ -28,8 +32,11 @@ import type {
+ } from '../../types/ads';
+ import {
+   AD_ENTITLEMENT_POLICY_MATRIX,
+-  AD_SLOTS,
+-  AD_SLOT_BY_ID,
++  MOUNTED_AD_SLOT_IDS,
++  getAdSpotById,
++  getAdSpots,
++  isValidAdSpotId,
++  normalizeAdSpots,
+ } from '../../lib/adEntitlement';
+ import {
+   buildCampaignPerformanceReport,
+@@ -41,9 +48,11 @@ import {
+ } from '../../lib/adEngine';
+ import { SponsorBanner } from '../SponsorBanner';
+ 
+-type AdsManagerSection = 'campaigns' | 'advertisers' | 'creatives' | 'governance';
++type AdsManagerSection = 'campaigns' | 'advertisers' | 'creatives' | 'spots' | 'governance';
+ 
+ interface AdminDirectAdsTabProps {
++  locale?: 'vi' | 'en';
++  initialSection?: AdsManagerSection;
+   adsState: DirectAdsState;
+   onUpdateAdsState: (next: DirectAdsState, auditAction: string, auditDetails: string) => void;
+   onOpenPartnerReport: (campaignId: string, shareToken: string) => void;
+@@ -51,12 +60,21 @@ interface AdminDirectAdsTabProps {
+ }
+ 
+ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
++  locale = 'vi',
++  initialSection,
+   adsState,
+   onUpdateAdsState,
+   onOpenPartnerReport,
+   onToast,
+ }) => {
+-  const [section, setSection] = useState<AdsManagerSection>('campaigns');
++  const [section, setSection] = useState<AdsManagerSection>(initialSection ?? 'campaigns');
++  const prevInitialSectionRef = React.useRef(initialSection);
++  React.useEffect(() => {
++    if (initialSection && prevInitialSectionRef.current !== initialSection) {
++      setSection(initialSection);
++    }
++    prevInitialSectionRef.current = initialSection;
++  }, [initialSection]);
+   const [showNewAdvertiser, setShowNewAdvertiser] = useState(false);
+   const [showNewCampaign, setShowNewCampaign] = useState(false);
+   const [showNewCreative, setShowNewCreative] = useState(false);
+@@ -96,7 +114,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+   // New Creative form state
+   const [crvCampaignId, setCrvCampaignId] = useState(adsState.campaigns[0]?.id ?? '');
+-  const [crvSlotId, setCrvSlotId] = useState<AdSlotId>('footer_strip_320x50');
++  const [crvSlotId, setCrvSlotId] = useState<string>('footer_strip_320x50');
+   const [crvBadge, setCrvBadge] = useState<AdDisclosureBadge>('SPONSORED');
+   const [crvHeadline, setCrvHeadline] = useState('');
+   const [crvSubcopy, setCrvSubcopy] = useState('');
+@@ -110,6 +128,21 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     [adsState.advertisers]
+   );
+ 
++  const managedSpots = useMemo(() => getAdSpots(adsState), [adsState.spots]);
++  const spotById = useMemo(() => new Map(managedSpots.map((s) => [s.id, s])), [managedSpots]);
++  const spotBindings = useMemo(() => {
++    const map = new Map<string, { campaigns: number; creatives: number; impressions: number; clicks: number }>();
++    for (const spot of managedSpots) {
++      map.set(spot.id, {
++        campaigns: adsState.campaigns.filter((c) => c.slotIds.includes(spot.id)).length,
++        creatives: adsState.creatives.filter((c) => c.slotId === spot.id).length,
++        impressions: adsState.dailyMetrics.filter((m) => m.slotId === spot.id).reduce((s, m) => s + m.impressions, 0),
++        clicks: adsState.dailyMetrics.filter((m) => m.slotId === spot.id).reduce((s, m) => s + m.clicks, 0),
++      });
++    }
++    return map;
++  }, [managedSpots, adsState.campaigns, adsState.creatives, adsState.dailyMetrics]);
++
+   const summary = useMemo(() => {
+     let impressions = 0;
+     let clicks = 0;
+@@ -373,6 +406,175 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     );
+   };
+ 
++  // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
++  const isVi = locale === 'vi';
++  const [showNewSpot, setShowNewSpot] = useState(false);
++  const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
++  const [spotForm, setSpotForm] = useState({
++    id: '',
++    name: '',
++    surface: 'pwa' as AdSurface,
++    lockedHeightPx: '62',
++    dimensionsLabel: '',
++    maxSlotsPerView: '1',
++    allowedRoutes: '/',
++    placementSummary: '',
++    adsenseBestPracticeNote: '',
++    priority: '99',
++    status: 'active' as 'active' | 'paused',
++  });
++  const resetSpotForm = () =>
++    setSpotForm({
++      id: '',
++      name: '',
++      surface: 'pwa',
++      lockedHeightPx: '62',
++      dimensionsLabel: '',
++      maxSlotsPerView: '1',
++      allowedRoutes: '/',
++      placementSummary: '',
++      adsenseBestPracticeNote: '',
++      priority: '99',
++      status: 'active',
++    });
++
++  const commitSpots = (nextSpots: ReturnType<typeof normalizeAdSpots>, action: string, details: string) =>
++    onUpdateAdsState({ ...adsState, spots: normalizeAdSpots(nextSpots) }, action, details);
++
++  const handleToggleSpotStatus = (spotId: string) => {
++    const target = spotById.get(spotId);
++    if (!target) return;
++    const nextStatus = target.status === 'active' ? 'paused' : 'active';
++    commitSpots(
++      managedSpots.map((s) => (s.id === spotId ? { ...s, status: nextStatus, updatedAt: new Date().toISOString() } : s)),
++      'AD_SPOT_STATUS',
++      isVi
++        ? `Đặt vị trí quảng cáo "${target.name}" (${spotId}) thành ${nextStatus === 'active' ? 'đang bật' : 'tạm dừng'}.`
++        : `Set ad spot "${target.name}" (${spotId}) to ${nextStatus}.`
++    );
++    onToast(
++      isVi
++        ? `Đã ${nextStatus === 'active' ? 'bật' : 'tạm dừng'} vị trí ${target.name}.`
++        : `Ad spot ${target.name} ${nextStatus === 'active' ? 'enabled' : 'paused'}.`
++    );
++  };
++
++  const handleMoveSpot = (spotId: string, dir: -1 | 1) => {
++    const idx = managedSpots.findIndex((s) => s.id === spotId);
++    const targetIdx = idx + dir;
++    if (idx < 0 || targetIdx < 0 || targetIdx >= managedSpots.length) return;
++    const next = [...managedSpots];
++    const [moved] = next.splice(idx, 1);
++    next.splice(targetIdx, 0, moved);
++    commitSpots(
++      next.map((s, i) => ({ ...s, priority: i + 1 })),
++      'AD_SPOT_REORDER',
++      isVi ? `Đổi thứ tự vị trí quảng cáo "${moved.name}" lên/xuống.` : `Reordered ad spot "${moved.name}".`
++    );
++  };
++
++  const handleDeleteSpot = (spotId: string) => {
++    const target = spotById.get(spotId);
++    if (!target || target.isSystem) return;
++    if (spotBindings.get(spotId)?.campaigns) {
++      onToast(
++        isVi
++          ? 'Không xoá được: vị trí đang được chiến dịch dùng. Hãy gỡ liên kết chiến dịch trước.'
++          : 'Cannot delete: campaigns still reference this spot. Unlink them first.'
++      );
++      return;
++    }
++    commitSpots(
++      managedSpots.filter((s) => s.id !== spotId),
++      'AD_SPOT_DELETED',
++      isVi ? `Đã xoá vị trí quảng cáo "${target.name}" (${spotId}).` : `Deleted ad spot "${target.name}" (${spotId}).`
++    );
++    onToast(isVi ? `Đã xoá vị trí ${target.name}.` : `Ad spot ${target.name} deleted.`);
++  };
++
++  const handleEditSpot = (spotId: string) => {
++    const target = spotById.get(spotId);
++    if (!target) return;
++    setEditingSpotId(spotId);
++    setSpotForm({
++      id: target.id,
++      name: target.name,
++      surface: target.surface,
++      lockedHeightPx: String(target.lockedHeightPx),
++      dimensionsLabel: target.dimensionsLabel,
++      maxSlotsPerView: String(target.maxSlotsPerView),
++      allowedRoutes: target.allowedRoutes.join(', '),
++      placementSummary: target.placementSummary,
++      adsenseBestPracticeNote: target.adsenseBestPracticeNote,
++      priority: String(target.priority),
++      status: target.status,
++    });
++    setShowNewSpot(true);
++  };
++
++  const handleSaveSpot = (e: React.FormEvent) => {
++    e.preventDefault();
++    const id = spotForm.id.trim().toLowerCase();
++    const name = spotForm.name.trim();
++    if (!isValidAdSpotId(id)) {
++      onToast(
++        isVi
++          ? 'Mã vị trí không hợp lệ: bắt đầu bằng chữ thường, chỉ gồm chữ số/gạch dưới, dài 3–48 ký tự.'
++          : 'Invalid spot key: start with a lowercase letter, letters/digits/underscores only, 3–48 chars.'
++      );
++      return;
++    }
++    if (name.length < 3) {
++      onToast(isVi ? 'Hãy nhập tên vị trí (ít nhất 3 ký tự).' : 'Enter a spot name (at least 3 characters).');
++      return;
++    }
++    const existing = spotById.get(id);
++    const parsedHeight = Number(spotForm.lockedHeightPx) || 62;
++    const lockedHeightPx = Math.min(240, Math.max(40, Math.round(parsedHeight)));
++    const routes = [
++      ...new Set(
++        spotForm.allowedRoutes
++          .split(',')
++          .map((r) => r.trim())
++          .filter(Boolean)
++      ),
++    ].slice(0, 12);
++    const spot = {
++      id,
++      name: name.slice(0, 64),
++      surface: spotForm.surface,
++      placementSummary: spotForm.placementSummary.trim().slice(0, 160) || name.slice(0, 160),
++      dimensionsLabel: spotForm.dimensionsLabel.trim().slice(0, 80) || `${lockedHeightPx}px locked`,
++      lockedHeightPx,
++      maxSlotsPerView: Math.max(1, Math.min(3, Number(spotForm.maxSlotsPerView) || 1)),
++      adsenseBestPracticeNote: spotForm.adsenseBestPracticeNote.trim().slice(0, 200),
++      allowedRoutes: routes.length > 0 ? routes : ['/'],
++      status: spotForm.status,
++      priority: Math.max(1, Math.min(999, Number(spotForm.priority) || 99)),
++      isSystem: existing?.isSystem === true,
++      createdAt: existing?.createdAt ?? new Date().toISOString(),
++      updatedAt: new Date().toISOString(),
++    };
++    const next = existing
++      ? managedSpots.map((s) => (s.id === id ? spot : s))
++      : [...managedSpots, spot];
++    commitSpots(
++      next,
++      existing ? 'AD_SPOT_UPDATED' : 'AD_SPOT_CREATED',
++      isVi
++        ? `${existing ? 'Đã cập nhật' : 'Đã tạo'} vị trí quảng cáo "${name}" (${id}, ${spot.surface.toUpperCase()}, khoá ${lockedHeightPx}px, ${spot.status}).`
++        : `${existing ? 'Updated' : 'Created'} ad spot "${name}" (${id}, ${spot.surface.toUpperCase()}, ${lockedHeightPx}px locked, ${spot.status}).`
++    );
++    onToast(
++      isVi
++        ? `${existing ? 'Đã cập nhật' : 'Đã tạo'} vị trí ${name}.`
++        : `Ad spot ${name} ${existing ? 'updated' : 'created'}.`
++    );
++    setEditingSpotId(null);
++    setShowNewSpot(false);
++    resetSpotForm();
++  };
++
+   const handleUpdateGovernance = (patch: Partial<AdGovernanceConfig>, label: string) => {
+     onUpdateAdsState(
+       {
+@@ -444,6 +646,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+               { id: 'campaigns', label: 'Campaigns', icon: Megaphone, count: adsState.campaigns.length },
+               { id: 'advertisers', label: 'Brands', icon: Building2, count: adsState.advertisers.length },
+               { id: 'creatives', label: 'Creatives', icon: Eye, count: adsState.creatives.length },
++              { id: 'spots', label: 'AD Spot Manage · Quản lý vị trí', icon: LayoutGrid },
+               { id: 'governance', label: 'Slots & Rules', icon: Sliders },
+             ] as const
+           ).map((item) => {
+@@ -623,7 +826,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                 <div className="space-y-1">
+                   <span className="block text-[10px] font-semibold text-[#5F6368]">Assigned Slots</span>
+                   <div className="flex flex-wrap gap-2">
+-                    {AD_SLOTS.map((slot) => (
++                    {managedSpots.map((slot) => (
+                       <label key={slot.id} className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
+                         <input
+                           type="checkbox"
+@@ -934,10 +1137,10 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                 </select>
+                 <select
+                   value={crvSlotId}
+-                  onChange={(e) => setCrvSlotId(e.target.value as AdSlotId)}
++                  onChange={(e) => setCrvSlotId(e.target.value)}
+                   className="h-[34px] px-2 bg-white border border-[#DADCE0] text-xs"
+                 >
+-                  {AD_SLOTS.map((s) => (
++                  {managedSpots.map((s) => (
+                     <option key={s.id} value={s.id}>
+                       {s.name}
+                     </option>
+@@ -1014,7 +1217,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+             <div className="border border-[#DADCE0] bg-[#F8F9FA] p-2.5 space-y-2">
+               <div className="flex items-center justify-between gap-2 text-[10px] font-mono-num text-[#5F6368]">
+                 <span className="font-bold text-[#202124]">
+-                  ADMIN LIVE PREVIEW · {AD_SLOT_BY_ID[previewUnit.slotId].name} (0 impressions logged)
++                  ADMIN LIVE PREVIEW · {spotById.get(previewUnit.slotId)?.name ?? previewUnit.slotId} (0 impressions logged)
+                 </span>
+                 <span>{previewUnit.orderCode}</span>
+               </div>
+@@ -1048,7 +1251,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     <div className="flex flex-wrap items-center gap-x-2 text-[10px] font-mono-num text-[#5F6368]">
+                       <span className="font-bold text-[#202124]">{crv.badgeText}</span>
+                       <span>·</span>
+-                      <span>{AD_SLOT_BY_ID[crv.slotId]?.name ?? crv.slotId}</span>
++                      <span>{spotById.get(crv.slotId)?.name ?? crv.slotId}</span>
+                       <span>·</span>
+                       <span>{cmp?.orderCode ?? crv.campaignId}</span>
+                     </div>
+@@ -1090,6 +1293,327 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+         </div>
+       )}
+ 
++      {/* SECTION: AD SPOT MANAGE — quản lý vị trí quảng cáo */}
++      {section === 'spots' && (
++        <div className="space-y-3">
++          <div className="bg-white border border-[#DADCE0] p-3 space-y-2">
++            <div className="flex flex-wrap items-center justify-between gap-2">
++              <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
++                <LayoutGrid className="w-4 h-4 text-[#4285F4]" />
++                <span>
++                  AD Spot Manage · Quản lý vị trí quảng cáo
++                  <span className="block text-[9px] font-medium text-[#5F6368]">
++                    Ad spots: id, surface, locked height (CLS = 0), routes, status, priority and campaign bindings
++                  </span>
++                </span>
++              </div>
++              <button
++                type="button"
++                onClick={() => {
++                  setEditingSpotId(null);
++                  resetSpotForm();
++                  setShowNewSpot((v) => !v);
++                }}
++                className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
++              >
++                <Plus className="w-3.5 h-3.5" />
++                <span>{isVi ? 'Tạo vị trí mới' : 'New ad spot'}</span>
++              </button>
++            </div>
++            <p className="m-0 text-[11px] text-[#5F6368] leading-relaxed">
++              {isVi
++                ? 'Vị trí hệ thống (footer/discovery/extension) đã có vùng hiển thị thật và không xoá được. Vị trí mới quản lý được ngay trong Admin nhưng chỉ phát quảng cáo khi đang bật VÀ đã gắn vùng hiển thị `SponsorBanner` vào route thật — chiều cao khoá đổi sẽ áp dụng cho vùng hiển thị đã gắn (CLS = 0).'
++                : 'System placements (footer/discovery/extension) already have a mounted surface and cannot be deleted. New spots are manageable in Admin immediately but only serve when active AND mounted via `SponsorBanner` on a real route — locked-height edits apply to mounted surfaces (CLS = 0).'}
++            </p>
++
++            {showNewSpot && (
++              <form
++                onSubmit={handleSaveSpot}
++                className="border border-[#DADCE0] bg-[#F8F9FA] p-3 space-y-2.5"
++              >
++                <div className="text-xs font-bold text-[#202124]">
++                  {editingSpotId
++                    ? isVi
++                      ? `Sửa vị trí · ${editingSpotId}`
++                      : `Edit spot · ${editingSpotId}`
++                    : isVi
++                      ? 'Tạo vị trí quảng cáo mới'
++                      : 'Create a new ad spot'}
++                </div>
++                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Mã vị trí (slot id)' : 'Slot ID'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.id}
++                      disabled={Boolean(editingSpotId)}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, id: e.target.value.toLowerCase() }))}
++                      placeholder="workspace_header_strip"
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] font-mono-num tabular-nums text-xs text-[#202124] disabled:opacity-60"
++                    />
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Tên vị trí' : 'Spot name'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.name}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, name: e.target.value }))}
++                      placeholder={isVi ? 'Dải tài trợ đầu workspace' : 'Workspace header sponsor strip'}
++                      maxLength={64}
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-xs text-[#202124]"
++                    />
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">{isVi ? 'Bề mặt' : 'Surface'}</span>
++                    <select
++                      value={spotForm.surface}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, surface: e.target.value as AdSurface }))}
++                      className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num text-[#202124]"
++                    >
++                      <option value="pwa">pwa</option>
++                      <option value="extension">extension</option>
++                    </select>
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Chiều cao khoá (px, 40–240)' : 'Locked height (px, 40–240)'}
++                    </span>
++                    <input
++                      type="number"
++                      min={40}
++                      max={240}
++                      value={spotForm.lockedHeightPx}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, lockedHeightPx: e.target.value }))}
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] font-mono-num tabular-nums text-xs text-[#202124]"
++                    />
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Kích thước hiển thị' : 'Dimensions label'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.dimensionsLabel}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, dimensionsLabel: e.target.value }))}
++                      placeholder="320×50 (390px)"
++                      maxLength={80}
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] font-mono-num text-xs text-[#202124]"
++                    />
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Route đích (cách nhau dấu phẩy)' : 'Allowed routes (comma-separated)'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.allowedRoutes}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, allowedRoutes: e.target.value }))}
++                      placeholder="/, /templates"
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] font-mono-num text-xs text-[#202124]"
++                    />
++                  </label>
++                  <label className="space-y-1 block">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Quy tắc AdSense guidance' : 'AdSense guidance note'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.adsenseBestPracticeNote}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, adsenseBestPracticeNote: e.target.value }))}
++                      maxLength={200}
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-xs text-[#202124]"
++                    />
++                  </label>
++                  <div className="grid grid-cols-3 gap-2">
++                    <label className="space-y-1 block">
++                      <span className="block text-[10px] font-bold text-[#5F6368]">{isVi ? 'Thứ tự' : 'Priority'}</span>
++                      <input
++                        type="number"
++                        min={1}
++                        max={999}
++                        value={spotForm.priority}
++                        onChange={(e) => setSpotForm((f) => ({ ...f, priority: e.target.value }))}
++                        className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] font-mono-num tabular-nums text-xs text-[#202124]"
++                      />
++                    </label>
++                    <label className="space-y-1 block">
++                      <span className="block text-[10px] font-bold text-[#5F6368]">Max/view</span>
++                      <input
++                        type="number"
++                        min={1}
++                        max={3}
++                        value={spotForm.maxSlotsPerView}
++                        onChange={(e) => setSpotForm((f) => ({ ...f, maxSlotsPerView: e.target.value }))}
++                        className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] font-mono-num tabular-nums text-xs text-[#202124]"
++                      />
++                    </label>
++                    <label className="space-y-1 block">
++                      <span className="block text-[10px] font-bold text-[#5F6368]">{isVi ? 'Trạng thái' : 'Status'}</span>
++                      <select
++                        value={spotForm.status}
++                        onChange={(e) => setSpotForm((f) => ({ ...f, status: e.target.value as 'active' | 'paused' }))}
++                        className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num text-[#202124]"
++                      >
++                        <option value="active">{isVi ? 'Đang bật' : 'Active'}</option>
++                        <option value="paused">{isVi ? 'Tạm dừng' : 'Paused'}</option>
++                      </select>
++                    </label>
++                  </div>
++                  <label className="space-y-1 block sm:col-span-2">
++                    <span className="block text-[10px] font-bold text-[#5F6368]">
++                      {isVi ? 'Mô tả vị trí' : 'Placement summary'}
++                    </span>
++                    <input
++                      type="text"
++                      value={spotForm.placementSummary}
++                      onChange={(e) => setSpotForm((f) => ({ ...f, placementSummary: e.target.value }))}
++                      maxLength={160}
++                      className="w-full min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-xs text-[#202124]"
++                    />
++                  </label>
++                </div>
++                <div className="flex flex-wrap items-center gap-2">
++                  <button
++                    type="submit"
++                    className="min-h-[44px] px-3.5 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
++                  >
++                    {editingSpotId ? (isVi ? 'Lưu thay đổi' : 'Save changes') : isVi ? 'Tạo vị trí' : 'Create spot'}
++                  </button>
++                  <button
++                    type="button"
++                    onClick={() => {
++                      setShowNewSpot(false);
++                      setEditingSpotId(null);
++                      resetSpotForm();
++                    }}
++                    className="min-h-[44px] px-3 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-xs font-bold cursor-pointer"
++                  >
++                    {isVi ? 'Huỷ' : 'Cancel'}
++                  </button>
++                </div>
++              </form>
++            )}
++
++            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
++              {managedSpots.map((spot, idx) => {
++                const binding = spotBindings.get(spot.id) ?? { campaigns: 0, creatives: 0, impressions: 0, clicks: 0 };
++                const mounted = MOUNTED_AD_SLOT_IDS.has(spot.id);
++                return (
++                  <div key={spot.id} className="border border-[#DADCE0] bg-white p-3 space-y-1.5">
++                    <div className="flex flex-wrap items-center justify-between gap-2">
++                      <span className="text-xs font-bold text-[#202124] min-w-0 truncate">
++                        <span className="font-mono-num tabular-nums text-[#5F6368]">#{spot.priority} </span>
++                        {spot.name}
++                        {spot.isSystem && (
++                          <span className="ml-1.5 px-1 py-px bg-[#F8F9FA] border border-[#DADCE0] font-mono-num text-[9px] font-bold text-[#5F6368]">
++                            {isVi ? 'HỆ THỐNG' : 'SYSTEM'}
++                          </span>
++                        )}
++                      </span>
++                      <span
++                        className={`font-mono-num tabular-nums text-[10px] font-bold ${
++                          spot.status === 'active' ? 'text-[#137333]' : 'text-[#B06000]'
++                        }`}
++                      >
++                        {spot.status === 'active' ? (isVi ? 'ĐANG BẬT' : 'ACTIVE') : isVi ? 'TẠM DỪNG' : 'PAUSED'}
++                      </span>
++                    </div>
++                    <div className="font-mono-num tabular-nums text-[10px] text-[#5F6368] break-all">
++                      {spot.id} · {spot.surface.toUpperCase()} · {spot.lockedHeightPx}px locked · {spot.dimensionsLabel}
++                    </div>
++                    <p className="m-0 text-[11px] text-[#5F6368] leading-relaxed">{spot.placementSummary}</p>
++                    <div className="text-[10px] font-mono-num break-all text-[#5F6368]">
++                      {spot.allowedRoutes.join(' · ')}
++                    </div>
++                    <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono-num tabular-nums text-[11px] text-[#5F6368]">
++                      <span>
++                        {isVi ? 'Chiến dịch' : 'Campaigns'}: <strong className="text-[#202124]">{binding.campaigns}</strong>
++                      </span>
++                      <span>
++                        {isVi ? 'Mẫu quảng cáo' : 'Creatives'}: <strong className="text-[#202124]">{binding.creatives}</strong>
++                      </span>
++                      <span>
++                        {isVi ? 'Hiển thị' : 'Impressions'}: <strong className="text-[#202124]">{binding.impressions.toLocaleString()}</strong>
++                      </span>
++                      <span>
++                        {isVi ? 'Nhấp' : 'Clicks'}: <strong className="text-[#202124]">{binding.clicks.toLocaleString()}</strong>
++                      </span>
++                    </div>
++                    <div
++                      className={`text-[10px] font-bold ${mounted ? 'text-[#137333]' : 'text-[#B06000]'}`}
++                    >
++                      {mounted
++                        ? isVi
++                          ? 'Đã gắn vùng hiển thị thật (SponsorBanner).'
++                          : 'Mounted surface present (SponsorBanner).'
++                        : isVi
++                          ? 'Chưa gắn vùng hiển thị — chưa phát quảng cáo dù đang bật.'
++                          : 'No mounted surface yet — will not serve even when active.'}
++                    </div>
++                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
++                      <button
++                        type="button"
++                        onClick={() => handleToggleSpotStatus(spot.id)}
++                        className={`min-h-[44px] px-2.5 border text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
++                          spot.status === 'active'
++                            ? 'bg-white text-[#B06000] border-[#DADCE0] hover:border-[#B06000]'
++                            : 'bg-[#E6F4EA] text-[#137333] border-[#34A853]'
++                        }`}
++                      >
++                        <Power className="w-3.5 h-3.5" />
++                        <span>
++                          {spot.status === 'active' ? (isVi ? 'Tạm dừng' : 'Pause') : isVi ? 'Bật lại' : 'Enable'}
++                        </span>
++                      </button>
++                      <button
++                        type="button"
++                        onClick={() => handleEditSpot(spot.id)}
++                        className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++                      >
++                        <Pencil className="w-3.5 h-3.5" />
++                        <span>{isVi ? 'Sửa' : 'Edit'}</span>
++                      </button>
++                      <button
++                        type="button"
++                        onClick={() => handleMoveSpot(spot.id, -1)}
++                        disabled={idx === 0}
++                        aria-label={isVi ? 'Đưa lên' : 'Move up'}
++                        className="min-h-[44px] w-[44px] flex items-center justify-center border border-[#DADCE0] bg-white text-[#202124] cursor-pointer disabled:opacity-40"
++                      >
++                        <ArrowUp className="w-3.5 h-3.5" />
++                      </button>
++                      <button
++                        type="button"
++                        onClick={() => handleMoveSpot(spot.id, 1)}
++                        disabled={idx === managedSpots.length - 1}
++                        aria-label={isVi ? 'Đưa xuống' : 'Move down'}
++                        className="min-h-[44px] w-[44px] flex items-center justify-center border border-[#DADCE0] bg-white text-[#202124] cursor-pointer disabled:opacity-40"
++                      >
++                        <ArrowDown className="w-3.5 h-3.5" />
++                      </button>
++                      {!spot.isSystem && (
++                        <button
++                          type="button"
++                          onClick={() => handleDeleteSpot(spot.id)}
++                          aria-label={`${isVi ? 'Xoá' : 'Delete'} ${spot.name}`}
++                          className="min-h-[44px] w-[44px] flex items-center justify-center border border-[#DADCE0] text-[#EA4335] hover:bg-[#FCE8E6] cursor-pointer"
++                        >
++                          <Trash2 className="w-3.5 h-3.5" />
++                        </button>
++                      )}
++                    </div>
++                  </div>
++                );
++              })}
++            </div>
++          </div>
++        </div>
++      )}
++
+       {/* SECTION 4: AD SPOT GOVERNANCE & ENTITLEMENT POLICY */}
+       {section === 'governance' && (
+         <div className="space-y-3">
+@@ -1196,9 +1720,9 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+           {/* Curated Ad Spot Registry */}
+           <div className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
+             <div className="px-3 py-2 bg-[#F8F9FA] text-[11px] font-bold text-[#202124]">
+-              Limited Curated Ad Spot Inventory (Hard-Capped at 1 Slot / Viewport)
++              {isVi ? 'Kho vị trí quảng cáo đã quản lý (tối đa 1 vị trí/khung nhìn) — sửa tại tab AD Spot Manage' : 'Managed ad spot inventory (hard-capped at 1 slot / viewport) — edit in the AD Spot Manage tab'}
+             </div>
+-            {AD_SLOTS.map((slot) => (
++            {managedSpots.map((slot) => (
+               <div key={slot.id} className="p-3 space-y-1">
+                 <div className="flex flex-wrap items-center justify-between gap-2">
+                   <span className="text-xs font-bold text-[#202124]">{slot.name}</span>
+```
+
 ## [hoa-n-ta-t-su-a-lo-i-typescript-cho-he-tho-ng-ad-20261210-072747-6092fb4] Hoàn tất & sửa lỗi TypeScript cho hệ thống AdSpot
 <!-- coding-task id=hoa-n-ta-t-su-a-lo-i-typescript-cho-he-tho-ng-ad-20261210-072747-6092fb4 -->
 
