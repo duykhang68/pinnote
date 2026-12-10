@@ -65,6 +65,47 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.27+61.bf5cef8] — 2 commits lên production
+<!-- deploy-entry sha=bf5cef83f7499eb612c27432444a2774c01c89eb version=v2026.12.10.27+61.bf5cef8 run=48440081177 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 07:29:20 GMT+7 (2026-12-10T00:29:20.859Z)
+- **Commit deploy:** `bf5cef83f7499eb612c27432444a2774c01c89eb` (ordinal 61)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48440081177 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 15 file thay đổi · +1083 / −32 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `bf5cef8` (ads) complete dynamic AdSpot registry and fix TypeScript types
+
+**docs**
+
+- `6092fb4` (changelog) record successful Cloudflare deploy bf04a3e [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.gitignore` | 2 | 0 |
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 683 | 0 |
+| M | `public/changelog.md` | 34 | 0 |
+| M | `server.ts` | 5 | 0 |
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/components/SponsorBanner.tsx` | 11 | 5 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 2 |
+| M | `src/lib/adEngine.ts` | 10 | 7 |
+| M | `src/lib/adEntitlement.ts` | 84 | 2 |
+| M | `src/lib/directAdsClient.ts` | 1 | 1 |
+| M | `src/types/ads.ts` | 32 | 8 |
+| A | `worker/index.ts` | 93 | 0 |
+| A | `worker/schema.sql` | 69 | 0 |
+| M | `wrangler.jsonc` | 22 | 6 |
+
 ## [v2026.12.10.26+59.bf04a3e] — 2 commits lên production
 <!-- deploy-entry sha=bf04a3e5b7adcecb5aba61d2cd9e0014edf42a4c version=v2026.12.10.26+59.bf04a3e run=48438568933 -->
 
