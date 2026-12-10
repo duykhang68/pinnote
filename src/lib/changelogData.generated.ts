@@ -6,9 +6,125 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:25:38.392Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:41:40.443Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c870580",
+  "version": "v2026.12.11.25+173.c870580",
+  "publicVersion": "v2026.12.11.25",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:41:40 GMT+7",
+  "recordedAtIso": "2026-12-10T21:41:40.405Z",
+  "sha": "c8705803c8b45c446933829eea7bd86d05278927",
+  "shortSha": "c870580",
+  "ordinal": 173,
+  "runId": "48654128478",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48654128478",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 12,
+  "additions": 1722,
+  "deletions": 947,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c870580",
+    "type": "fix",
+    "scope": "pricing",
+    "label": "smart jump alignment and collapsible sections [PRM-149]",
+    "body": ""
+   },
+   {
+    "shortSha": "db8826e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 51e1785 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 45,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 345,
+    "deletions": 172
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/LabubuPetCuddle.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownRenderer.tsx",
+    "additions": 24,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/PricingLivePreview.tsx",
+    "additions": 74,
+    "deletions": 44
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 820,
+    "deletions": 669
+   },
+   {
+    "status": "M",
+    "path": "src/components/PublicDiscoveryView.tsx",
+    "additions": 137,
+    "deletions": 53
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/smartJump.ts",
+    "additions": 171,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "51e17857aa8a2f7f456027397812711f9dc026d9"
+ },
  {
   "id": "deploy-51e1785",
   "version": "v2026.12.11.24+171.51e1785",
@@ -7546,6 +7662,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c870580",
+  "version": "v2026.12.11.25",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Pricing — smart jump alignment and collapsible sections [PRM-149]",
+  "titleEn": "Pricing — smart jump alignment and collapsible sections [PRM-149]",
+  "changesVi": [
+   "Pricing — smart jump alignment and collapsible sections [PRM-149]"
+  ],
+  "changesEn": [
+   "Pricing — smart jump alignment and collapsible sections [PRM-149]"
+  ],
+  "sourceSha": "c8705803c8b45c446933829eea7bd86d05278927",
+  "sourceShortSha": "c870580"
+ },
  {
   "id": "auto-47a99df",
   "version": "v2026.12.11.23",

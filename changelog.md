@@ -99,6 +99,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.25+173.c870580] — 2 commits lên production
+<!-- deploy-entry sha=c8705803c8b45c446933829eea7bd86d05278927 version=v2026.12.11.25+173.c870580 run=48654128478 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:41:40 GMT+7 (2026-12-10T21:41:40.405Z)
+- **Commit deploy:** `c8705803c8b45c446933829eea7bd86d05278927` (ordinal 173)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48654128478 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 12 file thay đổi · +1722 / −947 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `c870580` (pricing) smart jump alignment and collapsible sections [PRM-149]
+
+**docs**
+
+- `db8826e` (changelog) record successful Cloudflare deploy 51e1785 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `src/App.tsx` | 45 | 3 |
+| M | `src/components/BlogView.tsx` | 345 | 172 |
+| M | `src/components/BrandIdentityView.tsx` | 2 | 1 |
+| M | `src/components/LabubuPetCuddle.tsx` | 2 | 1 |
+| M | `src/components/MarkdownRenderer.tsx` | 24 | 3 |
+| M | `src/components/PricingLivePreview.tsx` | 74 | 44 |
+| M | `src/components/ProUpgradeView.tsx` | 820 | 669 |
+| M | `src/components/PublicDiscoveryView.tsx` | 137 | 53 |
+| M | `src/index.css` | 13 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| A | `src/lib/smartJump.ts` | 171 | 0 |
+
 ## [v2026.12.11.24+171.51e1785] — 2 commits lên production
 <!-- deploy-entry sha=51e17857aa8a2f7f456027397812711f9dc026d9 version=v2026.12.11.24+171.51e1785 run=48651101151 -->
 
