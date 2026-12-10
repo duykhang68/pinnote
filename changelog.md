@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.15+151.b56de12] — 2 commits lên production
+<!-- deploy-entry sha=b56de12ffab1a52dfaadf8098d4d79de3a358525 version=v2026.12.11.15+151.b56de12 run=48641717453 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:35:59 GMT+7 (2026-12-10T20:35:59.822Z)
+- **Commit deploy:** `b56de12ffab1a52dfaadf8098d4d79de3a358525` (ordinal 151)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48641717453 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +239 / −9 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `b56de12` (ui) eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]
+
+**docs**
+
+- `44f69de` (changelog) record successful Cloudflare deploy ab1f85e [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 28 | 0 |
+| M | `coding.md` | 120 | 0 |
+| M | `src/App.tsx` | 8 | 8 |
+| M | `src/index.css` | 8 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 75 | 1 |
+
 ## [v2026.12.11.14+149.ab1f85e] — 2 commits lên production
 <!-- deploy-entry sha=ab1f85e7157a54005793e032bb8a6da1bd04061c version=v2026.12.11.14+149.ab1f85e run=48640900979 -->
 

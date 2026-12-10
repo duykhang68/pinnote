@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:31:49.279Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:35:59.853Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-b56de12",
+  "version": "v2026.12.11.15+151.b56de12",
+  "publicVersion": "v2026.12.11.15",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:35:59 GMT+7",
+  "recordedAtIso": "2026-12-10T20:35:59.822Z",
+  "sha": "b56de12ffab1a52dfaadf8098d4d79de3a358525",
+  "shortSha": "b56de12",
+  "ordinal": 151,
+  "runId": "48641717453",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48641717453",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 239,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "b56de12",
+    "type": "fix",
+    "scope": "ui",
+    "label": "eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]",
+    "body": ""
+   },
+   {
+    "shortSha": "44f69de",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ab1f85e [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 120,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 8,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ab1f85e7157a54005793e032bb8a6da1bd04061c"
+ },
  {
   "id": "deploy-ab1f85e",
   "version": "v2026.12.11.14+149.ab1f85e",
@@ -6744,6 +6818,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-b56de12",
+  "version": "v2026.12.11.15",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Ui — eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]",
+  "titleEn": "Ui — eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]",
+  "changesVi": [
+   "Ui — eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]"
+  ],
+  "changesEn": [
+   "Ui — eliminate VI/EN toggle and tab-switch layout shift (CLS=0) [PRM-142]"
+  ],
+  "sourceSha": "b56de12ffab1a52dfaadf8098d4d79de3a358525",
+  "sourceShortSha": "b56de12"
+ },
  {
   "id": "auto-74962cf",
   "version": "v2026.12.11.13",
