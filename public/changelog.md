@@ -65,6 +65,49 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.33+73.08896c6] — 2 commits lên production
+<!-- deploy-entry sha=08896c69b88c229f62f04a74defa108af244fed5 version=v2026.12.10.33+73.08896c6 run=48480812128 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 12:36:40 GMT+7 (2026-12-10T05:36:40.864Z)
+- **Commit deploy:** `08896c69b88c229f62f04a74defa108af244fed5` (ordinal 73)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48480812128 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 17 file thay đổi · +744 / −71 dòng
+- **Tác giả commit:** github-actions[bot], Harry
+
+### Commit trong phiên
+
+**feat**
+
+- `08896c6` shday.app as primary domain, pinnote.shday.app kept as alias (origin policy, SEO, extension, sitemap)
+
+**docs**
+
+- `f17e0f1` (changelog) record successful Cloudflare deploy 04fe4f5 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 2 | 2 |
+| M | `.github/workflows/cloudflare-pages.yml` | 1 | 1 |
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 582 | 0 |
+| M | `extension-manifest.json` | 2 | 1 |
+| M | `public/changelog.md` | 32 | 0 |
+| M | `public/extension-background.js` | 1 | 1 |
+| M | `public/extension-manifest.json` | 2 | 1 |
+| M | `public/robots.txt` | 2 | 2 |
+| M | `public/sitemap.xml` | 30 | 30 |
+| M | `scripts/build-cloudflare-pages.mjs` | 4 | 4 |
+| M | `scripts/update-changelog.mjs` | 1 | 1 |
+| M | `server.ts` | 1 | 1 |
+| M | `src/App.tsx` | 2 | 1 |
+| M | `src/lib/appOriginPolicy.ts` | 30 | 6 |
+| M | `src/lib/googleAuth.ts` | 3 | 3 |
+| M | `src/lib/sitemapTree.ts` | 17 | 17 |
+
 ## [v2026.12.10.32+71.04fe4f5] — 2 commits lên production
 <!-- deploy-entry sha=04fe4f5ff0b5e972d4e0322813378958edd803d1 version=v2026.12.10.32+71.04fe4f5 run=48480331678 -->
 
