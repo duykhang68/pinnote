@@ -51,6 +51,126 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [cls-hotfix-prm142] Hotfix CLS PRM-142: scrollbar-gutter + khóa kích thước nút VI/EN, badge đồng bộ, Duo tabs, bottom nav
+<!-- coding-task id=cls-hotfix-prm142 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:35:24 GMT+7 (2026-12-10T20:35:24.234Z)
+- **HEAD lúc ghi:** `ab1f85e7157a54005793e032bb8a6da1bd04061c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +16 / −8 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** CLS hotfix PRM-142: scrollbar-gutter + locked VI/EN, sync badge, Duo tabs, bottom nav dimensions
+- **VI:** Triệt tiêu giật layout khi chuyển ngôn ngữ/tab: html scrollbar-gutter:stable + overflow-y:scroll trong index.css (hết nhảy ~15px khi scrollbar xuất hiện/biến mất); nút VI/EN thêm flex center + tabular-nums trên nền w-[44px] font-bold sẵn có; badge đồng bộ desktop khóa min-w-[168px] justify-center whitespace-nowrap và mobile min-[420px]:min-w-[132px] (nhãn dài nhất 'Offline · Đang chờ (n)'), đồng thời truyền locale cho formatSyncStatusLabel ở account menu (trước đây mặc định vi); Duo Pane 2 selector chuyển sang grid-cols-4/3 flex-1 với nút w-full justify-center nên Thư mục/Tập trung/Trò chơi/Công cụ đứng yên mọi locale; bottom nav vốn đã grid-cols-5/6 nay thêm tabular-nums+nowrap cho nhãn. App shell vốn đã là MỘT container chung lg:max-w-[1100px] cho mọi tab nên không đổi bề rộng thiết kế (nới lên 1280 sẽ là thay đổi thiết kế toàn cục, để thành quyết định riêng); /focus không bị đụng chạm. Commit gắn [PRM-142] để tracker cập nhật Sheet.
+- **EN:** Eliminate layout jitter on language/tab switches: html scrollbar-gutter:stable + overflow-y:scroll in index.css (no more ~15px frame shift when the scrollbar appears/disappears); VI/EN buttons gain flex centering + tabular-nums on top of their existing w-[44px] bold sizing; desktop sync badge locked to min-w-[168px] centered nowrap and mobile to min-[420px]:min-w-[132px] (covering the longest 'Offline · Queued (n)' label), and the account-menu sync label now receives the active locale (previously defaulted to vi); Duo Pane 2 selector becomes flex-1 grid-cols-4/3 with w-full centered buttons so Folder/Focus/Game/Tools stay anchored in both locales; bottom nav was already equal grid-cols-5/6 and now adds tabular-nums+nowrap labels. The app shell was already ONE shared lg:max-w-[1100px] container for every tab, so its design width stays (widening to 1280 would be a global redesign decision, deferred explicitly); /focus untouched. Committed with [PRM-142] so the tracker updates the sheet row.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 8 | 8 |
+| M | `src/index.css` | 8 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 54f2c90..a96aad9 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3349,7 +3349,7 @@ export default function App() {
+         onClick={() => handleSetLocale('vi')}
+         aria-pressed={locale === 'vi'}
+         title="Tiếng Việt"
+-        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
++        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+         style={{ borderRadius: 0, boxShadow: 'none' }}
+       >
+         VI
+@@ -3359,7 +3359,7 @@ export default function App() {
+         onClick={() => handleSetLocale('en')}
+         aria-pressed={locale === 'en'}
+         title="English"
+-        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
++        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+         style={{ borderRadius: 0, boxShadow: 'none' }}
+       >
+         EN
+@@ -3469,7 +3469,7 @@ export default function App() {
+             type="button"
+             onClick={() => setSyncModalOpen(true)}
+             title="Open PWA & Chrome Extension Sync Center + Quick Capture"
+-            className="h-[28px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
++            className="h-[28px] min-w-[168px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+             style={{
+               backgroundColor:
+                 syncStatus === 'conflict'
+@@ -4002,7 +4002,7 @@ export default function App() {
+                               : '#137333',
+                     }}
+                   >
+-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
++                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
+                   </span>
+                   <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
+                     ·{' '}
+@@ -4138,7 +4138,7 @@ export default function App() {
+                       onClick={() => setSyncModalOpen(true)}
+                       title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
+                       aria-label="Open Sync and Quick Capture center"
+-                      className="min-h-[44px] px-2 flex items-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
++                      className="min-h-[44px] px-2 flex items-center justify-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap min-[420px]:min-w-[132px]"
+                       style={{
+                         backgroundColor:
+                           syncStatus === 'conflict'
+@@ -4293,7 +4293,7 @@ export default function App() {
+                   <div
+                     role="tablist"
+                     aria-label="Duo Pane 2 feature selector"
+-                    className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
++                    className={`flex-1 min-w-0 grid ${gameEnabled ? 'grid-cols-4' : 'grid-cols-3'} border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]`}
+                   >
+                     {(
+                       [
+@@ -4324,7 +4324,7 @@ export default function App() {
+                               updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
+                             }
+                           }}
+-                          className="min-h-[44px] px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
++                          className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
+                           style={{
+                             backgroundColor: active
+                               ? mode.id === 'break'
+@@ -5044,7 +5044,7 @@ export default function App() {
+                     </span>
+                   )}
+                 </span>
+-                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
++                <span className="text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
+               </button>
+             );
+           })}
+diff --git a/src/index.css b/src/index.css
+index 2ce9e62..5078769 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -62,6 +62,14 @@
+     overflow-x: clip;
+   }
+ 
++  /* CLS=0 (PRM-142): always reserve the scrollbar gutter so switching
++     between short and long pages never shifts the whole frame by ~15px.
++     `overflow-y: scroll` is the fallback for engines without gutter support. */
++  html {
++    scrollbar-gutter: stable;
++    overflow-y: scroll;
++  }
++
+   img,
+   video {
+     max-width: 100%;
+```
+
 ## [internal-techblog-post4-role-precheck] Blog #4: Silent role pre-check, hết flash kiểm tra quyền [PRM-145]
 <!-- coding-task id=internal-techblog-post4-role-precheck -->
 

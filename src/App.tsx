@@ -3349,7 +3349,7 @@ export default function App() {
         onClick={() => handleSetLocale('vi')}
         aria-pressed={locale === 'vi'}
         title="Tiếng Việt"
-        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
         style={{ borderRadius: 0, boxShadow: 'none' }}
       >
         VI
@@ -3359,7 +3359,7 @@ export default function App() {
         onClick={() => handleSetLocale('en')}
         aria-pressed={locale === 'en'}
         title="English"
-        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
         style={{ borderRadius: 0, boxShadow: 'none' }}
       >
         EN
@@ -3469,7 +3469,7 @@ export default function App() {
             type="button"
             onClick={() => setSyncModalOpen(true)}
             title="Open PWA & Chrome Extension Sync Center + Quick Capture"
-            className="h-[28px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            className="h-[28px] min-w-[168px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
             style={{
               backgroundColor:
                 syncStatus === 'conflict'
@@ -4002,7 +4002,7 @@ export default function App() {
                               : '#137333',
                     }}
                   >
-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
                   </span>
                   <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
                     ·{' '}
@@ -4138,7 +4138,7 @@ export default function App() {
                       onClick={() => setSyncModalOpen(true)}
                       title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
                       aria-label="Open Sync and Quick Capture center"
-                      className="min-h-[44px] px-2 flex items-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-2 flex items-center justify-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap min-[420px]:min-w-[132px]"
                       style={{
                         backgroundColor:
                           syncStatus === 'conflict'
@@ -4293,7 +4293,7 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Duo Pane 2 feature selector"
-                    className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+                    className={`flex-1 min-w-0 grid ${gameEnabled ? 'grid-cols-4' : 'grid-cols-3'} border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]`}
                   >
                     {(
                       [
@@ -4324,7 +4324,7 @@ export default function App() {
                               updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
                             }
                           }}
-                          className="min-h-[44px] px-2 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
+                          className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
                           style={{
                             backgroundColor: active
                               ? mode.id === 'break'
@@ -5044,7 +5044,7 @@ export default function App() {
                     </span>
                   )}
                 </span>
-                <span className="text-[10px] font-semibold leading-none">{item.label}</span>
+                <span className="text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

@@ -62,6 +62,14 @@
     overflow-x: clip;
   }
 
+  /* CLS=0 (PRM-142): always reserve the scrollbar gutter so switching
+     between short and long pages never shifts the whole frame by ~15px.
+     `overflow-y: scroll` is the fallback for engines without gutter support. */
+  html {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
+  }
+
   img,
   video {
     max-width: 100%;
