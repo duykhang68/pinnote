@@ -232,6 +232,50 @@ automatically updates `Status`, `Result`, `Run Count`, and `Last Run Info` in
 `PRM_TRACKER_SECRET` in GitHub Repository Secrets — never hardcode secret
 values into the repository).
 
+## Bắt buộc: Xuất bản Internal Techblog sau mỗi task code /
+## Mandatory: Publish an Internal Techblog post after every coding task
+
+Sau khi hoàn thành **mỗi** task code (kèm cập nhật `coding.md` và
+`/admin/internal-changelog` như thường lệ), agent **bắt buộc** tổng hợp
+toàn bộ phiên làm việc thành **một bài nhật kí lập trình tiếng Việt** và
+publish vào Internal Techblog (`/admin/internal-techblog`, Admin-only,
+D1 `pinnotedb` bảng `internal_techblog_posts`) — không chờ nhắc. Cấu trúc
+bài bắt buộc: **Vấn đề → Điều tra & Terminal Log → Giải pháp & Kiến trúc →
+Kiểm chứng & Bài học**, dựa trên terminal log thật của phiên (lệnh đã
+chạy, output quyết định, truy vết debug, nguyên nhân gốc, file/commit đã
+đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Cách publish:
+
+```bash
+node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
+  --slug=<slug> --title="..." --summary="..." --tags="Automation,Hạ tầng" \
+  --prompt-id=PRM-XXX --commit-sha=<full-sha-cua-commit> [--terminal-file=<log.txt>]
+```
+
+Script upsert idempotent theo `slug` (chạy lại không nhân bản bài). Bài
+viết chỉ nằm trong Admin Zone — không bao giờ đưa vào `/blog`, RSS hay
+`sitemap.xml` công khai.
+
+After completing **every** coding task (alongside the usual `coding.md`
+and `/admin/internal-changelog` updates), the agent **must** synthesize
+the whole work session into **one Vietnamese engineering diary post** and
+publish it to the Internal Techblog (`/admin/internal-techblog`,
+Admin-only, D1 `pinnotedb` table `internal_techblog_posts`) — never wait
+to be reminded. Required structure: **Problem → Investigation & Terminal
+Log → Solution & Architecture → Verification & Takeaways**, grounded in
+the session's real terminal log (commands run, decisive outputs, debug
+trace, root cause, files/commits changed) — never fabricate logs or use
+placeholder posts. Publish with:
+
+```bash
+node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
+  --slug=<slug> --title="..." --summary="..." --tags="Automation,Hạ tầng" \
+  --prompt-id=PRM-XXX --commit-sha=<full-sha-of-the-commit> [--terminal-file=<log.txt>]
+```
+
+The script upserts idempotently by `slug` (re-running never duplicates a
+post). Posts live only inside the Admin Zone — never in `/blog`, RSS, or
+the public `sitemap.xml`.
+
 ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
 ## Mandatory: Clean up test data after every deploy
 

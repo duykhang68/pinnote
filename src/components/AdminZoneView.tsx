@@ -48,6 +48,7 @@ import {
   AdminOpsTab,
 } from './admin/AdminChangelogTechOps';
 import { AdminInternalChangelogTab } from './admin/AdminInternalChangelogTab';
+import { AdminInternalTechblogTab } from './admin/AdminInternalTechblogTab';
 import {
   AdminContentStudioTab,
   type ContentStudioSection,
@@ -69,7 +70,7 @@ import type { DirectAdsState } from '../types/ads';
 import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
-type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
@@ -261,6 +262,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [apiView, setApiView] = useState<ApiSubView>('api-ops');
   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
+  const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
   const [adminSearch, setAdminSearch] = useState('');
   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
   const pick = useCallback((vi: string, en: string) => (locale === 'vi' ? vi : en), [locale]);
@@ -277,6 +279,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   }, []);
 
   useEffect(() => {
+    // Deep link Nhật kí lập trình: /admin/internal-techblog[/<post-slug>]
+    if (initialAdminSlug?.startsWith('internal-techblog')) {
+      setActivePillar('content-studio');
+      setContentView('internal-techblog');
+      const rest = initialAdminSlug.slice('internal-techblog'.length).replace(/^\/+/, '').trim();
+      setInternalTechblogPostSlug(rest || null);
+      return;
+    }
     switch (initialAdminSlug) {
       case 'sitemap':
         setActivePillar('content-studio');
@@ -381,6 +391,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       studio: { vi: 'Studio', en: 'Studio' },
       changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
       'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+      'internal-techblog': { vi: 'Nhật kí lập trình nội bộ', en: 'Internal Techblog' },
       'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
@@ -546,6 +557,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     { id: 'branding', label: pick('Bộ nhận diện thương hiệu (Branding Kit)', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
     { id: 'changelog', label: pick('Nhật ký thay đổi (Changelog)', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
     { id: 'techblog', label: pick('Tech Blog — soạn & duyệt bài', 'Tech Blog — compose & publish'), keywords: 'blog bai viet techblog dang bai', action: () => { setActivePillar('content-studio'); setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
+    { id: 'internal-techblog', label: pick('Nhật kí lập trình nội bộ', 'Internal Techblog'), keywords: 'nhat ki lap trinh engineering journal techblog noi bo diary', action: () => { setActivePillar('content-studio'); setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); } },
     { id: 'sitemap', label: pick('Sơ đồ trang (Sitemap)', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
   ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
 
@@ -830,6 +842,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => { setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); }}
+              aria-pressed={contentView === 'internal-techblog'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                contentView === 'internal-techblog'
+                  ? 'bg-[#137333] text-white border-[#137333]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
+              <span>{locale === 'vi' ? 'Nhật kí lập trình nội bộ' : 'Internal Techblog'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setContentView('sitemap');
                 try {
@@ -1070,6 +1095,18 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onAddTechNote={onAddTechNote}
             onToast={onToast}
             locale={locale}
+          />
+        )}
+
+        {activePillar === 'content-studio' && contentView === 'internal-techblog' && (
+          <AdminInternalTechblogTab
+            locale={locale}
+            onToast={onToast}
+            initialPostSlug={internalTechblogPostSlug}
+            onOpenPost={(slug) => {
+              setInternalTechblogPostSlug(slug);
+              pushAdminSlug(slug ? `internal-techblog/${slug}` : 'internal-techblog');
+            }}
           />
         )}
 

@@ -51,6 +51,575 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-nha-t-ki-la-p-tri-nh-admin-onl-20261211-030239-4a2a87f] Internal Techblog: nhật kí lập trình Admin-only + API D1 + script publish [PRM-144]
+<!-- coding-task id=internal-techblog-nha-t-ki-la-p-tri-nh-admin-onl-20261211-030239-4a2a87f -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:02:39 GMT+7 (2026-12-10T20:02:39.568Z)
+- **HEAD lúc ghi:** `4a2a87f6c8bef2be13e8327d5159c4061d6c8242` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 11 file · +279 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Internal Techblog: Admin-only engineering journal + D1 API + publish script [PRM-144]
+- **VI:** Thêm bảng internal_techblog_posts (migration 0005, D1 pinnotedb, đã áp remote), route GET/POST /api/admin/internal-techblog trong worker/index.ts (Admin SSO 401/403 hoặc x-internal-token), tab AdminInternalTechblogTab mirror Internal Changelog (VI mặc định/EN toggle, 0px, CLS=0, Lightbulb emerald, reader Markdown + copy-code + terminal log thu gọn, deep-link /admin/internal-techblog/:slug), scripts/publish-internal-techblog.mjs upsert idempotent, Post #1 từ terminal log thật của phiên PRM-143/PRM-144, và rule AGENTS.md bắt buộc publish nhật kí sau mỗi task code.
+- **EN:** Add internal_techblog_posts table (migration 0005, D1 pinnotedb, applied remotely), GET/POST /api/admin/internal-techblog routes in worker/index.ts (Admin SSO 401/403 or x-internal-token), AdminInternalTechblogTab mirroring Internal Changelog (VI default/EN toggle, 0px, CLS=0, emerald Lightbulb, Markdown reader + copy-code + collapsible terminal log, /admin/internal-techblog/:slug deep links), idempotent scripts/publish-internal-techblog.mjs, inaugural Post #1 from this session's real PRM-143/PRM-144 terminal log, and a mandatory AGENTS.md rule to publish a journal post after every coding task.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 44 | 0 |
+| M | `bun.lock` | 60 | 4 |
+| M | `package.json` | 2 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 38 | 1 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `worker/index.ts` | 133 | 0 |
+| A? | `content/` | binary | binary |
+| A? | `migrations/0005_internal_techblog_posts.sql` | binary | binary |
+| A? | `scripts/publish-internal-techblog.mjs` | binary | binary |
+| A? | `src/components/admin/AdminInternalTechblogTab.tsx` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 36b7ae1..bc982b6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -232,6 +232,50 @@ automatically updates `Status`, `Result`, `Run Count`, and `Last Run Info` in
+ `PRM_TRACKER_SECRET` in GitHub Repository Secrets — never hardcode secret
+ values into the repository).
+ 
++## Bắt buộc: Xuất bản Internal Techblog sau mỗi task code /
++## Mandatory: Publish an Internal Techblog post after every coding task
++
++Sau khi hoàn thành **mỗi** task code (kèm cập nhật `coding.md` và
++`/admin/internal-changelog` như thường lệ), agent **bắt buộc** tổng hợp
++toàn bộ phiên làm việc thành **một bài nhật kí lập trình tiếng Việt** và
++publish vào Internal Techblog (`/admin/internal-techblog`, Admin-only,
++D1 `pinnotedb` bảng `internal_techblog_posts`) — không chờ nhắc. Cấu trúc
++bài bắt buộc: **Vấn đề → Điều tra & Terminal Log → Giải pháp & Kiến trúc →
++Kiểm chứng & Bài học**, dựa trên terminal log thật của phiên (lệnh đã
++chạy, output quyết định, truy vết debug, nguyên nhân gốc, file/commit đã
++đổi) — tuyệt đối không bịa log hay dùng bài mẫu. Cách publish:
++
++```bash
++node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
++  --slug=<slug> --title="..." --summary="..." --tags="Automation,Hạ tầng" \
++  --prompt-id=PRM-XXX --commit-sha=<full-sha-cua-commit> [--terminal-file=<log.txt>]
++```
++
++Script upsert idempotent theo `slug` (chạy lại không nhân bản bài). Bài
++viết chỉ nằm trong Admin Zone — không bao giờ đưa vào `/blog`, RSS hay
++`sitemap.xml` công khai.
++
++After completing **every** coding task (alongside the usual `coding.md`
++and `/admin/internal-changelog` updates), the agent **must** synthesize
++the whole work session into **one Vietnamese engineering diary post** and
++publish it to the Internal Techblog (`/admin/internal-techblog`,
++Admin-only, D1 `pinnotedb` table `internal_techblog_posts`) — never wait
++to be reminded. Required structure: **Problem → Investigation & Terminal
++Log → Solution & Architecture → Verification & Takeaways**, grounded in
++the session's real terminal log (commands run, decisive outputs, debug
++trace, root cause, files/commits changed) — never fabricate logs or use
++placeholder posts. Publish with:
++
++```bash
++node scripts/publish-internal-techblog.mjs --file=content/internal-techblog/<NNNN>-<slug>.md \
++  --slug=<slug> --title="..." --summary="..." --tags="Automation,Hạ tầng" \
++  --prompt-id=PRM-XXX --commit-sha=<full-sha-of-the-commit> [--terminal-file=<log.txt>]
++```
++
++The script upserts idempotently by `slug` (re-running never duplicates a
++post). Posts live only inside the Admin Zone — never in `/blog`, RSS, or
++the public `sitemap.xml`.
++
+ ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
+ ## Mandatory: Clean up test data after every deploy
+ 
+diff --git a/bun.lock b/bun.lock
+index d95bc2c..1dc12bb 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -11,6 +11,7 @@
+         "dotenv": "^17.2.3",
+         "express": "^4.21.2",
+         "firebase": "^13.4.0",
++        "googleapis": "^191.0.0",
+         "lucide-react": "^0.546.0",
+         "motion": "^12.23.24",
+         "qrcode": "^1.5.4",
+@@ -26,6 +27,7 @@
+         "@types/react-dom": "^19.3.0",
+         "autoprefixer": "^10.4.21",
+         "esbuild": "^0.25.0",
++        "gsheets-cli": "^0.1.0",
+         "tailwindcss": "^4.3.3",
+         "tsx": "^4.21.0",
+         "typescript": "^7.0.2",
+@@ -513,9 +515,9 @@
+ 
+     "function-bind": ["function-bind@1.1.2", "", {}, "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA=="],
+ 
+-    "gaxios": ["gaxios@7.3.1", "", { "dependencies": { "extend": "^3.0.2", "https-proxy-agent": "^7.0.1", "node-fetch": "^3.3.2" } }, "sha512-kB3rzJV7d9juLZh8/56QTXCwQfxyhdOMdyYk1HdQKFtF8TJTDTZQJtixWIwXdE9Jji91mC41DUNpjleo4L4eAQ=="],
++    "gaxios": ["gaxios@6.7.1", "", { "dependencies": { "extend": "^3.0.2", "https-proxy-agent": "^7.0.1", "is-stream": "^2.0.0", "node-fetch": "^2.6.9", "uuid": "^9.0.1" } }, "sha512-LDODD4TMYx7XXdpwxAVRAIAuB0bzv0s+ywFonY46k126qzQHT9ygyoa9tncmOiQmmDrik65UYsEkv3lbfqQ3yQ=="],
+ 
+-    "gcp-metadata": ["gcp-metadata@8.1.2", "", { "dependencies": { "gaxios": "^7.0.0", "google-logging-utils": "^1.0.0", "json-bigint": "^1.0.0" } }, "sha512-zV/5HKTfCeKWnxG0Dmrw51hEWFGfcF2xiXqcA3+J90WDuP0SvoiSO5ORvcBsifmx/FoIjgQN3oNOGaQ5PhLFkg=="],
++    "gcp-metadata": ["gcp-metadata@6.1.1", "", { "dependencies": { "gaxios": "^6.1.1", "google-logging-utils": "^0.0.2", "json-bigint": "^1.0.0" } }, "sha512-a4tiq7E0/5fTjxPAaH4jpjkSv/uCaU2p5KC6HVGrvl0cDjA8iBZv4vv1gyzlmK0ZUKqwpOyQMKzZQe3lTit77A=="],
+ 
+     "get-caller-file": ["get-caller-file@2.0.5", "", {}, "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg=="],
+ 
+@@ -523,14 +525,22 @@
+ 
+     "get-proto": ["get-proto@1.0.1", "", { "dependencies": { "dunder-proto": "^1.0.1", "es-object-atoms": "^1.0.0" } }, "sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g=="],
+ 
+-    "google-auth-library": ["google-auth-library@10.9.1", "", { "dependencies": { "base64-js": "^1.3.0", "ecdsa-sig-formatter": "^1.0.11", "gaxios": "^7.1.4", "gcp-metadata": "8.1.2", "google-logging-utils": "1.1.3", "jws": "^4.0.0" } }, "sha512-i1ydyHrqcIxXkWh/uBmVkzCvIuq5yiK2ATndIe5XxKholrG/MTYP9xGYka4sQhrbIAgGjL2B6NOE7rFaiF3fXw=="],
++    "google-auth-library": ["google-auth-library@9.15.1", "", { "dependencies": { "base64-js": "^1.3.0", "ecdsa-sig-formatter": "^1.0.11", "gaxios": "^6.1.1", "gcp-metadata": "^6.1.0", "gtoken": "^7.0.0", "jws": "^4.0.0" } }, "sha512-Jb6Z0+nvECVz+2lzSMt9u98UsoakXxA2HGHMCxh+so3n90XgYWkq5dur19JAJV7ONiJY22yBTyJB1TSkvPq9Ng=="],
+ 
+     "google-logging-utils": ["google-logging-utils@1.1.3", "", {}, "sha512-eAmLkjDjAFCVXg7A1unxHsLf961m6y17QFqXqAXGj/gVkKFrEICfStRfwUlGNfeCEjNRa32JEWOUTlYXPyyKvA=="],
+ 
++    "googleapis": ["googleapis@191.0.0", "", { "dependencies": { "google-auth-library": "^11.0.0", "googleapis-common": "^9.0.0" } }, "sha512-Zf0oyCPWJAk3x0BWamOnlwp5BVNIaE2BNlxq0M4wNgCy0F6YbPj+8cl6xc7EdFsf/SKmO52S9Juo9jNahAuI1Q=="],
++
++    "googleapis-common": ["googleapis-common@9.4.0", "", { "dependencies": { "extend": "^3.0.2", "gaxios": "^8.3.1", "google-auth-library": "^11.3.1", "google-logging-utils": "^2.1.0", "qs": "^6.16.1", "url-template": "^2.0.8" } }, "sha512-Yg3FENeyMgm6QId1ApyWASnsC55Bl8ia9NnB1Lrp/yqjUlSUlNCCREBlPalzN7J61kyQzXgaM+XUrkTACZbE4w=="],
++
+     "gopd": ["gopd@1.2.0", "", {}, "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg=="],
+ 
+     "graceful-fs": ["graceful-fs@4.2.12", "", {}, "sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=="],
+ 
++    "gsheets-cli": ["gsheets-cli@0.1.0", "", { "dependencies": { "google-auth-library": "^9.0.0", "googleapis": "^140.0.0" }, "bin": { "gsheets": "bin/gsheets.js" } }, "sha512-vQs7ppIfAEJmysvecYnejqj6q+pD8RB5soNSuMUOXYbzHF29Mp7nqlpu64Ou2bUpUO2zeFBQ/6aedWSGCu4SBQ=="],
++
++    "gtoken": ["gtoken@7.1.0", "", { "dependencies": { "gaxios": "^6.0.0", "jws": "^4.0.0" } }, "sha512-pCcEwRi+TKpMlxAQObHDQ56KawURgyAf6jtIY046fJ5tIv3zDe/LEIubckAO8fj6JnAxLdmWkUfNyulQ2iKdEw=="],
++
+     "has-symbols": ["has-symbols@1.1.0", "", {}, "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ=="],
+ 
+     "hasown": ["hasown@2.0.4", "", { "dependencies": { "function-bind": "^1.1.2" } }, "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A=="],
+@@ -553,6 +563,8 @@
+ 
+     "is-fullwidth-code-point": ["is-fullwidth-code-point@3.0.0", "", {}, "sha512-zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg=="],
+ 
++    "is-stream": ["is-stream@2.0.1", "", {}, "sha512-hFoiJiTl63nn+kstHGBtewWSKnQLpyb155KHheA1l39uvtO9nWIop1p3udqPcUd/xbF1VLMO4n7OI6p7RbngDg=="],
++
+     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
+ 
+     "json-bigint": ["json-bigint@1.0.0", "", { "dependencies": { "bignumber.js": "^9.0.0" } }, "sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ=="],
+@@ -627,7 +639,7 @@
+ 
+     "node-domexception": ["node-domexception@1.0.0", "", {}, "sha512-/jKZoMpw0F8GRwl4/eLROPA3cfcXtLApP0QzLmUT/HuPCZWyB7IY9ZrMeKw2O/nFIqPQB3PVM9aYm0F312AXDQ=="],
+ 
+-    "node-fetch": ["node-fetch@3.3.2", "", { "dependencies": { "data-uri-to-buffer": "^4.0.0", "fetch-blob": "^3.1.4", "formdata-polyfill": "^4.0.10" } }, "sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA=="],
++    "node-fetch": ["node-fetch@2.7.0", "", { "dependencies": { "whatwg-url": "^5.0.0" }, "peerDependencies": { "encoding": "^0.1.0" }, "optionalPeers": ["encoding"] }, "sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A=="],
+ 
+     "node-releases": ["node-releases@2.0.67", "", {}, "sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg=="],
+ 
+@@ -725,6 +737,8 @@
+ 
+     "toidentifier": ["toidentifier@1.0.1", "", {}, "sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA=="],
+ 
++    "tr46": ["tr46@0.0.3", "", {}, "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw=="],
++
+     "tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
+ 
+     "tsx": ["tsx@4.23.15", "", { "dependencies": { "esbuild": "~0.28.0" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "bin": { "tsx": "dist/cli.mjs" } }, "sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw=="],
+@@ -739,8 +753,12 @@
+ 
+     "update-browserslist-db": ["update-browserslist-db@1.4.0", "", { "dependencies": { "escalade": "^3.2.0", "picocolors": "^1.1.1" }, "peerDependencies": { "browserslist": ">= 4.21.0" }, "bin": { "update-browserslist-db": "cli.js" } }, "sha512-WPJuOnjI9FWDct4fB+ej4Mz8opLaw5CDcZ2t44tFZ0vIQVYWzBhWR3mkixuUj/A7+vY4V9+ApOZ2YYLwdgq46w=="],
+ 
++    "url-template": ["url-template@2.0.8", "", {}, "sha512-XdVKMF4SJ0nP/O7XIPB0JwAEuT9lDIYnNsK8yGVe43y0AWoKeJNdv3ZNWh7ksJ6KqQFjOO6ox/VEitLnaVNufw=="],
++
+     "utils-merge": ["utils-merge@1.0.1", "", {}, "sha512-pMZTvIkT1d+TFGvDOqodOclx0QWkkgi6Tdoa8gC8ffGAAqz9pzPTZWAybbsHHoED/ztMtkv/VoYTYyShUn81hA=="],
+ 
++    "uuid": ["uuid@9.0.1", "", { "bin": { "uuid": "dist/bin/uuid" } }, "sha512-b+1eJOlsR9K8HJpow9Ok3fiWOWSIcIzXodvv0rQjVoOVNpWMpxf1wZNpt4y9h10odCNrqnYp1OBzRktckBe3sA=="],
++
+     "vary": ["vary@1.1.2", "", {}, "sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg=="],
+ 
+     "vite": ["vite@8.4.2", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.34", "rolldown": "~1.4.0", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3", "napi-windows-process-start-time": "^0.1.0" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0 || ^0.9.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw=="],
+@@ -749,10 +767,14 @@
+ 
+     "web-vitals": ["web-vitals@4.2.4", "", {}, "sha512-r4DIlprAGwJ7YM11VZp4R884m0Vmgr6EAKe3P+kO0PPj3Unqyvv59rczf6UiGcb9Z8QxZVcqKNwv/g0WNdWwsw=="],
+ 
++    "webidl-conversions": ["webidl-conversions@3.0.1", "", {}, "sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ=="],
++
+     "websocket-driver": ["websocket-driver@0.8.3", "", { "dependencies": { "http-parser-js": ">=0.5.1", "safe-buffer": ">=5.1.0", "websocket-extensions": ">=0.2.0" } }, "sha512-p8+UX0d2H+gKfbaHOhr201sNQ/+vmkCULSGqRJp5pOxzOG8KKGnbuzqDuhoPqnKNC/vgM1c0COdMKSTjasDNpA=="],
+ 
+     "websocket-extensions": ["websocket-extensions@0.3.0", "", {}, "sha512-BPYQfFy0QTIibncavBZWTnHn1SpJzq1f+2u6qPN6SnoaTwKNV5U/PKhgddcmGdPZuPnXXw41AYi0u8BqOkbEbA=="],
+ 
++    "whatwg-url": ["whatwg-url@5.0.0", "", { "dependencies": { "tr46": "~0.0.3", "webidl-conversions": "^3.0.0" } }, "sha512-saE57nupxk6v3HY35+jzBwYa0rKSy0XR8JSxZPwgLr7ys0IBzhGviA1/TUGJLmSVqs8pb9AnvICXEuOHLprYTw=="],
++
+     "which-module": ["which-module@2.0.1", "", {}, "sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ=="],
+ 
+     "wrap-ansi": ["wrap-ansi@6.2.0", "", { "dependencies": { "ansi-styles": "^4.0.0", "string-width": "^4.1.0", "strip-ansi": "^6.0.0" } }, "sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA=="],
+@@ -765,6 +787,8 @@
+ 
+     "yargs-parser": ["yargs-parser@18.1.3", "", { "dependencies": { "camelcase": "^5.0.0", "decamelize": "^1.2.0" } }, "sha512-o50j0JeToy/4K6OZcaQmW6lyXXKhq7csREXcDwk2omFPJEwUNOVtJKvmDr9EI1fAJZUyZcRF7kxGBWmRXudrCQ=="],
+ 
++    "@google/genai/google-auth-library": ["google-auth-library@10.9.1", "", { "dependencies": { "base64-js": "^1.3.0", "ecdsa-sig-formatter": "^1.0.11", "gaxios": "^7.1.4", "gcp-metadata": "8.1.2", "google-logging-utils": "1.1.3", "jws": "^4.0.0" } }, "sha512-i1ydyHrqcIxXkWh/uBmVkzCvIuq5yiK2ATndIe5XxKholrG/MTYP9xGYka4sQhrbIAgGjL2B6NOE7rFaiF3fXw=="],
++
+     "@grpc/proto-loader/yargs": ["yargs@17.7.3", "", { "dependencies": { "cliui": "^8.0.1", "escalade": "^3.1.1", "get-caller-file": "^2.0.5", "require-directory": "^2.1.1", "string-width": "^4.2.3", "y18n": "^5.0.5", "yargs-parser": "^21.1.1" } }, "sha512-GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g=="],
+ 
+     "@opentelemetry/browser-instrumentation/web-vitals": ["web-vitals@6.2.3", "", {}, "sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A=="],
+@@ -781,6 +805,18 @@
+ 
+     "@tailwindcss/oxide-wasm32-wasi/tslib": ["tslib@2.9.1", "", { "bundled": true }, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
+ 
++    "gcp-metadata/google-logging-utils": ["google-logging-utils@0.0.2", "", {}, "sha512-NEgUnEcBiP5HrPzufUkBzJOD/Sxsco3rLNo1F1TNf7ieU8ryUzBhqba8r756CjLX7rn3fHl6iLEwPYuqpoKgQQ=="],
++
++    "googleapis/google-auth-library": ["google-auth-library@11.4.0", "", { "dependencies": { "base64-js": "^1.3.0", "ecdsa-sig-formatter": "^1.0.11", "gaxios": "^8.3.1", "gcp-metadata": "^9.2.1", "google-logging-utils": "^2.1.0", "jws": "^4.0.0" } }, "sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg=="],
++
++    "googleapis-common/gaxios": ["gaxios@8.4.0", "", { "dependencies": { "extend": "^3.0.2", "https-proxy-agent": "^7.0.1", "node-fetch": "^3.3.2" } }, "sha512-O9Ayh2q7xUkvanXvKfR8E1b1wb9wWTLygHCbzcowF8qtZhrB41GJ2CVr8gM95TJ2QAhjvZc3q6SfBisA8GKQdQ=="],
++
++    "googleapis-common/google-auth-library": ["google-auth-library@11.4.0", "", { "dependencies": { "base64-js": "^1.3.0", "ecdsa-sig-formatter": "^1.0.11", "gaxios": "^8.3.1", "gcp-metadata": "^9.2.1", "google-logging-utils": "^2.1.0", "jws": "^4.0.0" } }, "sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg=="],
++
++    "googleapis-common/google-logging-utils": ["google-logging-utils@2.4.0", "", {}, "sha512-4HXp/fPuY9ikEz1oCZeYe8fPGvOo0jF9uB2SSSWsDCzHRUeZhTjmpHOHxxeH4V2LnKUFDeHmjYnmvQo+94XpMg=="],
++
++    "gsheets-cli/googleapis": ["googleapis@140.0.1", "", { "dependencies": { "google-auth-library": "^9.0.0", "googleapis-common": "^7.0.0" } }, "sha512-ZGvBX4mQcFXO9ACnVNg6Aqy3KtBPB5zTuue43YVLxwn8HSv8jB7w+uDKoIPSoWuxGROgnj2kbng6acXncOQRNA=="],
++
+     "https-proxy-agent/debug": ["debug@4.4.3", "", { "dependencies": { "ms": "^2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
+ 
+     "require-in-the-middle/debug": ["debug@4.4.3", "", { "dependencies": { "ms": "^2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
+@@ -789,12 +825,28 @@
+ 
+     "tsx/esbuild": ["esbuild@0.28.2", "", { "optionalDependencies": { "@esbuild/aix-ppc64": "0.28.2", "@esbuild/android-arm": "0.28.2", "@esbuild/android-arm64": "0.28.2", "@esbuild/android-x64": "0.28.2", "@esbuild/darwin-arm64": "0.28.2", "@esbuild/darwin-x64": "0.28.2", "@esbuild/freebsd-arm64": "0.28.2", "@esbuild/freebsd-x64": "0.28.2", "@esbuild/linux-arm": "0.28.2", "@esbuild/linux-arm64": "0.28.2", "@esbuild/linux-ia32": "0.28.2", "@esbuild/linux-loong64": "0.28.2", "@esbuild/linux-mips64el": "0.28.2", "@esbuild/linux-ppc64": "0.28.2", "@esbuild/linux-riscv64": "0.28.2", "@esbuild/linux-s390x": "0.28.2", "@esbuild/linux-x64": "0.28.2", "@esbuild/netbsd-arm64": "0.28.2", "@esbuild/netbsd-x64": "0.28.2", "@esbuild/openbsd-arm64": "0.28.2", "@esbuild/openbsd-x64": "0.28.2", "@esbuild/openharmony-arm64": "0.28.2", "@esbuild/sunos-x64": "0.28.2", "@esbuild/win32-arm64": "0.28.2", "@esbuild/win32-ia32": "0.28.2", "@esbuild/win32-x64": "0.28.2" }, "hasInstallScript": true, "bin": { "esbuild": "bin/esbuild" } }, "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="],
+ 
++    "@google/genai/google-auth-library/gaxios": ["gaxios@7.3.1", "", { "dependencies": { "extend": "^3.0.2", "https-proxy-agent": "^7.0.1", "node-fetch": "^3.3.2" } }, "sha512-kB3rzJV7d9juLZh8/56QTXCwQfxyhdOMdyYk1HdQKFtF8TJTDTZQJtixWIwXdE9Jji91mC41DUNpjleo4L4eAQ=="],
++
++    "@google/genai/google-auth-library/gcp-metadata": ["gcp-metadata@8.1.2", "", { "dependencies": { "gaxios": "^7.0.0", "google-logging-utils": "^1.0.0", "json-bigint": "^1.0.0" } }, "sha512-zV/5HKTfCeKWnxG0Dmrw51hEWFGfcF2xiXqcA3+J90WDuP0SvoiSO5ORvcBsifmx/FoIjgQN3oNOGaQ5PhLFkg=="],
++
+     "@grpc/proto-loader/yargs/cliui": ["cliui@8.0.1", "", { "dependencies": { "string-width": "^4.2.0", "strip-ansi": "^6.0.1", "wrap-ansi": "^7.0.0" } }, "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ=="],
+ 
+     "@grpc/proto-loader/yargs/y18n": ["y18n@5.0.8", "", {}, "sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA=="],
+ 
+     "@grpc/proto-loader/yargs/yargs-parser": ["yargs-parser@21.1.1", "", {}, "sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw=="],
+ 
++    "googleapis-common/gaxios/node-fetch": ["node-fetch@3.3.2", "", { "dependencies": { "data-uri-to-buffer": "^4.0.0", "fetch-blob": "^3.1.4", "formdata-polyfill": "^4.0.10" } }, "sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA=="],
++
++    "googleapis-common/google-auth-library/gcp-metadata": ["gcp-metadata@9.3.0", "", { "dependencies": { "gaxios": "^8.3.1", "google-logging-utils": "^2.1.0", "json-bigint": "^1.0.0" } }, "sha512-yhdCX17vSQOSwHPsKgTeY/4D/FnD1xgA2tUJ+tvyIlmQUd09xd/2Mt9uot2/QTWc8qlahH0Gjm79nrj1at25AQ=="],
++
++    "googleapis/google-auth-library/gaxios": ["gaxios@8.4.0", "", { "dependencies": { "extend": "^3.0.2", "https-proxy-agent": "^7.0.1", "node-fetch": "^3.3.2" } }, "sha512-O9Ayh2q7xUkvanXvKfR8E1b1wb9wWTLygHCbzcowF8qtZhrB41GJ2CVr8gM95TJ2QAhjvZc3q6SfBisA8GKQdQ=="],
++
++    "googleapis/google-auth-library/gcp-metadata": ["gcp-metadata@9.3.0", "", { "dependencies": { "gaxios": "^8.3.1", "google-logging-utils": "^2.1.0", "json-bigint": "^1.0.0" } }, "sha512-yhdCX17vSQOSwHPsKgTeY/4D/FnD1xgA2tUJ+tvyIlmQUd09xd/2Mt9uot2/QTWc8qlahH0Gjm79nrj1at25AQ=="],
++
++    "googleapis/google-auth-library/google-logging-utils": ["google-logging-utils@2.4.0", "", {}, "sha512-4HXp/fPuY9ikEz1oCZeYe8fPGvOo0jF9uB2SSSWsDCzHRUeZhTjmpHOHxxeH4V2LnKUFDeHmjYnmvQo+94XpMg=="],
++
++    "gsheets-cli/googleapis/googleapis-common": ["googleapis-common@7.2.0", "", { "dependencies": { "extend": "^3.0.2", "gaxios": "^6.0.3", "google-auth-library": "^9.7.0", "qs": "^6.7.0", "url-template": "^2.0.8", "uuid": "^9.0.0" } }, "sha512-/fhDZEJZvOV3X5jmD+fKxMqma5q2Q9nZNSF3kn1F18tpxmA86BcTxAGBQdM0N89Z3bEaIs+HVznSmFJEAmMTjA=="],
++
+     "https-proxy-agent/debug/ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
+ 
+     "require-in-the-middle/debug/ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
+@@ -851,6 +903,10 @@
+ 
+     "tsx/esbuild/@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+ 
++    "@google/genai/google-auth-library/gaxios/node-fetch": ["node-fetch@3.3.2", "", { "dependencies": { "data-uri-to-buffer": "^4.0.0", "fetch-blob": "^3.1.4", "formdata-polyfill": "^4.0.10" } }, "sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA=="],
++
+     "@grpc/proto-loader/yargs/cliui/wrap-ansi": ["wrap-ansi@7.0.0", "", { "dependencies": { "ansi-styles": "^4.0.0", "string-width": "^4.1.0", "strip-ansi": "^6.0.0" } }, "sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q=="],
++
++    "googleapis/google-auth-library/gaxios/node-fetch": ["node-fetch@3.3.2", "", { "dependencies": { "data-uri-to-buffer": "^4.0.0", "fetch-blob": "^3.1.4", "formdata-polyfill": "^4.0.10" } }, "sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA=="],
+   }
+ }
+diff --git a/package.json b/package.json
+index e337f99..04c9d75 100644
+--- a/package.json
++++ b/package.json
+@@ -26,6 +26,7 @@
+     "dotenv": "^17.2.3",
+     "express": "^4.21.2",
+     "firebase": "^13.4.0",
++    "googleapis": "^191.0.0",
+     "lucide-react": "^0.546.0",
+     "motion": "^12.23.24",
+     "qrcode": "^1.5.4",
+@@ -41,6 +42,7 @@
+     "@types/react-dom": "^19.3.0",
+     "autoprefixer": "^10.4.21",
+     "esbuild": "^0.25.0",
++    "gsheets-cli": "^0.1.0",
+     "tailwindcss": "^4.3.3",
+     "tsx": "^4.21.0",
+     "typescript": "^7.0.2"
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 37868bf..9e5a244 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -48,6 +48,7 @@ import {
+   AdminOpsTab,
+ } from './admin/AdminChangelogTechOps';
+ import { AdminInternalChangelogTab } from './admin/AdminInternalChangelogTab';
++import { AdminInternalTechblogTab } from './admin/AdminInternalTechblogTab';
+ import {
+   AdminContentStudioTab,
+   type ContentStudioSection,
+@@ -69,7 +70,7 @@ import type { DirectAdsState } from '../types/ads';
+ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+-type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
++type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+ type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+@@ -261,6 +262,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   const [apiView, setApiView] = useState<ApiSubView>('api-ops');
+   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
+   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
++  const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
+   const [adminSearch, setAdminSearch] = useState('');
+   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
+   const pick = useCallback((vi: string, en: string) => (locale === 'vi' ? vi : en), [locale]);
+@@ -277,6 +279,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   }, []);
+ 
+   useEffect(() => {
++    // Deep link Nhật kí lập trình: /admin/internal-techblog[/<post-slug>]
++    if (initialAdminSlug?.startsWith('internal-techblog')) {
++      setActivePillar('content-studio');
++      setContentView('internal-techblog');
++      const rest = initialAdminSlug.slice('internal-techblog'.length).replace(/^\/+/, '').trim();
++      setInternalTechblogPostSlug(rest || null);
++      return;
++    }
+     switch (initialAdminSlug) {
+       case 'sitemap':
+         setActivePillar('content-studio');
+@@ -381,6 +391,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       studio: { vi: 'Studio', en: 'Studio' },
+       changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
+       'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
++      'internal-techblog': { vi: 'Nhật kí lập trình nội bộ', en: 'Internal Techblog' },
+       'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
+       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
+@@ -546,6 +557,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     { id: 'branding', label: pick('Bộ nhận diện thương hiệu (Branding Kit)', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
+     { id: 'changelog', label: pick('Nhật ký thay đổi (Changelog)', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
+     { id: 'techblog', label: pick('Tech Blog — soạn & duyệt bài', 'Tech Blog — compose & publish'), keywords: 'blog bai viet techblog dang bai', action: () => { setActivePillar('content-studio'); setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
++    { id: 'internal-techblog', label: pick('Nhật kí lập trình nội bộ', 'Internal Techblog'), keywords: 'nhat ki lap trinh engineering journal techblog noi bo diary', action: () => { setActivePillar('content-studio'); setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); } },
+     { id: 'sitemap', label: pick('Sơ đồ trang (Sitemap)', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
+   ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
+ 
+@@ -828,6 +840,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <Feather className="w-3.5 h-3.5" />
+               <span>Tech Blog</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); }}
++              aria-pressed={contentView === 'internal-techblog'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                contentView === 'internal-techblog'
++                  ? 'bg-[#137333] text-white border-[#137333]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
++              <span>{locale === 'vi' ? 'Nhật kí lập trình nội bộ' : 'Internal Techblog'}</span>
++            </button>
+             <button
+               type="button"
+               onClick={() => {
+@@ -1073,6 +1098,18 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           />
+         )}
+ 
++        {activePillar === 'content-studio' && contentView === 'internal-techblog' && (
++          <AdminInternalTechblogTab
++            locale={locale}
++            onToast={onToast}
++            initialPostSlug={internalTechblogPostSlug}
++            onOpenPost={(slug) => {
++              setInternalTechblogPostSlug(slug);
++              pushAdminSlug(slug ? `internal-techblog/${slug}` : 'internal-techblog');
++            }}
++          />
++        )}
++
+         {activePillar === 'content-studio' && contentView === 'tech-blog' && (
+           <AdminTechBlogTab
+             posts={adminState.techBlogPosts}
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index a0148a3..e35e808 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -95,6 +95,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/admin/sitemap', tab: 'admin', labelVi: 'Sơ đồ trang', labelEn: 'Sitemap', group: 'admin' },
+   { path: '/admin/tech-blog', tab: 'admin', labelVi: 'Tech Blog (soạn bài)', labelEn: 'Tech Blog (composer)', group: 'admin' },
+   { path: '/admin/internal-changelog', tab: 'admin', labelVi: 'Nhật ký kỹ thuật nội bộ', labelEn: 'Internal Changelog', group: 'admin' },
++  { path: '/admin/internal-techblog', tab: 'admin', labelVi: 'Nhật kí lập trình nội bộ', labelEn: 'Internal Techblog', group: 'admin' },
+ ] as const;
+ 
+ const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index 4ca1108..3be36c4 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -106,6 +106,7 @@ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
+   { loc: '/admin', path: '/admin', priority: '0.3', internal: true },
+   { loc: '/admin/sitemap', path: '/admin/sitemap', priority: '0.3', internal: true },
+   { loc: '/admin/internal-changelog', path: '/admin/internal-changelog', priority: '0.3', internal: true },
++  { loc: '/admin/internal-techblog', path: '/admin/internal-techblog', priority: '0.3', internal: true },
+   { loc: '/auth', path: '/auth', priority: '0.2', internal: true },
+ ] as const;
+ 
+diff --git a/worker/index.ts b/worker/index.ts
+index b3f8e62..13eeb45 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -50,6 +50,9 @@ interface R2Bucket {
+ export interface Env {
+   ORIGIN_URL?: string;
+   ADMIN_EMAILS?: string;
++  // Internal Techblog publish token (scripts/publish-internal-techblog.mjs POSTs
++  // with x-internal-token; unset = script token auth disabled, Admin SSO only).
++  INTERNAL_TECHBLOG_TOKEN?: string;
+   PINNOTE_DB?: D1Database;
+   PINNOTE_MEDIA?: R2Bucket;
+   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
+@@ -649,6 +652,135 @@ async function requireAdmin(request: Request, env: Env): Promise<Response | null
+ }
+ interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
+ 
++// ---------------------------------------------------------------------------
++// Internal Techblog (Admin-only engineering journal) — /api/admin/internal-techblog
++// Auth: verified Admin Google SSO (Bearer Firebase ID token, same allowlist as
++// /api/analytics/*) OR x-internal-token matching env INTERNAL_TECHBLOG_TOKEN
++// (used by scripts/publish-internal-techblog.mjs). Unauthenticated → 401,
++// authenticated non-admin → 403. Posts are NEVER served on any public route.
++function timingSafeEqualStr(a: string, b: string): boolean {
++  if (a.length !== b.length) return false;
++  let diff = 0;
++  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
++  return diff === 0;
++}
++
++type AdminGate = { author: string } | { denied: Response };
++
++async function requireAdminOrPublishToken(request: Request, env: Env): Promise<AdminGate> {
++  const token = (request.headers.get('x-internal-token') || '').trim();
++  if (token && env.INTERNAL_TECHBLOG_TOKEN && timingSafeEqualStr(token, env.INTERNAL_TECHBLOG_TOKEN)) {
++    return { author: 'internal-publish-script' };
++  }
++  const who = await verifyIdentity(request, env);
++  if (!who) return { denied: needAuth() };
++  if (!who.isAdmin) {
++    return { denied: err(403, 'FORBIDDEN', 'Chỉ Admin mới truy cập được Internal Techblog.', 'Only admins can access the Internal Techblog.') };
++  }
++  return { author: who.email || who.sub };
++}
++
++interface InternalTechblogRow {
++  id: number; slug: string; title: string; summary: string; content_md: string;
++  terminal_log_excerpt: string | null; tags_json: string; prompt_id: string | null;
++  commit_sha: string | null; author: string; created_at: string; updated_at: string;
++}
++
++function techblogRowToPost(row: InternalTechblogRow, withContent: boolean) {
++  let tags: string[] = [];
++  try { const parsed = JSON.parse(row.tags_json); if (Array.isArray(parsed)) tags = parsed.filter((t) => typeof t === 'string'); } catch { tags = []; }
++  const post: Record<string, unknown> = {
++    id: row.id, slug: row.slug, title: row.title, summary: row.summary, tags,
++    promptId: row.prompt_id, commitSha: row.commit_sha, author: row.author,
++    createdAt: row.created_at, updatedAt: row.updated_at,
++  };
++  if (withContent) {
++    post.contentMd = row.content_md;
++    post.terminalLogExcerpt = row.terminal_log_excerpt;
++  }
++  return post;
++}
++
++const TECHBLOG_MAX_CONTENT_CHARS = 500_000;
++
++async function handleInternalTechblog(request: Request, env: Env, url: URL): Promise<Response> {
++  const gate = await requireAdminOrPublishToken(request, env);
++  if ('denied' in gate) return gate.denied;
++  if (!env.PINNOTE_DB) return noDb();
++
++  if (request.method === 'GET') {
++    const slug = (url.searchParams.get('slug') || '').trim();
++    if (slug) {
++      const row = await env.PINNOTE_DB.prepare(
++        `SELECT id, slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at
++         FROM internal_techblog_posts WHERE slug = ?`
++      ).bind(slug).first<InternalTechblogRow>();
++      if (!row) return err(404, 'POST_NOT_FOUND', 'Không tìm thấy bài viết nội bộ này.', 'Internal post not found.');
++      return json({ ok: true, post: techblogRowToPost(row, true) });
++    }
++    const search = (url.searchParams.get('search') || '').trim().slice(0, 120);
++    const tag = (url.searchParams.get('tag') || '').trim().slice(0, 60);
++    const { results } = await env.PINNOTE_DB.prepare(
++      `SELECT id, slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at
++       FROM internal_techblog_posts
++       WHERE (? = '' OR title LIKE '%' || ? || '%' OR summary LIKE '%' || ? || '%' OR slug LIKE '%' || ? || '%' OR prompt_id LIKE '%' || ? || '%')
++         AND (? = '' OR tags_json LIKE '%"' || ? || '"%')
++       ORDER BY created_at DESC, id DESC LIMIT 100`
++    ).bind(search, search, search, search, search, tag, tag).all<InternalTechblogRow>();
++    const posts = (results ?? []).map((r) => techblogRowToPost(r, false));
++    return json({ ok: true, posts, count: posts.length });
++  }
++
++  if (request.method === 'POST') {
++    const raw = await request.text();
++    if (raw.length > TECHBLOG_MAX_CONTENT_CHARS + 65536) {
++      return err(413, 'POST_TOO_LARGE', 'Bài viết vượt quá 500KB nội dung.', 'Post exceeds 500KB of content.');
++    }
++    let body: Record<string, unknown>;
++    try { body = JSON.parse(raw) as Record<string, unknown>; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
++    const slug = String(body.slug || '').trim().toLowerCase();
++    const title = String(body.title || '').trim().slice(0, 300);
++    const contentMd = String(body.contentMd || '');
++    if (!/^[a-z0-9][a-z0-9-_]{1,120}$/.test(slug)) {
++      return err(400, 'BAD_SLUG', 'Slug phải gồm chữ thường, số, dấu gạch nối/gạch dưới.', 'Slug must use lowercase letters, digits, hyphens/underscores.');
++    }
++    if (!title) return err(400, 'TITLE_REQUIRED', 'Thiếu tiêu đề bài viết.', 'Post title is required.');
++    if (!contentMd.trim()) return err(400, 'CONTENT_REQUIRED', 'Thiếu nội dung Markdown.', 'Markdown content is required.');
++    if (contentMd.length > TECHBLOG_MAX_CONTENT_CHARS) {
++      return err(413, 'POST_TOO_LARGE', 'Bài viết vượt quá 500KB nội dung.', 'Post exceeds 500KB of content.');
++    }
++    const summary = String(body.summary || '').trim().slice(0, 1000);
++    const terminalLogExcerpt = typeof body.terminalLogExcerpt === 'string' && body.terminalLogExcerpt.trim()
++      ? body.terminalLogExcerpt.slice(0, 100_000)
++      : null;
++    const tags = (Array.isArray(body.tags) ? body.tags : [])
++      .filter((t): t is string => typeof t === 'string')
++      .map((t) => t.trim().slice(0, 40)).filter(Boolean).slice(0, 20);
++    const promptIdRaw = String(body.promptId || '').trim().toUpperCase();
++    const promptId = /^[A-Z]{2,}-\d+$/.test(promptIdRaw) ? promptIdRaw : null;
++    const commitShaRaw = String(body.commitSha || '').trim().toLowerCase();
++    const commitSha = /^[a-f0-9]{7,40}$/.test(commitShaRaw) ? commitShaRaw : null;
++    const nowIso = new Date().toISOString();
++    try {
++      await env.PINNOTE_DB.prepare(
++        `INSERT INTO internal_techblog_posts
++           (slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at)
++         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++         ON CONFLICT(slug) DO UPDATE SET
++           title = excluded.title, summary = excluded.summary, content_md = excluded.content_md,
++           terminal_log_excerpt = excluded.terminal_log_excerpt, tags_json = excluded.tags_json,
++           prompt_id = excluded.prompt_id, commit_sha = excluded.commit_sha,
++           author = excluded.author, updated_at = excluded.updated_at`
++      ).bind(slug, title, summary, contentMd, terminalLogExcerpt, JSON.stringify(tags), promptId, commitSha, gate.author, nowIso, nowIso).run();
++    } catch {
++      return err(500, 'POST_SAVE_FAILED', 'Không ghi được bài techblog nội bộ.', 'Could not save the internal techblog post.');
++    }
++    return json({ ok: true, post: { slug, title, promptId, commitSha, author: gate.author, updatedAt: nowIso } });
++  }
++
++  return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.');
++}
++
+ async function handleAnalyticsRoutes(request: Request, env: Env, url: URL): Promise<Response> {
+   const denied = await requireAdmin(request, env);
+   if (denied) return denied;
+@@ -949,6 +1081,7 @@ export default {
+       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
+       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
++      if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+       if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
+````
+
 ## [aiblog-polish-20261211] AIBLOG: hoàn thiện SEO/OG song ngữ, favicon ICO, favicon link và metadata bài viết
 <!-- coding-task id=aiblog-polish-20261211 -->
 

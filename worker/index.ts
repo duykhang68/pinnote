@@ -50,6 +50,9 @@ interface R2Bucket {
 export interface Env {
   ORIGIN_URL?: string;
   ADMIN_EMAILS?: string;
+  // Internal Techblog publish token (scripts/publish-internal-techblog.mjs POSTs
+  // with x-internal-token; unset = script token auth disabled, Admin SSO only).
+  INTERNAL_TECHBLOG_TOKEN?: string;
   PINNOTE_DB?: D1Database;
   PINNOTE_MEDIA?: R2Bucket;
   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
@@ -649,6 +652,135 @@ async function requireAdmin(request: Request, env: Env): Promise<Response | null
 }
 interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
 
+// ---------------------------------------------------------------------------
+// Internal Techblog (Admin-only engineering journal) — /api/admin/internal-techblog
+// Auth: verified Admin Google SSO (Bearer Firebase ID token, same allowlist as
+// /api/analytics/*) OR x-internal-token matching env INTERNAL_TECHBLOG_TOKEN
+// (used by scripts/publish-internal-techblog.mjs). Unauthenticated → 401,
+// authenticated non-admin → 403. Posts are NEVER served on any public route.
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+type AdminGate = { author: string } | { denied: Response };
+
+async function requireAdminOrPublishToken(request: Request, env: Env): Promise<AdminGate> {
+  const token = (request.headers.get('x-internal-token') || '').trim();
+  if (token && env.INTERNAL_TECHBLOG_TOKEN && timingSafeEqualStr(token, env.INTERNAL_TECHBLOG_TOKEN)) {
+    return { author: 'internal-publish-script' };
+  }
+  const who = await verifyIdentity(request, env);
+  if (!who) return { denied: needAuth() };
+  if (!who.isAdmin) {
+    return { denied: err(403, 'FORBIDDEN', 'Chỉ Admin mới truy cập được Internal Techblog.', 'Only admins can access the Internal Techblog.') };
+  }
+  return { author: who.email || who.sub };
+}
+
+interface InternalTechblogRow {
+  id: number; slug: string; title: string; summary: string; content_md: string;
+  terminal_log_excerpt: string | null; tags_json: string; prompt_id: string | null;
+  commit_sha: string | null; author: string; created_at: string; updated_at: string;
+}
+
+function techblogRowToPost(row: InternalTechblogRow, withContent: boolean) {
+  let tags: string[] = [];
+  try { const parsed = JSON.parse(row.tags_json); if (Array.isArray(parsed)) tags = parsed.filter((t) => typeof t === 'string'); } catch { tags = []; }
+  const post: Record<string, unknown> = {
+    id: row.id, slug: row.slug, title: row.title, summary: row.summary, tags,
+    promptId: row.prompt_id, commitSha: row.commit_sha, author: row.author,
+    createdAt: row.created_at, updatedAt: row.updated_at,
+  };
+  if (withContent) {
+    post.contentMd = row.content_md;
+    post.terminalLogExcerpt = row.terminal_log_excerpt;
+  }
+  return post;
+}
+
+const TECHBLOG_MAX_CONTENT_CHARS = 500_000;
+
+async function handleInternalTechblog(request: Request, env: Env, url: URL): Promise<Response> {
+  const gate = await requireAdminOrPublishToken(request, env);
+  if ('denied' in gate) return gate.denied;
+  if (!env.PINNOTE_DB) return noDb();
+
+  if (request.method === 'GET') {
+    const slug = (url.searchParams.get('slug') || '').trim();
+    if (slug) {
+      const row = await env.PINNOTE_DB.prepare(
+        `SELECT id, slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at
+         FROM internal_techblog_posts WHERE slug = ?`
+      ).bind(slug).first<InternalTechblogRow>();
+      if (!row) return err(404, 'POST_NOT_FOUND', 'Không tìm thấy bài viết nội bộ này.', 'Internal post not found.');
+      return json({ ok: true, post: techblogRowToPost(row, true) });
+    }
+    const search = (url.searchParams.get('search') || '').trim().slice(0, 120);
+    const tag = (url.searchParams.get('tag') || '').trim().slice(0, 60);
+    const { results } = await env.PINNOTE_DB.prepare(
+      `SELECT id, slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at
+       FROM internal_techblog_posts
+       WHERE (? = '' OR title LIKE '%' || ? || '%' OR summary LIKE '%' || ? || '%' OR slug LIKE '%' || ? || '%' OR prompt_id LIKE '%' || ? || '%')
+         AND (? = '' OR tags_json LIKE '%"' || ? || '"%')
+       ORDER BY created_at DESC, id DESC LIMIT 100`
+    ).bind(search, search, search, search, search, tag, tag).all<InternalTechblogRow>();
+    const posts = (results ?? []).map((r) => techblogRowToPost(r, false));
+    return json({ ok: true, posts, count: posts.length });
+  }
+
+  if (request.method === 'POST') {
+    const raw = await request.text();
+    if (raw.length > TECHBLOG_MAX_CONTENT_CHARS + 65536) {
+      return err(413, 'POST_TOO_LARGE', 'Bài viết vượt quá 500KB nội dung.', 'Post exceeds 500KB of content.');
+    }
+    let body: Record<string, unknown>;
+    try { body = JSON.parse(raw) as Record<string, unknown>; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+    const slug = String(body.slug || '').trim().toLowerCase();
+    const title = String(body.title || '').trim().slice(0, 300);
+    const contentMd = String(body.contentMd || '');
+    if (!/^[a-z0-9][a-z0-9-_]{1,120}$/.test(slug)) {
+      return err(400, 'BAD_SLUG', 'Slug phải gồm chữ thường, số, dấu gạch nối/gạch dưới.', 'Slug must use lowercase letters, digits, hyphens/underscores.');
+    }
+    if (!title) return err(400, 'TITLE_REQUIRED', 'Thiếu tiêu đề bài viết.', 'Post title is required.');
+    if (!contentMd.trim()) return err(400, 'CONTENT_REQUIRED', 'Thiếu nội dung Markdown.', 'Markdown content is required.');
+    if (contentMd.length > TECHBLOG_MAX_CONTENT_CHARS) {
+      return err(413, 'POST_TOO_LARGE', 'Bài viết vượt quá 500KB nội dung.', 'Post exceeds 500KB of content.');
+    }
+    const summary = String(body.summary || '').trim().slice(0, 1000);
+    const terminalLogExcerpt = typeof body.terminalLogExcerpt === 'string' && body.terminalLogExcerpt.trim()
+      ? body.terminalLogExcerpt.slice(0, 100_000)
+      : null;
+    const tags = (Array.isArray(body.tags) ? body.tags : [])
+      .filter((t): t is string => typeof t === 'string')
+      .map((t) => t.trim().slice(0, 40)).filter(Boolean).slice(0, 20);
+    const promptIdRaw = String(body.promptId || '').trim().toUpperCase();
+    const promptId = /^[A-Z]{2,}-\d+$/.test(promptIdRaw) ? promptIdRaw : null;
+    const commitShaRaw = String(body.commitSha || '').trim().toLowerCase();
+    const commitSha = /^[a-f0-9]{7,40}$/.test(commitShaRaw) ? commitShaRaw : null;
+    const nowIso = new Date().toISOString();
+    try {
+      await env.PINNOTE_DB.prepare(
+        `INSERT INTO internal_techblog_posts
+           (slug, title, summary, content_md, terminal_log_excerpt, tags_json, prompt_id, commit_sha, author, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(slug) DO UPDATE SET
+           title = excluded.title, summary = excluded.summary, content_md = excluded.content_md,
+           terminal_log_excerpt = excluded.terminal_log_excerpt, tags_json = excluded.tags_json,
+           prompt_id = excluded.prompt_id, commit_sha = excluded.commit_sha,
+           author = excluded.author, updated_at = excluded.updated_at`
+      ).bind(slug, title, summary, contentMd, terminalLogExcerpt, JSON.stringify(tags), promptId, commitSha, gate.author, nowIso, nowIso).run();
+    } catch {
+      return err(500, 'POST_SAVE_FAILED', 'Không ghi được bài techblog nội bộ.', 'Could not save the internal techblog post.');
+    }
+    return json({ ok: true, post: { slug, title, promptId, commitSha, author: gate.author, updatedAt: nowIso } });
+  }
+
+  return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.');
+}
+
 async function handleAnalyticsRoutes(request: Request, env: Env, url: URL): Promise<Response> {
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
@@ -949,6 +1081,7 @@ export default {
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+      if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
       if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);

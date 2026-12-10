@@ -106,6 +106,7 @@ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
   { loc: '/admin', path: '/admin', priority: '0.3', internal: true },
   { loc: '/admin/sitemap', path: '/admin/sitemap', priority: '0.3', internal: true },
   { loc: '/admin/internal-changelog', path: '/admin/internal-changelog', priority: '0.3', internal: true },
+  { loc: '/admin/internal-techblog', path: '/admin/internal-techblog', priority: '0.3', internal: true },
   { loc: '/auth', path: '/auth', priority: '0.2', internal: true },
 ] as const;
 

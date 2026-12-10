@@ -1,0 +1,66 @@
+$ git log --oneline -3
+103b2a0 fix(ci): drop package-lock.json (bun.lock is canonical)
+62a110f feat(i18n): Batch 4g — Internal Changelog labels single-language
+3cf2cf0 feat(i18n): Batch 4f — Admin API Ops single-language
+
+$ python3 -c "import yaml"  # ModuleNotFoundError: No module named 'yaml' -> dùng Ruby Psych
+$ ruby -ryaml -e '...'      # steps: 11 / last: Report Prompt Deploy Status / YAML OK
+
+# Mo phong bash cua buoc tracker (curl gia lap): SUCCESS / FAILED / skip deu dung
+
+$ git add .github/workflows/cloudflare-pages.yml AGENTS.md
+$ git commit -m "ci: add automated prompt deploy status tracker [PRM-143]"
+[main f1080b7] ci: add automated prompt deploy status tracker [PRM-143]
+$ git push origin main
+ ! [rejected] main -> main (fetch first)      # bot changelog da push bd12286
+$ git fetch origin && git rebase origin/main
+Successfully rebased and updated refs/heads/main.
+$ git push origin main
+   bd12286..89fd9d2  main -> main
+
+$ gh run list --branch main --limit 3
+48629760373 89fd9d2 in_progress ci: add automated prompt deploy status tracker [PRM-143]
+
+$ gh run view 48629760373 --log | grep -A2 PRM_TRACKER_URL
+  PRM_TRACKER_URL:
+  PRM_TRACKER_SECRET:
+No PRM-XXX tag in commit message or PRM_TRACKER_URL not set; skipping tracker.
+$ gh secret list   # chi co CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN
+
+$ gh secret set PRM_TRACKER_URL --repo duykhang68/pinnote --body "<webhook-url>"
+$ gh secret set PRM_TRACKER_SECRET --repo duykhang68/pinnote --body "<secret>"
+$ gh secret list --repo duykhang68/pinnote
+PRM_TRACKER_SECRET  updated 2026-12-10T19:38:23Z
+PRM_TRACKER_URL     updated 2026-12-10T19:38:22Z
+
+$ curl -sSL -X POST "<apps-script-exec-url>" -d '{"prompt_id":"PRM-143","result":"SUCCESS",...}'
+HTTP 405    # cuoi chuoi redirect 302 -> script.googleusercontent.com/macros/echo (doPost da chay)
+
+$ gh workflow run cloudflare-pages.yml --ref main   # run 48630649068
+  PRM_TRACKER_URL: ***
+  PRM_TRACKER_SECRET: ***
+completed success
+
+# --- Internal Techblog [PRM-144] ---
+$ stat -f "permissions=%Lp owner=%Su" google-sa.json
+permissions=600 owner=duynguyen
+$ grep -n "google-sa.json" .gitignore
+19:google-sa.json
+$ which gsheets   # (trong) - node_modules/.bin khong nam tren PATH
+$ node_modules/.bin/gsheets accounts list
+No accounts configured
+$ node_modules/.bin/gsheets --help
+USAGE: gsheets accounts <action> | gsheets <email> <command> [options]
+
+$ npx wrangler whoami
+You are logged in with an OAuth Token, associated with tamsudev.com@gmail.com
+
+$ npx wrangler d1 migrations apply pinnotedb --remote
+| 0005_internal_techblog_posts.sql | ✅ |
+$ npx wrangler d1 execute pinnotedb --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name='internal_techblog_posts';"
+"name": "internal_techblog_posts"
+
+$ npx tsc --noEmit   # loi dau: AdminInternalTechblogTab.tsx(328,35) TS2554 Expected 3 arguments, but got 2
+$ npx tsc --noEmit   # exit 0 sau khi sua
+$ npm run build && npm run build:cloudflare
+✓ built | dist/_worker.js 38.8kb | [cloudflare-pages] OK — base=/
