@@ -1104,6 +1104,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'api-dashboard' && apiView === 'api-ops' && (
           <AdminApiOpsTab
+            locale={locale}
             users={adminState.users}
             apiOpsState={apiOpsState}
             guideDownloads={guideDownloads}

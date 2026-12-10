@@ -46,6 +46,7 @@ interface AdminApiOpsTabProps {
   ) => void;
   onForceRevokeApiKey: (keyId: string) => void;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
@@ -56,7 +57,9 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
   onUpdateUserApiOverride,
   onForceRevokeApiKey,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [query, setQuery] = useState('');
   const [guideSearch, setGuideSearch] = useState('');
   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');
@@ -126,10 +129,10 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
       customMonthlyQuota: parsedQuota !== null && !Number.isNaN(parsedQuota) ? parsedQuota : null,
       customRateLimitPerMinute:
         parsedRate !== null && !Number.isNaN(parsedRate) ? parsedRate : null,
-      note: overrideNoteInput.trim() || 'Admin quota/rate override',
+      note: overrideNoteInput.trim() || pick({ vi: 'Quản trị ghi đè hạn mức/tốc độ', en: 'Admin quota/rate override' }),
     });
     setEditingSub(null);
-    onToast(`Saved API limits override for ${user.email}`);
+    onToast(pick({ vi: `Đã lưu ghi đè giới hạn API cho ${user.email}`, en: `Saved API limits override for ${user.email}` }));
   };
 
   const handleToggleAddOn = (user: AdminUserRecord, packId: ApiAddOnPackId) => {
@@ -141,9 +144,9 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
       : [...currentAddOns, packId];
     onUpdateUserApiOverride(user.googleSub, user.email, {
       activeAddOns: nextAddOns,
-      note: exists ? `Removed add-on ${packId}` : `Granted add-on ${packId}`,
+      note: exists ? pick({ vi: `Đã gỡ gói mở rộng ${packId}`, en: `Removed add-on ${packId}` }) : pick({ vi: `Đã cấp gói mở rộng ${packId}`, en: `Granted add-on ${packId}` }),
     });
-    onToast(`${exists ? 'Removed' : 'Granted'} ${packId} for ${user.email}`);
+    onToast(pick({ vi: `${exists ? 'Đã gỡ' : 'Đã cấp'} ${packId} cho ${user.email}`, en: `${exists ? 'Removed' : 'Granted'} ${packId} for ${user.email}` }));
   };
 
   return (
@@ -151,40 +154,40 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
       {/* Top 4 KPI Cards — Monospace Tabular */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <div className="bg-white border border-[#DADCE0] p-2.5">
-          <div className="text-[10px] font-bold uppercase text-[#5F6368]">Active API Keys</div>
+          <div className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'API Key đang mở', en: 'Active API Keys' })}</div>
           <div className="text-lg font-bold font-mono tabular-nums text-[#202124] mt-0.5">
             {kpis.activeKeys}
           </div>
           <div className="text-[10px] text-[#5F6368] font-mono">
-            {apiOpsState.keys.length} total issued
+            {apiOpsState.keys.length} {pick({ vi: 'tổng đã phát hành', en: 'total issued' })}
           </div>
         </div>
 
         <div className="bg-white border border-[#DADCE0] p-2.5">
-          <div className="text-[10px] font-bold uppercase text-[#5F6368]">API Reqs (Month)</div>
+          <div className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Lượt gọi API (tháng)', en: 'API Reqs (Month)' })}</div>
           <div className="text-lg font-bold font-mono tabular-nums text-[#4285F4] mt-0.5">
             {kpis.totalMonthRequests.toLocaleString()}
           </div>
           <div className="text-[10px] text-[#5F6368] font-mono">
-            {apiOpsState.webhooks.length} active webhooks
+            {apiOpsState.webhooks.length} {pick({ vi: 'webhook đang mở', en: 'active webhooks' })}
           </div>
         </div>
 
         <div className="bg-white border border-[#DADCE0] p-2.5">
-          <div className="text-[10px] font-bold uppercase text-[#5F6368]">Bonus Credits</div>
+          <div className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tín dụng thưởng', en: 'Bonus Credits' })}</div>
           <div className="text-lg font-bold font-mono tabular-nums text-[#34A853] mt-0.5">
             +{kpis.totalBonusCredits.toLocaleString()}
           </div>
-          <div className="text-[10px] text-[#5F6368] font-mono">Rollover credit balance</div>
+          <div className="text-[10px] text-[#5F6368] font-mono">{pick({ vi: 'Số dư tín dụng lũy tiến', en: 'Rollover credit balance' })}</div>
         </div>
 
         <div className="bg-white border border-[#DADCE0] p-2.5">
-          <div className="text-[10px] font-bold uppercase text-[#5F6368]">Guide Downloads</div>
+          <div className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Lượt tải hướng dẫn', en: 'Guide Downloads' })}</div>
           <div className="text-lg font-bold font-mono tabular-nums text-[#137333] mt-0.5">
             {guideDownloads.totalDownloads.toLocaleString()}
           </div>
           <div className="text-[10px] text-[#5F6368] font-mono">
-            {guideDownloads.uniqueUsers} real accounts
+            {guideDownloads.uniqueUsers} {pick({ vi: 'tài khoản thật', en: 'real accounts' })}
           </div>
         </div>
       </div>
@@ -195,7 +198,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
           <div className="space-y-0.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
               <BookOpen className="w-3.5 h-3.5 text-[#4285F4]" />
-              <span>User Guide Download Telemetry (8-Char API Tracking Codes)</span>
+              <span>{pick({ vi: 'Thống kê tải User Guide (Mã tracking API 8 ký tự)', en: 'User Guide Download Telemetry (8-Char API Tracking Codes)' })}</span>
             </div>
             <div className="font-mono-num text-[10px] text-[#5F6368]">
               /api/guides/download?guide=&lt;role&gt;&amp;code=[A-Z0-9]{'{8}'} · Authenticated Google SSO Downloads
@@ -207,7 +210,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
             className="h-[28px] px-2.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <RefreshCw className="w-3 h-3 text-[#4285F4]" />
-            <span>Refresh Telemetry</span>
+            <span>{pick({ vi: 'Làm mới thống kê', en: 'Refresh Telemetry' })}</span>
           </button>
         </div>
 
@@ -215,10 +218,10 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-[#DADCE0]">
           {(
             [
-              { id: 'admin', label: 'Admin Guide', color: '#137333' },
-              { id: 'paid', label: 'Paid Plans Guide', color: '#34A853' },
-              { id: 'free', label: 'Free SSO Guide', color: '#4285F4' },
-              { id: 'guest', label: 'Guest Guide', color: '#B06000' },
+              { id: 'admin', label: pick({ vi: 'Hướng dẫn Admin', en: 'Admin Guide' }), color: '#137333' },
+              { id: 'paid', label: pick({ vi: 'Hướng dẫn gói trả phí', en: 'Paid Plans Guide' }), color: '#34A853' },
+              { id: 'free', label: pick({ vi: 'Hướng dẫn SSO Miễn phí', en: 'Free SSO Guide' }), color: '#4285F4' },
+              { id: 'guest', label: pick({ vi: 'Hướng dẫn Khách', en: 'Guest Guide' }), color: '#B06000' },
             ] as const
           ).map((roleMeta) => {
             const count = guideDownloads.byRole[roleMeta.id] ?? 0;
@@ -245,7 +248,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                   {count}
                 </div>
                 <div className="text-[10px] font-mono text-[#5F6368]">
-                  {active ? 'Filtered · click to reset' : 'Click to filter'}
+                  {active ? pick({ vi: 'Đang lọc · bấm để đặt lại', en: 'Filtered · click to reset' }) : pick({ vi: 'Bấm để lọc', en: 'Click to filter' })}
                 </div>
               </button>
             );
@@ -260,7 +263,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
               type="text"
               value={guideSearch}
               onChange={(e) => setGuideSearch(e.target.value)}
-              placeholder="Filter by 8-char code (e.g. A7K92M4X), user email, or Google sub…"
+              placeholder={pick({ vi: 'Lọc theo mã 8 ký tự (ví dụ A7K92M4X), email người dùng hoặc Google sub…', en: 'Filter by 8-char code (e.g. A7K92M4X), user email, or Google sub…' })}
               className="w-full text-xs text-[#202124] focus:outline-none"
             />
           </div>
@@ -285,24 +288,23 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
         {/* Download Events Table */}
         {filteredGuideLogs.length > 0 && (
           <div className="px-2.5 py-1.5 bg-white border-b border-[#DADCE0] font-mono-num text-[10px] text-[#5F6368]">
-            Showing {Math.min(50, filteredGuideLogs.length)} of {filteredGuideLogs.length} matching
-            rows · {guideDownloads.totalDownloads} real downloads recorded
+            {pick({ vi: `Hiển thị ${Math.min(50, filteredGuideLogs.length)} / ${filteredGuideLogs.length} dòng khớp · ${guideDownloads.totalDownloads} lượt tải thật đã ghi`, en: `Showing ${Math.min(50, filteredGuideLogs.length)} of ${filteredGuideLogs.length} matching rows · ${guideDownloads.totalDownloads} real downloads recorded` })}
           </div>
         )}
         {filteredGuideLogs.length === 0 ? (
           <div className="p-4 text-xs text-[#5F6368]">
-            No User Guide download logs match the current filter.
+            {pick({ vi: 'Không có nhật ký tải User Guide nào khớp bộ lọc hiện tại.', en: 'No User Guide download logs match the current filter.' })}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-[11px] font-mono">
               <thead>
                 <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[10px] text-[#5F6368] uppercase">
-                  <th className="py-1.5 px-2.5">8-Char Code</th>
-                  <th className="py-1.5 px-2.5">Guide Role</th>
-                  <th className="py-1.5 px-2.5">User Email / Sub</th>
-                  <th className="py-1.5 px-2.5">Format</th>
-                  <th className="py-1.5 px-2.5">Timestamp (UTC)</th>
+                  <th className="py-1.5 px-2.5">{pick({ vi: 'Mã 8 ký tự', en: '8-Char Code' })}</th>
+                  <th className="py-1.5 px-2.5">{pick({ vi: 'Vai trò hướng dẫn', en: 'Guide Role' })}</th>
+                  <th className="py-1.5 px-2.5">{pick({ vi: 'Email / Sub người dùng', en: 'User Email / Sub' })}</th>
+                  <th className="py-1.5 px-2.5">{pick({ vi: 'Định dạng', en: 'Format' })}</th>
+                  <th className="py-1.5 px-2.5">{pick({ vi: 'Mốc thời gian (UTC)', en: 'Timestamp (UTC)' })}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DADCE0]">
@@ -340,7 +342,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       {entry.format} · {entry.surface}
                       {entry.origin === 'local' && (
                         <span className="ml-1.5 px-1 py-px bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
-                          LOCAL
+                          {pick({ vi: 'CỤC BỘ', en: 'LOCAL' })}
                         </span>
                       )}
                     </td>
@@ -362,11 +364,11 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search user by email, name, or Google sub ID…"
+          placeholder={pick({ vi: 'Tìm người dùng theo email, tên hoặc Google sub ID…', en: 'Search user by email, name, or Google sub ID…' })}
           className="flex-1 text-xs text-[#202124] focus:outline-none"
         />
         <span className="text-[10px] font-mono text-[#5F6368] shrink-0">
-          {filteredUsers.length} accounts
+          {filteredUsers.length} {pick({ vi: 'tài khoản', en: 'accounts' })}
         </span>
       </div>
 
@@ -414,10 +416,10 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     </span>
                   </div>
                   <div className="text-[10px] font-mono text-[#5F6368] mt-0.5">
-                    Google SUB: {user.googleSub} • Rate: {entitlement.rateLimitPerMinute}/min •
-                    Quota: {reqs.toLocaleString()} / {entitlement.totalAvailableQuota.toLocaleString()}{' '}
+                    Google SUB: {user.googleSub} • {pick({ vi: 'Tốc độ:', en: 'Rate:' })} {entitlement.rateLimitPerMinute}/min •
+                    {pick({ vi: 'Hạn mức:', en: 'Quota:' })} {reqs.toLocaleString()} / {entitlement.totalAvailableQuota.toLocaleString()}{' '}
                     {entitlement.bonusCredits > 0
-                      ? `(+${entitlement.bonusCredits.toLocaleString()} credits)`
+                      ? pick({ vi: `(+${entitlement.bonusCredits.toLocaleString()} tín dụng)`, en: `(+${entitlement.bonusCredits.toLocaleString()} credits)` })
                       : ''}
                   </div>
                 </div>
@@ -429,13 +431,13 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     onClick={() => {
                       onUpdateUserApiOverride(user.googleSub, user.email, {
                         bonusCredits: (override?.bonusCredits ?? 0) + 100_000,
-                        note: 'Admin granted +100K rollover API credits',
+                        note: pick({ vi: 'Quản trị đã cấp +100K tín dụng API lũy tiến', en: 'Admin granted +100K rollover API credits' }),
                       });
-                      onToast(`Granted +100,000 API credits to ${user.email}`);
+                      onToast(pick({ vi: `Đã cấp +100.000 tín dụng API cho ${user.email}`, en: `Granted +100,000 API credits to ${user.email}` }));
                     }}
                     className="min-h-[44px] px-2 bg-[#E6F4EA] hover:bg-[#CEEAD6] border border-[#34A853] text-[#137333] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <PlusCircle className="w-3 h-3" /> +100K Credits
+                    <PlusCircle className="w-3 h-3" /> +100K {pick({ vi: 'tín dụng', en: 'Credits' })}
                   </button>
 
                   <button
@@ -445,7 +447,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     }
                     className="min-h-[44px] px-2 bg-white hover:bg-[#F8F9FA] border border-[#DADCE0] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <SlidersHorizontal className="w-3 h-3" /> Limits
+                    <SlidersHorizontal className="w-3 h-3" /> {pick({ vi: 'Giới hạn', en: 'Limits' })}
                   </button>
 
                   {user.role !== 'admin' && (
@@ -456,11 +458,11 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                         onUpdateUserApiOverride(user.googleSub, user.email, {
                           apiSuspended: nextSuspended,
                           note: nextSuspended
-                            ? 'API suspended by Admin'
-                            : 'API re-enabled by Admin',
+                            ? pick({ vi: 'API bị Quản trị tạm khoá', en: 'API suspended by Admin' })
+                            : pick({ vi: 'API được Quản trị mở lại', en: 'API re-enabled by Admin' }),
                         });
                         onToast(
-                          `${nextSuspended ? 'Suspended' : 'Re-enabled'} API access for ${user.email}`
+                          pick({ vi: `${nextSuspended ? 'Đã tạm khoá' : 'Đã mở lại'} quyền API cho ${user.email}`, en: `${nextSuspended ? 'Suspended' : 'Re-enabled'} API access for ${user.email}` })
                         );
                       }}
                       className={`min-h-[44px] px-2 border text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
@@ -471,11 +473,11 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                     >
                       {entitlement.apiSuspended ? (
                         <>
-                          <CheckCircle2 className="w-3 h-3" /> Resume API
+                          <CheckCircle2 className="w-3 h-3" /> {pick({ vi: 'Mở lại API', en: 'Resume API' })}
                         </>
                       ) : (
                         <>
-                          <Ban className="w-3 h-3" /> Suspend API
+                          <Ban className="w-3 h-3" /> {pick({ vi: 'Khoá API', en: 'Suspend API' })}
                         </>
                       )}
                     </button>
@@ -493,7 +495,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
 
               {/* Add-On Pack Toggles */}
               <div className="flex flex-wrap items-center gap-1 text-[10px]">
-                <span className="font-bold uppercase text-[#5F6368] mr-1">Add-Ons:</span>
+                <span className="font-bold uppercase text-[#5F6368] mr-1">{pick({ vi: 'Gói mở rộng:', en: 'Add-Ons:' })}</span>
                 {API_ADDON_PACKS.map((pack) => {
                   const hasPack = entitlement.activeAddOns.includes(pack.id);
                   return (
@@ -519,39 +521,39 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                 <div className="bg-[#F8F9FA] border border-[#DADCE0] p-2.5 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-0.5">
-                      Custom Monthly Quota
+                      {pick({ vi: 'Hạn mức tháng tuỳ chỉnh', en: 'Custom Monthly Quota' })}
                     </label>
                     <input
                       type="number"
                       min={0}
                       value={customQuotaInput}
                       onChange={(e) => setCustomQuotaInput(e.target.value)}
-                      placeholder="Default by plan"
+                      placeholder={pick({ vi: 'Mặc định theo gói', en: 'Default by plan' })}
                       className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-0.5">
-                      Custom Rate (req/min)
+                      {pick({ vi: 'Tốc độ tuỳ chỉnh (req/phút)', en: 'Custom Rate (req/min)' })}
                     </label>
                     <input
                       type="number"
                       min={1}
                       value={customRateInput}
                       onChange={(e) => setCustomRateInput(e.target.value)}
-                      placeholder="Default by plan"
+                      placeholder={pick({ vi: 'Mặc định theo gói', en: 'Default by plan' })}
                       className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white font-mono text-xs"
                     />
                   </div>
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-0.5">
-                      Admin Audit Note
+                      {pick({ vi: 'Ghi chú kiểm toán của Quản trị', en: 'Admin Audit Note' })}
                     </label>
                     <input
                       type="text"
                       value={overrideNoteInput}
                       onChange={(e) => setOverrideNoteInput(e.target.value)}
-                      placeholder="Reason for override"
+                      placeholder={pick({ vi: 'Lý do ghi đè', en: 'Reason for override' })}
                       className="w-full min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs"
                     />
                   </div>
@@ -561,14 +563,14 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                       onClick={() => handleSaveCustomOverride(user)}
                       className="flex-1 min-h-[44px] bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer"
                     >
-                      Save
+                      {pick({ vi: 'Lưu', en: 'Save' })}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingSub(null)}
                       className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-[11px] font-semibold cursor-pointer"
                     >
-                      Cancel
+                      {pick({ vi: 'Hủy', en: 'Cancel' })}
                     </button>
                   </div>
                 </div>
@@ -594,11 +596,11 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
                         type="button"
                         onClick={() => {
                           onForceRevokeApiKey(k.id);
-                          onToast(`Force-revoked key ${k.keyPrefix}`);
+                          onToast(pick({ vi: `Đã ép thu hồi khoá ${k.keyPrefix}`, en: `Force-revoked key ${k.keyPrefix}` }));
                         }}
                         className="h-[22px] px-2 bg-white border border-[#EA4335] text-[#EA4335] hover:bg-[#FCE8E6] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
                       >
-                        <Trash2 className="w-3 h-3" /> Force Revoke
+                        <Trash2 className="w-3 h-3" /> {pick({ vi: 'Ép thu hồi', en: 'Force Revoke' })}
                       </button>
                     </div>
                   ))}
@@ -614,25 +616,25 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
         <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#202124]">
             <Activity className="w-3.5 h-3.5 text-[#4285F4]" />
-            API Request & Audit Log
+            {pick({ vi: 'Nhật ký yêu cầu API & Kiểm toán', en: 'API Request & Audit Log' })}
           </div>
           <span className="text-[10px] font-mono text-[#5F6368]">
-            Latest {Math.min(25, apiOpsState.logs.length)} events
+            {pick({ vi: `${Math.min(25, apiOpsState.logs.length)} sự kiện mới nhất`, en: `Latest ${Math.min(25, apiOpsState.logs.length)} events` })}
           </span>
         </div>
 
         {apiOpsState.logs.length === 0 ? (
-          <div className="p-4 text-xs text-[#5F6368]">No API traffic recorded yet.</div>
+          <div className="p-4 text-xs text-[#5F6368]">{pick({ vi: 'Chưa ghi nhận lượt gọi API nào.', en: 'No API traffic recorded yet.' })}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-[11px] font-mono">
               <thead>
                 <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[10px] text-[#5F6368] uppercase">
-                  <th className="py-1.5 px-2">Status</th>
+                  <th className="py-1.5 px-2">{pick({ vi: 'Trạng thái', en: 'Status' })}</th>
                   <th className="py-1.5 px-2">Endpoint</th>
-                  <th className="py-1.5 px-2">User / Key</th>
+                  <th className="py-1.5 px-2">{pick({ vi: 'Người dùng / Khoá', en: 'User / Key' })}</th>
                   <th className="py-1.5 px-2">Bytes</th>
-                  <th className="py-1.5 px-2">Latency</th>
+                  <th className="py-1.5 px-2">{pick({ vi: 'Độ trễ', en: 'Latency' })}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DADCE0]">
