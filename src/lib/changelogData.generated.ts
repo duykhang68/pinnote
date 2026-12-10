@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:09:32.843Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:11:22.243Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ce76894",
+  "version": "v2026.12.11.9+139.ce76894",
+  "publicVersion": "v2026.12.11.9",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:11:22 GMT+7",
+  "recordedAtIso": "2026-12-10T20:11:22.212Z",
+  "sha": "ce76894932996d749af5b442adef7db313c88265",
+  "shortSha": "ce76894",
+  "ordinal": 139,
+  "runId": "48636894576",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48636894576",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 308,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e2fc763",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c8c8a41 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ce76894",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish journal post #2 — Google service account terminal setup",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0002-google-service-account-terminal-setup.md",
+    "additions": 135,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0002-terminal-excerpt.txt",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 81,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "c8c8a41d0414744f7e71a4dc3c8244a9194396e3"
+ },
  {
   "id": "deploy-c8c8a41",
   "version": "v2026.12.11.8+137.c8c8a41",

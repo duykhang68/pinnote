@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.9+139.ce76894] — 2 commits lên production
+<!-- deploy-entry sha=ce76894932996d749af5b442adef7db313c88265 version=v2026.12.11.9+139.ce76894 run=48636894576 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:11:22 GMT+7 (2026-12-10T20:11:22.212Z)
+- **Commit deploy:** `ce76894932996d749af5b442adef7db313c88265` (ordinal 139)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48636894576 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +308 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `e2fc763` (changelog) record successful Cloudflare deploy c8c8a41 [skip ci]
+- `ce76894` (techblog) publish journal post #2 — Google service account terminal setup
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 29 | 0 |
+| M | `coding.md` | 26 | 0 |
+| A | `content/internal-techblog/0002-google-service-account-terminal-setup.md` | 135 | 0 |
+| A | `content/internal-techblog/0002-terminal-excerpt.txt` | 37 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 81 | 1 |
+
 ## [v2026.12.11.8+137.c8c8a41] — 2 commits lên production
 <!-- deploy-entry sha=c8c8a41d0414744f7e71a4dc3c8244a9194396e3 version=v2026.12.11.8+137.c8c8a41 run=48636505700 -->
 
