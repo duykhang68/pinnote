@@ -4579,6 +4579,8 @@ export default function App() {
               onSelectCampaign={handleOpenPartnerReport}
               onBack={() => navigateToTab(isAdmin ? 'admin' : 'notes')}
               onToast={(msg) => showToast(msg)}
+              locale={locale}
+              demographicUsers={adminState.users}
             />
           )}
 

@@ -93,6 +93,61 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
 - `pp` only triggers the report — it never commits/pushes new changes by
   itself (the standing authorization in rule 4 governs code changes).
 
+## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
+## Mandatory: Auto-update `coding.md` after every coding task
+
+Sau **mỗi** lần code xong một task (tính năng, sửa lỗi, thay đổi UI/nội dung —
+**trước khi commit**), agent **tự động** ghi nội dung của task vừa làm vào
+`coding.md` — không chờ người dùng nhắc, không hỏi lại. Đây là quy tắc thường
+trực (người dùng đặt 10/12/2026), đứng ngang hàng với cổng song ngữ và ủy quyền
+tự đẩy live ở trên.
+
+After **every** finished coding task (feature, fix, UI/content change — **before
+committing**), the agent **automatically** records that task's content into
+`coding.md` — never wait to be reminded, never ask again. This is a standing
+rule (set by the user on 2026-12-10), on par with the bilingual gate and the
+standing auto-push authorization above.
+
+1. **Chạy script cập nhật** — chạy
+   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
+   (VI trước, EN sau, đúng cặp song ngữ). Script
+   (`scripts/update-coding.mjs`) chèn **một mục mới nhất** ngay dưới marker
+   `<!-- CODING-TASKS:START -->` trong `coding.md`, gồm: thời điểm GMT+7,
+   HEAD/working-tree, bảng file thay đổi kèm `+/−`, tóm tắt VI/EN và diff
+   nguyên văn của task. Chạy lại cùng `--id` thì thay thế mục cũ (chống trùng).
+
+   **Run the update script** — run
+   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
+   (Vietnamese first, English second, as a bilingual pair). The script
+   (`scripts/update-coding.mjs`) inserts **one newest entry** right under the
+   `<!-- CODING-TASKS:START -->` marker in `coding.md`, containing: GMT+7
+   timestamp, HEAD/working-tree state, changed-file table with `+/−`, the
+   VI/EN summary, and the task's verbatim diff. Re-running with the same
+   `--id` replaces the old entry (idempotent).
+
+2. **Vị trí trong quy trình** — cập nhật `coding.md` nằm **sau** cổng song ngữ
+   + `tsc`/`build` xanh và **trước** bước `git commit`/`git push` (mục 4 ở
+   trên). `coding.md` được stage/commit **cùng** commit của task đó; nếu
+   `coding.md` tự nó gây vòng lặp (commit docs → lại ghi coding.md) thì chỉ
+   ghi đúng một lần cho task code, không ghi lại cho chính commit `coding.md`.
+
+   **Position in the workflow** — the `coding.md` update runs **after** the
+   bilingual gate + green `tsc`/`build` and **before** `git commit`/`git push`
+   (rule 4 above). `coding.md` is staged/committed **with** that task's
+   commit; to avoid loops (docs commit → re-recording `coding.md`), record
+   exactly once per code task, never again for the `coding.md` commit itself.
+
+3. **Marker cố định** — `coding.md` phải giữ đúng marker
+   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` ngay dưới
+   heading `## Nội dung file nguyên văn…`. Không sửa tay các mục do script
+   sinh; muốn sửa thì sửa script rồi chạy lại với cùng `--id`.
+
+   **Fixed markers** — `coding.md` must keep the exact
+   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` markers right
+   under the `## Nội dung file nguyên văn…` heading. Never hand-edit
+   script-generated entries; fix the script instead and re-run with the
+   same `--id`.
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.

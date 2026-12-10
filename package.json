@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "changelog": "node scripts/update-changelog.mjs",
+    "coding:update": "node scripts/update-coding.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "og:generate": "python3 scripts/generate_og_images.py",

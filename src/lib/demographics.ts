@@ -127,6 +127,125 @@ export interface DemographicSummary {
   topLocations: DemographicBucket[];
 }
 
+interface BrandDemographicsCapBreach {
+  included: DemographicRecord[];
+  suppressed: boolean;
+}
+
+/**
+ * Brand-safe demographics: canonical dedupe by Google `sub`, then a small-cell
+ * privacy cap — cohorts under 5 unique users are suppressed (all buckets show
+ * Unspecified) so a brand report never leaks a slice that identifies someone.
+ */
+function applyBrandPrivacyCap(records: readonly DemographicRecord[], minCohort = 5): BrandDemographicsCapBreach {
+  if (records.length >= minCohort) return { included: [...records], suppressed: false };
+  return { included: records.map((r) => ({ sub: r.sub })), suppressed: true };
+}
+
+/** Canonical person count for a brand report: unique Google `sub` values only. */
+export function countUniqueGoogleSubs(
+  users: readonly { googleSub: string }[]
+): number {
+  const seen = new Set<string>();
+  for (const u of users) {
+    const sub = u.googleSub?.trim();
+    if (sub) seen.add(sub);
+  }
+  return seen.size;
+}
+
+export interface BrandDemographicReport {
+  summary: DemographicSummary;
+  suppressedSmallCohort: boolean;
+  minCohort: number;
+  /** Share of unique users who named a profile (Tên · Name coverage). */
+  nameCoveragePct: number;
+  /** Aggregate retention signal (giờ · hours), deduped by Google `sub`. */
+  retention: { usersWithRetention: number; avgRetentionHours: number; totalRetentionHours: number };
+  /** Route/menu engagement on this device (destination surfaces). */
+  routeEngagement: Array<{
+    tab: string;
+    labelVi: string;
+    labelEn: string;
+    visits: number;
+    sharePercent: number;
+    avgDwellSeconds: number;
+  }>;
+  /** Bilingual plain-text summary ready to paste into a brand email/report. */
+  summaryText: string;
+}
+
+const BRAND_REPORT_MIN_COHORT = 5;
+
+export function buildBrandDemographicReport(opts: {
+  users: readonly { googleSub: string; name?: string; ageGroup?: string; gender?: string; location?: string; retentionHours?: number }[];
+  mine?: MyDemographicsRecord | null;
+  routeEngagement?: ReadonlyArray<{ tab: string; labelVi: string; labelEn: string; visits: number; sharePercent: number; avgDwellSeconds: number }>;
+  locale: 'vi' | 'en';
+  campaignLabel?: string;
+  periodLabel?: string;
+}): BrandDemographicReport {
+  const deduped = buildDemographicRecords(opts.users, opts.mine);
+  const { included, suppressed } = applyBrandPrivacyCap(deduped, BRAND_REPORT_MIN_COHORT);
+  const summary = aggregateDemographics(included);
+
+  const nameCoveragePct =
+    summary.totalUsers > 0 ? Math.round((summary.namedUsers / summary.totalUsers) * 1000) / 10 : 0;
+
+  // Retention deduped by Google sub: later rows for the same sub keep the max.
+  const retentionBySub = new Map<string, number>();
+  for (const u of opts.users) {
+    const sub = u.googleSub?.trim();
+    if (!sub) continue;
+    const h = typeof u.retentionHours === 'number' && Number.isFinite(u.retentionHours) ? u.retentionHours : 0;
+    retentionBySub.set(sub, Math.max(retentionBySub.get(sub) ?? 0, h));
+  }
+  if (opts.mine?.sub && !retentionBySub.has(opts.mine.sub)) retentionBySub.set(opts.mine.sub, 0);
+  const retentionValues = [...retentionBySub.values()];
+  const totalRetentionHours = Math.round(retentionValues.reduce((s, v) => s + v, 0) * 10) / 10;
+  const retention = {
+    usersWithRetention: retentionValues.filter((v) => v > 0).length,
+    avgRetentionHours:
+      retentionValues.length > 0
+        ? Math.round((retentionValues.reduce((s, v) => s + v, 0) / retentionValues.length) * 10) / 10
+        : 0,
+    totalRetentionHours,
+  };
+
+  const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
+  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
+  const lines: string[] = [
+    opts.locale === 'vi'
+      ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`
+      : `Demographic analytics — ${opts.campaignLabel ?? 'Brand campaign'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`,
+    opts.locale === 'vi'
+      ? `Người dùng duy nhất (Google Sub ID): ${summary.totalUsers} · Độ phủ Tên: ${nameCoveragePct}%`
+      : `Unique users (Google Sub ID): ${summary.totalUsers} · Name coverage: ${nameCoveragePct}%`,
+    `${opts.locale === 'vi' ? 'Nhóm tuổi' : 'Age groups'}: ${summary.ageBreakdown.map(topLine).join(' · ')}`,
+    `${opts.locale === 'vi' ? 'Giới tính' : 'Gender'}: ${summary.genderBreakdown.map(topLine).join(' · ')}`,
+    `${opts.locale === 'vi' ? 'Nơi ở nổi bật' : 'Top locations'}: ${summary.topLocations.map(topLine).join(' · ')}`,
+    opts.locale === 'vi'
+      ? 'Lưu giữ trung bình: ' + retention.avgRetentionHours + ' giờ · ' + retention.usersWithRetention + ' người dùng có dữ liệu lưu giữ'
+      : 'Average retention: ' + retention.avgRetentionHours + ' hours · ' + retention.usersWithRetention + ' users with retention data',
+  ];
+  if (routeEngagement.length) {
+    lines.push(
+      `${opts.locale === 'vi' ? 'Tương tác tuyến đích' : 'Destination route engagement'}: ${routeEngagement
+        .map((r) => `${opts.locale === 'vi' ? r.labelVi : r.labelEn} ${r.visits} (${r.sharePercent}%)`)
+        .join(' · ')}`
+    );
+  }
+  if (suppressed) {
+    lines.push(
+      opts.locale === 'vi'
+        ? `Quyền riêng tư: nhóm dưới ${BRAND_REPORT_MIN_COHORT} người dùng đã được ẩn chi tiết (hiện “Chưa cập nhật”).`
+        : `Privacy: cohorts under ${BRAND_REPORT_MIN_COHORT} users have detail suppressed (shown as “Unspecified”).`
+    );
+  }
+
+  return { summary, suppressedSmallCohort: suppressed, minCohort: BRAND_REPORT_MIN_COHORT, nameCoveragePct, retention, routeEngagement, summaryText: lines.join('\n') };
+}
+
 function pctOf(count: number, total: number): number {
   return total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
 }

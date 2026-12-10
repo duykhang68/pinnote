@@ -50,6 +50,5414 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 
 ## Nội dung file nguyên văn / Verbatim file contents
 
+<!-- CODING-TASKS:START -->
+## [brand-campaign-report-stats-20261210] Trang thống kê báo cáo chiến dịch brand kèm nhân khẩu học (VI/EN, flat 0px, CLS=0)
+<!-- coding-task id=brand-campaign-report-stats-20261210 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 07:09:15 GMT+7 (2026-12-10T00:09:15.252Z)
+- **HEAD lúc ghi:** `74733396aad59797cf024c8b51dc8bf20151d77d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 9 file · +3015 / −173 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Brand campaign report statistics page with demographics (VI/EN, flat 0px, CLS=0)
+- **VI:** Mở rộng BrandAdReportView thành trang báo cáo brand post-campaign: bộ lọc Brand/Chiến dịch, khoảng ngày dd-mm-yyyy, Placement/Surface/CTA, KPI hiển thị/nhấp/CTR/eCPM/eCPC, so sánh kỳ-trước, Copy tóm tắt + CSV/JSON/Print; mục Thống kê nhân khẩu học tổng hợp theo Google Sub ID duy nhất (Tên, Nhóm tuổi, Giới tính, Nơi ở; thiếu hiện Chưa cập nhật/Unspecified; cohort <5 ẩn chi tiết), lưu giữ + tương tác tuyến đích; engine lọc campaign + parse/format dd-mm-yyyy + so sánh kỳ; server /ads/report/:token nhận filter dd-mm-yyyy/slot/surface/cta và trả comparison; nối locale + dữ liệu người dùng thật từ App; thêm quy tắc thường trực tự cập nhật coding.md sau mỗi task + script scripts/update-coding.mjs.
+- **EN:** Expanded BrandAdReportView into a post-campaign brand report page: Brand/Campaign, dd-mm-yyyy date range, Placement/Surface/CTA filters, impressions/clicks/CTR/eCPM/eCPC KPIs, period-over-period comparison, Copy summary + CSV/JSON/Print; Demographic Analytics aggregated by unique Google Sub ID (Name, Age groups, Gender, Location; missing shows Unspecified; cohorts <5 suppressed), retention + destination route engagement; campaign filter engine + dd-mm-yyyy parse/format + comparison; server /ads/report/:token accepts dd-mm-yyyy/slot/surface/cta filters and returns comparison; wired real locale + user directory from App; added standing rule to auto-update coding.md after every task + scripts/update-coding.mjs.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 55 | 0 |
+| M | `coding.md` | 1833 | 0 |
+| M | `package.json` | 1 | 0 |
+| M | `server.ts` | 39 | 3 |
+| M | `src/App.tsx` | 2 | 0 |
+| M | `src/components/BrandAdReportView.tsx` | 854 | 151 |
+| M | `src/lib/adEngine.ts` | 112 | 19 |
+| M | `src/lib/demographics.ts` | 119 | 0 |
+| A? | `scripts/update-coding.mjs` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+`````diff
+diff --git a/AGENTS.md b/AGENTS.md
+index b39ebe4..c5b4796 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -93,6 +93,61 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+ - `pp` only triggers the report — it never commits/pushes new changes by
+   itself (the standing authorization in rule 4 governs code changes).
+ 
++## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
++## Mandatory: Auto-update `coding.md` after every coding task
++
++Sau **mỗi** lần code xong một task (tính năng, sửa lỗi, thay đổi UI/nội dung —
++**trước khi commit**), agent **tự động** ghi nội dung của task vừa làm vào
++`coding.md` — không chờ người dùng nhắc, không hỏi lại. Đây là quy tắc thường
++trực (người dùng đặt 10/12/2026), đứng ngang hàng với cổng song ngữ và ủy quyền
++tự đẩy live ở trên.
++
++After **every** finished coding task (feature, fix, UI/content change — **before
++committing**), the agent **automatically** records that task's content into
++`coding.md` — never wait to be reminded, never ask again. This is a standing
++rule (set by the user on 2026-12-10), on par with the bilingual gate and the
++standing auto-push authorization above.
++
++1. **Chạy script cập nhật** — chạy
++   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
++   (VI trước, EN sau, đúng cặp song ngữ). Script
++   (`scripts/update-coding.mjs`) chèn **một mục mới nhất** ngay dưới marker
++   `<!-- CODING-TASKS:START -->` trong `coding.md`, gồm: thời điểm GMT+7,
++   HEAD/working-tree, bảng file thay đổi kèm `+/−`, tóm tắt VI/EN và diff
++   nguyên văn của task. Chạy lại cùng `--id` thì thay thế mục cũ (chống trùng).
++
++   **Run the update script** — run
++   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
++   (Vietnamese first, English second, as a bilingual pair). The script
++   (`scripts/update-coding.mjs`) inserts **one newest entry** right under the
++   `<!-- CODING-TASKS:START -->` marker in `coding.md`, containing: GMT+7
++   timestamp, HEAD/working-tree state, changed-file table with `+/−`, the
++   VI/EN summary, and the task's verbatim diff. Re-running with the same
++   `--id` replaces the old entry (idempotent).
++
++2. **Vị trí trong quy trình** — cập nhật `coding.md` nằm **sau** cổng song ngữ
++   + `tsc`/`build` xanh và **trước** bước `git commit`/`git push` (mục 4 ở
++   trên). `coding.md` được stage/commit **cùng** commit của task đó; nếu
++   `coding.md` tự nó gây vòng lặp (commit docs → lại ghi coding.md) thì chỉ
++   ghi đúng một lần cho task code, không ghi lại cho chính commit `coding.md`.
++
++   **Position in the workflow** — the `coding.md` update runs **after** the
++   bilingual gate + green `tsc`/`build` and **before** `git commit`/`git push`
++   (rule 4 above). `coding.md` is staged/committed **with** that task's
++   commit; to avoid loops (docs commit → re-recording `coding.md`), record
++   exactly once per code task, never again for the `coding.md` commit itself.
++
++3. **Marker cố định** — `coding.md` phải giữ đúng marker
++   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` ngay dưới
++   heading `## Nội dung file nguyên văn…`. Không sửa tay các mục do script
++   sinh; muốn sửa thì sửa script rồi chạy lại với cùng `--id`.
++
++   **Fixed markers** — `coding.md` must keep the exact
++   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` markers right
++   under the `## Nội dung file nguyên văn…` heading. Never hand-edit
++   script-generated entries; fix the script instead and re-run with the
++   same `--id`.
++
+ ## Quy ước thường trực / Standing conventions
+ 
+ - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
+diff --git a/coding.md b/coding.md
+index f8ba05b..5ba4efd 100644
+--- a/coding.md
++++ b/coding.md
+@@ -50,6 +50,1839 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ 
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
++<!-- CODING-TASKS:START -->
++## [brand-campaign-report-stats-20261210] Trang thống kê báo cáo chiến dịch brand kèm nhân khẩu học (VI/EN, flat 0px, CLS=0)
++<!-- coding-task id=brand-campaign-report-stats-20261210 -->
++
++- **Thời điểm ghi nhận:** 2026-12-10 07:08:35 GMT+7 (2026-12-10T00:08:35.290Z)
++- **HEAD lúc ghi:** `74733396aad59797cf024c8b51dc8bf20151d77d` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 9 file · +1185 / −173 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Brand campaign report statistics page with demographics (VI/EN, flat 0px, CLS=0)
++- **VI:** Mở rộng BrandAdReportView thành trang báo cáo brand post-campaign: bộ lọc Brand/Chiến dịch, khoảng ngày dd-mm-yyyy, Placement/Surface/CTA, KPI hiển thị/nhấp/CTR/eCPM/eCPC, so sánh kỳ-trước, Copy tóm tắt + CSV/JSON/Print; mục Thống kê nhân khẩu học tổng hợp theo Google Sub ID duy nhất (Tên, Nhóm tuổi, Giới tính, Nơi ở; thiếu hiện Chưa cập nhật/Unspecified; cohort <5 ẩn chi tiết), lưu giữ + tương tác tuyến đích; engine lọc campaign + parse/format dd-mm-yyyy + so sánh kỳ; server /ads/report/:token nhận filter dd-mm-yyyy/slot/surface/cta và trả comparison; nối locale + dữ liệu người dùng thật từ App; thêm quy tắc thường trực tự cập nhật coding.md sau mỗi task + script scripts/update-coding.mjs.
++- **EN:** Expanded BrandAdReportView into a post-campaign brand report page: Brand/Campaign, dd-mm-yyyy date range, Placement/Surface/CTA filters, impressions/clicks/CTR/eCPM/eCPC KPIs, period-over-period comparison, Copy summary + CSV/JSON/Print; Demographic Analytics aggregated by unique Google Sub ID (Name, Age groups, Gender, Location; missing shows Unspecified; cohorts <5 suppressed), retention + destination route engagement; campaign filter engine + dd-mm-yyyy parse/format + comparison; server /ads/report/:token accepts dd-mm-yyyy/slot/surface/cta filters and returns comparison; wired real locale + user directory from App; added standing rule to auto-update coding.md after every task + scripts/update-coding.mjs.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `AGENTS.md` | 55 | 0 |
++| M | `coding.md` | 3 | 0 |
++| M | `package.json` | 1 | 0 |
++| M | `server.ts` | 39 | 3 |
++| M | `src/App.tsx` | 2 | 0 |
++| M | `src/components/BrandAdReportView.tsx` | 854 | 151 |
++| M | `src/lib/adEngine.ts` | 112 | 19 |
++| M | `src/lib/demographics.ts` | 119 | 0 |
++| A? | `scripts/update-coding.mjs` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++````diff
++diff --git a/AGENTS.md b/AGENTS.md
++index b39ebe4..c5b4796 100644
++--- a/AGENTS.md
+++++ b/AGENTS.md
++@@ -93,6 +93,61 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
++ - `pp` only triggers the report — it never commits/pushes new changes by
++   itself (the standing authorization in rule 4 governs code changes).
++ 
+++## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
+++## Mandatory: Auto-update `coding.md` after every coding task
+++
+++Sau **mỗi** lần code xong một task (tính năng, sửa lỗi, thay đổi UI/nội dung —
+++**trước khi commit**), agent **tự động** ghi nội dung của task vừa làm vào
+++`coding.md` — không chờ người dùng nhắc, không hỏi lại. Đây là quy tắc thường
+++trực (người dùng đặt 10/12/2026), đứng ngang hàng với cổng song ngữ và ủy quyền
+++tự đẩy live ở trên.
+++
+++After **every** finished coding task (feature, fix, UI/content change — **before
+++committing**), the agent **automatically** records that task's content into
+++`coding.md` — never wait to be reminded, never ask again. This is a standing
+++rule (set by the user on 2026-12-10), on par with the bilingual gate and the
+++standing auto-push authorization above.
+++
+++1. **Chạy script cập nhật** — chạy
+++   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
+++   (VI trước, EN sau, đúng cặp song ngữ). Script
+++   (`scripts/update-coding.mjs`) chèn **một mục mới nhất** ngay dưới marker
+++   `<!-- CODING-TASKS:START -->` trong `coding.md`, gồm: thời điểm GMT+7,
+++   HEAD/working-tree, bảng file thay đổi kèm `+/−`, tóm tắt VI/EN và diff
+++   nguyên văn của task. Chạy lại cùng `--id` thì thay thế mục cũ (chống trùng).
+++
+++   **Run the update script** — run
+++   `npm run coding:update -- --title-vi="..." --title-en="..." --summary-vi="..." --summary-en="..."`
+++   (Vietnamese first, English second, as a bilingual pair). The script
+++   (`scripts/update-coding.mjs`) inserts **one newest entry** right under the
+++   `<!-- CODING-TASKS:START -->` marker in `coding.md`, containing: GMT+7
+++   timestamp, HEAD/working-tree state, changed-file table with `+/−`, the
+++   VI/EN summary, and the task's verbatim diff. Re-running with the same
+++   `--id` replaces the old entry (idempotent).
+++
+++2. **Vị trí trong quy trình** — cập nhật `coding.md` nằm **sau** cổng song ngữ
+++   + `tsc`/`build` xanh và **trước** bước `git commit`/`git push` (mục 4 ở
+++   trên). `coding.md` được stage/commit **cùng** commit của task đó; nếu
+++   `coding.md` tự nó gây vòng lặp (commit docs → lại ghi coding.md) thì chỉ
+++   ghi đúng một lần cho task code, không ghi lại cho chính commit `coding.md`.
+++
+++   **Position in the workflow** — the `coding.md` update runs **after** the
+++   bilingual gate + green `tsc`/`build` and **before** `git commit`/`git push`
+++   (rule 4 above). `coding.md` is staged/committed **with** that task's
+++   commit; to avoid loops (docs commit → re-recording `coding.md`), record
+++   exactly once per code task, never again for the `coding.md` commit itself.
+++
+++3. **Marker cố định** — `coding.md` phải giữ đúng marker
+++   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` ngay dưới
+++   heading `## Nội dung file nguyên văn…`. Không sửa tay các mục do script
+++   sinh; muốn sửa thì sửa script rồi chạy lại với cùng `--id`.
+++
+++   **Fixed markers** — `coding.md` must keep the exact
+++   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` markers right
+++   under the `## Nội dung file nguyên văn…` heading. Never hand-edit
+++   script-generated entries; fix the script instead and re-run with the
+++   same `--id`.
+++
++ ## Quy ước thường trực / Standing conventions
++ 
++ - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
++diff --git a/coding.md b/coding.md
++index f8ba05b..8b7411b 100644
++--- a/coding.md
+++++ b/coding.md
++@@ -50,6 +50,9 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
++ 
++ ## Nội dung file nguyên văn / Verbatim file contents
++ 
+++<!-- CODING-TASKS:START -->
+++<!-- CODING-TASKS:END -->
+++
++ ### `.env.example`
++ 
++ ```example
++diff --git a/package.json b/package.json
++index 4658f89..e64993c 100644
++--- a/package.json
+++++ b/package.json
++@@ -9,6 +9,7 @@
++     "build": "vite build",
++     "preview": "vite preview",
++     "changelog": "node scripts/update-changelog.mjs",
+++    "coding:update": "node scripts/update-coding.mjs",
++     "clean": "rm -rf dist server.js",
++     "lint": "tsc --noEmit",
++     "og:generate": "python3 scripts/generate_og_images.py",
++diff --git a/server.ts b/server.ts
++index 0bd9415..65093f7 100644
++--- a/server.ts
+++++ b/server.ts
++@@ -36,13 +36,16 @@ import {
++ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
++ import {
++   buildCampaignPerformanceReport,
+++  buildCampaignReportComparison,
++   createSeedDirectAdsState,
++   getCampaignTotals,
++   getTodayIsoDate,
+++  parseDdMmYyyy,
++   recordAdEventInState,
++   sanitizeAdUrl,
++   sanitizeHexColor,
++   selectAdForSlot,
+++  type CampaignReportFilter,
++ } from './src/lib/adEngine.ts';
++ import type {
++   GuideDownloadAnalyticsSummary,
++@@ -2532,7 +2535,38 @@ async function startServer(): Promise<void> {
++       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Partner performance report not found.');
++       return;
++     }
++-    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id);
+++    // Optional filters: ?from=dd-mm-yyyy&to=dd-mm-yyyy&slot=<slotId>&surface=pwa|extension&cta=<label>
+++    const fromRaw = String(req.query.from || '').trim();
+++    const toRaw = String(req.query.to || '').trim();
+++    const slotRaw = String(req.query.slot || '').trim();
+++    const surfaceRaw = String(req.query.surface || '').trim();
+++    const ctaRaw = String(req.query.cta || '').trim();
+++    const fromIso = fromRaw ? parseDdMmYyyy(fromRaw) : undefined;
+++    const toIso = toRaw ? parseDdMmYyyy(toRaw) : undefined;
+++    if ((fromRaw && !fromIso) || (toRaw && !toIso) || (fromIso && toIso && fromIso > toIso)) {
+++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
+++      return;
+++    }
+++    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
+++    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
+++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
+++      return;
+++    }
+++    if (surfaceRaw && surfaceRaw !== 'all' && surfaceRaw !== 'pwa' && surfaceRaw !== 'extension') {
+++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid surface filter.');
+++      return;
+++    }
+++    const filter: CampaignReportFilter | undefined =
+++      fromIso || toIso || slotRaw || surfaceRaw || ctaRaw
+++        ? {
+++            fromDate: fromIso ?? undefined,
+++            toDate: toIso ?? undefined,
+++            slotId: slotRaw ? (slotRaw as CampaignReportFilter['slotId']) : undefined,
+++            surface: surfaceRaw ? (surfaceRaw as CampaignReportFilter['surface']) : undefined,
+++            ctaLabel: ctaRaw || undefined,
+++          }
+++        : undefined;
+++    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id, new Date(), filter);
++     if (!report) {
++       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Unable to build report.');
++       return;
++@@ -2540,10 +2574,12 @@ async function startServer(): Promise<void> {
++     // Public partner report: strip internal booking notes before leaving the
++     // server. (shareToken intentionally stays — the holder already has it via
++     // the URL and the client uses it for "copy share link"; advertiser contact
++-    // PII is already excluded by buildCampaignPerformanceReport.)
+++    // PII is already excluded by buildCampaignPerformanceReport, and detailed
+++    // demographics are never sent to unauthenticated share-token holders.)
++     const publicCampaign = { ...report.campaign };
++     delete publicCampaign.notes;
++-    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign } } });
+++    const comparison = buildCampaignReportComparison(directAdsStore, matchedCampaign, filter, report.totals);
+++    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign, comparison } } });
++   });
++ 
++   // Strictly Admin-Protected Direct Brand Ad Management State
++diff --git a/src/App.tsx b/src/App.tsx
++index 7314f23..a19a042 100644
++--- a/src/App.tsx
+++++ b/src/App.tsx
++@@ -4579,6 +4579,8 @@ export default function App() {
++               onSelectCampaign={handleOpenPartnerReport}
++               onBack={() => navigateToTab(isAdmin ? 'admin' : 'notes')}
++               onToast={(msg) => showToast(msg)}
+++              locale={locale}
+++              demographicUsers={adminState.users}
++             />
++           )}
++ 
++diff --git a/src/components/BrandAdReportView.tsx b/src/components/BrandAdReportView.tsx
++index 6c94b37..4126b40 100644
++--- a/src/components/BrandAdReportView.tsx
+++++ b/src/components/BrandAdReportView.tsx
++@@ -2,20 +2,293 @@ import React, { useEffect, useMemo, useState } from 'react';
++ import {
++   ArrowLeft,
++   ArrowUpRight,
+++  BarChart3,
+++  CalendarRange,
+++  Clock3,
++   Copy,
++   Download,
++   FileJson,
+++  FileText,
+++  Filter,
++   Lock,
+++  MapPin,
++   Printer,
+++  Route,
++   ShieldCheck,
+++  TrendingDown,
+++  TrendingUp,
+++  UserRound,
+++  UsersRound,
++ } from 'lucide-react';
++ import type { CampaignPerformanceReport, DirectAdsState } from '../types/ads';
+++import type { SupportedLocale } from '../data/seoContent';
++ import {
++   buildCampaignPerformanceReport,
+++  buildCampaignReportComparison,
+++  formatDdMmYyyy,
+++  getTodayIsoDate,
+++  parseDdMmYyyy,
++   serializeReportToCsv,
+++  type CampaignReportFilter,
++ } from '../lib/adEngine';
++ import { fetchPartnerReportByToken } from '../lib/directAdsClient';
++ import { AD_SLOT_BY_ID } from '../lib/adEntitlement';
+++import {
+++  buildBrandDemographicReport,
+++  loadMyDemographicsRecord,
+++  type DemographicBucket,
+++} from '../lib/demographics';
+++import { buildMenuRanking, loadMenuVisits } from '../lib/seoInsights';
+++import type { AdminUserRecord } from '../types/admin';
+++
+++const BRAND_REPORT_COPY = {
+++  vi: {
+++    backAdmin: 'Admin Zone',
+++    back: 'Quay lại',
+++    shareLink: 'Chia sẻ link',
+++    copySummary: 'Sao chép tóm tắt',
+++    csv: 'CSV',
+++    json: 'JSON',
+++    printPdf: 'In / PDF',
+++    kicker: 'BÁO CÁO TÀI TRỢ TRỰC TIẾP PINNOTE',
+++    pacing: {
+++      'On Track': 'Đúng nhịp',
+++      Ahead: 'Vượt nhịp',
+++      'Under-Pacing': 'Chậm nhịp',
+++      Completed: 'Đã hoàn thành',
+++      Scheduled: 'Đã lên lịch',
+++      Paused: 'Tạm dừng',
+++    } as Record<string, string>,
+++    flight: 'Lịch chạy',
+++    daysElapsed: 'ngày đã qua',
+++    daysTotal: 'ngày tổng',
+++    daysRemaining: 'ngày còn lại',
+++    verified: 'Telemetry bên thứ nhất đã xác minh',
+++    generated: 'Tạo lúc',
+++    surfaces: 'Bề mặt',
+++    impressions: 'Lượt hiển thị đã giao',
+++    clicks: 'Lượt nhấp đã xác minh',
+++    ctr: 'CTR gộp',
+++    goalPacing: 'Tiến độ mục tiêu',
+++    eCPM: 'eCPM hiệu dụng',
+++    eCPC: 'eCPC hiệu dụng',
+++    goal: 'Mục tiêu',
+++    utmNote: 'Thoát có UTM',
+++    mrc: 'MRC viewable',
+++    budget: 'Ngân sách',
+++    capSession: 'Giới hạn/phiên',
+++    filterTitle: 'Lọc báo cáo',
+++    filterHint: ' lọc theo brand/chiến dịch, khoảng ngày, vị trí và CTA.',
+++    brandCampaign: 'Brand / Chiến dịch',
+++    advertiserPrefix: 'Nhà quảng cáo',
+++    dateFrom: 'Từ ngày (dd-mm-yyyy)',
+++    dateTo: 'Đến ngày (dd-mm-yyyy)',
+++    placement: 'Vị trí / Placement',
+++    surface: 'Bề mặt / Surface',
+++    cta: 'CTA',
+++    all: 'Tất cả',
+++    apply: 'Áp dụng lọc',
+++    reset: 'Đặt lại',
+++    invalidDate: 'Ngày không hợp lệ — dùng định dạng dd-mm-yyyy (ví dụ 01-12-2026).',
+++    invalidRange: 'Khoảng ngày không hợp lệ — “Từ ngày” phải trước hoặc bằng “Đến ngày”.',
+++    periodLabel: 'Kỳ báo cáo',
+++    comparisonTitle: 'So sánh kỳ trước',
+++    comparisonHint: 'Cùng độ dài kỳ, dịch ngược về quá khứ, giữ nguyên bộ lọc vị trí/CTA.',
+++    deltaImpr: 'Δ hiển thị',
+++    deltaClicks: 'Δ nhấp',
+++    deltaCtr: 'Δ CTR (điểm %)',
+++    noPriorData: 'Chưa có dữ liệu kỳ trước trong khoảng lân cận.',
+++    dailyTitle: 'Hiển thị & nhấp theo ngày',
+++    activeDays: 'ngày giao hàng đang hoạt động',
+++    noDelivery: 'Chưa có lượt hiển thị nào trong cửa sổ này.',
+++    slotTitle: 'Phân rã vị trí & bề mặt',
+++    share: 'tỷ trọng',
+++    awaiting: 'Đang chờ giao hàng tại các vị trí đã gán',
+++    methodTitle: 'Đo lường & tiêu chuẩn an toàn thương hiệu',
+++    methodBody:
+++      'Tài trợ trực tiếp bên thứ nhất. Lượt hiển thị được đếm sau ≥50% diện tích khung nhìn trong ≥1000ms (MRC viewability). Các phiên Pro trả phí, Lifetime, Review Pass, Admin và Focus Mode bị loại trừ nghiêm ngặt khỏi phân phối quảng cáo.',
+++    creativeTitle: 'Hiệu quả mẫu quảng cáo',
+++    creativeCount: 'mẫu quảng cáo',
+++    creativeCol: 'Mẫu & vị trí',
+++    statusCol: 'Trạng thái',
+++    impressionsCol: 'Hiển thị',
+++    clicksCol: 'Nhấp',
+++    ctrCol: 'CTR',
+++    trackedUrl: 'URL có gắn tracking',
+++    demoTitle: 'Thống kê nhân khẩu học',
+++    demoSubtitle: 'Tổng hợp theo Google Sub ID duy nhất — không định danh cá nhân',
+++    demoSourceNote:
+++      'Google đăng nhập chỉ cung cấp tên/email/`sub` — tuổi, giới tính và nơi ở là dữ liệu tự nguyện do người dùng khai báo; thiếu sẽ hiện “Chưa cập nhật · Unspecified”, không suy đoán và không chia sẻ định danh xuống báo cáo brand công khai.',
+++    uniqueUsers: 'Người dùng duy nhất',
+++    nameCoverage: 'Độ phủ Tên',
+++    ageCoverage: 'Tuổi',
+++    genderCoverage: 'Giới tính',
+++    locationCoverage: 'Nơi ở',
+++    ageGroups: 'Nhóm tuổi',
+++    gender: 'Giới tính',
+++    topLocations: 'Nơi ở nổi bật',
+++    nameProfile: 'Tên / Hồ sơ',
+++    retentionTitle: 'Lưu giữ & tương tác tuyến đích',
+++    retentionSub: 'Trung bình theo người dùng duy nhất (Google Sub ID)',
+++    retentionAvg: 'Lưu giữ trung bình',
+++    retentionUsers: 'người dùng có dữ liệu lưu giữ',
+++    retentionTotal: 'Tổng giờ lưu giữ',
+++    hours: 'giờ',
+++    routeDestination: 'Tuyến đích',
+++    routeVisits: 'Lượt thăm',
+++    routeShare: 'Tỷ trọng',
+++    routeDwell: 'Dwell TB',
+++    seconds: 'giây',
+++    noRouteData: 'Chưa có dữ liệu tương tác tuyến trên thiết bị này.',
+++    privacyCap: 'Quyền riêng tư: nhóm dưới 5 người dùng đã được ẩn chi tiết — mọi phân rã đều hiện “Chưa cập nhật”.',
+++    demoSourceLocal: 'Nguồn cục bộ: hồ sơ người dùng trên thiết bị này + khai báo tự nguyện theo Google sub.',
+++    demoSourceRemote: 'Báo cáo công khai qua share token: nhân khẩu học chi tiết bị ẩn theo quy tắc quyền riêng tư; chỉ hiển thị tóm tắt đã tổng hợp khi phiên Admin/host cục bộ xác minh.',
+++    copyDemo: 'Sao chép Thống kê nhân khẩu học',
+++    copyDemoDone: 'Đã sao chép Thống kê nhân khẩu học.',
+++    copiedShare: 'Đã sao chép link báo cáo đối tác có thể chia sẻ.',
+++    copySummaryDone: 'Đã sao chép tóm tắt báo cáo.',
+++    exportedCsv: 'Đã xuất báo cáo CSV.',
+++    exportedJson: 'Đã xuất báo cáo JSON.',
+++    loading: 'Đang tải báo cáo đối tác đã xác minh…',
+++    unavailableTitle: 'Báo cáo hiệu quả brand không khả dụng',
+++    unavailableBody:
+++      'Báo cáo chiến dịch đối tác là riêng tư và yêu cầu link chia sẻ brand hợp lệ (/partner-report/<token>) hoặc phiên Admin được ủy quyền.',
+++    backWorkspace: 'Về không gian làm việc',
+++    summaryHeader: 'TÓM TẮT BÁO CÁO HIỆU QUẢ CHIẾN DỊCH',
+++    summaryLines: {
+++      impressions: 'Hiển thị',
+++      clicks: 'Nhấp',
+++      ctr: 'CTR',
+++      goal: 'Mục tiêu',
+++      pacing: 'Nhịp giao',
+++      ecpm: 'eCPM',
+++      ecpc: 'eCPC',
+++    },
+++  },
+++  en: {
+++    backAdmin: 'Admin Zone',
+++    back: 'Back',
+++    shareLink: 'Share Link',
+++    copySummary: 'Copy Summary',
+++    csv: 'CSV',
+++    json: 'JSON',
+++    printPdf: 'Print / PDF',
+++    kicker: 'PINNOTE DIRECT SPONSORSHIP REPORT',
+++    pacing: {
+++      'On Track': 'On Track',
+++      Ahead: 'Ahead',
+++      'Under-Pacing': 'Under-Pacing',
+++      Completed: 'Completed',
+++      Scheduled: 'Scheduled',
+++      Paused: 'Paused',
+++    } as Record<string, string>,
+++    flight: 'Flight',
+++    daysElapsed: 'days elapsed',
+++    daysTotal: 'days total',
+++    daysRemaining: 'days remaining',
+++    verified: 'First-Party Verified Telemetry',
+++    generated: 'Generated',
+++    surfaces: 'Surfaces',
+++    impressions: 'Delivered Impressions',
+++    clicks: 'Verified Clicks',
+++    ctr: 'Blended CTR',
+++    goalPacing: 'Goal Pacing',
+++    eCPM: 'Effective eCPM',
+++    eCPC: 'Effective eCPC',
+++    goal: 'Goal',
+++    utmNote: 'UTM-tracked exits',
+++    mrc: 'MRC viewable',
+++    budget: 'Budget',
+++    capSession: 'Cap per session',
+++    filterTitle: 'Report filters',
+++    filterHint: ' filter by brand/campaign, date range, placement and CTA.',
+++    brandCampaign: 'Brand / Campaign',
+++    advertiserPrefix: 'Advertiser',
+++    dateFrom: 'From date (dd-mm-yyyy)',
+++    dateTo: 'To date (dd-mm-yyyy)',
+++    placement: 'Placement',
+++    surface: 'Surface',
+++    cta: 'CTA',
+++    all: 'All',
+++    apply: 'Apply filters',
+++    reset: 'Reset',
+++    invalidDate: 'Invalid date — use dd-mm-yyyy format (e.g. 01-12-2026).',
+++    invalidRange: 'Invalid range — “From date” must be on or before “To date”.',
+++    periodLabel: 'Reporting period',
+++    comparisonTitle: 'Period-over-period comparison',
+++    comparisonHint: 'Same-length previous window, shifted back in time, keeping placement/CTA filters.',
+++    deltaImpr: 'Δ impressions',
+++    deltaClicks: 'Δ clicks',
+++    deltaCtr: 'Δ CTR (pts)',
+++    noPriorData: 'No prior-period data in the adjacent window yet.',
+++    dailyTitle: 'Daily Impression & Click Delivery',
+++    activeDays: 'active delivery day(s)',
+++    noDelivery: 'No impressions delivered yet for this window.',
+++    slotTitle: 'Placement Slot & Surface Breakdown',
+++    share: 'share',
+++    awaiting: 'Awaiting delivery across assigned slots',
+++    methodTitle: 'Measurement & Brand Safety Standards',
+++    methodBody:
+++      'Direct first-party sponsorships only. Impressions are counted after ≥50% viewport visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin, and Focus Mode sessions are strictly excluded from ad delivery.',
+++    creativeTitle: 'Creative Asset Performance',
+++    creativeCount: 'creative(s)',
+++    creativeCol: 'Creative & Slot',
+++    statusCol: 'Status',
+++    impressionsCol: 'Impressions',
+++    clicksCol: 'Clicks',
+++    ctrCol: 'CTR',
+++    trackedUrl: 'Tracked URL',
+++    demoTitle: 'Demographic Analytics',
+++    demoSubtitle: 'Aggregated by unique Google Sub ID — no personal identification',
+++    demoSourceNote:
+++      'Google sign-in provides only name/email/`sub` — age, gender and location come from voluntary self-declaration; missing values show as “Unspecified”, never guessed, and identifiers are never sent into public brand reports.',
+++    uniqueUsers: 'Unique users',
+++    nameCoverage: 'Name coverage',
+++    ageCoverage: 'Age',
+++    genderCoverage: 'Gender',
+++    locationCoverage: 'Location',
+++    ageGroups: 'Age groups',
+++    gender: 'Gender',
+++    topLocations: 'Top locations',
+++    nameProfile: 'Name / Profile',
+++    retentionTitle: 'Retention & Destination Route Engagement',
+++    retentionSub: 'Per unique user average (Google Sub ID)',
+++    retentionAvg: 'Average retention',
+++    retentionUsers: 'users with retention data',
+++    retentionTotal: 'Total retention hours',
+++    hours: 'hours',
+++    routeDestination: 'Destination route',
+++    routeVisits: 'Visits',
+++    routeShare: 'Share',
+++    routeDwell: 'Avg dwell',
+++    seconds: 'sec',
+++    noRouteData: 'No route engagement data on this device yet.',
+++    privacyCap: 'Privacy: cohorts under 5 users have detail suppressed — every breakdown shows “Unspecified”.',
+++    demoSourceLocal: 'Local source: user directory on this device + voluntary declaration per Google sub.',
+++    demoSourceRemote: 'Public share-token report: detailed demographics are hidden by privacy rules; only aggregated summary shows when a verified Admin/host session is present.',
+++    copyDemo: 'Copy Demographic Analytics',
+++    copyDemoDone: 'Demographic analytics copied.',
+++    copiedShare: 'Copied shareable Partner Report link.',
+++    copySummaryDone: 'Report summary copied.',
+++    exportedCsv: 'CSV report exported.',
+++    exportedJson: 'JSON report exported.',
+++    loading: 'Loading verified partner performance report…',
+++    unavailableTitle: 'Brand Performance Report Unavailable',
+++    unavailableBody:
+++      'Partner campaign reports are private and require either a valid brand share link (/partner-report/<token>) or an authorized Admin session.',
+++    backWorkspace: 'Back to Workspace',
+++    summaryHeader: 'CAMPAIGN PERFORMANCE REPORT SUMMARY',
+++    summaryLines: {
+++      impressions: 'Impressions',
+++      clicks: 'Clicks',
+++      ctr: 'CTR',
+++      goal: 'Goal',
+++      pacing: 'Pacing',
+++      ecpm: 'eCPM',
+++      ecpc: 'eCPC',
+++    },
+++  },
+++} as const;
++ 
++ interface BrandAdReportViewProps {
++   adsState: DirectAdsState;
++@@ -25,6 +298,10 @@ interface BrandAdReportViewProps {
++   onSelectCampaign: (campaignId: string, shareToken: string) => void;
++   onBack: () => void;
++   onToast: (msg: string) => void;
+++  /** App locale (VI default). Demographic buckets keep their own vi/en labels. */
+++  locale?: SupportedLocale;
+++  /** Directory users for local/admin demographics (deduped by Google sub). Optional on public share-token view. */
+++  demographicUsers?: readonly AdminUserRecord[];
++ }
++ 
++ function downloadBlob(filename: string, content: string, mimeType: string): void {
++@@ -39,6 +316,20 @@ function downloadBlob(filename: string, content: string, mimeType: string): void
++   URL.revokeObjectURL(url);
++ }
++ 
+++const BucketBar: React.FC<{ bucket: DemographicBucket; label: string }> = ({ bucket, label }) => (
+++  <div className="flex items-center gap-2 text-[11px] min-h-[28px]">
+++    <span className="w-[118px] shrink-0 truncate text-[#3C4043]" title={label}>
+++      {label}
+++    </span>
+++    <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0" aria-hidden="true">
+++      <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
+++    </span>
+++    <span className="w-[86px] shrink-0 text-right font-mono-num tabular-nums text-[#202124]">
+++      {bucket.count} · {bucket.pct}%
+++    </span>
+++  </div>
+++);
+++
++ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++   adsState,
++   isAdmin,
++@@ -47,11 +338,20 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++   onSelectCampaign,
++   onBack,
++   onToast,
+++  locale = 'vi',
+++  demographicUsers,
++ }) => {
+++  const t = BRAND_REPORT_COPY[locale];
++   const [remoteReport, setRemoteReport] = useState<CampaignPerformanceReport | null>(null);
++   const [loadingRemote, setLoadingRemote] = useState(false);
+++  const [fromInput, setFromInput] = useState('');
+++  const [toInput, setToInput] = useState('');
+++  const [draftSlot, setDraftSlot] = useState<string>('all');
+++  const [draftSurface, setDraftSurface] = useState<string>('all');
+++  const [draftCta, setDraftCta] = useState<string>('all');
+++  const [appliedFilter, setAppliedFilter] = useState<CampaignReportFilter | undefined>(undefined);
+++  const [filterError, setFilterError] = useState<string | null>(null);
++ 
++-  // If opened with a shareToken not found locally, also check server-side report endpoint
++   const localMatchedCampaign = useMemo(() => {
++     if (shareToken) {
++       const byToken = adsState.campaigns.find((c) => c.shareToken === shareToken);
++@@ -67,6 +367,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++     return null;
++   }, [adsState.campaigns, shareToken, isAdmin, selectedCampaignId]);
++ 
+++  // Reset the date window whenever the campaign changes (fixed flight window).
+++  useEffect(() => {
+++    if (!localMatchedCampaign) return;
+++    setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
+++    setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
+++    setDraftSlot('all');
+++    setDraftSurface('all');
+++    setDraftCta('all');
+++    setAppliedFilter(undefined);
+++    setFilterError(null);
+++  }, [localMatchedCampaign?.id]);
+++
++   useEffect(() => {
++     if (!shareToken || localMatchedCampaign) {
++       setRemoteReport(null);
++@@ -87,57 +399,89 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++ 
++   const report = useMemo<CampaignPerformanceReport | null>(() => {
++     if (localMatchedCampaign) {
++-      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id);
+++      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id, new Date(), appliedFilter);
++     }
++     return remoteReport;
++-  }, [adsState, localMatchedCampaign, remoteReport]);
+++  }, [adsState, localMatchedCampaign, remoteReport, appliedFilter]);
+++
+++  const comparison = useMemo(() => {
+++    if (!localMatchedCampaign || !report) return null;
+++    return buildCampaignReportComparison(
+++      adsState,
+++      localMatchedCampaign,
+++      appliedFilter,
+++      report.totals
+++    );
+++  }, [adsState, localMatchedCampaign, appliedFilter, report]);
+++
+++  const ctaOptions = useMemo(() => {
+++    if (!localMatchedCampaign) return [];
+++    const seen = new Set<string>();
+++    for (const c of adsState.creatives) {
+++      if (c.campaignId === localMatchedCampaign.id) seen.add(c.ctaLabel);
+++    }
+++    return [...seen].sort((a, b) => a.localeCompare(b));
+++  }, [adsState.creatives, localMatchedCampaign]);
+++
+++  const demographicReport = useMemo(() => {
+++    if (!report || !localMatchedCampaign || !demographicUsers) return null;
+++    const ranking = buildMenuRanking(loadMenuVisits()).slice(0, 6);
+++    return buildBrandDemographicReport({
+++      users: demographicUsers,
+++      mine: loadMyDemographicsRecord(),
+++      routeEngagement: ranking.map((r) => ({
+++        tab: r.tab,
+++        labelVi: r.vi,
+++        labelEn: r.en,
+++        visits: r.visits,
+++        sharePercent: r.sharePercent,
+++        avgDwellSeconds: r.avgDwellSeconds,
+++      })),
+++      locale,
+++      campaignLabel: `${report.advertiser.name} — ${report.campaign.name}`,
+++      periodLabel: `${formatDdMmYyyy(appliedFilter?.fromDate ?? report.campaign.startDate)} → ${formatDdMmYyyy(appliedFilter?.toDate ?? report.campaign.endDate)}`,
+++    });
+++  }, [report, localMatchedCampaign, demographicUsers, locale, appliedFilter]);
++ 
++   if (loadingRemote) {
++     return (
++-      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368]">
++-        Loading verified partner performance report…
+++      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368] min-h-[120px]">
+++        {t.loading}
++       </div>
++     );
++   }
++ 
++-  // Strict Access Boundary: Require either verified Admin session OR valid campaign shareToken
++   if (!report) {
++     return (
++       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
++         <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
++           <Lock className="w-5 h-5 text-[#202124]" />
++         </div>
++-        <h1 className="m-0 text-base font-bold text-[#202124]">
++-          Brand Performance Report Unavailable
++-        </h1>
++-        <p className="m-0 text-xs text-[#5F6368] max-w-[400px] mx-auto leading-relaxed">
++-          Partner campaign reports are private and require either a valid brand share link
++-          (<code className="font-mono">/partner-report/&lt;token&gt;</code>) or an authorized Admin session.
+++        <h1 className="m-0 text-base font-bold text-[#202124]">{t.unavailableTitle}</h1>
+++        <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
+++          {t.unavailableBody}
++         </p>
++         <button
++           type="button"
++           onClick={onBack}
++           className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
++         >
++-          Back to Workspace
+++          {t.backWorkspace}
++         </button>
++       </div>
++     );
++   }
++ 
++-  const maxDailyImpr = Math.max(
++-    1,
++-    ...report.dailySeries.map((d) => d.impressions)
++-  );
+++  const maxDailyImpr = Math.max(1, ...report.dailySeries.map((d) => d.impressions));
+++  const pacingLabel = t.pacing[report.totals.pacingStatus] ?? report.totals.pacingStatus;
++ 
++   const handleExportCsv = () => {
++-    const csv = serializeReportToCsv(report);
++     downloadBlob(
++       `pinnote-brand-report-${report.campaign.orderCode.toLowerCase()}.csv`,
++-      csv,
+++      serializeReportToCsv(report, locale),
++       'text/csv;charset=utf-8'
++     );
++-    onToast(`Exported CSV report for ${report.campaign.orderCode}.`);
+++    onToast(t.exportedCsv);
++   };
++ 
++   const handleExportJson = () => {
++@@ -146,15 +490,76 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++       JSON.stringify(report, null, 2),
++       'application/json;charset=utf-8'
++     );
++-    onToast(`Exported JSON report for ${report.campaign.orderCode}.`);
+++    onToast(t.exportedJson);
++   };
++ 
++   const handleCopyShareLink = () => {
++-    const url = `${window.location.origin}/partner-report/${encodeURIComponent(
++-      report.campaign.shareToken
++-    )}`;
+++    const url = `${window.location.origin}/partner-report/${encodeURIComponent(report.campaign.shareToken)}`;
++     navigator.clipboard?.writeText(url).catch(() => {});
++-    onToast('Copied shareable Partner Report link.');
+++    onToast(t.copiedShare);
+++  };
+++
+++  const buildSummaryText = (): string => {
+++    const L = t.summaryLines;
+++    const lines = [
+++      t.summaryHeader,
+++      `${report.advertiser.name} — ${report.campaign.name} (${report.campaign.orderCode})`,
+++      `${t.flight}: ${formatDdMmYyyy(report.campaign.startDate)} → ${formatDdMmYyyy(report.campaign.endDate)} · ${pacingLabel}`,
+++      `${L.impressions}: ${report.totals.impressions.toLocaleString()} · ${L.goal}: ${report.totals.goalProgressPercent}%`,
+++      `${L.clicks}: ${report.totals.clicks.toLocaleString()} · ${L.ctr}: ${report.totals.ctrPercent.toFixed(2)}%`,
+++      `${L.ecpm}: $${report.totals.effectiveEcpmUsd.toFixed(2)} · ${L.ecpc}: $${report.totals.effectiveEcpcUsd.toFixed(2)} · ${L.pacing}: ${pacingLabel}`,
+++    ];
+++    if (demographicReport) {
+++      lines.push('', demographicReport.summaryText);
+++    }
+++    return lines.join('\n');
+++  };
+++
+++  const handleCopySummary = () => {
+++    navigator.clipboard?.writeText(buildSummaryText()).catch(() => {});
+++    onToast(t.copySummaryDone);
+++  };
+++
+++  const handleCopyDemographics = () => {
+++    if (!demographicReport) return;
+++    navigator.clipboard?.writeText(demographicReport.summaryText).catch(() => {});
+++    onToast(t.copyDemoDone);
+++  };
+++
+++  const handleApplyFilters = () => {
+++    const fromIso = fromInput.trim() ? parseDdMmYyyy(fromInput) : null;
+++    const toIso = toInput.trim() ? parseDdMmYyyy(toInput) : null;
+++    if ((fromInput.trim() && !fromIso) || (toInput.trim() && !toIso)) {
+++      setFilterError(t.invalidDate);
+++      return;
+++    }
+++    if (fromIso && toIso && fromIso > toIso) {
+++      setFilterError(t.invalidRange);
+++      return;
+++    }
+++    setFilterError(null);
+++    setAppliedFilter({
+++      fromDate: fromIso ?? undefined,
+++      toDate: toIso ?? undefined,
+++      slotId: draftSlot === 'all' ? 'all' : (draftSlot as CampaignReportFilter['slotId']),
+++      surface: draftSurface === 'all' ? 'all' : (draftSurface as CampaignReportFilter['surface']),
+++      ctaLabel: draftCta,
+++    });
+++  };
+++
+++  const handleResetFilters = () => {
+++    if (localMatchedCampaign) {
+++      setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
+++      setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
+++    } else {
+++      setFromInput('');
+++      setToInput('');
+++    }
+++    setDraftSlot('all');
+++    setDraftSurface('all');
+++    setDraftCta('all');
+++    setAppliedFilter(undefined);
+++    setFilterError(null);
++   };
++ 
++   const pacingColor =
++@@ -166,9 +571,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++         ? '#B06000'
++         : '#5F6368';
++ 
+++  const fmtDelta = (v: number | null, suffix = ''): string =>
+++    v === null ? '—' : `${v > 0 ? '+' : ''}${v}${suffix}`;
+++  const periodFrom = appliedFilter?.fromDate ?? report.campaign.startDate;
+++  const periodTo = appliedFilter?.toDate ?? report.campaign.endDate;
+++
++   return (
++     <div className="space-y-4">
++-      {/* Top Action Bar (Hidden when printing to PDF) */}
+++      {/* Top Action Bar (hidden when printing) */}
++       <div className="bg-white border border-[#DADCE0] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
++         <div className="flex flex-wrap items-center gap-2 min-w-0">
++           <button
++@@ -177,18 +587,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-[#F8F9FA] hover:bg-[#E8EAED] text-[#202124] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
++           >
++             <ArrowLeft className="w-3.5 h-3.5" />
++-            <span>{isAdmin ? 'Admin Zone' : 'Back'}</span>
+++            <span>{isAdmin ? t.backAdmin : t.back}</span>
++           </button>
++ 
++           {isAdmin && adsState.campaigns.length > 0 && (
++             <select
++-              aria-label="Select campaign report"
+++              aria-label={t.brandCampaign}
++               value={report.campaign.id}
++               onChange={(e) => {
++                 const next = adsState.campaigns.find((c) => c.id === e.target.value);
++                 if (next) onSelectCampaign(next.id, next.shareToken);
++               }}
++-              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[240px]"
+++              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[260px] font-mono-num tabular-nums"
++             >
++               {adsState.campaigns.map((c) => (
++                 <option key={c.id} value={c.id}>
++@@ -206,7 +616,15 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++           >
++             <Copy className="w-3.5 h-3.5" />
++-            <span>Share Link</span>
+++            <span>{t.shareLink}</span>
+++          </button>
+++          <button
+++            type="button"
+++            onClick={handleCopySummary}
+++            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+++          >
+++            <FileText className="w-3.5 h-3.5" />
+++            <span>{t.copySummary}</span>
++           </button>
++           <button
++             type="button"
++@@ -214,7 +632,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++           >
++             <Download className="w-3.5 h-3.5" />
++-            <span>CSV</span>
+++            <span>{t.csv}</span>
++           </button>
++           <button
++             type="button"
++@@ -222,7 +640,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++           >
++             <FileJson className="w-3.5 h-3.5" />
++-            <span>JSON</span>
+++            <span>{t.json}</span>
++           </button>
++           <button
++             type="button"
++@@ -230,17 +648,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
++           >
++             <Printer className="w-3.5 h-3.5" />
++-            <span>Print / PDF</span>
+++            <span>{t.printPdf}</span>
++           </button>
++         </div>
++       </div>
++ 
++-      {/* Executive Brand Report Header */}
+++      {/* Executive header */}
++       <section className="bg-white border border-[#DADCE0]">
++-        <div
++-          className="h-[3px] w-full"
++-          style={{ backgroundColor: report.advertiser.brandColor }}
++-        />
+++        <div className="h-[3px] w-full" style={{ backgroundColor: report.advertiser.brandColor }} />
++         <div className="p-4 flex flex-wrap items-start justify-between gap-4">
++           <div className="flex items-start gap-3 min-w-0">
++             <div
++@@ -250,111 +665,249 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++               {report.advertiser.monogram}
++             </div>
++             <div className="min-w-0 space-y-1">
++-              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num text-[#5F6368]">
++-                <span className="font-bold text-[#202124]">PINNOTE DIRECT SPONSORSHIP REPORT</span>
+++              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num tabular-nums text-[#5F6368]">
+++                <span className="font-bold text-[#202124]">{t.kicker}</span>
++                 <span>·</span>
++                 <span>{report.campaign.orderCode}</span>
++                 <span>·</span>
++                 <span style={{ color: pacingColor }} className="font-bold">
++-                  {report.totals.pacingStatus}
+++                  {pacingLabel}
++                 </span>
++               </div>
++               <h1 className="m-0 text-lg font-bold text-[#202124] leading-tight">
++                 {report.advertiser.name} — {report.campaign.name}
++               </h1>
++               <div className="text-xs text-[#5F6368]">
++-                {report.advertiser.industry} · Flight{' '}
++-                <span className="font-mono-num text-[#202124] font-semibold">
++-                  {report.campaign.startDate} to {report.campaign.endDate}
+++                {report.advertiser.industry} · {t.flight}{' '}
+++                <span className="font-mono-num tabular-nums text-[#202124] font-semibold">
+++                  {formatDdMmYyyy(report.campaign.startDate)} → {formatDdMmYyyy(report.campaign.endDate)}
++                 </span>{' '}
++-                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} days elapsed ·{' '}
++-                {report.totals.flightRemainingDays} days remaining)
+++                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} {t.daysElapsed} ·{' '}
+++                {report.totals.flightRemainingDays} {t.daysRemaining})
++               </div>
++             </div>
++           </div>
++ 
++-          <div className="text-right font-mono-num text-[11px] text-[#5F6368] shrink-0">
+++          <div className="text-right font-mono-num tabular-nums text-[11px] text-[#5F6368] shrink-0">
++             <div className="inline-flex items-center gap-1 text-[#137333] font-bold">
++               <ShieldCheck className="w-3.5 h-3.5" />
++-              <span>First-Party Verified Telemetry</span>
+++              <span>{t.verified}</span>
+++            </div>
+++            <div>
+++              {t.generated}{' '}
+++              {new Date(report.generatedAt).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
++             </div>
++-            <div>Generated {new Date(report.generatedAt).toLocaleString()}</div>
++             <div>
++-              Surfaces: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
+++              {t.surfaces}: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
++             </div>
++           </div>
++         </div>
++ 
++-        {/* 6-Metric Executive KPI Grid */}
++-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Delivered Impressions</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
++-              {report.totals.impressions.toLocaleString()}
++-            </div>
++-            <div className="font-mono-num text-[10px] text-[#5F6368]">
++-              Goal {report.campaign.impressionGoal.toLocaleString()}
+++        {/* Filter bar */}
+++        {localMatchedCampaign && (
+++          <div className="border-t border-[#DADCE0] px-4 py-3 bg-[#F8F9FA] print:hidden">
+++            <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+++              <Filter className="w-3.5 h-3.5 text-[#4285F4]" />
+++              <span>
+++                {t.filterTitle}
+++                <span className="font-medium text-[#5F6368]">{t.filterHint}</span>
+++              </span>
++             </div>
++-          </div>
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Verified Clicks</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#4285F4]">
++-              {report.totals.clicks.toLocaleString()}
++-            </div>
++-            <div className="font-mono-num text-[10px] text-[#5F6368]">UTM-tracked exits</div>
++-          </div>
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Blended CTR</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#34A853]">
++-              {report.totals.ctrPercent.toFixed(2)}%
++-            </div>
++-            <div className="font-mono-num text-[10px] text-[#5F6368]">MRC viewable</div>
++-          </div>
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Goal Pacing</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
++-              {report.totals.goalProgressPercent}%
++-            </div>
++-            <div className="font-mono-num text-[10px]" style={{ color: pacingColor }}>
++-              {report.totals.pacingStatus}
++-            </div>
++-          </div>
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPM</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
++-              ${report.totals.effectiveEcpmUsd.toFixed(2)}
+++            <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.brandCampaign}</span>
+++                <select
+++                  aria-label={t.brandCampaign}
+++                  value={report.campaign.id}
+++                  onChange={(e) => {
+++                    const next = adsState.campaigns.find((c) => c.id === e.target.value);
+++                    if (next) onSelectCampaign(next.id, next.shareToken);
+++                  }}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num tabular-nums min-w-0"
+++                >
+++                  {adsState.campaigns.map((c) => {
+++                    const adv = adsState.advertisers.find((a) => a.id === c.advertiserId);
+++                    return (
+++                      <option key={c.id} value={c.id}>
+++                        {adv ? `${adv.name} · ` : ''}
+++                        {c.orderCode} · {c.name}
+++                      </option>
+++                    );
+++                  })}
+++                </select>
+++              </label>
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">
+++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
+++                  {t.dateFrom}
+++                </span>
+++                <input
+++                  type="text"
+++                  inputMode="numeric"
+++                  placeholder="dd-mm-yyyy"
+++                  value={fromInput}
+++                  onChange={(e) => setFromInput(e.target.value)}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
+++                />
+++              </label>
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">
+++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
+++                  {t.dateTo}
+++                </span>
+++                <input
+++                  type="text"
+++                  inputMode="numeric"
+++                  placeholder="dd-mm-yyyy"
+++                  value={toInput}
+++                  onChange={(e) => setToInput(e.target.value)}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
+++                />
+++              </label>
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.placement}</span>
+++                <select
+++                  aria-label={t.placement}
+++                  value={draftSlot}
+++                  onChange={(e) => setDraftSlot(e.target.value)}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
+++                >
+++                  <option value="all">
+++                    {t.all} · {t.placement}
+++                  </option>
+++                  {Object.values(AD_SLOT_BY_ID).map((s) => (
+++                    <option key={s.id} value={s.id}>
+++                      {s.name}
+++                    </option>
+++                  ))}
+++                </select>
+++              </label>
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.surface}</span>
+++                <select
+++                  aria-label={t.surface}
+++                  value={draftSurface}
+++                  onChange={(e) => setDraftSurface(e.target.value)}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num min-w-0"
+++                >
+++                  <option value="all">
+++                    {t.all} · {t.surface}
+++                  </option>
+++                  <option value="pwa">PWA</option>
+++                  <option value="extension">Extension</option>
+++                </select>
+++              </label>
+++              <label className="space-y-1 block min-w-0">
+++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.cta}</span>
+++                <select
+++                  aria-label={t.cta}
+++                  value={draftCta}
+++                  onChange={(e) => setDraftCta(e.target.value)}
+++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
+++                >
+++                  <option value="all">
+++                    {t.all} · CTA
+++                  </option>
+++                  {ctaOptions.map((cta) => (
+++                    <option key={cta} value={cta}>
+++                      {cta}
+++                    </option>
+++                  ))}
+++                </select>
+++              </label>
++             </div>
++-            <div className="font-mono-num text-[10px] text-[#5F6368]">
++-              Budget ${report.campaign.budgetUsd.toLocaleString()}
+++            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+++              <button
+++                type="button"
+++                onClick={handleApplyFilters}
+++                className="min-h-[44px] px-3.5 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+++              >
+++                {t.apply}
+++              </button>
+++              <button
+++                type="button"
+++                onClick={handleResetFilters}
+++                className="min-h-[44px] px-3 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-xs font-bold cursor-pointer"
+++              >
+++                {t.reset}
+++              </button>
+++              <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
+++                {t.periodLabel}: {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)}
+++              </span>
+++              {filterError && (
+++                <span role="alert" className="text-[11px] font-bold text-[#EA4335]">
+++                  {filterError}
+++                </span>
+++              )}
++             </div>
++           </div>
++-          <div className="p-3">
++-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPC</div>
++-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
++-              ${report.totals.effectiveEcpcUsd.toFixed(2)}
++-            </div>
++-            <div className="font-mono-num text-[10px] text-[#5F6368]">
++-              Cap {report.campaign.frequencyCapPerSession}/session
+++        )}
+++
+++        {/* KPI grid */}
+++        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
+++          {[
+++            { label: t.impressions, value: report.totals.impressions.toLocaleString(), sub: `${t.goal} ${report.campaign.impressionGoal.toLocaleString()}`, color: '#202124' },
+++            { label: t.clicks, value: report.totals.clicks.toLocaleString(), sub: t.utmNote, color: '#4285F4' },
+++            { label: t.ctr, value: `${report.totals.ctrPercent.toFixed(2)}%`, sub: t.mrc, color: '#34A853' },
+++            { label: t.goalPacing, value: `${report.totals.goalProgressPercent}%`, sub: pacingLabel, color: '#202124' },
+++            { label: t.eCPM, value: `$${report.totals.effectiveEcpmUsd.toFixed(2)}`, sub: `${t.budget} $${report.campaign.budgetUsd.toLocaleString()}`, color: '#202124' },
+++            { label: t.eCPC, value: `$${report.totals.effectiveEcpcUsd.toFixed(2)}`, sub: `${t.capSession} ${report.campaign.frequencyCapPerSession}`, color: '#202124' },
+++          ].map((kpi) => (
+++            <div key={kpi.label} className="p-3 min-h-[76px]">
+++              <div className="text-[10px] font-semibold text-[#5F6368]">{kpi.label}</div>
+++              <div className="mt-1 font-mono-num tabular-nums text-lg font-bold leading-tight" style={{ color: kpi.color }}>
+++                {kpi.value}
+++              </div>
+++              <div className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">{kpi.sub}</div>
++             </div>
++-          </div>
+++          ))}
++         </div>
+++
+++        {/* Period comparison */}
+++        {localMatchedCampaign && (
+++          <div className="border-t border-[#DADCE0] px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 bg-[#F8F9FA]">
+++            <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
+++              <BarChart3 className="w-3.5 h-3.5 text-[#4285F4]" />
+++              {t.comparisonTitle}
+++            </span>
+++            <span className="text-[10px] text-[#5F6368]">{t.comparisonHint}</span>
+++            {comparison && (comparison.deltaImpressions !== 0 || comparison.deltaClicks !== 0 || comparison.deltaCtrPts !== 0) ? (
+++              <span className="font-mono-num tabular-nums text-[11px] text-[#202124] inline-flex flex-wrap items-center gap-x-4 gap-y-1">
+++                <span className="inline-flex items-center gap-1">
+++                  {comparison.deltaImpressions >= 0 ? (
+++                    <TrendingUp className="w-3.5 h-3.5 text-[#137333]" />
+++                  ) : (
+++                    <TrendingDown className="w-3.5 h-3.5 text-[#B06000]" />
+++                  )}
+++                  {t.deltaImpr}: <strong>{fmtDelta(comparison.deltaImpressions)} ({fmtDelta(comparison.deltaImprPct, '%')})</strong>
+++                </span>
+++                <span>
+++                  {t.deltaClicks}: <strong>{fmtDelta(comparison.deltaClicks)} ({fmtDelta(comparison.deltaClickPct, '%')})</strong>
+++                </span>
+++                <span>
+++                  {t.deltaCtr}: <strong>{fmtDelta(comparison.deltaCtrPts)}</strong>
+++                </span>
+++              </span>
+++            ) : (
+++              <span className="text-[11px] text-[#5F6368]">{t.noPriorData}</span>
+++            )}
+++          </div>
+++        )}
++       </section>
++ 
++-      {/* Flight Delivery Pacing Visual + Daily Trend */}
+++      {/* Daily + slot breakdown */}
++       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
++         <section className="lg:col-span-7 bg-white border border-[#DADCE0] p-4 space-y-3">
++           <div className="flex items-center justify-between gap-2">
++-            <h2 className="m-0 text-xs font-bold text-[#202124]">
++-              Daily Impression &amp; Click Delivery
++-            </h2>
++-            <span className="font-mono-num text-[10px] text-[#5F6368]">
++-              {report.dailySeries.length} active delivery day(s)
+++            <h2 className="m-0 text-xs font-bold text-[#202124]">{t.dailyTitle}</h2>
+++            <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
+++              {report.dailySeries.length} {t.activeDays}
++             </span>
++           </div>
++ 
++           {report.dailySeries.length === 0 ? (
++-            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
++-              No impressions delivered yet for this flight window.
+++            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368] min-h-[72px]">
+++              {t.noDelivery}
++             </div>
++           ) : (
++             <div className="space-y-2">
++@@ -362,21 +915,17 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++                 const widthPct = Math.max(4, Math.round((day.impressions / maxDailyImpr) * 100));
++                 return (
++                   <div key={day.date} className="grid grid-cols-12 items-center gap-2 text-[11px]">
++-                    <div className="col-span-3 sm:col-span-2 font-mono-num text-[#5F6368]">
++-                      {day.date.slice(5)}
+++                    <div className="col-span-3 sm:col-span-2 font-mono-num tabular-nums text-[#5F6368]">
+++                      {formatDdMmYyyy(day.date)}
++                     </div>
++                     <div className="col-span-5 sm:col-span-6 h-[16px] bg-[#F1F3F4] flex items-center">
++-                      <div
++-                        className="h-full"
++-                        style={{
++-                          width: `${widthPct}%`,
++-                          backgroundColor: report.advertiser.brandColor,
++-                        }}
++-                      />
+++                      <div className="h-full" style={{ width: `${widthPct}%`, backgroundColor: report.advertiser.brandColor }} />
++                     </div>
++-                    <div className="col-span-4 text-right font-mono-num text-[#202124] whitespace-nowrap">
+++                    <div className="col-span-4 text-right font-mono-num tabular-nums text-[#202124] whitespace-nowrap">
++                       {day.impressions.toLocaleString()}{' '}
++-                      <span className="text-[#5F6368]">· {day.clicks} clk ({day.ctrPercent}%)</span>
+++                      <span className="text-[#5F6368]">
+++                        · {day.clicks} ({day.ctrPercent}%)
+++                      </span>
++                     </div>
++                   </div>
++                 );
++@@ -385,15 +934,12 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++           )}
++         </section>
++ 
++-        {/* Slot & Surface Breakdown */}
++         <section className="lg:col-span-5 bg-white border border-[#DADCE0] p-4 space-y-3">
++-          <h2 className="m-0 text-xs font-bold text-[#202124]">
++-            Placement Slot &amp; Surface Breakdown
++-          </h2>
+++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.slotTitle}</h2>
++ 
++           {report.slotBreakdown.length === 0 ? (
++             <div className="p-4 bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
++-              Awaiting delivery across assigned slots ({report.campaign.slotIds.join(', ')}).
+++              {t.awaiting} ({report.campaign.slotIds.join(', ')}).
++             </div>
++           ) : (
++             <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
++@@ -401,14 +947,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++                 <div key={slot.slotId} className="p-2.5 space-y-1">
++                   <div className="flex items-center justify-between gap-2 text-xs">
++                     <span className="font-bold text-[#202124] truncate">{slot.slotName}</span>
++-                    <span className="font-mono-num text-[10px] text-[#5F6368] uppercase shrink-0">
++-                      {slot.surface} · {slot.sharePercent}% share
+++                    <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368] uppercase shrink-0">
+++                      {slot.surface} · {slot.sharePercent}% {t.share}
++                     </span>
++                   </div>
++-                  <div className="flex items-center justify-between font-mono-num text-[11px] text-[#5F6368]">
++-                    <span>{slot.impressions.toLocaleString()} impressions</span>
+++                  <div className="flex items-center justify-between font-mono-num tabular-nums text-[11px] text-[#5F6368]">
+++                    <span>{slot.impressions.toLocaleString()} {t.impressionsCol.toLowerCase()}</span>
++                     <span className="text-[#202124] font-semibold">
++-                      {slot.clicks.toLocaleString()} clicks · {slot.ctrPercent}% CTR
+++                      {slot.clicks.toLocaleString()} {t.clicksCol.toLowerCase()} · {slot.ctrPercent}% CTR
++                     </span>
++                   </div>
++                 </div>
++@@ -416,34 +962,184 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++             </div>
++           )}
++ 
++-          {/* Delivery Methodology Note */}
++           <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] text-[#5F6368] space-y-1">
++-            <div className="font-bold text-[#202124]">Measurement &amp; Brand Safety Standards</div>
++-            <p className="m-0 leading-relaxed">
++-              Direct first-party sponsorships only. Impressions are counted after ≥50% viewport
++-              visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin,
++-              and Focus Mode sessions are strictly excluded from ad delivery.
++-            </p>
+++            <div className="font-bold text-[#202124]">{t.methodTitle}</div>
+++            <p className="m-0 leading-relaxed">{t.methodBody}</p>
++           </div>
++         </section>
++       </div>
++ 
++-      {/* Creative Asset Breakdown Table */}
+++      {/* Demographic analytics */}
+++      <section className="bg-white border border-[#202124]" aria-label={t.demoTitle}>
+++        <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
+++          <div>
+++            <h2 className="m-0 text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
+++              <UsersRound className="w-4 h-4 text-[#4285F4]" />
+++              {t.demoTitle}
+++            </h2>
+++            <div className="text-[10px] text-[#5F6368]">{locale === 'vi' ? 'Thống kê nhân khẩu học' : 'Demographic Analytics'} · {t.demoSubtitle}</div>
+++          </div>
+++          {demographicReport && (
+++            <button
+++              type="button"
+++              onClick={handleCopyDemographics}
+++              className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer print:hidden"
+++            >
+++              <Copy className="w-3.5 h-3.5" />
+++              <span>{t.copyDemo}</span>
+++            </button>
+++          )}
+++        </div>
+++
+++        <div className="p-4 space-y-3">
+++          {demographicReport ? (
+++            <>
+++              <div className="grid grid-cols-2 sm:grid-cols-5 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white text-center">
+++                <div className="p-2.5 min-h-[64px]">
+++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.totalUsers}</div>
+++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.uniqueUsers}</div>
+++                </div>
+++                <div className="p-2.5 min-h-[64px]">
+++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#137333]">{demographicReport.nameCoveragePct}%</div>
+++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.nameCoverage} · {t.nameProfile}</div>
+++                </div>
+++                <div className="p-2.5 min-h-[64px]">
+++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.age}%</div>
+++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.ageCoverage}</div>
+++                </div>
+++                <div className="p-2.5 min-h-[64px]">
+++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.gender}%</div>
+++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.genderCoverage}</div>
+++                </div>
+++                <div className="p-2.5 min-h-[64px]">
+++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.location}%</div>
+++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.locationCoverage}</div>
+++                </div>
+++              </div>
+++
+++              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+++                {t.demoSourceNote}
+++                <span className="block mt-1 text-[9px] font-mono-num tabular-nums text-[#444746]">{t.demoSourceLocal}</span>
+++              </p>
+++
+++              {demographicReport.suppressedSmallCohort && (
+++                <div className="p-2.5 bg-[#FEF7E0] border border-[#B06000] text-[11px] font-bold text-[#202124]">
+++                  {t.privacyCap}
+++                </div>
+++              )}
+++
+++              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+++                <div className="space-y-1.5">
+++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
+++                    <UserRound className="w-3.5 h-3.5" /> {t.ageGroups}
+++                  </div>
+++                  {demographicReport.summary.ageBreakdown.map((b) => (
+++                    <BucketBar key={`age-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
+++                  ))}
+++                </div>
+++                <div className="space-y-1.5">
+++                  <div className="text-[10px] font-bold uppercase text-[#5F6368]">{t.gender}</div>
+++                  {demographicReport.summary.genderBreakdown.map((b) => (
+++                    <BucketBar key={`gender-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
+++                  ))}
+++                </div>
+++                <div className="space-y-1.5">
+++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
+++                    <MapPin className="w-3.5 h-3.5" /> {t.topLocations}
+++                  </div>
+++                  {demographicReport.summary.topLocations.map((b) => (
+++                    <BucketBar key={`loc-${b.key}`} bucket={b} label={b.vi} />
+++                  ))}
+++                </div>
+++              </div>
+++
+++              {/* Retention + route engagement */}
+++              <div className="border border-[#DADCE0]">
+++                <div className="px-3 py-2 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
+++                  <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
+++                    <Clock3 className="w-3.5 h-3.5 text-[#4285F4]" />
+++                    {t.retentionTitle}
+++                  </span>
+++                  <span className="text-[10px] text-[#5F6368]">{t.retentionSub}</span>
+++                </div>
+++                <div className="p-3 space-y-3">
+++                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-[#5F6368] font-mono-num tabular-nums">
+++                    <span>
+++                      {t.retentionAvg}:{' '}
+++                      <strong className="text-[#202124]">
+++                        {demographicReport.retention.avgRetentionHours} {t.hours}
+++                      </strong>
+++                    </span>
+++                    <span>
+++                      {demographicReport.retention.usersWithRetention} {t.retentionUsers}
+++                    </span>
+++                    <span>
+++                      {t.retentionTotal}:{' '}
+++                      <strong className="text-[#202124]">
+++                        {demographicReport.retention.totalRetentionHours} {t.hours}
+++                      </strong>
+++                    </span>
+++                  </div>
+++
+++                  {demographicReport.routeEngagement.length > 0 ? (
+++                    <div className="overflow-x-auto">
+++                      <table className="w-full text-left border-collapse text-xs">
+++                        <thead>
+++                          <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
+++                            <th className="px-2.5 py-1.5 font-semibold">
+++                              <span className="inline-flex items-center gap-1">
+++                                <Route className="w-3.5 h-3.5" /> {t.routeDestination}
+++                              </span>
+++                            </th>
+++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeVisits}</th>
+++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeShare}</th>
+++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeDwell}</th>
+++                          </tr>
+++                        </thead>
+++                        <tbody className="divide-y divide-[#DADCE0]">
+++                          {demographicReport.routeEngagement.map((r) => (
+++                            <tr key={r.tab}>
+++                              <td className="px-2.5 py-1.5 font-semibold text-[#202124]">
+++                                {locale === 'vi' ? r.labelVi : r.labelEn}
+++                              </td>
+++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#202124]">{r.visits}</td>
+++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">{r.sharePercent}%</td>
+++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">
+++                                {r.avgDwellSeconds} {t.seconds}
+++                              </td>
+++                            </tr>
+++                          ))}
+++                        </tbody>
+++                      </table>
+++                    </div>
+++                  ) : (
+++                    <p className="m-0 text-[11px] text-[#5F6368]">{t.noRouteData}</p>
+++                  )}
+++                </div>
+++              </div>
+++            </>
+++          ) : (
+++            <p className="m-0 text-[11px] leading-relaxed text-[#5F6368]">{t.demoSourceRemote}</p>
+++          )}
+++        </div>
+++      </section>
+++
+++      {/* Creative table */}
++       <section className="bg-white border border-[#DADCE0] overflow-x-auto">
++         <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex items-center justify-between gap-2">
++-          <h2 className="m-0 text-xs font-bold text-[#202124]">Creative Asset Performance</h2>
++-          <span className="font-mono-num text-[10px] text-[#5F6368]">
++-            {report.creativeBreakdown.length} creative(s)
+++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.creativeTitle}</h2>
+++          <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
+++            {report.creativeBreakdown.length} {t.creativeCount}
++           </span>
++         </div>
++         <table className="w-full text-left border-collapse text-xs">
++           <thead>
++             <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
++-              <th className="px-4 py-2 font-semibold">Creative &amp; Slot</th>
++-              <th className="px-3 py-2 font-semibold">Status</th>
++-              <th className="px-3 py-2 font-semibold text-right">Impressions</th>
++-              <th className="px-3 py-2 font-semibold text-right">Clicks</th>
++-              <th className="px-4 py-2 font-semibold text-right">CTR</th>
+++              <th className="px-4 py-2 font-semibold">{t.creativeCol}</th>
+++              <th className="px-3 py-2 font-semibold">{t.statusCol}</th>
+++              <th className="px-3 py-2 font-semibold text-right">{t.impressionsCol}</th>
+++              <th className="px-3 py-2 font-semibold text-right">{t.clicksCol}</th>
+++              <th className="px-4 py-2 font-semibold text-right">{t.ctrCol}</th>
++             </tr>
++           </thead>
++           <tbody className="divide-y divide-[#DADCE0]">
++@@ -451,34 +1147,34 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++               <tr key={crv.creativeId}>
++                 <td className="px-4 py-2.5">
++                   <div className="font-bold text-[#202124]">{crv.headline}</div>
++-                  <div className="text-[10px] font-mono-num text-[#5F6368] flex flex-wrap items-center gap-x-2">
+++                  <div className="text-[10px] font-mono-num tabular-nums text-[#5F6368] flex flex-wrap items-center gap-x-2">
++                     <span>{crv.badgeText}</span>
++                     <span>·</span>
++                     <span>{AD_SLOT_BY_ID[crv.slotId]?.name ?? crv.slotId}</span>
++                     <span>·</span>
+++                    <span className="font-semibold text-[#202124]">{crv.ctaLabel}</span>
+++                    <span>·</span>
++                     <a
++                       href={crv.trackedUrl}
++                       target="_blank"
++                       rel="noopener noreferrer sponsored"
++                       className="text-[#4285F4] hover:underline inline-flex items-center gap-0.5"
++                     >
++-                      <span>Tracked URL</span>
+++                      <span>{t.trackedUrl}</span>
++                       <ArrowUpRight className="w-3 h-3" />
++                     </a>
++                   </div>
++                 </td>
++-                <td className="px-3 py-2.5 font-mono-num text-[10px] uppercase font-bold">
++-                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>
++-                    {crv.status}
++-                  </span>
+++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-[10px] uppercase font-bold">
+++                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>{crv.status}</span>
++                 </td>
++-                <td className="px-3 py-2.5 font-mono-num text-right text-[#202124]">
+++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#202124]">
++                   {crv.impressions.toLocaleString()}
++                 </td>
++-                <td className="px-3 py-2.5 font-mono-num text-right text-[#4285F4] font-semibold">
+++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#4285F4] font-semibold">
++                   {crv.clicks.toLocaleString()}
++                 </td>
++-                <td className="px-4 py-2.5 font-mono-num text-right text-[#137333] font-bold">
+++                <td className="px-4 py-2.5 font-mono-num tabular-nums text-right text-[#137333] font-bold">
++                   {crv.ctrPercent.toFixed(2)}%
++                 </td>
++               </tr>
++@@ -486,6 +1182,13 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
++           </tbody>
++         </table>
++       </section>
+++
+++      <div className="flex items-center gap-1.5 text-[10px] font-mono-num tabular-nums text-[#5F6368] print:hidden">
+++        <ShieldCheck className="w-3.5 h-3.5 text-[#137333]" />
+++        <span>
+++          {report.campaign.orderCode} · {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)} · {getTodayIsoDate()}
+++        </span>
+++      </div>
++     </div>
++   );
++ };
++diff --git a/src/lib/adEngine.ts b/src/lib/adEngine.ts
++index c01d906..c5cb9e3 100644
++--- a/src/lib/adEngine.ts
+++++ b/src/lib/adEngine.ts
++@@ -639,7 +639,8 @@ export function recordAdEventInState(
++ export function buildCampaignPerformanceReport(
++   state: DirectAdsState,
++   campaignId: string,
++-  now = new Date()
+++  now = new Date(),
+++  filter?: CampaignReportFilter
++ ): CampaignPerformanceReport | null {
++   const campaign = state.campaigns.find((c) => c.id === campaignId);
++   if (!campaign) return null;
++@@ -647,7 +648,7 @@ export function buildCampaignPerformanceReport(
++   if (!advertiser) return null;
++ 
++   const todayIso = getTodayIsoDate(now);
++-  const rows = state.dailyMetrics.filter((m) => m.campaignId === campaign.id);
+++  const rows = filterDailyMetrics(state, campaign.id, filter);
++ 
++   let totalImpressions = 0;
++   let totalClicks = 0;
++@@ -754,7 +755,12 @@ export function buildCampaignPerformanceReport(
++     });
++ 
++   const creativeBreakdown = state.creatives
++-    .filter((c) => c.campaignId === campaign.id)
+++    .filter(
+++      (c) =>
+++        c.campaignId === campaign.id &&
+++        (!filter?.ctaLabel || filter.ctaLabel === 'all' || c.ctaLabel === filter.ctaLabel) &&
+++        (!filter?.slotId || filter.slotId === 'all' || c.slotId === filter.slotId)
+++    )
++     .map((creative) => {
++       const m = byCreative.get(creative.id) ?? { impressions: 0, clicks: 0 };
++       return {
++@@ -801,6 +807,92 @@ export function buildCampaignPerformanceReport(
++   };
++ }
++ 
+++export interface CampaignReportFilter {
+++  fromDate?: string; // YYYY-MM-DD
+++  toDate?: string; // YYYY-MM-DD
+++  slotId?: AdSlotId | 'all';
+++  surface?: AdSurface | 'all';
+++  ctaLabel?: string; // '' / 'all' = every CTA of the campaign
+++}
+++
+++export interface CampaignReportComparison {
+++  deltaImpressions: number;
+++  deltaClicks: number;
+++  deltaCtrPts: number;
+++  deltaImprPct: number | null;
+++  deltaClickPct: number | null;
+++}
+++
+++function filterDailyMetrics(state: DirectAdsState, campaignId: string, filter?: CampaignReportFilter): AdDailyMetric[] {
+++  return state.dailyMetrics.filter((m) => {
+++    if (m.campaignId !== campaignId) return false;
+++    if (filter?.fromDate && m.date < filter.fromDate) return false;
+++    if (filter?.toDate && m.date > filter.toDate) return false;
+++    if (filter?.slotId && filter.slotId !== 'all' && m.slotId !== filter.slotId) return false;
+++    if (filter?.surface && filter.surface !== 'all' && m.surface !== filter.surface) return false;
+++    if (filter?.ctaLabel && filter.ctaLabel !== 'all') {
+++      const creative = state.creatives.find((c) => c.id === m.creativeId);
+++      if (!creative || creative.ctaLabel !== filter.ctaLabel) return false;
+++    }
+++    return true;
+++  });
+++}
+++
+++function shiftIsoDate(iso: string, deltaDays: number): string {
+++  const d = new Date(`${iso}T00:00:00Z`);
+++  d.setUTCDate(d.getUTCDate() + deltaDays);
+++  const yyyy = d.getUTCFullYear();
+++  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+++  const dd = String(d.getUTCDate()).padStart(2, '0');
+++  return `${yyyy}-${mm}-${dd}`;
+++}
+++
+++/**
+++ * Compares the filtered window against the immediately preceding window of
+++ * the same length (same slot/surface/CTA filters, dates shifted back).
+++ */
+++export function buildCampaignReportComparison(
+++  state: DirectAdsState,
+++  campaign: Pick<AdCampaign, 'id' | 'startDate' | 'endDate'>,
+++  filter: CampaignReportFilter | undefined,
+++  current: { impressions: number; clicks: number; ctrPercent: number }
+++): CampaignReportComparison | null {
+++  const from = filter?.fromDate ?? campaign.startDate;
+++  const to = filter?.toDate ?? campaign.endDate;
+++  if (!from || !to || from > to) return null;
+++  const lenDays = daysBetweenIso(from, to);
+++  const prevTo = shiftIsoDate(from, -1);
+++  const prevFrom = shiftIsoDate(prevTo, -(lenDays - 1));
+++  const prevRows = filterDailyMetrics(state, campaign.id, { ...filter, fromDate: prevFrom, toDate: prevTo });
+++  const prevImpr = prevRows.reduce((s, r) => s + r.impressions, 0);
+++  const prevClicks = prevRows.reduce((s, r) => s + r.clicks, 0);
+++  const prevCtr = prevImpr > 0 ? (prevClicks / prevImpr) * 100 : 0;
+++  const pct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null);
+++  return {
+++    deltaImpressions: current.impressions - prevImpr,
+++    deltaClicks: current.clicks - prevClicks,
+++    deltaCtrPts: Math.round((current.ctrPercent - prevCtr) * 100) / 100,
+++    deltaImprPct: pct(current.impressions, prevImpr),
+++    deltaClickPct: pct(current.clicks, prevClicks),
+++  };
+++}
+++
+++/** Parses a `dd-mm-yyyy` filter value; returns ISO `yyyy-mm-dd` or null when invalid. */
+++export function parseDdMmYyyy(value: string): string | null {
+++  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
+++  if (!match) return null;
+++  const [, dd, mm, yyyy] = match;
+++  const iso = `${yyyy}-${mm}-${dd}`;
+++  const d = new Date(`${iso}T00:00:00Z`);
+++  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return null;
+++  return iso;
+++}
+++
+++export function formatDdMmYyyy(isoDate: string): string {
+++  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+++  return match ? `${match[3]}-${match[2]}-${match[1]}` : isoDate;
+++}
+++
++ /**
++  * Escapes CSV fields safely against spreadsheet formula injection (`=`, `+`, `-`, `@`).
++  */
++@@ -810,20 +902,21 @@ function csvSafeCell(value: string | number): string {
++   return `"${neutralized.replace(/"/g, '""')}"`;
++ }
++ 
++-export function serializeReportToCsv(report: CampaignPerformanceReport): string {
+++export function serializeReportToCsv(report: CampaignPerformanceReport, locale: 'vi' | 'en' = 'vi'): string {
+++  const isVi = locale === 'vi';
++   const lines: string[] = [];
++   lines.push(
++     [
++-      'Order Code',
++-      'Advertiser',
++-      'Campaign',
++-      'Flight Start',
++-      'Flight End',
++-      'Status',
++-      'Date',
++-      'Impressions',
++-      'Clicks',
++-      'CTR (%)',
+++      isVi ? 'Mã đơn hàng' : 'Order Code',
+++      isVi ? 'Nhà quảng cáo' : 'Advertiser',
+++      isVi ? 'Chiến dịch' : 'Campaign',
+++      isVi ? 'Bắt đầu' : 'Flight Start',
+++      isVi ? 'Kết thúc' : 'Flight End',
+++      isVi ? 'Trạng thái' : 'Status',
+++      isVi ? 'Ngày (dd-mm-yyyy)' : 'Date (dd-mm-yyyy)',
+++      isVi ? 'Hiển thị' : 'Impressions',
+++      isVi ? 'Nhấp' : 'Clicks',
+++      isVi ? 'CTR (%)' : 'CTR (%)',
++     ]
++       .map(csvSafeCell)
++       .join(',')
++@@ -835,8 +928,8 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
++         report.campaign.orderCode,
++         report.advertiser.name,
++         report.campaign.name,
++-        report.campaign.startDate,
++-        report.campaign.endDate,
+++        formatDdMmYyyy(report.campaign.startDate),
+++        formatDdMmYyyy(report.campaign.endDate),
++         report.totals.pacingStatus,
++         'TOTAL',
++         report.totals.impressions,
++@@ -853,10 +946,10 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
++           report.campaign.orderCode,
++           report.advertiser.name,
++           report.campaign.name,
++-          report.campaign.startDate,
++-          report.campaign.endDate,
+++          formatDdMmYyyy(report.campaign.startDate),
+++          formatDdMmYyyy(report.campaign.endDate),
++           report.totals.pacingStatus,
++-          day.date,
+++          formatDdMmYyyy(day.date),
++           day.impressions,
++           day.clicks,
++           day.ctrPercent,
++diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
++index 7cb12ab..e451f50 100644
++--- a/src/lib/demographics.ts
+++++ b/src/lib/demographics.ts
++@@ -127,6 +127,125 @@ export interface DemographicSummary {
++   topLocations: DemographicBucket[];
++ }
++ 
+++interface BrandDemographicsCapBreach {
+++  included: DemographicRecord[];
+++  suppressed: boolean;
+++}
+++
+++/**
+++ * Brand-safe demographics: canonical dedupe by Google `sub`, then a small-cell
+++ * privacy cap — cohorts under 5 unique users are suppressed (all buckets show
+++ * Unspecified) so a brand report never leaks a slice that identifies someone.
+++ */
+++function applyBrandPrivacyCap(records: readonly DemographicRecord[], minCohort = 5): BrandDemographicsCapBreach {
+++  if (records.length >= minCohort) return { included: [...records], suppressed: false };
+++  return { included: records.map((r) => ({ sub: r.sub })), suppressed: true };
+++}
+++
+++/** Canonical person count for a brand report: unique Google `sub` values only. */
+++export function countUniqueGoogleSubs(
+++  users: readonly { googleSub: string }[]
+++): number {
+++  const seen = new Set<string>();
+++  for (const u of users) {
+++    const sub = u.googleSub?.trim();
+++    if (sub) seen.add(sub);
+++  }
+++  return seen.size;
+++}
+++
+++export interface BrandDemographicReport {
+++  summary: DemographicSummary;
+++  suppressedSmallCohort: boolean;
+++  minCohort: number;
+++  /** Share of unique users who named a profile (Tên · Name coverage). */
+++  nameCoveragePct: number;
+++  /** Aggregate retention signal (giờ · hours), deduped by Google `sub`. */
+++  retention: { usersWithRetention: number; avgRetentionHours: number; totalRetentionHours: number };
+++  /** Route/menu engagement on this device (destination surfaces). */
+++  routeEngagement: Array<{
+++    tab: string;
+++    labelVi: string;
+++    labelEn: string;
+++    visits: number;
+++    sharePercent: number;
+++    avgDwellSeconds: number;
+++  }>;
+++  /** Bilingual plain-text summary ready to paste into a brand email/report. */
+++  summaryText: string;
+++}
+++
+++const BRAND_REPORT_MIN_COHORT = 5;
+++
+++export function buildBrandDemographicReport(opts: {
+++  users: readonly { googleSub: string; name?: string; ageGroup?: string; gender?: string; location?: string; retentionHours?: number }[];
+++  mine?: MyDemographicsRecord | null;
+++  routeEngagement?: ReadonlyArray<{ tab: string; labelVi: string; labelEn: string; visits: number; sharePercent: number; avgDwellSeconds: number }>;
+++  locale: 'vi' | 'en';
+++  campaignLabel?: string;
+++  periodLabel?: string;
+++}): BrandDemographicReport {
+++  const deduped = buildDemographicRecords(opts.users, opts.mine);
+++  const { included, suppressed } = applyBrandPrivacyCap(deduped, BRAND_REPORT_MIN_COHORT);
+++  const summary = aggregateDemographics(included);
+++
+++  const nameCoveragePct =
+++    summary.totalUsers > 0 ? Math.round((summary.namedUsers / summary.totalUsers) * 1000) / 10 : 0;
+++
+++  // Retention deduped by Google sub: later rows for the same sub keep the max.
+++  const retentionBySub = new Map<string, number>();
+++  for (const u of opts.users) {
+++    const sub = u.googleSub?.trim();
+++    if (!sub) continue;
+++    const h = typeof u.retentionHours === 'number' && Number.isFinite(u.retentionHours) ? u.retentionHours : 0;
+++    retentionBySub.set(sub, Math.max(retentionBySub.get(sub) ?? 0, h));
+++  }
+++  if (opts.mine?.sub && !retentionBySub.has(opts.mine.sub)) retentionBySub.set(opts.mine.sub, 0);
+++  const retentionValues = [...retentionBySub.values()];
+++  const totalRetentionHours = Math.round(retentionValues.reduce((s, v) => s + v, 0) * 10) / 10;
+++  const retention = {
+++    usersWithRetention: retentionValues.filter((v) => v > 0).length,
+++    avgRetentionHours:
+++      retentionValues.length > 0
+++        ? Math.round((retentionValues.reduce((s, v) => s + v, 0) / retentionValues.length) * 10) / 10
+++        : 0,
+++    totalRetentionHours,
+++  };
+++
+++  const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
+++  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
+++  const lines: string[] = [
+++    opts.locale === 'vi'
+++      ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`
+++      : `Demographic analytics — ${opts.campaignLabel ?? 'Brand campaign'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`,
+++    opts.locale === 'vi'
+++      ? `Người dùng duy nhất (Google Sub ID): ${summary.totalUsers} · Độ phủ Tên: ${nameCoveragePct}%`
+++      : `Unique users (Google Sub ID): ${summary.totalUsers} · Name coverage: ${nameCoveragePct}%`,
+++    `${opts.locale === 'vi' ? 'Nhóm tuổi' : 'Age groups'}: ${summary.ageBreakdown.map(topLine).join(' · ')}`,
+++    `${opts.locale === 'vi' ? 'Giới tính' : 'Gender'}: ${summary.genderBreakdown.map(topLine).join(' · ')}`,
+++    `${opts.locale === 'vi' ? 'Nơi ở nổi bật' : 'Top locations'}: ${summary.topLocations.map(topLine).join(' · ')}`,
+++    opts.locale === 'vi'
+++      ? 'Lưu giữ trung bình: ' + retention.avgRetentionHours + ' giờ · ' + retention.usersWithRetention + ' người dùng có dữ liệu lưu giữ'
+++      : 'Average retention: ' + retention.avgRetentionHours + ' hours · ' + retention.usersWithRetention + ' users with retention data',
+++  ];
+++  if (routeEngagement.length) {
+++    lines.push(
+++      `${opts.locale === 'vi' ? 'Tương tác tuyến đích' : 'Destination route engagement'}: ${routeEngagement
+++        .map((r) => `${opts.locale === 'vi' ? r.labelVi : r.labelEn} ${r.visits} (${r.sharePercent}%)`)
+++        .join(' · ')}`
+++    );
+++  }
+++  if (suppressed) {
+++    lines.push(
+++      opts.locale === 'vi'
+++        ? `Quyền riêng tư: nhóm dưới ${BRAND_REPORT_MIN_COHORT} người dùng đã được ẩn chi tiết (hiện “Chưa cập nhật”).`
+++        : `Privacy: cohorts under ${BRAND_REPORT_MIN_COHORT} users have detail suppressed (shown as “Unspecified”).`
+++    );
+++  }
+++
+++  return { summary, suppressedSmallCohort: suppressed, minCohort: BRAND_REPORT_MIN_COHORT, nameCoveragePct, retention, routeEngagement, summaryText: lines.join('\n') };
+++}
+++
++ function pctOf(count: number, total: number): number {
++   return total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
++ }
++````
++
++
+ ### `.env.example`
+ 
+ ```example
+diff --git a/package.json b/package.json
+index 4658f89..e64993c 100644
+--- a/package.json
++++ b/package.json
+@@ -9,6 +9,7 @@
+     "build": "vite build",
+     "preview": "vite preview",
+     "changelog": "node scripts/update-changelog.mjs",
++    "coding:update": "node scripts/update-coding.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+     "og:generate": "python3 scripts/generate_og_images.py",
+diff --git a/server.ts b/server.ts
+index 0bd9415..65093f7 100644
+--- a/server.ts
++++ b/server.ts
+@@ -36,13 +36,16 @@ import {
+ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
+ import {
+   buildCampaignPerformanceReport,
++  buildCampaignReportComparison,
+   createSeedDirectAdsState,
+   getCampaignTotals,
+   getTodayIsoDate,
++  parseDdMmYyyy,
+   recordAdEventInState,
+   sanitizeAdUrl,
+   sanitizeHexColor,
+   selectAdForSlot,
++  type CampaignReportFilter,
+ } from './src/lib/adEngine.ts';
+ import type {
+   GuideDownloadAnalyticsSummary,
+@@ -2532,7 +2535,38 @@ async function startServer(): Promise<void> {
+       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Partner performance report not found.');
+       return;
+     }
+-    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id);
++    // Optional filters: ?from=dd-mm-yyyy&to=dd-mm-yyyy&slot=<slotId>&surface=pwa|extension&cta=<label>
++    const fromRaw = String(req.query.from || '').trim();
++    const toRaw = String(req.query.to || '').trim();
++    const slotRaw = String(req.query.slot || '').trim();
++    const surfaceRaw = String(req.query.surface || '').trim();
++    const ctaRaw = String(req.query.cta || '').trim();
++    const fromIso = fromRaw ? parseDdMmYyyy(fromRaw) : undefined;
++    const toIso = toRaw ? parseDdMmYyyy(toRaw) : undefined;
++    if ((fromRaw && !fromIso) || (toRaw && !toIso) || (fromIso && toIso && fromIso > toIso)) {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
++      return;
++    }
++    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
++    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
++      return;
++    }
++    if (surfaceRaw && surfaceRaw !== 'all' && surfaceRaw !== 'pwa' && surfaceRaw !== 'extension') {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid surface filter.');
++      return;
++    }
++    const filter: CampaignReportFilter | undefined =
++      fromIso || toIso || slotRaw || surfaceRaw || ctaRaw
++        ? {
++            fromDate: fromIso ?? undefined,
++            toDate: toIso ?? undefined,
++            slotId: slotRaw ? (slotRaw as CampaignReportFilter['slotId']) : undefined,
++            surface: surfaceRaw ? (surfaceRaw as CampaignReportFilter['surface']) : undefined,
++            ctaLabel: ctaRaw || undefined,
++          }
++        : undefined;
++    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id, new Date(), filter);
+     if (!report) {
+       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Unable to build report.');
+       return;
+@@ -2540,10 +2574,12 @@ async function startServer(): Promise<void> {
+     // Public partner report: strip internal booking notes before leaving the
+     // server. (shareToken intentionally stays — the holder already has it via
+     // the URL and the client uses it for "copy share link"; advertiser contact
+-    // PII is already excluded by buildCampaignPerformanceReport.)
++    // PII is already excluded by buildCampaignPerformanceReport, and detailed
++    // demographics are never sent to unauthenticated share-token holders.)
+     const publicCampaign = { ...report.campaign };
+     delete publicCampaign.notes;
+-    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign } } });
++    const comparison = buildCampaignReportComparison(directAdsStore, matchedCampaign, filter, report.totals);
++    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign, comparison } } });
+   });
+ 
+   // Strictly Admin-Protected Direct Brand Ad Management State
+diff --git a/src/App.tsx b/src/App.tsx
+index 7314f23..a19a042 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4579,6 +4579,8 @@ export default function App() {
+               onSelectCampaign={handleOpenPartnerReport}
+               onBack={() => navigateToTab(isAdmin ? 'admin' : 'notes')}
+               onToast={(msg) => showToast(msg)}
++              locale={locale}
++              demographicUsers={adminState.users}
+             />
+           )}
+ 
+diff --git a/src/components/BrandAdReportView.tsx b/src/components/BrandAdReportView.tsx
+index 6c94b37..a8050b6 100644
+--- a/src/components/BrandAdReportView.tsx
++++ b/src/components/BrandAdReportView.tsx
+@@ -2,20 +2,293 @@ import React, { useEffect, useMemo, useState } from 'react';
+ import {
+   ArrowLeft,
+   ArrowUpRight,
++  BarChart3,
++  CalendarRange,
++  Clock3,
+   Copy,
+   Download,
+   FileJson,
++  FileText,
++  Filter,
+   Lock,
++  MapPin,
+   Printer,
++  Route,
+   ShieldCheck,
++  TrendingDown,
++  TrendingUp,
++  UserRound,
++  UsersRound,
+ } from 'lucide-react';
+ import type { CampaignPerformanceReport, DirectAdsState } from '../types/ads';
++import type { SupportedLocale } from '../data/seoContent';
+ import {
+   buildCampaignPerformanceReport,
++  buildCampaignReportComparison,
++  formatDdMmYyyy,
++  getTodayIsoDate,
++  parseDdMmYyyy,
+   serializeReportToCsv,
++  type CampaignReportFilter,
+ } from '../lib/adEngine';
+ import { fetchPartnerReportByToken } from '../lib/directAdsClient';
+ import { AD_SLOT_BY_ID } from '../lib/adEntitlement';
++import {
++  buildBrandDemographicReport,
++  loadMyDemographicsRecord,
++  type DemographicBucket,
++} from '../lib/demographics';
++import { buildMenuRanking, loadMenuVisits } from '../lib/seoInsights';
++import type { AdminUserRecord } from '../types/admin';
++
++const BRAND_REPORT_COPY = {
++  vi: {
++    backAdmin: 'Admin Zone',
++    back: 'Quay lại',
++    shareLink: 'Chia sẻ link',
++    copySummary: 'Sao chép tóm tắt',
++    csv: 'CSV',
++    json: 'JSON',
++    printPdf: 'In / PDF',
++    kicker: 'BÁO CÁO TÀI TRỢ TRỰC TIẾP PINNOTE',
++    pacing: {
++      'On Track': 'Đúng nhịp',
++      Ahead: 'Vượt nhịp',
++      'Under-Pacing': 'Chậm nhịp',
++      Completed: 'Đã hoàn thành',
++      Scheduled: 'Đã lên lịch',
++      Paused: 'Tạm dừng',
++    } as Record<string, string>,
++    flight: 'Lịch chạy',
++    daysElapsed: 'ngày đã qua',
++    daysTotal: 'ngày tổng',
++    daysRemaining: 'ngày còn lại',
++    verified: 'Telemetry bên thứ nhất đã xác minh',
++    generated: 'Tạo lúc',
++    surfaces: 'Bề mặt',
++    impressions: 'Lượt hiển thị đã giao',
++    clicks: 'Lượt nhấp đã xác minh',
++    ctr: 'CTR gộp',
++    goalPacing: 'Tiến độ mục tiêu',
++    eCPM: 'eCPM hiệu dụng',
++    eCPC: 'eCPC hiệu dụng',
++    goal: 'Mục tiêu',
++    utmNote: 'Thoát có UTM',
++    mrc: 'MRC viewable',
++    budget: 'Ngân sách',
++    capSession: 'Giới hạn/phiên',
++    filterTitle: 'Lọc báo cáo',
++    filterHint: ' lọc theo brand/chiến dịch, khoảng ngày, vị trí và CTA.',
++    brandCampaign: 'Brand / Chiến dịch',
++    advertiserPrefix: 'Nhà quảng cáo',
++    dateFrom: 'Từ ngày (dd-mm-yyyy)',
++    dateTo: 'Đến ngày (dd-mm-yyyy)',
++    placement: 'Vị trí / Placement',
++    surface: 'Bề mặt / Surface',
++    cta: 'CTA',
++    all: 'Tất cả',
++    apply: 'Áp dụng lọc',
++    reset: 'Đặt lại',
++    invalidDate: 'Ngày không hợp lệ — dùng định dạng dd-mm-yyyy (ví dụ 01-12-2026).',
++    invalidRange: 'Khoảng ngày không hợp lệ — “Từ ngày” phải trước hoặc bằng “Đến ngày”.',
++    periodLabel: 'Kỳ báo cáo',
++    comparisonTitle: 'So sánh kỳ trước',
++    comparisonHint: 'Cùng độ dài kỳ, dịch ngược về quá khứ, giữ nguyên bộ lọc vị trí/CTA.',
++    deltaImpr: 'Δ hiển thị',
++    deltaClicks: 'Δ nhấp',
++    deltaCtr: 'Δ CTR (điểm %)',
++    noPriorData: 'Chưa có dữ liệu kỳ trước trong khoảng lân cận.',
++    dailyTitle: 'Hiển thị & nhấp theo ngày',
++    activeDays: 'ngày giao hàng đang hoạt động',
++    noDelivery: 'Chưa có lượt hiển thị nào trong cửa sổ này.',
++    slotTitle: 'Phân rã vị trí & bề mặt',
++    share: 'tỷ trọng',
++    awaiting: 'Đang chờ giao hàng tại các vị trí đã gán',
++    methodTitle: 'Đo lường & tiêu chuẩn an toàn thương hiệu',
++    methodBody:
++      'Tài trợ trực tiếp bên thứ nhất. Lượt hiển thị được đếm sau ≥50% diện tích khung nhìn trong ≥1000ms (MRC viewability). Các phiên Pro trả phí, Lifetime, Review Pass, Admin và Focus Mode bị loại trừ nghiêm ngặt khỏi phân phối quảng cáo.',
++    creativeTitle: 'Hiệu quả mẫu quảng cáo',
++    creativeCount: 'mẫu quảng cáo',
++    creativeCol: 'Mẫu & vị trí',
++    statusCol: 'Trạng thái',
++    impressionsCol: 'Hiển thị',
++    clicksCol: 'Nhấp',
++    ctrCol: 'CTR',
++    trackedUrl: 'URL có gắn tracking',
++    demoTitle: 'Thống kê nhân khẩu học',
++    demoSubtitle: 'Tổng hợp theo Google Sub ID duy nhất — không định danh cá nhân',
++    demoSourceNote:
++      'Google đăng nhập chỉ cung cấp tên/email/`sub` — tuổi, giới tính và nơi ở là dữ liệu tự nguyện do người dùng khai báo; thiếu sẽ hiện “Chưa cập nhật · Unspecified”, không suy đoán và không chia sẻ định danh xuống báo cáo brand công khai.',
++    uniqueUsers: 'Người dùng duy nhất',
++    nameCoverage: 'Độ phủ Tên',
++    ageCoverage: 'Tuổi',
++    genderCoverage: 'Giới tính',
++    locationCoverage: 'Nơi ở',
++    ageGroups: 'Nhóm tuổi',
++    gender: 'Giới tính',
++    topLocations: 'Nơi ở nổi bật',
++    nameProfile: 'Tên / Hồ sơ',
++    retentionTitle: 'Lưu giữ & tương tác tuyến đích',
++    retentionSub: 'Trung bình theo người dùng duy nhất (Google Sub ID)',
++    retentionAvg: 'Lưu giữ trung bình',
++    retentionUsers: 'người dùng có dữ liệu lưu giữ',
++    retentionTotal: 'Tổng giờ lưu giữ',
++    hours: 'giờ',
++    routeDestination: 'Tuyến đích',
++    routeVisits: 'Lượt thăm',
++    routeShare: 'Tỷ trọng',
++    routeDwell: 'Dwell TB',
++    seconds: 'giây',
++    noRouteData: 'Chưa có dữ liệu tương tác tuyến trên thiết bị này.',
++    privacyCap: 'Quyền riêng tư: nhóm dưới 5 người dùng đã được ẩn chi tiết — mọi phân rã đều hiện “Chưa cập nhật”.',
++    demoSourceLocal: 'Nguồn cục bộ: hồ sơ người dùng trên thiết bị này + khai báo tự nguyện theo Google sub.',
++    demoSourceRemote: 'Báo cáo công khai qua share token: nhân khẩu học chi tiết bị ẩn theo quy tắc quyền riêng tư; chỉ hiển thị tóm tắt đã tổng hợp khi phiên Admin/host cục bộ xác minh.',
++    copyDemo: 'Sao chép Thống kê nhân khẩu học',
++    copyDemoDone: 'Đã sao chép Thống kê nhân khẩu học.',
++    copiedShare: 'Đã sao chép link báo cáo đối tác có thể chia sẻ.',
++    copySummaryDone: 'Đã sao chép tóm tắt báo cáo.',
++    exportedCsv: 'Đã xuất báo cáo CSV.',
++    exportedJson: 'Đã xuất báo cáo JSON.',
++    loading: 'Đang tải báo cáo đối tác đã xác minh…',
++    unavailableTitle: 'Báo cáo hiệu quả brand không khả dụng',
++    unavailableBody:
++      'Báo cáo chiến dịch đối tác là riêng tư và yêu cầu link chia sẻ brand hợp lệ (/partner-report/<token>) hoặc phiên Admin được ủy quyền.',
++    backWorkspace: 'Về không gian làm việc',
++    summaryHeader: 'TÓM TẮT BÁO CÁO HIỆU QUẢ CHIẾN DỊCH',
++    summaryLines: {
++      impressions: 'Hiển thị',
++      clicks: 'Nhấp',
++      ctr: 'CTR',
++      goal: 'Mục tiêu',
++      pacing: 'Nhịp giao',
++      ecpm: 'eCPM',
++      ecpc: 'eCPC',
++    },
++  },
++  en: {
++    backAdmin: 'Admin Zone',
++    back: 'Back',
++    shareLink: 'Share Link',
++    copySummary: 'Copy Summary',
++    csv: 'CSV',
++    json: 'JSON',
++    printPdf: 'Print / PDF',
++    kicker: 'PINNOTE DIRECT SPONSORSHIP REPORT',
++    pacing: {
++      'On Track': 'On Track',
++      Ahead: 'Ahead',
++      'Under-Pacing': 'Under-Pacing',
++      Completed: 'Completed',
++      Scheduled: 'Scheduled',
++      Paused: 'Paused',
++    } as Record<string, string>,
++    flight: 'Flight',
++    daysElapsed: 'days elapsed',
++    daysTotal: 'days total',
++    daysRemaining: 'days remaining',
++    verified: 'First-Party Verified Telemetry',
++    generated: 'Generated',
++    surfaces: 'Surfaces',
++    impressions: 'Delivered Impressions',
++    clicks: 'Verified Clicks',
++    ctr: 'Blended CTR',
++    goalPacing: 'Goal Pacing',
++    eCPM: 'Effective eCPM',
++    eCPC: 'Effective eCPC',
++    goal: 'Goal',
++    utmNote: 'UTM-tracked exits',
++    mrc: 'MRC viewable',
++    budget: 'Budget',
++    capSession: 'Cap per session',
++    filterTitle: 'Report filters',
++    filterHint: ' filter by brand/campaign, date range, placement and CTA.',
++    brandCampaign: 'Brand / Campaign',
++    advertiserPrefix: 'Advertiser',
++    dateFrom: 'From date (dd-mm-yyyy)',
++    dateTo: 'To date (dd-mm-yyyy)',
++    placement: 'Placement',
++    surface: 'Surface',
++    cta: 'CTA',
++    all: 'All',
++    apply: 'Apply filters',
++    reset: 'Reset',
++    invalidDate: 'Invalid date — use dd-mm-yyyy format (e.g. 01-12-2026).',
++    invalidRange: 'Invalid range — “From date” must be on or before “To date”.',
++    periodLabel: 'Reporting period',
++    comparisonTitle: 'Period-over-period comparison',
++    comparisonHint: 'Same-length previous window, shifted back in time, keeping placement/CTA filters.',
++    deltaImpr: 'Δ impressions',
++    deltaClicks: 'Δ clicks',
++    deltaCtr: 'Δ CTR (pts)',
++    noPriorData: 'No prior-period data in the adjacent window yet.',
++    dailyTitle: 'Daily Impression & Click Delivery',
++    activeDays: 'active delivery day(s)',
++    noDelivery: 'No impressions delivered yet for this window.',
++    slotTitle: 'Placement Slot & Surface Breakdown',
++    share: 'share',
++    awaiting: 'Awaiting delivery across assigned slots',
++    methodTitle: 'Measurement & Brand Safety Standards',
++    methodBody:
++      'Direct first-party sponsorships only. Impressions are counted after ≥50% viewport visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin, and Focus Mode sessions are strictly excluded from ad delivery.',
++    creativeTitle: 'Creative Asset Performance',
++    creativeCount: 'creative(s)',
++    creativeCol: 'Creative & Slot',
++    statusCol: 'Status',
++    impressionsCol: 'Impressions',
++    clicksCol: 'Clicks',
++    ctrCol: 'CTR',
++    trackedUrl: 'Tracked URL',
++    demoTitle: 'Demographic Analytics',
++    demoSubtitle: 'Aggregated by unique Google Sub ID — no personal identification',
++    demoSourceNote:
++      'Google sign-in provides only name/email/`sub` — age, gender and location come from voluntary self-declaration; missing values show as “Unspecified”, never guessed, and identifiers are never sent into public brand reports.',
++    uniqueUsers: 'Unique users',
++    nameCoverage: 'Name coverage',
++    ageCoverage: 'Age',
++    genderCoverage: 'Gender',
++    locationCoverage: 'Location',
++    ageGroups: 'Age groups',
++    gender: 'Gender',
++    topLocations: 'Top locations',
++    nameProfile: 'Name / Profile',
++    retentionTitle: 'Retention & Destination Route Engagement',
++    retentionSub: 'Per unique user average (Google Sub ID)',
++    retentionAvg: 'Average retention',
++    retentionUsers: 'users with retention data',
++    retentionTotal: 'Total retention hours',
++    hours: 'hours',
++    routeDestination: 'Destination route',
++    routeVisits: 'Visits',
++    routeShare: 'Share',
++    routeDwell: 'Avg dwell',
++    seconds: 'sec',
++    noRouteData: 'No route engagement data on this device yet.',
++    privacyCap: 'Privacy: cohorts under 5 users have detail suppressed — every breakdown shows “Unspecified”.',
++    demoSourceLocal: 'Local source: user directory on this device + voluntary declaration per Google sub.',
++    demoSourceRemote: 'Public share-token report: detailed demographics are hidden by privacy rules; only aggregated summary shows when a verified Admin/host session is present.',
++    copyDemo: 'Copy Demographic Analytics',
++    copyDemoDone: 'Demographic analytics copied.',
++    copiedShare: 'Copied shareable Partner Report link.',
++    copySummaryDone: 'Report summary copied.',
++    exportedCsv: 'CSV report exported.',
++    exportedJson: 'JSON report exported.',
++    loading: 'Loading verified partner performance report…',
++    unavailableTitle: 'Brand Performance Report Unavailable',
++    unavailableBody:
++      'Partner campaign reports are private and require either a valid brand share link (/partner-report/<token>) or an authorized Admin session.',
++    backWorkspace: 'Back to Workspace',
++    summaryHeader: 'CAMPAIGN PERFORMANCE REPORT SUMMARY',
++    summaryLines: {
++      impressions: 'Impressions',
++      clicks: 'Clicks',
++      ctr: 'CTR',
++      goal: 'Goal',
++      pacing: 'Pacing',
++      ecpm: 'eCPM',
++      ecpc: 'eCPC',
++    },
++  },
++} as const;
+ 
+ interface BrandAdReportViewProps {
+   adsState: DirectAdsState;
+@@ -25,6 +298,10 @@ interface BrandAdReportViewProps {
+   onSelectCampaign: (campaignId: string, shareToken: string) => void;
+   onBack: () => void;
+   onToast: (msg: string) => void;
++  /** App locale (VI default). Demographic buckets keep their own vi/en labels. */
++  locale?: SupportedLocale;
++  /** Directory users for local/admin demographics (deduped by Google sub). Optional on public share-token view. */
++  demographicUsers?: readonly AdminUserRecord[];
+ }
+ 
+ function downloadBlob(filename: string, content: string, mimeType: string): void {
+@@ -39,6 +316,20 @@ function downloadBlob(filename: string, content: string, mimeType: string): void
+   URL.revokeObjectURL(url);
+ }
+ 
++const BucketBar: React.FC<{ bucket: DemographicBucket; label: string }> = ({ bucket, label }) => (
++  <div className="flex items-center gap-2 text-[11px] min-h-[28px]">
++    <span className="w-[118px] shrink-0 truncate text-[#3C4043]" title={label}>
++      {label}
++    </span>
++    <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0" aria-hidden="true">
++      <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
++    </span>
++    <span className="w-[86px] shrink-0 text-right font-mono-num tabular-nums text-[#202124]">
++      {bucket.count} · {bucket.pct}%
++    </span>
++  </div>
++);
++
+ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+   adsState,
+   isAdmin,
+@@ -47,11 +338,20 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+   onSelectCampaign,
+   onBack,
+   onToast,
++  locale = 'vi',
++  demographicUsers,
+ }) => {
++  const t = BRAND_REPORT_COPY[locale];
+   const [remoteReport, setRemoteReport] = useState<CampaignPerformanceReport | null>(null);
+   const [loadingRemote, setLoadingRemote] = useState(false);
++  const [fromInput, setFromInput] = useState('');
++  const [toInput, setToInput] = useState('');
++  const [draftSlot, setDraftSlot] = useState<string>('all');
++  const [draftSurface, setDraftSurface] = useState<string>('all');
++  const [draftCta, setDraftCta] = useState<string>('all');
++  const [appliedFilter, setAppliedFilter] = useState<CampaignReportFilter | undefined>(undefined);
++  const [filterError, setFilterError] = useState<string | null>(null);
+ 
+-  // If opened with a shareToken not found locally, also check server-side report endpoint
+   const localMatchedCampaign = useMemo(() => {
+     if (shareToken) {
+       const byToken = adsState.campaigns.find((c) => c.shareToken === shareToken);
+@@ -67,6 +367,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+     return null;
+   }, [adsState.campaigns, shareToken, isAdmin, selectedCampaignId]);
+ 
++  // Reset the date window whenever the campaign changes (fixed flight window).
++  useEffect(() => {
++    if (!localMatchedCampaign) return;
++    setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
++    setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
++    setDraftSlot('all');
++    setDraftSurface('all');
++    setDraftCta('all');
++    setAppliedFilter(undefined);
++    setFilterError(null);
++  }, [localMatchedCampaign?.id]);
++
+   useEffect(() => {
+     if (!shareToken || localMatchedCampaign) {
+       setRemoteReport(null);
+@@ -87,57 +399,89 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+ 
+   const report = useMemo<CampaignPerformanceReport | null>(() => {
+     if (localMatchedCampaign) {
+-      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id);
++      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id, new Date(), appliedFilter);
+     }
+     return remoteReport;
+-  }, [adsState, localMatchedCampaign, remoteReport]);
++  }, [adsState, localMatchedCampaign, remoteReport, appliedFilter]);
++
++  const comparison = useMemo(() => {
++    if (!localMatchedCampaign || !report) return null;
++    return buildCampaignReportComparison(
++      adsState,
++      localMatchedCampaign,
++      appliedFilter,
++      report.totals
++    );
++  }, [adsState, localMatchedCampaign, appliedFilter, report]);
++
++  const ctaOptions = useMemo(() => {
++    if (!localMatchedCampaign) return [];
++    const seen = new Set<string>();
++    for (const c of adsState.creatives) {
++      if (c.campaignId === localMatchedCampaign.id) seen.add(c.ctaLabel);
++    }
++    return [...seen].sort((a, b) => a.localeCompare(b));
++  }, [adsState.creatives, localMatchedCampaign]);
++
++  const demographicReport = useMemo(() => {
++    if (!report || !localMatchedCampaign || !demographicUsers) return null;
++    const ranking = buildMenuRanking(loadMenuVisits()).slice(0, 6);
++    return buildBrandDemographicReport({
++      users: demographicUsers,
++      mine: loadMyDemographicsRecord(),
++      routeEngagement: ranking.map((r) => ({
++        tab: r.tab,
++        labelVi: r.vi,
++        labelEn: r.en,
++        visits: r.visits,
++        sharePercent: r.sharePercent,
++        avgDwellSeconds: r.avgDwellSeconds,
++      })),
++      locale,
++      campaignLabel: `${report.advertiser.name} — ${report.campaign.name}`,
++      periodLabel: `${formatDdMmYyyy(appliedFilter?.fromDate ?? report.campaign.startDate)} → ${formatDdMmYyyy(appliedFilter?.toDate ?? report.campaign.endDate)}`,
++    });
++  }, [report, localMatchedCampaign, demographicUsers, locale, appliedFilter]);
+ 
+   if (loadingRemote) {
+     return (
+-      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368]">
+-        Loading verified partner performance report…
++      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368] min-h-[120px]">
++        {t.loading}
+       </div>
+     );
+   }
+ 
+-  // Strict Access Boundary: Require either verified Admin session OR valid campaign shareToken
+   if (!report) {
+     return (
+       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
+         <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
+           <Lock className="w-5 h-5 text-[#202124]" />
+         </div>
+-        <h1 className="m-0 text-base font-bold text-[#202124]">
+-          Brand Performance Report Unavailable
+-        </h1>
+-        <p className="m-0 text-xs text-[#5F6368] max-w-[400px] mx-auto leading-relaxed">
+-          Partner campaign reports are private and require either a valid brand share link
+-          (<code className="font-mono">/partner-report/&lt;token&gt;</code>) or an authorized Admin session.
++        <h1 className="m-0 text-base font-bold text-[#202124]">{t.unavailableTitle}</h1>
++        <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
++          {t.unavailableBody}
+         </p>
+         <button
+           type="button"
+           onClick={onBack}
+           className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
+         >
+-          Back to Workspace
++          {t.backWorkspace}
+         </button>
+       </div>
+     );
+   }
+ 
+-  const maxDailyImpr = Math.max(
+-    1,
+-    ...report.dailySeries.map((d) => d.impressions)
+-  );
++  const maxDailyImpr = Math.max(1, ...report.dailySeries.map((d) => d.impressions));
++  const pacingLabel = t.pacing[report.totals.pacingStatus] ?? report.totals.pacingStatus;
+ 
+   const handleExportCsv = () => {
+-    const csv = serializeReportToCsv(report);
+     downloadBlob(
+       `pinnote-brand-report-${report.campaign.orderCode.toLowerCase()}.csv`,
+-      csv,
++      serializeReportToCsv(report, locale),
+       'text/csv;charset=utf-8'
+     );
+-    onToast(`Exported CSV report for ${report.campaign.orderCode}.`);
++    onToast(t.exportedCsv);
+   };
+ 
+   const handleExportJson = () => {
+@@ -146,15 +490,76 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+       JSON.stringify(report, null, 2),
+       'application/json;charset=utf-8'
+     );
+-    onToast(`Exported JSON report for ${report.campaign.orderCode}.`);
++    onToast(t.exportedJson);
+   };
+ 
+   const handleCopyShareLink = () => {
+-    const url = `${window.location.origin}/partner-report/${encodeURIComponent(
+-      report.campaign.shareToken
+-    )}`;
++    const url = `${window.location.origin}/partner-report/${encodeURIComponent(report.campaign.shareToken)}`;
+     navigator.clipboard?.writeText(url).catch(() => {});
+-    onToast('Copied shareable Partner Report link.');
++    onToast(t.copiedShare);
++  };
++
++  const buildSummaryText = (): string => {
++    const L = t.summaryLines;
++    const lines = [
++      t.summaryHeader,
++      `${report.advertiser.name} — ${report.campaign.name} (${report.campaign.orderCode})`,
++      `${t.flight}: ${formatDdMmYyyy(report.campaign.startDate)} → ${formatDdMmYyyy(report.campaign.endDate)} · ${pacingLabel}`,
++      `${L.impressions}: ${report.totals.impressions.toLocaleString()} · ${L.goal}: ${report.totals.goalProgressPercent}%`,
++      `${L.clicks}: ${report.totals.clicks.toLocaleString()} · ${L.ctr}: ${report.totals.ctrPercent.toFixed(2)}%`,
++      `${L.ecpm}: $${report.totals.effectiveEcpmUsd.toFixed(2)} · ${L.ecpc}: $${report.totals.effectiveEcpcUsd.toFixed(2)} · ${L.pacing}: ${pacingLabel}`,
++    ];
++    if (demographicReport) {
++      lines.push('', demographicReport.summaryText);
++    }
++    return lines.join('\n');
++  };
++
++  const handleCopySummary = () => {
++    navigator.clipboard?.writeText(buildSummaryText()).catch(() => {});
++    onToast(t.copySummaryDone);
++  };
++
++  const handleCopyDemographics = () => {
++    if (!demographicReport) return;
++    navigator.clipboard?.writeText(demographicReport.summaryText).catch(() => {});
++    onToast(t.copyDemoDone);
++  };
++
++  const handleApplyFilters = () => {
++    const fromIso = fromInput.trim() ? parseDdMmYyyy(fromInput) : null;
++    const toIso = toInput.trim() ? parseDdMmYyyy(toInput) : null;
++    if ((fromInput.trim() && !fromIso) || (toInput.trim() && !toIso)) {
++      setFilterError(t.invalidDate);
++      return;
++    }
++    if (fromIso && toIso && fromIso > toIso) {
++      setFilterError(t.invalidRange);
++      return;
++    }
++    setFilterError(null);
++    setAppliedFilter({
++      fromDate: fromIso ?? undefined,
++      toDate: toIso ?? undefined,
++      slotId: draftSlot === 'all' ? 'all' : (draftSlot as CampaignReportFilter['slotId']),
++      surface: draftSurface === 'all' ? 'all' : (draftSurface as CampaignReportFilter['surface']),
++      ctaLabel: draftCta,
++    });
++  };
++
++  const handleResetFilters = () => {
++    if (localMatchedCampaign) {
++      setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
++      setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
++    } else {
++      setFromInput('');
++      setToInput('');
++    }
++    setDraftSlot('all');
++    setDraftSurface('all');
++    setDraftCta('all');
++    setAppliedFilter(undefined);
++    setFilterError(null);
+   };
+ 
+   const pacingColor =
+@@ -166,9 +571,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+         ? '#B06000'
+         : '#5F6368';
+ 
++  const fmtDelta = (v: number | null, suffix = ''): string =>
++    v === null ? '—' : `${v > 0 ? '+' : ''}${v}${suffix}`;
++  const periodFrom = appliedFilter?.fromDate ?? report.campaign.startDate;
++  const periodTo = appliedFilter?.toDate ?? report.campaign.endDate;
++
+   return (
+     <div className="space-y-4">
+-      {/* Top Action Bar (Hidden when printing to PDF) */}
++      {/* Top Action Bar (hidden when printing) */}
+       <div className="bg-white border border-[#DADCE0] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
+         <div className="flex flex-wrap items-center gap-2 min-w-0">
+           <button
+@@ -177,18 +587,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-[#F8F9FA] hover:bg-[#E8EAED] text-[#202124] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <ArrowLeft className="w-3.5 h-3.5" />
+-            <span>{isAdmin ? 'Admin Zone' : 'Back'}</span>
++            <span>{isAdmin ? t.backAdmin : t.back}</span>
+           </button>
+ 
+           {isAdmin && adsState.campaigns.length > 0 && (
+             <select
+-              aria-label="Select campaign report"
++              aria-label={t.brandCampaign}
+               value={report.campaign.id}
+               onChange={(e) => {
+                 const next = adsState.campaigns.find((c) => c.id === e.target.value);
+                 if (next) onSelectCampaign(next.id, next.shareToken);
+               }}
+-              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[240px]"
++              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[260px] font-mono-num tabular-nums"
+             >
+               {adsState.campaigns.map((c) => (
+                 <option key={c.id} value={c.id}>
+@@ -206,7 +616,15 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <Copy className="w-3.5 h-3.5" />
+-            <span>Share Link</span>
++            <span>{t.shareLink}</span>
++          </button>
++          <button
++            type="button"
++            onClick={handleCopySummary}
++            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++          >
++            <FileText className="w-3.5 h-3.5" />
++            <span>{t.copySummary}</span>
+           </button>
+           <button
+             type="button"
+@@ -214,7 +632,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <Download className="w-3.5 h-3.5" />
+-            <span>CSV</span>
++            <span>{t.csv}</span>
+           </button>
+           <button
+             type="button"
+@@ -222,7 +640,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <FileJson className="w-3.5 h-3.5" />
+-            <span>JSON</span>
++            <span>{t.json}</span>
+           </button>
+           <button
+             type="button"
+@@ -230,17 +648,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+           >
+             <Printer className="w-3.5 h-3.5" />
+-            <span>Print / PDF</span>
++            <span>{t.printPdf}</span>
+           </button>
+         </div>
+       </div>
+ 
+-      {/* Executive Brand Report Header */}
++      {/* Executive header */}
+       <section className="bg-white border border-[#DADCE0]">
+-        <div
+-          className="h-[3px] w-full"
+-          style={{ backgroundColor: report.advertiser.brandColor }}
+-        />
++        <div className="h-[3px] w-full" style={{ backgroundColor: report.advertiser.brandColor }} />
+         <div className="p-4 flex flex-wrap items-start justify-between gap-4">
+           <div className="flex items-start gap-3 min-w-0">
+             <div
+@@ -250,111 +665,249 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+               {report.advertiser.monogram}
+             </div>
+             <div className="min-w-0 space-y-1">
+-              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num text-[#5F6368]">
+-                <span className="font-bold text-[#202124]">PINNOTE DIRECT SPONSORSHIP REPORT</span>
++              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num tabular-nums text-[#5F6368]">
++                <span className="font-bold text-[#202124]">{t.kicker}</span>
+                 <span>·</span>
+                 <span>{report.campaign.orderCode}</span>
+                 <span>·</span>
+                 <span style={{ color: pacingColor }} className="font-bold">
+-                  {report.totals.pacingStatus}
++                  {pacingLabel}
+                 </span>
+               </div>
+               <h1 className="m-0 text-lg font-bold text-[#202124] leading-tight">
+                 {report.advertiser.name} — {report.campaign.name}
+               </h1>
+               <div className="text-xs text-[#5F6368]">
+-                {report.advertiser.industry} · Flight{' '}
+-                <span className="font-mono-num text-[#202124] font-semibold">
+-                  {report.campaign.startDate} to {report.campaign.endDate}
++                {report.advertiser.industry} · {t.flight}{' '}
++                <span className="font-mono-num tabular-nums text-[#202124] font-semibold">
++                  {formatDdMmYyyy(report.campaign.startDate)} → {formatDdMmYyyy(report.campaign.endDate)}
+                 </span>{' '}
+-                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} days elapsed ·{' '}
+-                {report.totals.flightRemainingDays} days remaining)
++                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} {t.daysElapsed} ·{' '}
++                {report.totals.flightRemainingDays} {t.daysRemaining})
+               </div>
+             </div>
+           </div>
+ 
+-          <div className="text-right font-mono-num text-[11px] text-[#5F6368] shrink-0">
++          <div className="text-right font-mono-num tabular-nums text-[11px] text-[#5F6368] shrink-0">
+             <div className="inline-flex items-center gap-1 text-[#137333] font-bold">
+               <ShieldCheck className="w-3.5 h-3.5" />
+-              <span>First-Party Verified Telemetry</span>
++              <span>{t.verified}</span>
++            </div>
++            <div>
++              {t.generated}{' '}
++              {new Date(report.generatedAt).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
+             </div>
+-            <div>Generated {new Date(report.generatedAt).toLocaleString()}</div>
+             <div>
+-              Surfaces: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
++              {t.surfaces}: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
+             </div>
+           </div>
+         </div>
+ 
+-        {/* 6-Metric Executive KPI Grid */}
+-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Delivered Impressions</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              {report.totals.impressions.toLocaleString()}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Goal {report.campaign.impressionGoal.toLocaleString()}
++        {/* Filter bar */}
++        {localMatchedCampaign && (
++          <div className="border-t border-[#DADCE0] px-4 py-3 bg-[#F8F9FA] print:hidden">
++            <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
++              <Filter className="w-3.5 h-3.5 text-[#4285F4]" />
++              <span>
++                {t.filterTitle}
++                <span className="font-medium text-[#5F6368]">{t.filterHint}</span>
++              </span>
+             </div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Verified Clicks</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#4285F4]">
+-              {report.totals.clicks.toLocaleString()}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">UTM-tracked exits</div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Blended CTR</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#34A853]">
+-              {report.totals.ctrPercent.toFixed(2)}%
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">MRC viewable</div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Goal Pacing</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              {report.totals.goalProgressPercent}%
+-            </div>
+-            <div className="font-mono-num text-[10px]" style={{ color: pacingColor }}>
+-              {report.totals.pacingStatus}
+-            </div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPM</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              ${report.totals.effectiveEcpmUsd.toFixed(2)}
++            <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.brandCampaign}</span>
++                <select
++                  aria-label={t.brandCampaign}
++                  value={report.campaign.id}
++                  onChange={(e) => {
++                    const next = adsState.campaigns.find((c) => c.id === e.target.value);
++                    if (next) onSelectCampaign(next.id, next.shareToken);
++                  }}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num tabular-nums min-w-0"
++                >
++                  {adsState.campaigns.map((c) => {
++                    const adv = adsState.advertisers.find((a) => a.id === c.advertiserId);
++                    return (
++                      <option key={c.id} value={c.id}>
++                        {adv ? `${adv.name} · ` : ''}
++                        {c.orderCode} · {c.name}
++                      </option>
++                    );
++                  })}
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">
++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
++                  {t.dateFrom}
++                </span>
++                <input
++                  type="text"
++                  inputMode="numeric"
++                  placeholder="dd-mm-yyyy"
++                  value={fromInput}
++                  onChange={(e) => setFromInput(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
++                />
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">
++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
++                  {t.dateTo}
++                </span>
++                <input
++                  type="text"
++                  inputMode="numeric"
++                  placeholder="dd-mm-yyyy"
++                  value={toInput}
++                  onChange={(e) => setToInput(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
++                />
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.placement}</span>
++                <select
++                  aria-label={t.placement}
++                  value={draftSlot}
++                  onChange={(e) => setDraftSlot(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · {t.placement}
++                  </option>
++                  {Object.values(AD_SLOT_BY_ID).map((s) => (
++                    <option key={s.id} value={s.id}>
++                      {s.name}
++                    </option>
++                  ))}
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.surface}</span>
++                <select
++                  aria-label={t.surface}
++                  value={draftSurface}
++                  onChange={(e) => setDraftSurface(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · {t.surface}
++                  </option>
++                  <option value="pwa">PWA</option>
++                  <option value="extension">Extension</option>
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.cta}</span>
++                <select
++                  aria-label={t.cta}
++                  value={draftCta}
++                  onChange={(e) => setDraftCta(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · CTA
++                  </option>
++                  {ctaOptions.map((cta) => (
++                    <option key={cta} value={cta}>
++                      {cta}
++                    </option>
++                  ))}
++                </select>
++              </label>
+             </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Budget ${report.campaign.budgetUsd.toLocaleString()}
++            <div className="mt-2.5 flex flex-wrap items-center gap-2">
++              <button
++                type="button"
++                onClick={handleApplyFilters}
++                className="min-h-[44px] px-3.5 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
++              >
++                {t.apply}
++              </button>
++              <button
++                type="button"
++                onClick={handleResetFilters}
++                className="min-h-[44px] px-3 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-xs font-bold cursor-pointer"
++              >
++                {t.reset}
++              </button>
++              <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++                {t.periodLabel}: {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)}
++              </span>
++              {filterError && (
++                <span role="alert" className="text-[11px] font-bold text-[#EA4335]">
++                  {filterError}
++                </span>
++              )}
+             </div>
+           </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPC</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              ${report.totals.effectiveEcpcUsd.toFixed(2)}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Cap {report.campaign.frequencyCapPerSession}/session
++        )}
++
++        {/* KPI grid */}
++        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
++          {[
++            { label: t.impressions, value: report.totals.impressions.toLocaleString(), sub: `${t.goal} ${report.campaign.impressionGoal.toLocaleString()}`, color: '#202124' },
++            { label: t.clicks, value: report.totals.clicks.toLocaleString(), sub: t.utmNote, color: '#4285F4' },
++            { label: t.ctr, value: `${report.totals.ctrPercent.toFixed(2)}%`, sub: t.mrc, color: '#34A853' },
++            { label: t.goalPacing, value: `${report.totals.goalProgressPercent}%`, sub: pacingLabel, color: '#202124' },
++            { label: t.eCPM, value: `$${report.totals.effectiveEcpmUsd.toFixed(2)}`, sub: `${t.budget} $${report.campaign.budgetUsd.toLocaleString()}`, color: '#202124' },
++            { label: t.eCPC, value: `$${report.totals.effectiveEcpcUsd.toFixed(2)}`, sub: `${t.capSession} ${report.campaign.frequencyCapPerSession}`, color: '#202124' },
++          ].map((kpi) => (
++            <div key={kpi.label} className="p-3 min-h-[76px]">
++              <div className="text-[10px] font-semibold text-[#5F6368]">{kpi.label}</div>
++              <div className="mt-1 font-mono-num tabular-nums text-lg font-bold leading-tight" style={{ color: kpi.color }}>
++                {kpi.value}
++              </div>
++              <div className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">{kpi.sub}</div>
+             </div>
+-          </div>
++          ))}
+         </div>
++
++        {/* Period comparison */}
++        {localMatchedCampaign && (
++          <div className="border-t border-[#DADCE0] px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 bg-[#F8F9FA]">
++            <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++              <BarChart3 className="w-3.5 h-3.5 text-[#4285F4]" />
++              {t.comparisonTitle}
++            </span>
++            <span className="text-[10px] text-[#5F6368]">{t.comparisonHint}</span>
++            {comparison && (comparison.deltaImprPct !== null || comparison.deltaClickPct !== null) ? (
++              <span className="font-mono-num tabular-nums text-[11px] text-[#202124] inline-flex flex-wrap items-center gap-x-4 gap-y-1">
++                <span className="inline-flex items-center gap-1">
++                  {comparison.deltaImpressions >= 0 ? (
++                    <TrendingUp className="w-3.5 h-3.5 text-[#137333]" />
++                  ) : (
++                    <TrendingDown className="w-3.5 h-3.5 text-[#B06000]" />
++                  )}
++                  {t.deltaImpr}: <strong>{fmtDelta(comparison.deltaImpressions)} ({fmtDelta(comparison.deltaImprPct, '%')})</strong>
++                </span>
++                <span>
++                  {t.deltaClicks}: <strong>{fmtDelta(comparison.deltaClicks)} ({fmtDelta(comparison.deltaClickPct, '%')})</strong>
++                </span>
++                <span>
++                  {t.deltaCtr}: <strong>{fmtDelta(comparison.deltaCtrPts)}</strong>
++                </span>
++              </span>
++            ) : (
++              <span className="text-[11px] text-[#5F6368]">{t.noPriorData}</span>
++            )}
++          </div>
++        )}
+       </section>
+ 
+-      {/* Flight Delivery Pacing Visual + Daily Trend */}
++      {/* Daily + slot breakdown */}
+       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+         <section className="lg:col-span-7 bg-white border border-[#DADCE0] p-4 space-y-3">
+           <div className="flex items-center justify-between gap-2">
+-            <h2 className="m-0 text-xs font-bold text-[#202124]">
+-              Daily Impression &amp; Click Delivery
+-            </h2>
+-            <span className="font-mono-num text-[10px] text-[#5F6368]">
+-              {report.dailySeries.length} active delivery day(s)
++            <h2 className="m-0 text-xs font-bold text-[#202124]">{t.dailyTitle}</h2>
++            <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++              {report.dailySeries.length} {t.activeDays}
+             </span>
+           </div>
+ 
+           {report.dailySeries.length === 0 ? (
+-            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
+-              No impressions delivered yet for this flight window.
++            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368] min-h-[72px]">
++              {t.noDelivery}
+             </div>
+           ) : (
+             <div className="space-y-2">
+@@ -362,21 +915,17 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+                 const widthPct = Math.max(4, Math.round((day.impressions / maxDailyImpr) * 100));
+                 return (
+                   <div key={day.date} className="grid grid-cols-12 items-center gap-2 text-[11px]">
+-                    <div className="col-span-3 sm:col-span-2 font-mono-num text-[#5F6368]">
+-                      {day.date.slice(5)}
++                    <div className="col-span-3 sm:col-span-2 font-mono-num tabular-nums text-[#5F6368]">
++                      {formatDdMmYyyy(day.date)}
+                     </div>
+                     <div className="col-span-5 sm:col-span-6 h-[16px] bg-[#F1F3F4] flex items-center">
+-                      <div
+-                        className="h-full"
+-                        style={{
+-                          width: `${widthPct}%`,
+-                          backgroundColor: report.advertiser.brandColor,
+-                        }}
+-                      />
++                      <div className="h-full" style={{ width: `${widthPct}%`, backgroundColor: report.advertiser.brandColor }} />
+                     </div>
+-                    <div className="col-span-4 text-right font-mono-num text-[#202124] whitespace-nowrap">
++                    <div className="col-span-4 text-right font-mono-num tabular-nums text-[#202124] whitespace-nowrap">
+                       {day.impressions.toLocaleString()}{' '}
+-                      <span className="text-[#5F6368]">· {day.clicks} clk ({day.ctrPercent}%)</span>
++                      <span className="text-[#5F6368]">
++                        · {day.clicks} ({day.ctrPercent}%)
++                      </span>
+                     </div>
+                   </div>
+                 );
+@@ -385,15 +934,12 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+           )}
+         </section>
+ 
+-        {/* Slot & Surface Breakdown */}
+         <section className="lg:col-span-5 bg-white border border-[#DADCE0] p-4 space-y-3">
+-          <h2 className="m-0 text-xs font-bold text-[#202124]">
+-            Placement Slot &amp; Surface Breakdown
+-          </h2>
++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.slotTitle}</h2>
+ 
+           {report.slotBreakdown.length === 0 ? (
+             <div className="p-4 bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
+-              Awaiting delivery across assigned slots ({report.campaign.slotIds.join(', ')}).
++              {t.awaiting} ({report.campaign.slotIds.join(', ')}).
+             </div>
+           ) : (
+             <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+@@ -401,14 +947,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+                 <div key={slot.slotId} className="p-2.5 space-y-1">
+                   <div className="flex items-center justify-between gap-2 text-xs">
+                     <span className="font-bold text-[#202124] truncate">{slot.slotName}</span>
+-                    <span className="font-mono-num text-[10px] text-[#5F6368] uppercase shrink-0">
+-                      {slot.surface} · {slot.sharePercent}% share
++                    <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368] uppercase shrink-0">
++                      {slot.surface} · {slot.sharePercent}% {t.share}
+                     </span>
+                   </div>
+-                  <div className="flex items-center justify-between font-mono-num text-[11px] text-[#5F6368]">
+-                    <span>{slot.impressions.toLocaleString()} impressions</span>
++                  <div className="flex items-center justify-between font-mono-num tabular-nums text-[11px] text-[#5F6368]">
++                    <span>{slot.impressions.toLocaleString()} {t.impressionsCol.toLowerCase()}</span>
+                     <span className="text-[#202124] font-semibold">
+-                      {slot.clicks.toLocaleString()} clicks · {slot.ctrPercent}% CTR
++                      {slot.clicks.toLocaleString()} {t.clicksCol.toLowerCase()} · {slot.ctrPercent}% CTR
+                     </span>
+                   </div>
+                 </div>
+@@ -416,34 +962,184 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             </div>
+           )}
+ 
+-          {/* Delivery Methodology Note */}
+           <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] text-[#5F6368] space-y-1">
+-            <div className="font-bold text-[#202124]">Measurement &amp; Brand Safety Standards</div>
+-            <p className="m-0 leading-relaxed">
+-              Direct first-party sponsorships only. Impressions are counted after ≥50% viewport
+-              visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin,
+-              and Focus Mode sessions are strictly excluded from ad delivery.
+-            </p>
++            <div className="font-bold text-[#202124]">{t.methodTitle}</div>
++            <p className="m-0 leading-relaxed">{t.methodBody}</p>
+           </div>
+         </section>
+       </div>
+ 
+-      {/* Creative Asset Breakdown Table */}
++      {/* Demographic analytics */}
++      <section className="bg-white border border-[#202124]" aria-label={t.demoTitle}>
++        <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
++          <div>
++            <h2 className="m-0 text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++              <UsersRound className="w-4 h-4 text-[#4285F4]" />
++              {t.demoTitle}
++            </h2>
++            <div className="text-[10px] text-[#5F6368]">{locale === 'vi' ? 'Thống kê nhân khẩu học' : 'Demographic Analytics'} · {t.demoSubtitle}</div>
++          </div>
++          {demographicReport && (
++            <button
++              type="button"
++              onClick={handleCopyDemographics}
++              className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer print:hidden"
++            >
++              <Copy className="w-3.5 h-3.5" />
++              <span>{t.copyDemo}</span>
++            </button>
++          )}
++        </div>
++
++        <div className="p-4 space-y-3">
++          {demographicReport ? (
++            <>
++              <div className="grid grid-cols-2 sm:grid-cols-5 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white text-center">
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.totalUsers}</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.uniqueUsers}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#137333]">{demographicReport.nameCoveragePct}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.nameCoverage} · {t.nameProfile}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.age}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.ageCoverage}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.gender}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.genderCoverage}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.location}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.locationCoverage}</div>
++                </div>
++              </div>
++
++              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
++                {t.demoSourceNote}
++                <span className="block mt-1 text-[9px] font-mono-num tabular-nums text-[#444746]">{t.demoSourceLocal}</span>
++              </p>
++
++              {demographicReport.suppressedSmallCohort && (
++                <div className="p-2.5 bg-[#FEF7E0] border border-[#B06000] text-[11px] font-bold text-[#202124]">
++                  {t.privacyCap}
++                </div>
++              )}
++
++              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
++                    <UserRound className="w-3.5 h-3.5" /> {t.ageGroups}
++                  </div>
++                  {demographicReport.summary.ageBreakdown.map((b) => (
++                    <BucketBar key={`age-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                  ))}
++                </div>
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368]">{t.gender}</div>
++                  {demographicReport.summary.genderBreakdown.map((b) => (
++                    <BucketBar key={`gender-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                  ))}
++                </div>
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
++                    <MapPin className="w-3.5 h-3.5" /> {t.topLocations}
++                  </div>
++                  {demographicReport.summary.topLocations.map((b) => (
++                    <BucketBar key={`loc-${b.key}`} bucket={b} label={b.vi} />
++                  ))}
++                </div>
++              </div>
++
++              {/* Retention + route engagement */}
++              <div className="border border-[#DADCE0]">
++                <div className="px-3 py-2 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
++                  <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++                    <Clock3 className="w-3.5 h-3.5 text-[#4285F4]" />
++                    {t.retentionTitle}
++                  </span>
++                  <span className="text-[10px] text-[#5F6368]">{t.retentionSub}</span>
++                </div>
++                <div className="p-3 space-y-3">
++                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-[#5F6368] font-mono-num tabular-nums">
++                    <span>
++                      {t.retentionAvg}:{' '}
++                      <strong className="text-[#202124]">
++                        {demographicReport.retention.avgRetentionHours} {t.hours}
++                      </strong>
++                    </span>
++                    <span>
++                      {demographicReport.retention.usersWithRetention} {t.retentionUsers}
++                    </span>
++                    <span>
++                      {t.retentionTotal}:{' '}
++                      <strong className="text-[#202124]">
++                        {demographicReport.retention.totalRetentionHours} {t.hours}
++                      </strong>
++                    </span>
++                  </div>
++
++                  {demographicReport.routeEngagement.length > 0 ? (
++                    <div className="overflow-x-auto">
++                      <table className="w-full text-left border-collapse text-xs">
++                        <thead>
++                          <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
++                            <th className="px-2.5 py-1.5 font-semibold">
++                              <span className="inline-flex items-center gap-1">
++                                <Route className="w-3.5 h-3.5" /> {t.routeDestination}
++                              </span>
++                            </th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeVisits}</th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeShare}</th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeDwell}</th>
++                          </tr>
++                        </thead>
++                        <tbody className="divide-y divide-[#DADCE0]">
++                          {demographicReport.routeEngagement.map((r) => (
++                            <tr key={r.tab}>
++                              <td className="px-2.5 py-1.5 font-semibold text-[#202124]">
++                                {locale === 'vi' ? r.labelVi : r.labelEn}
++                              </td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#202124]">{r.visits}</td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">{r.sharePercent}%</td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">
++                                {r.avgDwellSeconds} {t.seconds}
++                              </td>
++                            </tr>
++                          ))}
++                        </tbody>
++                      </table>
++                    </div>
++                  ) : (
++                    <p className="m-0 text-[11px] text-[#5F6368]">{t.noRouteData}</p>
++                  )}
++                </div>
++              </div>
++            </>
++          ) : (
++            <p className="m-0 text-[11px] leading-relaxed text-[#5F6368]">{t.demoSourceRemote}</p>
++          )}
++        </div>
++      </section>
++
++      {/* Creative table */}
+       <section className="bg-white border border-[#DADCE0] overflow-x-auto">
+         <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex items-center justify-between gap-2">
+-          <h2 className="m-0 text-xs font-bold text-[#202124]">Creative Asset Performance</h2>
+-          <span className="font-mono-num text-[10px] text-[#5F6368]">
+-            {report.creativeBreakdown.length} creative(s)
++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.creativeTitle}</h2>
++          <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++            {report.creativeBreakdown.length} {t.creativeCount}
+           </span>
+         </div>
+         <table className="w-full text-left border-collapse text-xs">
+           <thead>
+             <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
+-              <th className="px-4 py-2 font-semibold">Creative &amp; Slot</th>
+-              <th className="px-3 py-2 font-semibold">Status</th>
+-              <th className="px-3 py-2 font-semibold text-right">Impressions</th>
+-              <th className="px-3 py-2 font-semibold text-right">Clicks</th>
+-              <th className="px-4 py-2 font-semibold text-right">CTR</th>
++              <th className="px-4 py-2 font-semibold">{t.creativeCol}</th>
++              <th className="px-3 py-2 font-semibold">{t.statusCol}</th>
++              <th className="px-3 py-2 font-semibold text-right">{t.impressionsCol}</th>
++              <th className="px-3 py-2 font-semibold text-right">{t.clicksCol}</th>
++              <th className="px-4 py-2 font-semibold text-right">{t.ctrCol}</th>
+             </tr>
+           </thead>
+           <tbody className="divide-y divide-[#DADCE0]">
+@@ -451,34 +1147,34 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+               <tr key={crv.creativeId}>
+                 <td className="px-4 py-2.5">
+                   <div className="font-bold text-[#202124]">{crv.headline}</div>
+-                  <div className="text-[10px] font-mono-num text-[#5F6368] flex flex-wrap items-center gap-x-2">
++                  <div className="text-[10px] font-mono-num tabular-nums text-[#5F6368] flex flex-wrap items-center gap-x-2">
+                     <span>{crv.badgeText}</span>
+                     <span>·</span>
+                     <span>{AD_SLOT_BY_ID[crv.slotId]?.name ?? crv.slotId}</span>
+                     <span>·</span>
++                    <span className="font-semibold text-[#202124]">{crv.ctaLabel}</span>
++                    <span>·</span>
+                     <a
+                       href={crv.trackedUrl}
+                       target="_blank"
+                       rel="noopener noreferrer sponsored"
+                       className="text-[#4285F4] hover:underline inline-flex items-center gap-0.5"
+                     >
+-                      <span>Tracked URL</span>
++                      <span>{t.trackedUrl}</span>
+                       <ArrowUpRight className="w-3 h-3" />
+                     </a>
+                   </div>
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-[10px] uppercase font-bold">
+-                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>
+-                    {crv.status}
+-                  </span>
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-[10px] uppercase font-bold">
++                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>{crv.status}</span>
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-right text-[#202124]">
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#202124]">
+                   {crv.impressions.toLocaleString()}
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-right text-[#4285F4] font-semibold">
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#4285F4] font-semibold">
+                   {crv.clicks.toLocaleString()}
+                 </td>
+-                <td className="px-4 py-2.5 font-mono-num text-right text-[#137333] font-bold">
++                <td className="px-4 py-2.5 font-mono-num tabular-nums text-right text-[#137333] font-bold">
+                   {crv.ctrPercent.toFixed(2)}%
+                 </td>
+               </tr>
+@@ -486,6 +1182,13 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+           </tbody>
+         </table>
+       </section>
++
++      <div className="flex items-center gap-1.5 text-[10px] font-mono-num tabular-nums text-[#5F6368] print:hidden">
++        <ShieldCheck className="w-3.5 h-3.5 text-[#137333]" />
++        <span>
++          {report.campaign.orderCode} · {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)} · {getTodayIsoDate()}
++        </span>
++      </div>
+     </div>
+   );
+ };
+diff --git a/src/lib/adEngine.ts b/src/lib/adEngine.ts
+index c01d906..c5cb9e3 100644
+--- a/src/lib/adEngine.ts
++++ b/src/lib/adEngine.ts
+@@ -639,7 +639,8 @@ export function recordAdEventInState(
+ export function buildCampaignPerformanceReport(
+   state: DirectAdsState,
+   campaignId: string,
+-  now = new Date()
++  now = new Date(),
++  filter?: CampaignReportFilter
+ ): CampaignPerformanceReport | null {
+   const campaign = state.campaigns.find((c) => c.id === campaignId);
+   if (!campaign) return null;
+@@ -647,7 +648,7 @@ export function buildCampaignPerformanceReport(
+   if (!advertiser) return null;
+ 
+   const todayIso = getTodayIsoDate(now);
+-  const rows = state.dailyMetrics.filter((m) => m.campaignId === campaign.id);
++  const rows = filterDailyMetrics(state, campaign.id, filter);
+ 
+   let totalImpressions = 0;
+   let totalClicks = 0;
+@@ -754,7 +755,12 @@ export function buildCampaignPerformanceReport(
+     });
+ 
+   const creativeBreakdown = state.creatives
+-    .filter((c) => c.campaignId === campaign.id)
++    .filter(
++      (c) =>
++        c.campaignId === campaign.id &&
++        (!filter?.ctaLabel || filter.ctaLabel === 'all' || c.ctaLabel === filter.ctaLabel) &&
++        (!filter?.slotId || filter.slotId === 'all' || c.slotId === filter.slotId)
++    )
+     .map((creative) => {
+       const m = byCreative.get(creative.id) ?? { impressions: 0, clicks: 0 };
+       return {
+@@ -801,6 +807,92 @@ export function buildCampaignPerformanceReport(
+   };
+ }
+ 
++export interface CampaignReportFilter {
++  fromDate?: string; // YYYY-MM-DD
++  toDate?: string; // YYYY-MM-DD
++  slotId?: AdSlotId | 'all';
++  surface?: AdSurface | 'all';
++  ctaLabel?: string; // '' / 'all' = every CTA of the campaign
++}
++
++export interface CampaignReportComparison {
++  deltaImpressions: number;
++  deltaClicks: number;
++  deltaCtrPts: number;
++  deltaImprPct: number | null;
++  deltaClickPct: number | null;
++}
++
++function filterDailyMetrics(state: DirectAdsState, campaignId: string, filter?: CampaignReportFilter): AdDailyMetric[] {
++  return state.dailyMetrics.filter((m) => {
++    if (m.campaignId !== campaignId) return false;
++    if (filter?.fromDate && m.date < filter.fromDate) return false;
++    if (filter?.toDate && m.date > filter.toDate) return false;
++    if (filter?.slotId && filter.slotId !== 'all' && m.slotId !== filter.slotId) return false;
++    if (filter?.surface && filter.surface !== 'all' && m.surface !== filter.surface) return false;
++    if (filter?.ctaLabel && filter.ctaLabel !== 'all') {
++      const creative = state.creatives.find((c) => c.id === m.creativeId);
++      if (!creative || creative.ctaLabel !== filter.ctaLabel) return false;
++    }
++    return true;
++  });
++}
++
++function shiftIsoDate(iso: string, deltaDays: number): string {
++  const d = new Date(`${iso}T00:00:00Z`);
++  d.setUTCDate(d.getUTCDate() + deltaDays);
++  const yyyy = d.getUTCFullYear();
++  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
++  const dd = String(d.getUTCDate()).padStart(2, '0');
++  return `${yyyy}-${mm}-${dd}`;
++}
++
++/**
++ * Compares the filtered window against the immediately preceding window of
++ * the same length (same slot/surface/CTA filters, dates shifted back).
++ */
++export function buildCampaignReportComparison(
++  state: DirectAdsState,
++  campaign: Pick<AdCampaign, 'id' | 'startDate' | 'endDate'>,
++  filter: CampaignReportFilter | undefined,
++  current: { impressions: number; clicks: number; ctrPercent: number }
++): CampaignReportComparison | null {
++  const from = filter?.fromDate ?? campaign.startDate;
++  const to = filter?.toDate ?? campaign.endDate;
++  if (!from || !to || from > to) return null;
++  const lenDays = daysBetweenIso(from, to);
++  const prevTo = shiftIsoDate(from, -1);
++  const prevFrom = shiftIsoDate(prevTo, -(lenDays - 1));
++  const prevRows = filterDailyMetrics(state, campaign.id, { ...filter, fromDate: prevFrom, toDate: prevTo });
++  const prevImpr = prevRows.reduce((s, r) => s + r.impressions, 0);
++  const prevClicks = prevRows.reduce((s, r) => s + r.clicks, 0);
++  const prevCtr = prevImpr > 0 ? (prevClicks / prevImpr) * 100 : 0;
++  const pct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null);
++  return {
++    deltaImpressions: current.impressions - prevImpr,
++    deltaClicks: current.clicks - prevClicks,
++    deltaCtrPts: Math.round((current.ctrPercent - prevCtr) * 100) / 100,
++    deltaImprPct: pct(current.impressions, prevImpr),
++    deltaClickPct: pct(current.clicks, prevClicks),
++  };
++}
++
++/** Parses a `dd-mm-yyyy` filter value; returns ISO `yyyy-mm-dd` or null when invalid. */
++export function parseDdMmYyyy(value: string): string | null {
++  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
++  if (!match) return null;
++  const [, dd, mm, yyyy] = match;
++  const iso = `${yyyy}-${mm}-${dd}`;
++  const d = new Date(`${iso}T00:00:00Z`);
++  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return null;
++  return iso;
++}
++
++export function formatDdMmYyyy(isoDate: string): string {
++  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
++  return match ? `${match[3]}-${match[2]}-${match[1]}` : isoDate;
++}
++
+ /**
+  * Escapes CSV fields safely against spreadsheet formula injection (`=`, `+`, `-`, `@`).
+  */
+@@ -810,20 +902,21 @@ function csvSafeCell(value: string | number): string {
+   return `"${neutralized.replace(/"/g, '""')}"`;
+ }
+ 
+-export function serializeReportToCsv(report: CampaignPerformanceReport): string {
++export function serializeReportToCsv(report: CampaignPerformanceReport, locale: 'vi' | 'en' = 'vi'): string {
++  const isVi = locale === 'vi';
+   const lines: string[] = [];
+   lines.push(
+     [
+-      'Order Code',
+-      'Advertiser',
+-      'Campaign',
+-      'Flight Start',
+-      'Flight End',
+-      'Status',
+-      'Date',
+-      'Impressions',
+-      'Clicks',
+-      'CTR (%)',
++      isVi ? 'Mã đơn hàng' : 'Order Code',
++      isVi ? 'Nhà quảng cáo' : 'Advertiser',
++      isVi ? 'Chiến dịch' : 'Campaign',
++      isVi ? 'Bắt đầu' : 'Flight Start',
++      isVi ? 'Kết thúc' : 'Flight End',
++      isVi ? 'Trạng thái' : 'Status',
++      isVi ? 'Ngày (dd-mm-yyyy)' : 'Date (dd-mm-yyyy)',
++      isVi ? 'Hiển thị' : 'Impressions',
++      isVi ? 'Nhấp' : 'Clicks',
++      isVi ? 'CTR (%)' : 'CTR (%)',
+     ]
+       .map(csvSafeCell)
+       .join(',')
+@@ -835,8 +928,8 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
+         report.campaign.orderCode,
+         report.advertiser.name,
+         report.campaign.name,
+-        report.campaign.startDate,
+-        report.campaign.endDate,
++        formatDdMmYyyy(report.campaign.startDate),
++        formatDdMmYyyy(report.campaign.endDate),
+         report.totals.pacingStatus,
+         'TOTAL',
+         report.totals.impressions,
+@@ -853,10 +946,10 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
+           report.campaign.orderCode,
+           report.advertiser.name,
+           report.campaign.name,
+-          report.campaign.startDate,
+-          report.campaign.endDate,
++          formatDdMmYyyy(report.campaign.startDate),
++          formatDdMmYyyy(report.campaign.endDate),
+           report.totals.pacingStatus,
+-          day.date,
++          formatDdMmYyyy(day.date),
+           day.impressions,
+           day.clicks,
+           day.ctrPercent,
+diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
+index 7cb12ab..e451f50 100644
+--- a/src/lib/demographics.ts
++++ b/src/lib/demographics.ts
+@@ -127,6 +127,125 @@ export interface DemographicSummary {
+   topLocations: DemographicBucket[];
+ }
+ 
++interface BrandDemographicsCapBreach {
++  included: DemographicRecord[];
++  suppressed: boolean;
++}
++
++/**
++ * Brand-safe demographics: canonical dedupe by Google `sub`, then a small-cell
++ * privacy cap — cohorts under 5 unique users are suppressed (all buckets show
++ * Unspecified) so a brand report never leaks a slice that identifies someone.
++ */
++function applyBrandPrivacyCap(records: readonly DemographicRecord[], minCohort = 5): BrandDemographicsCapBreach {
++  if (records.length >= minCohort) return { included: [...records], suppressed: false };
++  return { included: records.map((r) => ({ sub: r.sub })), suppressed: true };
++}
++
++/** Canonical person count for a brand report: unique Google `sub` values only. */
++export function countUniqueGoogleSubs(
++  users: readonly { googleSub: string }[]
++): number {
++  const seen = new Set<string>();
++  for (const u of users) {
++    const sub = u.googleSub?.trim();
++    if (sub) seen.add(sub);
++  }
++  return seen.size;
++}
++
++export interface BrandDemographicReport {
++  summary: DemographicSummary;
++  suppressedSmallCohort: boolean;
++  minCohort: number;
++  /** Share of unique users who named a profile (Tên · Name coverage). */
++  nameCoveragePct: number;
++  /** Aggregate retention signal (giờ · hours), deduped by Google `sub`. */
++  retention: { usersWithRetention: number; avgRetentionHours: number; totalRetentionHours: number };
++  /** Route/menu engagement on this device (destination surfaces). */
++  routeEngagement: Array<{
++    tab: string;
++    labelVi: string;
++    labelEn: string;
++    visits: number;
++    sharePercent: number;
++    avgDwellSeconds: number;
++  }>;
++  /** Bilingual plain-text summary ready to paste into a brand email/report. */
++  summaryText: string;
++}
++
++const BRAND_REPORT_MIN_COHORT = 5;
++
++export function buildBrandDemographicReport(opts: {
++  users: readonly { googleSub: string; name?: string; ageGroup?: string; gender?: string; location?: string; retentionHours?: number }[];
++  mine?: MyDemographicsRecord | null;
++  routeEngagement?: ReadonlyArray<{ tab: string; labelVi: string; labelEn: string; visits: number; sharePercent: number; avgDwellSeconds: number }>;
++  locale: 'vi' | 'en';
++  campaignLabel?: string;
++  periodLabel?: string;
++}): BrandDemographicReport {
++  const deduped = buildDemographicRecords(opts.users, opts.mine);
++  const { included, suppressed } = applyBrandPrivacyCap(deduped, BRAND_REPORT_MIN_COHORT);
++  const summary = aggregateDemographics(included);
++
++  const nameCoveragePct =
++    summary.totalUsers > 0 ? Math.round((summary.namedUsers / summary.totalUsers) * 1000) / 10 : 0;
++
++  // Retention deduped by Google sub: later rows for the same sub keep the max.
++  const retentionBySub = new Map<string, number>();
++  for (const u of opts.users) {
++    const sub = u.googleSub?.trim();
++    if (!sub) continue;
++    const h = typeof u.retentionHours === 'number' && Number.isFinite(u.retentionHours) ? u.retentionHours : 0;
++    retentionBySub.set(sub, Math.max(retentionBySub.get(sub) ?? 0, h));
++  }
++  if (opts.mine?.sub && !retentionBySub.has(opts.mine.sub)) retentionBySub.set(opts.mine.sub, 0);
++  const retentionValues = [...retentionBySub.values()];
++  const totalRetentionHours = Math.round(retentionValues.reduce((s, v) => s + v, 0) * 10) / 10;
++  const retention = {
++    usersWithRetention: retentionValues.filter((v) => v > 0).length,
++    avgRetentionHours:
++      retentionValues.length > 0
++        ? Math.round((retentionValues.reduce((s, v) => s + v, 0) / retentionValues.length) * 10) / 10
++        : 0,
++    totalRetentionHours,
++  };
++
++  const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
++  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
++  const lines: string[] = [
++    opts.locale === 'vi'
++      ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`
++      : `Demographic analytics — ${opts.campaignLabel ?? 'Brand campaign'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`,
++    opts.locale === 'vi'
++      ? `Người dùng duy nhất (Google Sub ID): ${summary.totalUsers} · Độ phủ Tên: ${nameCoveragePct}%`
++      : `Unique users (Google Sub ID): ${summary.totalUsers} · Name coverage: ${nameCoveragePct}%`,
++    `${opts.locale === 'vi' ? 'Nhóm tuổi' : 'Age groups'}: ${summary.ageBreakdown.map(topLine).join(' · ')}`,
++    `${opts.locale === 'vi' ? 'Giới tính' : 'Gender'}: ${summary.genderBreakdown.map(topLine).join(' · ')}`,
++    `${opts.locale === 'vi' ? 'Nơi ở nổi bật' : 'Top locations'}: ${summary.topLocations.map(topLine).join(' · ')}`,
++    opts.locale === 'vi'
++      ? 'Lưu giữ trung bình: ' + retention.avgRetentionHours + ' giờ · ' + retention.usersWithRetention + ' người dùng có dữ liệu lưu giữ'
++      : 'Average retention: ' + retention.avgRetentionHours + ' hours · ' + retention.usersWithRetention + ' users with retention data',
++  ];
++  if (routeEngagement.length) {
++    lines.push(
++      `${opts.locale === 'vi' ? 'Tương tác tuyến đích' : 'Destination route engagement'}: ${routeEngagement
++        .map((r) => `${opts.locale === 'vi' ? r.labelVi : r.labelEn} ${r.visits} (${r.sharePercent}%)`)
++        .join(' · ')}`
++    );
++  }
++  if (suppressed) {
++    lines.push(
++      opts.locale === 'vi'
++        ? `Quyền riêng tư: nhóm dưới ${BRAND_REPORT_MIN_COHORT} người dùng đã được ẩn chi tiết (hiện “Chưa cập nhật”).`
++        : `Privacy: cohorts under ${BRAND_REPORT_MIN_COHORT} users have detail suppressed (shown as “Unspecified”).`
++    );
++  }
++
++  return { summary, suppressedSmallCohort: suppressed, minCohort: BRAND_REPORT_MIN_COHORT, nameCoveragePct, retention, routeEngagement, summaryText: lines.join('\n') };
++}
++
+ function pctOf(count: number, total: number): number {
+   return total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
+ }
+`````
+<!-- CODING-TASKS:END -->` ngay dưới
++   heading `## Nội dung file nguyên văn…`. Không sửa tay các mục do script
++   sinh; muốn sửa thì sửa script rồi chạy lại với cùng `--id`.
++
++   **Fixed markers** — `coding.md` must keep the exact
++   `<!-- CODING-TASKS:START -->` / `<!-- CODING-TASKS:END -->` markers right
++   under the `## Nội dung file nguyên văn…` heading. Never hand-edit
++   script-generated entries; fix the script instead and re-run with the
++   same `--id`.
++
+ ## Quy ước thường trực / Standing conventions
+ 
+ - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
+diff --git a/coding.md b/coding.md
+index f8ba05b..8b7411b 100644
+--- a/coding.md
++++ b/coding.md
+@@ -50,6 +50,9 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ 
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
++<!-- CODING-TASKS:START -->
++<!-- CODING-TASKS:END -->
++
+ ### `.env.example`
+ 
+ ```example
+diff --git a/package.json b/package.json
+index 4658f89..e64993c 100644
+--- a/package.json
++++ b/package.json
+@@ -9,6 +9,7 @@
+     "build": "vite build",
+     "preview": "vite preview",
+     "changelog": "node scripts/update-changelog.mjs",
++    "coding:update": "node scripts/update-coding.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+     "og:generate": "python3 scripts/generate_og_images.py",
+diff --git a/server.ts b/server.ts
+index 0bd9415..65093f7 100644
+--- a/server.ts
++++ b/server.ts
+@@ -36,13 +36,16 @@ import {
+ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
+ import {
+   buildCampaignPerformanceReport,
++  buildCampaignReportComparison,
+   createSeedDirectAdsState,
+   getCampaignTotals,
+   getTodayIsoDate,
++  parseDdMmYyyy,
+   recordAdEventInState,
+   sanitizeAdUrl,
+   sanitizeHexColor,
+   selectAdForSlot,
++  type CampaignReportFilter,
+ } from './src/lib/adEngine.ts';
+ import type {
+   GuideDownloadAnalyticsSummary,
+@@ -2532,7 +2535,38 @@ async function startServer(): Promise<void> {
+       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Partner performance report not found.');
+       return;
+     }
+-    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id);
++    // Optional filters: ?from=dd-mm-yyyy&to=dd-mm-yyyy&slot=<slotId>&surface=pwa|extension&cta=<label>
++    const fromRaw = String(req.query.from || '').trim();
++    const toRaw = String(req.query.to || '').trim();
++    const slotRaw = String(req.query.slot || '').trim();
++    const surfaceRaw = String(req.query.surface || '').trim();
++    const ctaRaw = String(req.query.cta || '').trim();
++    const fromIso = fromRaw ? parseDdMmYyyy(fromRaw) : undefined;
++    const toIso = toRaw ? parseDdMmYyyy(toRaw) : undefined;
++    if ((fromRaw && !fromIso) || (toRaw && !toIso) || (fromIso && toIso && fromIso > toIso)) {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
++      return;
++    }
++    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
++    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
++      return;
++    }
++    if (surfaceRaw && surfaceRaw !== 'all' && surfaceRaw !== 'pwa' && surfaceRaw !== 'extension') {
++      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid surface filter.');
++      return;
++    }
++    const filter: CampaignReportFilter | undefined =
++      fromIso || toIso || slotRaw || surfaceRaw || ctaRaw
++        ? {
++            fromDate: fromIso ?? undefined,
++            toDate: toIso ?? undefined,
++            slotId: slotRaw ? (slotRaw as CampaignReportFilter['slotId']) : undefined,
++            surface: surfaceRaw ? (surfaceRaw as CampaignReportFilter['surface']) : undefined,
++            ctaLabel: ctaRaw || undefined,
++          }
++        : undefined;
++    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id, new Date(), filter);
+     if (!report) {
+       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Unable to build report.');
+       return;
+@@ -2540,10 +2574,12 @@ async function startServer(): Promise<void> {
+     // Public partner report: strip internal booking notes before leaving the
+     // server. (shareToken intentionally stays — the holder already has it via
+     // the URL and the client uses it for "copy share link"; advertiser contact
+-    // PII is already excluded by buildCampaignPerformanceReport.)
++    // PII is already excluded by buildCampaignPerformanceReport, and detailed
++    // demographics are never sent to unauthenticated share-token holders.)
+     const publicCampaign = { ...report.campaign };
+     delete publicCampaign.notes;
+-    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign } } });
++    const comparison = buildCampaignReportComparison(directAdsStore, matchedCampaign, filter, report.totals);
++    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign, comparison } } });
+   });
+ 
+   // Strictly Admin-Protected Direct Brand Ad Management State
+diff --git a/src/App.tsx b/src/App.tsx
+index 7314f23..a19a042 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4579,6 +4579,8 @@ export default function App() {
+               onSelectCampaign={handleOpenPartnerReport}
+               onBack={() => navigateToTab(isAdmin ? 'admin' : 'notes')}
+               onToast={(msg) => showToast(msg)}
++              locale={locale}
++              demographicUsers={adminState.users}
+             />
+           )}
+ 
+diff --git a/src/components/BrandAdReportView.tsx b/src/components/BrandAdReportView.tsx
+index 6c94b37..4126b40 100644
+--- a/src/components/BrandAdReportView.tsx
++++ b/src/components/BrandAdReportView.tsx
+@@ -2,20 +2,293 @@ import React, { useEffect, useMemo, useState } from 'react';
+ import {
+   ArrowLeft,
+   ArrowUpRight,
++  BarChart3,
++  CalendarRange,
++  Clock3,
+   Copy,
+   Download,
+   FileJson,
++  FileText,
++  Filter,
+   Lock,
++  MapPin,
+   Printer,
++  Route,
+   ShieldCheck,
++  TrendingDown,
++  TrendingUp,
++  UserRound,
++  UsersRound,
+ } from 'lucide-react';
+ import type { CampaignPerformanceReport, DirectAdsState } from '../types/ads';
++import type { SupportedLocale } from '../data/seoContent';
+ import {
+   buildCampaignPerformanceReport,
++  buildCampaignReportComparison,
++  formatDdMmYyyy,
++  getTodayIsoDate,
++  parseDdMmYyyy,
+   serializeReportToCsv,
++  type CampaignReportFilter,
+ } from '../lib/adEngine';
+ import { fetchPartnerReportByToken } from '../lib/directAdsClient';
+ import { AD_SLOT_BY_ID } from '../lib/adEntitlement';
++import {
++  buildBrandDemographicReport,
++  loadMyDemographicsRecord,
++  type DemographicBucket,
++} from '../lib/demographics';
++import { buildMenuRanking, loadMenuVisits } from '../lib/seoInsights';
++import type { AdminUserRecord } from '../types/admin';
++
++const BRAND_REPORT_COPY = {
++  vi: {
++    backAdmin: 'Admin Zone',
++    back: 'Quay lại',
++    shareLink: 'Chia sẻ link',
++    copySummary: 'Sao chép tóm tắt',
++    csv: 'CSV',
++    json: 'JSON',
++    printPdf: 'In / PDF',
++    kicker: 'BÁO CÁO TÀI TRỢ TRỰC TIẾP PINNOTE',
++    pacing: {
++      'On Track': 'Đúng nhịp',
++      Ahead: 'Vượt nhịp',
++      'Under-Pacing': 'Chậm nhịp',
++      Completed: 'Đã hoàn thành',
++      Scheduled: 'Đã lên lịch',
++      Paused: 'Tạm dừng',
++    } as Record<string, string>,
++    flight: 'Lịch chạy',
++    daysElapsed: 'ngày đã qua',
++    daysTotal: 'ngày tổng',
++    daysRemaining: 'ngày còn lại',
++    verified: 'Telemetry bên thứ nhất đã xác minh',
++    generated: 'Tạo lúc',
++    surfaces: 'Bề mặt',
++    impressions: 'Lượt hiển thị đã giao',
++    clicks: 'Lượt nhấp đã xác minh',
++    ctr: 'CTR gộp',
++    goalPacing: 'Tiến độ mục tiêu',
++    eCPM: 'eCPM hiệu dụng',
++    eCPC: 'eCPC hiệu dụng',
++    goal: 'Mục tiêu',
++    utmNote: 'Thoát có UTM',
++    mrc: 'MRC viewable',
++    budget: 'Ngân sách',
++    capSession: 'Giới hạn/phiên',
++    filterTitle: 'Lọc báo cáo',
++    filterHint: ' lọc theo brand/chiến dịch, khoảng ngày, vị trí và CTA.',
++    brandCampaign: 'Brand / Chiến dịch',
++    advertiserPrefix: 'Nhà quảng cáo',
++    dateFrom: 'Từ ngày (dd-mm-yyyy)',
++    dateTo: 'Đến ngày (dd-mm-yyyy)',
++    placement: 'Vị trí / Placement',
++    surface: 'Bề mặt / Surface',
++    cta: 'CTA',
++    all: 'Tất cả',
++    apply: 'Áp dụng lọc',
++    reset: 'Đặt lại',
++    invalidDate: 'Ngày không hợp lệ — dùng định dạng dd-mm-yyyy (ví dụ 01-12-2026).',
++    invalidRange: 'Khoảng ngày không hợp lệ — “Từ ngày” phải trước hoặc bằng “Đến ngày”.',
++    periodLabel: 'Kỳ báo cáo',
++    comparisonTitle: 'So sánh kỳ trước',
++    comparisonHint: 'Cùng độ dài kỳ, dịch ngược về quá khứ, giữ nguyên bộ lọc vị trí/CTA.',
++    deltaImpr: 'Δ hiển thị',
++    deltaClicks: 'Δ nhấp',
++    deltaCtr: 'Δ CTR (điểm %)',
++    noPriorData: 'Chưa có dữ liệu kỳ trước trong khoảng lân cận.',
++    dailyTitle: 'Hiển thị & nhấp theo ngày',
++    activeDays: 'ngày giao hàng đang hoạt động',
++    noDelivery: 'Chưa có lượt hiển thị nào trong cửa sổ này.',
++    slotTitle: 'Phân rã vị trí & bề mặt',
++    share: 'tỷ trọng',
++    awaiting: 'Đang chờ giao hàng tại các vị trí đã gán',
++    methodTitle: 'Đo lường & tiêu chuẩn an toàn thương hiệu',
++    methodBody:
++      'Tài trợ trực tiếp bên thứ nhất. Lượt hiển thị được đếm sau ≥50% diện tích khung nhìn trong ≥1000ms (MRC viewability). Các phiên Pro trả phí, Lifetime, Review Pass, Admin và Focus Mode bị loại trừ nghiêm ngặt khỏi phân phối quảng cáo.',
++    creativeTitle: 'Hiệu quả mẫu quảng cáo',
++    creativeCount: 'mẫu quảng cáo',
++    creativeCol: 'Mẫu & vị trí',
++    statusCol: 'Trạng thái',
++    impressionsCol: 'Hiển thị',
++    clicksCol: 'Nhấp',
++    ctrCol: 'CTR',
++    trackedUrl: 'URL có gắn tracking',
++    demoTitle: 'Thống kê nhân khẩu học',
++    demoSubtitle: 'Tổng hợp theo Google Sub ID duy nhất — không định danh cá nhân',
++    demoSourceNote:
++      'Google đăng nhập chỉ cung cấp tên/email/`sub` — tuổi, giới tính và nơi ở là dữ liệu tự nguyện do người dùng khai báo; thiếu sẽ hiện “Chưa cập nhật · Unspecified”, không suy đoán và không chia sẻ định danh xuống báo cáo brand công khai.',
++    uniqueUsers: 'Người dùng duy nhất',
++    nameCoverage: 'Độ phủ Tên',
++    ageCoverage: 'Tuổi',
++    genderCoverage: 'Giới tính',
++    locationCoverage: 'Nơi ở',
++    ageGroups: 'Nhóm tuổi',
++    gender: 'Giới tính',
++    topLocations: 'Nơi ở nổi bật',
++    nameProfile: 'Tên / Hồ sơ',
++    retentionTitle: 'Lưu giữ & tương tác tuyến đích',
++    retentionSub: 'Trung bình theo người dùng duy nhất (Google Sub ID)',
++    retentionAvg: 'Lưu giữ trung bình',
++    retentionUsers: 'người dùng có dữ liệu lưu giữ',
++    retentionTotal: 'Tổng giờ lưu giữ',
++    hours: 'giờ',
++    routeDestination: 'Tuyến đích',
++    routeVisits: 'Lượt thăm',
++    routeShare: 'Tỷ trọng',
++    routeDwell: 'Dwell TB',
++    seconds: 'giây',
++    noRouteData: 'Chưa có dữ liệu tương tác tuyến trên thiết bị này.',
++    privacyCap: 'Quyền riêng tư: nhóm dưới 5 người dùng đã được ẩn chi tiết — mọi phân rã đều hiện “Chưa cập nhật”.',
++    demoSourceLocal: 'Nguồn cục bộ: hồ sơ người dùng trên thiết bị này + khai báo tự nguyện theo Google sub.',
++    demoSourceRemote: 'Báo cáo công khai qua share token: nhân khẩu học chi tiết bị ẩn theo quy tắc quyền riêng tư; chỉ hiển thị tóm tắt đã tổng hợp khi phiên Admin/host cục bộ xác minh.',
++    copyDemo: 'Sao chép Thống kê nhân khẩu học',
++    copyDemoDone: 'Đã sao chép Thống kê nhân khẩu học.',
++    copiedShare: 'Đã sao chép link báo cáo đối tác có thể chia sẻ.',
++    copySummaryDone: 'Đã sao chép tóm tắt báo cáo.',
++    exportedCsv: 'Đã xuất báo cáo CSV.',
++    exportedJson: 'Đã xuất báo cáo JSON.',
++    loading: 'Đang tải báo cáo đối tác đã xác minh…',
++    unavailableTitle: 'Báo cáo hiệu quả brand không khả dụng',
++    unavailableBody:
++      'Báo cáo chiến dịch đối tác là riêng tư và yêu cầu link chia sẻ brand hợp lệ (/partner-report/<token>) hoặc phiên Admin được ủy quyền.',
++    backWorkspace: 'Về không gian làm việc',
++    summaryHeader: 'TÓM TẮT BÁO CÁO HIỆU QUẢ CHIẾN DỊCH',
++    summaryLines: {
++      impressions: 'Hiển thị',
++      clicks: 'Nhấp',
++      ctr: 'CTR',
++      goal: 'Mục tiêu',
++      pacing: 'Nhịp giao',
++      ecpm: 'eCPM',
++      ecpc: 'eCPC',
++    },
++  },
++  en: {
++    backAdmin: 'Admin Zone',
++    back: 'Back',
++    shareLink: 'Share Link',
++    copySummary: 'Copy Summary',
++    csv: 'CSV',
++    json: 'JSON',
++    printPdf: 'Print / PDF',
++    kicker: 'PINNOTE DIRECT SPONSORSHIP REPORT',
++    pacing: {
++      'On Track': 'On Track',
++      Ahead: 'Ahead',
++      'Under-Pacing': 'Under-Pacing',
++      Completed: 'Completed',
++      Scheduled: 'Scheduled',
++      Paused: 'Paused',
++    } as Record<string, string>,
++    flight: 'Flight',
++    daysElapsed: 'days elapsed',
++    daysTotal: 'days total',
++    daysRemaining: 'days remaining',
++    verified: 'First-Party Verified Telemetry',
++    generated: 'Generated',
++    surfaces: 'Surfaces',
++    impressions: 'Delivered Impressions',
++    clicks: 'Verified Clicks',
++    ctr: 'Blended CTR',
++    goalPacing: 'Goal Pacing',
++    eCPM: 'Effective eCPM',
++    eCPC: 'Effective eCPC',
++    goal: 'Goal',
++    utmNote: 'UTM-tracked exits',
++    mrc: 'MRC viewable',
++    budget: 'Budget',
++    capSession: 'Cap per session',
++    filterTitle: 'Report filters',
++    filterHint: ' filter by brand/campaign, date range, placement and CTA.',
++    brandCampaign: 'Brand / Campaign',
++    advertiserPrefix: 'Advertiser',
++    dateFrom: 'From date (dd-mm-yyyy)',
++    dateTo: 'To date (dd-mm-yyyy)',
++    placement: 'Placement',
++    surface: 'Surface',
++    cta: 'CTA',
++    all: 'All',
++    apply: 'Apply filters',
++    reset: 'Reset',
++    invalidDate: 'Invalid date — use dd-mm-yyyy format (e.g. 01-12-2026).',
++    invalidRange: 'Invalid range — “From date” must be on or before “To date”.',
++    periodLabel: 'Reporting period',
++    comparisonTitle: 'Period-over-period comparison',
++    comparisonHint: 'Same-length previous window, shifted back in time, keeping placement/CTA filters.',
++    deltaImpr: 'Δ impressions',
++    deltaClicks: 'Δ clicks',
++    deltaCtr: 'Δ CTR (pts)',
++    noPriorData: 'No prior-period data in the adjacent window yet.',
++    dailyTitle: 'Daily Impression & Click Delivery',
++    activeDays: 'active delivery day(s)',
++    noDelivery: 'No impressions delivered yet for this window.',
++    slotTitle: 'Placement Slot & Surface Breakdown',
++    share: 'share',
++    awaiting: 'Awaiting delivery across assigned slots',
++    methodTitle: 'Measurement & Brand Safety Standards',
++    methodBody:
++      'Direct first-party sponsorships only. Impressions are counted after ≥50% viewport visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin, and Focus Mode sessions are strictly excluded from ad delivery.',
++    creativeTitle: 'Creative Asset Performance',
++    creativeCount: 'creative(s)',
++    creativeCol: 'Creative & Slot',
++    statusCol: 'Status',
++    impressionsCol: 'Impressions',
++    clicksCol: 'Clicks',
++    ctrCol: 'CTR',
++    trackedUrl: 'Tracked URL',
++    demoTitle: 'Demographic Analytics',
++    demoSubtitle: 'Aggregated by unique Google Sub ID — no personal identification',
++    demoSourceNote:
++      'Google sign-in provides only name/email/`sub` — age, gender and location come from voluntary self-declaration; missing values show as “Unspecified”, never guessed, and identifiers are never sent into public brand reports.',
++    uniqueUsers: 'Unique users',
++    nameCoverage: 'Name coverage',
++    ageCoverage: 'Age',
++    genderCoverage: 'Gender',
++    locationCoverage: 'Location',
++    ageGroups: 'Age groups',
++    gender: 'Gender',
++    topLocations: 'Top locations',
++    nameProfile: 'Name / Profile',
++    retentionTitle: 'Retention & Destination Route Engagement',
++    retentionSub: 'Per unique user average (Google Sub ID)',
++    retentionAvg: 'Average retention',
++    retentionUsers: 'users with retention data',
++    retentionTotal: 'Total retention hours',
++    hours: 'hours',
++    routeDestination: 'Destination route',
++    routeVisits: 'Visits',
++    routeShare: 'Share',
++    routeDwell: 'Avg dwell',
++    seconds: 'sec',
++    noRouteData: 'No route engagement data on this device yet.',
++    privacyCap: 'Privacy: cohorts under 5 users have detail suppressed — every breakdown shows “Unspecified”.',
++    demoSourceLocal: 'Local source: user directory on this device + voluntary declaration per Google sub.',
++    demoSourceRemote: 'Public share-token report: detailed demographics are hidden by privacy rules; only aggregated summary shows when a verified Admin/host session is present.',
++    copyDemo: 'Copy Demographic Analytics',
++    copyDemoDone: 'Demographic analytics copied.',
++    copiedShare: 'Copied shareable Partner Report link.',
++    copySummaryDone: 'Report summary copied.',
++    exportedCsv: 'CSV report exported.',
++    exportedJson: 'JSON report exported.',
++    loading: 'Loading verified partner performance report…',
++    unavailableTitle: 'Brand Performance Report Unavailable',
++    unavailableBody:
++      'Partner campaign reports are private and require either a valid brand share link (/partner-report/<token>) or an authorized Admin session.',
++    backWorkspace: 'Back to Workspace',
++    summaryHeader: 'CAMPAIGN PERFORMANCE REPORT SUMMARY',
++    summaryLines: {
++      impressions: 'Impressions',
++      clicks: 'Clicks',
++      ctr: 'CTR',
++      goal: 'Goal',
++      pacing: 'Pacing',
++      ecpm: 'eCPM',
++      ecpc: 'eCPC',
++    },
++  },
++} as const;
+ 
+ interface BrandAdReportViewProps {
+   adsState: DirectAdsState;
+@@ -25,6 +298,10 @@ interface BrandAdReportViewProps {
+   onSelectCampaign: (campaignId: string, shareToken: string) => void;
+   onBack: () => void;
+   onToast: (msg: string) => void;
++  /** App locale (VI default). Demographic buckets keep their own vi/en labels. */
++  locale?: SupportedLocale;
++  /** Directory users for local/admin demographics (deduped by Google sub). Optional on public share-token view. */
++  demographicUsers?: readonly AdminUserRecord[];
+ }
+ 
+ function downloadBlob(filename: string, content: string, mimeType: string): void {
+@@ -39,6 +316,20 @@ function downloadBlob(filename: string, content: string, mimeType: string): void
+   URL.revokeObjectURL(url);
+ }
+ 
++const BucketBar: React.FC<{ bucket: DemographicBucket; label: string }> = ({ bucket, label }) => (
++  <div className="flex items-center gap-2 text-[11px] min-h-[28px]">
++    <span className="w-[118px] shrink-0 truncate text-[#3C4043]" title={label}>
++      {label}
++    </span>
++    <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0" aria-hidden="true">
++      <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
++    </span>
++    <span className="w-[86px] shrink-0 text-right font-mono-num tabular-nums text-[#202124]">
++      {bucket.count} · {bucket.pct}%
++    </span>
++  </div>
++);
++
+ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+   adsState,
+   isAdmin,
+@@ -47,11 +338,20 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+   onSelectCampaign,
+   onBack,
+   onToast,
++  locale = 'vi',
++  demographicUsers,
+ }) => {
++  const t = BRAND_REPORT_COPY[locale];
+   const [remoteReport, setRemoteReport] = useState<CampaignPerformanceReport | null>(null);
+   const [loadingRemote, setLoadingRemote] = useState(false);
++  const [fromInput, setFromInput] = useState('');
++  const [toInput, setToInput] = useState('');
++  const [draftSlot, setDraftSlot] = useState<string>('all');
++  const [draftSurface, setDraftSurface] = useState<string>('all');
++  const [draftCta, setDraftCta] = useState<string>('all');
++  const [appliedFilter, setAppliedFilter] = useState<CampaignReportFilter | undefined>(undefined);
++  const [filterError, setFilterError] = useState<string | null>(null);
+ 
+-  // If opened with a shareToken not found locally, also check server-side report endpoint
+   const localMatchedCampaign = useMemo(() => {
+     if (shareToken) {
+       const byToken = adsState.campaigns.find((c) => c.shareToken === shareToken);
+@@ -67,6 +367,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+     return null;
+   }, [adsState.campaigns, shareToken, isAdmin, selectedCampaignId]);
+ 
++  // Reset the date window whenever the campaign changes (fixed flight window).
++  useEffect(() => {
++    if (!localMatchedCampaign) return;
++    setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
++    setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
++    setDraftSlot('all');
++    setDraftSurface('all');
++    setDraftCta('all');
++    setAppliedFilter(undefined);
++    setFilterError(null);
++  }, [localMatchedCampaign?.id]);
++
+   useEffect(() => {
+     if (!shareToken || localMatchedCampaign) {
+       setRemoteReport(null);
+@@ -87,57 +399,89 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+ 
+   const report = useMemo<CampaignPerformanceReport | null>(() => {
+     if (localMatchedCampaign) {
+-      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id);
++      return buildCampaignPerformanceReport(adsState, localMatchedCampaign.id, new Date(), appliedFilter);
+     }
+     return remoteReport;
+-  }, [adsState, localMatchedCampaign, remoteReport]);
++  }, [adsState, localMatchedCampaign, remoteReport, appliedFilter]);
++
++  const comparison = useMemo(() => {
++    if (!localMatchedCampaign || !report) return null;
++    return buildCampaignReportComparison(
++      adsState,
++      localMatchedCampaign,
++      appliedFilter,
++      report.totals
++    );
++  }, [adsState, localMatchedCampaign, appliedFilter, report]);
++
++  const ctaOptions = useMemo(() => {
++    if (!localMatchedCampaign) return [];
++    const seen = new Set<string>();
++    for (const c of adsState.creatives) {
++      if (c.campaignId === localMatchedCampaign.id) seen.add(c.ctaLabel);
++    }
++    return [...seen].sort((a, b) => a.localeCompare(b));
++  }, [adsState.creatives, localMatchedCampaign]);
++
++  const demographicReport = useMemo(() => {
++    if (!report || !localMatchedCampaign || !demographicUsers) return null;
++    const ranking = buildMenuRanking(loadMenuVisits()).slice(0, 6);
++    return buildBrandDemographicReport({
++      users: demographicUsers,
++      mine: loadMyDemographicsRecord(),
++      routeEngagement: ranking.map((r) => ({
++        tab: r.tab,
++        labelVi: r.vi,
++        labelEn: r.en,
++        visits: r.visits,
++        sharePercent: r.sharePercent,
++        avgDwellSeconds: r.avgDwellSeconds,
++      })),
++      locale,
++      campaignLabel: `${report.advertiser.name} — ${report.campaign.name}`,
++      periodLabel: `${formatDdMmYyyy(appliedFilter?.fromDate ?? report.campaign.startDate)} → ${formatDdMmYyyy(appliedFilter?.toDate ?? report.campaign.endDate)}`,
++    });
++  }, [report, localMatchedCampaign, demographicUsers, locale, appliedFilter]);
+ 
+   if (loadingRemote) {
+     return (
+-      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368]">
+-        Loading verified partner performance report…
++      <div className="bg-white border border-[#DADCE0] p-6 text-center text-xs text-[#5F6368] min-h-[120px]">
++        {t.loading}
+       </div>
+     );
+   }
+ 
+-  // Strict Access Boundary: Require either verified Admin session OR valid campaign shareToken
+   if (!report) {
+     return (
+       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
+         <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
+           <Lock className="w-5 h-5 text-[#202124]" />
+         </div>
+-        <h1 className="m-0 text-base font-bold text-[#202124]">
+-          Brand Performance Report Unavailable
+-        </h1>
+-        <p className="m-0 text-xs text-[#5F6368] max-w-[400px] mx-auto leading-relaxed">
+-          Partner campaign reports are private and require either a valid brand share link
+-          (<code className="font-mono">/partner-report/&lt;token&gt;</code>) or an authorized Admin session.
++        <h1 className="m-0 text-base font-bold text-[#202124]">{t.unavailableTitle}</h1>
++        <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
++          {t.unavailableBody}
+         </p>
+         <button
+           type="button"
+           onClick={onBack}
+           className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
+         >
+-          Back to Workspace
++          {t.backWorkspace}
+         </button>
+       </div>
+     );
+   }
+ 
+-  const maxDailyImpr = Math.max(
+-    1,
+-    ...report.dailySeries.map((d) => d.impressions)
+-  );
++  const maxDailyImpr = Math.max(1, ...report.dailySeries.map((d) => d.impressions));
++  const pacingLabel = t.pacing[report.totals.pacingStatus] ?? report.totals.pacingStatus;
+ 
+   const handleExportCsv = () => {
+-    const csv = serializeReportToCsv(report);
+     downloadBlob(
+       `pinnote-brand-report-${report.campaign.orderCode.toLowerCase()}.csv`,
+-      csv,
++      serializeReportToCsv(report, locale),
+       'text/csv;charset=utf-8'
+     );
+-    onToast(`Exported CSV report for ${report.campaign.orderCode}.`);
++    onToast(t.exportedCsv);
+   };
+ 
+   const handleExportJson = () => {
+@@ -146,15 +490,76 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+       JSON.stringify(report, null, 2),
+       'application/json;charset=utf-8'
+     );
+-    onToast(`Exported JSON report for ${report.campaign.orderCode}.`);
++    onToast(t.exportedJson);
+   };
+ 
+   const handleCopyShareLink = () => {
+-    const url = `${window.location.origin}/partner-report/${encodeURIComponent(
+-      report.campaign.shareToken
+-    )}`;
++    const url = `${window.location.origin}/partner-report/${encodeURIComponent(report.campaign.shareToken)}`;
+     navigator.clipboard?.writeText(url).catch(() => {});
+-    onToast('Copied shareable Partner Report link.');
++    onToast(t.copiedShare);
++  };
++
++  const buildSummaryText = (): string => {
++    const L = t.summaryLines;
++    const lines = [
++      t.summaryHeader,
++      `${report.advertiser.name} — ${report.campaign.name} (${report.campaign.orderCode})`,
++      `${t.flight}: ${formatDdMmYyyy(report.campaign.startDate)} → ${formatDdMmYyyy(report.campaign.endDate)} · ${pacingLabel}`,
++      `${L.impressions}: ${report.totals.impressions.toLocaleString()} · ${L.goal}: ${report.totals.goalProgressPercent}%`,
++      `${L.clicks}: ${report.totals.clicks.toLocaleString()} · ${L.ctr}: ${report.totals.ctrPercent.toFixed(2)}%`,
++      `${L.ecpm}: $${report.totals.effectiveEcpmUsd.toFixed(2)} · ${L.ecpc}: $${report.totals.effectiveEcpcUsd.toFixed(2)} · ${L.pacing}: ${pacingLabel}`,
++    ];
++    if (demographicReport) {
++      lines.push('', demographicReport.summaryText);
++    }
++    return lines.join('\n');
++  };
++
++  const handleCopySummary = () => {
++    navigator.clipboard?.writeText(buildSummaryText()).catch(() => {});
++    onToast(t.copySummaryDone);
++  };
++
++  const handleCopyDemographics = () => {
++    if (!demographicReport) return;
++    navigator.clipboard?.writeText(demographicReport.summaryText).catch(() => {});
++    onToast(t.copyDemoDone);
++  };
++
++  const handleApplyFilters = () => {
++    const fromIso = fromInput.trim() ? parseDdMmYyyy(fromInput) : null;
++    const toIso = toInput.trim() ? parseDdMmYyyy(toInput) : null;
++    if ((fromInput.trim() && !fromIso) || (toInput.trim() && !toIso)) {
++      setFilterError(t.invalidDate);
++      return;
++    }
++    if (fromIso && toIso && fromIso > toIso) {
++      setFilterError(t.invalidRange);
++      return;
++    }
++    setFilterError(null);
++    setAppliedFilter({
++      fromDate: fromIso ?? undefined,
++      toDate: toIso ?? undefined,
++      slotId: draftSlot === 'all' ? 'all' : (draftSlot as CampaignReportFilter['slotId']),
++      surface: draftSurface === 'all' ? 'all' : (draftSurface as CampaignReportFilter['surface']),
++      ctaLabel: draftCta,
++    });
++  };
++
++  const handleResetFilters = () => {
++    if (localMatchedCampaign) {
++      setFromInput(formatDdMmYyyy(localMatchedCampaign.startDate));
++      setToInput(formatDdMmYyyy(localMatchedCampaign.endDate));
++    } else {
++      setFromInput('');
++      setToInput('');
++    }
++    setDraftSlot('all');
++    setDraftSurface('all');
++    setDraftCta('all');
++    setAppliedFilter(undefined);
++    setFilterError(null);
+   };
+ 
+   const pacingColor =
+@@ -166,9 +571,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+         ? '#B06000'
+         : '#5F6368';
+ 
++  const fmtDelta = (v: number | null, suffix = ''): string =>
++    v === null ? '—' : `${v > 0 ? '+' : ''}${v}${suffix}`;
++  const periodFrom = appliedFilter?.fromDate ?? report.campaign.startDate;
++  const periodTo = appliedFilter?.toDate ?? report.campaign.endDate;
++
+   return (
+     <div className="space-y-4">
+-      {/* Top Action Bar (Hidden when printing to PDF) */}
++      {/* Top Action Bar (hidden when printing) */}
+       <div className="bg-white border border-[#DADCE0] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 print:hidden">
+         <div className="flex flex-wrap items-center gap-2 min-w-0">
+           <button
+@@ -177,18 +587,18 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-[#F8F9FA] hover:bg-[#E8EAED] text-[#202124] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <ArrowLeft className="w-3.5 h-3.5" />
+-            <span>{isAdmin ? 'Admin Zone' : 'Back'}</span>
++            <span>{isAdmin ? t.backAdmin : t.back}</span>
+           </button>
+ 
+           {isAdmin && adsState.campaigns.length > 0 && (
+             <select
+-              aria-label="Select campaign report"
++              aria-label={t.brandCampaign}
+               value={report.campaign.id}
+               onChange={(e) => {
+                 const next = adsState.campaigns.find((c) => c.id === e.target.value);
+                 if (next) onSelectCampaign(next.id, next.shareToken);
+               }}
+-              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[240px]"
++              className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] max-w-[260px] font-mono-num tabular-nums"
+             >
+               {adsState.campaigns.map((c) => (
+                 <option key={c.id} value={c.id}>
+@@ -206,7 +616,15 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <Copy className="w-3.5 h-3.5" />
+-            <span>Share Link</span>
++            <span>{t.shareLink}</span>
++          </button>
++          <button
++            type="button"
++            onClick={handleCopySummary}
++            className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
++          >
++            <FileText className="w-3.5 h-3.5" />
++            <span>{t.copySummary}</span>
+           </button>
+           <button
+             type="button"
+@@ -214,7 +632,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <Download className="w-3.5 h-3.5" />
+-            <span>CSV</span>
++            <span>{t.csv}</span>
+           </button>
+           <button
+             type="button"
+@@ -222,7 +640,7 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <FileJson className="w-3.5 h-3.5" />
+-            <span>JSON</span>
++            <span>{t.json}</span>
+           </button>
+           <button
+             type="button"
+@@ -230,17 +648,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+           >
+             <Printer className="w-3.5 h-3.5" />
+-            <span>Print / PDF</span>
++            <span>{t.printPdf}</span>
+           </button>
+         </div>
+       </div>
+ 
+-      {/* Executive Brand Report Header */}
++      {/* Executive header */}
+       <section className="bg-white border border-[#DADCE0]">
+-        <div
+-          className="h-[3px] w-full"
+-          style={{ backgroundColor: report.advertiser.brandColor }}
+-        />
++        <div className="h-[3px] w-full" style={{ backgroundColor: report.advertiser.brandColor }} />
+         <div className="p-4 flex flex-wrap items-start justify-between gap-4">
+           <div className="flex items-start gap-3 min-w-0">
+             <div
+@@ -250,111 +665,249 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+               {report.advertiser.monogram}
+             </div>
+             <div className="min-w-0 space-y-1">
+-              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num text-[#5F6368]">
+-                <span className="font-bold text-[#202124]">PINNOTE DIRECT SPONSORSHIP REPORT</span>
++              <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono-num tabular-nums text-[#5F6368]">
++                <span className="font-bold text-[#202124]">{t.kicker}</span>
+                 <span>·</span>
+                 <span>{report.campaign.orderCode}</span>
+                 <span>·</span>
+                 <span style={{ color: pacingColor }} className="font-bold">
+-                  {report.totals.pacingStatus}
++                  {pacingLabel}
+                 </span>
+               </div>
+               <h1 className="m-0 text-lg font-bold text-[#202124] leading-tight">
+                 {report.advertiser.name} — {report.campaign.name}
+               </h1>
+               <div className="text-xs text-[#5F6368]">
+-                {report.advertiser.industry} · Flight{' '}
+-                <span className="font-mono-num text-[#202124] font-semibold">
+-                  {report.campaign.startDate} to {report.campaign.endDate}
++                {report.advertiser.industry} · {t.flight}{' '}
++                <span className="font-mono-num tabular-nums text-[#202124] font-semibold">
++                  {formatDdMmYyyy(report.campaign.startDate)} → {formatDdMmYyyy(report.campaign.endDate)}
+                 </span>{' '}
+-                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} days elapsed ·{' '}
+-                {report.totals.flightRemainingDays} days remaining)
++                ({report.totals.flightElapsedDays}/{report.totals.flightTotalDays} {t.daysElapsed} ·{' '}
++                {report.totals.flightRemainingDays} {t.daysRemaining})
+               </div>
+             </div>
+           </div>
+ 
+-          <div className="text-right font-mono-num text-[11px] text-[#5F6368] shrink-0">
++          <div className="text-right font-mono-num tabular-nums text-[11px] text-[#5F6368] shrink-0">
+             <div className="inline-flex items-center gap-1 text-[#137333] font-bold">
+               <ShieldCheck className="w-3.5 h-3.5" />
+-              <span>First-Party Verified Telemetry</span>
++              <span>{t.verified}</span>
++            </div>
++            <div>
++              {t.generated}{' '}
++              {new Date(report.generatedAt).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}
+             </div>
+-            <div>Generated {new Date(report.generatedAt).toLocaleString()}</div>
+             <div>
+-              Surfaces: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
++              {t.surfaces}: {report.campaign.targetSurfaces.map((s) => s.toUpperCase()).join(' + ')}
+             </div>
+           </div>
+         </div>
+ 
+-        {/* 6-Metric Executive KPI Grid */}
+-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Delivered Impressions</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              {report.totals.impressions.toLocaleString()}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Goal {report.campaign.impressionGoal.toLocaleString()}
++        {/* Filter bar */}
++        {localMatchedCampaign && (
++          <div className="border-t border-[#DADCE0] px-4 py-3 bg-[#F8F9FA] print:hidden">
++            <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
++              <Filter className="w-3.5 h-3.5 text-[#4285F4]" />
++              <span>
++                {t.filterTitle}
++                <span className="font-medium text-[#5F6368]">{t.filterHint}</span>
++              </span>
+             </div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Verified Clicks</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#4285F4]">
+-              {report.totals.clicks.toLocaleString()}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">UTM-tracked exits</div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Blended CTR</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#34A853]">
+-              {report.totals.ctrPercent.toFixed(2)}%
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">MRC viewable</div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Goal Pacing</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              {report.totals.goalProgressPercent}%
+-            </div>
+-            <div className="font-mono-num text-[10px]" style={{ color: pacingColor }}>
+-              {report.totals.pacingStatus}
+-            </div>
+-          </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPM</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              ${report.totals.effectiveEcpmUsd.toFixed(2)}
++            <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.brandCampaign}</span>
++                <select
++                  aria-label={t.brandCampaign}
++                  value={report.campaign.id}
++                  onChange={(e) => {
++                    const next = adsState.campaigns.find((c) => c.id === e.target.value);
++                    if (next) onSelectCampaign(next.id, next.shareToken);
++                  }}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num tabular-nums min-w-0"
++                >
++                  {adsState.campaigns.map((c) => {
++                    const adv = adsState.advertisers.find((a) => a.id === c.advertiserId);
++                    return (
++                      <option key={c.id} value={c.id}>
++                        {adv ? `${adv.name} · ` : ''}
++                        {c.orderCode} · {c.name}
++                      </option>
++                    );
++                  })}
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">
++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
++                  {t.dateFrom}
++                </span>
++                <input
++                  type="text"
++                  inputMode="numeric"
++                  placeholder="dd-mm-yyyy"
++                  value={fromInput}
++                  onChange={(e) => setFromInput(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
++                />
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">
++                  <CalendarRange className="inline w-3 h-3 mr-0.5 -mt-0.5" />
++                  {t.dateTo}
++                </span>
++                <input
++                  type="text"
++                  inputMode="numeric"
++                  placeholder="dd-mm-yyyy"
++                  value={toInput}
++                  onChange={(e) => setToInput(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-mono-num tabular-nums text-[#202124]"
++                />
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.placement}</span>
++                <select
++                  aria-label={t.placement}
++                  value={draftSlot}
++                  onChange={(e) => setDraftSlot(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · {t.placement}
++                  </option>
++                  {Object.values(AD_SLOT_BY_ID).map((s) => (
++                    <option key={s.id} value={s.id}>
++                      {s.name}
++                    </option>
++                  ))}
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.surface}</span>
++                <select
++                  aria-label={t.surface}
++                  value={draftSurface}
++                  onChange={(e) => setDraftSurface(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] font-mono-num min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · {t.surface}
++                  </option>
++                  <option value="pwa">PWA</option>
++                  <option value="extension">Extension</option>
++                </select>
++              </label>
++              <label className="space-y-1 block min-w-0">
++                <span className="block text-[10px] font-bold text-[#5F6368]">{t.cta}</span>
++                <select
++                  aria-label={t.cta}
++                  value={draftCta}
++                  onChange={(e) => setDraftCta(e.target.value)}
++                  className="w-full min-h-[44px] px-2 bg-white border border-[#DADCE0] text-xs font-semibold text-[#202124] min-w-0"
++                >
++                  <option value="all">
++                    {t.all} · CTA
++                  </option>
++                  {ctaOptions.map((cta) => (
++                    <option key={cta} value={cta}>
++                      {cta}
++                    </option>
++                  ))}
++                </select>
++              </label>
+             </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Budget ${report.campaign.budgetUsd.toLocaleString()}
++            <div className="mt-2.5 flex flex-wrap items-center gap-2">
++              <button
++                type="button"
++                onClick={handleApplyFilters}
++                className="min-h-[44px] px-3.5 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
++              >
++                {t.apply}
++              </button>
++              <button
++                type="button"
++                onClick={handleResetFilters}
++                className="min-h-[44px] px-3 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-xs font-bold cursor-pointer"
++              >
++                {t.reset}
++              </button>
++              <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++                {t.periodLabel}: {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)}
++              </span>
++              {filterError && (
++                <span role="alert" className="text-[11px] font-bold text-[#EA4335]">
++                  {filterError}
++                </span>
++              )}
+             </div>
+           </div>
+-          <div className="p-3">
+-            <div className="text-[10px] font-semibold text-[#5F6368]">Effective eCPC</div>
+-            <div className="mt-1 font-mono-num text-lg font-bold text-[#202124]">
+-              ${report.totals.effectiveEcpcUsd.toFixed(2)}
+-            </div>
+-            <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              Cap {report.campaign.frequencyCapPerSession}/session
++        )}
++
++        {/* KPI grid */}
++        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-t border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
++          {[
++            { label: t.impressions, value: report.totals.impressions.toLocaleString(), sub: `${t.goal} ${report.campaign.impressionGoal.toLocaleString()}`, color: '#202124' },
++            { label: t.clicks, value: report.totals.clicks.toLocaleString(), sub: t.utmNote, color: '#4285F4' },
++            { label: t.ctr, value: `${report.totals.ctrPercent.toFixed(2)}%`, sub: t.mrc, color: '#34A853' },
++            { label: t.goalPacing, value: `${report.totals.goalProgressPercent}%`, sub: pacingLabel, color: '#202124' },
++            { label: t.eCPM, value: `$${report.totals.effectiveEcpmUsd.toFixed(2)}`, sub: `${t.budget} $${report.campaign.budgetUsd.toLocaleString()}`, color: '#202124' },
++            { label: t.eCPC, value: `$${report.totals.effectiveEcpcUsd.toFixed(2)}`, sub: `${t.capSession} ${report.campaign.frequencyCapPerSession}`, color: '#202124' },
++          ].map((kpi) => (
++            <div key={kpi.label} className="p-3 min-h-[76px]">
++              <div className="text-[10px] font-semibold text-[#5F6368]">{kpi.label}</div>
++              <div className="mt-1 font-mono-num tabular-nums text-lg font-bold leading-tight" style={{ color: kpi.color }}>
++                {kpi.value}
++              </div>
++              <div className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">{kpi.sub}</div>
+             </div>
+-          </div>
++          ))}
+         </div>
++
++        {/* Period comparison */}
++        {localMatchedCampaign && (
++          <div className="border-t border-[#DADCE0] px-4 py-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 bg-[#F8F9FA]">
++            <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++              <BarChart3 className="w-3.5 h-3.5 text-[#4285F4]" />
++              {t.comparisonTitle}
++            </span>
++            <span className="text-[10px] text-[#5F6368]">{t.comparisonHint}</span>
++            {comparison && (comparison.deltaImpressions !== 0 || comparison.deltaClicks !== 0 || comparison.deltaCtrPts !== 0) ? (
++              <span className="font-mono-num tabular-nums text-[11px] text-[#202124] inline-flex flex-wrap items-center gap-x-4 gap-y-1">
++                <span className="inline-flex items-center gap-1">
++                  {comparison.deltaImpressions >= 0 ? (
++                    <TrendingUp className="w-3.5 h-3.5 text-[#137333]" />
++                  ) : (
++                    <TrendingDown className="w-3.5 h-3.5 text-[#B06000]" />
++                  )}
++                  {t.deltaImpr}: <strong>{fmtDelta(comparison.deltaImpressions)} ({fmtDelta(comparison.deltaImprPct, '%')})</strong>
++                </span>
++                <span>
++                  {t.deltaClicks}: <strong>{fmtDelta(comparison.deltaClicks)} ({fmtDelta(comparison.deltaClickPct, '%')})</strong>
++                </span>
++                <span>
++                  {t.deltaCtr}: <strong>{fmtDelta(comparison.deltaCtrPts)}</strong>
++                </span>
++              </span>
++            ) : (
++              <span className="text-[11px] text-[#5F6368]">{t.noPriorData}</span>
++            )}
++          </div>
++        )}
+       </section>
+ 
+-      {/* Flight Delivery Pacing Visual + Daily Trend */}
++      {/* Daily + slot breakdown */}
+       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+         <section className="lg:col-span-7 bg-white border border-[#DADCE0] p-4 space-y-3">
+           <div className="flex items-center justify-between gap-2">
+-            <h2 className="m-0 text-xs font-bold text-[#202124]">
+-              Daily Impression &amp; Click Delivery
+-            </h2>
+-            <span className="font-mono-num text-[10px] text-[#5F6368]">
+-              {report.dailySeries.length} active delivery day(s)
++            <h2 className="m-0 text-xs font-bold text-[#202124]">{t.dailyTitle}</h2>
++            <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++              {report.dailySeries.length} {t.activeDays}
+             </span>
+           </div>
+ 
+           {report.dailySeries.length === 0 ? (
+-            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
+-              No impressions delivered yet for this flight window.
++            <div className="p-6 text-center bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368] min-h-[72px]">
++              {t.noDelivery}
+             </div>
+           ) : (
+             <div className="space-y-2">
+@@ -362,21 +915,17 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+                 const widthPct = Math.max(4, Math.round((day.impressions / maxDailyImpr) * 100));
+                 return (
+                   <div key={day.date} className="grid grid-cols-12 items-center gap-2 text-[11px]">
+-                    <div className="col-span-3 sm:col-span-2 font-mono-num text-[#5F6368]">
+-                      {day.date.slice(5)}
++                    <div className="col-span-3 sm:col-span-2 font-mono-num tabular-nums text-[#5F6368]">
++                      {formatDdMmYyyy(day.date)}
+                     </div>
+                     <div className="col-span-5 sm:col-span-6 h-[16px] bg-[#F1F3F4] flex items-center">
+-                      <div
+-                        className="h-full"
+-                        style={{
+-                          width: `${widthPct}%`,
+-                          backgroundColor: report.advertiser.brandColor,
+-                        }}
+-                      />
++                      <div className="h-full" style={{ width: `${widthPct}%`, backgroundColor: report.advertiser.brandColor }} />
+                     </div>
+-                    <div className="col-span-4 text-right font-mono-num text-[#202124] whitespace-nowrap">
++                    <div className="col-span-4 text-right font-mono-num tabular-nums text-[#202124] whitespace-nowrap">
+                       {day.impressions.toLocaleString()}{' '}
+-                      <span className="text-[#5F6368]">· {day.clicks} clk ({day.ctrPercent}%)</span>
++                      <span className="text-[#5F6368]">
++                        · {day.clicks} ({day.ctrPercent}%)
++                      </span>
+                     </div>
+                   </div>
+                 );
+@@ -385,15 +934,12 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+           )}
+         </section>
+ 
+-        {/* Slot & Surface Breakdown */}
+         <section className="lg:col-span-5 bg-white border border-[#DADCE0] p-4 space-y-3">
+-          <h2 className="m-0 text-xs font-bold text-[#202124]">
+-            Placement Slot &amp; Surface Breakdown
+-          </h2>
++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.slotTitle}</h2>
+ 
+           {report.slotBreakdown.length === 0 ? (
+             <div className="p-4 bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#5F6368]">
+-              Awaiting delivery across assigned slots ({report.campaign.slotIds.join(', ')}).
++              {t.awaiting} ({report.campaign.slotIds.join(', ')}).
+             </div>
+           ) : (
+             <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+@@ -401,14 +947,14 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+                 <div key={slot.slotId} className="p-2.5 space-y-1">
+                   <div className="flex items-center justify-between gap-2 text-xs">
+                     <span className="font-bold text-[#202124] truncate">{slot.slotName}</span>
+-                    <span className="font-mono-num text-[10px] text-[#5F6368] uppercase shrink-0">
+-                      {slot.surface} · {slot.sharePercent}% share
++                    <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368] uppercase shrink-0">
++                      {slot.surface} · {slot.sharePercent}% {t.share}
+                     </span>
+                   </div>
+-                  <div className="flex items-center justify-between font-mono-num text-[11px] text-[#5F6368]">
+-                    <span>{slot.impressions.toLocaleString()} impressions</span>
++                  <div className="flex items-center justify-between font-mono-num tabular-nums text-[11px] text-[#5F6368]">
++                    <span>{slot.impressions.toLocaleString()} {t.impressionsCol.toLowerCase()}</span>
+                     <span className="text-[#202124] font-semibold">
+-                      {slot.clicks.toLocaleString()} clicks · {slot.ctrPercent}% CTR
++                      {slot.clicks.toLocaleString()} {t.clicksCol.toLowerCase()} · {slot.ctrPercent}% CTR
+                     </span>
+                   </div>
+                 </div>
+@@ -416,34 +962,184 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+             </div>
+           )}
+ 
+-          {/* Delivery Methodology Note */}
+           <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] text-[#5F6368] space-y-1">
+-            <div className="font-bold text-[#202124]">Measurement &amp; Brand Safety Standards</div>
+-            <p className="m-0 leading-relaxed">
+-              Direct first-party sponsorships only. Impressions are counted after ≥50% viewport
+-              visibility for ≥1000ms (MRC viewability). Paid Pro, Lifetime, Review Pass, Admin,
+-              and Focus Mode sessions are strictly excluded from ad delivery.
+-            </p>
++            <div className="font-bold text-[#202124]">{t.methodTitle}</div>
++            <p className="m-0 leading-relaxed">{t.methodBody}</p>
+           </div>
+         </section>
+       </div>
+ 
+-      {/* Creative Asset Breakdown Table */}
++      {/* Demographic analytics */}
++      <section className="bg-white border border-[#202124]" aria-label={t.demoTitle}>
++        <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
++          <div>
++            <h2 className="m-0 text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++              <UsersRound className="w-4 h-4 text-[#4285F4]" />
++              {t.demoTitle}
++            </h2>
++            <div className="text-[10px] text-[#5F6368]">{locale === 'vi' ? 'Thống kê nhân khẩu học' : 'Demographic Analytics'} · {t.demoSubtitle}</div>
++          </div>
++          {demographicReport && (
++            <button
++              type="button"
++              onClick={handleCopyDemographics}
++              className="min-h-[44px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer print:hidden"
++            >
++              <Copy className="w-3.5 h-3.5" />
++              <span>{t.copyDemo}</span>
++            </button>
++          )}
++        </div>
++
++        <div className="p-4 space-y-3">
++          {demographicReport ? (
++            <>
++              <div className="grid grid-cols-2 sm:grid-cols-5 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white text-center">
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.totalUsers}</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.uniqueUsers}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#137333]">{demographicReport.nameCoveragePct}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.nameCoverage} · {t.nameProfile}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.age}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.ageCoverage}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.gender}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.genderCoverage}</div>
++                </div>
++                <div className="p-2.5 min-h-[64px]">
++                  <div className="font-mono-num tabular-nums text-base font-bold text-[#202124]">{demographicReport.summary.coverage.location}%</div>
++                  <div className="text-[10px] font-semibold text-[#5F6368]">{t.locationCoverage}</div>
++                </div>
++              </div>
++
++              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
++                {t.demoSourceNote}
++                <span className="block mt-1 text-[9px] font-mono-num tabular-nums text-[#444746]">{t.demoSourceLocal}</span>
++              </p>
++
++              {demographicReport.suppressedSmallCohort && (
++                <div className="p-2.5 bg-[#FEF7E0] border border-[#B06000] text-[11px] font-bold text-[#202124]">
++                  {t.privacyCap}
++                </div>
++              )}
++
++              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
++                    <UserRound className="w-3.5 h-3.5" /> {t.ageGroups}
++                  </div>
++                  {demographicReport.summary.ageBreakdown.map((b) => (
++                    <BucketBar key={`age-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                  ))}
++                </div>
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368]">{t.gender}</div>
++                  {demographicReport.summary.genderBreakdown.map((b) => (
++                    <BucketBar key={`gender-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                  ))}
++                </div>
++                <div className="space-y-1.5">
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] inline-flex items-center gap-1">
++                    <MapPin className="w-3.5 h-3.5" /> {t.topLocations}
++                  </div>
++                  {demographicReport.summary.topLocations.map((b) => (
++                    <BucketBar key={`loc-${b.key}`} bucket={b} label={b.vi} />
++                  ))}
++                </div>
++              </div>
++
++              {/* Retention + route engagement */}
++              <div className="border border-[#DADCE0]">
++                <div className="px-3 py-2 bg-[#F8F9FA] border-b border-[#DADCE0] flex flex-wrap items-center justify-between gap-2">
++                  <span className="text-xs font-bold text-[#202124] inline-flex items-center gap-1.5">
++                    <Clock3 className="w-3.5 h-3.5 text-[#4285F4]" />
++                    {t.retentionTitle}
++                  </span>
++                  <span className="text-[10px] text-[#5F6368]">{t.retentionSub}</span>
++                </div>
++                <div className="p-3 space-y-3">
++                  <div className="flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-[#5F6368] font-mono-num tabular-nums">
++                    <span>
++                      {t.retentionAvg}:{' '}
++                      <strong className="text-[#202124]">
++                        {demographicReport.retention.avgRetentionHours} {t.hours}
++                      </strong>
++                    </span>
++                    <span>
++                      {demographicReport.retention.usersWithRetention} {t.retentionUsers}
++                    </span>
++                    <span>
++                      {t.retentionTotal}:{' '}
++                      <strong className="text-[#202124]">
++                        {demographicReport.retention.totalRetentionHours} {t.hours}
++                      </strong>
++                    </span>
++                  </div>
++
++                  {demographicReport.routeEngagement.length > 0 ? (
++                    <div className="overflow-x-auto">
++                      <table className="w-full text-left border-collapse text-xs">
++                        <thead>
++                          <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
++                            <th className="px-2.5 py-1.5 font-semibold">
++                              <span className="inline-flex items-center gap-1">
++                                <Route className="w-3.5 h-3.5" /> {t.routeDestination}
++                              </span>
++                            </th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeVisits}</th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeShare}</th>
++                            <th className="px-2.5 py-1.5 font-semibold text-right">{t.routeDwell}</th>
++                          </tr>
++                        </thead>
++                        <tbody className="divide-y divide-[#DADCE0]">
++                          {demographicReport.routeEngagement.map((r) => (
++                            <tr key={r.tab}>
++                              <td className="px-2.5 py-1.5 font-semibold text-[#202124]">
++                                {locale === 'vi' ? r.labelVi : r.labelEn}
++                              </td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#202124]">{r.visits}</td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">{r.sharePercent}%</td>
++                              <td className="px-2.5 py-1.5 font-mono-num tabular-nums text-right text-[#5F6368]">
++                                {r.avgDwellSeconds} {t.seconds}
++                              </td>
++                            </tr>
++                          ))}
++                        </tbody>
++                      </table>
++                    </div>
++                  ) : (
++                    <p className="m-0 text-[11px] text-[#5F6368]">{t.noRouteData}</p>
++                  )}
++                </div>
++              </div>
++            </>
++          ) : (
++            <p className="m-0 text-[11px] leading-relaxed text-[#5F6368]">{t.demoSourceRemote}</p>
++          )}
++        </div>
++      </section>
++
++      {/* Creative table */}
+       <section className="bg-white border border-[#DADCE0] overflow-x-auto">
+         <div className="px-4 py-2.5 bg-[#F8F9FA] border-b border-[#DADCE0] flex items-center justify-between gap-2">
+-          <h2 className="m-0 text-xs font-bold text-[#202124]">Creative Asset Performance</h2>
+-          <span className="font-mono-num text-[10px] text-[#5F6368]">
+-            {report.creativeBreakdown.length} creative(s)
++          <h2 className="m-0 text-xs font-bold text-[#202124]">{t.creativeTitle}</h2>
++          <span className="font-mono-num tabular-nums text-[10px] text-[#5F6368]">
++            {report.creativeBreakdown.length} {t.creativeCount}
+           </span>
+         </div>
+         <table className="w-full text-left border-collapse text-xs">
+           <thead>
+             <tr className="border-b border-[#DADCE0] text-[11px] text-[#5F6368] bg-[#F8F9FA]">
+-              <th className="px-4 py-2 font-semibold">Creative &amp; Slot</th>
+-              <th className="px-3 py-2 font-semibold">Status</th>
+-              <th className="px-3 py-2 font-semibold text-right">Impressions</th>
+-              <th className="px-3 py-2 font-semibold text-right">Clicks</th>
+-              <th className="px-4 py-2 font-semibold text-right">CTR</th>
++              <th className="px-4 py-2 font-semibold">{t.creativeCol}</th>
++              <th className="px-3 py-2 font-semibold">{t.statusCol}</th>
++              <th className="px-3 py-2 font-semibold text-right">{t.impressionsCol}</th>
++              <th className="px-3 py-2 font-semibold text-right">{t.clicksCol}</th>
++              <th className="px-4 py-2 font-semibold text-right">{t.ctrCol}</th>
+             </tr>
+           </thead>
+           <tbody className="divide-y divide-[#DADCE0]">
+@@ -451,34 +1147,34 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+               <tr key={crv.creativeId}>
+                 <td className="px-4 py-2.5">
+                   <div className="font-bold text-[#202124]">{crv.headline}</div>
+-                  <div className="text-[10px] font-mono-num text-[#5F6368] flex flex-wrap items-center gap-x-2">
++                  <div className="text-[10px] font-mono-num tabular-nums text-[#5F6368] flex flex-wrap items-center gap-x-2">
+                     <span>{crv.badgeText}</span>
+                     <span>·</span>
+                     <span>{AD_SLOT_BY_ID[crv.slotId]?.name ?? crv.slotId}</span>
+                     <span>·</span>
++                    <span className="font-semibold text-[#202124]">{crv.ctaLabel}</span>
++                    <span>·</span>
+                     <a
+                       href={crv.trackedUrl}
+                       target="_blank"
+                       rel="noopener noreferrer sponsored"
+                       className="text-[#4285F4] hover:underline inline-flex items-center gap-0.5"
+                     >
+-                      <span>Tracked URL</span>
++                      <span>{t.trackedUrl}</span>
+                       <ArrowUpRight className="w-3 h-3" />
+                     </a>
+                   </div>
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-[10px] uppercase font-bold">
+-                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>
+-                    {crv.status}
+-                  </span>
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-[10px] uppercase font-bold">
++                  <span className={crv.status === 'active' ? 'text-[#137333]' : 'text-[#5F6368]'}>{crv.status}</span>
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-right text-[#202124]">
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#202124]">
+                   {crv.impressions.toLocaleString()}
+                 </td>
+-                <td className="px-3 py-2.5 font-mono-num text-right text-[#4285F4] font-semibold">
++                <td className="px-3 py-2.5 font-mono-num tabular-nums text-right text-[#4285F4] font-semibold">
+                   {crv.clicks.toLocaleString()}
+                 </td>
+-                <td className="px-4 py-2.5 font-mono-num text-right text-[#137333] font-bold">
++                <td className="px-4 py-2.5 font-mono-num tabular-nums text-right text-[#137333] font-bold">
+                   {crv.ctrPercent.toFixed(2)}%
+                 </td>
+               </tr>
+@@ -486,6 +1182,13 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+           </tbody>
+         </table>
+       </section>
++
++      <div className="flex items-center gap-1.5 text-[10px] font-mono-num tabular-nums text-[#5F6368] print:hidden">
++        <ShieldCheck className="w-3.5 h-3.5 text-[#137333]" />
++        <span>
++          {report.campaign.orderCode} · {formatDdMmYyyy(periodFrom)} → {formatDdMmYyyy(periodTo)} · {getTodayIsoDate()}
++        </span>
++      </div>
+     </div>
+   );
+ };
+diff --git a/src/lib/adEngine.ts b/src/lib/adEngine.ts
+index c01d906..c5cb9e3 100644
+--- a/src/lib/adEngine.ts
++++ b/src/lib/adEngine.ts
+@@ -639,7 +639,8 @@ export function recordAdEventInState(
+ export function buildCampaignPerformanceReport(
+   state: DirectAdsState,
+   campaignId: string,
+-  now = new Date()
++  now = new Date(),
++  filter?: CampaignReportFilter
+ ): CampaignPerformanceReport | null {
+   const campaign = state.campaigns.find((c) => c.id === campaignId);
+   if (!campaign) return null;
+@@ -647,7 +648,7 @@ export function buildCampaignPerformanceReport(
+   if (!advertiser) return null;
+ 
+   const todayIso = getTodayIsoDate(now);
+-  const rows = state.dailyMetrics.filter((m) => m.campaignId === campaign.id);
++  const rows = filterDailyMetrics(state, campaign.id, filter);
+ 
+   let totalImpressions = 0;
+   let totalClicks = 0;
+@@ -754,7 +755,12 @@ export function buildCampaignPerformanceReport(
+     });
+ 
+   const creativeBreakdown = state.creatives
+-    .filter((c) => c.campaignId === campaign.id)
++    .filter(
++      (c) =>
++        c.campaignId === campaign.id &&
++        (!filter?.ctaLabel || filter.ctaLabel === 'all' || c.ctaLabel === filter.ctaLabel) &&
++        (!filter?.slotId || filter.slotId === 'all' || c.slotId === filter.slotId)
++    )
+     .map((creative) => {
+       const m = byCreative.get(creative.id) ?? { impressions: 0, clicks: 0 };
+       return {
+@@ -801,6 +807,92 @@ export function buildCampaignPerformanceReport(
+   };
+ }
+ 
++export interface CampaignReportFilter {
++  fromDate?: string; // YYYY-MM-DD
++  toDate?: string; // YYYY-MM-DD
++  slotId?: AdSlotId | 'all';
++  surface?: AdSurface | 'all';
++  ctaLabel?: string; // '' / 'all' = every CTA of the campaign
++}
++
++export interface CampaignReportComparison {
++  deltaImpressions: number;
++  deltaClicks: number;
++  deltaCtrPts: number;
++  deltaImprPct: number | null;
++  deltaClickPct: number | null;
++}
++
++function filterDailyMetrics(state: DirectAdsState, campaignId: string, filter?: CampaignReportFilter): AdDailyMetric[] {
++  return state.dailyMetrics.filter((m) => {
++    if (m.campaignId !== campaignId) return false;
++    if (filter?.fromDate && m.date < filter.fromDate) return false;
++    if (filter?.toDate && m.date > filter.toDate) return false;
++    if (filter?.slotId && filter.slotId !== 'all' && m.slotId !== filter.slotId) return false;
++    if (filter?.surface && filter.surface !== 'all' && m.surface !== filter.surface) return false;
++    if (filter?.ctaLabel && filter.ctaLabel !== 'all') {
++      const creative = state.creatives.find((c) => c.id === m.creativeId);
++      if (!creative || creative.ctaLabel !== filter.ctaLabel) return false;
++    }
++    return true;
++  });
++}
++
++function shiftIsoDate(iso: string, deltaDays: number): string {
++  const d = new Date(`${iso}T00:00:00Z`);
++  d.setUTCDate(d.getUTCDate() + deltaDays);
++  const yyyy = d.getUTCFullYear();
++  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
++  const dd = String(d.getUTCDate()).padStart(2, '0');
++  return `${yyyy}-${mm}-${dd}`;
++}
++
++/**
++ * Compares the filtered window against the immediately preceding window of
++ * the same length (same slot/surface/CTA filters, dates shifted back).
++ */
++export function buildCampaignReportComparison(
++  state: DirectAdsState,
++  campaign: Pick<AdCampaign, 'id' | 'startDate' | 'endDate'>,
++  filter: CampaignReportFilter | undefined,
++  current: { impressions: number; clicks: number; ctrPercent: number }
++): CampaignReportComparison | null {
++  const from = filter?.fromDate ?? campaign.startDate;
++  const to = filter?.toDate ?? campaign.endDate;
++  if (!from || !to || from > to) return null;
++  const lenDays = daysBetweenIso(from, to);
++  const prevTo = shiftIsoDate(from, -1);
++  const prevFrom = shiftIsoDate(prevTo, -(lenDays - 1));
++  const prevRows = filterDailyMetrics(state, campaign.id, { ...filter, fromDate: prevFrom, toDate: prevTo });
++  const prevImpr = prevRows.reduce((s, r) => s + r.impressions, 0);
++  const prevClicks = prevRows.reduce((s, r) => s + r.clicks, 0);
++  const prevCtr = prevImpr > 0 ? (prevClicks / prevImpr) * 100 : 0;
++  const pct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null);
++  return {
++    deltaImpressions: current.impressions - prevImpr,
++    deltaClicks: current.clicks - prevClicks,
++    deltaCtrPts: Math.round((current.ctrPercent - prevCtr) * 100) / 100,
++    deltaImprPct: pct(current.impressions, prevImpr),
++    deltaClickPct: pct(current.clicks, prevClicks),
++  };
++}
++
++/** Parses a `dd-mm-yyyy` filter value; returns ISO `yyyy-mm-dd` or null when invalid. */
++export function parseDdMmYyyy(value: string): string | null {
++  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
++  if (!match) return null;
++  const [, dd, mm, yyyy] = match;
++  const iso = `${yyyy}-${mm}-${dd}`;
++  const d = new Date(`${iso}T00:00:00Z`);
++  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return null;
++  return iso;
++}
++
++export function formatDdMmYyyy(isoDate: string): string {
++  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
++  return match ? `${match[3]}-${match[2]}-${match[1]}` : isoDate;
++}
++
+ /**
+  * Escapes CSV fields safely against spreadsheet formula injection (`=`, `+`, `-`, `@`).
+  */
+@@ -810,20 +902,21 @@ function csvSafeCell(value: string | number): string {
+   return `"${neutralized.replace(/"/g, '""')}"`;
+ }
+ 
+-export function serializeReportToCsv(report: CampaignPerformanceReport): string {
++export function serializeReportToCsv(report: CampaignPerformanceReport, locale: 'vi' | 'en' = 'vi'): string {
++  const isVi = locale === 'vi';
+   const lines: string[] = [];
+   lines.push(
+     [
+-      'Order Code',
+-      'Advertiser',
+-      'Campaign',
+-      'Flight Start',
+-      'Flight End',
+-      'Status',
+-      'Date',
+-      'Impressions',
+-      'Clicks',
+-      'CTR (%)',
++      isVi ? 'Mã đơn hàng' : 'Order Code',
++      isVi ? 'Nhà quảng cáo' : 'Advertiser',
++      isVi ? 'Chiến dịch' : 'Campaign',
++      isVi ? 'Bắt đầu' : 'Flight Start',
++      isVi ? 'Kết thúc' : 'Flight End',
++      isVi ? 'Trạng thái' : 'Status',
++      isVi ? 'Ngày (dd-mm-yyyy)' : 'Date (dd-mm-yyyy)',
++      isVi ? 'Hiển thị' : 'Impressions',
++      isVi ? 'Nhấp' : 'Clicks',
++      isVi ? 'CTR (%)' : 'CTR (%)',
+     ]
+       .map(csvSafeCell)
+       .join(',')
+@@ -835,8 +928,8 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
+         report.campaign.orderCode,
+         report.advertiser.name,
+         report.campaign.name,
+-        report.campaign.startDate,
+-        report.campaign.endDate,
++        formatDdMmYyyy(report.campaign.startDate),
++        formatDdMmYyyy(report.campaign.endDate),
+         report.totals.pacingStatus,
+         'TOTAL',
+         report.totals.impressions,
+@@ -853,10 +946,10 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string
+           report.campaign.orderCode,
+           report.advertiser.name,
+           report.campaign.name,
+-          report.campaign.startDate,
+-          report.campaign.endDate,
++          formatDdMmYyyy(report.campaign.startDate),
++          formatDdMmYyyy(report.campaign.endDate),
+           report.totals.pacingStatus,
+-          day.date,
++          formatDdMmYyyy(day.date),
+           day.impressions,
+           day.clicks,
+           day.ctrPercent,
+diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
+index 7cb12ab..e451f50 100644
+--- a/src/lib/demographics.ts
++++ b/src/lib/demographics.ts
+@@ -127,6 +127,125 @@ export interface DemographicSummary {
+   topLocations: DemographicBucket[];
+ }
+ 
++interface BrandDemographicsCapBreach {
++  included: DemographicRecord[];
++  suppressed: boolean;
++}
++
++/**
++ * Brand-safe demographics: canonical dedupe by Google `sub`, then a small-cell
++ * privacy cap — cohorts under 5 unique users are suppressed (all buckets show
++ * Unspecified) so a brand report never leaks a slice that identifies someone.
++ */
++function applyBrandPrivacyCap(records: readonly DemographicRecord[], minCohort = 5): BrandDemographicsCapBreach {
++  if (records.length >= minCohort) return { included: [...records], suppressed: false };
++  return { included: records.map((r) => ({ sub: r.sub })), suppressed: true };
++}
++
++/** Canonical person count for a brand report: unique Google `sub` values only. */
++export function countUniqueGoogleSubs(
++  users: readonly { googleSub: string }[]
++): number {
++  const seen = new Set<string>();
++  for (const u of users) {
++    const sub = u.googleSub?.trim();
++    if (sub) seen.add(sub);
++  }
++  return seen.size;
++}
++
++export interface BrandDemographicReport {
++  summary: DemographicSummary;
++  suppressedSmallCohort: boolean;
++  minCohort: number;
++  /** Share of unique users who named a profile (Tên · Name coverage). */
++  nameCoveragePct: number;
++  /** Aggregate retention signal (giờ · hours), deduped by Google `sub`. */
++  retention: { usersWithRetention: number; avgRetentionHours: number; totalRetentionHours: number };
++  /** Route/menu engagement on this device (destination surfaces). */
++  routeEngagement: Array<{
++    tab: string;
++    labelVi: string;
++    labelEn: string;
++    visits: number;
++    sharePercent: number;
++    avgDwellSeconds: number;
++  }>;
++  /** Bilingual plain-text summary ready to paste into a brand email/report. */
++  summaryText: string;
++}
++
++const BRAND_REPORT_MIN_COHORT = 5;
++
++export function buildBrandDemographicReport(opts: {
++  users: readonly { googleSub: string; name?: string; ageGroup?: string; gender?: string; location?: string; retentionHours?: number }[];
++  mine?: MyDemographicsRecord | null;
++  routeEngagement?: ReadonlyArray<{ tab: string; labelVi: string; labelEn: string; visits: number; sharePercent: number; avgDwellSeconds: number }>;
++  locale: 'vi' | 'en';
++  campaignLabel?: string;
++  periodLabel?: string;
++}): BrandDemographicReport {
++  const deduped = buildDemographicRecords(opts.users, opts.mine);
++  const { included, suppressed } = applyBrandPrivacyCap(deduped, BRAND_REPORT_MIN_COHORT);
++  const summary = aggregateDemographics(included);
++
++  const nameCoveragePct =
++    summary.totalUsers > 0 ? Math.round((summary.namedUsers / summary.totalUsers) * 1000) / 10 : 0;
++
++  // Retention deduped by Google sub: later rows for the same sub keep the max.
++  const retentionBySub = new Map<string, number>();
++  for (const u of opts.users) {
++    const sub = u.googleSub?.trim();
++    if (!sub) continue;
++    const h = typeof u.retentionHours === 'number' && Number.isFinite(u.retentionHours) ? u.retentionHours : 0;
++    retentionBySub.set(sub, Math.max(retentionBySub.get(sub) ?? 0, h));
++  }
++  if (opts.mine?.sub && !retentionBySub.has(opts.mine.sub)) retentionBySub.set(opts.mine.sub, 0);
++  const retentionValues = [...retentionBySub.values()];
++  const totalRetentionHours = Math.round(retentionValues.reduce((s, v) => s + v, 0) * 10) / 10;
++  const retention = {
++    usersWithRetention: retentionValues.filter((v) => v > 0).length,
++    avgRetentionHours:
++      retentionValues.length > 0
++        ? Math.round((retentionValues.reduce((s, v) => s + v, 0) / retentionValues.length) * 10) / 10
++        : 0,
++    totalRetentionHours,
++  };
++
++  const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
++  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
++  const lines: string[] = [
++    opts.locale === 'vi'
++      ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`
++      : `Demographic analytics — ${opts.campaignLabel ?? 'Brand campaign'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`,
++    opts.locale === 'vi'
++      ? `Người dùng duy nhất (Google Sub ID): ${summary.totalUsers} · Độ phủ Tên: ${nameCoveragePct}%`
++      : `Unique users (Google Sub ID): ${summary.totalUsers} · Name coverage: ${nameCoveragePct}%`,
++    `${opts.locale === 'vi' ? 'Nhóm tuổi' : 'Age groups'}: ${summary.ageBreakdown.map(topLine).join(' · ')}`,
++    `${opts.locale === 'vi' ? 'Giới tính' : 'Gender'}: ${summary.genderBreakdown.map(topLine).join(' · ')}`,
++    `${opts.locale === 'vi' ? 'Nơi ở nổi bật' : 'Top locations'}: ${summary.topLocations.map(topLine).join(' · ')}`,
++    opts.locale === 'vi'
++      ? 'Lưu giữ trung bình: ' + retention.avgRetentionHours + ' giờ · ' + retention.usersWithRetention + ' người dùng có dữ liệu lưu giữ'
++      : 'Average retention: ' + retention.avgRetentionHours + ' hours · ' + retention.usersWithRetention + ' users with retention data',
++  ];
++  if (routeEngagement.length) {
++    lines.push(
++      `${opts.locale === 'vi' ? 'Tương tác tuyến đích' : 'Destination route engagement'}: ${routeEngagement
++        .map((r) => `${opts.locale === 'vi' ? r.labelVi : r.labelEn} ${r.visits} (${r.sharePercent}%)`)
++        .join(' · ')}`
++    );
++  }
++  if (suppressed) {
++    lines.push(
++      opts.locale === 'vi'
++        ? `Quyền riêng tư: nhóm dưới ${BRAND_REPORT_MIN_COHORT} người dùng đã được ẩn chi tiết (hiện “Chưa cập nhật”).`
++        : `Privacy: cohorts under ${BRAND_REPORT_MIN_COHORT} users have detail suppressed (shown as “Unspecified”).`
++    );
++  }
++
++  return { summary, suppressedSmallCohort: suppressed, minCohort: BRAND_REPORT_MIN_COHORT, nameCoveragePct, retention, routeEngagement, summaryText: lines.join('\n') };
++}
++
+ function pctOf(count: number, total: number): number {
+   return total > 0 ? Math.round((count / total) * 1000) / 10 : 0;
+ }
+````
+
+<!-- CODING-TASKS:END -->
+
 ### `.env.example`
 
 ```example

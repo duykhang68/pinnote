@@ -36,13 +36,16 @@ import {
 import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './src/types/ads.ts';
 import {
   buildCampaignPerformanceReport,
+  buildCampaignReportComparison,
   createSeedDirectAdsState,
   getCampaignTotals,
   getTodayIsoDate,
+  parseDdMmYyyy,
   recordAdEventInState,
   sanitizeAdUrl,
   sanitizeHexColor,
   selectAdForSlot,
+  type CampaignReportFilter,
 } from './src/lib/adEngine.ts';
 import type {
   GuideDownloadAnalyticsSummary,
@@ -2532,7 +2535,38 @@ async function startServer(): Promise<void> {
       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Partner performance report not found.');
       return;
     }
-    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id);
+    // Optional filters: ?from=dd-mm-yyyy&to=dd-mm-yyyy&slot=<slotId>&surface=pwa|extension&cta=<label>
+    const fromRaw = String(req.query.from || '').trim();
+    const toRaw = String(req.query.to || '').trim();
+    const slotRaw = String(req.query.slot || '').trim();
+    const surfaceRaw = String(req.query.surface || '').trim();
+    const ctaRaw = String(req.query.cta || '').trim();
+    const fromIso = fromRaw ? parseDdMmYyyy(fromRaw) : undefined;
+    const toIso = toRaw ? parseDdMmYyyy(toRaw) : undefined;
+    if ((fromRaw && !fromIso) || (toRaw && !toIso) || (fromIso && toIso && fromIso > toIso)) {
+      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid date filter — use dd-mm-yyyy and from <= to.');
+      return;
+    }
+    const validSlots: AdSlotId[] = ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'];
+    if (slotRaw && slotRaw !== 'all' && !validSlots.includes(slotRaw as AdSlotId)) {
+      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid placement filter.');
+      return;
+    }
+    if (surfaceRaw && surfaceRaw !== 'all' && surfaceRaw !== 'pwa' && surfaceRaw !== 'extension') {
+      sendApiError(res, 400, 'INVALID_REPORT_FILTER', 'Invalid surface filter.');
+      return;
+    }
+    const filter: CampaignReportFilter | undefined =
+      fromIso || toIso || slotRaw || surfaceRaw || ctaRaw
+        ? {
+            fromDate: fromIso ?? undefined,
+            toDate: toIso ?? undefined,
+            slotId: slotRaw ? (slotRaw as CampaignReportFilter['slotId']) : undefined,
+            surface: surfaceRaw ? (surfaceRaw as CampaignReportFilter['surface']) : undefined,
+            ctaLabel: ctaRaw || undefined,
+          }
+        : undefined;
+    const report = buildCampaignPerformanceReport(directAdsStore, matchedCampaign.id, new Date(), filter);
     if (!report) {
       sendApiError(res, 404, 'REPORT_NOT_FOUND', 'Unable to build report.');
       return;
@@ -2540,10 +2574,12 @@ async function startServer(): Promise<void> {
     // Public partner report: strip internal booking notes before leaving the
     // server. (shareToken intentionally stays — the holder already has it via
     // the URL and the client uses it for "copy share link"; advertiser contact
-    // PII is already excluded by buildCampaignPerformanceReport.)
+    // PII is already excluded by buildCampaignPerformanceReport, and detailed
+    // demographics are never sent to unauthenticated share-token holders.)
     const publicCampaign = { ...report.campaign };
     delete publicCampaign.notes;
-    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign } } });
+    const comparison = buildCampaignReportComparison(directAdsStore, matchedCampaign, filter, report.totals);
+    res.json({ ok: true, data: { report: { ...report, campaign: publicCampaign, comparison } } });
   });
 
   // Strictly Admin-Protected Direct Brand Ad Management State

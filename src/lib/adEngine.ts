@@ -639,7 +639,8 @@ export function recordAdEventInState(
 export function buildCampaignPerformanceReport(
   state: DirectAdsState,
   campaignId: string,
-  now = new Date()
+  now = new Date(),
+  filter?: CampaignReportFilter
 ): CampaignPerformanceReport | null {
   const campaign = state.campaigns.find((c) => c.id === campaignId);
   if (!campaign) return null;
@@ -647,7 +648,7 @@ export function buildCampaignPerformanceReport(
   if (!advertiser) return null;
 
   const todayIso = getTodayIsoDate(now);
-  const rows = state.dailyMetrics.filter((m) => m.campaignId === campaign.id);
+  const rows = filterDailyMetrics(state, campaign.id, filter);
 
   let totalImpressions = 0;
   let totalClicks = 0;
@@ -754,7 +755,12 @@ export function buildCampaignPerformanceReport(
     });
 
   const creativeBreakdown = state.creatives
-    .filter((c) => c.campaignId === campaign.id)
+    .filter(
+      (c) =>
+        c.campaignId === campaign.id &&
+        (!filter?.ctaLabel || filter.ctaLabel === 'all' || c.ctaLabel === filter.ctaLabel) &&
+        (!filter?.slotId || filter.slotId === 'all' || c.slotId === filter.slotId)
+    )
     .map((creative) => {
       const m = byCreative.get(creative.id) ?? { impressions: 0, clicks: 0 };
       return {
@@ -801,6 +807,92 @@ export function buildCampaignPerformanceReport(
   };
 }
 
+export interface CampaignReportFilter {
+  fromDate?: string; // YYYY-MM-DD
+  toDate?: string; // YYYY-MM-DD
+  slotId?: AdSlotId | 'all';
+  surface?: AdSurface | 'all';
+  ctaLabel?: string; // '' / 'all' = every CTA of the campaign
+}
+
+export interface CampaignReportComparison {
+  deltaImpressions: number;
+  deltaClicks: number;
+  deltaCtrPts: number;
+  deltaImprPct: number | null;
+  deltaClickPct: number | null;
+}
+
+function filterDailyMetrics(state: DirectAdsState, campaignId: string, filter?: CampaignReportFilter): AdDailyMetric[] {
+  return state.dailyMetrics.filter((m) => {
+    if (m.campaignId !== campaignId) return false;
+    if (filter?.fromDate && m.date < filter.fromDate) return false;
+    if (filter?.toDate && m.date > filter.toDate) return false;
+    if (filter?.slotId && filter.slotId !== 'all' && m.slotId !== filter.slotId) return false;
+    if (filter?.surface && filter.surface !== 'all' && m.surface !== filter.surface) return false;
+    if (filter?.ctaLabel && filter.ctaLabel !== 'all') {
+      const creative = state.creatives.find((c) => c.id === m.creativeId);
+      if (!creative || creative.ctaLabel !== filter.ctaLabel) return false;
+    }
+    return true;
+  });
+}
+
+function shiftIsoDate(iso: string, deltaDays: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  const yyyy = d.getUTCFullYear();
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Compares the filtered window against the immediately preceding window of
+ * the same length (same slot/surface/CTA filters, dates shifted back).
+ */
+export function buildCampaignReportComparison(
+  state: DirectAdsState,
+  campaign: Pick<AdCampaign, 'id' | 'startDate' | 'endDate'>,
+  filter: CampaignReportFilter | undefined,
+  current: { impressions: number; clicks: number; ctrPercent: number }
+): CampaignReportComparison | null {
+  const from = filter?.fromDate ?? campaign.startDate;
+  const to = filter?.toDate ?? campaign.endDate;
+  if (!from || !to || from > to) return null;
+  const lenDays = daysBetweenIso(from, to);
+  const prevTo = shiftIsoDate(from, -1);
+  const prevFrom = shiftIsoDate(prevTo, -(lenDays - 1));
+  const prevRows = filterDailyMetrics(state, campaign.id, { ...filter, fromDate: prevFrom, toDate: prevTo });
+  const prevImpr = prevRows.reduce((s, r) => s + r.impressions, 0);
+  const prevClicks = prevRows.reduce((s, r) => s + r.clicks, 0);
+  const prevCtr = prevImpr > 0 ? (prevClicks / prevImpr) * 100 : 0;
+  const pct = (cur: number, prev: number): number | null => (prev > 0 ? Math.round(((cur - prev) / prev) * 1000) / 10 : null);
+  return {
+    deltaImpressions: current.impressions - prevImpr,
+    deltaClicks: current.clicks - prevClicks,
+    deltaCtrPts: Math.round((current.ctrPercent - prevCtr) * 100) / 100,
+    deltaImprPct: pct(current.impressions, prevImpr),
+    deltaClickPct: pct(current.clicks, prevClicks),
+  };
+}
+
+/** Parses a `dd-mm-yyyy` filter value; returns ISO `yyyy-mm-dd` or null when invalid. */
+export function parseDdMmYyyy(value: string): string | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const [, dd, mm, yyyy] = match;
+  const iso = `${yyyy}-${mm}-${dd}`;
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return null;
+  return iso;
+}
+
+export function formatDdMmYyyy(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : isoDate;
+}
+
 /**
  * Escapes CSV fields safely against spreadsheet formula injection (`=`, `+`, `-`, `@`).
  */
@@ -810,20 +902,21 @@ function csvSafeCell(value: string | number): string {
   return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
-export function serializeReportToCsv(report: CampaignPerformanceReport): string {
+export function serializeReportToCsv(report: CampaignPerformanceReport, locale: 'vi' | 'en' = 'vi'): string {
+  const isVi = locale === 'vi';
   const lines: string[] = [];
   lines.push(
     [
-      'Order Code',
-      'Advertiser',
-      'Campaign',
-      'Flight Start',
-      'Flight End',
-      'Status',
-      'Date',
-      'Impressions',
-      'Clicks',
-      'CTR (%)',
+      isVi ? 'Mã đơn hàng' : 'Order Code',
+      isVi ? 'Nhà quảng cáo' : 'Advertiser',
+      isVi ? 'Chiến dịch' : 'Campaign',
+      isVi ? 'Bắt đầu' : 'Flight Start',
+      isVi ? 'Kết thúc' : 'Flight End',
+      isVi ? 'Trạng thái' : 'Status',
+      isVi ? 'Ngày (dd-mm-yyyy)' : 'Date (dd-mm-yyyy)',
+      isVi ? 'Hiển thị' : 'Impressions',
+      isVi ? 'Nhấp' : 'Clicks',
+      isVi ? 'CTR (%)' : 'CTR (%)',
     ]
       .map(csvSafeCell)
       .join(',')
@@ -835,8 +928,8 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string 
         report.campaign.orderCode,
         report.advertiser.name,
         report.campaign.name,
-        report.campaign.startDate,
-        report.campaign.endDate,
+        formatDdMmYyyy(report.campaign.startDate),
+        formatDdMmYyyy(report.campaign.endDate),
         report.totals.pacingStatus,
         'TOTAL',
         report.totals.impressions,
@@ -853,10 +946,10 @@ export function serializeReportToCsv(report: CampaignPerformanceReport): string 
           report.campaign.orderCode,
           report.advertiser.name,
           report.campaign.name,
-          report.campaign.startDate,
-          report.campaign.endDate,
+          formatDdMmYyyy(report.campaign.startDate),
+          formatDdMmYyyy(report.campaign.endDate),
           report.totals.pacingStatus,
-          day.date,
+          formatDdMmYyyy(day.date),
           day.impressions,
           day.clicks,
           day.ctrPercent,
