@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:42:55.084Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:47:12.577Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-51cff47",
+  "version": "v2026.12.11.50+229.51cff47",
+  "publicVersion": "v2026.12.11.50",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:47:12 GMT+7",
+  "recordedAtIso": "2026-12-10T23:47:12.549Z",
+  "sha": "51cff47c35bedd9bc0127f5c6af7c44b8b5cfcc1",
+  "shortSha": "51cff47",
+  "ordinal": 229,
+  "runId": "48675580193",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48675580193",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 225,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "40a193c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5167650 [PRM-166] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "51cff47",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for Google SSO popupRedirectResolver hotfix [PRM-167]",
+    "body": ""
+   },
+   {
+    "shortSha": "584dacd",
+    "type": "hotfix",
+    "scope": "auth",
+    "label": "restore working Firebase popup SSO — add missing popupRedirectResolver [PRM-167]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0022-google-sso-popupresolver-hotfix-prm167.md",
+    "additions": 43,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleAuth.ts",
+    "additions": 16,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "5167650e936503117bcf83853205213814317d28"
+ },
  {
   "id": "deploy-5167650",
   "version": "v2026.12.11.49+226.5167650",

@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.50+229.51cff47] — 3 commits lên production
+<!-- deploy-entry sha=51cff47c35bedd9bc0127f5c6af7c44b8b5cfcc1 version=v2026.12.11.50+229.51cff47 run=48675580193 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:47:12 GMT+7 (2026-12-10T23:47:12.549Z)
+- **Commit deploy:** `51cff47c35bedd9bc0127f5c6af7c44b8b5cfcc1` (ordinal 229)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48675580193 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +225 / −3 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `40a193c` (changelog) record successful Cloudflare deploy 5167650 [PRM-166] [skip ci]
+- `51cff47` (techblog) diary source for Google SSO popupRedirectResolver hotfix [PRM-167]
+
+**hotfix**
+
+- `584dacd` (auth) restore working Firebase popup SSO — add missing popupRedirectResolver [PRM-167]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 77 | 0 |
+| A | `content/internal-techblog/0022-google-sso-popupresolver-hotfix-prm167.md` | 43 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/googleAuth.ts` | 16 | 2 |
+
 ## [v2026.12.11.49+226.5167650] — 2 commits lên production
 <!-- deploy-entry sha=5167650e936503117bcf83853205213814317d28 version=v2026.12.11.49+226.5167650 run=48674943895 -->
 
