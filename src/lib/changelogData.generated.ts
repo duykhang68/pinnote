@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T19:46:17.764Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T19:54:53.861Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4a2a87f",
+  "version": "v2026.12.11.4+129.4a2a87f",
+  "publicVersion": "v2026.12.11.4",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 02:54:53 GMT+7",
+  "recordedAtIso": "2026-12-10T19:54:53.829Z",
+  "sha": "4a2a87f6c8bef2be13e8327d5159c4061d6c8242",
+  "shortSha": "4a2a87f",
+  "ordinal": 129,
+  "runId": "48633661509",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48633661509",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 459,
+  "deletions": 11,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "4a2a87f",
+    "type": "feat",
+    "scope": "aiblog",
+    "label": "polish bilingual OG defaults, favicon and article metadata",
+    "body": ""
+   },
+   {
+    "shortSha": "6ce7291",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5df1c71 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "aiblog/build.mjs",
+    "additions": 5,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "aiblog/lib/config.mjs",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "aiblog/lib/templates.mjs",
+    "additions": 18,
+    "deletions": 8
+   },
+   {
+    "status": "A",
+    "path": "aiblog/static/favicon.ico",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "aiblog/worker.mjs",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 51,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 173,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 210,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "5df1c71fd55434ab29ef307f699f03c2537d6fa0"
+ },
  {
   "id": "deploy-5df1c71",
   "version": "v2026.12.11.3+127.5df1c71",
@@ -5834,6 +5926,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4a2a87f",
+  "version": "v2026.12.11.4",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Aiblog — polish bilingual OG defaults, favicon and article metadata",
+  "titleEn": "Aiblog — polish bilingual OG defaults, favicon and article metadata",
+  "changesVi": [
+   "Aiblog — polish bilingual OG defaults, favicon and article metadata"
+  ],
+  "changesEn": [
+   "Aiblog — polish bilingual OG defaults, favicon and article metadata"
+  ],
+  "sourceSha": "4a2a87f6c8bef2be13e8327d5159c4061d6c8242",
+  "sourceShortSha": "4a2a87f"
+ },
  {
   "id": "auto-5df1c71",
   "version": "v2026.12.11.3",
