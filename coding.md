@@ -51,6 +51,101 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [admin-xem-u-o-c-dashboard-d1-du-chu-a-co-chie-n--20261210-214121-b546888] Admin xem được dashboard D1 dù chưa có chiến dịch
+<!-- coding-task id=admin-xem-u-o-c-dashboard-d1-du-chu-a-co-chie-n--20261210-214121-b546888 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:41:21 GMT+7 (2026-12-10T14:41:21.071Z)
+- **HEAD lúc ghi:** `b546888b1656dea28827cae76337dae1324dfd7f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +28 / −14 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Admins can view the D1 dashboard without any campaign
+- **VI:** Sửa BrandAdReportView: khi Admin chưa có campaign nào trên thiết bị (report null), trước đây trang dừng ở màn hình không khả dụng và dashboard D1 nằm sau điểm dừng đó nên Admin không thấy được. Nay nhánh không-có-báo-cáo hiển thị đúng thông điệp Admin (VI/EN) và luôn render BrandD1Dashboard cho Admin ở bên dưới, kể cả khi chưa có chiến dịch.
+- **EN:** Fixed BrandAdReportView: when an admin has no campaign on this device (report is null), the page previously stopped at the unavailable screen and the D1 dashboard sat behind that early return, so admins could not see it. The no-report branch now shows the correct admin message (VI/EN) and always renders BrandD1Dashboard below for admins, even without any campaign.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BrandAdReportView.tsx` | 28 | 14 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/BrandAdReportView.tsx b/src/components/BrandAdReportView.tsx
+index c10c727..c42049f 100644
+--- a/src/components/BrandAdReportView.tsx
++++ b/src/components/BrandAdReportView.tsx
+@@ -154,6 +154,9 @@ const BRAND_REPORT_COPY = {
+     unavailableTitle: 'Báo cáo hiệu quả brand không khả dụng',
+     unavailableBody:
+       'Báo cáo chiến dịch đối tác là riêng tư và yêu cầu link chia sẻ brand hợp lệ (/partner-report/<token>) hoặc phiên Admin được ủy quyền.',
++    adminNoCampaignTitle: 'Bạn đã đăng nhập Admin — chưa có chiến dịch nào',
++    adminNoCampaignBody:
++      'Tài khoản Admin của bạn đã được xác thực, nhưng danh sách chiến dịch quảng cáo trên thiết bị này đang trống nên không có báo cáo theo chiến dịch để hiển thị. Dashboard thống kê D1 bên dưới vẫn xem được bình thường.',
+     backWorkspace: 'Về không gian làm việc',
+     summaryHeader: 'TÓM TẮT BÁO CÁO HIỆU QUẢ CHIẾN DỊCH',
+     summaryLines: {
+@@ -277,6 +280,9 @@ const BRAND_REPORT_COPY = {
+     unavailableTitle: 'Brand Performance Report Unavailable',
+     unavailableBody:
+       'Partner campaign reports are private and require either a valid brand share link (/partner-report/<token>) or an authorized Admin session.',
++    adminNoCampaignTitle: 'You are signed in as Admin — no campaigns yet',
++    adminNoCampaignBody:
++      'Your admin account is verified, but the ad campaign list on this device is empty, so there is no per-campaign report to show. The D1 analytics dashboard below is still fully available.',
+     backWorkspace: 'Back to Workspace',
+     summaryHeader: 'CAMPAIGN PERFORMANCE REPORT SUMMARY',
+     summaryLines: {
+@@ -453,22 +459,30 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+   }
+ 
+   if (!report) {
++    // Admin without any campaign on this device still gets the D1 analytics
++    // dashboard below — the per-campaign report is empty, not forbidden.
++    const adminNoCampaign = isAdmin && !shareToken;
+     return (
+-      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
+-        <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
+-          <Lock className="w-5 h-5 text-[#202124]" />
++      <div className="space-y-4">
++        <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
++          <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
++            <Lock className="w-5 h-5 text-[#202124]" />
++          </div>
++          <h1 className="m-0 text-base font-bold text-[#202124]">
++            {adminNoCampaign ? t.adminNoCampaignTitle : t.unavailableTitle}
++          </h1>
++          <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
++            {adminNoCampaign ? t.adminNoCampaignBody : t.unavailableBody}
++          </p>
++          <button
++            type="button"
++            onClick={onBack}
++            className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
++          >
++            {t.backWorkspace}
++          </button>
+         </div>
+-        <h1 className="m-0 text-base font-bold text-[#202124]">{t.unavailableTitle}</h1>
+-        <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
+-          {t.unavailableBody}
+-        </p>
+-        <button
+-          type="button"
+-          onClick={onBack}
+-          className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
+-        >
+-          {t.backWorkspace}
+-        </button>
++        {isAdmin && <BrandD1Dashboard locale={locale} onToast={onToast} />}
+       </div>
+     );
+   }
+```
+
 ## [he-tho-ng-analytics-first-party-dashboard-nha-n--20261210-213732-eefb82f] Hệ thống analytics first-party & dashboard nhân khẩu học
 <!-- coding-task id=he-tho-ng-analytics-first-party-dashboard-nha-n--20261210-213732-eefb82f -->
 

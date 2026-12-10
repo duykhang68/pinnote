@@ -154,6 +154,9 @@ const BRAND_REPORT_COPY = {
     unavailableTitle: 'Báo cáo hiệu quả brand không khả dụng',
     unavailableBody:
       'Báo cáo chiến dịch đối tác là riêng tư và yêu cầu link chia sẻ brand hợp lệ (/partner-report/<token>) hoặc phiên Admin được ủy quyền.',
+    adminNoCampaignTitle: 'Bạn đã đăng nhập Admin — chưa có chiến dịch nào',
+    adminNoCampaignBody:
+      'Tài khoản Admin của bạn đã được xác thực, nhưng danh sách chiến dịch quảng cáo trên thiết bị này đang trống nên không có báo cáo theo chiến dịch để hiển thị. Dashboard thống kê D1 bên dưới vẫn xem được bình thường.',
     backWorkspace: 'Về không gian làm việc',
     summaryHeader: 'TÓM TẮT BÁO CÁO HIỆU QUẢ CHIẾN DỊCH',
     summaryLines: {
@@ -277,6 +280,9 @@ const BRAND_REPORT_COPY = {
     unavailableTitle: 'Brand Performance Report Unavailable',
     unavailableBody:
       'Partner campaign reports are private and require either a valid brand share link (/partner-report/<token>) or an authorized Admin session.',
+    adminNoCampaignTitle: 'You are signed in as Admin — no campaigns yet',
+    adminNoCampaignBody:
+      'Your admin account is verified, but the ad campaign list on this device is empty, so there is no per-campaign report to show. The D1 analytics dashboard below is still fully available.',
     backWorkspace: 'Back to Workspace',
     summaryHeader: 'CAMPAIGN PERFORMANCE REPORT SUMMARY',
     summaryLines: {
@@ -453,22 +459,30 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
   }
 
   if (!report) {
+    // Admin without any campaign on this device still gets the D1 analytics
+    // dashboard below — the per-campaign report is empty, not forbidden.
+    const adminNoCampaign = isAdmin && !shareToken;
     return (
-      <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
-        <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
-          <Lock className="w-5 h-5 text-[#202124]" />
+      <div className="space-y-4">
+        <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#202124] p-6 text-center space-y-3">
+          <div className="w-10 h-10 mx-auto bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-center">
+            <Lock className="w-5 h-5 text-[#202124]" />
+          </div>
+          <h1 className="m-0 text-base font-bold text-[#202124]">
+            {adminNoCampaign ? t.adminNoCampaignTitle : t.unavailableTitle}
+          </h1>
+          <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
+            {adminNoCampaign ? t.adminNoCampaignBody : t.unavailableBody}
+          </p>
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
+          >
+            {t.backWorkspace}
+          </button>
         </div>
-        <h1 className="m-0 text-base font-bold text-[#202124]">{t.unavailableTitle}</h1>
-        <p className="m-0 text-xs text-[#5F6368] max-w-[440px] mx-auto leading-relaxed">
-          {t.unavailableBody}
-        </p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer"
-        >
-          {t.backWorkspace}
-        </button>
+        {isAdmin && <BrandD1Dashboard locale={locale} onToast={onToast} />}
       </div>
     );
   }
