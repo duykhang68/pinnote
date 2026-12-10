@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:06:01.424Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:07:33.155Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-58d4451",
+  "version": "v2026.12.11.22+167.58d4451",
+  "publicVersion": "v2026.12.11.22",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:07:33 GMT+7",
+  "recordedAtIso": "2026-12-10T21:07:33.120Z",
+  "sha": "58d4451502f7fafe75693602764e5c600dba7ebf",
+  "shortSha": "58d4451",
+  "ordinal": 167,
+  "runId": "48647682041",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48647682041",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 149,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "465af5d",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4abe3b0 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "58d4451",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #6 addendum 2 — unmissable retention HUD [PRM-147]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "content/internal-techblog/0006-retention-hud-exchange.md",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "4abe3b0c5e958945493680dfc15cccbebeea9a4c"
+ },
  {
   "id": "deploy-4abe3b0",
   "version": "v2026.12.11.21+165.4abe3b0",
