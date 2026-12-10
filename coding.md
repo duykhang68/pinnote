@@ -51,6 +51,910 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-1-chua-n-hoa-o-n-ngo-n-ngu-cho-pricing-20261210-223744-4dbeba5] Batch 1: Chuẩn hoá đơn ngôn ngữ cho Pricing
+<!-- coding-task id=batch-1-chua-n-hoa-o-n-ngo-n-ngu-cho-pricing-20261210-223744-4dbeba5 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:37:44 GMT+7 (2026-12-10T15:37:44.499Z)
+- **HEAD lúc ghi:** `4dbeba59b2357dace0d8c704b98af171d6a7a8e1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +170 / −157 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 1: Single-language localization for Pricing
+- **VI:** Chuyển toàn bộ ProUpgradeView sang một ngôn ngữ theo locale: plan cards (tên/chu kỳ/ghi chú thanh toán), account status strip + badge, license banner, overview bảng giá, daily-limit promo, activation + tab thanh toán + mọi panel Polar (bỏ banner chồng VI+EN và dòng Thiếu/Missing), form QR, kích hoạt khoá và Review Pass — mọi toast/validation/placeholder/aria đều qua pick({vi,en}), mặc định VI. Thêm scripts/audit-locale.mjs làm guard quét chuỗi cứng trong JSX (ProUpgradeView: 0 vi phạm). Kèm segmented control VI|EN 44px ở header chính (từ bản local lượt trước, mọi viewport) thay nút toggle 28px cũ.
+- **EN:** Converted all of ProUpgradeView to single-language rendering by locale: plan cards (names/periods/billing notes), account status strip + badges, license banner, pricing overview, Daily Limit promo, activation + payment tabs + every Polar panel (removed stacked VI+EN banners and the Thiếu/Missing line), QR form, license-key activation and Review Pass — every toast/validation/placeholder/aria-label now goes through pick({vi,en}), Vietnamese by default. Added scripts/audit-locale.mjs as a hard-coded-JSX-text guard (ProUpgradeView: 0 violations). Also includes the 44px VI|EN segmented control in the main header (from the previous local preview) replacing the old 28px desktop-only toggle.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 44 | 9 |
+| M | `src/components/ProUpgradeView.tsx` | 126 | 148 |
+| A? | `scripts/audit-locale.mjs` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index cc36149..26d6a52 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -11,6 +11,7 @@ import {
+   Lightbulb,
+   Download,
+   Gamepad2,
++  Globe,
+   LogOut,
+   Maximize2,
+   Palette,
+@@ -539,6 +540,11 @@ export default function App() {
+     });
+   }, []);
+ 
++  const handleSetLocale = useCallback((next: SupportedLocale) => {
++    setLocale(next);
++    persistLocalePreference(next);
++  }, []);
++
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+   useEffect(() => {
+     if (typeof document !== 'undefined') document.documentElement.lang = locale;
+@@ -3224,6 +3230,42 @@ export default function App() {
+       />
+     );
+ 
++  // Prominent segmented language switch (44px touch target, bold active
++  // segment) in the main header on every viewport — replaces the tiny
++  // 28px desktop-only toggle that mobile users could not find.
++  const localeSegmentedControl = (
++    <div
++      role="group"
++      aria-label={locale === 'vi' ? 'Ngôn ngữ / Language' : 'Language / Ngôn ngữ'}
++      className="flex items-stretch h-[44px] min-h-[44px] border-2 border-[#202124] bg-white shrink-0"
++      style={{ borderRadius: 0, boxShadow: 'none' }}
++    >
++      <span className="hidden min-[480px]:flex items-center pl-2 pr-0.5 text-[#202124]" aria-hidden="true">
++        <Globe className="w-4 h-4" />
++      </span>
++      <button
++        type="button"
++        onClick={() => handleSetLocale('vi')}
++        aria-pressed={locale === 'vi'}
++        title="Tiếng Việt"
++        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
++        style={{ borderRadius: 0, boxShadow: 'none' }}
++      >
++        VI
++      </button>
++      <button
++        type="button"
++        onClick={() => handleSetLocale('en')}
++        aria-pressed={locale === 'en'}
++        title="English"
++        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
++        style={{ borderRadius: 0, boxShadow: 'none' }}
++      >
++        EN
++      </button>
++    </div>
++  );
++
+   const rootStyle = themeTokens.vars as React.CSSProperties;
+ 
+   return (
+@@ -3322,14 +3364,6 @@ export default function App() {
+           >
+             /api
+           </button>
+-          <button
+-            type="button"
+-            onClick={handleToggleLocale}
+-            title="Ngôn ngữ mặc định: Tiếng Việt — nhấn để chuyển English / Default: Vietnamese — switch to English"
+-            className="h-[28px] px-2 border border-[#DADCE0] bg-[#F8F9FA] hover:border-[#4285F4] font-mono-num text-[10px] font-bold text-[#202124] cursor-pointer whitespace-nowrap"
+-          >
+-            {LOCALE_COPY[locale].localeLabel}
+-          </button>
+           <button
+             type="button"
+             onClick={() => setSyncModalOpen(true)}
+@@ -3448,8 +3482,9 @@ export default function App() {
+             onOpenNotice={(noticeId) => handleOpenNotice(noticeId)}
+           />
+ 
+-          {/* Right Zone: Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
++          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
+           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
++            {localeSegmentedControl}
+             {isAdmin && (
+               <button
+                 type="button"
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 2b326f4..0fe7d81 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -31,10 +31,10 @@ import { GoogleSignInButton } from './GoogleSignInButton';
+ 
+ interface PricingTier {
+   id: PricingPlanId;
+-  name: string;
++  name: BilingualText;
+   price: string;
+-  period: string;
+-  billingNote: string;
++  period: BilingualText;
++  billingNote: BilingualText;
+   amountUsd: number;
+   mappedAdminTier: Exclude<PlanTier, 'Free'>;
+   tag?: { text: string; bg: string; color: string };
+@@ -43,58 +43,58 @@ interface PricingTier {
+ const PRICING_TIERS: PricingTier[] = [
+   {
+     id: 'yearly',
+-    name: 'Yearly',
++    name: { vi: 'Theo năm', en: 'Yearly' },
+     price: '$4',
+-    period: '/mo',
+-    billingNote: '$48 billed yearly · Save 20%',
++    period: { vi: '/tháng', en: '/mo' },
++    billingNote: { vi: '$48 thanh toán theo năm · Tiết kiệm 20%', en: '$48 billed yearly · Save 20%' },
+     amountUsd: 48,
+     mappedAdminTier: 'Pro Yearly',
+     tag: { text: 'BEST VALUE', bg: '#34A853', color: '#FFFFFF' },
+   },
+   {
+     id: 'monthly',
+-    name: 'Monthly',
++    name: { vi: 'Hằng tháng', en: 'Monthly' },
+     price: '$5',
+-    period: '/mo',
+-    billingNote: 'Billed monthly · Cancel anytime',
++    period: { vi: '/tháng', en: '/mo' },
++    billingNote: { vi: 'Thanh toán hằng tháng · Huỷ bất cứ lúc nào', en: 'Billed monthly · Cancel anytime' },
+     amountUsd: 5,
+     mappedAdminTier: 'Pro Monthly',
+   },
+   {
+     id: 'pack-3',
+-    name: '3-Devices / Profiles',
++    name: { vi: '3 thiết bị / hồ sơ', en: '3-Devices / Profiles' },
+     price: '$5',
+-    period: '/mo',
+-    billingNote: '$60 billed yearly · 3 profiles',
++    period: { vi: '/tháng', en: '/mo' },
++    billingNote: { vi: '$60 thanh toán theo năm · 3 hồ sơ', en: '$60 billed yearly · 3 profiles' },
+     amountUsd: 60,
+     mappedAdminTier: 'Pro Yearly',
+     tag: { text: 'MULTI', bg: '#4285F4', color: '#FFFFFF' },
+   },
+   {
+     id: 'student',
+-    name: 'Student / Educator',
++    name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' },
+     price: '$18',
+-    period: '/yr',
+-    billingNote: 'Academic email verification',
++    period: { vi: '/năm', en: '/yr' },
++    billingNote: { vi: 'Xác thực email học thuật', en: 'Academic email verification' },
+     amountUsd: 18,
+     mappedAdminTier: 'Pro Yearly',
+   },
+   {
+     id: 'daily-limit',
+-    name: 'Daily Limit',
++    name: { vi: 'Daily Limit', en: 'Daily Limit' },
+     price: '$1',
+-    period: '/flash',
+-    billingNote: 'Flash sale thẻ Polar + mã promo · Card & promo · Đến 23:59 11-12-2026 GMT+7',
++    period: { vi: '/flash', en: '/flash' },
++    billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
+     amountUsd: 1,
+     mappedAdminTier: 'Pro Monthly',
+     tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+   },
+   {
+     id: 'lifetime',
+-    name: 'Lifetime License',
++    name: { vi: 'Trọn đời', en: 'Lifetime License' },
+     price: '$99',
+-    period: 'once',
+-    billingNote: 'One-time · Permanent Pro',
++    period: { vi: 'một lần', en: 'once' },
++    billingNote: { vi: 'Thanh toán một lần · Pro vĩnh viễn', en: 'One-time · Permanent Pro' },
+     amountUsd: 99,
+     mappedAdminTier: 'Lifetime',
+     tag: { text: 'FOREVER', bg: '#FBBC05', color: '#202124' },
+@@ -380,7 +380,10 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+       const params = new URLSearchParams(window.location.search);
+       if (params.get('polar') === 'success') {
+         onToast(
+-          'Polar đã tiếp nhận thanh toán — quyền lợi sẽ tự kích hoạt qua webhook. · Polar payment received — your entitlement activates via webhook shortly.'
++          pick({
++            vi: 'Polar đã tiếp nhận thanh toán — quyền lợi sẽ tự kích hoạt qua webhook.',
++            en: 'Polar payment received — your entitlement activates via webhook shortly.',
++          })
+         );
+         params.delete('polar');
+         params.delete('checkout_id');
+@@ -403,14 +406,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     const normalizedKey = keyInput.trim().toUpperCase();
+ 
+     if (!normalizedKey) {
+-      setErrorMessage('Enter the license key from your payment receipt.');
++      setErrorMessage(pick({ vi: 'Nhập khóa bản quyền từ biên lai thanh toán của bạn.', en: 'Enter the license key from your payment receipt.' }));
+       return;
+     }
+ 
+     const isValidPattern = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(normalizedKey);
+ 
+     if (!isValidPattern) {
+-      setErrorMessage('That license key is not valid for this plan.');
++      setErrorMessage(pick({ vi: 'Khóa bản quyền này không hợp lệ với gói đã chọn.', en: 'That license key is not valid for this plan.' }));
+       return;
+     }
+ 
+@@ -419,7 +422,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+       key: normalizedKey,
+       email: googleProfile?.email || emailInput.trim() || 'local-profile@device',
+       googleSub: googleProfile?.sub,
+-      plan: activeTier.name,
++      plan: pick(activeTier.name),
+       activatedAt: Date.now(),
+       updatedAt: Date.now(),
+       source: 'key',
+@@ -428,8 +431,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     setKeyInput('');
+     onToast(
+       googleProfile
+-        ? `PinNote Pro unlocked & linked to ${googleProfile.email}!`
+-        : 'PinNote Pro unlocked! Ad-free mode & all Pro tools active.'
++        ? pick({ vi: `PinNote Pro đã mở khoá & liên kết với ${googleProfile.email}!`, en: `PinNote Pro unlocked & linked to ${googleProfile.email}!` })
++        : pick({ vi: 'PinNote Pro đã mở khoá! Không quảng cáo & đầy đủ công cụ Pro.', en: 'PinNote Pro unlocked! Ad-free mode & all Pro tools active.' })
+     );
+   };
+ 
+@@ -438,7 +441,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     setErrorMessage('');
+     const proof = reviewProof.trim();
+     if (proof.length < 4) {
+-      setErrorMessage('Enter your review URL or store username to claim the Review Pass.');
++      setErrorMessage(pick({ vi: 'Nhập URL đánh giá hoặc tên tài khoản cửa hàng để nhận Review Pass.', en: 'Enter your review URL or store username to claim the Review Pass.' }));
+       return;
+     }
+ 
+@@ -454,46 +457,46 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+       status: 'active',
+     });
+     setReviewProof('');
+-    onToast('Review Pass activated! All Pro features are now unlocked.');
++    onToast(pick({ vi: 'Đã kích hoạt Review Pass! Mọi tính năng Pro đã mở khoá.', en: 'Review Pass activated! All Pro features are now unlocked.' }));
+   };
+ 
+   const handleRequestGoogleActivation = (e: React.FormEvent) => {
+     e.preventDefault();
+     setActivationError('');
+     if (!googleProfile) {
+-      setActivationError('Sign in with Google first so your activation binds to your Google ID.');
++      setActivationError(pick({ vi: 'Hãy đăng nhập Google trước để kích hoạt gắn với Google ID của bạn.', en: 'Sign in with Google first so your activation binds to your Google ID.' }));
+       return;
+     }
+     const trimmed = activationProof.trim();
+     if (trimmed.length < 4) {
+-      setActivationError('Enter your payment reference, transfer note, or invoice ID.');
++      setActivationError(pick({ vi: 'Nhập mã tham chiếu thanh toán, ghi chú chuyển khoản hoặc số hoá đơn.', en: 'Enter your payment reference, transfer note, or invoice ID.' }));
+       return;
+     }
+     onSubmitActivationRequest({
+       pricingPlanId: activeTier.id,
+       planTier: activeTier.mappedAdminTier,
+       amountUsd: activeTier.amountUsd,
+-      proofNote: `${activeTier.name} (${activeTier.price}${activeTier.period}) · ${trimmed}`,
++      proofNote: `${pick(activeTier.name)} (${activeTier.price}${pick(activeTier.period)}) · ${trimmed}`,
+     });
+     setActivationProof('');
+   };
+ 
+   const statusBadge =
+     entitlement.isLocked
+-      ? { label: 'ACCOUNT LOCKED', bg: '#EA4335', color: '#FFFFFF' }
++      ? { label: pick({ vi: 'TÀI KHOẢN BỊ KHOÁ', en: 'ACCOUNT LOCKED' }), bg: '#EA4335', color: '#FFFFFF' }
+       : entitlement.status === 'pending'
+-        ? { label: 'PENDING APPROVAL', bg: '#FBBC05', color: '#202124' }
++        ? { label: pick({ vi: 'CHỜ DUYỆT', en: 'PENDING APPROVAL' }), bg: '#FBBC05', color: '#202124' }
+         : entitlement.status === 'rejected'
+-          ? { label: 'REJECTED', bg: '#EA4335', color: '#FFFFFF' }
++          ? { label: pick({ vi: 'BỊ TỪ CHỐI', en: 'REJECTED' }), bg: '#EA4335', color: '#FFFFFF' }
+           : entitlement.status === 'revoked'
+-            ? { label: 'REVOKED', bg: '#EA4335', color: '#FFFFFF' }
++            ? { label: pick({ vi: 'ĐÃ THU HỒI', en: 'REVOKED' }), bg: '#EA4335', color: '#FFFFFF' }
+             : entitlement.status === 'expired'
+-              ? { label: 'EXPIRED', bg: '#5F6368', color: '#FFFFFF' }
++              ? { label: pick({ vi: 'ĐÃ HẾT HẠN', en: 'EXPIRED' }), bg: '#5F6368', color: '#FFFFFF' }
+               : entitlement.effectiveRole === 'admin'
+-                ? { label: 'ADMIN · ACTIVE', bg: '#137333', color: '#FFFFFF' }
++                ? { label: pick({ vi: 'ADMIN · ĐANG HOẠT ĐỘNG', en: 'ADMIN · ACTIVE' }), bg: '#137333', color: '#FFFFFF' }
+                 : entitlement.planTier !== 'Free'
+-                  ? { label: `${entitlement.planTier.toUpperCase()} · ACTIVE`, bg: '#34A853', color: '#FFFFFF' }
+-                  : { label: 'FREE TIER', bg: '#E6F4EA', color: '#137333' };
++                  ? { label: pick({ vi: `${entitlement.planTier.toUpperCase()} · ĐANG HOẠT ĐỘNG`, en: `${entitlement.planTier.toUpperCase()} · ACTIVE` }), bg: '#34A853', color: '#FFFFFF' }
++                  : { label: pick({ vi: 'GÓI MIỄN PHÍ', en: 'FREE TIER' }), bg: '#E6F4EA', color: '#137333' };
+ 
+   return (
+     <div className="space-y-4">
+@@ -518,7 +521,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex flex-wrap items-center gap-2">
+                 <UserCheck className="w-4 h-4 text-[#4285F4] shrink-0" />
+                 <span className="text-xs font-bold text-[var(--ws-ink)] truncate">
+-                  Linked Google ID: {googleProfile.email}
++                  {pick({ vi: 'Google ID đã liên kết:', en: 'Linked Google ID:' })} {googleProfile.email}
+                 </span>
+                 <span
+                   className="px-1.5 py-0.5 font-mono-num text-[10px] font-bold"
+@@ -529,16 +532,16 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               </div>
+               <div className="font-mono-num text-[10px] text-[var(--ws-muted)] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                 <span>SUB: {googleProfile.sub}</span>
+-                <span>SYNC: PWA + CHROME EXTENSION</span>
++                <span>{pick({ vi: 'ĐỒNG BỘ: PWA + EXTENSION CHROME', en: 'SYNC: PWA + CHROME EXTENSION' })}</span>
+                 {entitlement.latestOrder && (
+                   <span>
+-                    LATEST ORDER: {entitlement.latestOrder.orderCode} ({entitlement.latestOrder.status.toUpperCase()})
++                    {pick({ vi: 'ĐƠN GẦN NHẤT:', en: 'LATEST ORDER:' })} {entitlement.latestOrder.orderCode} ({entitlement.latestOrder.status.toUpperCase()})
+                   </span>
+                 )}
+               </div>
+               {entitlement.latestOrder?.adminNote && (
+                 <p className="m-0 text-[11px] text-[var(--ws-muted)]">
+-                  Admin Note: <span className="text-[var(--ws-ink)] font-medium">{entitlement.latestOrder.adminNote}</span>
++                  {pick({ vi: 'Ghi chú quản trị:', en: 'Admin Note:' })} <span className="text-[var(--ws-ink)] font-medium">{entitlement.latestOrder.adminNote}</span>
+                 </p>
+               )}
+             </div>
+@@ -546,17 +549,17 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             <div className="flex flex-wrap items-center justify-between gap-3 w-full">
+               <div className="space-y-0.5 min-w-0">
+                 <div className="text-xs font-bold text-[var(--ws-ink)]">
+-                  Link Your Tier to Your Google Account (PWA + Chrome Extension)
++                  {pick({ vi: 'Liên kết gói của bạn với tài khoản Google (PWA + Chrome Extension)', en: 'Link Your Tier to Your Google Account (PWA + Chrome Extension)' })}
+                 </div>
+                 <p className="m-0 text-[11px] text-[var(--ws-muted)]">
+-                  Sign in with Google to bind your plan entitlement, activation requests, and synced notes to your Google ID without losing local notes.
++                  {pick({ vi: 'Đăng nhập Google để gắn quyền lợi gói, yêu cầu kích hoạt và ghi chú đã đồng bộ với Google ID của bạn mà không mất ghi chú trên thiết bị.', en: 'Sign in with Google to bind your plan entitlement, activation requests, and synced notes to your Google ID without losing local notes.' })}
+                 </p>
+               </div>
+               <GoogleSignInButton
+                 onClick={onSignInGoogle}
+                 loading={authLoading}
+                 compact
+-                label="Sign in with Google"
++                label={pick({ vi: 'Đăng nhập Google', en: 'Sign in with Google' })}
+               />
+             </div>
+           )}
+@@ -572,7 +575,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex items-center gap-2">
+                 <ShieldCheck className="w-4 h-4 text-[#34A853]" />
+                 <span className="text-sm font-bold text-[var(--ws-ink)]">
+-                  {license.source === 'review' ? 'PinNote Review Pass Active' : 'PinNote Pro Active'}
++                  {license.source === 'review' ? pick({ vi: 'Review Pass PinNote đang mở', en: 'PinNote Review Pass Active' }) : pick({ vi: 'PinNote Pro đang mở', en: 'PinNote Pro Active' })}
+                 </span>
+                 <span
+                   className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num"
+@@ -594,11 +597,11 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               type="button"
+               onClick={() => {
+                 onDeactivateLicense();
+-                onToast('Switched back to Free Tier.');
++                onToast(pick({ vi: 'Đã quay về gói Miễn phí.', en: 'Switched back to Free Tier.' }));
+               }}
+               className="min-h-[38px] px-3.5 bg-white hover:bg-[#FCE8E6] text-[#C5221F] border border-[#EA4335] text-xs font-bold whitespace-nowrap cursor-pointer"
+             >
+-              Deactivate License
++              {pick({ vi: 'Huỷ kích hoạt', en: 'Deactivate License' })}
+             </button>
+           </div>
+         </section>
+@@ -610,35 +613,33 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         <div className="p-4 space-y-3">
+           <div className="flex flex-wrap items-center justify-between gap-2">
+             <h1 className="m-0 text-[20px] font-bold leading-[1.3] text-[var(--ws-ink)]">
+-              Transparent Pricing — Free Forever, Pro &amp; Lifetime
++              {pick({ vi: 'Bảng giá minh bạch — Miễn phí mãi mãi, Pro & Trọn đời', en: 'Transparent Pricing — Free Forever, Pro & Lifetime' })}
+             </h1>
+             <span className="px-2 py-0.5 bg-[#F8F9FA] border border-[#DADCE0] font-mono-num text-[10px] font-bold text-[#5F6368]">
+-              1 LICENSE = 1 DEVICE / PROFILE
++              {pick({ vi: '1 BẢN QUYỀN = 1 THIẾT BỊ / HỒ SƠ', en: '1 LICENSE = 1 DEVICE / PROFILE' })}
+             </span>
+           </div>
+           <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
+-            Core offline 3-note folders, live Markdown slash commands, and iPhone Duo split screens
+-            stay free forever. Upgrade only when you want Focus Mode Split Preview, encrypted
+-            multi-device backup packs, custom themes, or watermark-free A4 PDF exports.
++            {pick({ vi: 'Thư mục 3 ghi chú ngoại tuyến, lệnh Markdown “/” trực tiếp và màn hình đôi iPhone Duo luôn miễn phí mãi mãi. Chỉ nâng cấp khi bạn cần Xem trước tách đôi ở Focus Mode, gói sao lưu mã hoá đa thiết bị, giao diện tuỳ chỉnh hoặc xuất PDF A4 không watermark.', en: 'Core offline 3-note folders, live Markdown slash commands, and iPhone Duo split screens stay free forever. Upgrade only when you want Focus Mode Split Preview, encrypted multi-device backup packs, custom themes, or watermark-free A4 PDF exports.' })}
+           </p>
+ 
+           <div className="grid grid-cols-1 sm:grid-cols-3 border border-[var(--ws-border)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--ws-border)] bg-[var(--ws-canvas)] text-[11px]">
+             <div className="p-2.5 space-y-1">
+-              <div className="font-bold text-[var(--ws-ink)]">Free Forever ($0)</div>
++              <div className="font-bold text-[var(--ws-ink)]">{pick({ vi: 'Miễn phí mãi mãi ($0)', en: 'Free Forever ($0)' })}</div>
+               <div className="text-[var(--ws-muted)]">
+-                Unlimited local folders, `/` Markdown editor, iPhone Duo + Chrome Ext
++                {pick({ vi: 'Thư mục cục bộ không giới hạn, trình soạn Markdown “/”, iPhone Duo + Chrome Ext', en: 'Unlimited local folders, `/` Markdown editor, iPhone Duo + Chrome Ext' })}
+               </div>
+             </div>
+             <div className="p-2.5 space-y-1">
+-              <div className="font-bold text-[#34A853]">Pro ($4/mo yearly)</div>
++              <div className="font-bold text-[#34A853]">{pick({ vi: 'Pro ($4/tháng theo năm)', en: 'Pro ($4/mo yearly)' })}</div>
+               <div className="text-[var(--ws-muted)]">
+-                Ad-free, Focus Mode + Split Preview, 6 themes, AES-256 snapshot packs
++                {pick({ vi: 'Không quảng cáo, Focus Mode + Xem trước tách đôi, 6 giao diện, gói snapshot AES-256', en: 'Ad-free, Focus Mode + Split Preview, 6 themes, AES-256 snapshot packs' })}
+               </div>
+             </div>
+             <div className="p-2.5 space-y-1">
+-              <div className="font-bold text-[#202124]">Lifetime ($99 once)</div>
++              <div className="font-bold text-[#202124]">{pick({ vi: 'Trọn đời ($99 một lần)', en: 'Lifetime ($99 once)' })}</div>
+               <div className="text-[var(--ws-muted)]">
+-                Everything in Pro forever + clean watermark-free A4 Markdown PDF export
++                {pick({ vi: 'Mọi quyền lợi Pro mãi mãi + xuất PDF A4 Markdown sạch không watermark', en: 'Everything in Pro forever + clean watermark-free A4 Markdown PDF export' })}
+               </div>
+             </div>
+           </div>
+@@ -646,11 +647,11 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+             <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--ws-ink)]">
+               <Lock className="w-3.5 h-3.5 text-[#4285F4]" />
+-              <span>Local-First Privacy · No mandatory cloud account</span>
++              <span>{pick({ vi: 'Ưu tiên cục bộ · Không bắt buộc tài khoản đám mây', en: 'Local-First Privacy · No mandatory cloud account' })}</span>
+             </div>
+             <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-[var(--ws-ink)]">
+               <span className="inline-flex items-center gap-1">
+-                <Check className="w-3.5 h-3.5 text-[#34A853]" /> Ad-Free
++                <Check className="w-3.5 h-3.5 text-[#34A853]" /> {pick({ vi: 'Không quảng cáo', en: 'Ad-Free' })}
+               </span>
+               <span className="inline-flex items-center gap-1">
+                 <Check className="w-3.5 h-3.5 text-[#34A853]" /> Focus Mode
+@@ -666,7 +667,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex items-center gap-2 min-w-0">
+                 <Terminal className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
+                 <span className="text-[#202124]">
+-                  <strong>Paid Sync API included:</strong> Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.
++                  {pick({ vi: 'Đã gồm Paid Sync API: Pro Monthly (10K req/tháng), Pro Yearly (50K + ghi/webhook), Lifetime (150K/tháng) · Gói mở rộng miễn phí từ $9/năm.', en: 'Paid Sync API included: Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.' })}
+                 </span>
+               </div>
+               <button
+@@ -674,12 +675,12 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 onClick={onOpenDeveloperApi}
+                 className="h-[26px] px-2.5 bg-white border border-[#4285F4] text-[#4285F4] hover:bg-[#4285F4] hover:text-white font-semibold cursor-pointer shrink-0 transition-colors"
+               >
+-                Open API Portal →
++                {pick({ vi: 'Mở cổng API →', en: 'Open API Portal →' })}
+               </button>
+             </div>
+           )}
+           <div className="border border-[#DADCE0] bg-white px-3 py-2 text-[11px] text-[#5F6368] leading-relaxed">
+-            <strong className="text-[#202124]">Ad-Free Guarantee:</strong> Guests &amp; Free accounts see at most 1 non-intrusive, fixed-height direct brand sponsorship (never inside Focus Mode or the note editor). Upgrading to <strong className="text-[#137333]">Pro, Multi-Device, Student, Lifetime, or Review Pass</strong> removes all sponsorships immediately across PWA &amp; Chrome Extension.
++            {pick({ vi: 'Cam kết không quảng cáo: Khách & tài khoản Miễn phí thấy tối đa 1 vị trí tài trợ cố định, không gây phiền (không bao giờ trong Focus Mode hay trình soạn ghi chú). Nâng cấp lên Pro / Đa thiết bị / Học sinh-Giáo viên / Trọn đời / Review Pass sẽ gỡ mọi quảng cáo ngay trên PWA & Chrome Extension.', en: 'Ad-Free Guarantee: Guests & Free accounts see at most 1 non-intrusive, fixed-height direct brand sponsorship (never inside Focus Mode or the note editor). Upgrading to Pro, Multi-Device, Student, Lifetime, or Review Pass removes all sponsorships immediately across PWA & Chrome Extension.' })}
+           </div>
+         </div>
+       </section>
+@@ -687,9 +688,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+       {/* Pricing Plans — 3-Column Grid in iPhone Duo (780px), 1-Column in Single Phone (390px) */}
+       <section className="space-y-2.5">
+         <div className="flex items-center justify-between">
+-          <h3 className="text-xs font-bold text-[var(--ws-ink)]">Choose a Plan</h3>
++          <h3 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Chọn gói', en: 'Choose a Plan' })}</h3>
+           <span className="text-[11px] font-mono-num text-[var(--ws-muted)]">
+-            Selected: {activeTier.name} ({activeTier.price}{activeTier.period})
++            {pick({ vi: 'Đã chọn:', en: 'Selected:' })} {pick(activeTier.name)} ({activeTier.price}{pick(activeTier.period)})
+           </span>
+         </div>
+ 
+@@ -703,7 +704,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 disabled={tier.id === 'daily-limit' && dailyLimitClosed}
+                 onClick={() => {
+                   setSelectedPlan(tier.id);
+-                  onToast(`Selected ${tier.name} (${tier.price}${tier.period}).`);
++                  onToast(pick({ vi: `Đã chọn ${pick(tier.name)} (${tier.price}${pick(tier.period)}).`, en: `Selected ${pick(tier.name)} (${tier.price}${pick(tier.period)}).` }));
+                 }}
+                 aria-pressed={selected}
+                 className="text-left bg-[var(--ws-surface)] border flex flex-col justify-between transition-colors cursor-pointer"
+@@ -718,7 +719,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                   <div>
+                     <div className="flex items-center justify-between gap-2">
+-                      <span className="text-xs font-bold text-[var(--ws-ink)]">{tier.name}</span>
++                      <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+                       {tier.tag && (
+                         <span
+                           className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+@@ -733,12 +734,12 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                         {tier.price}
+                       </span>
+                       <span className="text-xs font-mono-num text-[var(--ws-muted)]">
+-                        {tier.period}
++                        {pick(tier.period)}
+                       </span>
+                     </div>
+                   </div>
+                   <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
+-                    {tier.billingNote}
++                    {pick(tier.billingNote)}
+                   </p>
+                 </div>
+               </button>
+@@ -859,14 +860,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+ 
+       {/* Daily Limit — promo-code-only redemption (Google SSO required) */}
+       {selectedPlan === 'daily-limit' && (
+-        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label="Đổi mã promo daily limit · Redeem daily limit promo code">
++        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label={pick({ vi: 'Đổi mã promo Daily Limit', en: 'Redeem Daily Limit promo code' })}>
+           <div className="p-3.5 space-y-2">
+             <div className="flex flex-wrap items-center justify-between gap-2">
+               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
+                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
+                 <span>
+-                  Daily Limit — flash sale thẻ Polar hoặc mã promo
+-                  <span className="block text-[9px] font-medium text-[#5F6368]">Flash sale by Polar card or promo code · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
++                  {pick({ vi: 'Daily Limit — flash sale thẻ Polar hoặc mã promo', en: 'Daily Limit — flash sale by Polar card or promo code' })}
++                  <span className="block text-[9px] font-medium text-[#5F6368]">$1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                 </span>
+               </div>
+               <span
+@@ -879,21 +880,20 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 }`}
+               >
+                 {dailyLimitWindow.status === 'open'
+-                  ? `ĐANG MỞ · OPEN — đóng sau ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h · closes in ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h`
++                  ? pick({ vi: `ĐANG MỞ — đóng sau ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h`, en: `OPEN — closes in ${Math.floor(dailyLimitWindow.secondsToClose / 86400)}d ${Math.floor((dailyLimitWindow.secondsToClose % 86400) / 3600)}h` })
+                   : dailyLimitWindow.status === 'upcoming'
+-                    ? `SẮP MỞ · OPENS IN ${Math.floor(dailyLimitWindow.secondsToOpen / 86400)}d ${Math.floor((dailyLimitWindow.secondsToOpen % 86400) / 3600)}h`
+-                    : 'ĐÃ ĐÓNG CỬA SỔ · WINDOW CLOSED'}
++                    ? pick({ vi: `SẮP MỞ SAU ${Math.floor(dailyLimitWindow.secondsToOpen / 86400)}d ${Math.floor((dailyLimitWindow.secondsToOpen % 86400) / 3600)}h`, en: `OPENS IN ${Math.floor(dailyLimitWindow.secondsToOpen / 86400)}d ${Math.floor((dailyLimitWindow.secondsToOpen % 86400) / 3600)}h` })
++                    : pick({ vi: 'ĐÃ ĐÓNG CỬA SỔ', en: 'WINDOW CLOSED' })}
+               </span>
+             </div>
+ 
+             <p className="m-0 font-mono-num text-[10px] tabular-nums text-[#5F6368]">
+-              Cửa sổ flash · Flash window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
++              {pick({ vi: 'Cửa sổ flash:', en: 'Flash window:' })} {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
+             </p>
+ 
+             {dailyLimitWindow.status === 'closed' ? (
+               <p className="m-0 text-xs leading-relaxed text-[#5F6368]" role="status">
+-                Cửa sổ daily limit đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.
+-                <span className="block text-[10px] text-[#444746]">The daily limit window has closed — promo codes can no longer be redeemed. Choose another plan above.</span>
++                {pick({ vi: 'Cửa sổ Daily Limit đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.', en: 'The Daily Limit window has closed — promo codes can no longer be redeemed. Choose another plan above.' })}
+               </p>
+             ) : googleProfile ? (
+               <form
+@@ -914,8 +914,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                       setPromoCodeInput(e.target.value.toUpperCase());
+                       setPromoResult(null);
+                     }}
+-                    placeholder="Nhập mã promo · Enter promo code (e.g. DAILY100-XXXXXXXX)"
+-                    aria-label="Mã promo daily limit · Daily limit promo code"
++                    placeholder={pick({ vi: 'Nhập mã promo (ví dụ DAILY100-XXXXXXXX)', en: 'Enter promo code (e.g. DAILY100-XXXXXXXX)' })}
++                    aria-label={pick({ vi: 'Mã promo Daily Limit', en: 'Daily Limit promo code' })}
+                     disabled={dailyLimitWindow.status !== 'open'}
+                     className="sm:col-span-8 min-h-[44px] px-3 font-mono-num text-xs uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)] disabled:opacity-50"
+                   />
+@@ -924,12 +924,11 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                     disabled={dailyLimitWindow.status !== 'open' || !promoCodeInput.trim()}
+                     className="sm:col-span-4 min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                   >
+-                    Đổi mã · Redeem
++                    {pick({ vi: 'Đổi mã', en: 'Redeem' })}
+                   </button>
+                 </div>
+                 <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+-                  Yêu cầu đăng nhập Google SSO thành công. Mã đủ bao phủ ($1 = {formatVndFromUsd(1)}) sẽ mở khóa miễn phí đến hết cửa sổ.
+-                  <span className="block text-[#444746]">Successful Google SSO sign-in required. Fully-covering codes (100% / $1) unlock free until the window ends.</span>
++                  {pick({ vi: `Yêu cầu đăng nhập Google SSO thành công. Mã bao phủ đủ ($1 = ${formatVndFromUsd(1)}) sẽ mở khoá miễn phí đến hết cửa sổ.`, en: `Successful Google SSO sign-in required. Fully-covering codes (100% / $1) unlock free until the window ends.` })}
+                 </p>
+                 {promoResult && (
+                   <p
+@@ -940,18 +939,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                         : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'
+                     }`}
+                   >
+-                    <span>
+-                      {promoResult.vi}
+-                      <span className="block text-[10px] opacity-90">{promoResult.en}</span>
+-                    </span>
++                    <span>{locale === 'vi' ? promoResult.vi : promoResult.en}</span>
+                   </p>
+                 )}
+               </form>
+             ) : (
+               <div className="space-y-2">
+                 <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+-                  Đăng nhập Google SSO trước để đổi mã — mã luôn gắn với tài khoản đã xác thực của bạn.
+-                  <span className="block text-[10px] text-[#444746]">Sign in with Google first — codes always bind to your verified account.</span>
++                  {pick({ vi: 'Đăng nhập Google SSO trước để đổi mã — mã luôn gắn với tài khoản đã xác thực của bạn.', en: 'Sign in with Google first — codes always bind to your verified account.' })}
+                 </p>
+                 <button
+                   type="button"
+@@ -959,7 +954,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   disabled={authLoading}
+                   className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+                 >
+-                  Đăng nhập Google · Sign in with Google
++                  {pick({ vi: 'Đăng nhập Google', en: 'Sign in with Google' })}
+                 </button>
+               </div>
+             )}
+@@ -973,19 +968,19 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <div className="flex items-center gap-2">
+             <Send className="w-4 h-4 text-[#4285F4]" />
+             <h3 className="text-xs font-bold text-[var(--ws-ink)]">
+-              Submit Google-ID Account Activation ({activeTier.name} · ${activeTier.amountUsd})
++              {pick({ vi: `Gửi kích hoạt tài khoản theo Google ID (${pick(activeTier.name)} · $${activeTier.amountUsd})`, en: `Submit Google-ID Account Activation (${pick(activeTier.name)} · $${activeTier.amountUsd})` })}
+             </h3>
+           </div>
+           {entitlement.status === 'pending' && (
+             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold">
+               <Clock className="w-3 h-3" />
+-              <span>PENDING ADMIN REVIEW</span>
++              <span>{pick({ vi: 'CHỜ QUẢN TRỊ DUYỆT', en: 'PENDING ADMIN REVIEW' })}</span>
+             </span>
+           )}
+         </div>
+         {/* Payment method selector — QR (existing) vs International Card via Polar */}
+         <div className="px-3.5 pt-3.5">
+-          <div role="group" aria-label="Phương thức thanh toán · Payment method" className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]">
++          <div role="group" aria-label={pick({ vi: 'Phương thức thanh toán', en: 'Payment method' })} className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]">
+             <button
+               type="button"
+               aria-pressed={paymentMethod === 'qr'}
+@@ -993,10 +988,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'qr' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+             >
+               <QrCode className="w-4 h-4 shrink-0" />
+-              <span>
+-                QR / Chuyển khoản
+-                <span className="block text-[9px] font-medium opacity-80">VietQR · Bank transfer</span>
+-              </span>
++              <span>{pick({ vi: 'QR / Chuyển khoản', en: 'QR / Bank Transfer' })}</span>
+             </button>
+             <button
+               type="button"
+@@ -1005,10 +997,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'polar' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+             >
+               <CreditCard className="w-4 h-4 shrink-0" />
+-              <span>
+-                Thẻ quốc tế · Polar
+-                <span className="block text-[9px] font-medium opacity-80">International Card</span>
+-              </span>
++              <span>{pick({ vi: 'Thẻ quốc tế · Polar', en: 'International Card · Polar' })}</span>
+             </button>
+           </div>
+         </div>
+@@ -1017,56 +1006,47 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <div className="p-3.5 pt-3 min-h-[168px]">
+             {!polarStatus ? (
+               <p className="m-0 text-xs text-[#5F6368]">
+-                Đang kiểm tra cấu hình thanh toán thẻ…{' '}
+-                <span className="text-[10px] text-[#444746]">Checking card-payment configuration…</span>
++                {pick({ vi: 'Đang kiểm tra cấu hình thanh toán thẻ…', en: 'Checking card-payment configuration…' })}
+               </p>
+             ) : !polarStatus.enabled ? (
+               <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  Thanh toán thẻ quốc tế chưa được cấu hình
+-                  <span className="block text-[10px] font-medium text-[#444746]">International card payments are not configured yet</span>
++                  {pick({ vi: 'Thanh toán thẻ quốc tế chưa được cấu hình', en: 'International card payments are not configured yet' })}
+                 </div>
+                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                  Máy chủ chưa có khóa Polar/Product ID — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.
+-                  <span className="block text-[10px] text-[#444746]">The server has no Polar keys/product IDs yet — QR/bank transfer above keeps working meanwhile.</span>
++                  {pick({ vi: 'Máy chủ chưa có khoá Polar/Product ID — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'The server has no Polar keys/product IDs yet — QR/bank transfer above keeps working meanwhile.' })}
+                 </p>
+                 {polarStatus.missing.length > 0 && (
+                   <div className="font-mono-num text-[9px] text-[#8A5A00] break-all">
+-                    Thiếu · Missing: {polarStatus.missing.join(', ')}
++                    {pick({ vi: 'Thiếu:', en: 'Missing:' })} {polarStatus.missing.join(', ')}
+                   </div>
+                 )}
+               </div>
+             ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
+               <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  Flash sale Daily Limit $1 đã đóng
+-                  <span className="block text-[10px] font-medium text-[#444746]">The $1 Daily Limit flash sale has ended</span>
++                  {pick({ vi: 'Flash sale Daily Limit $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}
+                 </div>
+                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                  Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.
+-                  <span className="block text-[10px] text-[#444746]">The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.</span>
++                  {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.' })}
+                 </p>
+               </div>
+             ) : !(polarStatus.products[selectedPlan as PolarPlanId] ?? false) ? (
+               <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  Sản phẩm Polar cho gói này chưa sẵn sàng
+-                  <span className="block text-[10px] font-medium text-[#444746]">This plan's Polar product is not configured yet</span>
++                  {pick({ vi: 'Sản phẩm Polar cho gói này chưa sẵn sàng', en: "This plan's Polar product is not configured yet" })}
+                 </div>
+                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                  Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác hoặc dùng QR/chuyển khoản.
+-                  <span className="block text-[10px] text-[#444746]">The selected plan has no Polar Product ID yet. Pick another plan or use QR/bank transfer.</span>
++                  {pick({ vi: 'Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác hoặc dùng QR/chuyển khoản.', en: 'The selected plan has no Polar Product ID yet. Pick another plan or use QR/bank transfer.' })}
+                 </p>
+               </div>
+             ) : googleProfile ? (
+               <div className="space-y-2.5">
+                 <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+-                  Thanh toán <strong className="text-[#202124]">{activeTier.name}</strong> ({activeTier.price}
+-                  {activeTier.period}) bằng thẻ quốc tế qua cổng Polar bảo mật. Quyền lợi được kích hoạt tự động khi Polar xác nhận qua webhook.
+-                  <span className="block text-[10px] text-[#444746]">
+-                    Pay for {activeTier.name} ({activeTier.price}
+-                    {activeTier.period}) by international card via Polar's secure checkout. Entitlement activates automatically once Polar confirms via webhook.
+-                  </span>
++                  {pick({
++                    vi: `Thanh toán ${pick(activeTier.name)} (${activeTier.price}${pick(activeTier.period)}) bằng thẻ quốc tế qua cổng Polar bảo mật. Quyền lợi được kích hoạt tự động khi Polar xác nhận qua webhook.`,
++                    en: `Pay for ${pick(activeTier.name)} (${activeTier.price}${pick(activeTier.period)}) by international card via Polar's secure checkout. Entitlement activates automatically once Polar confirms via webhook.`,
++                  })}
+                 </p>
+                 <button
+                   type="button"
+@@ -1080,16 +1060,18 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                       })
+                       .catch((err: unknown) => {
+                         setPolarBusy(false);
+-                        setPolarError(err instanceof Error ? err.message : 'Không tạo được phiên thanh toán. · Could not create the checkout session.');
++                        setPolarError(err instanceof Error ? err.message : pick({ vi: 'Không tạo được phiên thanh toán.', en: 'Could not create the checkout session.' }));
+                       });
+                   }}
+                   className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                 >
+                   <CreditCard className="w-4 h-4" />
+                   <span>
+-                    {polarBusy ? 'Đang tạo phiên thanh toán…' : 'Thanh toán bằng thẻ · Pay with Card'}
++                    {polarBusy
++                      ? pick({ vi: 'Đang tạo phiên thanh toán…', en: 'Creating checkout…' })
++                      : pick({ vi: 'Thanh toán bằng thẻ', en: 'Pay with Card' })}
+                     <span className="block text-[9px] font-medium opacity-85">
+-                      {polarBusy ? 'Creating checkout…' : `Qua Polar · via Polar · ${activeTier.price}${activeTier.period}`}
++                      {polarBusy ? '' : pick({ vi: `Qua Polar · ${activeTier.price}${pick(activeTier.period)}`, en: `via Polar · ${activeTier.price}${pick(activeTier.period)}` })}
+                     </span>
+                   </span>
+                 </button>
+@@ -1097,8 +1079,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             ) : (
+               <div className="space-y-2.5">
+                 <p className="m-0 text-xs leading-relaxed text-[#3C4043]">
+-                  Đăng nhập Google trước để gắn thanh toán thẻ với tài khoản của bạn.
+-                  <span className="block text-[10px] text-[#444746]">Sign in with Google first so card payment binds to your account.</span>
++                  {pick({ vi: 'Đăng nhập Google trước để gắn thanh toán thẻ với tài khoản của bạn.', en: 'Sign in with Google first so card payment binds to your account.' })}
+                 </p>
+                 <button
+                   type="button"
+@@ -1106,7 +1087,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   disabled={authLoading}
+                   className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+                 >
+-                  Đăng nhập để thanh toán thẻ · Sign in to pay by card
++                  {pick({ vi: 'Đăng nhập để thanh toán thẻ', en: 'Sign in to pay by card' })}
+                 </button>
+               </div>
+             )}
+@@ -1122,8 +1103,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         {paymentMethod === 'qr' && (
+         <form onSubmit={handleRequestGoogleActivation} className="p-3.5 space-y-2.5">
+           <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
+-            Paid via VietQR, Momo, Polar, or bank transfer? Submit your payment reference linked
+-            directly to your Google ID (<span className="font-mono-num text-[var(--ws-ink)]">{googleProfile ? googleProfile.email : 'Sign in required'}</span>). Once approved by Admin, your entitlement unlocks automatically across PWA &amp; Chrome Extension.
++            {pick({ vi: 'Đã thanh toán qua VietQR, Momo, Polar hoặc chuyển khoản? Gửi mã tham chiếu thanh toán gắn trực tiếp với Google ID của bạn', en: 'Paid via VietQR, Momo, Polar, or bank transfer? Submit your payment reference linked directly to your Google ID' })} (<span className="font-mono-num text-[var(--ws-ink)]">{googleProfile ? googleProfile.email : pick({ vi: 'Cần đăng nhập', en: 'Sign in required' })}</span>). {pick({ vi: 'Sau khi quản trị duyệt, quyền lợi sẽ tự mở trên PWA & Chrome Extension.', en: 'Once approved by Admin, your entitlement unlocks automatically across PWA & Chrome Extension.' })}
+           </p>
+           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+             <input
+@@ -1133,8 +1113,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 setActivationProof(e.target.value);
+                 setActivationError('');
+               }}
+-              placeholder="Transfer ref / Invoice ID (e.g. VietQR #VCB88421)…"
+-              aria-label="Payment reference or transfer proof"
++              placeholder={pick({ vi: 'Mã chuyển khoản / Số hoá đơn (ví dụ VietQR #VCB88421)…', en: 'Transfer ref / Invoice ID (e.g. VietQR #VCB88421)…' })}
++              aria-label={pick({ vi: 'Mã tham chiếu thanh toán hoặc bằng chứng chuyển khoản', en: 'Payment reference or transfer proof' })}
+               className="sm:col-span-8 min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+             />
+             {googleProfile ? (
+@@ -1142,7 +1122,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 type="submit"
+                 className="sm:col-span-4 min-h-[38px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+               >
+-                Request Activation
++                {pick({ vi: 'Gửi yêu cầu kích hoạt', en: 'Request Activation' })}
+               </button>
+             ) : (
+               <button
+@@ -1151,7 +1131,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 disabled={authLoading}
+                 className="sm:col-span-4 min-h-[38px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+               >
+-                Sign in to Request
++                {pick({ vi: 'Đăng nhập để gửi yêu cầu', en: 'Sign in to Request' })}
+               </button>
+             )}
+           </div>
+@@ -1172,14 +1152,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <div className="p-3.5 flex items-center justify-between gap-2">
+             <div className="flex items-center gap-2">
+               <KeyRound className="w-4 h-4 text-[#4285F4]" />
+-              <h3 className="text-xs font-bold text-[var(--ws-ink)]">License Key Activation</h3>
++              <h3 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Kích hoạt bằng khoá bản quyền', en: 'License Key Activation' })}</h3>
+             </div>
+           </div>
+ 
+           <form onSubmit={handleActivateKey} className="p-3.5 space-y-2.5">
+             <div>
+               <label htmlFor="pro-email" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                {googleProfile ? 'Verified Google Email (bound to Google ID)' : 'Email (optional)'}
++                {googleProfile ? pick({ vi: 'Email Google đã xác thực (gắn với Google ID)', en: 'Verified Google Email (bound to Google ID)' }) : pick({ vi: 'Email (tuỳ chọn)', en: 'Email (optional)' })}
+               </label>
+               <input
+                 id="pro-email"
+@@ -1194,7 +1174,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+ 
+             <div>
+               <label htmlFor="pro-key" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                License Key
++                {pick({ vi: 'Khoá bản quyền', en: 'License Key' })}
+               </label>
+               <input
+                 id="pro-key"
+@@ -1219,7 +1199,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               type="submit"
+               className="w-full min-h-[40px] bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold cursor-pointer"
+             >
+-              Activate Pro License
++              {pick({ vi: 'Kích hoạt Pro', en: 'Activate Pro License' })}
+             </button>
+           </form>
+         </section>
+@@ -1229,7 +1209,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <div className="p-3.5 flex items-center justify-between gap-2">
+             <div className="flex items-center gap-2">
+               <Star className="w-4 h-4 text-[#FBBC05]" />
+-              <h3 className="text-xs font-bold text-[var(--ws-ink)]">Get Free Pro via Review</h3>
++              <h3 className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Nhận Pro miễn phí qua đánh giá', en: 'Get Free Pro via Review' })}</h3>
+             </div>
+             <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#FBBC05] text-[#202124]">
+               PASS
+@@ -1239,9 +1219,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <form onSubmit={handleClaimReviewPass} className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between">
+             <div className="space-y-2.5">
+               <p className="text-xs text-[var(--ws-muted)] leading-relaxed">
+-                Leave an honest review on the Chrome Web Store, Edge Add-ons, or Product Hunt, then
+-                paste your review link or store handle to unlock a Free Pro Review Pass on this
+-                device.
++                {pick({ vi: 'Để lại đánh giá trung thực trên Chrome Web Store, Edge Add-ons hoặc Product Hunt, rồi dán link đánh giá hoặc tên hiển thị để mở khoá Review Pass Pro miễn phí trên thiết bị này.', en: 'Leave an honest review on the Chrome Web Store, Edge Add-ons, or Product Hunt, then paste your review link or store handle to unlock a Free Pro Review Pass on this device.' })}
+               </p>
+               <input
+                 type="text"
+@@ -1250,8 +1228,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   setReviewProof(e.target.value);
+                   setErrorMessage('');
+                 }}
+-                placeholder="Review URL or display handle…"
+-                aria-label="Review URL or display handle"
++                placeholder={pick({ vi: 'URL đánh giá hoặc tên hiển thị…', en: 'Review URL or display handle…' })}
++                aria-label={pick({ vi: 'URL đánh giá hoặc tên hiển thị', en: 'Review URL or display handle' })}
+                 className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+               />
+             </div>
+@@ -1260,7 +1238,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               type="submit"
+               className="w-full min-h-[40px] bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+             >
+-              Claim Free Review Pass
++              {pick({ vi: 'Nhận Review Pass miễn phí', en: 'Claim Free Review Pass' })}
+             </button>
+           </form>
+         </section>
+```
+
 ## [ta-i-ca-u-tru-c-admin-zone-ti-m-kie-m-mu-c-lo-i--20261210-222624-872db4b] Tái cấu trúc Admin Zone: tìm kiếm mục + lối tắt nhân khẩu học
 <!-- coding-task id=ta-i-ca-u-tru-c-admin-zone-ti-m-kie-m-mu-c-lo-i--20261210-222624-872db4b -->
 

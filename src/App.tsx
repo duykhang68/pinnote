@@ -11,6 +11,7 @@ import {
   Lightbulb,
   Download,
   Gamepad2,
+  Globe,
   LogOut,
   Maximize2,
   Palette,
@@ -537,6 +538,11 @@ export default function App() {
       persistLocalePreference(next);
       return next;
     });
+  }, []);
+
+  const handleSetLocale = useCallback((next: SupportedLocale) => {
+    setLocale(next);
+    persistLocalePreference(next);
   }, []);
 
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
@@ -3224,6 +3230,42 @@ export default function App() {
       />
     );
 
+  // Prominent segmented language switch (44px touch target, bold active
+  // segment) in the main header on every viewport — replaces the tiny
+  // 28px desktop-only toggle that mobile users could not find.
+  const localeSegmentedControl = (
+    <div
+      role="group"
+      aria-label={locale === 'vi' ? 'Ngôn ngữ / Language' : 'Language / Ngôn ngữ'}
+      className="flex items-stretch h-[44px] min-h-[44px] border-2 border-[#202124] bg-white shrink-0"
+      style={{ borderRadius: 0, boxShadow: 'none' }}
+    >
+      <span className="hidden min-[480px]:flex items-center pl-2 pr-0.5 text-[#202124]" aria-hidden="true">
+        <Globe className="w-4 h-4" />
+      </span>
+      <button
+        type="button"
+        onClick={() => handleSetLocale('vi')}
+        aria-pressed={locale === 'vi'}
+        title="Tiếng Việt"
+        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+        style={{ borderRadius: 0, boxShadow: 'none' }}
+      >
+        VI
+      </button>
+      <button
+        type="button"
+        onClick={() => handleSetLocale('en')}
+        aria-pressed={locale === 'en'}
+        title="English"
+        className={`w-[44px] min-w-[44px] text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+        style={{ borderRadius: 0, boxShadow: 'none' }}
+      >
+        EN
+      </button>
+    </div>
+  );
+
   const rootStyle = themeTokens.vars as React.CSSProperties;
 
   return (
@@ -3321,14 +3363,6 @@ export default function App() {
             }}
           >
             /api
-          </button>
-          <button
-            type="button"
-            onClick={handleToggleLocale}
-            title="Ngôn ngữ mặc định: Tiếng Việt — nhấn để chuyển English / Default: Vietnamese — switch to English"
-            className="h-[28px] px-2 border border-[#DADCE0] bg-[#F8F9FA] hover:border-[#4285F4] font-mono-num text-[10px] font-bold text-[#202124] cursor-pointer whitespace-nowrap"
-          >
-            {LOCALE_COPY[locale].localeLabel}
           </button>
           <button
             type="button"
@@ -3448,8 +3482,9 @@ export default function App() {
             onOpenNotice={(noticeId) => handleOpenNotice(noticeId)}
           />
 
-          {/* Right Zone: Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
+          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {localeSegmentedControl}
             {isAdmin && (
               <button
                 type="button"
