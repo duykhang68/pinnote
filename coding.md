@@ -51,6 +51,66 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [retention-hud-prominence] PRM-147: HUD nổi bật hơn (52px, nền xanh nhạt, chấm đang chạy) để luôn nhìn thấy
+<!-- coding-task id=retention-hud-prominence -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:05:24 GMT+7 (2026-12-10T21:05:24.963Z)
+- **HEAD lúc ghi:** `69e01e6ba9cfbdd13aef1d10e929f051da2c0093` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +10 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** PRM-147: more prominent HUD (52px, tinted strip, live dot) so it is always visible
+- **VI:** Người dùng tha thiết muốn HUD luôn hiện. Sau khi bản vá Duo Pane đã lên prod, làm dải HUD nổi bật hơn hẳn trong khi vẫn giữ khung cố định (chống CLS): cao 52px (từ 46px), nền xanh nhạt #E6F4EA, viền dưới 2px #137333, nhãn to hơn, thêm chấm vuông 8px báo đang chạy (visibility hidden khi nghỉ nên không xô lệch), số đếm to 14px JetBrains Mono tabular-nums min-width 200px. Vị trí giữ nguyên ngay dưới dải Điểm tích lũy trong WordBreakGame; guest vẫn ẩn theo spec, mọi tài khoản đã đăng nhập đều thấy. tsc/build/audit xanh.
+- **EN:** The user strongly wants the HUD always visible. After the Duo Pane fix shipped, the strip is made unmissable while staying fixed-size (no CLS): 52px tall (from 46px), pale green #E6F4EA background, 2px #137333 bottom border, larger label, an 8px square live-dot (visibility-hidden when idle so nothing shifts), and a 14px JetBrains Mono tabular-nums counter with 200px minimum width. Placement unchanged right below the lifetime-points strip in WordBreakGame; guests still never see it per spec, every signed-in account does. tsc/build/audit green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/RetentionHud.tsx` | 10 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/RetentionHud.tsx b/src/components/RetentionHud.tsx
+index d6ece79..6b07e9f 100644
+--- a/src/components/RetentionHud.tsx
++++ b/src/components/RetentionHud.tsx
+@@ -149,21 +149,26 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
+ 
+   return (
+     <div
+-      className="h-[46px] px-3 border-b border-[var(--ws-border)] bg-white flex items-center justify-between gap-2"
++      className="h-[52px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
+       style={{ borderRadius: 0, boxShadow: 'none' }}
+       role="status"
+       aria-label={pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated retention time' })}
+     >
+-      <span className="flex items-center gap-1.5 min-w-0 text-[11px] font-bold text-[#202124]">
+-        <Clock3 className="w-3.5 h-3.5 text-[#137333] shrink-0" />
++      <span className="flex items-center gap-1.5 min-w-0 text-xs font-bold text-[#202124]">
++        <Clock3 className="w-4 h-4 text-[#137333] shrink-0" />
++        <span
++          aria-hidden="true"
++          className="w-[8px] h-[8px] shrink-0 bg-[#137333]"
++          style={{ borderRadius: 0, visibility: isActive ? 'visible' : 'hidden' }}
++        />
+         <span className="truncate">{pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated time' })}</span>
+       </span>
+       <span
+-        className="font-mono-num text-xs font-bold text-[#137333] shrink-0 tabular-nums"
++        className="font-mono-num text-sm font-bold text-[#137333] shrink-0 tabular-nums"
+         style={{
+           fontFamily: "'JetBrains Mono', ui-monospace, monospace",
+           fontVariantNumeric: 'tabular-nums',
+-          minWidth: '188px',
++          minWidth: '200px',
+           textAlign: 'right',
+         }}
+       >
+```
+
 ## [internal-techblog-post6-addendum] Blog #6 cập nhật: ghi chú fix HUD ở Duo Pane
 <!-- coding-task id=internal-techblog-post6-addendum -->
 

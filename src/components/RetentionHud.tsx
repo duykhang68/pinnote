@@ -149,21 +149,26 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
 
   return (
     <div
-      className="h-[46px] px-3 border-b border-[var(--ws-border)] bg-white flex items-center justify-between gap-2"
+      className="h-[52px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
       style={{ borderRadius: 0, boxShadow: 'none' }}
       role="status"
       aria-label={pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated retention time' })}
     >
-      <span className="flex items-center gap-1.5 min-w-0 text-[11px] font-bold text-[#202124]">
-        <Clock3 className="w-3.5 h-3.5 text-[#137333] shrink-0" />
+      <span className="flex items-center gap-1.5 min-w-0 text-xs font-bold text-[#202124]">
+        <Clock3 className="w-4 h-4 text-[#137333] shrink-0" />
+        <span
+          aria-hidden="true"
+          className="w-[8px] h-[8px] shrink-0 bg-[#137333]"
+          style={{ borderRadius: 0, visibility: isActive ? 'visible' : 'hidden' }}
+        />
         <span className="truncate">{pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated time' })}</span>
       </span>
       <span
-        className="font-mono-num text-xs font-bold text-[#137333] shrink-0 tabular-nums"
+        className="font-mono-num text-sm font-bold text-[#137333] shrink-0 tabular-nums"
         style={{
           fontFamily: "'JetBrains Mono', ui-monospace, monospace",
           fontVariantNumeric: 'tabular-nums',
-          minWidth: '188px',
+          minWidth: '200px',
           textAlign: 'right',
         }}
       >
