@@ -40,3 +40,5 @@ Ba bảng: `retention_balances` (tổng giây, giây đổi được, giây đã
 4. **Idempotency hai lớp.** Khoá chống trùng ở schema (`UNIQUE`) cộng với UPDATE điều kiện nguyên tử khiến “đổi hai lần” không còn là một trạng thái có thể xảy ra, kể cả khi client double-click hay mạng retry.
 
 Phiên PRM-147 khép lại bằng một commit gắn `[PRM-147]` để tracker tự cập nhật `Prompt_Archive`, một dòng `coding.md` cho task code và quyết định kiến trúc “pinnotedb là DB thật” được ghi rõ trong cả hai nơi — để phiên sau không phải audit lại từ đầu.
+
+**Ghi chú sau deploy (cùng phiên):** người dùng phản ánh không thấy HUD trên prod. Điều tra cho thấy code HUD đã nằm trong bundle prod (chuỗi `/api/retention/status` và nhãn đều có mặt), nhưng `App` chỉ bật HUD khi `activeTab === 'game'` — trong khi đường vào Word-Break phổ biến nhất trên desktop lại mở **Duo Pane 2** (`activeTab = 'notes'`, `duoRightMode = 'break'`, URL vẫn `/word-break`). Vá một dòng: hiện HUD cả khi `duoRightMode === 'break'`. Bài học thứ năm: **“đã có trong bundle” không đồng nghĩa “người dùng nhìn thấy”** — phải lần theo đúng đường vào mà người dùng thật đi, kể cả khi URL trông giống hệt nhau.

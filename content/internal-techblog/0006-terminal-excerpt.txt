@@ -24,3 +24,7 @@ $ node scripts/audit-locale.mjs (5 file moi)
 
 $ curl -s -o /dev/null -w "%{http_code}" https://shday.app/api/retention/status
 401   # chua dang nhap dung hop dong
+
+$ # duo fix: grep showRetentionHud src/App.tsx
+showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
+$ curl bundle prod: duoRightMode hits = 2 (bundle moi da chua dieu kien mo rong)

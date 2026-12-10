@@ -51,6 +51,53 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post6-addendum] Blog #6 cập nhật: ghi chú fix HUD ở Duo Pane
+<!-- coding-task id=internal-techblog-post6-addendum -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:04:38 GMT+7 (2026-12-10T21:04:38.167Z)
+- **HEAD lúc ghi:** `5e574cf4f2956dd46083db8a0ad3e6acd74f2009` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +6 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Post #6 updated: Duo Pane HUD fix note
+- **VI:** Cập nhật Blog #6 thêm ghi chú sau deploy về lỗi HUD không hiện ở đường vào Duo Pane trên desktop (URL /word-break nhưng activeTab vẫn là notes) và bản vá một dòng; học được bài học đã có trong bundle không đồng nghĩa người dùng nhìn thấy. Publish lại cùng slug bằng script upsert nên không nhân bản bài; commit kèm coding.md.
+- **EN:** Updated Post #6 with the post-deploy note on the HUD being hidden at the desktop Duo Pane entry point (URL /word-break while activeTab stays notes) and the one-line fix; lesson recorded that present-in-bundle does not mean visible to users. Re-published under the same slug via the upsert script (no duplicate post); committed together with coding.md.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `content/internal-techblog/0006-retention-hud-exchange.md` | 2 | 0 |
+| M | `content/internal-techblog/0006-terminal-excerpt.txt` | 4 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/content/internal-techblog/0006-retention-hud-exchange.md b/content/internal-techblog/0006-retention-hud-exchange.md
+index 368c4d0..e5cd42d 100644
+--- a/content/internal-techblog/0006-retention-hud-exchange.md
++++ b/content/internal-techblog/0006-retention-hud-exchange.md
+@@ -40,3 +40,5 @@ Ba bảng: `retention_balances` (tổng giây, giây đổi được, giây đã
+ 4. **Idempotency hai lớp.** Khoá chống trùng ở schema (`UNIQUE`) cộng với UPDATE điều kiện nguyên tử khiến “đổi hai lần” không còn là một trạng thái có thể xảy ra, kể cả khi client double-click hay mạng retry.
+ 
+ Phiên PRM-147 khép lại bằng một commit gắn `[PRM-147]` để tracker tự cập nhật `Prompt_Archive`, một dòng `coding.md` cho task code và quyết định kiến trúc “pinnotedb là DB thật” được ghi rõ trong cả hai nơi — để phiên sau không phải audit lại từ đầu.
++
++**Ghi chú sau deploy (cùng phiên):** người dùng phản ánh không thấy HUD trên prod. Điều tra cho thấy code HUD đã nằm trong bundle prod (chuỗi `/api/retention/status` và nhãn đều có mặt), nhưng `App` chỉ bật HUD khi `activeTab === 'game'` — trong khi đường vào Word-Break phổ biến nhất trên desktop lại mở **Duo Pane 2** (`activeTab = 'notes'`, `duoRightMode = 'break'`, URL vẫn `/word-break`). Vá một dòng: hiện HUD cả khi `duoRightMode === 'break'`. Bài học thứ năm: **“đã có trong bundle” không đồng nghĩa “người dùng nhìn thấy”** — phải lần theo đúng đường vào mà người dùng thật đi, kể cả khi URL trông giống hệt nhau.
+diff --git a/content/internal-techblog/0006-terminal-excerpt.txt b/content/internal-techblog/0006-terminal-excerpt.txt
+index 88d0dad..0bcd2ef 100644
+--- a/content/internal-techblog/0006-terminal-excerpt.txt
++++ b/content/internal-techblog/0006-terminal-excerpt.txt
+@@ -24,3 +24,7 @@ $ node scripts/audit-locale.mjs (5 file moi)
+ 
+ $ curl -s -o /dev/null -w "%{http_code}" https://shday.app/api/retention/status
+ 401   # chua dang nhap dung hop dong
++
++$ # duo fix: grep showRetentionHud src/App.tsx
++showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
++$ curl bundle prod: duoRightMode hits = 2 (bundle moi da chua dieu kien mo rong)
+```
+
 ## [retention-hud-duo-fix] PRM-147 fix: HUD retention hiện cả trong Duo Pane khi mở Word-Break từ trang ghi chú
 <!-- coding-task id=retention-hud-duo-fix -->
 
