@@ -65,6 +65,75 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.24+55.f5bc6a5] — 6 commits lên production
+<!-- deploy-entry sha=f5bc6a5c7d6a54992216e7a48240384c6296d6cd version=v2026.12.10.24+55.f5bc6a5 run=48436558553 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 07:06:05 GMT+7 (2026-12-10T00:06:05.454Z)
+- **Commit deploy:** `f5bc6a5c7d6a54992216e7a48240384c6296d6cd` (ordinal 55)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48436558553 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 6 commit · 20 file thay đổi · +38748 / −245 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `8d906b9` (deploy) migrate frontend hosting GitHub Pages -> Cloudflare Pages
+- `26ce1c9` (routes) dedicated sub-routes for every tab + copy-current-link
+- `31fa37c` (tracking) trk_api route codes, visit recording, Admin API Hub analytics
+
+**docs**
+
+- `ffd0ab7` (changelog) record successful deploy 449cc3d [skip ci]
+- `6350356` dump verbatim session code into coding.md
+
+**ci**
+
+- `f5bc6a5` (cloudflare) auto-create pinnote Pages project before deploy
+
+Chi tiết từ body commit `8d906b9`:
+
+- Add wrangler.jsonc (pinnote Pages project, dist output) and public/_redirects SPA fallback; replace the GitHub Pages workflow with cloudflare-pages.yml (Wrangler deploy, gracefully skipped with a warning until CLOUDFLARE_API_TOKEN/ACCOUNT_ID secrets exist so CI stays green); replace build-github-pages.mjs with build-cloudflare-pages.mjs (no CNAME/.nojekyll/404.html, keeps sitemap/robots validation); vite default base now '/'; README documents one-time activation (create Pages project, add secrets, attach custom domain, remove old github.io CNAME). GitHub is now source + CI trigger only.
+
+Chi tiết từ body commit `26ce1c9`:
+
+- Clean canonical paths: /game (+/mini-game alias, /game/labubu deep link selects Labubu mode), /focus, /themes, /backup (settings alias kept). Every Admin pillar/sub-view pushes its own /admin/<slug> URL and deep links resolve to the exact sub-view. Pane-1 Focus entry now goes through the router. Smart Breadcrumb gains a fixed-size copy-link button copying the exact current sub-route URL with bilingual confirmation (Đã sao chép link · Copied). Roundtrip-tested 12/12 parse/build pairs.
+
+Chi tiết từ body commit `31fa37c`:
+
+- Deterministic trk_api_<slug>_<hash> codes bound to every canonical route/menu (registry incl. guide roles and published blog posts). Visits recorded on each distinct navigation with session dedupe guard (2s), stored locally and best-effort POSTed to the Node backend when present; server persists deduped events to data/route-tracking.json with admin-only read/clear. Admin gains API Hub parent (/admin/api) and Route Tracking child (/admin/api/route-tracking) with per-code visits/sessions/users, last-visited GMT+7, copy code/link, search, reset. Nested admin slugs now round-trip (/admin/api/seo-insights etc.).
+
+Chi tiết từ body commit `6350356`:
+
+- Full unedited contents of every file created or changed in this terminal session (124 files since e685286), binary image assets listed by name. Generated after the route-tracking task per user request.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.github/workflows/cloudflare-pages.yml` | 103 | 0 |
+| D | `.github/workflows/deploy.yml` | 0 | 82 |
+| M | `.gitignore` | 1 | 0 |
+| M | `README.md` | 5 | 1 |
+| M | `changelog.md` | 47 | 0 |
+| A | `coding.md` | 37414 | 0 |
+| M | `package.json` | 2 | 2 |
+| A | `public/_redirects` | 3 | 0 |
+| M | `public/changelog.md` | 47 | 0 |
+| A | `scripts/build-cloudflare-pages.mjs` | 117 | 0 |
+| D | `scripts/build-github-pages.mjs` | 0 | 117 |
+| M | `server.ts` | 100 | 0 |
+| M | `src/App.tsx` | 71 | 10 |
+| M | `src/components/AdminZoneView.tsx` | 132 | 22 |
+| M | `src/components/SmartBreadcrumb.tsx` | 21 | 1 |
+| A | `src/components/admin/AdminRouteTrackingTab.tsx` | 297 | 0 |
+| A | `src/lib/routeTracking.ts` | 326 | 0 |
+| M | `src/lib/seoEngine.ts` | 47 | 6 |
+| M | `vite.config.ts` | 4 | 4 |
+| A | `wrangler.jsonc` | 11 | 0 |
+
 ## [v2026.12.10.23+49.449cc3d] — 2 commits lên production
 <!-- deploy-entry sha=449cc3d21163e65366b69a6a135b8729535a5caa version=v2026.12.10.23+49.449cc3d run=48433857520 -->
 
