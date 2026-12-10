@@ -4887,6 +4887,10 @@ export default function App() {
               locale={locale}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
+              petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
+              isSignedIn={Boolean(googleProfile)}
+              onSignInGoogle={handleGoogleSignIn}
+              onRefreshPetPass={refreshRoleHydration}
             />
           )}
 

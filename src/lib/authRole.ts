@@ -29,12 +29,20 @@ export interface RoleHydrationState {
   entitlement: ServerEntitlement | null;
 }
 
+export interface ServerPetPass {
+  active: boolean;
+  planId: string | null;
+  expiresAt: string | null;
+}
+
 export interface ServerEntitlement {
   isPro: boolean;
   planId: string | null;
   planTier: string | null;
   source: 'admin' | 'polar' | 'trial' | 'free';
   expiresAt: string | null;
+  /** Pet Club VIP pass resolved from D1 (PRM-154); absent on older payloads. */
+  petPass?: ServerPetPass | null;
 }
 
 export interface ServerRolePayload {

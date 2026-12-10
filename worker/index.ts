@@ -67,6 +67,8 @@ export interface Env {
   POLAR_PRODUCT_LIFETIME?: string;
   POLAR_PRODUCT_PACK_3?: string;
   POLAR_PRODUCT_DAILY_LIMIT?: string;
+  POLAR_PRODUCT_PETCLUB_HALF_YEAR?: string;
+  POLAR_PRODUCT_PETCLUB_FULL_YEAR?: string;
   POLAR_CHECKOUT_LINK_MONTHLY?: string;
   POLAR_CHECKOUT_LINK_YEARLY?: string;
   POLAR_CHECKOUT_LINK_PACK_3?: string;
@@ -243,12 +245,13 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
 }
 
 // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
+const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
 const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
+  'petclub-half-year': 'Pet Club · 180 days', 'petclub-full-year': 'Pet Club · 365 days',
 };
-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
+const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24 };
 
 // PRM-153: entitlement resolution straight from D1 — the single source of
 // truth shared by /api/auth/me, the vault writer and the sync endpoints.
@@ -284,13 +287,38 @@ async function resolveEntitlement(db: D1Database, who: Identity): Promise<Entitl
   return { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
 }
 
+interface PetPassInfo {
+  active: boolean;
+  planId: string | null;
+  expiresAt: string | null;
+}
+const PET_PASS_SQL = `SELECT plan_id, expires_at FROM polar_payments
+  WHERE status = 'paid' AND granted = 1
+    AND plan_id IN ('petclub-half-year', 'petclub-full-year')
+    AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
+async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInfo> {
+  if (who.isAdmin) return { active: true, planId: null, expiresAt: null };
+  const orderBy = ' ORDER BY (expires_at IS NOT NULL), expires_at DESC, created_at DESC LIMIT 1';
+  let row = await db.prepare(`${PET_PASS_SQL} AND google_sub = ?${orderBy}`).bind(who.sub)
+    .first<{ plan_id: string; expires_at: string | null }>();
+  if (!row && who.emailVerified && who.email) {
+    row = await db.prepare(`${PET_PASS_SQL} AND lower(user_email) = ?${orderBy}`).bind(who.email)
+      .first<{ plan_id: string; expires_at: string | null }>();
+  }
+  if (row) return { active: true, planId: row.plan_id, expiresAt: row.expires_at };
+  return { active: false, planId: null, expiresAt: null };
+}
+
 // Expiry per plan (PRM-153): the $1 flash plan ends at the daily-limit
 // window end (never lifetime); monthly renews extend from the current
 // expiry when still valid, otherwise from now.
 function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
   if (planId === 'lifetime') return null;
   if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
-  const days = planId === 'monthly' ? 32 : 370;
+  const days = planId === 'monthly' ? 32
+    : planId === 'petclub-half-year' ? 180
+    : planId === 'petclub-full-year' ? 365
+    : 370;
   const existing = existingExpiresAt ? Date.parse(existingExpiresAt) : NaN;
   const base = Number.isFinite(existing) && existing > now.getTime() ? existing : now.getTime();
   return new Date(base + days * 86_400_000).toISOString();
@@ -304,6 +332,8 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
     case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
     case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
     case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+    case 'petclub-half-year': return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
+    case 'petclub-full-year': return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
   }
 }
 function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
@@ -314,6 +344,8 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
     case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
     case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
     case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
+    case 'petclub-half-year': return '';
+    case 'petclub-full-year': return '';
   }
 }
 function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
@@ -328,6 +360,7 @@ function polarReadiness(env: Env) {
   const envNames: Record<PolarPlanId, string> = {
     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
     'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+    'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR', 'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
   };
   const products = {} as Record<PolarPlanId, boolean>;
   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
@@ -391,7 +424,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         products: [productId],
-        success_url: `${appBase}/checkout?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+        success_url: `${appBase}${planId.startsWith('petclub-') ? '/pet-club' : '/checkout'}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
         customer_email: who.email,
         external_customer_id: who.sub,
         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
@@ -1017,6 +1050,13 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
     try { entitlement = await resolveEntitlement(env.PINNOTE_DB, who); }
     catch { entitlement = { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }; }
   }
+  let petPass: PetPassInfo = isAdmin
+    ? { active: true, planId: null, expiresAt: null }
+    : { active: false, planId: null, expiresAt: null };
+  if (env.PINNOTE_DB && !isAdmin) {
+    try { petPass = await resolvePetPass(env.PINNOTE_DB, who); }
+    catch { petPass = { active: false, planId: null, expiresAt: null }; }
+  }
   const isPro = entitlement.isPro;
   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
   const zones = isAdmin
@@ -1027,7 +1067,7 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
     authenticated: true,
     user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
     role,
-    entitlement,
+    entitlement: { ...entitlement, petPass },
     permissions: { isAdmin, isPro: isPro || isAdmin, zones },
     verifiedAt: Date.now(),
   });

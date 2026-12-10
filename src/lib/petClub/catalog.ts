@@ -70,13 +70,16 @@ export interface PetPassPlan {
   name: string;
   subtitle: string;
   durationDays: number;
+  /** One-time Polar price in USD. Must match worker POLAR_PLAN_AMOUNT pets and the Polar product price. */
+  priceUsd: number;
   recommended: boolean;
   badge: string;
 }
 
 /**
- * Đúng 2 gói VIP Care Pass (không mở sẵn toàn bộ nhân vật).
- * Pilot trên shday.app mở khóa toàn bộ — giá/thanh toán (Polar) nối sau qua `id`.
+ * Đúng 2 gói VIP Care Pass. Free plan (guest or signed-in without a pass)
+ * still plays daily: starter pet, unlimited care, 1 window bag per day.
+ * A pass unlocks all 3 golden windows per day (see isPetPassActive in storage.ts).
  */
 export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
   {
@@ -84,6 +87,7 @@ export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
     name: "Gói Nửa Năm",
     subtitle: "180 ngày vào trại nuôi & xé túi mù hằng ngày",
     durationDays: 180,
+    priceUsd: 14,
     recommended: false,
     badge: "180 ngày",
   },
@@ -92,6 +96,7 @@ export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
     name: "Gói 1 Năm",
     subtitle: "365 ngày chăm bé, giữ chuỗi streak & săn Secret",
     durationDays: 365,
+    priceUsd: 24,
     recommended: true,
     badge: "365 ngày · Trọn năm",
   },

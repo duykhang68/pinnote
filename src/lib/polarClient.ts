@@ -22,7 +22,7 @@ export interface PolarStatusResponse {
 const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
   enabled: false,
   env: 'sandbox',
-  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
+  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false, 'petclub-half-year': false, 'petclub-full-year': false },
   missing: ['POLAR_ACCESS_TOKEN'],
   vietqr: { configured: false, bankBin: '', accountNumber: '', accountName: '' },
 };

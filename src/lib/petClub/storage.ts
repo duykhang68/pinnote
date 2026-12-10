@@ -4,11 +4,14 @@
  * Runs the exact same rules as the source store (care/cooldowns, decay,
  * heartbeat presence, streaks, mystery-shard & streak pity, golden-hour
  * windows, cycle requirements) on top of `engine.ts`, persisted per-browser
- * in localStorage. No account or payment gate: the public pilot
- * grants the starter pet on first visit and unlocks every interaction.
+ * in localStorage. The starter pet is granted on first visit with no
+ * sign-in; only extra daily bags are gated by the Polar pass (below).
  *
- * Future seam: when Polar arrives, swap `StoredState` persistence and the
- * `passActive` constant here — `engine.ts` and the view stay untouched.
+ * Entitlement seam (PRM-154): Polar is wired through the injected
+ * `PetPassEntitlement` argument — D1 is the source of truth, this file only
+ * reads it. Free players (guest or signed-in without a pass) still play:
+ * starter pet + unlimited care + 1 golden-window bag per day. An active
+ * pass unlocks all 3 windows daily. `engine.ts` stays untouched.
  */
 import {
   PET_CLUB_CHARACTERS,
@@ -42,8 +45,27 @@ import {
 
 export const PET_CLUB_STORAGE_KEY = 'pinnote_pet_club_v1';
 
-/** Pilot entitlement: the whole camp is open to every public visitor. */
-export const PET_CLUB_PILOT_OPEN = true;
+/** Entitlement injected from the shared Polar/D1 system (/api/auth/me petPass). */
+export interface PetPassEntitlement {
+  active: boolean;
+  planId?: string | null;
+  expiresAt?: string | null;
+}
+
+/** Free plan allowance: golden-window bags per VN day without an active pass. */
+export const FREE_WINDOW_PULLS_PER_DAY = 1;
+
+export function isPetPassActive(
+  pass: PetPassEntitlement | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  if (!pass?.active) return false;
+  if (pass.expiresAt) {
+    const exp = Date.parse(pass.expiresAt);
+    if (Number.isFinite(exp) && exp <= nowMs) return false;
+  }
+  return true;
+}
 
 export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
 
@@ -476,6 +498,7 @@ export type BlindBoxResult =
       ok: false;
       code:
         | 'INVALID_MODE'
+        | 'PASS_REQUIRED'
         | 'WINDOW_CLOSED'
         | 'WINDOW_ALREADY_CLAIMED'
         | 'CYCLE_NOT_READY'
@@ -508,7 +531,7 @@ function newDrawId(): string {
 
 export function openBlindBox(
   modeRaw: string,
-  options: { nowMs?: number; rng?: () => number } = {},
+  options: { nowMs?: number; rng?: () => number; petPass?: PetPassEntitlement | null } = {},
 ): BlindBoxResult {
   const nowMs = options.nowMs ?? Date.now();
   const iso = nowIso(nowMs);
@@ -638,6 +661,16 @@ export function openBlindBox(
       error: `Bạn đã xé ${activeWin.name} hôm nay rồi. Hẹn khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel}).`,
       nextWindowInSec: windowState.nextWindowInSec,
       nextWindowName: windowState.nextWindow.name,
+    };
+  }
+  if (
+    !isPetPassActive(options.petPass ?? null, nowMs) &&
+    viewBefore.todayClaimedWindows.length >= FREE_WINDOW_PULLS_PER_DAY
+  ) {
+    return {
+      ok: false,
+      code: 'PASS_REQUIRED',
+      error: 'Gói Free đã xé lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng mỗi ngày.',
     };
   }
   const cycleReq = cycleRequirementsForOwnedCount(stored.owned.length);

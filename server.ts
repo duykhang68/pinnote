@@ -309,13 +309,15 @@ function persistPolarPaymentsStore(): void {
   }
 }
 
-const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, PlanTier> = {
+const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, string> = {
   monthly: 'Pro Monthly',
   yearly: 'Pro Yearly',
   'pack-3': 'Pro Yearly',
   student: 'Pro Yearly',
   lifetime: 'Lifetime',
   'daily-limit': 'Pro Monthly',
+  'petclub-half-year': 'Pet Club · 180 days',
+  'petclub-full-year': 'Pet Club · 365 days',
 };
 const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
   monthly: 5,
@@ -324,6 +326,8 @@ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
   student: 18,
   lifetime: 99,
   'daily-limit': 1,
+  'petclub-half-year': 14,
+  'petclub-full-year': 24,
 };
 /** Daily Limit flash window (mirrors src/lib/promoCodes.ts) — card sales close after this. */
 const DAILY_LIMIT_FLASH_END_MS = Date.parse('2026-12-11T23:59:59+07:00');
@@ -334,6 +338,7 @@ function polarGrantTierForSub(sub: string): PlanTier | null {
   let best: PlanTier | null = null;
   for (const record of polarPaymentsStore.records) {
     if (record.googleSub !== sub || record.status !== 'paid' || !record.granted) continue;
+    if (record.planId.startsWith('petclub-')) continue; // Pet Club passes never grant PinNote Pro tiers
     if (!best || PLAN_TIER_RANK[record.planTier] > PLAN_TIER_RANK[best]) best = record.planTier;
   }
   return best;
@@ -1535,7 +1540,7 @@ async function startServer(): Promise<void> {
   }
 
   // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
-  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
 
   apiRouter.get('/payments/polar/status', (_req, res) => {
     const readiness = getPolarReadiness();
@@ -1623,7 +1628,7 @@ async function startServer(): Promise<void> {
         googleSub: identity.sub,
         userEmail: identity.email,
         planId,
-        planTier: POLAR_PLAN_TIER_MAP[planId],
+        planTier: POLAR_PLAN_TIER_MAP[planId] as PlanTier,
         amountUsd: POLAR_PLAN_AMOUNT_USD[planId],
         status: 'pending',
         granted: false,
@@ -1718,7 +1723,7 @@ async function startServer(): Promise<void> {
     const nowIso = new Date().toISOString();
 
     if (isPaidEvent && effectiveSub && VALID_POLAR_PLAN_IDS.includes(effectivePlanId)) {
-      const planTier = POLAR_PLAN_TIER_MAP[effectivePlanId];
+      const planTier = POLAR_PLAN_TIER_MAP[effectivePlanId] as PlanTier;
       const amountRaw = data.total_amount ?? data.amount;
       const amountUsd =
         typeof amountRaw === 'number' && Number.isFinite(amountRaw)

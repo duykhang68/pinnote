@@ -29,20 +29,35 @@ import {
   PASS_PLAN_EN,
 } from '../lib/petClub/copy';
 import {
+  FREE_WINDOW_PULLS_PER_DAY,
   getPetClubView,
+  isPetPassActive,
   openBlindBox,
   performCareAction,
   recordHeartbeat,
   selectActivePet,
   type BlindBoxResult,
   type PetClubViewState,
+  type PetPassEntitlement,
 } from '../lib/petClub/storage';
+import { createPolarCheckout, fetchPolarStatus, type PolarStatusResponse } from '../lib/polarClient';
+import type { PolarPlanId } from '../lib/polarConfig';
 
 export interface PetClubViewProps {
   locale: SupportedLocale;
   onBackToWorkspace: () => void;
   onToast: (message: string) => void;
+  /** Real Polar pass entitlement from D1 (null while unknown / signed out). */
+  petPass?: PetPassEntitlement | null;
+  isSignedIn?: boolean;
+  onSignInGoogle?: () => void;
+  onRefreshPetPass?: () => Promise<boolean> | void;
 }
+
+const PASS_POLAR_PLAN_ID: Record<string, PolarPlanId> = {
+  half_year: 'petclub-half-year',
+  full_year: 'petclub-full-year',
+};
 
 type CabinetFilter = 'all' | PetRarityTier | 'labubu' | 'pikachu';
 
@@ -72,7 +87,15 @@ const CRATE_SVG = `<svg viewBox="0 0 120 120" width="112" height="112" shape-ren
   <g><rect x="20" y="42" width="80" height="60" fill="#137333"/><rect x="24" y="46" width="72" height="52" fill="#34A853"/><rect x="52" y="42" width="16" height="60" fill="#FBBC05"/><rect x="20" y="66" width="80" height="12" fill="#FBBC05"/><rect x="46" y="58" width="28" height="28" fill="#FFFFFF"/><rect x="50" y="62" width="20" height="20" fill="#202124"/><rect x="55" y="65" width="10" height="3" fill="#4285F4"/><rect x="62" y="68" width="3" height="4" fill="#4285F4"/><rect x="58" y="71" width="5" height="3" fill="#4285F4"/><rect x="58" y="76" width="4" height="4" fill="#4285F4"/></g>
 </svg>`;
 
-export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorkspace, onToast }) => {
+export const PetClubView: React.FC<PetClubViewProps> = ({
+  locale,
+  onBackToWorkspace,
+  onToast,
+  petPass = null,
+  isSignedIn = false,
+  onSignInGoogle,
+  onRefreshPetPass,
+}) => {
   const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -80,6 +103,9 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
   const [bubble, setBubble] = useState<string | null>(null);
   const [reveal, setReveal] = useState<Extract<BlindBoxResult, { ok: true }> | null>(null);
   const [filter, setFilter] = useState<CabinetFilter>('all');
+  const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+  const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const passActive = isPetPassActive(petPass);
   const presenceSecondsRef = useRef(0);
   const bubbleTimerRef = useRef<number | null>(null);
   const moodTimerRef = useRef<number | null>(null);
@@ -154,6 +180,68 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
     [],
   );
 
+  /* Polar readiness (env-gated): drives price/CTA availability on pass cards. */
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPolarStatus().then((status) => {
+      if (!cancelled) setPolarStatus(status);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /* Returning from Polar hosted checkout (?status=success): poll the server
+     entitlement until the webhook grant lands, then toast once. */
+  const [returnPolling, setReturnPolling] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('status') === 'success';
+  });
+  useEffect(() => {
+    if (!returnPolling) return;
+    let tries = 0;
+    const poll = async () => {
+      tries += 1;
+      await onRefreshPetPass?.();
+      if (tries >= 10) setReturnPolling(false);
+    };
+    void poll();
+    const id = window.setInterval(() => void poll(), 2000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnPolling]);
+  useEffect(() => {
+    if (!returnPolling || !passActive) return;
+    setReturnPolling(false);
+    onToast(
+      t(
+        'Thanh toán thành công — VIP Care Pass đã mở đủ 3 khung giờ vàng mỗi ngày!',
+        'Payment successful — your VIP Care Pass now unlocks all 3 golden windows daily!',
+      ),
+    );
+    const url = new URL(window.location.href);
+    url.searchParams.delete('status');
+    url.searchParams.delete('plan');
+    url.searchParams.delete('checkout_id');
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnPolling, passActive]);
+
+  const handlePassCheckout = async (planKey: string) => {
+    const polarPlanId = PASS_POLAR_PLAN_ID[planKey];
+    if (!polarPlanId || busyPlanId) return;
+    setBusyPlanId(planKey);
+    try {
+      const { url } = await createPolarCheckout(polarPlanId);
+      window.location.href = url;
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : '';
+      const parts = raw.split(' · ');
+      onToast(parts.length >= 2 ? (locale === 'en' ? parts[1] : parts[0]) : raw || t('Chưa tạo được phiên thanh toán — thử lại sau.', 'Could not start checkout — try again later.'));
+      setBusyPlanId(null);
+    }
+  };
+
   const describe = (entry: PetCharacterEntry): string =>
     locale === 'en' ? CHARACTER_DESC_EN[entry.slug] ?? entry.description : entry.description;
 
@@ -202,9 +290,18 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
   };
 
   const handleBlindBox = (mode: 'window' | 'pity_shards' | 'pity_streak') => {
-    const res = openBlindBox(mode);
+    const res = openBlindBox(mode, { petPass });
     if (!res.ok) {
       switch (res.code) {
+        case 'PASS_REQUIRED':
+          onToast(
+            t(
+              `Gói Free đã xé ${FREE_WINDOW_PULLS_PER_DAY} lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng!`,
+              `Your Free plan used today's ${FREE_WINDOW_PULLS_PER_DAY} bag. Get a VIP Care Pass to open all 3 golden windows!`,
+            ),
+          );
+          document.getElementById('pc-passes')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          break;
         case 'WINDOW_CLOSED':
           onToast(
             t(
@@ -731,18 +828,18 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
         </section>
       </div>
 
-      {/* PASS PLANS — display kept, price & purchase removed (Polar later) */}
+      {/* PASS PLANS — Polar checkout (PRM-154): Free plays daily, pass unlocks all 3 windows */}
       <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-passes" aria-labelledby="pc-passes-title">
         <p className="text-[10px] font-bold tracking-wide text-[#137333]">
           {t('THẺ HỘI VIÊN TRẠI NUÔI', 'CAMP MEMBER PASSES')}
         </p>
         <h2 id="pc-passes-title" className="text-base font-bold text-[#202124] mt-0.5">
-          {t('2 gói VIP Care Pass — Thanh toán sẽ mở sau pilot', '2 VIP Care Pass packs — payment opens after the pilot')}
+          {t('Chơi Free mỗi ngày — VIP mở đủ 3 khung giờ vàng', 'Play Free every day — VIP opens all 3 golden windows')}
         </h2>
         <p className="text-xs leading-relaxed text-[#5F6368] mt-1 max-w-[72ch]">
           {t(
-            'Bản pilot này mở toàn bộ chuồng nuôi cho mọi người chơi: tặng ngay 01 bé khởi đầu nhóm Common, chăm sóc không giới hạn và mở lượt Xé Túi Mù 3 khung giờ vàng mỗi ngày. Khi payment & pricing (Polar) sẵn sàng, hai gói dưới đây sẽ là lựa chọn gia hạn chính thức.',
-            'This pilot opens the whole camp to every player: a free starter Common pet, unlimited care, and daily blind bags in all 3 golden hours. When payment & pricing (Polar) is ready, the two packs below become the official renewal options.',
+            'Gói Free (kể cả chưa đăng nhập): nhận bé khởi đầu, chăm sóc không giới hạn, xé 1 túi mù mỗi ngày và tích Mảnh Hộp Bí như thường. VIP Care Pass mở đủ 3 lượt mỗi ngày, gồm khung Nửa Đêm với tỉ lệ Secret gấp đôi — trả một lần, không tự gia hạn.',
+            'Free plan (even signed out): starter pet, unlimited care, 1 blind bag per day, and Mystery Shards as usual. A VIP Care Pass unlocks all 3 daily bags, including the Midnight window at double Secret rate — one-time payment, no auto-renewal.',
           )}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
@@ -776,6 +873,50 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
                   <li>{t('Tham gia Xé Túi Mù 07:00 · 12:00 · 00:00 (2× Secret) mỗi ngày', 'Join blind bags at 07:00 · 12:00 · 00:00 (2× Secret) daily')}</li>
                   <li>{t('Tích Mảnh Hộp Bí Ẩn & vé Streak 3/7/14 ngày chắc chắn ra bé mới', 'Earn Mystery Shards & 3/7/14-day streak tickets for guaranteed new pets')}</li>
                 </ul>
+                <div className="mt-3">
+                  <p className="text-sm font-bold text-[#202124] tabular-nums">
+                    ${plan.priceUsd}
+                    <span className="ml-1.5 text-[11px] font-semibold text-[#5F6368]">
+                      {t(`trả một lần · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/ngày`, `one-time · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/day`)}
+                    </span>
+                  </p>
+                  <div className="min-h-[40px] mt-2">
+                    {passActive ? (
+                      <p className="min-h-[40px] flex items-center justify-center px-2 bg-[#E6F4EA] text-[#137333] border border-[#34A853] text-[11px] font-bold text-center">
+                        {petPass?.expiresAt
+                          ? t(`Đang mở khóa · hết hạn ${formatVnDateTime(petPass.expiresAt)}`, `Pass active · expires ${formatVnDateTime(petPass.expiresAt)}`)
+                          : t('Đang mở khóa VIP', 'VIP pass active')}
+                      </p>
+                    ) : !isSignedIn ? (
+                      <button
+                        type="button"
+                        onClick={() => onSignInGoogle?.()}
+                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043]"
+                      >
+                        {t('Đăng nhập Google để mở khóa bằng thẻ', 'Sign in with Google to unlock by card')}
+                      </button>
+                    ) : !(polarStatus?.enabled && polarStatus.products[PASS_POLAR_PLAN_ID[plan.id]]) ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full min-h-[40px] px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold cursor-not-allowed"
+                      >
+                        {t('Sắp mở bán qua Polar', 'Coming soon via Polar')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyPlanId !== null}
+                        onClick={() => void handlePassCheckout(plan.id)}
+                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043] disabled:opacity-50 disabled:cursor-wait"
+                      >
+                        {busyPlanId === plan.id
+                          ? t('Đang tạo phiên thanh toán…', 'Creating checkout…')
+                          : t(`Mở khóa $${plan.priceUsd} bằng thẻ`, `Unlock for $${plan.priceUsd} by card`)}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </article>
             );
           })}

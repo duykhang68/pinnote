@@ -51,6 +51,688 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe] Pet Club: tích hợp thanh toán Polar thật qua seam storage.ts, gói Free chơi mỗi ngày + VIP Care Pass $14/$24
+<!-- coding-task id=pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 05:42:31 GMT+7 (2026-12-10T22:42:31.584Z)
+- **HEAD lúc ghi:** `541cbfeafd5fab470c9dde153159226249a46954` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +271 / −27 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Pet Club: real Polar payments via the storage.ts seam, Free daily play + VIP Care Pass $14/$24
+- **VI:** Thay PET_CLUB_PILOT_OPEN bằng entitlement thật: worker mở rộng PolarPlanId thêm petclub-half-year/petclub-full-year (env POLAR_PRODUCT_PETCLUB_*, $14/$24 một lần, expires 180/365 ngày extend-from-existing), resolvePetPass từ D1 polar_payments lộ qua /api/auth/me dạng petPass, success_url về /pet-club; storage.ts thêm isPetPassActive + gate duy nhất ở openBlindBox (Free 1 lượt khung/ngày, quá lượt trả PASS_REQUIRED, pity không bị gate), engine giữ nguyên 100%; PetClubView nhận petPass/isSignedIn từ App (serverEntitlement), thẻ pass hiện giá + quy đổi ¢/ngày, CTA theo trạng thái đăng nhập/cấu hình Polar/quay về poll entitlement; server.ts mirror thêm plan + chặn pet pass cấp Pro. Chưa có tiền thật chạy cho tới khi đặt 2 env product Pet Club (env-gated, CTA disabled Sắp mở bán). Test tsx seam 16/16, tsc+build+build:cloudflare xanh, audit-locale 0 vi phạm trên file src đã chạm.
+- **EN:** Replaced PET_CLUB_PILOT_OPEN with real entitlement: worker extends PolarPlanId with petclub-half-year/petclub-full-year (POLAR_PRODUCT_PETCLUB_* envs, $14/$24 one-time, 180/365-day extend-from-existing expiry), resolvePetPass from D1 polar_payments exposed via /api/auth/me as petPass, success_url returns to /pet-club; storage.ts adds isPetPassActive plus a single gate in openBlindBox (Free 1 window bag/day, beyond that PASS_REQUIRED, pity modes ungated), engine untouched; PetClubView receives petPass/isSignedIn from App (serverEntitlement), pass cards show price + per-day framing, CTAs follow sign-in/Polar-config/return-polling states; server.ts mirror gains the plans and blocks pet passes from granting Pro. No real money moves until the 2 Pet Club product env vars are set (env-gated, CTA shows Coming soon). tsx seam test 16/16, tsc+build+build:cloudflare green, audit-locale 0 violations on touched src files.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 2 | 0 |
+| M | `server.ts` | 9 | 4 |
+| M | `src/App.tsx` | 4 | 0 |
+| M | `src/components/PetClubView.tsx` | 147 | 6 |
+| M | `src/lib/authRole.ts` | 8 | 0 |
+| M | `src/lib/petClub/catalog.ts` | 7 | 2 |
+| M | `src/lib/petClub/storage.ts` | 40 | 7 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 7 | 1 |
+| M | `worker/index.ts` | 46 | 6 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/.env.example b/.env.example
+index c58d02a..8cacb99 100644
+--- a/.env.example
++++ b/.env.example
+@@ -48,6 +48,8 @@ APP_URL="MY_APP_URL"
+ # POLAR_PRODUCT_STUDENT=
+ # POLAR_PRODUCT_LIFETIME=
+ # POLAR_PRODUCT_PACK_3=            # optional — falls back to Pro Yearly product
++# POLAR_PRODUCT_PETCLUB_HALF_YEAR= # Pet Club VIP pass 180 days ($14 one-time)
++# POLAR_PRODUCT_PETCLUB_FULL_YEAR= # Pet Club VIP pass 365 days ($24 one-time)
+ # POLAR_API_BASE_URL=              # optional override (defaults to sandbox/production API)
+ # POLAR_PAYMENTS_FILE=/var/lib/pinnote/polar-payments.json
+ 
+diff --git a/server.ts b/server.ts
+index e3e0088..38692b0 100644
+--- a/server.ts
++++ b/server.ts
+@@ -309,13 +309,15 @@ function persistPolarPaymentsStore(): void {
+   }
+ }
+ 
+-const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, PlanTier> = {
++const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, string> = {
+   monthly: 'Pro Monthly',
+   yearly: 'Pro Yearly',
+   'pack-3': 'Pro Yearly',
+   student: 'Pro Yearly',
+   lifetime: 'Lifetime',
+   'daily-limit': 'Pro Monthly',
++  'petclub-half-year': 'Pet Club · 180 days',
++  'petclub-full-year': 'Pet Club · 365 days',
+ };
+ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   monthly: 5,
+@@ -324,6 +326,8 @@ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   student: 18,
+   lifetime: 99,
+   'daily-limit': 1,
++  'petclub-half-year': 14,
++  'petclub-full-year': 24,
+ };
+ /** Daily Limit flash window (mirrors src/lib/promoCodes.ts) — card sales close after this. */
+ const DAILY_LIMIT_FLASH_END_MS = Date.parse('2026-12-11T23:59:59+07:00');
+@@ -334,6 +338,7 @@ function polarGrantTierForSub(sub: string): PlanTier | null {
+   let best: PlanTier | null = null;
+   for (const record of polarPaymentsStore.records) {
+     if (record.googleSub !== sub || record.status !== 'paid' || !record.granted) continue;
++    if (record.planId.startsWith('petclub-')) continue; // Pet Club passes never grant PinNote Pro tiers
+     if (!best || PLAN_TIER_RANK[record.planTier] > PLAN_TIER_RANK[best]) best = record.planTier;
+   }
+   return best;
+@@ -1535,7 +1540,7 @@ async function startServer(): Promise<void> {
+   }
+ 
+   // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
+-  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
++  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
+ 
+   apiRouter.get('/payments/polar/status', (_req, res) => {
+     const readiness = getPolarReadiness();
+@@ -1623,7 +1628,7 @@ async function startServer(): Promise<void> {
+         googleSub: identity.sub,
+         userEmail: identity.email,
+         planId,
+-        planTier: POLAR_PLAN_TIER_MAP[planId],
++        planTier: POLAR_PLAN_TIER_MAP[planId] as PlanTier,
+         amountUsd: POLAR_PLAN_AMOUNT_USD[planId],
+         status: 'pending',
+         granted: false,
+@@ -1718,7 +1723,7 @@ async function startServer(): Promise<void> {
+     const nowIso = new Date().toISOString();
+ 
+     if (isPaidEvent && effectiveSub && VALID_POLAR_PLAN_IDS.includes(effectivePlanId)) {
+-      const planTier = POLAR_PLAN_TIER_MAP[effectivePlanId];
++      const planTier = POLAR_PLAN_TIER_MAP[effectivePlanId] as PlanTier;
+       const amountRaw = data.total_amount ?? data.amount;
+       const amountUsd =
+         typeof amountRaw === 'number' && Number.isFinite(amountRaw)
+diff --git a/src/App.tsx b/src/App.tsx
+index 4485b58..ab33366 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4887,6 +4887,10 @@ export default function App() {
+               locale={locale}
+               onBackToWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
++              petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
++              isSignedIn={Boolean(googleProfile)}
++              onSignInGoogle={handleGoogleSignIn}
++              onRefreshPetPass={refreshRoleHydration}
+             />
+           )}
+ 
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+index 5cadb03..06e0e7a 100644
+--- a/src/components/PetClubView.tsx
++++ b/src/components/PetClubView.tsx
+@@ -29,21 +29,36 @@ import {
+   PASS_PLAN_EN,
+ } from '../lib/petClub/copy';
+ import {
++  FREE_WINDOW_PULLS_PER_DAY,
+   getPetClubView,
++  isPetPassActive,
+   openBlindBox,
+   performCareAction,
+   recordHeartbeat,
+   selectActivePet,
+   type BlindBoxResult,
+   type PetClubViewState,
++  type PetPassEntitlement,
+ } from '../lib/petClub/storage';
++import { createPolarCheckout, fetchPolarStatus, type PolarStatusResponse } from '../lib/polarClient';
++import type { PolarPlanId } from '../lib/polarConfig';
+ 
+ export interface PetClubViewProps {
+   locale: SupportedLocale;
+   onBackToWorkspace: () => void;
+   onToast: (message: string) => void;
++  /** Real Polar pass entitlement from D1 (null while unknown / signed out). */
++  petPass?: PetPassEntitlement | null;
++  isSignedIn?: boolean;
++  onSignInGoogle?: () => void;
++  onRefreshPetPass?: () => Promise<boolean> | void;
+ }
+ 
++const PASS_POLAR_PLAN_ID: Record<string, PolarPlanId> = {
++  half_year: 'petclub-half-year',
++  full_year: 'petclub-full-year',
++};
++
+ type CabinetFilter = 'all' | PetRarityTier | 'labubu' | 'pikachu';
+ 
+ function formatDurationMmSs(totalSec: number): string {
+@@ -72,7 +87,15 @@ const CRATE_SVG = `<svg viewBox="0 0 120 120" width="112" height="112" shape-ren
+   <g><rect x="20" y="42" width="80" height="60" fill="#137333"/><rect x="24" y="46" width="72" height="52" fill="#34A853"/><rect x="52" y="42" width="16" height="60" fill="#FBBC05"/><rect x="20" y="66" width="80" height="12" fill="#FBBC05"/><rect x="46" y="58" width="28" height="28" fill="#FFFFFF"/><rect x="50" y="62" width="20" height="20" fill="#202124"/><rect x="55" y="65" width="10" height="3" fill="#4285F4"/><rect x="62" y="68" width="3" height="4" fill="#4285F4"/><rect x="58" y="71" width="5" height="3" fill="#4285F4"/><rect x="58" y="76" width="4" height="4" fill="#4285F4"/></g>
+ </svg>`;
+ 
+-export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorkspace, onToast }) => {
++export const PetClubView: React.FC<PetClubViewProps> = ({
++  locale,
++  onBackToWorkspace,
++  onToast,
++  petPass = null,
++  isSignedIn = false,
++  onSignInGoogle,
++  onRefreshPetPass,
++}) => {
+   const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
+   const [nowTick, setNowTick] = useState(() => Date.now());
+@@ -80,6 +103,9 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
+   const [bubble, setBubble] = useState<string | null>(null);
+   const [reveal, setReveal] = useState<Extract<BlindBoxResult, { ok: true }> | null>(null);
+   const [filter, setFilter] = useState<CabinetFilter>('all');
++  const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
++  const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
++  const passActive = isPetPassActive(petPass);
+   const presenceSecondsRef = useRef(0);
+   const bubbleTimerRef = useRef<number | null>(null);
+   const moodTimerRef = useRef<number | null>(null);
+@@ -154,6 +180,68 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
+     [],
+   );
+ 
++  /* Polar readiness (env-gated): drives price/CTA availability on pass cards. */
++  useEffect(() => {
++    let cancelled = false;
++    void fetchPolarStatus().then((status) => {
++      if (!cancelled) setPolarStatus(status);
++    });
++    return () => {
++      cancelled = true;
++    };
++  }, []);
++
++  /* Returning from Polar hosted checkout (?status=success): poll the server
++     entitlement until the webhook grant lands, then toast once. */
++  const [returnPolling, setReturnPolling] = useState<boolean>(() => {
++    if (typeof window === 'undefined') return false;
++    return new URLSearchParams(window.location.search).get('status') === 'success';
++  });
++  useEffect(() => {
++    if (!returnPolling) return;
++    let tries = 0;
++    const poll = async () => {
++      tries += 1;
++      await onRefreshPetPass?.();
++      if (tries >= 10) setReturnPolling(false);
++    };
++    void poll();
++    const id = window.setInterval(() => void poll(), 2000);
++    return () => window.clearInterval(id);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [returnPolling]);
++  useEffect(() => {
++    if (!returnPolling || !passActive) return;
++    setReturnPolling(false);
++    onToast(
++      t(
++        'Thanh toán thành công — VIP Care Pass đã mở đủ 3 khung giờ vàng mỗi ngày!',
++        'Payment successful — your VIP Care Pass now unlocks all 3 golden windows daily!',
++      ),
++    );
++    const url = new URL(window.location.href);
++    url.searchParams.delete('status');
++    url.searchParams.delete('plan');
++    url.searchParams.delete('checkout_id');
++    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [returnPolling, passActive]);
++
++  const handlePassCheckout = async (planKey: string) => {
++    const polarPlanId = PASS_POLAR_PLAN_ID[planKey];
++    if (!polarPlanId || busyPlanId) return;
++    setBusyPlanId(planKey);
++    try {
++      const { url } = await createPolarCheckout(polarPlanId);
++      window.location.href = url;
++    } catch (err) {
++      const raw = err instanceof Error ? err.message : '';
++      const parts = raw.split(' · ');
++      onToast(parts.length >= 2 ? (locale === 'en' ? parts[1] : parts[0]) : raw || t('Chưa tạo được phiên thanh toán — thử lại sau.', 'Could not start checkout — try again later.'));
++      setBusyPlanId(null);
++    }
++  };
++
+   const describe = (entry: PetCharacterEntry): string =>
+     locale === 'en' ? CHARACTER_DESC_EN[entry.slug] ?? entry.description : entry.description;
+ 
+@@ -202,9 +290,18 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
+   };
+ 
+   const handleBlindBox = (mode: 'window' | 'pity_shards' | 'pity_streak') => {
+-    const res = openBlindBox(mode);
++    const res = openBlindBox(mode, { petPass });
+     if (!res.ok) {
+       switch (res.code) {
++        case 'PASS_REQUIRED':
++          onToast(
++            t(
++              `Gói Free đã xé ${FREE_WINDOW_PULLS_PER_DAY} lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng!`,
++              `Your Free plan used today's ${FREE_WINDOW_PULLS_PER_DAY} bag. Get a VIP Care Pass to open all 3 golden windows!`,
++            ),
++          );
++          document.getElementById('pc-passes')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
++          break;
+         case 'WINDOW_CLOSED':
+           onToast(
+             t(
+@@ -731,18 +828,18 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
+         </section>
+       </div>
+ 
+-      {/* PASS PLANS — display kept, price & purchase removed (Polar later) */}
++      {/* PASS PLANS — Polar checkout (PRM-154): Free plays daily, pass unlocks all 3 windows */}
+       <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-passes" aria-labelledby="pc-passes-title">
+         <p className="text-[10px] font-bold tracking-wide text-[#137333]">
+           {t('THẺ HỘI VIÊN TRẠI NUÔI', 'CAMP MEMBER PASSES')}
+         </p>
+         <h2 id="pc-passes-title" className="text-base font-bold text-[#202124] mt-0.5">
+-          {t('2 gói VIP Care Pass — Thanh toán sẽ mở sau pilot', '2 VIP Care Pass packs — payment opens after the pilot')}
++          {t('Chơi Free mỗi ngày — VIP mở đủ 3 khung giờ vàng', 'Play Free every day — VIP opens all 3 golden windows')}
+         </h2>
+         <p className="text-xs leading-relaxed text-[#5F6368] mt-1 max-w-[72ch]">
+           {t(
+-            'Bản pilot này mở toàn bộ chuồng nuôi cho mọi người chơi: tặng ngay 01 bé khởi đầu nhóm Common, chăm sóc không giới hạn và mở lượt Xé Túi Mù 3 khung giờ vàng mỗi ngày. Khi payment & pricing (Polar) sẵn sàng, hai gói dưới đây sẽ là lựa chọn gia hạn chính thức.',
+-            'This pilot opens the whole camp to every player: a free starter Common pet, unlimited care, and daily blind bags in all 3 golden hours. When payment & pricing (Polar) is ready, the two packs below become the official renewal options.',
++            'Gói Free (kể cả chưa đăng nhập): nhận bé khởi đầu, chăm sóc không giới hạn, xé 1 túi mù mỗi ngày và tích Mảnh Hộp Bí như thường. VIP Care Pass mở đủ 3 lượt mỗi ngày, gồm khung Nửa Đêm với tỉ lệ Secret gấp đôi — trả một lần, không tự gia hạn.',
++            'Free plan (even signed out): starter pet, unlimited care, 1 blind bag per day, and Mystery Shards as usual. A VIP Care Pass unlocks all 3 daily bags, including the Midnight window at double Secret rate — one-time payment, no auto-renewal.',
+           )}
+         </p>
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+@@ -776,6 +873,50 @@ export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorksp
+                   <li>{t('Tham gia Xé Túi Mù 07:00 · 12:00 · 00:00 (2× Secret) mỗi ngày', 'Join blind bags at 07:00 · 12:00 · 00:00 (2× Secret) daily')}</li>
+                   <li>{t('Tích Mảnh Hộp Bí Ẩn & vé Streak 3/7/14 ngày chắc chắn ra bé mới', 'Earn Mystery Shards & 3/7/14-day streak tickets for guaranteed new pets')}</li>
+                 </ul>
++                <div className="mt-3">
++                  <p className="text-sm font-bold text-[#202124] tabular-nums">
++                    ${plan.priceUsd}
++                    <span className="ml-1.5 text-[11px] font-semibold text-[#5F6368]">
++                      {t(`trả một lần · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/ngày`, `one-time · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/day`)}
++                    </span>
++                  </p>
++                  <div className="min-h-[40px] mt-2">
++                    {passActive ? (
++                      <p className="min-h-[40px] flex items-center justify-center px-2 bg-[#E6F4EA] text-[#137333] border border-[#34A853] text-[11px] font-bold text-center">
++                        {petPass?.expiresAt
++                          ? t(`Đang mở khóa · hết hạn ${formatVnDateTime(petPass.expiresAt)}`, `Pass active · expires ${formatVnDateTime(petPass.expiresAt)}`)
++                          : t('Đang mở khóa VIP', 'VIP pass active')}
++                      </p>
++                    ) : !isSignedIn ? (
++                      <button
++                        type="button"
++                        onClick={() => onSignInGoogle?.()}
++                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043]"
++                      >
++                        {t('Đăng nhập Google để mở khóa bằng thẻ', 'Sign in with Google to unlock by card')}
++                      </button>
++                    ) : !(polarStatus?.enabled && polarStatus.products[PASS_POLAR_PLAN_ID[plan.id]]) ? (
++                      <button
++                        type="button"
++                        disabled
++                        className="w-full min-h-[40px] px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold cursor-not-allowed"
++                      >
++                        {t('Sắp mở bán qua Polar', 'Coming soon via Polar')}
++                      </button>
++                    ) : (
++                      <button
++                        type="button"
++                        disabled={busyPlanId !== null}
++                        onClick={() => void handlePassCheckout(plan.id)}
++                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043] disabled:opacity-50 disabled:cursor-wait"
++                      >
++                        {busyPlanId === plan.id
++                          ? t('Đang tạo phiên thanh toán…', 'Creating checkout…')
++                          : t(`Mở khóa $${plan.priceUsd} bằng thẻ`, `Unlock for $${plan.priceUsd} by card`)}
++                      </button>
++                    )}
++                  </div>
++                </div>
+               </article>
+             );
+           })}
+diff --git a/src/lib/authRole.ts b/src/lib/authRole.ts
+index 515acfa..c47893c 100644
+--- a/src/lib/authRole.ts
++++ b/src/lib/authRole.ts
+@@ -29,12 +29,20 @@ export interface RoleHydrationState {
+   entitlement: ServerEntitlement | null;
+ }
+ 
++export interface ServerPetPass {
++  active: boolean;
++  planId: string | null;
++  expiresAt: string | null;
++}
++
+ export interface ServerEntitlement {
+   isPro: boolean;
+   planId: string | null;
+   planTier: string | null;
+   source: 'admin' | 'polar' | 'trial' | 'free';
+   expiresAt: string | null;
++  /** Pet Club VIP pass resolved from D1 (PRM-154); absent on older payloads. */
++  petPass?: ServerPetPass | null;
+ }
+ 
+ export interface ServerRolePayload {
+diff --git a/src/lib/petClub/catalog.ts b/src/lib/petClub/catalog.ts
+index 061be62..76175f4 100644
+--- a/src/lib/petClub/catalog.ts
++++ b/src/lib/petClub/catalog.ts
+@@ -70,13 +70,16 @@ export interface PetPassPlan {
+   name: string;
+   subtitle: string;
+   durationDays: number;
++  /** One-time Polar price in USD. Must match worker POLAR_PLAN_AMOUNT pets and the Polar product price. */
++  priceUsd: number;
+   recommended: boolean;
+   badge: string;
+ }
+ 
+ /**
+- * Đúng 2 gói VIP Care Pass (không mở sẵn toàn bộ nhân vật).
+- * Pilot trên shday.app mở khóa toàn bộ — giá/thanh toán (Polar) nối sau qua `id`.
++ * Đúng 2 gói VIP Care Pass. Free plan (guest or signed-in without a pass)
++ * still plays daily: starter pet, unlimited care, 1 window bag per day.
++ * A pass unlocks all 3 golden windows per day (see isPetPassActive in storage.ts).
+  */
+ export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
+   {
+@@ -84,6 +87,7 @@ export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
+     name: "Gói Nửa Năm",
+     subtitle: "180 ngày vào trại nuôi & xé túi mù hằng ngày",
+     durationDays: 180,
++    priceUsd: 14,
+     recommended: false,
+     badge: "180 ngày",
+   },
+@@ -92,6 +96,7 @@ export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
+     name: "Gói 1 Năm",
+     subtitle: "365 ngày chăm bé, giữ chuỗi streak & săn Secret",
+     durationDays: 365,
++    priceUsd: 24,
+     recommended: true,
+     badge: "365 ngày · Trọn năm",
+   },
+diff --git a/src/lib/petClub/storage.ts b/src/lib/petClub/storage.ts
+index 2647e77..4b4fb59 100644
+--- a/src/lib/petClub/storage.ts
++++ b/src/lib/petClub/storage.ts
+@@ -4,11 +4,14 @@
+  * Runs the exact same rules as the source store (care/cooldowns, decay,
+  * heartbeat presence, streaks, mystery-shard & streak pity, golden-hour
+  * windows, cycle requirements) on top of `engine.ts`, persisted per-browser
+- * in localStorage. No account or payment gate: the public pilot
+- * grants the starter pet on first visit and unlocks every interaction.
++ * in localStorage. The starter pet is granted on first visit with no
++ * sign-in; only extra daily bags are gated by the Polar pass (below).
+  *
+- * Future seam: when Polar arrives, swap `StoredState` persistence and the
+- * `passActive` constant here — `engine.ts` and the view stay untouched.
++ * Entitlement seam (PRM-154): Polar is wired through the injected
++ * `PetPassEntitlement` argument — D1 is the source of truth, this file only
++ * reads it. Free players (guest or signed-in without a pass) still play:
++ * starter pet + unlimited care + 1 golden-window bag per day. An active
++ * pass unlocks all 3 windows daily. `engine.ts` stays untouched.
+  */
+ import {
+   PET_CLUB_CHARACTERS,
+@@ -42,8 +45,27 @@ import {
+ 
+ export const PET_CLUB_STORAGE_KEY = 'pinnote_pet_club_v1';
+ 
+-/** Pilot entitlement: the whole camp is open to every public visitor. */
+-export const PET_CLUB_PILOT_OPEN = true;
++/** Entitlement injected from the shared Polar/D1 system (/api/auth/me petPass). */
++export interface PetPassEntitlement {
++  active: boolean;
++  planId?: string | null;
++  expiresAt?: string | null;
++}
++
++/** Free plan allowance: golden-window bags per VN day without an active pass. */
++export const FREE_WINDOW_PULLS_PER_DAY = 1;
++
++export function isPetPassActive(
++  pass: PetPassEntitlement | null | undefined,
++  nowMs = Date.now(),
++): boolean {
++  if (!pass?.active) return false;
++  if (pass.expiresAt) {
++    const exp = Date.parse(pass.expiresAt);
++    if (Number.isFinite(exp) && exp <= nowMs) return false;
++  }
++  return true;
++}
+ 
+ export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
+ 
+@@ -476,6 +498,7 @@ export type BlindBoxResult =
+       ok: false;
+       code:
+         | 'INVALID_MODE'
++        | 'PASS_REQUIRED'
+         | 'WINDOW_CLOSED'
+         | 'WINDOW_ALREADY_CLAIMED'
+         | 'CYCLE_NOT_READY'
+@@ -508,7 +531,7 @@ function newDrawId(): string {
+ 
+ export function openBlindBox(
+   modeRaw: string,
+-  options: { nowMs?: number; rng?: () => number } = {},
++  options: { nowMs?: number; rng?: () => number; petPass?: PetPassEntitlement | null } = {},
+ ): BlindBoxResult {
+   const nowMs = options.nowMs ?? Date.now();
+   const iso = nowIso(nowMs);
+@@ -640,6 +663,16 @@ export function openBlindBox(
+       nextWindowName: windowState.nextWindow.name,
+     };
+   }
++  if (
++    !isPetPassActive(options.petPass ?? null, nowMs) &&
++    viewBefore.todayClaimedWindows.length >= FREE_WINDOW_PULLS_PER_DAY
++  ) {
++    return {
++      ok: false,
++      code: 'PASS_REQUIRED',
++      error: 'Gói Free đã xé lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng mỗi ngày.',
++    };
++  }
+   const cycleReq = cycleRequirementsForOwnedCount(stored.owned.length);
+   const missingPresenceSec = Math.max(0, cycleReq.presenceSeconds - p.cyclePresenceSeconds);
+   const missingCarePoints = Math.max(0, cycleReq.carePoints - p.cycleCarePoints);
+diff --git a/src/lib/polarClient.ts b/src/lib/polarClient.ts
+index 2488116..95ed045 100644
+--- a/src/lib/polarClient.ts
++++ b/src/lib/polarClient.ts
+@@ -22,7 +22,7 @@ export interface PolarStatusResponse {
+ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+   enabled: false,
+   env: 'sandbox',
+-  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
++  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false, 'petclub-half-year': false, 'petclub-full-year': false },
+   missing: ['POLAR_ACCESS_TOKEN'],
+   vietqr: { configured: false, bankBin: '', accountNumber: '', accountName: '' },
+ };
+diff --git a/src/lib/polarConfig.ts b/src/lib/polarConfig.ts
+index 43ba9ec..26e9e7a 100644
+--- a/src/lib/polarConfig.ts
++++ b/src/lib/polarConfig.ts
+@@ -19,7 +19,7 @@
+  *   POLAR_API_BASE_URL        optional override (testing / self-hosted mocks)
+  */
+ 
+-export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
++export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
+ 
+ export interface PolarReadiness {
+   enabled: boolean;
+@@ -73,6 +73,10 @@ export function getPolarProductId(planId: PolarPlanId): string {
+       return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+     case 'daily-limit':
+       return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
++    case 'petclub-half-year':
++      return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
++    case 'petclub-full-year':
++      return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
+     default:
+       return '';
+   }
+@@ -85,6 +89,8 @@ const PRODUCT_ENV_NAMES: Record<PolarPlanId, string> = {
+   student: 'POLAR_PRODUCT_STUDENT',
+   lifetime: 'POLAR_PRODUCT_LIFETIME',
+   'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
++  'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR',
++  'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
+ };
+ 
+ /**
+diff --git a/worker/index.ts b/worker/index.ts
+index bf57cc8..60509b4 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -67,6 +67,8 @@ export interface Env {
+   POLAR_PRODUCT_LIFETIME?: string;
+   POLAR_PRODUCT_PACK_3?: string;
+   POLAR_PRODUCT_DAILY_LIMIT?: string;
++  POLAR_PRODUCT_PETCLUB_HALF_YEAR?: string;
++  POLAR_PRODUCT_PETCLUB_FULL_YEAR?: string;
+   POLAR_CHECKOUT_LINK_MONTHLY?: string;
+   POLAR_CHECKOUT_LINK_YEARLY?: string;
+   POLAR_CHECKOUT_LINK_PACK_3?: string;
+@@ -243,12 +245,13 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
+ }
+ 
+ // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
+-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
+-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
++type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
++const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
+ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
+   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
++  'petclub-half-year': 'Pet Club · 180 days', 'petclub-full-year': 'Pet Club · 365 days',
+ };
+-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
++const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24 };
+ 
+ // PRM-153: entitlement resolution straight from D1 — the single source of
+ // truth shared by /api/auth/me, the vault writer and the sync endpoints.
+@@ -284,13 +287,38 @@ async function resolveEntitlement(db: D1Database, who: Identity): Promise<Entitl
+   return { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+ }
+ 
++interface PetPassInfo {
++  active: boolean;
++  planId: string | null;
++  expiresAt: string | null;
++}
++const PET_PASS_SQL = `SELECT plan_id, expires_at FROM polar_payments
++  WHERE status = 'paid' AND granted = 1
++    AND plan_id IN ('petclub-half-year', 'petclub-full-year')
++    AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
++async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInfo> {
++  if (who.isAdmin) return { active: true, planId: null, expiresAt: null };
++  const orderBy = ' ORDER BY (expires_at IS NOT NULL), expires_at DESC, created_at DESC LIMIT 1';
++  let row = await db.prepare(`${PET_PASS_SQL} AND google_sub = ?${orderBy}`).bind(who.sub)
++    .first<{ plan_id: string; expires_at: string | null }>();
++  if (!row && who.emailVerified && who.email) {
++    row = await db.prepare(`${PET_PASS_SQL} AND lower(user_email) = ?${orderBy}`).bind(who.email)
++      .first<{ plan_id: string; expires_at: string | null }>();
++  }
++  if (row) return { active: true, planId: row.plan_id, expiresAt: row.expires_at };
++  return { active: false, planId: null, expiresAt: null };
++}
++
+ // Expiry per plan (PRM-153): the $1 flash plan ends at the daily-limit
+ // window end (never lifetime); monthly renews extend from the current
+ // expiry when still valid, otherwise from now.
+ function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
+   if (planId === 'lifetime') return null;
+   if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
+-  const days = planId === 'monthly' ? 32 : 370;
++  const days = planId === 'monthly' ? 32
++    : planId === 'petclub-half-year' ? 180
++    : planId === 'petclub-full-year' ? 365
++    : 370;
+   const existing = existingExpiresAt ? Date.parse(existingExpiresAt) : NaN;
+   const base = Number.isFinite(existing) && existing > now.getTime() ? existing : now.getTime();
+   return new Date(base + days * 86_400_000).toISOString();
+@@ -304,6 +332,8 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
+     case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+     case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
++    case 'petclub-half-year': return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
++    case 'petclub-full-year': return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
+   }
+ }
+ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+@@ -314,6 +344,8 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+     case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
+     case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
++    case 'petclub-half-year': return '';
++    case 'petclub-full-year': return '';
+   }
+ }
+ function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
+@@ -328,6 +360,7 @@ function polarReadiness(env: Env) {
+   const envNames: Record<PolarPlanId, string> = {
+     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
+     'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
++    'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR', 'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
+   };
+   const products = {} as Record<PolarPlanId, boolean>;
+   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
+@@ -391,7 +424,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         products: [productId],
+-        success_url: `${appBase}/checkout?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
++        success_url: `${appBase}${planId.startsWith('petclub-') ? '/pet-club' : '/checkout'}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+         customer_email: who.email,
+         external_customer_id: who.sub,
+         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
+@@ -1017,6 +1050,13 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+     try { entitlement = await resolveEntitlement(env.PINNOTE_DB, who); }
+     catch { entitlement = { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }; }
+   }
++  let petPass: PetPassInfo = isAdmin
++    ? { active: true, planId: null, expiresAt: null }
++    : { active: false, planId: null, expiresAt: null };
++  if (env.PINNOTE_DB && !isAdmin) {
++    try { petPass = await resolvePetPass(env.PINNOTE_DB, who); }
++    catch { petPass = { active: false, planId: null, expiresAt: null }; }
++  }
+   const isPro = entitlement.isPro;
+   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
+   const zones = isAdmin
+@@ -1027,7 +1067,7 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+     authenticated: true,
+     user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
+     role,
+-    entitlement,
++    entitlement: { ...entitlement, petPass },
+     permissions: { isAdmin, isPro: isPro || isAdmin, zones },
+     verifiedAt: Date.now(),
+   });
+```
+
 ## [PRM-153] Nâng cấp toàn diện PRM-153: vá bảo mật Polar, entitlement D1, Cloud Sync thật, triệt CLS, đơn ngôn ngữ, pricing UX
 <!-- coding-task id=PRM-153 -->
 
