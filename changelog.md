@@ -65,6 +65,47 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.25+57.5a70baf] — 2 commits lên production
+<!-- deploy-entry sha=5a70bafc5a9972759cb09c45141ec349e6135818 version=v2026.12.10.25+57.5a70baf run=48437223840 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 07:10:18 GMT+7 (2026-12-10T00:10:18.432Z)
+- **Commit deploy:** `5a70bafc5a9972759cb09c45141ec349e6135818` (ordinal 57)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48437223840 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 11 file thay đổi · +6916 / −173 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `5a70baf` (ads) brand campaign report filters + demographics by Google sub; auto-update coding.md rule
+
+**docs**
+
+- `7473339` (changelog) record successful Cloudflare deploy f5bc6a5 [skip ci]
+
+Chi tiết từ body commit `5a70baf`:
+
+- BrandAdReportView: Brand/Campaign + dd-mm-yyyy range + Placement/Surface/CTA filters, period-over-period comparison, Copy summary (+demographics) / CSV / JSON / Print export, fixed-height KPI and bucket bars (flat 0px, CLS=0). Demographics deduped by Google Sub ID with Unspecified fallback and <5-user privacy suppression; retention + destination route engagement. adEngine: filterDailyMetrics, parse/format dd-mm-yyyy, comparison builder, localized CSV. demographics: buildBrandDemographicReport + unique-sub counting. Server: /ads/report/:token accepts from/to (dd-mm-yyyy)/slot/surface/cta and returns comparison (notes stripped; demographics never sent to public share-token holders). App wires real locale + admin user directory. Workflow: standing AGENTS.md rule + scripts/update-coding.mjs (npm run coding:update) to auto-record every task diff into coding.md before commit; markers inserted and first entry recorded for this task.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 55 | 0 |
+| M | `changelog.md` | 69 | 0 |
+| M | `coding.md` | 5408 | 0 |
+| M | `package.json` | 1 | 0 |
+| M | `public/changelog.md` | 69 | 0 |
+| A | `scripts/update-coding.mjs` | 188 | 0 |
+| M | `server.ts` | 39 | 3 |
+| M | `src/App.tsx` | 2 | 0 |
+| M | `src/components/BrandAdReportView.tsx` | 854 | 151 |
+| M | `src/lib/adEngine.ts` | 112 | 19 |
+| M | `src/lib/demographics.ts` | 119 | 0 |
+
 ## [v2026.12.10.24+55.f5bc6a5] — 6 commits lên production
 <!-- deploy-entry sha=f5bc6a5c7d6a54992216e7a48240384c6296d6cd version=v2026.12.10.24+55.f5bc6a5 run=48436558553 -->
 
