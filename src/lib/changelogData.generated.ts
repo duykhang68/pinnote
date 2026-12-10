@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:08:16.471Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:09:32.843Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c8c8a41",
+  "version": "v2026.12.11.8+137.c8c8a41",
+  "publicVersion": "v2026.12.11.8",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:09:32 GMT+7",
+  "recordedAtIso": "2026-12-10T20:09:32.817Z",
+  "sha": "c8c8a41d0414744f7e71a4dc3c8244a9194396e3",
+  "shortSha": "c8c8a41",
+  "ordinal": 137,
+  "runId": "48636505700",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48636505700",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 280,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "78ff178",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy d6d4f16 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "c8c8a41",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "append production/internal links footer to every journal post [PRM-144]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 12,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 125,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/publish-internal-techblog.mjs",
+    "additions": 31,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "d6d4f165d126c2541daa3068051a181b30a29275"
+ },
  {
   "id": "deploy-d6d4f16",
   "version": "v2026.12.11.7+135.d6d4f16",

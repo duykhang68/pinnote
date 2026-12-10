@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.8+137.c8c8a41] — 2 commits lên production
+<!-- deploy-entry sha=c8c8a41d0414744f7e71a4dc3c8244a9194396e3 version=v2026.12.11.8+137.c8c8a41 run=48636505700 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:09:32 GMT+7 (2026-12-10T20:09:32.817Z)
+- **Commit deploy:** `c8c8a41d0414744f7e71a4dc3c8244a9194396e3` (ordinal 137)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48636505700 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +280 / −5 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `78ff178` (changelog) record successful Cloudflare deploy d6d4f16 [skip ci]
+- `c8c8a41` (techblog) append production/internal links footer to every journal post [PRM-144]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 12 | 2 |
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 125 | 0 |
+| M | `content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md` | 13 | 0 |
+| M | `scripts/publish-internal-techblog.mjs` | 31 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.11.7+135.d6d4f16] — 2 commits lên production
 <!-- deploy-entry sha=d6d4f165d126c2541daa3068051a181b30a29275 version=v2026.12.11.7+135.d6d4f16 run=48636271660 -->
 
