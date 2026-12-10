@@ -3223,6 +3223,7 @@ export default function App() {
       />
     ) : (
       <WordBreakGame
+        locale={locale}
         onReturnToNote={handleReturnToNote}
         onToast={(msg) => showToast(msg)}
         googleSub={googleProfile?.sub ?? null}
@@ -5069,6 +5070,7 @@ export default function App() {
       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
       {syncModalOpen && (
         <SyncStatusModal
+          locale={locale}
           syncStatus={syncStatus}
           lastSyncedAt={lastSyncedAt}
           lastSyncTrigger={lastSyncTrigger}

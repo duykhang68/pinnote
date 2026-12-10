@@ -542,61 +542,69 @@ export async function triggerManualAccountSync(
 }
 
 export interface StorageAuditItem {
-  layer: string;
+  layer: { vi: string; en: string };
   active: boolean;
-  scope: string;
-  summary: string;
+  scope: { vi: string; en: string };
+  summary: { vi: string; en: string };
 }
 
 export const CURRENT_SYNC_STORAGE_AUDIT: readonly StorageAuditItem[] = [
   {
-    layer: 'Browser Local Storage (PWA)',
+    layer: { vi: 'Bộ nhớ cục bộ trình duyệt (PWA)', en: 'Browser Local Storage (PWA)' },
     active: true,
-    scope: 'Device · Instant 0ms Auto-Save',
-    summary:
-      'Active folders and per-Google-sub vaults (localStorage) ensure zero-latency offline writing and instant reload durability.',
+    scope: { vi: 'Thiết bị · Lưu tự động tức thì 0ms', en: 'Device · Instant 0ms Auto-Save' },
+    summary: {
+      vi: 'Thư mục đang dùng và vault theo từng Google sub (localStorage) giúp viết ngoại tuyến độ trễ bằng không và tải lại bền vững tức thì.',
+      en: 'Active folders and per-Google-sub vaults (localStorage) ensure zero-latency offline writing and instant reload durability.',
+    },
   },
   {
-    layer: 'Chrome Extension Storage & MV3 Bridge',
+    layer: { vi: 'Lưu trữ Chrome Extension & cầu nối MV3', en: 'Chrome Extension Storage & MV3 Bridge' },
     active: true,
-    scope: 'chrome.storage.local + Same-Origin Bridge',
-    summary:
-      'Shares folders, quick-capture clips, and verified session metadata (never raw tokens) between PWA tabs and the Chrome Extension.',
+    scope: { vi: 'chrome.storage.local + cầu nối cùng origin', en: 'chrome.storage.local + Same-Origin Bridge' },
+    summary: {
+      vi: 'Chia sẻ thư mục, clip chụp nhanh và metadata phiên đã xác thực (không bao giờ gồm token thô) giữa các tab PWA và Chrome Extension.',
+      en: 'Shares folders, quick-capture clips, and verified session metadata (never raw tokens) between PWA tabs and the Chrome Extension.',
+    },
   },
   {
-    layer: 'App Backend Cloud Vault (/api/v1/sync/*)',
+    layer: { vi: 'Kho đám mây backend (/api/v1/sync/*)', en: 'App Backend Cloud Vault (/api/v1/sync/*)' },
     active: true,
-    scope: 'Keyed strictly by verified Google sub ID',
-    summary:
-      'Khi có backend Node/Worker: xác thực bằng Firebase token, đồng bộ khi đăng nhập + sau khi sửa ghi chú, đồng bộ thủ công 3 lần/ngày do server thực thi. Trên host tĩnh (GitHub Pages) không có backend: ghi chú lưu cục bộ trên thiết bị và xuất/nhập JSON — không gửi POST nào tới /api. · With a Node/Worker backend: Firebase-token auth, login + post-edit auto-sync, server-enforced 3/day manual sync. On static hosting (GitHub Pages) there is no backend: notes stay device-local with JSON export/import — no POST is sent to /api.',
+    scope: { vi: 'Khoá nghiêm ngặt theo Google sub ID đã xác thực', en: 'Keyed strictly by verified Google sub ID' },
+    summary: {
+      vi: 'Khi có backend Node/Worker: xác thực bằng Firebase token, đồng bộ khi đăng nhập + sau khi sửa ghi chú, đồng bộ thủ công 3 lần/ngày do server thực thi. Trên host tĩnh (GitHub Pages) không có backend: ghi chú lưu cục bộ trên thiết bị và xuất/nhập JSON — không gửi POST nào tới /api.',
+      en: 'With a Node/Worker backend: Firebase-token auth, login + post-edit auto-sync, server-enforced 3/day manual sync. On static hosting (GitHub Pages) there is no backend: notes stay device-local with JSON export/import — no POST is sent to /api.',
+    },
   },
   {
-    layer: 'Gmail / Email Inbox Storage',
+    layer: { vi: 'Lưu trữ Gmail / Hộp thư đến', en: 'Gmail / Email Inbox Storage' },
     active: false,
-    scope: 'Explicitly Excluded (Zero Gmail Scopes)',
-    summary:
-      'PinNote never requests Gmail permissions and never writes notes into Gmail drafts or inbox messages. Only userinfo.email & profile scopes are used.',
+    scope: { vi: 'Loại trừ rõ ràng (không quyền Gmail)', en: 'Explicitly Excluded (Zero Gmail Scopes)' },
+    summary: {
+      vi: 'PinNote không bao giờ xin quyền Gmail và không ghi ghi chú vào bản nháp hay thư trong Gmail. Chỉ dùng phạm vi userinfo.email & hồ sơ.',
+      en: 'PinNote never requests Gmail permissions and never writes notes into Gmail drafts or inbox messages. Only userinfo.email & profile scopes are used.',
+    },
   },
 ];
 
 export const ALTERNATIVE_SYNC_APPROACHES: readonly {
-  name: string;
-  fit: string;
-  tradeoff: string;
+  name: { vi: string; en: string };
+  fit: { vi: string; en: string };
+  tradeoff: { vi: string; en: string };
 }[] = [
   {
-    name: 'Local-First + Backend Vault per Google sub (Active)',
-    fit: 'Best default for fast PWAs + Chrome Extensions',
-    tradeoff: 'Instant 0ms offline writes, clean conflict merging, and server-enforced rate/quota controls.',
+    name: { vi: 'Local-First + Vault backend theo Google sub (Đang dùng)', en: 'Local-First + Backend Vault per Google sub (Active)' },
+    fit: { vi: 'Mặc định tốt nhất cho PWA + Chrome Extension nhanh', en: 'Best default for fast PWAs + Chrome Extensions' },
+    tradeoff: { vi: 'Ghi ngoại tuyến tức thì 0ms, hợp nhất xung đột sạch và kiểm soát tốc độ/hạn mức phía server.', en: 'Instant 0ms offline writes, clean conflict merging, and server-enforced rate/quota controls.' },
   },
   {
-    name: 'Managed Cloud Database (Firestore / Postgres per sub)',
-    fit: 'Drop-in durable multi-region upgrade behind /api/v1/sync/*',
-    tradeoff: 'Preserves exact client API & Google sub partitioning when scaling beyond single-node storage.',
+    name: { vi: 'Cơ sở dữ liệu đám mây có quản lý (Firestore / Postgres theo sub)', en: 'Managed Cloud Database (Firestore / Postgres per sub)' },
+    fit: { vi: 'Nâng cấp bền vững đa vùng cắm-thay sau /api/v1/sync/*', en: 'Drop-in durable multi-region upgrade behind /api/v1/sync/*' },
+    tradeoff: { vi: 'Giữ nguyên API client & phân vùng theo Google sub khi mở rộng vượt lưu trữ đơn node.', en: 'Preserves exact client API & Google sub partitioning when scaling beyond single-node storage.' },
   },
   {
-    name: 'User-Controlled Encrypted Backup (AES-256 / Drive AppData)',
-    fit: 'Zero-knowledge personal archive without touching Gmail',
-    tradeoff: 'Already supported via PinNote AES-256 JSON Snapshots; optional Drive appDataFolder keeps user Drive clean.',
+    name: { vi: 'Sao lưu mã hoá do người dùng tự quản (AES-256 / Drive AppData)', en: 'User-Controlled Encrypted Backup (AES-256 / Drive AppData)' },
+    fit: { vi: 'Kho lưu trữ cá nhân zero-knowledge, không chạm Gmail', en: 'Zero-knowledge personal archive without touching Gmail' },
+    tradeoff: { vi: 'Đã hỗ trợ qua Snapshot JSON AES-256 của PinNote; Drive appDataFolder tuỳ chọn giúp Drive người dùng sạch sẽ.', en: 'Already supported via PinNote AES-256 JSON Snapshots; optional Drive appDataFolder keeps user Drive clean.' },
   },
 ];

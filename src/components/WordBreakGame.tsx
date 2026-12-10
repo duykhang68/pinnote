@@ -17,6 +17,7 @@ import {
   loadWordBreakScore,
   recordWordBreakPoints,
 } from '../lib/wordBreakScore';
+import type { SupportedLocale } from '../data/seoContent';
 
 const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
 
@@ -173,6 +174,7 @@ interface WordBreakGameProps {
   googleSub?: string | null;
   /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
   onScoreRecorded?: (lifetimePoints: number) => void;
+  locale?: SupportedLocale;
 }
 
 export const WordBreakGame: React.FC<WordBreakGameProps> = ({
@@ -180,7 +182,9 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
   onToast,
   googleSub = null,
   onScoreRecorded,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
   const [lifetimePoints, setLifetimePoints] = useState<number>(
     () => loadWordBreakScore(googleSub).lifetimePoints
@@ -330,7 +334,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       if (normalized.length < 3) {
         if (normalized.length > 0) {
           playTone('invalid', gameState.soundEnabled);
-          flashFeedback('invalid', 'Need at least 3 letters');
+          flashFeedback('invalid', pick({ vi: 'Cần ít nhất 3 chữ cái', en: 'Need at least 3 letters' }));
         }
         return;
       }
@@ -339,7 +343,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       if (targetEntry) {
         if (solvedSet.has(normalized)) {
           playTone('invalid', gameState.soundEnabled);
-          flashFeedback('neutral', `${normalized} already placed`);
+          flashFeedback('neutral', pick({ vi: `${normalized} đã đặt rồi`, en: `${normalized} already placed` }));
           return;
         }
 
@@ -351,8 +355,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
         flashFeedback(
           'valid',
           justFinished
-            ? `PUZZLE CLEARED · +${earned} PTS`
-            : `${normalized} LOCKED · +${earned} PTS`
+            ? pick({ vi: `HOÀN THÀNH BẢNG · +${earned} ĐIỂM`, en: `PUZZLE CLEARED · +${earned} PTS` })
+            : pick({ vi: `${normalized} ĐÃ KHOÁ · +${earned} ĐIỂM`, en: `${normalized} LOCKED · +${earned} PTS` })
         );
 
         updateGame((prev) => {
@@ -387,7 +391,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
         recordEarnedPoints(earned, gameState.streak + 1);
 
         if (justFinished && onToast) {
-          onToast(`Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts. Hoàn thành! +${earned} điểm.`);
+          onToast(pick({ vi: `Word Break #${String(puzzle.id).padStart(2, '0')} hoàn thành! +${earned} điểm.`, en: `Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts.` }));
         }
         return;
       }
@@ -395,13 +399,13 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       if (puzzle.bonusWords.includes(normalized)) {
         if (bonusSet.has(normalized)) {
           playTone('invalid', gameState.soundEnabled);
-          flashFeedback('neutral', `${normalized} already in bonus`);
+          flashFeedback('neutral', pick({ vi: `${normalized} đã có trong bonus`, en: `${normalized} already in bonus` }));
           return;
         }
 
         const bonusPts = 15;
         playTone('bonus', gameState.soundEnabled);
-        flashFeedback('bonus', `BONUS WORD · ${normalized} (+${bonusPts})`);
+        flashFeedback('bonus', pick({ vi: `TỪ BONUS · ${normalized} (+${bonusPts})`, en: `BONUS WORD · ${normalized} (+${bonusPts})` }));
 
         updateGame((prev) => {
           const prevProg = prev.progressById[puzzle.id] ?? {
@@ -431,7 +435,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       }
 
       playTone('invalid', gameState.soundEnabled);
-      flashFeedback('invalid', `"${normalized}" not in puzzle`);
+      flashFeedback('invalid', pick({ vi: `"${normalized}" không có trong bảng`, en: `"${normalized}" not in puzzle` }));
       updateGame((prev) => ({ ...prev, streak: 0 }));
     },
     [
@@ -528,7 +532,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       if (!cell.solved && !cell.hinted) hiddenKeys.push(key);
     });
     if (hiddenKeys.length === 0) {
-      flashFeedback('neutral', 'All letters already visible');
+      flashFeedback('neutral', pick({ vi: 'Mọi chữ cái đã hiển thị', en: 'All letters already visible' }));
       return;
     }
     // Daily limit gate: 50/day base, 60/day with complete D1 demographics.
@@ -554,16 +558,16 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
           allowed = json.data.allowed;
           if (!allowed) {
-            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày · Complete demographics in Account for +10/day');
-            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+            flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày', en: 'Daily hint limit reached — complete demographics in Account for +10/day' }));
+            onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
             return;
           }
         } catch {
           // Offline fallback: local daily counter at the base limit.
           const usedLocal = loadLocalHintCount(day);
           if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
-            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached');
-            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+            flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
+            onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
             return;
           }
           saveLocalHintCount(day, usedLocal + 1);
@@ -573,8 +577,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       } else {
         const usedLocal = loadLocalHintCount(day);
         if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
-          flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày · Sign in and complete demographics for 60/day');
-          onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
+          flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày', en: 'Daily hint limit reached — sign in and complete demographics for 60/day' }));
+          onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
           return;
         }
         saveLocalHintCount(day, usedLocal + 1);
@@ -587,7 +591,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
     }
     const chosen = hiddenKeys[0];
     playTone('bonus', gameState.soundEnabled);
-    flashFeedback('bonus', 'Revealed 1 letter hint');
+    flashFeedback('bonus', pick({ vi: 'Đã mở 1 chữ gợi ý', en: 'Revealed 1 letter hint' }));
 
     updateGame((prev) => {
       const prevProg = prev.progressById[puzzle.id] ?? {
@@ -629,7 +633,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
         },
       },
     }));
-    flashFeedback('neutral', 'Puzzle board reset');
+    flashFeedback('neutral', pick({ vi: 'Đã đặt lại bảng', en: 'Puzzle board reset' }));
   };
 
   // Optional keyboard play when focused inside the Word Break container
@@ -674,7 +678,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
     <div
       tabIndex={0}
       onKeyDown={handleContainerKeyDown}
-      aria-label="Word Break puzzle mini-game"
+      aria-label={pick({ vi: 'Mini-game xếp từ Word Break', en: 'Word Break puzzle mini-game' })}
       className="bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col focus:outline-none"
     >
       {/* Top 3px Status Bar (#34A853 when cleared, #4285F4 while playing) */}
@@ -696,7 +700,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
               </span>
             </div>
             <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5">
-              {puzzle.difficulty} · {currentProgress.solvedWords.length}/{puzzle.entries.length} words
+              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })}
             </div>
           </div>
         </div>
@@ -707,8 +711,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             onClick={() =>
               updateGame((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
             }
-            title={gameState.soundEnabled ? 'Mute sound FX' : 'Enable sound FX'}
-            aria-label={gameState.soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+            title={gameState.soundEnabled ? pick({ vi: 'Tắt âm thanh', en: 'Mute sound FX' }) : pick({ vi: 'Bật âm thanh', en: 'Enable sound FX' })}
+            aria-label={gameState.soundEnabled ? pick({ vi: 'Tắt hiệu ứng âm thanh', en: 'Mute sound effects' }) : pick({ vi: 'Bật hiệu ứng âm thanh', en: 'Enable sound effects' })}
             className="w-[30px] h-[30px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] cursor-pointer"
           >
             {gameState.soundEnabled ? (
@@ -721,8 +725,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           <button
             type="button"
             onClick={() => setShowUxInfo((v) => !v)}
-            title="Behavioral UX Rationale"
-            aria-label="Toggle Behavioral UX Rationale"
+            title={pick({ vi: 'Vì sao Word Break ở đây (UX hành vi)', en: 'Behavioral UX Rationale' })}
+            aria-label={pick({ vi: 'Bật/tắt giải thích UX', en: 'Toggle Behavioral UX Rationale' })}
             aria-expanded={showUxInfo}
             className="w-[30px] h-[30px] flex items-center justify-center border cursor-pointer"
             style={{
@@ -740,7 +744,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             className="h-[30px] px-2 flex items-center gap-1 bg-[#202124] text-white border border-[#202124] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
           >
             <ArrowLeft className="w-3 h-3" />
-            <span>Back to Note</span>
+            <span>{pick({ vi: 'Về ghi chú', en: 'Back to Note' })}</span>
           </button>
         </div>
       </div>
@@ -749,29 +753,24 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       {showUxInfo && (
         <div className="p-3 bg-[#F8F9FA] border-b border-[#202124] text-[11px] text-[#202124] space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="font-bold">Why Word Break Lives Here (Behavioral UX)</span>
+            <span className="font-bold">{pick({ vi: 'Vì sao Word Break nằm ở đây (UX hành vi)', en: 'Why Word Break Lives Here (Behavioral UX)' })}</span>
             <button
               type="button"
               onClick={() => setShowUxInfo(false)}
-              aria-label="Close UX rationale"
+              aria-label={pick({ vi: 'Đóng giải thích UX', en: 'Close UX rationale' })}
               className="text-[#5F6368] hover:text-[#202124] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
           <p className="text-[#5F6368] leading-relaxed">
-            <strong className="text-[#202124]">Cognitive Load Protection:</strong> Completely silent
-            while you type—zero flashing badges or auto-popups.
+            {pick({ vi: 'Bảo vệ tải nhận thức: hoàn toàn yên tĩnh khi bạn gõ — không huy hiệu nhấp nháy hay popup tự động.', en: 'Cognitive Load Protection: Completely silent while you type—zero flashing badges or auto-popups.' })}
           </p>
           <p className="text-[#5F6368] leading-relaxed">
-            <strong className="text-[#202124]">Attention Restoration (Ultradian Breaks):</strong>{' '}
-            Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural
-            pauses (after copying/exporting or 45s idle).
+            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): nằm ở Duo Pane 2 cạnh ghi chú và chỉ gợi ý nhẹ nhàng 60s tại các điểm dừng tự nhiên (sau khi chép/xuất hoặc idle 45s).', en: 'Attention Restoration (Ultradian Breaks): Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural pauses (after copying/exporting or 45s idle).' })}
           </p>
           <p className="text-[#5F6368] leading-relaxed">
-            <strong className="text-[#202124]">Fogg Model (B = MAP):</strong> 1-tap instant launch,
-            offline puzzles, streak rewards, and 1-click <em>Back to Note</em> restoring your exact
-            cursor position.
+            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và 1 chạm Về ghi chú khôi phục đúng vị trí con trỏ.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and 1-click Back to Note restoring your exact cursor position.' })}
           </p>
         </div>
       )}
@@ -780,19 +779,19 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       <div className="grid grid-cols-4 border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
         <div className="py-1.5 px-1">
           <div className="text-xs font-bold font-mono-num text-[#202124]">{gameState.score}</div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">SCORE</div>
+          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
         </div>
         <div className="py-1.5 px-1">
           <div className="text-xs font-bold font-mono-num text-[#4285F4]">
             {gameState.highScore}
           </div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">BEST</div>
+          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
         </div>
         <div className="py-1.5 px-1">
           <div className="text-xs font-bold font-mono-num text-[#34A853]">
             {gameState.streak}
           </div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">STREAK</div>
+          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
         </div>
         <div className="py-1.5 px-1">
           <div className="text-xs font-bold font-mono-num text-[#202124]">
@@ -804,11 +803,11 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
 
       <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
         <span className="text-[#5F6368]">
-          Điểm tích lũy · Lifetime points{' '}
+          {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
         </span>
         <span className="font-bold text-[#137333]">
-          Túi Mù hiếm +{computeWordBreakBoost(lifetimePoints).bonusPercent}% · Blind Box rare +{computeWordBreakBoost(lifetimePoints).bonusPercent}%
+          {pick({ vi: `Túi Mù hiếm +${computeWordBreakBoost(lifetimePoints).bonusPercent}%`, en: `Blind Box rare +${computeWordBreakBoost(lifetimePoints).bonusPercent}%` })}
         </span>
       </div>
 
@@ -892,8 +891,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           : currentWord
             ? currentWord
             : isPuzzleComplete
-              ? 'BOARD COMPLETE · TAP NEXT PUZZLE'
-              : 'TAP OR DRAG LETTERS'}
+              ? pick({ vi: 'HOÀN THÀNH BẢNG · BẤM BẢNG TIẾP THEO', en: 'BOARD COMPLETE · TAP NEXT PUZZLE' })
+              : pick({ vi: 'CHẠM HOẶC KÉO CHỮ CÁI', en: 'TAP OR DRAG LETTERS' })}
       </div>
 
       {/* Square 0px Letter Tile Rack (Click/Tap or Swipe/Drag) */}
@@ -914,7 +913,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
                 data-tile-pos={rackPos}
                 onPointerDown={(e) => handleTilePointerDown(rackPos, e)}
                 aria-pressed={selected}
-                aria-label={`Letter ${letter}`}
+                aria-label={pick({ vi: `Chữ ${letter}`, en: `Letter ${letter}` })}
                 className="relative w-[44px] h-[44px] flex items-center justify-center font-mono-num text-base font-bold transition-colors cursor-pointer"
                 style={{
                   backgroundColor: selected ? '#4285F4' : '#F8F9FA',
@@ -943,7 +942,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
           >
             <Shuffle className="w-3.5 h-3.5" />
-            <span>Shuffle</span>
+            <span>{pick({ vi: 'Xáo trộn', en: 'Shuffle' })}</span>
           </button>
 
           <button
@@ -953,14 +952,14 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#EA4335]/[0.06] text-[#EA4335] border border-[#EA4335] hover:bg-[#EA4335] hover:text-white disabled:opacity-40 text-[11px] font-bold cursor-pointer whitespace-nowrap"
           >
             <X className="w-3.5 h-3.5" />
-            <span>Clear</span>
+            <span>{pick({ vi: 'Xoá', en: 'Clear' })}</span>
           </button>
 
           <button
             type="button"
             onClick={() => void handleHint()}
             disabled={isPuzzleComplete || hintStatus.used >= hintStatus.limit}
-            title={hintStatus.complete ? `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học) · ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` : `Giới hạn ${hintStatus.limit} hint/ngày · ${hintStatus.limit} hints/day limit`}
+            title={hintStatus.complete ? pick({ vi: `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học)`, en: `${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` }) : pick({ vi: `Giới hạn ${hintStatus.limit} hint/ngày`, en: `${hintStatus.limit} hints/day limit` })}
             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#FBBC05] text-[#202124] border border-[#FBBC05] disabled:opacity-45 text-[11px] font-bold cursor-pointer whitespace-nowrap"
           >
             <Lightbulb className="w-3.5 h-3.5" />
@@ -973,7 +972,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
               onClick={handleNextPuzzle}
               className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
             >
-              <span>Next</span>
+              <span>{pick({ vi: 'Tiếp', en: 'Next' })}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           ) : (
@@ -984,7 +983,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
               className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] disabled:opacity-45 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>Submit</span>
+              <span>{pick({ vi: 'Gửi đáp án', en: 'Submit' })}</span>
             </button>
           )}
         </div>
@@ -997,11 +996,11 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             className="inline-flex items-center gap-1 font-semibold hover:text-[#EA4335] cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Reset Board</span>
+            <span>{pick({ vi: 'Đặt lại bảng', en: 'Reset Board' })}</span>
           </button>
 
           <span className="font-mono-num">
-            {gameState.completedIds.length}/{WORD_PUZZLES.length} solved
+            {gameState.completedIds.length}/{WORD_PUZZLES.length} {pick({ vi: 'đã xong', en: 'solved' })}
           </span>
 
           <button
@@ -1009,7 +1008,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             onClick={handleNextPuzzle}
             className="inline-flex items-center gap-0.5 font-semibold text-[#4285F4] hover:underline cursor-pointer"
           >
-            <span>Next Puzzle</span>
+            <span>{pick({ vi: 'Bảng tiếp theo', en: 'Next Puzzle' })}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

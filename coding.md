@@ -51,6 +51,1008 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-3-pha-n-2-word-break-sync-modal-o-n-ngo-n--20261210-224602-9146ee1] Batch 3 (phần 2): Word-Break & Sync modal đơn ngôn ngữ
+<!-- coding-task id=batch-3-pha-n-2-word-break-sync-modal-o-n-ngo-n--20261210-224602-9146ee1 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:46:02 GMT+7 (2026-12-10T15:46:02.680Z)
+- **HEAD lúc ghi:** `9146ee141f2882e733c1872d91ca91322805b1cf` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +168 / −159 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 3 (part 2): Single-language Word-Break & Sync modal
+- **VI:** WordBreakGame chuyển toàn bộ feedback/toast/nút/nhãn điểm/aria sang pick theo locale (giới hạn hint giữ nguyên 50/ngày, 60/ngày khi đủ nhân khẩu học). SyncStatusModal + dữ liệu audit đồng bộ trong googleSyncClient (layer/scope/summary/name/fit/tradeoff thành cặp vi/en) chuyển sang chọn theo locale; truyền locale từ App vào cả hai. Audit-locale trên 2 file: 0 vi phạm.
+- **EN:** WordBreakGame fully converted to locale pick() (feedback, toasts, buttons, score labels, aria-labels; hint rules unchanged at 50/day, 60/day with complete demographics). SyncStatusModal plus the sync-audit data in googleSyncClient (layer/scope/summary/name/fit/tradeoff as vi/en pairs) now render in the active locale; locale is passed from App into both. audit-locale on both files: 0 violations.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/audit-locale.mjs` | 1 | 1 |
+| M | `src/App.tsx` | 2 | 0 |
+| M | `src/components/SyncStatusModal.tsx` | 77 | 77 |
+| M | `src/components/WordBreakGame.tsx` | 49 | 50 |
+| M | `src/lib/googleSyncClient.ts` | 39 | 31 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/audit-locale.mjs b/scripts/audit-locale.mjs
+index 66e2ab5..b1b602d 100644
+--- a/scripts/audit-locale.mjs
++++ b/scripts/audit-locale.mjs
+@@ -29,7 +29,7 @@ for (const file of files) {
+       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
+       if (/^(VI|EN)$/.test(text)) continue;
+       // Proper names / code identifiers identical in both locales.
+-      if (/^(A4 PDF|PWA &amp; Chrome MV3|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
++      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
+       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
+       violations++;
+     }
+diff --git a/src/App.tsx b/src/App.tsx
+index 77af68f..5cc4ec7 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3223,6 +3223,7 @@ export default function App() {
+       />
+     ) : (
+       <WordBreakGame
++        locale={locale}
+         onReturnToNote={handleReturnToNote}
+         onToast={(msg) => showToast(msg)}
+         googleSub={googleProfile?.sub ?? null}
+@@ -5069,6 +5070,7 @@ export default function App() {
+       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
+       {syncModalOpen && (
+         <SyncStatusModal
++          locale={locale}
+           syncStatus={syncStatus}
+           lastSyncedAt={lastSyncedAt}
+           lastSyncTrigger={lastSyncTrigger}
+diff --git a/src/components/SyncStatusModal.tsx b/src/components/SyncStatusModal.tsx
+index 46a3189..6faf061 100644
+--- a/src/components/SyncStatusModal.tsx
++++ b/src/components/SyncStatusModal.tsx
+@@ -29,6 +29,7 @@ import {
+   CURRENT_SYNC_STORAGE_AUDIT,
+ } from '../lib/googleSyncClient';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface SyncStatusModalProps {
+   syncStatus: SyncHealthStatus;
+@@ -50,6 +51,7 @@ interface SyncStatusModalProps {
+   onResolveConflict: (conflictId: string, strategy: 'local' | 'remote' | 'merge') => void;
+   onSignInGoogle: () => void;
+   onClose: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+@@ -72,7 +74,9 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+   onResolveConflict,
+   onSignInGoogle,
+   onClose,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [activeView, setActiveView] = useState<'controls' | 'audit'>('controls');
+   const [clipTitle, setClipTitle] = useState('');
+   const [clipText, setClipText] = useState('');
+@@ -86,18 +90,18 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+     e.preventDefault();
+     setClipError('');
+     if (!clipText.trim()) {
+-      setClipError('Enter a snippet or note text to capture.');
++      setClipError(pick({ vi: 'Nhập đoạn trích hoặc nội dung ghi chú để chụp.', en: 'Enter a snippet or note text to capture.' }));
+       return;
+     }
+     const trimmedUrl = clipUrl.trim();
+     if (trimmedUrl && !sanitizeClipUrl(trimmedUrl)) {
+-      setClipError('Source URL must start with https:// or http://');
++      setClipError(pick({ vi: 'URL nguồn phải bắt đầu bằng https:// hoặc http://', en: 'Source URL must start with https:// or http://' }));
+       return;
+     }
+ 
+     onQuickCapture({
+       id: `clip-${Date.now()}`,
+-      title: clipTitle.trim() || 'Quick Clip',
++      title: clipTitle.trim() || pick({ vi: 'Clip nhanh', en: 'Quick Clip' }),
+       text: clipText.trim(),
+       sourceUrl: sanitizeClipUrl(trimmedUrl),
+       tags: sanitizeClipTags(clipTagsRaw.split(/[,\s]+/)),
+@@ -114,39 +118,39 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+ 
+   const statusMeta =
+     syncStatus === 'conflict'
+-      ? { label: `CONFLICT (${conflicts.length})`, bg: '#EA4335', color: '#FFFFFF' }
++      ? { label: pick({ vi: `XUNG ĐỘT (${conflicts.length})`, en: `CONFLICT (${conflicts.length})` }), bg: '#EA4335', color: '#FFFFFF' }
+       : syncStatus === 'retry'
+-        ? { label: 'RETRY NEEDED', bg: '#EA4335', color: '#FFFFFF' }
++        ? { label: pick({ vi: 'CẦN THỬ LẠI', en: 'RETRY NEEDED' }), bg: '#EA4335', color: '#FFFFFF' }
+         : syncStatus === 'offline'
+           ? {
+               label:
+                 pendingChangesCount > 0
+-                  ? `OFFLINE · ${pendingChangesCount} QUEUED`
+-                  : 'OFFLINE · QUEUED',
++                  ? pick({ vi: `OFFLINE · ${pendingChangesCount} ĐANG CHỜ`, en: `OFFLINE · ${pendingChangesCount} QUEUED` })
++                  : pick({ vi: 'OFFLINE · ĐANG CHỜ', en: 'OFFLINE · QUEUED' }),
+               bg: '#FBBC05',
+               color: '#202124',
+             }
+           : syncStatus === 'pending'
+-            ? { label: `QUEUED (${pendingChangesCount})`, bg: '#FBBC05', color: '#202124' }
++            ? { label: pick({ vi: `ĐANG CHỜ (${pendingChangesCount})`, en: `QUEUED (${pendingChangesCount})` }), bg: '#FBBC05', color: '#202124' }
+             : syncStatus === 'syncing'
+-              ? { label: 'SYNCING…', bg: '#4285F4', color: '#FFFFFF' }
+-              : { label: 'SYNCED', bg: '#34A853', color: '#FFFFFF' };
++              ? { label: pick({ vi: 'ĐANG ĐỒNG BỘ…', en: 'SYNCING…' }), bg: '#4285F4', color: '#FFFFFF' }
++              : { label: pick({ vi: 'ĐÃ ĐỒNG BỘ', en: 'SYNCED' }), bg: '#34A853', color: '#FFFFFF' };
+ 
+   const manualLimitReached = Boolean(googleProfile) && manualQuota.remaining <= 0;
+   const triggerLabel =
+     lastSyncTrigger === 'login'
+-      ? 'Auto (Login)'
++      ? pick({ vi: 'Tự động (Đăng nhập)', en: 'Auto (Login)' })
+       : lastSyncTrigger === 'auto-edit'
+-        ? 'Auto (Note Edit)'
++        ? pick({ vi: 'Tự động (Sửa ghi chú)', en: 'Auto (Note Edit)' })
+         : lastSyncTrigger === 'manual'
+-          ? 'Manual Sync'
+-          : 'Local-First';
++          ? pick({ vi: 'Đồng bộ thủ công', en: 'Manual Sync' })
++          : pick({ vi: 'Ưu tiên cục bộ', en: 'Local-First' });
+ 
+   return (
+     <div
+       role="dialog"
+       aria-modal="true"
+-      aria-label="PWA and Chrome Extension Sync Center"
++      aria-label={pick({ vi: 'Trung tâm đồng bộ PWA và Chrome Extension', en: 'PWA and Chrome Extension Sync Center' })}
+       className="fixed inset-0 z-50 frosted-paywall flex items-center justify-center p-3 sm:p-4 print:hidden"
+     >
+       <div className="w-full max-w-[560px] max-h-[88dvh] overflow-y-auto bg-white border border-[#202124] divide-y divide-[#DADCE0]">
+@@ -159,7 +163,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+               <CloudOff className="w-4 h-4 text-[#EA4335] shrink-0" />
+             )}
+             <h2 className="m-0 text-xs sm:text-sm font-bold text-[#202124] truncate">
+-              Google Sync Center &amp; Quick Capture
++              {pick({ vi: 'Trung tâm Đồng bộ Google & Chụp nhanh', en: 'Google Sync Center & Quick Capture' })}
+             </h2>
+             <span
+               className="px-1.5 py-0.5 font-mono-num text-[10px] font-bold shrink-0"
+@@ -171,7 +175,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+           <button
+             type="button"
+             onClick={onClose}
+-            aria-label="Close Sync Center"
++            aria-label={pick({ vi: 'Đóng Trung tâm đồng bộ', en: 'Close Sync Center' })}
+             className="w-7 h-7 flex items-center justify-center bg-white border border-[#DADCE0] hover:border-[#202124] text-[#202124] cursor-pointer shrink-0"
+           >
+             <X className="w-4 h-4" />
+@@ -190,7 +194,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+             }`}
+           >
+             <RefreshCw className="w-3.5 h-3.5" />
+-            <span>Sync &amp; Quick Capture</span>
++            <span>{pick({ vi: 'Đồng bộ & Chụp nhanh', en: 'Sync & Quick Capture' })}</span>
+           </button>
+           <button
+             type="button"
+@@ -202,7 +206,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+             }`}
+           >
+             <Database className="w-3.5 h-3.5" />
+-            <span>Storage Audit &amp; Alternatives</span>
++            <span>{pick({ vi: 'Kiểm toán lưu trữ & Phương án thay thế', en: 'Storage Audit & Alternatives' })}</span>
+           </button>
+         </div>
+ 
+@@ -211,31 +215,28 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+             <div className="p-2.5 bg-[#E6F4EA] border border-[#34A853] text-[#137333] flex items-start gap-2">
+               <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+               <div className="text-[11px] leading-relaxed">
+-                <strong>Zero Gmail / Inbox Storage:</strong> Notes are never stored inside Gmail
+-                messages or drafts. PinNote uses only <code className="font-mono">userinfo.email</code>{' '}
+-                and <code className="font-mono">userinfo.profile</code> for Google SSO identity
+-                keying.
++                {pick({ vi: 'Không lưu trữ Gmail/Hộp thư đến: Ghi chú không bao giờ được lưu trong thư hay bản nháp Gmail. PinNote chỉ dùng', en: 'Zero Gmail / Inbox Storage: Notes are never stored inside Gmail messages or drafts. PinNote uses only' })} <code className="font-mono">userinfo.email</code>{' '}{pick({ vi: 'và', en: 'and' })} <code className="font-mono">userinfo.profile</code> {pick({ vi: 'cho khoá định danh Google SSO.', en: 'for Google SSO identity keying.' })}
+               </div>
+             </div>
+ 
+             <div className="space-y-1.5">
+               <div className="text-[11px] font-bold text-[#202124]">
+-                Current Storage &amp; Sync Layers
++                {pick({ vi: 'Các lớp lưu trữ & đồng bộ hiện tại', en: 'Current Storage & Sync Layers' })}
+               </div>
+               <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+                 {CURRENT_SYNC_STORAGE_AUDIT.map((item) => (
+-                  <div key={item.layer} className="p-2.5 space-y-0.5 bg-white">
++                  <div key={pick(item.layer)} className="p-2.5 space-y-0.5 bg-white">
+                     <div className="flex flex-wrap items-center justify-between gap-2">
+-                      <span className="font-bold text-[#202124]">{item.layer}</span>
++                      <span className="font-bold text-[#202124]">{pick(item.layer)}</span>
+                       <span
+                         className={`font-mono-num text-[10px] font-bold ${
+                           item.active ? 'text-[#137333]' : 'text-[#5F6368]'
+                         }`}
+                       >
+-                        {item.active ? 'ACTIVE' : 'NOT USED'} · {item.scope}
++                        {item.active ? pick({ vi: 'ĐANG DÙNG', en: 'ACTIVE' }) : pick({ vi: 'KHÔNG DÙNG', en: 'NOT USED' })} · {pick(item.scope)}
+                       </span>
+                     </div>
+-                    <p className="m-0 text-[11px] text-[#5F6368] leading-snug">{item.summary}</p>
++                    <p className="m-0 text-[11px] text-[#5F6368] leading-snug">{pick(item.summary)}</p>
+                   </div>
+                 ))}
+               </div>
+@@ -243,16 +244,16 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+ 
+             <div className="space-y-1.5">
+               <div className="text-[11px] font-bold text-[#202124]">
+-                Practical Sync Architecture Alternatives
++                {pick({ vi: 'Các phương án kiến trúc đồng bộ thực tế', en: 'Practical Sync Architecture Alternatives' })}
+               </div>
+               <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+                 {ALTERNATIVE_SYNC_APPROACHES.map((alt) => (
+-                  <div key={alt.name} className="p-2.5 space-y-0.5 bg-[#F8F9FA]">
+-                    <div className="font-bold text-[#202124]">{alt.name}</div>
++                  <div key={pick(alt.name)} className="p-2.5 space-y-0.5 bg-[#F8F9FA]">
++                    <div className="font-bold text-[#202124]">{pick(alt.name)}</div>
+                     <div className="text-[10px] font-mono-num text-[#4285F4] font-semibold">
+-                      Best for: {alt.fit}
++                      {pick({ vi: 'Hợp nhất:', en: 'Best for:' })} {pick(alt.fit)}
+                     </div>
+-                    <p className="m-0 text-[11px] text-[#5F6368] leading-snug">{alt.tradeoff}</p>
++                    <p className="m-0 text-[11px] text-[#5F6368] leading-snug">{pick(alt.tradeoff)}</p>
+                   </div>
+                 ))}
+               </div>
+@@ -267,13 +268,13 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   <div className="text-xs font-bold text-[#202124]">
+                     {googleProfile
+                       ? `${googleProfile.name} (${googleProfile.email})`
+-                      : 'Guest Mode (Local-First Only)'}
++                      : pick({ vi: 'Chế độ Khách (chỉ cục bộ)', en: 'Guest Mode (Local-First Only)' })}
+                   </div>
+                   <div className="font-mono-num text-[10px] text-[#5F6368] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+-                    <span>{googleProfile ? `SUB: ${googleProfile.sub}` : 'NOT SIGNED IN'}</span>
+-                    <span>TIER: {entitlement.planTier.toUpperCase()}</span>
++                    <span>{googleProfile ? `SUB: ${googleProfile.sub}` : pick({ vi: 'CHƯA ĐĂNG NHẬP', en: 'NOT SIGNED IN' })}</span>
++                    <span>{pick({ vi: 'GÓI:', en: 'TIER:' })} {entitlement.planTier.toUpperCase()}</span>
+                     <span>
+-                      LAST: {triggerLabel}
++                      {pick({ vi: 'GẦN NHẤT:', en: 'LAST:' })} {triggerLabel}
+                       {lastSyncedAt
+                         ? ` · ${new Date(lastSyncedAt).toLocaleTimeString([], {
+                             hour: '2-digit',
+@@ -293,7 +294,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                       className="min-h-[34px] px-2.5 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                     >
+                       <RotateCcw className="w-3.5 h-3.5" />
+-                      <span>Retry Auto-Sync</span>
++                      <span>{pick({ vi: 'Thử đồng bộ tự động lại', en: 'Retry Auto-Sync' })}</span>
+                     </button>
+                   )}
+ 
+@@ -302,7 +303,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                       onClick={onSignInGoogle}
+                       loading={authLoading}
+                       compact
+-                      label="Sign in to Sync"
++                      label={pick({ vi: 'Đăng nhập để đồng bộ', en: 'Sign in to Sync' })}
+                     />
+                   ) : (
+                     <button
+@@ -311,8 +312,8 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                       disabled={manualLimitReached || syncStatus === 'syncing' || !isOnline}
+                       title={
+                         manualLimitReached
+-                          ? '3/3 daily manual syncs used today — resets tomorrow'
+-                          : `Run on-demand manual sync (${manualQuota.remaining}/${manualQuota.limit} left today)`
++                          ? pick({ vi: 'Đã dùng 3/3 lượt đồng bộ thủ công hôm nay — đặt lại ngày mai', en: '3/3 daily manual syncs used today — resets tomorrow' })
++                          : pick({ vi: `Đồng bộ thủ công ngay (còn ${manualQuota.remaining}/${manualQuota.limit} hôm nay)`, en: `Run on-demand manual sync (${manualQuota.remaining}/${manualQuota.limit} left today)` })
+                       }
+                       className={`min-h-[34px] px-3 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border ${
+                         manualLimitReached || !isOnline
+@@ -324,7 +325,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                         className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+                       />
+                       <span>
+-                        Manual Sync ({manualQuota.remaining}/{manualQuota.limit} left today)
++                        {pick({ vi: `Đồng bộ thủ công (còn ${manualQuota.remaining}/${manualQuota.limit} hôm nay)`, en: `Manual Sync (${manualQuota.remaining}/${manualQuota.limit} left today)` })}
+                       </span>
+                     </button>
+                   )}
+@@ -334,44 +335,43 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+               {/* Explicit Sync Rules Breakdown */}
+               <div className="grid grid-cols-1 sm:grid-cols-3 border border-[#DADCE0] divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0] bg-[#F8F9FA] text-[11px]">
+                 <div className="p-2 space-y-0.5">
+-                  <div className="font-bold text-[#202124]">1. Login Auto-Sync</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: '1. Tự động khi đăng nhập', en: '1. Login Auto-Sync' })}</div>
+                   <div className="font-mono-num text-[10px] text-[#137333] font-semibold">
+-                    Automatic · Unlimited
++                    {pick({ vi: 'Tự động · Không giới hạn', en: 'Automatic · Unlimited' })}
+                   </div>
+                   <div className="text-[10px] text-[#5F6368]">
+-                    Pulls &amp; merges your Google-sub vault right after sign-in.
++                    {pick({ vi: 'Tải & hợp nhất vault theo Google sub ngay sau khi đăng nhập.', en: 'Pulls & merges your Google-sub vault right after sign-in.' })}
+                   </div>
+                 </div>
+                 <div className="p-2 space-y-0.5">
+-                  <div className="font-bold text-[#202124]">2. Post-Edit Auto-Sync</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: '2. Tự động sau khi sửa', en: '2. Post-Edit Auto-Sync' })}</div>
+                   <div className="font-mono-num text-[10px] text-[#137333] font-semibold">
+-                    Immediate/Debounced · Unlimited
++                    {pick({ vi: 'Ngay lập tức/Độ trễ ngắn · Không giới hạn', en: 'Immediate/Debounced · Unlimited' })}
+                   </div>
+                   <div className="text-[10px] text-[#5F6368]">
+-                    Syncs right after editing notes; queues offline &amp; retries automatically.
++                    {pick({ vi: 'Đồng bộ ngay sau khi sửa ghi chú; xếp hàng khi offline & tự thử lại.', en: 'Syncs right after editing notes; queues offline & retries automatically.' })}
+                   </div>
+                 </div>
+                 <div className="p-2 space-y-0.5">
+-                  <div className="font-bold text-[#202124]">3. Manual Sync Cap</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: '3. Hạn mức đồng bộ thủ công', en: '3. Manual Sync Cap' })}</div>
+                   <div
+                     className={`font-mono-num text-[10px] font-semibold ${
+                       manualLimitReached ? 'text-[#B06000]' : 'text-[#4285F4]'
+                     }`}
+                   >
+                     {googleProfile
+-                      ? `${manualQuota.remaining}/${manualQuota.limit} left today (${manualQuota.dateKey})`
+-                      : 'Sign in · 3/day cap'}
++                      ? pick({ vi: `Còn ${manualQuota.remaining}/${manualQuota.limit} hôm nay (${manualQuota.dateKey})`, en: `${manualQuota.remaining}/${manualQuota.limit} left today (${manualQuota.dateKey})` })
++                      : pick({ vi: 'Đăng nhập · Hạn 3/ngày', en: 'Sign in · 3/day cap' })}
+                   </div>
+                   <div className="text-[10px] text-[#5F6368]">
+-                    Separate from auto-sync; resets automatically every day.
++                    {pick({ vi: 'Tách riêng với tự động; tự đặt lại mỗi ngày.', en: 'Separate from auto-sync; resets automatically every day.' })}
+                   </div>
+                 </div>
+               </div>
+ 
+               {manualLimitReached && (
+                 <div className="p-2.5 bg-[#FEF7E0] border border-[#FBBC05] text-[11px] text-[#202124]">
+-                  <strong>Daily manual sync limit reached (3/3 used on {manualQuota.dateKey}).</strong>{' '}
+-                  Automatic sync on login and right after note edits continues running normally. Manual sync resets tomorrow.
++                  {pick({ vi: `Đã đạt hạn đồng bộ thủ công hằng ngày (3/3 đã dùng vào ${manualQuota.dateKey}). Đồng bộ tự động khi đăng nhập và sau khi sửa ghi chú vẫn chạy bình thường. Đồng bộ thủ công đặt lại ngày mai.`, en: `Daily manual sync limit reached (3/3 used on ${manualQuota.dateKey}). Automatic sync on login and right after note edits continues running normally. Manual sync resets tomorrow.` })}
+                 </div>
+               )}
+ 
+@@ -390,7 +390,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   <div className="min-w-0">
+                     <div className="font-bold text-[#202124]">Chrome MV3 Bridge</div>
+                     <div className="font-mono-num text-[10px] text-[#5F6368]">
+-                      {isExtension ? 'chrome.storage.local Direct' : 'Same-Origin Bridge Ready'}
++                      {isExtension ? pick({ vi: 'Trực tiếp chrome.storage.local', en: 'chrome.storage.local Direct' }) : pick({ vi: 'Cầu nối cùng origin đã sẵn sàng', en: 'Same-Origin Bridge Ready' })}
+                     </div>
+                   </div>
+                 </div>
+@@ -402,7 +402,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+               <div className="p-3.5 bg-[#EA4335]/[0.05] space-y-2.5">
+                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#EA4335]">
+                   <AlertTriangle className="w-4 h-4" />
+-                  <span>Sync Conflicts Detected ({conflicts.length}) — Choose Resolution</span>
++                  <span>{pick({ vi: `Phát hiện xung đột đồng bộ (${conflicts.length}) — Chọn cách giải quyết`, en: `Sync Conflicts Detected (${conflicts.length}) — Choose Resolution` })}</span>
+                 </div>
+                 {conflicts.map((conflict) => (
+                   <div
+@@ -411,17 +411,17 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   >
+                     <div className="flex items-center justify-between gap-2">
+                       <span className="font-bold text-[#202124]">
+-                        {conflict.folderName} · Note {conflict.slotIndex + 1} (
++                        {conflict.folderName} · {pick({ vi: 'Ghi chú', en: 'Note' })} {conflict.slotIndex + 1} (
+                         {conflict.localNote.title})
+                       </span>
+                       <span className="font-mono-num text-[10px] text-[#5F6368]">
+-                        REMOTE: {conflict.remoteSurface.toUpperCase()}
++                        {pick({ vi: 'TỪ XA:', en: 'REMOTE:' })} {conflict.remoteSurface.toUpperCase()}
+                       </span>
+                     </div>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                       <div className="p-2 bg-[#F8F9FA] border border-[#DADCE0]">
+                         <div className="font-mono-num text-[10px] font-bold text-[#4285F4] mb-1">
+-                          LOCAL VERSION
++                          {pick({ vi: 'BẢN CỤC BỘ', en: 'LOCAL VERSION' })}
+                         </div>
+                         <p className="m-0 text-[#202124] line-clamp-3 whitespace-pre-wrap">
+                           {conflict.localNote.content}
+@@ -429,7 +429,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                       </div>
+                       <div className="p-2 bg-[#F8F9FA] border border-[#DADCE0]">
+                         <div className="font-mono-num text-[10px] font-bold text-[#34A853] mb-1">
+-                          REMOTE VERSION ({conflict.remoteSurface.toUpperCase()})
++                          {pick({ vi: 'BẢN TỪ XA', en: 'REMOTE VERSION' })} ({conflict.remoteSurface.toUpperCase()})
+                         </div>
+                         <p className="m-0 text-[#202124] line-clamp-3 whitespace-pre-wrap">
+                           {conflict.remoteNote.content}
+@@ -442,21 +442,21 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                         onClick={() => onResolveConflict(conflict.id, 'local')}
+                         className="min-h-[32px] px-2.5 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer"
+                       >
+-                        Keep Local
++                        {pick({ vi: 'Giữ bản cục bộ', en: 'Keep Local' })}
+                       </button>
+                       <button
+                         type="button"
+                         onClick={() => onResolveConflict(conflict.id, 'remote')}
+                         className="min-h-[32px] px-2.5 bg-[#34A853] text-white text-[11px] font-bold cursor-pointer"
+                       >
+-                        Keep Remote
++                        {pick({ vi: 'Giữ bản từ xa', en: 'Keep Remote' })}
+                       </button>
+                       <button
+                         type="button"
+                         onClick={() => onResolveConflict(conflict.id, 'merge')}
+                         className="min-h-[32px] px-2.5 bg-[#202124] text-white text-[11px] font-bold cursor-pointer"
+                       >
+-                        Merge Both
++                        {pick({ vi: 'Hợp nhất cả hai', en: 'Merge Both' })}
+                       </button>
+                     </div>
+                   </div>
+@@ -469,7 +469,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+               <div className="flex items-center justify-between gap-2">
+                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                   <Scissors className="w-3.5 h-3.5 text-[#34A853]" />
+-                  <span>Quick-Capture &amp; Web Clip (Auto-Syncs Immediately)</span>
++                  <span>{pick({ vi: 'Chụp nhanh & Clip web (Tự đồng bộ ngay)', en: 'Quick-Capture & Web Clip (Auto-Syncs Immediately)' })}</span>
+                 </div>
+                 <span className="font-mono-num text-[10px] text-[#5F6368]">ALT+SHIFT+P</span>
+               </div>
+@@ -479,19 +479,19 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   type="text"
+                   value={clipTitle}
+                   onChange={(e) => setClipTitle(e.target.value)}
+-                  placeholder="Clip title (optional)"
+-                  aria-label="Clip title"
++                  placeholder={pick({ vi: 'Tiêu đề clip (tuỳ chọn)', en: 'Clip title (optional)' })}
++                  aria-label={pick({ vi: 'Tiêu đề clip', en: 'Clip title' })}
+                   className="min-h-[36px] px-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+                 />
+                 <select
+                   value={targetFolderId}
+                   onChange={(e) => setTargetFolderId(e.target.value)}
+-                  aria-label="Target folder for quick capture"
++                  aria-label={pick({ vi: 'Thư mục đích cho chụp nhanh', en: 'Target folder for quick capture' })}
+                   className="min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] cursor-pointer"
+                 >
+                   {folders.map((f) => (
+                     <option key={f.id} value={f.id}>
+-                      Folder: {f.name}
++                      {pick({ vi: 'Thư mục:', en: 'Folder:' })} {f.name}
+                     </option>
+                   ))}
+                 </select>
+@@ -504,8 +504,8 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   setClipText(e.target.value);
+                   setClipError('');
+                 }}
+-                placeholder="Paste clipped quote, checklist, or quick thought to sync across PWA & Chrome Extension…"
+-                aria-label="Quick capture text"
++                placeholder={pick({ vi: 'Dán đoạn trích, checklist hoặc ghi chú nhanh để đồng bộ trên PWA & Chrome Extension…', en: 'Paste clipped quote, checklist, or quick thought to sync across PWA & Chrome Extension…' })}
++                aria-label={pick({ vi: 'Nội dung chụp nhanh', en: 'Quick capture text' })}
+                 className="w-full p-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] resize-y"
+               />
+ 
+@@ -517,16 +517,16 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                     setClipUrl(e.target.value);
+                     setClipError('');
+                   }}
+-                  placeholder="Source URL (https://…)"
+-                  aria-label="Source URL"
++                  placeholder={pick({ vi: 'URL nguồn (https://…)', en: 'Source URL (https://…)' })}
++                  aria-label={pick({ vi: 'URL nguồn', en: 'Source URL' })}
+                   className="sm:col-span-6 min-h-[36px] px-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+                 />
+                 <input
+                   type="text"
+                   value={clipTagsRaw}
+                   onChange={(e) => setClipTagsRaw(e.target.value)}
+-                  placeholder="Tags (clip, work)"
+-                  aria-label="Tags"
++                  placeholder={pick({ vi: 'Thẻ (clip, công việc)', en: 'Tags (clip, work)' })}
++                  aria-label={pick({ vi: 'Thẻ', en: 'Tags' })}
+                   className="sm:col-span-4 min-h-[36px] px-2.5 text-xs font-mono-num bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+                 />
+                 <label className="sm:col-span-2 flex items-center gap-1.5 text-xs font-semibold text-[#202124] cursor-pointer select-none">
+@@ -537,7 +537,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                     className="w-3.5 h-3.5 accent-[#4285F4]"
+                   />
+                   <Pin className="w-3 h-3 text-[#4285F4]" />
+-                  <span>Pin</span>
++                  <span>{pick({ vi: 'Ghim', en: 'Pin' })}</span>
+                 </label>
+               </div>
+ 
+@@ -556,14 +556,14 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+                   onClick={onClose}
+                   className="min-h-[36px] px-3.5 bg-white text-[#202124] border border-[#DADCE0] text-xs font-semibold cursor-pointer"
+                 >
+-                  Close
++                  {pick({ vi: 'Đóng', en: 'Close' })}
+                 </button>
+                 <button
+                   type="submit"
+                   className="min-h-[36px] px-4 bg-[#34A853] hover:bg-[#2B8A44] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Check className="w-3.5 h-3.5" />
+-                  <span>Capture &amp; Sync</span>
++                  <span>{pick({ vi: 'Chụp & Đồng bộ', en: 'Capture & Sync' })}</span>
+                 </button>
+               </div>
+             </form>
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 6890c08..35fdff7 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -17,6 +17,7 @@ import {
+   loadWordBreakScore,
+   recordWordBreakPoints,
+ } from '../lib/wordBreakScore';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
+ 
+@@ -173,6 +174,7 @@ interface WordBreakGameProps {
+   googleSub?: string | null;
+   /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
+   onScoreRecorded?: (lifetimePoints: number) => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+@@ -180,7 +182,9 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+   onToast,
+   googleSub = null,
+   onScoreRecorded,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
+   const [lifetimePoints, setLifetimePoints] = useState<number>(
+     () => loadWordBreakScore(googleSub).lifetimePoints
+@@ -330,7 +334,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       if (normalized.length < 3) {
+         if (normalized.length > 0) {
+           playTone('invalid', gameState.soundEnabled);
+-          flashFeedback('invalid', 'Need at least 3 letters');
++          flashFeedback('invalid', pick({ vi: 'Cần ít nhất 3 chữ cái', en: 'Need at least 3 letters' }));
+         }
+         return;
+       }
+@@ -339,7 +343,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       if (targetEntry) {
+         if (solvedSet.has(normalized)) {
+           playTone('invalid', gameState.soundEnabled);
+-          flashFeedback('neutral', `${normalized} already placed`);
++          flashFeedback('neutral', pick({ vi: `${normalized} đã đặt rồi`, en: `${normalized} already placed` }));
+           return;
+         }
+ 
+@@ -351,8 +355,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+         flashFeedback(
+           'valid',
+           justFinished
+-            ? `PUZZLE CLEARED · +${earned} PTS`
+-            : `${normalized} LOCKED · +${earned} PTS`
++            ? pick({ vi: `HOÀN THÀNH BẢNG · +${earned} ĐIỂM`, en: `PUZZLE CLEARED · +${earned} PTS` })
++            : pick({ vi: `${normalized} ĐÃ KHOÁ · +${earned} ĐIỂM`, en: `${normalized} LOCKED · +${earned} PTS` })
+         );
+ 
+         updateGame((prev) => {
+@@ -387,7 +391,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+         recordEarnedPoints(earned, gameState.streak + 1);
+ 
+         if (justFinished && onToast) {
+-          onToast(`Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts. Hoàn thành! +${earned} điểm.`);
++          onToast(pick({ vi: `Word Break #${String(puzzle.id).padStart(2, '0')} hoàn thành! +${earned} điểm.`, en: `Word Break #${String(puzzle.id).padStart(2, '0')} complete! +${earned} pts.` }));
+         }
+         return;
+       }
+@@ -395,13 +399,13 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       if (puzzle.bonusWords.includes(normalized)) {
+         if (bonusSet.has(normalized)) {
+           playTone('invalid', gameState.soundEnabled);
+-          flashFeedback('neutral', `${normalized} already in bonus`);
++          flashFeedback('neutral', pick({ vi: `${normalized} đã có trong bonus`, en: `${normalized} already in bonus` }));
+           return;
+         }
+ 
+         const bonusPts = 15;
+         playTone('bonus', gameState.soundEnabled);
+-        flashFeedback('bonus', `BONUS WORD · ${normalized} (+${bonusPts})`);
++        flashFeedback('bonus', pick({ vi: `TỪ BONUS · ${normalized} (+${bonusPts})`, en: `BONUS WORD · ${normalized} (+${bonusPts})` }));
+ 
+         updateGame((prev) => {
+           const prevProg = prev.progressById[puzzle.id] ?? {
+@@ -431,7 +435,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       }
+ 
+       playTone('invalid', gameState.soundEnabled);
+-      flashFeedback('invalid', `"${normalized}" not in puzzle`);
++      flashFeedback('invalid', pick({ vi: `"${normalized}" không có trong bảng`, en: `"${normalized}" not in puzzle` }));
+       updateGame((prev) => ({ ...prev, streak: 0 }));
+     },
+     [
+@@ -528,7 +532,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       if (!cell.solved && !cell.hinted) hiddenKeys.push(key);
+     });
+     if (hiddenKeys.length === 0) {
+-      flashFeedback('neutral', 'All letters already visible');
++      flashFeedback('neutral', pick({ vi: 'Mọi chữ cái đã hiển thị', en: 'All letters already visible' }));
+       return;
+     }
+     // Daily limit gate: 50/day base, 60/day with complete D1 demographics.
+@@ -554,16 +558,16 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+           setHintStatus({ used: json.data.used, limit: json.data.limit, complete: json.data.complete });
+           allowed = json.data.allowed;
+           if (!allowed) {
+-            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày · Complete demographics in Account for +10/day');
+-            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++            flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay — khai đủ nhân khẩu học ở trang Tài khoản để nhận +10 lượt/ngày', en: 'Daily hint limit reached — complete demographics in Account for +10/day' }));
++            onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
+             return;
+           }
+         } catch {
+           // Offline fallback: local daily counter at the base limit.
+           const usedLocal = loadLocalHintCount(day);
+           if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
+-            flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached');
+-            onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++            flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
++            onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
+             return;
+           }
+           saveLocalHintCount(day, usedLocal + 1);
+@@ -573,8 +577,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       } else {
+         const usedLocal = loadLocalHintCount(day);
+         if (usedLocal >= HINT_DAILY_BASE_LIMIT) {
+-          flashFeedback('invalid', 'Hết lượt Hint hôm nay · Daily hint limit reached — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày · Sign in and complete demographics for 60/day');
+-          onToast?.('Đã hết lượt Hint hôm nay · Daily hint limit reached');
++          flashFeedback('invalid', pick({ vi: 'Hết lượt Hint hôm nay — đăng nhập + khai đủ nhân khẩu học để nhận 60 lượt/ngày', en: 'Daily hint limit reached — sign in and complete demographics for 60/day' }));
++          onToast?.(pick({ vi: 'Đã hết lượt Hint hôm nay', en: 'Daily hint limit reached' }));
+           return;
+         }
+         saveLocalHintCount(day, usedLocal + 1);
+@@ -587,7 +591,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+     }
+     const chosen = hiddenKeys[0];
+     playTone('bonus', gameState.soundEnabled);
+-    flashFeedback('bonus', 'Revealed 1 letter hint');
++    flashFeedback('bonus', pick({ vi: 'Đã mở 1 chữ gợi ý', en: 'Revealed 1 letter hint' }));
+ 
+     updateGame((prev) => {
+       const prevProg = prev.progressById[puzzle.id] ?? {
+@@ -629,7 +633,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+         },
+       },
+     }));
+-    flashFeedback('neutral', 'Puzzle board reset');
++    flashFeedback('neutral', pick({ vi: 'Đã đặt lại bảng', en: 'Puzzle board reset' }));
+   };
+ 
+   // Optional keyboard play when focused inside the Word Break container
+@@ -674,7 +678,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+     <div
+       tabIndex={0}
+       onKeyDown={handleContainerKeyDown}
+-      aria-label="Word Break puzzle mini-game"
++      aria-label={pick({ vi: 'Mini-game xếp từ Word Break', en: 'Word Break puzzle mini-game' })}
+       className="bg-[var(--ws-surface)] border border-[var(--ws-border)] flex flex-col focus:outline-none"
+     >
+       {/* Top 3px Status Bar (#34A853 when cleared, #4285F4 while playing) */}
+@@ -696,7 +700,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+               </span>
+             </div>
+             <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5">
+-              {puzzle.difficulty} · {currentProgress.solvedWords.length}/{puzzle.entries.length} words
++              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })}
+             </div>
+           </div>
+         </div>
+@@ -707,8 +711,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             onClick={() =>
+               updateGame((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+             }
+-            title={gameState.soundEnabled ? 'Mute sound FX' : 'Enable sound FX'}
+-            aria-label={gameState.soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
++            title={gameState.soundEnabled ? pick({ vi: 'Tắt âm thanh', en: 'Mute sound FX' }) : pick({ vi: 'Bật âm thanh', en: 'Enable sound FX' })}
++            aria-label={gameState.soundEnabled ? pick({ vi: 'Tắt hiệu ứng âm thanh', en: 'Mute sound effects' }) : pick({ vi: 'Bật hiệu ứng âm thanh', en: 'Enable sound effects' })}
+             className="w-[30px] h-[30px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] cursor-pointer"
+           >
+             {gameState.soundEnabled ? (
+@@ -721,8 +725,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+           <button
+             type="button"
+             onClick={() => setShowUxInfo((v) => !v)}
+-            title="Behavioral UX Rationale"
+-            aria-label="Toggle Behavioral UX Rationale"
++            title={pick({ vi: 'Vì sao Word Break ở đây (UX hành vi)', en: 'Behavioral UX Rationale' })}
++            aria-label={pick({ vi: 'Bật/tắt giải thích UX', en: 'Toggle Behavioral UX Rationale' })}
+             aria-expanded={showUxInfo}
+             className="w-[30px] h-[30px] flex items-center justify-center border cursor-pointer"
+             style={{
+@@ -740,7 +744,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             className="h-[30px] px-2 flex items-center gap-1 bg-[#202124] text-white border border-[#202124] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+           >
+             <ArrowLeft className="w-3 h-3" />
+-            <span>Back to Note</span>
++            <span>{pick({ vi: 'Về ghi chú', en: 'Back to Note' })}</span>
+           </button>
+         </div>
+       </div>
+@@ -749,29 +753,24 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       {showUxInfo && (
+         <div className="p-3 bg-[#F8F9FA] border-b border-[#202124] text-[11px] text-[#202124] space-y-1.5">
+           <div className="flex items-center justify-between">
+-            <span className="font-bold">Why Word Break Lives Here (Behavioral UX)</span>
++            <span className="font-bold">{pick({ vi: 'Vì sao Word Break nằm ở đây (UX hành vi)', en: 'Why Word Break Lives Here (Behavioral UX)' })}</span>
+             <button
+               type="button"
+               onClick={() => setShowUxInfo(false)}
+-              aria-label="Close UX rationale"
++              aria-label={pick({ vi: 'Đóng giải thích UX', en: 'Close UX rationale' })}
+               className="text-[#5F6368] hover:text-[#202124] cursor-pointer"
+             >
+               <X className="w-3.5 h-3.5" />
+             </button>
+           </div>
+           <p className="text-[#5F6368] leading-relaxed">
+-            <strong className="text-[#202124]">Cognitive Load Protection:</strong> Completely silent
+-            while you type—zero flashing badges or auto-popups.
++            {pick({ vi: 'Bảo vệ tải nhận thức: hoàn toàn yên tĩnh khi bạn gõ — không huy hiệu nhấp nháy hay popup tự động.', en: 'Cognitive Load Protection: Completely silent while you type—zero flashing badges or auto-popups.' })}
+           </p>
+           <p className="text-[#5F6368] leading-relaxed">
+-            <strong className="text-[#202124]">Attention Restoration (Ultradian Breaks):</strong>{' '}
+-            Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural
+-            pauses (after copying/exporting or 45s idle).
++            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): nằm ở Duo Pane 2 cạnh ghi chú và chỉ gợi ý nhẹ nhàng 60s tại các điểm dừng tự nhiên (sau khi chép/xuất hoặc idle 45s).', en: 'Attention Restoration (Ultradian Breaks): Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural pauses (after copying/exporting or 45s idle).' })}
+           </p>
+           <p className="text-[#5F6368] leading-relaxed">
+-            <strong className="text-[#202124]">Fogg Model (B = MAP):</strong> 1-tap instant launch,
+-            offline puzzles, streak rewards, and 1-click <em>Back to Note</em> restoring your exact
+-            cursor position.
++            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và 1 chạm Về ghi chú khôi phục đúng vị trí con trỏ.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and 1-click Back to Note restoring your exact cursor position.' })}
+           </p>
+         </div>
+       )}
+@@ -780,19 +779,19 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       <div className="grid grid-cols-4 border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
+         <div className="py-1.5 px-1">
+           <div className="text-xs font-bold font-mono-num text-[#202124]">{gameState.score}</div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">SCORE</div>
++          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
+         </div>
+         <div className="py-1.5 px-1">
+           <div className="text-xs font-bold font-mono-num text-[#4285F4]">
+             {gameState.highScore}
+           </div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">BEST</div>
++          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
+         </div>
+         <div className="py-1.5 px-1">
+           <div className="text-xs font-bold font-mono-num text-[#34A853]">
+             {gameState.streak}
+           </div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">STREAK</div>
++          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
+         </div>
+         <div className="py-1.5 px-1">
+           <div className="text-xs font-bold font-mono-num text-[#202124]">
+@@ -804,11 +803,11 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+ 
+       <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
+         <span className="text-[#5F6368]">
+-          Điểm tích lũy · Lifetime points{' '}
++          {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
+           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
+         </span>
+         <span className="font-bold text-[#137333]">
+-          Túi Mù hiếm +{computeWordBreakBoost(lifetimePoints).bonusPercent}% · Blind Box rare +{computeWordBreakBoost(lifetimePoints).bonusPercent}%
++          {pick({ vi: `Túi Mù hiếm +${computeWordBreakBoost(lifetimePoints).bonusPercent}%`, en: `Blind Box rare +${computeWordBreakBoost(lifetimePoints).bonusPercent}%` })}
+         </span>
+       </div>
+ 
+@@ -892,8 +891,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+           : currentWord
+             ? currentWord
+             : isPuzzleComplete
+-              ? 'BOARD COMPLETE · TAP NEXT PUZZLE'
+-              : 'TAP OR DRAG LETTERS'}
++              ? pick({ vi: 'HOÀN THÀNH BẢNG · BẤM BẢNG TIẾP THEO', en: 'BOARD COMPLETE · TAP NEXT PUZZLE' })
++              : pick({ vi: 'CHẠM HOẶC KÉO CHỮ CÁI', en: 'TAP OR DRAG LETTERS' })}
+       </div>
+ 
+       {/* Square 0px Letter Tile Rack (Click/Tap or Swipe/Drag) */}
+@@ -914,7 +913,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+                 data-tile-pos={rackPos}
+                 onPointerDown={(e) => handleTilePointerDown(rackPos, e)}
+                 aria-pressed={selected}
+-                aria-label={`Letter ${letter}`}
++                aria-label={pick({ vi: `Chữ ${letter}`, en: `Letter ${letter}` })}
+                 className="relative w-[44px] h-[44px] flex items-center justify-center font-mono-num text-base font-bold transition-colors cursor-pointer"
+                 style={{
+                   backgroundColor: selected ? '#4285F4' : '#F8F9FA',
+@@ -943,7 +942,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+           >
+             <Shuffle className="w-3.5 h-3.5" />
+-            <span>Shuffle</span>
++            <span>{pick({ vi: 'Xáo trộn', en: 'Shuffle' })}</span>
+           </button>
+ 
+           <button
+@@ -953,14 +952,14 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#EA4335]/[0.06] text-[#EA4335] border border-[#EA4335] hover:bg-[#EA4335] hover:text-white disabled:opacity-40 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+           >
+             <X className="w-3.5 h-3.5" />
+-            <span>Clear</span>
++            <span>{pick({ vi: 'Xoá', en: 'Clear' })}</span>
+           </button>
+ 
+           <button
+             type="button"
+             onClick={() => void handleHint()}
+             disabled={isPuzzleComplete || hintStatus.used >= hintStatus.limit}
+-            title={hintStatus.complete ? `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học) · ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` : `Giới hạn ${hintStatus.limit} hint/ngày · ${hintStatus.limit} hints/day limit`}
++            title={hintStatus.complete ? pick({ vi: `Còn ${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hint hôm nay (đã gồm +10 nhân khẩu học)`, en: `${Math.max(0, hintStatus.limit - hintStatus.used)}/${hintStatus.limit} hints left today (incl. +10 demographics bonus)` }) : pick({ vi: `Giới hạn ${hintStatus.limit} hint/ngày`, en: `${hintStatus.limit} hints/day limit` })}
+             className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#FBBC05] text-[#202124] border border-[#FBBC05] disabled:opacity-45 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+           >
+             <Lightbulb className="w-3.5 h-3.5" />
+@@ -973,7 +972,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+               onClick={handleNextPuzzle}
+               className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+             >
+-              <span>Next</span>
++              <span>{pick({ vi: 'Tiếp', en: 'Next' })}</span>
+               <ChevronRight className="w-3.5 h-3.5" />
+             </button>
+           ) : (
+@@ -984,7 +983,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+               className="min-h-[38px] px-1.5 flex items-center justify-center gap-1 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] disabled:opacity-45 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+             >
+               <Check className="w-3.5 h-3.5" />
+-              <span>Submit</span>
++              <span>{pick({ vi: 'Gửi đáp án', en: 'Submit' })}</span>
+             </button>
+           )}
+         </div>
+@@ -997,11 +996,11 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             className="inline-flex items-center gap-1 font-semibold hover:text-[#EA4335] cursor-pointer"
+           >
+             <RotateCcw className="w-3 h-3" />
+-            <span>Reset Board</span>
++            <span>{pick({ vi: 'Đặt lại bảng', en: 'Reset Board' })}</span>
+           </button>
+ 
+           <span className="font-mono-num">
+-            {gameState.completedIds.length}/{WORD_PUZZLES.length} solved
++            {gameState.completedIds.length}/{WORD_PUZZLES.length} {pick({ vi: 'đã xong', en: 'solved' })}
+           </span>
+ 
+           <button
+@@ -1009,7 +1008,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             onClick={handleNextPuzzle}
+             className="inline-flex items-center gap-0.5 font-semibold text-[#4285F4] hover:underline cursor-pointer"
+           >
+-            <span>Next Puzzle</span>
++            <span>{pick({ vi: 'Bảng tiếp theo', en: 'Next Puzzle' })}</span>
+             <ChevronRight className="w-3.5 h-3.5" />
+           </button>
+         </div>
+diff --git a/src/lib/googleSyncClient.ts b/src/lib/googleSyncClient.ts
+index 70a00f1..3f5cd97 100644
+--- a/src/lib/googleSyncClient.ts
++++ b/src/lib/googleSyncClient.ts
+@@ -542,61 +542,69 @@ export async function triggerManualAccountSync(
+ }
+ 
+ export interface StorageAuditItem {
+-  layer: string;
++  layer: { vi: string; en: string };
+   active: boolean;
+-  scope: string;
+-  summary: string;
++  scope: { vi: string; en: string };
++  summary: { vi: string; en: string };
+ }
+ 
+ export const CURRENT_SYNC_STORAGE_AUDIT: readonly StorageAuditItem[] = [
+   {
+-    layer: 'Browser Local Storage (PWA)',
++    layer: { vi: 'Bộ nhớ cục bộ trình duyệt (PWA)', en: 'Browser Local Storage (PWA)' },
+     active: true,
+-    scope: 'Device · Instant 0ms Auto-Save',
+-    summary:
+-      'Active folders and per-Google-sub vaults (localStorage) ensure zero-latency offline writing and instant reload durability.',
++    scope: { vi: 'Thiết bị · Lưu tự động tức thì 0ms', en: 'Device · Instant 0ms Auto-Save' },
++    summary: {
++      vi: 'Thư mục đang dùng và vault theo từng Google sub (localStorage) giúp viết ngoại tuyến độ trễ bằng không và tải lại bền vững tức thì.',
++      en: 'Active folders and per-Google-sub vaults (localStorage) ensure zero-latency offline writing and instant reload durability.',
++    },
+   },
+   {
+-    layer: 'Chrome Extension Storage & MV3 Bridge',
++    layer: { vi: 'Lưu trữ Chrome Extension & cầu nối MV3', en: 'Chrome Extension Storage & MV3 Bridge' },
+     active: true,
+-    scope: 'chrome.storage.local + Same-Origin Bridge',
+-    summary:
+-      'Shares folders, quick-capture clips, and verified session metadata (never raw tokens) between PWA tabs and the Chrome Extension.',
++    scope: { vi: 'chrome.storage.local + cầu nối cùng origin', en: 'chrome.storage.local + Same-Origin Bridge' },
++    summary: {
++      vi: 'Chia sẻ thư mục, clip chụp nhanh và metadata phiên đã xác thực (không bao giờ gồm token thô) giữa các tab PWA và Chrome Extension.',
++      en: 'Shares folders, quick-capture clips, and verified session metadata (never raw tokens) between PWA tabs and the Chrome Extension.',
++    },
+   },
+   {
+-    layer: 'App Backend Cloud Vault (/api/v1/sync/*)',
++    layer: { vi: 'Kho đám mây backend (/api/v1/sync/*)', en: 'App Backend Cloud Vault (/api/v1/sync/*)' },
+     active: true,
+-    scope: 'Keyed strictly by verified Google sub ID',
+-    summary:
+-      'Khi có backend Node/Worker: xác thực bằng Firebase token, đồng bộ khi đăng nhập + sau khi sửa ghi chú, đồng bộ thủ công 3 lần/ngày do server thực thi. Trên host tĩnh (GitHub Pages) không có backend: ghi chú lưu cục bộ trên thiết bị và xuất/nhập JSON — không gửi POST nào tới /api. · With a Node/Worker backend: Firebase-token auth, login + post-edit auto-sync, server-enforced 3/day manual sync. On static hosting (GitHub Pages) there is no backend: notes stay device-local with JSON export/import — no POST is sent to /api.',
++    scope: { vi: 'Khoá nghiêm ngặt theo Google sub ID đã xác thực', en: 'Keyed strictly by verified Google sub ID' },
++    summary: {
++      vi: 'Khi có backend Node/Worker: xác thực bằng Firebase token, đồng bộ khi đăng nhập + sau khi sửa ghi chú, đồng bộ thủ công 3 lần/ngày do server thực thi. Trên host tĩnh (GitHub Pages) không có backend: ghi chú lưu cục bộ trên thiết bị và xuất/nhập JSON — không gửi POST nào tới /api.',
++      en: 'With a Node/Worker backend: Firebase-token auth, login + post-edit auto-sync, server-enforced 3/day manual sync. On static hosting (GitHub Pages) there is no backend: notes stay device-local with JSON export/import — no POST is sent to /api.',
++    },
+   },
+   {
+-    layer: 'Gmail / Email Inbox Storage',
++    layer: { vi: 'Lưu trữ Gmail / Hộp thư đến', en: 'Gmail / Email Inbox Storage' },
+     active: false,
+-    scope: 'Explicitly Excluded (Zero Gmail Scopes)',
+-    summary:
+-      'PinNote never requests Gmail permissions and never writes notes into Gmail drafts or inbox messages. Only userinfo.email & profile scopes are used.',
++    scope: { vi: 'Loại trừ rõ ràng (không quyền Gmail)', en: 'Explicitly Excluded (Zero Gmail Scopes)' },
++    summary: {
++      vi: 'PinNote không bao giờ xin quyền Gmail và không ghi ghi chú vào bản nháp hay thư trong Gmail. Chỉ dùng phạm vi userinfo.email & hồ sơ.',
++      en: 'PinNote never requests Gmail permissions and never writes notes into Gmail drafts or inbox messages. Only userinfo.email & profile scopes are used.',
++    },
+   },
+ ];
+ 
+ export const ALTERNATIVE_SYNC_APPROACHES: readonly {
+-  name: string;
+-  fit: string;
+-  tradeoff: string;
++  name: { vi: string; en: string };
++  fit: { vi: string; en: string };
++  tradeoff: { vi: string; en: string };
+ }[] = [
+   {
+-    name: 'Local-First + Backend Vault per Google sub (Active)',
+-    fit: 'Best default for fast PWAs + Chrome Extensions',
+-    tradeoff: 'Instant 0ms offline writes, clean conflict merging, and server-enforced rate/quota controls.',
++    name: { vi: 'Local-First + Vault backend theo Google sub (Đang dùng)', en: 'Local-First + Backend Vault per Google sub (Active)' },
++    fit: { vi: 'Mặc định tốt nhất cho PWA + Chrome Extension nhanh', en: 'Best default for fast PWAs + Chrome Extensions' },
++    tradeoff: { vi: 'Ghi ngoại tuyến tức thì 0ms, hợp nhất xung đột sạch và kiểm soát tốc độ/hạn mức phía server.', en: 'Instant 0ms offline writes, clean conflict merging, and server-enforced rate/quota controls.' },
+   },
+   {
+-    name: 'Managed Cloud Database (Firestore / Postgres per sub)',
+-    fit: 'Drop-in durable multi-region upgrade behind /api/v1/sync/*',
+-    tradeoff: 'Preserves exact client API & Google sub partitioning when scaling beyond single-node storage.',
++    name: { vi: 'Cơ sở dữ liệu đám mây có quản lý (Firestore / Postgres theo sub)', en: 'Managed Cloud Database (Firestore / Postgres per sub)' },
++    fit: { vi: 'Nâng cấp bền vững đa vùng cắm-thay sau /api/v1/sync/*', en: 'Drop-in durable multi-region upgrade behind /api/v1/sync/*' },
++    tradeoff: { vi: 'Giữ nguyên API client & phân vùng theo Google sub khi mở rộng vượt lưu trữ đơn node.', en: 'Preserves exact client API & Google sub partitioning when scaling beyond single-node storage.' },
+   },
+   {
+-    name: 'User-Controlled Encrypted Backup (AES-256 / Drive AppData)',
+-    fit: 'Zero-knowledge personal archive without touching Gmail',
+-    tradeoff: 'Already supported via PinNote AES-256 JSON Snapshots; optional Drive appDataFolder keeps user Drive clean.',
++    name: { vi: 'Sao lưu mã hoá do người dùng tự quản (AES-256 / Drive AppData)', en: 'User-Controlled Encrypted Backup (AES-256 / Drive AppData)' },
++    fit: { vi: 'Kho lưu trữ cá nhân zero-knowledge, không chạm Gmail', en: 'Zero-knowledge personal archive without touching Gmail' },
++    tradeoff: { vi: 'Đã hỗ trợ qua Snapshot JSON AES-256 của PinNote; Drive appDataFolder tuỳ chọn giúp Drive người dùng sạch sẽ.', en: 'Already supported via PinNote AES-256 JSON Snapshots; optional Drive appDataFolder keeps user Drive clean.' },
+   },
+ ];
+```
+
 ## [batch-3-pha-n-1-chua-n-hoa-ngo-n-ngu-focus-backu-20261210-224347-bc9d000] Batch 3 (phần 1): Chuẩn hoá ngôn ngữ Focus/Backup/Themes
 <!-- coding-task id=batch-3-pha-n-1-chua-n-hoa-ngo-n-ngu-focus-backu-20261210-224347-bc9d000 -->
 
