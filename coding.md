@@ -51,6 +51,426 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [audit-quye-n-lo-i-pro-ba-ng-so-sa-nh-go-i-trong--20261210-210259-d926dc4] Audit quyền lợi Pro & bảng so sánh gói trong Pricing UI
+<!-- coding-task id=audit-quye-n-lo-i-pro-ba-ng-so-sa-nh-go-i-trong--20261210-210259-d926dc4 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:02:59 GMT+7 (2026-12-10T14:02:59.070Z)
+- **HEAD lúc ghi:** `d926dc4dea1f286fee72b5230af7c91ad7cb63e3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +315 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Pro entitlement audit & Pricing UI comparison table
+- **VI:** Kiểm tra codebase PinNote: slash/Ghost Text, Word-Break, dual/single-screen và thư mục không giới hạn đều miễn phí; không có Pomodoro Timer; Focus Mode, 6 themes, snapshot AES-256 và ad-free mới là cổng Pro thật; PDF A4 sạch không watermark chỉ Lifetime. Thêm Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói (Free/Daily Limit/Monthly/Student/Yearly/3-Devices/Lifetime) song ngữ VI/EN theo locale, 0px/no-shadow/CLS=0, scroll ngang + cột đầu sticky; sửa tên gói thành Daily Limit và Stripe thành Polar; cập nhật mô tả 6 sản phẩm Polar cho khớp thực tế.
+- **EN:** Audited the PinNote codebase: slash commands + Ghost Text, Word-Break, dual/single-screen layouts and unlimited folders are free for everyone; no Pomodoro timer exists; Focus Mode, 6 themes, AES-256 snapshots and ad-free are the real Pro gates; clean watermark-free A4 PDF is Lifetime-only. Added the bilingual (VI/EN, locale-aware) Full Benefits & Entitlements Comparison Table (Free/Daily Limit/Monthly/Student/Yearly/3-Devices/Lifetime) with flat 0px corners, no shadows, CLS=0, mobile horizontal scroll and sticky first column; capitalized Daily Limit and changed Stripe to Polar; aligned all 6 Polar product descriptions with reality.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 314 | 4 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 668b609..f02f615 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4490,6 +4490,7 @@ export default function App() {
+               onOpenDeveloperApi={() => navigateToTab('api')}
+               onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
+               onToast={(msg) => showToast(msg)}
++              locale={locale}
+             />
+           )}
+ 
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index e8a05e0..4114fec 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -26,6 +26,7 @@ import type { PricingPlanId, ProLicense } from '../types/notes';
+ import type { PlanTier } from '../types/admin';
+ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
++import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
+ 
+ interface PricingTier {
+@@ -80,7 +81,7 @@ const PRICING_TIERS: PricingTier[] = [
+   },
+   {
+     id: 'daily-limit',
+-    name: 'daily limit',
++    name: 'Daily Limit',
+     price: '$1',
+     period: '/31 ngày',
+     billingNote: 'Chỉ qua mã promo · Promo-code only · Hết hạn 10-01-2027 06:32 GMT+7',
+@@ -100,6 +101,201 @@ const PRICING_TIERS: PricingTier[] = [
+   },
+ ];
+ 
++/** Bilingual cell text — Vietnamese first, English paired (dual-language gate). */
++interface BilingualText {
++  vi: string;
++  en: string;
++}
++
++const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
++  { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
++  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · 31 ngày', en: '$1 · 31 days' } },
++  { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
++  { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
++  { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
++  { id: 'pack-3', name: { vi: '3-Devices / Profiles', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
++  { id: 'lifetime', name: { vi: 'Lifetime License', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
++];
++
++/**
++ * Entitlements comparison matrix — audited against the real codebase:
++ * slash commands + Ghost Text, unlimited local 3-note folders, dual/single
++ * workspaces, Word-Break and direct TXT/JSON export are free for everyone;
++ * Focus Mode + Split Preview, 6 themes, AES-256 snapshots, ad-free and the
++ * Paid Sync API are the real Pro gates; clean (watermark-free) A4 PDF is
++ * Lifetime-only; there is no Pomodoro timer in the current build.
++ */
++const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, BilingualText> }> = [
++  {
++    feature: { vi: 'Thời hạn & chu kỳ thanh toán', en: 'Access duration & billing cycle' },
++    cells: {
++      free: { vi: 'Miễn phí mãi mãi', en: 'Free forever' },
++      'daily-limit': { vi: '31 ngày (cửa sổ promo)', en: '31 days (promo window)' },
++      monthly: { vi: 'Hàng tháng · huỷ bất cứ lúc nào', en: 'Monthly · cancel anytime' },
++      student: { vi: 'Hàng năm', en: 'Yearly' },
++      yearly: { vi: 'Hàng năm', en: 'Yearly' },
++      'pack-3': { vi: 'Hàng năm', en: 'Yearly' },
++      lifetime: { vi: 'Một lần · vĩnh viễn', en: 'One-time · permanent' },
++    },
++  },
++  {
++    feature: { vi: 'Ghi chú & không gian làm việc', en: 'Notes & workspace' },
++    cells: {
++      free: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      'daily-limit': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      monthly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      student: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      yearly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      'pack-3': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++      lifetime: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
++    },
++  },
++  {
++    feature: { vi: 'Markdown & lệnh “/” + Ghost Text', en: 'Markdown & “/” slash commands + Ghost Text' },
++    cells: {
++      free: { vi: '✓ Đầy đủ', en: '✓ Included' },
++      'daily-limit': { vi: '✓ Đầy đủ', en: '✓ Included' },
++      monthly: { vi: '✓ Đầy đủ', en: '✓ Included' },
++      student: { vi: '✓ Đầy đủ', en: '✓ Included' },
++      yearly: { vi: '✓ Đầy đủ', en: '✓ Included' },
++      'pack-3': { vi: '✓ Đầy đủ', en: '✓ Included' },
++      lifetime: { vi: '✓ Đầy đủ', en: '✓ Included' },
++    },
++  },
++  {
++    feature: { vi: 'Bố cục 2 màn hình & 1 màn hình', en: 'Dual-screen & single-screen layouts' },
++    cells: {
++      free: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      'daily-limit': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      monthly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      student: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      yearly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      'pack-3': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++      lifetime: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
++    },
++  },
++  {
++    feature: { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
++    cells: {
++      free: { vi: '— Khoá Pro', en: '— Pro locked' },
++      'daily-limit': { vi: '✓', en: '✓' },
++      monthly: { vi: '✓', en: '✓' },
++      student: { vi: '✓', en: '✓' },
++      yearly: { vi: '✓', en: '✓' },
++      'pack-3': { vi: '✓', en: '✓' },
++      lifetime: { vi: '✓', en: '✓' },
++    },
++  },
++  {
++    feature: { vi: 'Pomodoro Focus Timer', en: 'Pomodoro Focus Timer' },
++    cells: {
++      free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      monthly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      student: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      yearly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      'pack-3': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      lifetime: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++    },
++  },
++  {
++    feature: { vi: 'Word-Break (trò chơi nghỉ giữa giờ)', en: 'Word-Break (break game)' },
++    cells: {
++      free: { vi: '✓', en: '✓' },
++      'daily-limit': { vi: '✓', en: '✓' },
++      monthly: { vi: '✓', en: '✓' },
++      student: { vi: '✓', en: '✓' },
++      yearly: { vi: '✓', en: '✓' },
++      'pack-3': { vi: '✓', en: '✓' },
++      lifetime: { vi: '✓', en: '✓' },
++    },
++  },
++  {
++    feature: { vi: 'Themes không gian làm việc', en: 'Workspace themes' },
++    cells: {
++      free: { vi: '1 (Google Flat)', en: '1 (Google Flat)' },
++      'daily-limit': { vi: '6/6', en: '6/6' },
++      monthly: { vi: '6/6', en: '6/6' },
++      student: { vi: '6/6', en: '6/6' },
++      yearly: { vi: '6/6', en: '6/6' },
++      'pack-3': { vi: '6/6', en: '6/6' },
++      lifetime: { vi: '6/6', en: '6/6' },
++    },
++  },
++  {
++    feature: { vi: 'Snapshot mã hoá AES-256', en: 'AES-256 encrypted snapshots' },
++    cells: {
++      free: { vi: '— (xuất .txt/.json trực tiếp vẫn miễn phí)', en: '— (direct .txt/.json export stays free)' },
++      'daily-limit': { vi: '✓', en: '✓' },
++      monthly: { vi: '✓', en: '✓' },
++      student: { vi: '✓', en: '✓' },
++      yearly: { vi: '✓', en: '✓' },
++      'pack-3': { vi: '✓', en: '✓' },
++      lifetime: { vi: '✓', en: '✓' },
++    },
++  },
++  {
++    feature: { vi: 'Xuất PDF A4', en: 'A4 PDF export' },
++    cells: {
++      free: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      'daily-limit': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      monthly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      student: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      yearly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      'pack-3': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
++      lifetime: { vi: '✓ Sạch — không watermark', en: '✓ Clean — no watermark' },
++    },
++  },
++  {
++    feature: { vi: 'Quảng cáo tài trợ', en: 'Sponsorship ads' },
++    cells: {
++      free: { vi: 'Tối đa 1 vị trí cố định', en: 'At most 1 fixed slot' },
++      'daily-limit': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++      monthly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++      student: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++      yearly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++      'pack-3': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++      lifetime: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
++    },
++  },
++  {
++    feature: { vi: 'Paid Sync API', en: 'Paid Sync API' },
++    cells: {
++      free: { vi: '— (add-on Feed Pass $9/năm)', en: '— (Feed Pass add-on $9/yr)' },
++      'daily-limit': { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
++      monthly: { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
++      student: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
++      yearly: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
++      'pack-3': { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
++      lifetime: { vi: '150K req/tháng · đầy đủ', en: '150K req/mo · full' },
++    },
++  },
++  {
++    feature: { vi: 'Thiết bị / hồ sơ được cấp phép', en: 'Licensed devices / profiles' },
++    cells: {
++      free: { vi: '1 hồ sơ', en: '1 profile' },
++      'daily-limit': { vi: '1 hồ sơ', en: '1 profile' },
++      monthly: { vi: '1 hồ sơ', en: '1 profile' },
++      student: { vi: '1 hồ sơ', en: '1 profile' },
++      yearly: { vi: '1 hồ sơ', en: '1 profile' },
++      'pack-3': { vi: '3 hồ sơ', en: '3 profiles' },
++      lifetime: { vi: '1 hồ sơ', en: '1 profile' },
++    },
++  },
++  {
++    feature: { vi: 'Cập nhật & hỗ trợ', en: 'Updates & support' },
++    cells: {
++      free: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      'daily-limit': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      monthly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      student: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      yearly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      'pack-3': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++      lifetime: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
++    },
++  },
++];
++
+ interface ProUpgradeViewProps {
+   license: ProLicense;
+   googleProfile: GoogleUserProfile | null;
+@@ -122,6 +318,8 @@ interface ProUpgradeViewProps {
+     accessUntil?: string;
+   };
+   onToast: (message: string) => void;
++  /** Active UI locale (Vietnamese first — app default falls back to `vi`). */
++  locale?: SupportedLocale;
+ }
+ 
+ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+@@ -136,7 +334,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   onOpenDeveloperApi,
+   onRedeemDailyLimitPromo,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
+   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
+   const [emailInput, setEmailInput] = useState(googleProfile?.email || license.email || '');
+   const [keyInput, setKeyInput] = useState('');
+@@ -545,9 +745,119 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             );
+           })}
+         </div>
++
++        {/* Full Benefits & Entitlements Comparison Table — flat 0px, zero shadows, CLS = 0 (static render) */}
++        <div className="mt-4 space-y-2">
++          <h4 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
++            {pick({
++              vi: 'Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói',
++              en: 'Full Benefits & Entitlements Comparison Table',
++            })}
++          </h4>
++          <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
++            {pick({
++              vi: 'Đối chiếu từng tính năng thật trong ứng dụng với mọi gói trước khi chọn — kéo ngang để xem đầy đủ trên điện thoại.',
++              en: 'Every real in-app feature compared across plans before you choose — scroll sideways on mobile to see all columns.',
++            })}
++          </p>
++          <div
++            className="overflow-x-auto border border-[var(--ws-border)] bg-[var(--ws-surface)]"
++            style={{ borderRadius: 0, boxShadow: 'none' }}
++          >
++            <table
++              className="w-full min-w-[880px] border-collapse text-left"
++              style={{ borderRadius: 0, boxShadow: 'none', tableLayout: 'fixed' }}
++            >
++              <caption className="sr-only">
++                {pick({
++                  vi: 'Bảng so sánh quyền lợi chi tiết từng gói PinNote: Miễn phí, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles và Lifetime License',
++                  en: 'Detailed PinNote plan benefits comparison: Free, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles and Lifetime License',
++                })}
++              </caption>
++              <colgroup>
++                <col style={{ width: '22%' }} />
++                {COMPARISON_COLUMNS.map((col) => (
++                  <col key={col.id} style={{ width: '11.142%' }} />
++                ))}
++              </colgroup>
++              <thead>
++                <tr className="bg-[#F8F9FA]">
++                  <th
++                    scope="col"
++                    className="sticky left-0 z-10 bg-[#F8F9FA] border-b border-r border-[var(--ws-border)] px-2.5 py-2 text-[11px] font-bold text-[var(--ws-ink)] align-top"
++                    style={{ borderRadius: 0, boxShadow: 'none' }}
++                  >
++                    {pick({ vi: 'Tính năng / Quyền lợi', en: 'Feature / Entitlement' })}
++                  </th>
++                  {COMPARISON_COLUMNS.map((col) => (
++                    <th
++                      key={col.id}
++                      scope="col"
++                      className="border-b border-r last:border-r-0 border-[var(--ws-border)] px-2.5 py-2 align-top"
++                      style={{ borderRadius: 0, boxShadow: 'none' }}
++                    >
++                      <span className="block text-[11px] font-bold leading-snug text-[var(--ws-ink)]">
++                        {pick(col.name)}
++                      </span>
++                      <span className="block font-mono-num text-[10px] font-medium leading-snug text-[var(--ws-muted)]">
++                        {pick(col.price)}
++                      </span>
++                    </th>
++                  ))}
++                </tr>
++              </thead>
++              <tbody>
++                {COMPARISON_ROWS.map((row, rowIndex) => (
++                  <tr key={row.feature.en} className="odd:bg-white even:bg-[#F8F9FA]">
++                    <th
++                      scope="row"
++                      className="sticky left-0 z-[1] border-b border-r border-[var(--ws-border)] px-2.5 py-2 text-[11px] font-semibold leading-snug text-[var(--ws-ink)] align-top"
++                      style={{
++                        borderRadius: 0,
++                        boxShadow: 'none',
++                        backgroundColor: rowIndex % 2 === 0 ? '#FFFFFF' : '#F8F9FA',
++                      }}
++                    >
++                      {pick(row.feature)}
++                    </th>
++                    {COMPARISON_COLUMNS.map((col) => (
++                      <td
++                        key={col.id}
++                        className="border-b border-r last:border-r-0 border-[var(--ws-border)] px-2.5 py-2 text-[11px] leading-snug text-[var(--ws-muted)] align-top"
++                        style={{ borderRadius: 0, boxShadow: 'none' }}
++                      >
++                        {pick(row.cells[col.id])}
++                      </td>
++                    ))}
++                  </tr>
++                ))}
++              </tbody>
++            </table>
++          </div>
++          <ul className="m-0 space-y-1 pl-4 text-[10px] leading-relaxed text-[var(--ws-muted)]">
++            <li>
++              {pick({
++                vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho Lifetime License; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
++                en: 'Clean watermark-free A4 PDF export is Lifetime License only; every other plan (including paid Pro) can still print/PDF with the verification footer.',
++              })}
++            </li>
++            <li>
++              {pick({
++                vi: 'Gói 3-Devices/Profiles cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
++                en: 'The 3-Devices/Profiles plan licenses 3 profiles — entitlement binds to your signed-in Google account (PWA + Chrome Extension sync); device count is not technically enforced in the current build.',
++              })}
++            </li>
++            <li>
++              {pick({
++                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit đổi bằng mã promo sau khi đăng nhập Google SSO trong cửa sổ 31 ngày.',
++                en: 'Student / Educator uses academic email verification at activation; Daily Limit redeems via promo code after Google SSO sign-in inside its 31-day window.',
++              })}
++            </li>
++          </ul>
++        </div>
+       </section>
+ 
+-      {/* daily limit — promo-code-only redemption (Google SSO required) */}
++      {/* Daily Limit — promo-code-only redemption (Google SSO required) */}
+       {selectedPlan === 'daily-limit' && (
+         <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label="Đổi mã promo daily limit · Redeem daily limit promo code">
+           <div className="p-3.5 space-y-2">
+@@ -555,7 +865,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
+                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
+                 <span>
+-                  daily limit — chỉ qua mã promo
++                  Daily Limit — chỉ qua mã promo
+                   <span className="block text-[9px] font-medium text-[#5F6368]">Promo-code only · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                 </span>
+               </div>
+@@ -812,7 +1122,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         {paymentMethod === 'qr' && (
+         <form onSubmit={handleRequestGoogleActivation} className="p-3.5 space-y-2.5">
+           <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
+-            Paid via VietQR, Momo, Stripe, or bank transfer? Submit your payment reference linked
++            Paid via VietQR, Momo, Polar, or bank transfer? Submit your payment reference linked
+             directly to your Google ID (<span className="font-mono-num text-[var(--ws-ink)]">{googleProfile ? googleProfile.email : 'Sign in required'}</span>). Once approved by Admin, your entitlement unlocks automatically across PWA &amp; Chrome Extension.
+           </p>
+           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+```
+
 ## [xo-a-toa-n-bo-du-lie-u-ma-u-o-c-changelog-tu-nha-20261210-202647-5f94bff] Xóa toàn bộ dữ liệu mẫu, đọc /changelog từ nhật ký deploy thật
 <!-- coding-task id=xo-a-toa-n-bo-du-lie-u-ma-u-o-c-changelog-tu-nha-20261210-202647-5f94bff -->
 

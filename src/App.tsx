@@ -4490,6 +4490,7 @@ export default function App() {
               onOpenDeveloperApi={() => navigateToTab('api')}
               onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
               onToast={(msg) => showToast(msg)}
+              locale={locale}
             />
           )}
 
