@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:09:48.490Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:11:00.802Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-10c3950",
+  "version": "v2026.12.11.39+204.10c3950",
+  "publicVersion": "v2026.12.11.39",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:11:00 GMT+7",
+  "recordedAtIso": "2026-12-10T23:11:00.765Z",
+  "sha": "10c3950f41cadcbccdb02ebf87abb0aa107e799c",
+  "shortSha": "10c3950",
+  "ordinal": 204,
+  "runId": "48669763774",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48669763774",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 422,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "10c3950",
+    "type": "feat",
+    "scope": "pet-club",
+    "label": "harden Polar entitlement seam states, keep Free daily [PRM-160]",
+    "body": ""
+   },
+   {
+    "shortSha": "bb04862",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 944aab3 [PRM-159] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 195,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 46,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/storage.ts",
+    "additions": 45,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "944aab3a41ce9c304cd9632bf7ca8e1f28976bd8"
+ },
  {
   "id": "deploy-944aab3",
   "version": "v2026.12.11.38+202.944aab3",
@@ -9376,6 +9456,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-10c3950",
+  "version": "v2026.12.11.39",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Pet-club — harden Polar entitlement seam states, keep Free daily [PRM-160]",
+  "titleEn": "Pet-club — harden Polar entitlement seam states, keep Free daily [PRM-160]",
+  "changesVi": [
+   "Pet-club — harden Polar entitlement seam states, keep Free daily [PRM-160]"
+  ],
+  "changesEn": [
+   "Pet-club — harden Polar entitlement seam states, keep Free daily [PRM-160]"
+  ],
+  "sourceSha": "10c3950f41cadcbccdb02ebf87abb0aa107e799c",
+  "sourceShortSha": "10c3950"
+ },
  {
   "id": "auto-944aab3",
   "version": "v2026.12.11.38",

@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.39+204.10c3950] — 2 commits lên production
+<!-- deploy-entry sha=10c3950f41cadcbccdb02ebf87abb0aa107e799c version=v2026.12.11.39+204.10c3950 run=48669763774 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:11:00 GMT+7 (2026-12-10T23:11:00.765Z)
+- **Commit deploy:** `10c3950f41cadcbccdb02ebf87abb0aa107e799c` (ordinal 204)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48669763774 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +422 / −3 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `10c3950` (pet-club) harden Polar entitlement seam states, keep Free daily [PRM-160]
+
+**docs**
+
+- `bb04862` (changelog) record successful Cloudflare deploy 944aab3 [PRM-159] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 195 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/PetClubView.tsx` | 46 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 102 | 1 |
+| M | `src/lib/petClub/storage.ts` | 45 | 0 |
+
 ## [v2026.12.11.38+202.944aab3] — 2 commits lên production
 <!-- deploy-entry sha=944aab3a41ce9c304cd9632bf7ca8e1f28976bd8 version=v2026.12.11.38+202.944aab3 run=48669574193 -->
 
