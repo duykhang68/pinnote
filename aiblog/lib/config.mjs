@@ -11,6 +11,7 @@ export const SITE_NAME = 'AIBLOG';
 export const SITE_TAGLINE_VI = 'Kỹ thuật AI & Cloudflare, viết cho người phải ship sản phẩm.';
 export const SITE_TAGLINE_EN = 'AI & Cloudflare engineering notes for people who ship.';
 export const ROOT_BRAND = 'shday.vn';
+export const ROOT_BRAND_URL = 'https://shday.app/';
 export const AUTHOR = 'AIBLOG Editorial';
 export const DEFAULT_LOCALE = 'vi';
 export const LOCALES = ['vi', 'en'];

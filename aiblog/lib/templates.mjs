@@ -7,6 +7,7 @@ import {
   AUTHOR,
   LOCALE_META,
   ROOT_BRAND,
+  ROOT_BRAND_URL,
   SITE_NAME,
   SITE_TAGLINE_EN,
   SITE_TAGLINE_VI,
@@ -141,7 +142,7 @@ export function layout({
   content,
   noindex = false,
   jsonLd = null,
-  ogImage = '/assets/og-default.svg',
+  ogImage = null,
 }) {
   const meta = LOCALE_META[locale];
   const t = ui(locale);
@@ -149,7 +150,8 @@ export function layout({
   const altPath = alternateLocalePath(locale, path);
   const other = locale === 'vi' ? 'en' : 'vi';
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
-  const image = absoluteUrl(ogImage);
+  const ogPath = ogImage || `/assets/og-default-${locale}.svg`;
+  const image = absoluteUrl(ogPath);
   return [
     `<!doctype html>`,
     `<html lang="${meta.htmlLang}" dir="${meta.dir}">`,
@@ -167,6 +169,7 @@ export function layout({
     `<link rel="alternate" hreflang="en" href="${escapeHtml(absoluteUrl(locale === 'en' ? path : alternateLocalePath(locale, path)))}">`,
     `<link rel="alternate" hreflang="x-default" href="${escapeHtml(absoluteUrl(locale === 'vi' ? path : alternateLocalePath(locale, path)))}">`,
     `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(t.rssTitle)}" href="${escapeHtml(absoluteUrl(localePath(locale, '/rss.xml')))}">`,
+    `<link rel="icon" href="/assets/favicon.ico" sizes="48x48">`,
     `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">`,
     `<link rel="stylesheet" href="/assets/styles.css">`,
     `<script src="/assets/app.js" defer></script>`,
@@ -223,7 +226,7 @@ function blogJsonLd(locale, path) {
         publisher: {
           '@type': 'Organization',
           name: ROOT_BRAND,
-          url: 'https://shday.vn/',
+          url: ROOT_BRAND_URL,
         },
       },
     ],
@@ -324,7 +327,7 @@ export function postPage(post, posts, locale) {
         publisher: {
           '@type': 'Organization',
           name: ROOT_BRAND,
-          url: 'https://shday.vn/',
+          url: ROOT_BRAND_URL,
         },
         mainEntityOfPage: { '@type': 'WebPage', '@id': absoluteUrl(path) },
         articleSection: post.tags[0] || '',
@@ -353,7 +356,7 @@ export function postPage(post, posts, locale) {
     `<div class="kicker">${escapeHtml(post.tags[0] || t.posts)}</div>`,
     `<h1>${escapeHtml(entry.title)}</h1>`,
     `<p class="article-lede">${escapeHtml(entry.description)}</p>`,
-    `<div class="article-meta">${postMeta(post, locale)}<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(t.by)} ${escapeHtml(entry.author || AUTHOR)}</span><span class="meta-sep" aria-hidden="true">·</span><a class="inline-lang" href="${escapeHtml(alternateLocalePath(locale, path))}" hreflang="${locale === 'vi' ? 'en' : 'vi'}">${escapeHtml(t.langSwitch)} ${iconGlobe()}</a></div>`,
+    `<div class="article-meta">${postMeta(post, locale)}<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(t.by)} ${escapeHtml(entry.author || AUTHOR)}</span><a class="inline-lang" href="${escapeHtml(alternateLocalePath(locale, path))}" hreflang="${locale === 'vi' ? 'en' : 'vi'}">${escapeHtml(t.langSwitch)} ${iconGlobe()}</a></div>`,
     `</header>`,
     `<div class="article-body">${entry.html}</div>`,
     `<footer class="article-footer">`,
@@ -603,19 +606,26 @@ export function ogSvg(post, locale) {
 </svg>`;
 }
 
-export const STATIC_OG_DEFAULT = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="AIBLOG — AI & Tech Journal">
+export function defaultOgSvg(locale = 'vi') {
+  const vi = locale === 'vi';
+  const lines = vi
+    ? ['Ghi chép kỹ thuật AI,', 'viết cho người ship.']
+    : ['AI engineering notes', 'for people who ship.'];
+  const label = vi ? 'AIBLOG — Tạp chí kỹ thuật AI' : 'AIBLOG — AI & Tech Journal';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${escapeXml(label)}">
 <rect width="1200" height="630" fill="#fbfaf7"/>
 <rect x="0" y="0" width="1200" height="14" fill="#137333"/>
 <rect x="64" y="64" width="44" height="44" fill="#12120f"/>
 <text x="86" y="94" fill="#fbfaf7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">AI</text>
 <text x="120" y="92" fill="#12120f" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" letter-spacing="3">AIBLOG</text>
 <text x="120" y="112" fill="#5b5b52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="2">AI &amp; TECH JOURNAL</text>
-<text x="64" y="238" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">Ghi chép kỹ thuật AI,</text>
-<text x="64" y="318" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">viết cho người ship.</text>
+<text x="64" y="238" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">${escapeXml(lines[0])}</text>
+<text x="64" y="318" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">${escapeXml(lines[1])}</text>
 <text x="64" y="390" fill="#5b5b52" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26">Cloudflare Workers · RAG · Prompt engineering · Edge architecture</text>
 <line x1="64" y1="520" x2="1136" y2="520" stroke="#d8d5cb" stroke-width="2"/>
 <text x="64" y="562" fill="#137333" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">aiblog.shday.app</text>
 <text x="1136" y="562" fill="#5b5b52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16">VI / EN · 0px · no shadows</text>
 </svg>`;
+}
 
 export { postUrl, tagLinks, extractHeadings };

@@ -51,6 +51,179 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [aiblog-polish-20261211] AIBLOG: hoàn thiện SEO/OG song ngữ, favicon ICO, favicon link và metadata bài viết
+<!-- coding-task id=aiblog-polish-20261211 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 02:53:59 GMT+7 (2026-12-10T19:53:59.696Z)
+- **HEAD lúc ghi:** `5df1c71fd55434ab29ef307f699f03c2537d6fa0` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +25 / −10 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** AIBLOG: bilingual OG/SEO defaults, ICO favicon, favicon links and article metadata
+- **VI:** Bổ sung OG mặc định riêng cho VI/EN, favicon.ico nhiều kích thước kèm link trong head, canonical Organization trỏ https://shday.app/, bỏ dấu phân cách thừa trong article-meta, đảm bảo content-type HTML có charset và link sitemap tuyệt đối. Đã build, deploy và kiểm chứng production.
+- **EN:** Added locale-specific default OG images, a multi-size favicon.ico with head links, Organization canonical URL to https://shday.app/, removed a redundant separator in article-meta, ensured HTML content-type includes charset and absolute sitemap link. Built, deployed and verified in production.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `aiblog/build.mjs` | 5 | 2 |
+| M | `aiblog/lib/config.mjs` | 1 | 0 |
+| M | `aiblog/lib/templates.mjs` | 18 | 8 |
+| M | `aiblog/worker.mjs` | 1 | 0 |
+| A? | `aiblog/static/favicon.ico` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/aiblog/build.mjs b/aiblog/build.mjs
+index 4c8eb5e..ba4132e 100644
+--- a/aiblog/build.mjs
++++ b/aiblog/build.mjs
+@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
+ import { SITE_URL, absoluteUrl, localePath } from './lib/config.mjs';
+ import { collectTags, loadPosts } from './lib/content.mjs';
+ import {
+-  STATIC_OG_DEFAULT,
++  defaultOgSvg,
+   aboutPage,
+   homePage,
+   notFoundPage,
+@@ -143,7 +143,10 @@ function main() {
+   copyStatic('styles.css');
+   copyStatic('app.js');
+   copyStatic('favicon.svg');
+-  write('assets/og-default.svg', STATIC_OG_DEFAULT);
++  copyStatic('favicon.ico');
++  copyFileSync(path.join(staticDir, 'favicon.ico'), path.join(dist, 'favicon.ico'));
++  write('assets/og-default-vi.svg', defaultOgSvg('vi'));
++  write('assets/og-default-en.svg', defaultOgSvg('en'));
+ 
+   // Kiểm tra nhanh: không có link nội bộ sai locale, không có /en/en/.
+   const htmlFiles = [];
+diff --git a/aiblog/lib/config.mjs b/aiblog/lib/config.mjs
+index d855ab1..e539911 100644
+--- a/aiblog/lib/config.mjs
++++ b/aiblog/lib/config.mjs
+@@ -11,6 +11,7 @@ export const SITE_NAME = 'AIBLOG';
+ export const SITE_TAGLINE_VI = 'Kỹ thuật AI & Cloudflare, viết cho người phải ship sản phẩm.';
+ export const SITE_TAGLINE_EN = 'AI & Cloudflare engineering notes for people who ship.';
+ export const ROOT_BRAND = 'shday.vn';
++export const ROOT_BRAND_URL = 'https://shday.app/';
+ export const AUTHOR = 'AIBLOG Editorial';
+ export const DEFAULT_LOCALE = 'vi';
+ export const LOCALES = ['vi', 'en'];
+diff --git a/aiblog/lib/templates.mjs b/aiblog/lib/templates.mjs
+index f144312..dd6e456 100644
+--- a/aiblog/lib/templates.mjs
++++ b/aiblog/lib/templates.mjs
+@@ -7,6 +7,7 @@ import {
+   AUTHOR,
+   LOCALE_META,
+   ROOT_BRAND,
++  ROOT_BRAND_URL,
+   SITE_NAME,
+   SITE_TAGLINE_EN,
+   SITE_TAGLINE_VI,
+@@ -141,7 +142,7 @@ export function layout({
+   content,
+   noindex = false,
+   jsonLd = null,
+-  ogImage = '/assets/og-default.svg',
++  ogImage = null,
+ }) {
+   const meta = LOCALE_META[locale];
+   const t = ui(locale);
+@@ -149,7 +150,8 @@ export function layout({
+   const altPath = alternateLocalePath(locale, path);
+   const other = locale === 'vi' ? 'en' : 'vi';
+   const fullTitle = title.includes(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+-  const image = absoluteUrl(ogImage);
++  const ogPath = ogImage || `/assets/og-default-${locale}.svg`;
++  const image = absoluteUrl(ogPath);
+   return [
+     `<!doctype html>`,
+     `<html lang="${meta.htmlLang}" dir="${meta.dir}">`,
+@@ -167,6 +169,7 @@ export function layout({
+     `<link rel="alternate" hreflang="en" href="${escapeHtml(absoluteUrl(locale === 'en' ? path : alternateLocalePath(locale, path)))}">`,
+     `<link rel="alternate" hreflang="x-default" href="${escapeHtml(absoluteUrl(locale === 'vi' ? path : alternateLocalePath(locale, path)))}">`,
+     `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(t.rssTitle)}" href="${escapeHtml(absoluteUrl(localePath(locale, '/rss.xml')))}">`,
++    `<link rel="icon" href="/assets/favicon.ico" sizes="48x48">`,
+     `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">`,
+     `<link rel="stylesheet" href="/assets/styles.css">`,
+     `<script src="/assets/app.js" defer></script>`,
+@@ -223,7 +226,7 @@ function blogJsonLd(locale, path) {
+         publisher: {
+           '@type': 'Organization',
+           name: ROOT_BRAND,
+-          url: 'https://shday.vn/',
++          url: ROOT_BRAND_URL,
+         },
+       },
+     ],
+@@ -324,7 +327,7 @@ export function postPage(post, posts, locale) {
+         publisher: {
+           '@type': 'Organization',
+           name: ROOT_BRAND,
+-          url: 'https://shday.vn/',
++          url: ROOT_BRAND_URL,
+         },
+         mainEntityOfPage: { '@type': 'WebPage', '@id': absoluteUrl(path) },
+         articleSection: post.tags[0] || '',
+@@ -353,7 +356,7 @@ export function postPage(post, posts, locale) {
+     `<div class="kicker">${escapeHtml(post.tags[0] || t.posts)}</div>`,
+     `<h1>${escapeHtml(entry.title)}</h1>`,
+     `<p class="article-lede">${escapeHtml(entry.description)}</p>`,
+-    `<div class="article-meta">${postMeta(post, locale)}<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(t.by)} ${escapeHtml(entry.author || AUTHOR)}</span><span class="meta-sep" aria-hidden="true">·</span><a class="inline-lang" href="${escapeHtml(alternateLocalePath(locale, path))}" hreflang="${locale === 'vi' ? 'en' : 'vi'}">${escapeHtml(t.langSwitch)} ${iconGlobe()}</a></div>`,
++    `<div class="article-meta">${postMeta(post, locale)}<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(t.by)} ${escapeHtml(entry.author || AUTHOR)}</span><a class="inline-lang" href="${escapeHtml(alternateLocalePath(locale, path))}" hreflang="${locale === 'vi' ? 'en' : 'vi'}">${escapeHtml(t.langSwitch)} ${iconGlobe()}</a></div>`,
+     `</header>`,
+     `<div class="article-body">${entry.html}</div>`,
+     `<footer class="article-footer">`,
+@@ -603,19 +606,26 @@ export function ogSvg(post, locale) {
+ </svg>`;
+ }
+ 
+-export const STATIC_OG_DEFAULT = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="AIBLOG — AI & Tech Journal">
++export function defaultOgSvg(locale = 'vi') {
++  const vi = locale === 'vi';
++  const lines = vi
++    ? ['Ghi chép kỹ thuật AI,', 'viết cho người ship.']
++    : ['AI engineering notes', 'for people who ship.'];
++  const label = vi ? 'AIBLOG — Tạp chí kỹ thuật AI' : 'AIBLOG — AI & Tech Journal';
++  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="${escapeXml(label)}">
+ <rect width="1200" height="630" fill="#fbfaf7"/>
+ <rect x="0" y="0" width="1200" height="14" fill="#137333"/>
+ <rect x="64" y="64" width="44" height="44" fill="#12120f"/>
+ <text x="86" y="94" fill="#fbfaf7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="14" font-weight="700">AI</text>
+ <text x="120" y="92" fill="#12120f" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" letter-spacing="3">AIBLOG</text>
+ <text x="120" y="112" fill="#5b5b52" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" letter-spacing="2">AI &amp; TECH JOURNAL</text>
+-<text x="64" y="238" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">Ghi chép kỹ thuật AI,</text>
+-<text x="64" y="318" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">viết cho người ship.</text>
++<text x="64" y="238" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">${escapeXml(lines[0])}</text>
++<text x="64" y="318" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">${escapeXml(lines[1])}</text>
+ <text x="64" y="390" fill="#5b5b52" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26">Cloudflare Workers · RAG · Prompt engineering · Edge architecture</text>
+ <line x1="64" y1="520" x2="1136" y2="520" stroke="#d8d5cb" stroke-width="2"/>
+ <text x="64" y="562" fill="#137333" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">aiblog.shday.app</text>
+ <text x="1136" y="562" fill="#5b5b52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16">VI / EN · 0px · no shadows</text>
+ </svg>`;
++}
+ 
+ export { postUrl, tagLinks, extractHeadings };
+diff --git a/aiblog/worker.mjs b/aiblog/worker.mjs
+index fbf727d..72f7725 100644
+--- a/aiblog/worker.mjs
++++ b/aiblog/worker.mjs
+@@ -113,6 +113,7 @@ function addHeaders(response, requestUrl, canonicalHost, status, dev = false) {
+   }
+ 
+   if ((headers.get('content-type') || '').includes('text/html')) {
++    headers.set('content-type', 'text/html; charset=utf-8');
+     headers.append('link', `<https://${canonicalHost}/sitemap.xml>; rel="sitemap"`);
+     headers.set('content-language', requestUrl.pathname.startsWith('/en/') ? 'en' : 'vi');
+   }
+```
+
 ## [aiblog-static-blog-20261211] AIBLOG: blog kỹ thuật AI tĩnh trên Cloudflare Workers, song ngữ VI/EN
 <!-- coding-task id=aiblog-static-blog-20261211 -->
 

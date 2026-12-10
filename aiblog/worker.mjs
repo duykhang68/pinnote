@@ -113,6 +113,7 @@ function addHeaders(response, requestUrl, canonicalHost, status, dev = false) {
   }
 
   if ((headers.get('content-type') || '').includes('text/html')) {
+    headers.set('content-type', 'text/html; charset=utf-8');
     headers.append('link', `<https://${canonicalHost}/sitemap.xml>; rel="sitemap"`);
     headers.set('content-language', requestUrl.pathname.startsWith('/en/') ? 'en' : 'vi');
   }

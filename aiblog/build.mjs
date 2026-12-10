@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { SITE_URL, absoluteUrl, localePath } from './lib/config.mjs';
 import { collectTags, loadPosts } from './lib/content.mjs';
 import {
-  STATIC_OG_DEFAULT,
+  defaultOgSvg,
   aboutPage,
   homePage,
   notFoundPage,
@@ -143,7 +143,10 @@ function main() {
   copyStatic('styles.css');
   copyStatic('app.js');
   copyStatic('favicon.svg');
-  write('assets/og-default.svg', STATIC_OG_DEFAULT);
+  copyStatic('favicon.ico');
+  copyFileSync(path.join(staticDir, 'favicon.ico'), path.join(dist, 'favicon.ico'));
+  write('assets/og-default-vi.svg', defaultOgSvg('vi'));
+  write('assets/og-default-en.svg', defaultOgSvg('en'));
 
   // Kiểm tra nhanh: không có link nội bộ sai locale, không có /en/en/.
   const htmlFiles = [];
