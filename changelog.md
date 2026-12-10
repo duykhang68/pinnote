@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.20+163.69e01e6] — 2 commits lên production
+<!-- deploy-entry sha=69e01e6ba9cfbdd13aef1d10e929f051da2c0093 version=v2026.12.11.20+163.69e01e6 run=48647227427 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:05:15 GMT+7 (2026-12-10T21:05:15.972Z)
+- **Commit deploy:** `69e01e6ba9cfbdd13aef1d10e929f051da2c0093` (ordinal 163)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48647227427 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +167 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `bd0d084` (changelog) record successful Cloudflare deploy 5e574cf [skip ci]
+- `69e01e6` (techblog) post #6 addendum — HUD Duo Pane visibility fix [PRM-147]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 47 | 0 |
+| M | `content/internal-techblog/0006-retention-hud-exchange.md` | 2 | 0 |
+| M | `content/internal-techblog/0006-terminal-excerpt.txt` | 4 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.11.19+161.5e574cf] — 2 commits lên production
 <!-- deploy-entry sha=5e574cf4f2956dd46083db8a0ad3e6acd74f2009 version=v2026.12.11.19+161.5e574cf run=48646943020 -->
 

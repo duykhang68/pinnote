@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:03:43.574Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:05:16.013Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-69e01e6",
+  "version": "v2026.12.11.20+163.69e01e6",
+  "publicVersion": "v2026.12.11.20",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:05:15 GMT+7",
+  "recordedAtIso": "2026-12-10T21:05:15.972Z",
+  "sha": "69e01e6ba9cfbdd13aef1d10e929f051da2c0093",
+  "shortSha": "69e01e6",
+  "ordinal": 163,
+  "runId": "48647227427",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48647227427",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 167,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "bd0d084",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5e574cf [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "69e01e6",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #6 addendum — HUD Duo Pane visibility fix [PRM-147]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "content/internal-techblog/0006-retention-hud-exchange.md",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "content/internal-techblog/0006-terminal-excerpt.txt",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "5e574cf4f2956dd46083db8a0ad3e6acd74f2009"
+ },
  {
   "id": "deploy-5e574cf",
   "version": "v2026.12.11.19+161.5e574cf",
