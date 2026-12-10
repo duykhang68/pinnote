@@ -6,15 +6,33 @@ interface GoogleSignInButtonProps {
   label?: string;
   fullWidth?: boolean;
   compact?: boolean;
+  /** Active locale; defaults to the saved preference, then Vietnamese. */
+  locale?: 'vi' | 'en';
+}
+
+function resolvePreferredLocale(locale?: 'vi' | 'en'): 'vi' | 'en' {
+  if (locale === 'vi' || locale === 'en') return locale;
+  if (typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('lang');
+    if (param === 'vi' || param === 'en') return param;
+    try {
+      const saved = window.localStorage.getItem('pinnote_ui_locale_v1');
+      if (saved === 'vi' || saved === 'en') return saved;
+    } catch { /* ignore */ }
+  }
+  return 'vi';
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onClick,
   loading = false,
-  label = 'Sign in with Google',
+  label,
   fullWidth = false,
   compact = false,
+  locale,
 }) => {
+  const resolvedLocale = resolvePreferredLocale(locale);
+  const resolvedLabel = label ?? (resolvedLocale === 'vi' ? 'Đăng nhập Google' : 'Sign in with Google');
   return (
     <button
       type="button"
@@ -46,7 +64,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
           <path fill="none" d="M0 0h48v48H0z" />
         </svg>
       </span>
-      <span>{loading ? 'Connecting to Google…' : label}</span>
+      <span>{loading ? (resolvedLocale === 'vi' ? 'Đang kết nối Google…' : 'Connecting to Google…') : resolvedLabel}</span>
     </button>
   );
 };

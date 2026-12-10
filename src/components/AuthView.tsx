@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { GoogleUserProfile } from '../lib/googleAuth';
+import type { SupportedLocale } from '../data/seoContent';
 import type { UserRole } from '../types/admin';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import {
@@ -34,6 +35,7 @@ interface AuthViewProps {
   onOpenAdmin: () => void;
   onOpenPricing: () => void;
   onToast?: (msg: string) => void;
+  locale?: SupportedLocale;
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({
@@ -48,7 +50,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onOpenAdmin,
   onOpenPricing,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [demoAgeGroup, setDemoAgeGroup] = useState('');
   const [demoGender, setDemoGender] = useState('');
   const [demoLocation, setDemoLocation] = useState('');
@@ -68,12 +72,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
 
   const roleBadge =
     effectiveRole === 'admin'
-      ? { label: 'ADMIN (VERIFIED)', bg: '#137333', color: '#FFFFFF' }
+      ? { label: pick({ vi: 'QUẢN TRỊ (ĐÃ XÁC THỰC)', en: 'ADMIN (VERIFIED)' }), bg: '#137333', color: '#FFFFFF' }
       : effectiveRole === 'lifetime'
         ? { label: 'LIFETIME', bg: '#FBBC05', color: '#202124' }
         : effectiveRole === 'pro'
           ? { label: 'PRO', bg: '#34A853', color: '#FFFFFF' }
-          : { label: googleProfile ? 'FREE ACCOUNT' : 'GUEST', bg: '#E6F4EA', color: '#137333' };
+          : { label: googleProfile ? pick({ vi: 'TÀI KHOẢN MIỄN PHÍ', en: 'FREE ACCOUNT' }) : pick({ vi: 'KHÁCH', en: 'GUEST' }), bg: '#E6F4EA', color: '#137333' };
 
   return (
     <div className="space-y-4">
@@ -82,23 +86,23 @@ export const AuthView: React.FC<AuthViewProps> = ({
         <div className="p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="px-2 py-0.5 bg-[#4285F4] text-white font-mono-num text-[10px] font-bold">
-              UNIFIED GOOGLE SSO
+              {pick({ vi: 'GOOGLE SSO HỢP NHẤT', en: 'UNIFIED GOOGLE SSO' })}
             </span>
             <span className="font-mono-num text-[10px] text-[#5F6368]">
-              {isExtension ? 'CHROME MV3' : 'PWA'} · PRIVATE · NOINDEX
+              {isExtension ? 'CHROME MV3' : 'PWA'} · {pick({ vi: 'RIÊNG TƯ · NOINDEX', en: 'PRIVATE · NOINDEX' })}
             </span>
           </div>
 
           <div className="space-y-1.5">
             <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#202124]">
               {googleProfile
-                ? `Signed in as ${googleProfile.name}`
-                : 'Sign in with Google — One Account for Users & Admin'}
+                ? pick({ vi: `Đã đăng nhập: ${googleProfile.name}`, en: `Signed in as ${googleProfile.name}` })
+                : pick({ vi: 'Đăng nhập Google — Một tài khoản cho Người dùng & Quản trị', en: 'Sign in with Google — One Account for Users & Admin' })}
             </h1>
             <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
               {googleProfile
-                ? 'Your Google identity is verified across PinNote. Role permissions and A4 document verification IDs are resolved directly from your signed-in account.'
-                : 'Guest mode works offline with zero login wall. Sign in with Google anytime to verify your account identity, link Pro/Lifetime entitlements, or access authorized Admin controls.'}
+                ? pick({ vi: 'Danh tính Google của bạn đã được xác thực trên toàn PinNote. Quyền theo vai trò và mã xác thực tài liệu A4 được lấy trực tiếp từ tài khoản đã đăng nhập.', en: 'Your Google identity is verified across PinNote. Role permissions and A4 document verification IDs are resolved directly from your signed-in account.' })
+                : pick({ vi: 'Chế độ khách dùng ngoại tuyến, không tường đăng nhập. Đăng nhập Google bất cứ lúc nào để xác thực tài khoản, liên kết quyền Pro/Trọn đời hoặc mở các quyền Quản trị được ủy quyền.', en: 'Guest mode works offline with zero login wall. Sign in with Google anytime to verify your account identity, link Pro/Lifetime entitlements, or access authorized Admin controls.' })}
             </p>
           </div>
 
@@ -156,7 +160,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     disabled={authLoading}
                     className="min-h-[44px] px-3 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold cursor-pointer whitespace-nowrap"
                   >
-                    Switch Account
+                    {pick({ vi: 'Đổi tài khoản', en: 'Switch Account' })}
                   </button>
                   <button
                     type="button"
@@ -165,7 +169,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
+                    <span>{pick({ vi: 'Đăng xuất', en: 'Sign Out' })}</span>
                   </button>
                 </div>
               </div>
@@ -175,12 +179,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <UserCheck className="w-3.5 h-3.5 text-[#34A853]" />
                   <span>
                     {googleProfile.isAdmin
-                      ? 'Identity matched authorized Admin allowlist. Admin Zone unlocked.'
-                      : 'Standard user session active. Admin Zone remains restricted.'}
+                      ? pick({ vi: 'Đã khớp danh sách Admin được ủy quyền. Admin Zone đã mở khoá.', en: 'Identity matched authorized Admin allowlist. Admin Zone unlocked.' })
+                      : pick({ vi: 'Phiên người dùng thường đang hoạt động. Admin Zone vẫn bị hạn chế.', en: 'Standard user session active. Admin Zone remains restricted.' })}
                   </span>
                 </span>
                 <span className="font-mono-num text-[10px]">
-                  TOKEN: MEMORY-ONLY
+                  {pick({ vi: 'TOKEN: CHỈ BỘ NHỚ', en: 'TOKEN: MEMORY-ONLY' })}
                 </span>
               </div>
             </div>
@@ -189,14 +193,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
               <GoogleSignInButton
                 onClick={onSignInGoogle}
                 loading={authLoading}
-                label="Sign in with Google"
+                label={pick({ vi: 'Đăng nhập Google', en: 'Sign in with Google' })}
               />
               <button
                 type="button"
                 onClick={onOpenWorkspace}
                 className="min-h-[42px] px-4 bg-[#F8F9FA] hover:border-[#202124] text-[#202124] border border-[#DADCE0] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Continue as Guest</span>
+                <span>{pick({ vi: 'Tiếp tục với tư cách Khách', en: 'Continue as Guest' })}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -210,7 +214,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 onClick={onOpenWorkspace}
                 className="min-h-[44px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Open Note Workspace</span>
+                <span>{pick({ vi: 'Mở không gian ghi chú', en: 'Open Note Workspace' })}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
               {effectiveRole === 'admin' && (
@@ -220,10 +224,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
-                  <span>
-                    Mở Admin Zone (/admin)
-                    <span className="block text-[9px] font-medium opacity-85">Open Admin Zone</span>
-                  </span>
+                  <span>{pick({ vi: 'Mở Admin Zone (/admin)', en: 'Open Admin Zone (/admin)' })}</span>
                 </button>
               )}
               <button
@@ -231,7 +232,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 onClick={onOpenPricing}
                 className="min-h-[44px] px-3.5 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-semibold cursor-pointer"
               >
-                Manage Plan &amp; License
+                {pick({ vi: 'Quản lý gói & bản quyền', en: 'Manage Plan & License' })}
               </button>
             </div>
           )}
@@ -241,43 +242,41 @@ export const AuthView: React.FC<AuthViewProps> = ({
         {googleProfile && (
           <div className="mx-4 mb-4 sm:mx-5 sm:mb-5 border border-[#DADCE0] bg-[#F8F9FA] p-3 space-y-2">
             <div className="text-[11px] font-bold text-[#202124]">
-              Thông tin nhân khẩu học (tùy chọn)
-              <span className="block text-[9px] font-medium text-[#5F6368]">Demographics (optional) — helps brand reports in aggregate</span>
+              {pick({ vi: 'Thông tin nhân khẩu học (tùy chọn)', en: 'Demographics (optional)' })}
+              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Hỗ trợ báo cáo brand ở dạng tổng hợp', en: 'Helps brand reports in aggregate' })}</span>
             </div>
             <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
-              Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, đồng bộ vào báo cáo nhân khẩu học D1 dạng tổng hợp ẩn danh).
-              <span className="block text-[9px] text-[#444746]">Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, synced into the anonymous D1 demographics report).</span>
+              {pick({ vi: 'Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, đồng bộ vào báo cáo nhân khẩu học D1 dạng tổng hợp ẩn danh).', en: 'Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, synced into the anonymous D1 demographics report).' })}
               <span className="block text-[9px] font-semibold text-[#137333]">
-                Khai đủ 3 mục (tuổi + giới tính + nơi ở) được cộng +10 lượt Hint Word-Break mỗi ngày: 50 → 60 lượt/ngày.
-                <span className="block">Complete all 3 fields (age + gender + location) to earn +10 Word-Break hints/day: 50 → 60/day.</span>
+                {pick({ vi: 'Khai đủ 3 mục (tuổi + giới tính + nơi ở) được cộng +10 lượt Hint Word-Break mỗi ngày: 50 → 60 lượt/ngày.', en: 'Complete all 3 fields (age + gender + location) to earn +10 Word-Break hints/day: 50 → 60/day.' })}
               </span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Tuổi / Nhóm tuổi · Age group</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tuổi / Nhóm tuổi', en: 'Age group' })}</span>
                 <select value={demoAgeGroup} onChange={(e) => setDemoAgeGroup(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
-                  <option value="">Chưa cập nhật · Unspecified</option>
+                  <option value="">{pick({ vi: 'Chưa cập nhật', en: 'Unspecified' })}</option>
                   {AGE_GROUPS.map((g) => (
                     <option key={g.key} value={g.key}>{g.vi} · {g.en}</option>
                   ))}
                 </select>
               </label>
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Giới tính · Gender</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Giới tính', en: 'Gender' })}</span>
                 <select value={demoGender} onChange={(e) => setDemoGender(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
-                  <option value="">Chưa cập nhật · Unspecified</option>
+                  <option value="">{pick({ vi: 'Chưa cập nhật', en: 'Unspecified' })}</option>
                   {GENDER_OPTIONS.map((g) => (
-                    <option key={g.value} value={g.value}>{g.vi} · {g.en}</option>
+                    <option key={g.value} value={g.value}>{locale === 'vi' ? g.vi : g.en}</option>
                   ))}
                 </select>
               </label>
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Nơi ở / Khu vực · Location</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nơi ở / Khu vực', en: 'Location' })}</span>
                 <input
                   type="text"
                   value={demoLocation}
                   onChange={(e) => setDemoLocation(e.target.value)}
-                  placeholder="Ví dụ: TP. Hồ Chí Minh · e.g. Ho Chi Minh City"
+                  placeholder={pick({ vi: 'Ví dụ: TP. Hồ Chí Minh', en: 'e.g. Ho Chi Minh City' })}
                   className="w-full min-h-[44px] px-2.5 text-xs bg-white border border-[#DADCE0]"
                 />
               </label>
@@ -296,23 +295,23 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   const complete = res ? res.complete : completeLocal;
                   onToast?.(
                     complete
-                      ? 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt) · Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)'
-                      : 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày · Demographics saved — complete age + gender + location to earn +10 hints/day'
+                      ? pick({ vi: 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)' })
+                      : pick({ vi: 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày', en: 'Demographics saved — complete age + gender + location to earn +10 hints/day' })
                   );
                 });
               }}
               className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
             >
-              Lưu thông tin · Save demographics
+              {pick({ vi: 'Lưu thông tin', en: 'Save demographics' })}
             </button>
             <p className="m-0 min-h-[28px] text-[10px] leading-relaxed" role="status">
               {isDemographicsComplete({ ageGroup: demoAgeGroup, gender: demoGender, location: demoLocation }) ? (
                 <span className="font-semibold text-[#137333]">
-                  Đủ điều kiện nhận +10 Hint/ngày (tổng 60 lượt/ngày) · Bonus unlocked: +10 hints/day (60/day)
+                  {pick({ vi: 'Đủ điều kiện nhận +10 Hint/ngày (tổng 60 lượt/ngày)', en: 'Bonus unlocked: +10 hints/day (60/day)' })}
                 </span>
               ) : (
                 <span className="text-[#5F6368]">
-                  Còn thiếu: {[!demoAgeGroup && 'tuổi/age', !demoGender && 'giới tính/gender', !demoLocation.trim() && 'nơi ở/location'].filter(Boolean).join(' · ') || '—'}
+                  {pick({ vi: 'Còn thiếu:', en: 'Still missing:' })} {[!demoAgeGroup && pick({ vi: 'tuổi', en: 'age' }), !demoGender && pick({ vi: 'giới tính', en: 'gender' }), !demoLocation.trim() && pick({ vi: 'nơi ở', en: 'location' })].filter(Boolean).join(' · ') || '—'}
                 </span>
               )}
             </p>
@@ -326,13 +325,13 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <div className="flex items-center gap-2 text-[#34A853]">
             <ShieldCheck className="w-4 h-4" />
             <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[#202124]">
-              Verified RBAC &amp; Token Safety
+              {pick({ vi: 'RBAC đã xác thực & An toàn Token', en: 'Verified RBAC & Token Safety' })}
             </h2>
           </div>
           <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
-            <li>Admin access is resolved strictly from verified Google email / sub allowlists.</li>
-            <li>OAuth access tokens stay strictly in memory—never written to localStorage.</li>
-            <li>Signing out clears auth state cleanly without deleting your local notes.</li>
+            <li>{pick({ vi: 'Quyền Admin được xác định nghiêm ngặt từ email Google đã xác thực / danh sách sub được phép.', en: 'Admin access is resolved strictly from verified Google email / sub allowlists.' })}</li>
+            <li>{pick({ vi: 'Access token OAuth chỉ nằm trong bộ nhớ — không bao giờ ghi vào localStorage.', en: 'OAuth access tokens stay strictly in memory—never written to localStorage.' })}</li>
+            <li>{pick({ vi: 'Đăng xuất xoá trạng thái xác thực sạch sẽ mà không xoá ghi chú cục bộ.', en: 'Signing out clears auth state cleanly without deleting your local notes.' })}</li>
           </ul>
         </section>
 
@@ -341,17 +340,17 @@ export const AuthView: React.FC<AuthViewProps> = ({
             <Smartphone className="w-4 h-4" />
             <Chrome className="w-4 h-4 text-[#202124]" />
             <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[#202124]">
-              PWA &amp; Chrome Extension Alignment
+              {pick({ vi: 'Đồng bộ PWA & Chrome Extension', en: 'PWA & Chrome Extension Alignment' })}
             </h2>
           </div>
           <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
             <li className="flex items-start gap-1.5">
               <Check className="w-3.5 h-3.5 text-[#34A853] shrink-0 mt-0.5" />
-              <span>Works seamlessly across 390px Single Phone, 780px iPhone Duo, iPad, and Chrome MV3.</span>
+              <span>{pick({ vi: 'Hoạt động liền mạch trên Điện thoại đơn 390px, iPhone Duo 780px, iPad và Chrome MV3.', en: 'Works seamlessly across 390px Single Phone, 780px iPhone Duo, iPad, and Chrome MV3.' })}</span>
             </li>
             <li className="flex items-start gap-1.5">
               <Check className="w-3.5 h-3.5 text-[#34A853] shrink-0 mt-0.5" />
-              <span>Your verified Google sub ID binds automatically to A4 PDF document verification.</span>
+              <span>{pick({ vi: 'Google sub ID đã xác thực của bạn tự gắn với xác thực tài liệu PDF A4.', en: 'Your verified Google sub ID binds automatically to A4 PDF document verification.' })}</span>
             </li>
           </ul>
         </section>

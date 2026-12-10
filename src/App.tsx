@@ -3414,7 +3414,7 @@ export default function App() {
             ) : (
               <UserCheck className="w-3.5 h-3.5" />
             )}
-            <span>{googleProfile ? googleProfile.name.split(' ')[0] : 'Sign In'}</span>
+            <span>{googleProfile ? googleProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
           </button>
         </div>
       </div>
@@ -3650,7 +3650,7 @@ export default function App() {
                         ) : (
                           <CloudOff className="w-3.5 h-3.5 text-[#FBBC05]" />
                         )}
-                        <span>Sync Center</span>
+                        <span>{pickLabel('Trung tâm đồng bộ', 'Sync Center')}</span>
                       </span>
                       <span
                         className="font-mono-num text-[10px] font-bold"
@@ -3665,7 +3665,7 @@ export default function App() {
                                   : '#137333',
                         }}
                       >
-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
                       </span>
                     </button>
 
@@ -3696,7 +3696,7 @@ export default function App() {
                     >
                       <span className="inline-flex items-center gap-2">
                         <Terminal className="w-3.5 h-3.5 text-[#4285F4]" />
-                        <span>Developer API &amp; Keys</span>
+                        <span>{pickLabel('API cho lập trình viên & Khoá', 'Developer API & Keys')}</span>
                       </span>
                       <span className="font-mono-num text-[10px] text-[#4285F4]">/api</span>
                     </button>
@@ -3712,7 +3712,7 @@ export default function App() {
                     >
                       <span className="inline-flex items-center gap-2">
                         <BookOpen className="w-3.5 h-3.5 text-[#34A853]" />
-                        <span>User Guide (VI / EN)</span>
+                        <span>{pickLabel('Hướng dẫn sử dụng', 'User Guide')}</span>
                       </span>
                       <span className="font-mono-num text-[10px] text-[#137333]">/user-guide</span>
                     </button>
@@ -3728,7 +3728,7 @@ export default function App() {
                         className="min-h-[36px] px-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
                       >
                         <Palette className="w-3.5 h-3.5 text-[#5F6368]" />
-                        <span>Themes</span>
+                        <span>{pickLabel('Giao diện', 'Themes')}</span>
                       </button>
                       <button
                         type="button"
@@ -3737,8 +3737,8 @@ export default function App() {
                           handleToggleLocale();
                           showToast(
                             locale === 'en'
-                              ? 'Switched labels to Tiếng Việt.'
-                              : 'Switched back to English (default).'
+                              ? 'Đã chuyển nhãn sang Tiếng Việt.'
+                              : 'Switched labels to English.'
                           );
                         }}
                         className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
@@ -3762,7 +3762,7 @@ export default function App() {
                         className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-semibold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
                       >
                         <Smartphone className="w-3.5 h-3.5 text-[#4285F4]" />
-                        <span>{isIOS ? 'Install on iOS Safari' : 'Install Offline PWA'}</span>
+                        <span>{isIOS ? pickLabel('Cài trên Safari iOS', 'Install on iOS Safari') : pickLabel('Cài PWA ngoại tuyến', 'Install Offline PWA')}</span>
                       </button>
                     )}
 
@@ -3779,7 +3779,7 @@ export default function App() {
                       >
                         <span className="inline-flex items-center gap-2">
                           <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
-                          <span>Admin Zone · Quản trị</span>
+                          <span>{pickLabel('Khu vực Quản trị', 'Admin Zone')}</span>
                         </span>
                         <span className="inline-flex items-center gap-1 font-mono-num text-[10px]">
                           {pendingOrdersCount > 0 && (
@@ -3802,7 +3802,7 @@ export default function App() {
                         className="w-full min-h-[38px] px-3 flex items-center gap-2 text-left text-xs font-bold text-[#5F6368] hover:bg-[#F1F3F4] hover:text-[#202124] cursor-pointer disabled:opacity-50"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign Out</span>
+                        <span>{pickLabel('Đăng xuất', 'Sign Out')}</span>
                       </button>
                     )}
                   </div>
@@ -4065,7 +4065,7 @@ export default function App() {
                         <CloudOff className="w-3.5 h-3.5 shrink-0" />
                       )}
                       <span className="hidden min-[420px]:inline">
-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length)}
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
                       </span>
                     </button>
 
@@ -4716,6 +4716,7 @@ export default function App() {
 
           {state.activeTab === 'auth' && (
             <AuthView
+              locale={locale}
               googleProfile={googleProfile}
               effectiveRole={effectiveRole}
               authLoading={authLoading}
