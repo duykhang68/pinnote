@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:20:46.350Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:27:05.893Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4dbeba5",
+  "version": "v2026.12.10.45+101.4dbeba5",
+  "publicVersion": "v2026.12.10.45",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:27:05 GMT+7",
+  "recordedAtIso": "2026-12-10T15:27:05.860Z",
+  "sha": "4dbeba59b2357dace0d8c704b98af171d6a7a8e1",
+  "shortSha": "4dbeba5",
+  "ordinal": 101,
+  "runId": "48580368306",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48580368306",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 519,
+  "deletions": 12,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "4dbeba5",
+    "type": "feat",
+    "scope": "admin",
+    "label": "find-anything search + pinned demographics/traffic shortcuts",
+    "body": "- Search box indexes every admin destination (diacritic-insensitive)\n- Pinned shortcuts: demographics/brand report, traffic analytics,\nper-URL tracking codes — one tap from the Admin Zone top\n- Clearer VI-first pillar labels; demographics button in Users group"
+   },
+   {
+    "shortSha": "552ed10",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 872db4b [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 257,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 125,
+    "deletions": 11
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "872db4ba71dad7c6d69e9117a905b9b4d71d48db"
+ },
  {
   "id": "deploy-872db4b",
   "version": "v2026.12.10.44+99.872db4b",
@@ -4733,6 +4807,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4dbeba5",
+  "version": "v2026.12.10.45",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Admin — find-anything search + pinned demographics/traffic shortcuts",
+  "titleEn": "Admin — find-anything search + pinned demographics/traffic shortcuts",
+  "changesVi": [
+   "Admin — find-anything search + pinned demographics/traffic shortcuts"
+  ],
+  "changesEn": [
+   "Admin — find-anything search + pinned demographics/traffic shortcuts"
+  ],
+  "sourceSha": "4dbeba59b2357dace0d8c704b98af171d6a7a8e1",
+  "sourceShortSha": "4dbeba5"
+ },
  {
   "id": "auto-872db4b",
   "version": "v2026.12.10.44",

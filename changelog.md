@@ -99,6 +99,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.45+101.4dbeba5] — 2 commits lên production
+<!-- deploy-entry sha=4dbeba59b2357dace0d8c704b98af171d6a7a8e1 version=v2026.12.10.45+101.4dbeba5 run=48580368306 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:27:05 GMT+7 (2026-12-10T15:27:05.860Z)
+- **Commit deploy:** `4dbeba59b2357dace0d8c704b98af171d6a7a8e1` (ordinal 101)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48580368306 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +519 / −12 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `4dbeba5` (admin) find-anything search + pinned demographics/traffic shortcuts
+
+**docs**
+
+- `552ed10` (changelog) record successful Cloudflare deploy 872db4b [skip ci]
+
+Chi tiết từ body commit `4dbeba5`:
+
+- - Search box indexes every admin destination (diacritic-insensitive)
+- - Pinned shortcuts: demographics/brand report, traffic analytics,
+- per-URL tracking codes — one tap from the Admin Zone top
+- - Clearer VI-first pillar labels; demographics button in Users group
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| M | `coding.md` | 257 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 125 | 11 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+
 ## [v2026.12.10.44+99.872db4b] — 2 commits lên production
 <!-- deploy-entry sha=872db4ba71dad7c6d69e9117a905b9b4d71d48db version=v2026.12.10.44+99.872db4b run=48579009948 -->
 
