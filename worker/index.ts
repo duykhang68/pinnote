@@ -25,6 +25,7 @@
  * otherwise a bilingual JSON 404.
  */
 import firebaseConfig from '../firebase-applet-config.json';
+import { getDailyLimitWindowState } from '../src/lib/promoCodes';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -62,11 +63,13 @@ export interface Env {
   POLAR_PRODUCT_STUDENT?: string;
   POLAR_PRODUCT_LIFETIME?: string;
   POLAR_PRODUCT_PACK_3?: string;
+  POLAR_PRODUCT_DAILY_LIMIT?: string;
   POLAR_CHECKOUT_LINK_MONTHLY?: string;
   POLAR_CHECKOUT_LINK_YEARLY?: string;
   POLAR_CHECKOUT_LINK_PACK_3?: string;
   POLAR_CHECKOUT_LINK_STUDENT?: string;
   POLAR_CHECKOUT_LINK_LIFETIME?: string;
+  POLAR_CHECKOUT_LINK_DAILY_LIMIT?: string;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -223,12 +226,12 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
 }
 
 // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime';
-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
+type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
+const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
 const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
-  monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime',
+  monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
 };
-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99 };
+const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
 
 function polarProductId(env: Env, planId: PolarPlanId): string {
   switch (planId) {
@@ -237,6 +240,7 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
     case 'pack-3': return env.POLAR_PRODUCT_PACK_3?.trim() || env.POLAR_PRODUCT_PRO_YEARLY?.trim() || '';
     case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
     case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+    case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
   }
 }
 function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
@@ -246,6 +250,7 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
     case 'pack-3': return env.POLAR_CHECKOUT_LINK_PACK_3?.trim() ?? '';
     case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
     case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
+    case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
   }
 }
 function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
@@ -259,7 +264,7 @@ function polarReadiness(env: Env) {
   if (!env.POLAR_WEBHOOK_SECRET?.trim()) missing.push('POLAR_WEBHOOK_SECRET');
   const envNames: Record<PolarPlanId, string> = {
     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
-    'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME',
+    'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
   };
   const products = {} as Record<PolarPlanId, boolean>;
   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
@@ -288,6 +293,11 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
   const planId = String(body.planId || '') as PolarPlanId;
   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
+  if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
+    return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
+      'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán.',
+      'The $1 Daily Limit flash sale has ended — this plan is no longer sold.');
+  }
   const productId = polarProductId(env, planId);
   const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
   if (!token || !productId) {

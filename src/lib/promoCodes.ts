@@ -3,10 +3,11 @@ import type { PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
 /**
  * `daily limit` plan window + promo-code rules.
  *
- * - Plan window: exactly 31 days, 2026-12-10 06:32:00 → 2027-01-10 06:32:00
- *   (GMT+7). Before/after the window the plan is unavailable.
- * - Redemption requires a verified Google SSO session (`sub`) and is the
- *   ONLY way to claim `daily limit` (no QR, no card).
+ * - Flash-sale window: 2026-12-10 06:32:00 → 2026-12-11 23:59:59 (GMT+7).
+ *   Before/after the window the plan is unavailable (promo + card both close).
+ * - During the window the $1 plan is purchasable via Polar card checkout
+ *   AND redeemable by promo code; redemption requires a verified Google
+ *   SSO session (`sub`). QR stays available only for partial-code remainders.
  * - Fixed FX for display: 1 USD = 27,000 VND.
  * - A fully-covering code (>=100% or >= $1 against the $1 plan) redeems for
  *   free; partial codes create a normal pending activation order so the
@@ -18,8 +19,8 @@ export const DAILY_LIMIT_PRICE_USD = 1;
 
 /** 2026-12-10 06:32:00 GMT+7 */
 export const DAILY_LIMIT_WINDOW_START_ISO = '2026-12-10T06:32:00+07:00';
-/** Exactly 31 days later: 2027-01-10 06:32:00 GMT+7. */
-export const DAILY_LIMIT_WINDOW_END_ISO = '2027-01-10T06:32:00+07:00';
+/** Flash sale ends end-of-day 11/12/2026 GMT+7; after this the plan reverts to unavailable. */
+export const DAILY_LIMIT_WINDOW_END_ISO = '2026-12-11T23:59:59+07:00';
 
 /** Formats an ISO instant as `dd-mm-yyyy hh:mm:ss GMT+7` (Asia/Ho_Chi_Minh). */
 export function formatGmt7(isoOrDate: string | Date): string {

@@ -13,7 +13,7 @@ export interface PolarStatusResponse {
 const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
   enabled: false,
   env: 'sandbox',
-  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false },
+  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
   missing: ['POLAR_ACCESS_TOKEN'],
 };
 

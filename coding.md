@@ -51,6 +51,356 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [flash-sale-daily-limit-1-qua-the-polar-e-n-11-12-20261210-212844-766c05c] Flash sale Daily Limit $1 qua thẻ Polar đến 11/12/2026
+<!-- coding-task id=flash-sale-daily-limit-1-qua-the-polar-e-n-11-12-20261210-212844-766c05c -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:28:44 GMT+7 (2026-12-10T14:28:44.578Z)
+- **HEAD lúc ghi:** `766c05c009509b3b9e611758315d5f858cac109d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +55 / −31 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Daily Limit $1 flash sale via Polar card until 11 Dec 2026
+- **VI:** Đổi cửa sổ Daily Limit từ 31 ngày (đến 10/01/2027) thành flash sale 2 ngày: mở 10/12/2026 06:32 đến hết 23:59:59 11/12/2026 GMT+7, sau đó hệ thống tự đóng gói như cũ (promo + thẻ đều khoá, UI disable card, server trả 503). Thêm daily-limit vào PolarPlanId (polarConfig + server.ts + Pages Worker): tab Thẻ quốc tế · Polar không còn chặn daily-limit mà cho tạo checkout session $1 trong cửa sổ, gate phía server bằng getDailyLimitWindowState ở Worker và mốc thời gian ở Express. Cập nhật toàn bộ copy 31 ngày/promo-only trong Pricing UI sang flash sale, mô tả sản phẩm Polar Daily và tạo thêm checkout link dự phòng cho Daily.
+- **EN:** Changed the Daily Limit window from 31 days (until 10 Jan 2027) to a 2-day flash sale: open 10 Dec 2026 06:32 until end of 11 Dec 2026 23:59:59 GMT+7, after which the plan automatically closes as before (promo + card locked, UI disables the card, server returns 503). Added daily-limit to PolarPlanId (polarConfig + server.ts + Pages Worker): the International Card · Polar tab no longer blocks daily-limit and can create a $1 checkout session inside the window, gated server-side via getDailyLimitWindowState in the Worker and a timestamp gate in Express. Updated all 31-day/promo-only copy in the Pricing UI to flash-sale wording, updated the Polar Daily product description, and created a fallback checkout link for Daily.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `server.ts` | 10 | 1 |
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 14 | 14 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 4 | 1 |
+| M | `src/lib/promoCodes.ts` | 7 | 6 |
+| M | `worker/index.ts` | 15 | 5 |
+| M | `wrangler.jsonc` | 3 | 2 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/server.ts b/server.ts
+index 28f3242..e3e0088 100644
+--- a/server.ts
++++ b/server.ts
+@@ -315,6 +315,7 @@ const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, PlanTier> = {
+   'pack-3': 'Pro Yearly',
+   student: 'Pro Yearly',
+   lifetime: 'Lifetime',
++  'daily-limit': 'Pro Monthly',
+ };
+ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   monthly: 5,
+@@ -322,7 +323,11 @@ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   'pack-3': 60,
+   student: 18,
+   lifetime: 99,
++  'daily-limit': 1,
+ };
++/** Daily Limit flash window (mirrors src/lib/promoCodes.ts) — card sales close after this. */
++const DAILY_LIMIT_FLASH_END_MS = Date.parse('2026-12-11T23:59:59+07:00');
++const DAILY_LIMIT_FLASH_START_MS = Date.parse('2026-12-10T06:32:00+07:00');
+ const PLAN_TIER_RANK: Record<PlanTier, number> = { Free: 0, 'Pro Monthly': 1, 'Pro Yearly': 2, Lifetime: 3 };
+ 
+ function polarGrantTierForSub(sub: string): PlanTier | null {
+@@ -1530,7 +1535,7 @@ async function startServer(): Promise<void> {
+   }
+ 
+   // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
+-  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
++  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+ 
+   apiRouter.get('/payments/polar/status', (_req, res) => {
+     const readiness = getPolarReadiness();
+@@ -1552,6 +1557,10 @@ async function startServer(): Promise<void> {
+       sendApiError(res, 400, 'INVALID_PLAN', 'Plan không hợp lệ. · Invalid plan.');
+       return;
+     }
++    if (planId === 'daily-limit' && (Date.now() < DAILY_LIMIT_FLASH_START_MS || Date.now() > DAILY_LIMIT_FLASH_END_MS)) {
++      sendApiError(res, 503, 'DAILY_LIMIT_WINDOW_CLOSED', 'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán. · The $1 Daily Limit flash sale has ended — this plan is no longer sold.');
++      return;
++    }
+     const productId = getPolarProductId(planId);
+     const token = getPolarAccessToken();
+     if (!token || !productId) {
+diff --git a/src/App.tsx b/src/App.tsx
+index f02f615..5f5415e 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -2554,7 +2554,7 @@ export default function App() {
+             reviewedBy: 'promo-redemption',
+             adminNote: 'Auto-approved promo redemption (daily limit)',
+             receiptNumber: `RCP-PROMO-${Date.now().toString().slice(-6)}`,
+-            perkGranted: 'daily limit via promo (until 2027-01-10)',
++            perkGranted: 'daily limit via promo (until 2026-12-11)',
+             originSurface: isExtension ? 'Extension' : 'PWA',
+           } as import('./types/admin').PaymentOrder,
+           ...prev.orders,
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 4114fec..2b326f4 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -83,8 +83,8 @@ const PRICING_TIERS: PricingTier[] = [
+     id: 'daily-limit',
+     name: 'Daily Limit',
+     price: '$1',
+-    period: '/31 ngày',
+-    billingNote: 'Chỉ qua mã promo · Promo-code only · Hết hạn 10-01-2027 06:32 GMT+7',
++    period: '/flash',
++    billingNote: 'Flash sale thẻ Polar + mã promo · Card & promo · Đến 23:59 11-12-2026 GMT+7',
+     amountUsd: 1,
+     mappedAdminTier: 'Pro Monthly',
+     tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+@@ -109,7 +109,7 @@ interface BilingualText {
+ 
+ const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
+   { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
+-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · 31 ngày', en: '$1 · 31 days' } },
++  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
+   { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
+   { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
+   { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
+@@ -130,7 +130,7 @@ const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, Bil
+     feature: { vi: 'Thời hạn & chu kỳ thanh toán', en: 'Access duration & billing cycle' },
+     cells: {
+       free: { vi: 'Miễn phí mãi mãi', en: 'Free forever' },
+-      'daily-limit': { vi: '31 ngày (cửa sổ promo)', en: '31 days (promo window)' },
++      'daily-limit': { vi: 'Flash đến 23:59 11/12/2026', en: 'Flash until 23:59 11 Dec 2026' },
+       monthly: { vi: 'Hàng tháng · huỷ bất cứ lúc nào', en: 'Monthly · cancel anytime' },
+       student: { vi: 'Hàng năm', en: 'Yearly' },
+       yearly: { vi: 'Hàng năm', en: 'Yearly' },
+@@ -849,8 +849,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             </li>
+             <li>
+               {pick({
+-                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit đổi bằng mã promo sau khi đăng nhập Google SSO trong cửa sổ 31 ngày.',
+-                en: 'Student / Educator uses academic email verification at activation; Daily Limit redeems via promo code after Google SSO sign-in inside its 31-day window.',
++                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit flash sale đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
++                en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
+               })}
+             </li>
+           </ul>
+@@ -865,8 +865,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
+                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
+                 <span>
+-                  Daily Limit — chỉ qua mã promo
+-                  <span className="block text-[9px] font-medium text-[#5F6368]">Promo-code only · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
++                  Daily Limit — flash sale thẻ Polar hoặc mã promo
++                  <span className="block text-[9px] font-medium text-[#5F6368]">Flash sale by Polar card or promo code · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                 </span>
+               </div>
+               <span
+@@ -887,7 +887,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             </div>
+ 
+             <p className="m-0 font-mono-num text-[10px] tabular-nums text-[#5F6368]">
+-              Cửa sổ 31 ngày · 31-day window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
++              Cửa sổ flash · Flash window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
+             </p>
+ 
+             {dailyLimitWindow.status === 'closed' ? (
+@@ -1036,15 +1036,15 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   </div>
+                 )}
+               </div>
+-            ) : selectedPlan === 'daily-limit' ? (
++            ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
+               <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  daily limit chỉ mở khóa bằng mã promo
+-                  <span className="block text-[10px] font-medium text-[#444746]">daily limit unlocks with a promo code only</span>
++                  Flash sale Daily Limit $1 đã đóng
++                  <span className="block text-[10px] font-medium text-[#444746]">The $1 Daily Limit flash sale has ended</span>
+                 </div>
+                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                  Gói này không bán qua thẻ Polar — hãy nhập mã promo ở mục daily limit phía trên.
+-                  <span className="block text-[10px] text-[#444746]">This plan is not sold via Polar checkout — enter its promo code in the daily limit panel above.</span>
++                  Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.
++                  <span className="block text-[10px] text-[#444746]">The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.</span>
+                 </p>
+               </div>
+             ) : !(polarStatus.products[selectedPlan as PolarPlanId] ?? false) ? (
+diff --git a/src/lib/polarClient.ts b/src/lib/polarClient.ts
+index 71b1a45..2e498a6 100644
+--- a/src/lib/polarClient.ts
++++ b/src/lib/polarClient.ts
+@@ -13,7 +13,7 @@ export interface PolarStatusResponse {
+ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+   enabled: false,
+   env: 'sandbox',
+-  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false },
++  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
+   missing: ['POLAR_ACCESS_TOKEN'],
+ };
+ 
+diff --git a/src/lib/polarConfig.ts b/src/lib/polarConfig.ts
+index 277711b..43ba9ec 100644
+--- a/src/lib/polarConfig.ts
++++ b/src/lib/polarConfig.ts
+@@ -19,7 +19,7 @@
+  *   POLAR_API_BASE_URL        optional override (testing / self-hosted mocks)
+  */
+ 
+-export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime';
++export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
+ 
+ export interface PolarReadiness {
+   enabled: boolean;
+@@ -71,6 +71,8 @@ export function getPolarProductId(planId: PolarPlanId): string {
+       return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
+     case 'lifetime':
+       return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
++    case 'daily-limit':
++      return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+     default:
+       return '';
+   }
+@@ -82,6 +84,7 @@ const PRODUCT_ENV_NAMES: Record<PolarPlanId, string> = {
+   'pack-3': 'POLAR_PRODUCT_PACK_3',
+   student: 'POLAR_PRODUCT_STUDENT',
+   lifetime: 'POLAR_PRODUCT_LIFETIME',
++  'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+ };
+ 
+ /**
+diff --git a/src/lib/promoCodes.ts b/src/lib/promoCodes.ts
+index b80a4ac..75af091 100644
+--- a/src/lib/promoCodes.ts
++++ b/src/lib/promoCodes.ts
+@@ -3,10 +3,11 @@ import type { PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
+ /**
+  * `daily limit` plan window + promo-code rules.
+  *
+- * - Plan window: exactly 31 days, 2026-12-10 06:32:00 → 2027-01-10 06:32:00
+- *   (GMT+7). Before/after the window the plan is unavailable.
+- * - Redemption requires a verified Google SSO session (`sub`) and is the
+- *   ONLY way to claim `daily limit` (no QR, no card).
++ * - Flash-sale window: 2026-12-10 06:32:00 → 2026-12-11 23:59:59 (GMT+7).
++ *   Before/after the window the plan is unavailable (promo + card both close).
++ * - During the window the $1 plan is purchasable via Polar card checkout
++ *   AND redeemable by promo code; redemption requires a verified Google
++ *   SSO session (`sub`). QR stays available only for partial-code remainders.
+  * - Fixed FX for display: 1 USD = 27,000 VND.
+  * - A fully-covering code (>=100% or >= $1 against the $1 plan) redeems for
+  *   free; partial codes create a normal pending activation order so the
+@@ -18,8 +19,8 @@ export const DAILY_LIMIT_PRICE_USD = 1;
+ 
+ /** 2026-12-10 06:32:00 GMT+7 */
+ export const DAILY_LIMIT_WINDOW_START_ISO = '2026-12-10T06:32:00+07:00';
+-/** Exactly 31 days later: 2027-01-10 06:32:00 GMT+7. */
+-export const DAILY_LIMIT_WINDOW_END_ISO = '2027-01-10T06:32:00+07:00';
++/** Flash sale ends end-of-day 11/12/2026 GMT+7; after this the plan reverts to unavailable. */
++export const DAILY_LIMIT_WINDOW_END_ISO = '2026-12-11T23:59:59+07:00';
+ 
+ /** Formats an ISO instant as `dd-mm-yyyy hh:mm:ss GMT+7` (Asia/Ho_Chi_Minh). */
+ export function formatGmt7(isoOrDate: string | Date): string {
+diff --git a/worker/index.ts b/worker/index.ts
+index 43a58b1..c8951af 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -25,6 +25,7 @@
+  * otherwise a bilingual JSON 404.
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
++import { getDailyLimitWindowState } from '../src/lib/promoCodes';
+ 
+ interface D1Result<T = unknown> { results?: T[] }
+ interface D1PreparedStatement {
+@@ -62,11 +63,13 @@ export interface Env {
+   POLAR_PRODUCT_STUDENT?: string;
+   POLAR_PRODUCT_LIFETIME?: string;
+   POLAR_PRODUCT_PACK_3?: string;
++  POLAR_PRODUCT_DAILY_LIMIT?: string;
+   POLAR_CHECKOUT_LINK_MONTHLY?: string;
+   POLAR_CHECKOUT_LINK_YEARLY?: string;
+   POLAR_CHECKOUT_LINK_PACK_3?: string;
+   POLAR_CHECKOUT_LINK_STUDENT?: string;
+   POLAR_CHECKOUT_LINK_LIFETIME?: string;
++  POLAR_CHECKOUT_LINK_DAILY_LIMIT?: string;
+ }
+ 
+ const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+@@ -223,12 +226,12 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
+ }
+ 
+ // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
+-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime';
+-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
++type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
++const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
+-  monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime',
++  monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
+ };
+-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99 };
++const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
+ 
+ function polarProductId(env: Env, planId: PolarPlanId): string {
+   switch (planId) {
+@@ -237,6 +240,7 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
+     case 'pack-3': return env.POLAR_PRODUCT_PACK_3?.trim() || env.POLAR_PRODUCT_PRO_YEARLY?.trim() || '';
+     case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
++    case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+   }
+ }
+ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+@@ -246,6 +250,7 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+     case 'pack-3': return env.POLAR_CHECKOUT_LINK_PACK_3?.trim() ?? '';
+     case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
++    case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
+   }
+ }
+ function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
+@@ -259,7 +264,7 @@ function polarReadiness(env: Env) {
+   if (!env.POLAR_WEBHOOK_SECRET?.trim()) missing.push('POLAR_WEBHOOK_SECRET');
+   const envNames: Record<PolarPlanId, string> = {
+     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
+-    'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME',
++    'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+   };
+   const products = {} as Record<PolarPlanId, boolean>;
+   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
+@@ -288,6 +293,11 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+   const planId = String(body.planId || '') as PolarPlanId;
+   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
++  if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
++    return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
++      'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán.',
++      'The $1 Daily Limit flash sale has ended — this plan is no longer sold.');
++  }
+   const productId = polarProductId(env, planId);
+   const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
+   if (!token || !productId) {
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 8ab2d87..8dd4b13 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -19,13 +19,14 @@
+     "POLAR_PRODUCT_PACK_3": "1527f29d-f9d1-4e0d-9292-d4851bd17de7",
+     "POLAR_PRODUCT_STUDENT": "01227e6f-26a1-43e9-94a3-94856156b9b6",
+     "POLAR_PRODUCT_LIFETIME": "d2419ee8-dcc9-4f96-adea-5b61ce7df329",
+-    // Daily Limit product exists on Polar (private) but the app sells it promo-code-only — reference ID, not wired to checkout sessions.
++    // Daily Limit $1: flash-sale window only (see DAILY_LIMIT_WINDOW_END_ISO in src/lib/promoCodes.ts); checkout sessions are server-gated to that window.
+     "POLAR_PRODUCT_DAILY_LIMIT": "e0c35a1f-3746-4b94-9bca-2f085637663a",
+     "POLAR_CHECKOUT_LINK_MONTHLY": "https://buy.polar.sh/polar_cl_SipwsY7JRsWebO9MVawP4cYmHpK131HOuWQ3b1RevWN",
+     "POLAR_CHECKOUT_LINK_YEARLY": "https://buy.polar.sh/polar_cl_sogYrHW7oOGE7iT3cOjWyoq655RvaJv418VSe0NpsD8",
+     "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
+     "POLAR_CHECKOUT_LINK_STUDENT": "https://buy.polar.sh/polar_cl_iHrMFnuIK4GD5AQ41ZhcKjQXhJGG5J6y75DHv3gwOnA",
+-    "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl"
++    "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl",
++    "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67"
+   },
+   "d1_databases": [
+     {
+```
+
 ## [hoa-n-thie-n-polar-tre-n-cloudflare-pages-worker-20261210-211746-da3f0af] Hoàn thiện Polar trên Cloudflare Pages Worker
 <!-- coding-task id=hoa-n-thie-n-polar-tre-n-cloudflare-pages-worker-20261210-211746-da3f0af -->
 

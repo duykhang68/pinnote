@@ -19,7 +19,7 @@
  *   POLAR_API_BASE_URL        optional override (testing / self-hosted mocks)
  */
 
-export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime';
+export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
 
 export interface PolarReadiness {
   enabled: boolean;
@@ -71,6 +71,8 @@ export function getPolarProductId(planId: PolarPlanId): string {
       return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
     case 'lifetime':
       return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+    case 'daily-limit':
+      return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
     default:
       return '';
   }
@@ -82,6 +84,7 @@ const PRODUCT_ENV_NAMES: Record<PolarPlanId, string> = {
   'pack-3': 'POLAR_PRODUCT_PACK_3',
   student: 'POLAR_PRODUCT_STUDENT',
   lifetime: 'POLAR_PRODUCT_LIFETIME',
+  'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
 };
 
 /**

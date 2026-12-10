@@ -2554,7 +2554,7 @@ export default function App() {
             reviewedBy: 'promo-redemption',
             adminNote: 'Auto-approved promo redemption (daily limit)',
             receiptNumber: `RCP-PROMO-${Date.now().toString().slice(-6)}`,
-            perkGranted: 'daily limit via promo (until 2027-01-10)',
+            perkGranted: 'daily limit via promo (until 2026-12-11)',
             originSurface: isExtension ? 'Extension' : 'PWA',
           } as import('./types/admin').PaymentOrder,
           ...prev.orders,

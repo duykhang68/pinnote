@@ -83,8 +83,8 @@ const PRICING_TIERS: PricingTier[] = [
     id: 'daily-limit',
     name: 'Daily Limit',
     price: '$1',
-    period: '/31 ngày',
-    billingNote: 'Chỉ qua mã promo · Promo-code only · Hết hạn 10-01-2027 06:32 GMT+7',
+    period: '/flash',
+    billingNote: 'Flash sale thẻ Polar + mã promo · Card & promo · Đến 23:59 11-12-2026 GMT+7',
     amountUsd: 1,
     mappedAdminTier: 'Pro Monthly',
     tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
@@ -109,7 +109,7 @@ interface BilingualText {
 
 const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
   { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · 31 ngày', en: '$1 · 31 days' } },
+  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
   { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
   { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
   { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
@@ -130,7 +130,7 @@ const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, Bil
     feature: { vi: 'Thời hạn & chu kỳ thanh toán', en: 'Access duration & billing cycle' },
     cells: {
       free: { vi: 'Miễn phí mãi mãi', en: 'Free forever' },
-      'daily-limit': { vi: '31 ngày (cửa sổ promo)', en: '31 days (promo window)' },
+      'daily-limit': { vi: 'Flash đến 23:59 11/12/2026', en: 'Flash until 23:59 11 Dec 2026' },
       monthly: { vi: 'Hàng tháng · huỷ bất cứ lúc nào', en: 'Monthly · cancel anytime' },
       student: { vi: 'Hàng năm', en: 'Yearly' },
       yearly: { vi: 'Hàng năm', en: 'Yearly' },
@@ -849,8 +849,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             </li>
             <li>
               {pick({
-                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit đổi bằng mã promo sau khi đăng nhập Google SSO trong cửa sổ 31 ngày.',
-                en: 'Student / Educator uses academic email verification at activation; Daily Limit redeems via promo code after Google SSO sign-in inside its 31-day window.',
+                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit flash sale đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
+                en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
               })}
             </li>
           </ul>
@@ -865,8 +865,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
                 <span>
-                  Daily Limit — chỉ qua mã promo
-                  <span className="block text-[9px] font-medium text-[#5F6368]">Promo-code only · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                  Daily Limit — flash sale thẻ Polar hoặc mã promo
+                  <span className="block text-[9px] font-medium text-[#5F6368]">Flash sale by Polar card or promo code · $1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
                 </span>
               </div>
               <span
@@ -887,7 +887,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             </div>
 
             <p className="m-0 font-mono-num text-[10px] tabular-nums text-[#5F6368]">
-              Cửa sổ 31 ngày · 31-day window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
+              Cửa sổ flash · Flash window: {formatGmt7(dailyLimitWindow.opensAtIso)} → {formatGmt7(dailyLimitWindow.closesAtIso)}
             </p>
 
             {dailyLimitWindow.status === 'closed' ? (
@@ -1036,15 +1036,15 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                   </div>
                 )}
               </div>
-            ) : selectedPlan === 'daily-limit' ? (
+            ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
               <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
                 <div className="text-xs font-bold text-[#202124]">
-                  daily limit chỉ mở khóa bằng mã promo
-                  <span className="block text-[10px] font-medium text-[#444746]">daily limit unlocks with a promo code only</span>
+                  Flash sale Daily Limit $1 đã đóng
+                  <span className="block text-[10px] font-medium text-[#444746]">The $1 Daily Limit flash sale has ended</span>
                 </div>
                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                  Gói này không bán qua thẻ Polar — hãy nhập mã promo ở mục daily limit phía trên.
-                  <span className="block text-[10px] text-[#444746]">This plan is not sold via Polar checkout — enter its promo code in the daily limit panel above.</span>
+                  Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.
+                  <span className="block text-[10px] text-[#444746]">The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.</span>
                 </p>
               </div>
             ) : !(polarStatus.products[selectedPlan as PolarPlanId] ?? false) ? (

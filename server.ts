@@ -315,6 +315,7 @@ const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, PlanTier> = {
   'pack-3': 'Pro Yearly',
   student: 'Pro Yearly',
   lifetime: 'Lifetime',
+  'daily-limit': 'Pro Monthly',
 };
 const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
   monthly: 5,
@@ -322,7 +323,11 @@ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
   'pack-3': 60,
   student: 18,
   lifetime: 99,
+  'daily-limit': 1,
 };
+/** Daily Limit flash window (mirrors src/lib/promoCodes.ts) — card sales close after this. */
+const DAILY_LIMIT_FLASH_END_MS = Date.parse('2026-12-11T23:59:59+07:00');
+const DAILY_LIMIT_FLASH_START_MS = Date.parse('2026-12-10T06:32:00+07:00');
 const PLAN_TIER_RANK: Record<PlanTier, number> = { Free: 0, 'Pro Monthly': 1, 'Pro Yearly': 2, Lifetime: 3 };
 
 function polarGrantTierForSub(sub: string): PlanTier | null {
@@ -1530,7 +1535,7 @@ async function startServer(): Promise<void> {
   }
 
   // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
-  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
+  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
 
   apiRouter.get('/payments/polar/status', (_req, res) => {
     const readiness = getPolarReadiness();
@@ -1550,6 +1555,10 @@ async function startServer(): Promise<void> {
     const planId = String(req.body?.planId || '') as PolarPlanId;
     if (!VALID_POLAR_PLAN_IDS.includes(planId)) {
       sendApiError(res, 400, 'INVALID_PLAN', 'Plan không hợp lệ. · Invalid plan.');
+      return;
+    }
+    if (planId === 'daily-limit' && (Date.now() < DAILY_LIMIT_FLASH_START_MS || Date.now() > DAILY_LIMIT_FLASH_END_MS)) {
+      sendApiError(res, 503, 'DAILY_LIMIT_WINDOW_CLOSED', 'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán. · The $1 Daily Limit flash sale has ended — this plan is no longer sold.');
       return;
     }
     const productId = getPolarProductId(planId);
