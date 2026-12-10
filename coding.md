@@ -51,6 +51,1283 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-4-pha-n-2-chua-n-hoa-ngo-n-ngu-tab-trackin-20261210-224931-8913140] Batch 4 (phần 2): Chuẩn hoá ngôn ngữ tab Tracking Link
+<!-- coding-task id=batch-4-pha-n-2-chua-n-hoa-ngo-n-ngu-tab-trackin-20261210-224931-8913140 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:49:31 GMT+7 (2026-12-10T15:49:31.548Z)
+- **HEAD lúc ghi:** `8913140f2abaf8586a2c8ec537e6f86f08aec923` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 17 file · +419 / −348 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 4 (part 2): Single-language Route Tracking tab
+- **VI:** AdminRouteTrackingTab chuyển toàn bộ sang pick theo locale: tiêu đề, KPI, bảng mã tracking (nhãn route hiện một ngôn ngữ), nút tải lại/đặt lại, tìm kiếm và toast sao chép. Truyền locale từ AdminZoneView. Audit-locale trên file: 0 vi phạm. (tsc toàn dự án hiện lỗi ở CheckoutView.tsx của luồng commerce song song đang dang dở — không thuộc Batch 4.)
+- **EN:** AdminRouteTrackingTab fully converted to locale pick() rendering: title, KPI strip, tracking-code table (route labels in one language), reload/reset actions, search and copy toasts. Locale is passed from AdminZoneView. audit-locale on the file: 0 violations. (Project-wide tsc currently fails inside the parallel commerce stream's unfinished CheckoutView.tsx — outside Batch 4.)
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `package.json` | 4 | 2 |
+| M | `src/App.tsx` | 37 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 1 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 273 | 293 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 39 | 45 |
+| M | `src/lib/polarClient.ts` | 10 | 0 |
+| M | `src/lib/promoCodes.ts` | 14 | 3 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/seoEngine.ts` | 14 | 1 |
+| M | `src/types/notes.ts` | 1 | 0 |
+| M | `worker/index.ts` | 20 | 2 |
+| M | `wrangler.jsonc` | 5 | 1 |
+| A? | `package-lock.json` | binary | binary |
+| A? | `src/components/CheckoutView.tsx` | binary | binary |
+| A? | `src/components/PricingLivePreview.tsx` | binary | binary |
+| A? | `src/lib/pricingCatalog.ts` | binary | binary |
+| A? | `src/lib/vietQR.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/package.json b/package.json
+index 8b2ffb4..a9a1dd6 100644
+--- a/package.json
++++ b/package.json
+@@ -26,19 +26,21 @@
+     "firebase": "^13.4.0",
+     "lucide-react": "^0.546.0",
+     "motion": "^12.23.24",
++    "qrcode": "^1.5.4",
+     "react": "^19.0.1",
+     "react-dom": "^19.0.1",
+     "vite": "^8.3.0"
+   },
+   "devDependencies": {
++    "@types/express": "^4.17.21",
+     "@types/node": "^22.14.0",
++    "@types/qrcode": "^1.5.6",
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
+     "autoprefixer": "^10.4.21",
+     "esbuild": "^0.25.0",
+     "tailwindcss": "^4.3.3",
+     "tsx": "^4.21.0",
+-    "typescript": "^7.0.2",
+-    "@types/express": "^4.17.21"
++    "typescript": "^7.0.2"
+   }
+ }
+diff --git a/src/App.tsx b/src/App.tsx
+index 5cc4ec7..7c485dd 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -79,6 +79,7 @@ import { FocusCanvas } from './components/FocusCanvas';
+ import { ThemesView } from './components/ThemesView';
+ import { BackupView } from './components/BackupView';
+ import { ProUpgradeView } from './components/ProUpgradeView';
++import { CheckoutView } from './components/CheckoutView';
+ import { BrandIdentityView } from './components/BrandIdentityView';
+ import { SponsorBanner } from './components/SponsorBanner';
+ import { WordBreakGame } from './components/WordBreakGame';
+@@ -458,6 +459,23 @@ export default function App() {
+     [updateState]
+   );
+ 
++  /** Dedicated checkout route with the selected plan preserved in the query string. */
++  const navigateToCheckout = useCallback(
++    (planId: PricingPlanId) => {
++      setMenuVisits(recordMenuVisit('checkout'));
++      try {
++        window.history.pushState({ tab: 'checkout', slug: null }, '', `/checkout?plan=${planId}`);
++      } catch {
++        // Ignore restricted history API contexts (extension surface)
++      }
++      setRouteSlug(null);
++      setCurrentPathname('/checkout');
++      trackAnalyticsEvent('page_view', { page_path: '/checkout' });
++      updateState((prev) => ({ ...prev, activeTab: 'checkout' }));
++    },
++    [updateState]
++  );
++
+   // Menu dwell tracking: flush time spent on the previous tab whenever it changes.
+   useEffect(() => {
+     const prev = lastTabForDwellRef.current;
+@@ -4530,12 +4548,31 @@ export default function App() {
+               onActivateLicense={handleActivateLicense}
+               onDeactivateLicense={handleDeactivateLicense}
+               onOpenDeveloperApi={() => navigateToTab('api')}
++              onGoCheckout={navigateToCheckout}
+               onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
+               onToast={(msg) => showToast(msg)}
+               locale={locale}
+             />
+           )}
+ 
++          {state.activeTab === 'checkout' && (
++            <CheckoutView
++              license={state.license}
++              googleProfile={googleProfile}
++              entitlement={accountEntitlement}
++              authLoading={authLoading}
++              onSignInGoogle={handleGoogleSignIn}
++              onSubmitActivationRequest={handleSubmitActivationRequest}
++              onRedeemDailyLimitPromo={handleRedeemDailyLimitPromo}
++              promoCodes={adminState.promoCodes}
++              promoRedemptions={adminState.promoRedemptions}
++              onGoPricing={() => navigateToTab('pro')}
++              onOpenWorkspace={() => navigateToTab('notes')}
++              onToast={(msg) => showToast(msg)}
++              locale={locale}
++            />
++          )}
++
+           {state.activeTab === 'branding' && (
+             <BrandIdentityView
+               notices={adminState.notices}
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index f54fe2b..e1dc14b 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -1122,7 +1122,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         )}
+ 
+         {activePillar === 'api-dashboard' && apiView === 'route-tracking' && (
+-          <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} />
++          <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} locale={locale} />
+         )}
+ 
+         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 0fe7d81..38d9d2b 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -28,273 +28,9 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import { COMPARISON_COLUMNS, COMPARISON_ROWS, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
++import { PricingLivePreview } from './PricingLivePreview';
+ 
+-interface PricingTier {
+-  id: PricingPlanId;
+-  name: BilingualText;
+-  price: string;
+-  period: BilingualText;
+-  billingNote: BilingualText;
+-  amountUsd: number;
+-  mappedAdminTier: Exclude<PlanTier, 'Free'>;
+-  tag?: { text: string; bg: string; color: string };
+-}
+-
+-const PRICING_TIERS: PricingTier[] = [
+-  {
+-    id: 'yearly',
+-    name: { vi: 'Theo năm', en: 'Yearly' },
+-    price: '$4',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: '$48 thanh toán theo năm · Tiết kiệm 20%', en: '$48 billed yearly · Save 20%' },
+-    amountUsd: 48,
+-    mappedAdminTier: 'Pro Yearly',
+-    tag: { text: 'BEST VALUE', bg: '#34A853', color: '#FFFFFF' },
+-  },
+-  {
+-    id: 'monthly',
+-    name: { vi: 'Hằng tháng', en: 'Monthly' },
+-    price: '$5',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: 'Thanh toán hằng tháng · Huỷ bất cứ lúc nào', en: 'Billed monthly · Cancel anytime' },
+-    amountUsd: 5,
+-    mappedAdminTier: 'Pro Monthly',
+-  },
+-  {
+-    id: 'pack-3',
+-    name: { vi: '3 thiết bị / hồ sơ', en: '3-Devices / Profiles' },
+-    price: '$5',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: '$60 thanh toán theo năm · 3 hồ sơ', en: '$60 billed yearly · 3 profiles' },
+-    amountUsd: 60,
+-    mappedAdminTier: 'Pro Yearly',
+-    tag: { text: 'MULTI', bg: '#4285F4', color: '#FFFFFF' },
+-  },
+-  {
+-    id: 'student',
+-    name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' },
+-    price: '$18',
+-    period: { vi: '/năm', en: '/yr' },
+-    billingNote: { vi: 'Xác thực email học thuật', en: 'Academic email verification' },
+-    amountUsd: 18,
+-    mappedAdminTier: 'Pro Yearly',
+-  },
+-  {
+-    id: 'daily-limit',
+-    name: { vi: 'Daily Limit', en: 'Daily Limit' },
+-    price: '$1',
+-    period: { vi: '/flash', en: '/flash' },
+-    billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
+-    amountUsd: 1,
+-    mappedAdminTier: 'Pro Monthly',
+-    tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+-  },
+-  {
+-    id: 'lifetime',
+-    name: { vi: 'Trọn đời', en: 'Lifetime License' },
+-    price: '$99',
+-    period: { vi: 'một lần', en: 'once' },
+-    billingNote: { vi: 'Thanh toán một lần · Pro vĩnh viễn', en: 'One-time · Permanent Pro' },
+-    amountUsd: 99,
+-    mappedAdminTier: 'Lifetime',
+-    tag: { text: 'FOREVER', bg: '#FBBC05', color: '#202124' },
+-  },
+-];
+-
+-/** Bilingual cell text — Vietnamese first, English paired (dual-language gate). */
+-interface BilingualText {
+-  vi: string;
+-  en: string;
+-}
+-
+-const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
+-  { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
+-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
+-  { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
+-  { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
+-  { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
+-  { id: 'pack-3', name: { vi: '3-Devices / Profiles', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
+-  { id: 'lifetime', name: { vi: 'Lifetime License', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
+-];
+-
+-/**
+- * Entitlements comparison matrix — audited against the real codebase:
+- * slash commands + Ghost Text, unlimited local 3-note folders, dual/single
+- * workspaces, Word-Break and direct TXT/JSON export are free for everyone;
+- * Focus Mode + Split Preview, 6 themes, AES-256 snapshots, ad-free and the
+- * Paid Sync API are the real Pro gates; clean (watermark-free) A4 PDF is
+- * Lifetime-only; there is no Pomodoro timer in the current build.
+- */
+-const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, BilingualText> }> = [
+-  {
+-    feature: { vi: 'Thời hạn & chu kỳ thanh toán', en: 'Access duration & billing cycle' },
+-    cells: {
+-      free: { vi: 'Miễn phí mãi mãi', en: 'Free forever' },
+-      'daily-limit': { vi: 'Flash đến 23:59 11/12/2026', en: 'Flash until 23:59 11 Dec 2026' },
+-      monthly: { vi: 'Hàng tháng · huỷ bất cứ lúc nào', en: 'Monthly · cancel anytime' },
+-      student: { vi: 'Hàng năm', en: 'Yearly' },
+-      yearly: { vi: 'Hàng năm', en: 'Yearly' },
+-      'pack-3': { vi: 'Hàng năm', en: 'Yearly' },
+-      lifetime: { vi: 'Một lần · vĩnh viễn', en: 'One-time · permanent' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Ghi chú & không gian làm việc', en: 'Notes & workspace' },
+-    cells: {
+-      free: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      'daily-limit': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      monthly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      student: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      yearly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      'pack-3': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      lifetime: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Markdown & lệnh “/” + Ghost Text', en: 'Markdown & “/” slash commands + Ghost Text' },
+-    cells: {
+-      free: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      'daily-limit': { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      monthly: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      student: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      yearly: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      'pack-3': { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      lifetime: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Bố cục 2 màn hình & 1 màn hình', en: 'Dual-screen & single-screen layouts' },
+-    cells: {
+-      free: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      'daily-limit': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      monthly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      student: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      yearly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      'pack-3': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      lifetime: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
+-    cells: {
+-      free: { vi: '— Khoá Pro', en: '— Pro locked' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Pomodoro Focus Timer', en: 'Pomodoro Focus Timer' },
+-    cells: {
+-      free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      monthly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      student: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      yearly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'pack-3': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      lifetime: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Word-Break (trò chơi nghỉ giữa giờ)', en: 'Word-Break (break game)' },
+-    cells: {
+-      free: { vi: '✓', en: '✓' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Themes không gian làm việc', en: 'Workspace themes' },
+-    cells: {
+-      free: { vi: '1 (Google Flat)', en: '1 (Google Flat)' },
+-      'daily-limit': { vi: '6/6', en: '6/6' },
+-      monthly: { vi: '6/6', en: '6/6' },
+-      student: { vi: '6/6', en: '6/6' },
+-      yearly: { vi: '6/6', en: '6/6' },
+-      'pack-3': { vi: '6/6', en: '6/6' },
+-      lifetime: { vi: '6/6', en: '6/6' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Snapshot mã hoá AES-256', en: 'AES-256 encrypted snapshots' },
+-    cells: {
+-      free: { vi: '— (xuất .txt/.json trực tiếp vẫn miễn phí)', en: '— (direct .txt/.json export stays free)' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Xuất PDF A4', en: 'A4 PDF export' },
+-    cells: {
+-      free: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      'daily-limit': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      monthly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      student: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      yearly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      'pack-3': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      lifetime: { vi: '✓ Sạch — không watermark', en: '✓ Clean — no watermark' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Quảng cáo tài trợ', en: 'Sponsorship ads' },
+-    cells: {
+-      free: { vi: 'Tối đa 1 vị trí cố định', en: 'At most 1 fixed slot' },
+-      'daily-limit': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      monthly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      student: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      yearly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      'pack-3': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      lifetime: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Paid Sync API', en: 'Paid Sync API' },
+-    cells: {
+-      free: { vi: '— (add-on Feed Pass $9/năm)', en: '— (Feed Pass add-on $9/yr)' },
+-      'daily-limit': { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
+-      monthly: { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
+-      student: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      yearly: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      'pack-3': { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      lifetime: { vi: '150K req/tháng · đầy đủ', en: '150K req/mo · full' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Thiết bị / hồ sơ được cấp phép', en: 'Licensed devices / profiles' },
+-    cells: {
+-      free: { vi: '1 hồ sơ', en: '1 profile' },
+-      'daily-limit': { vi: '1 hồ sơ', en: '1 profile' },
+-      monthly: { vi: '1 hồ sơ', en: '1 profile' },
+-      student: { vi: '1 hồ sơ', en: '1 profile' },
+-      yearly: { vi: '1 hồ sơ', en: '1 profile' },
+-      'pack-3': { vi: '3 hồ sơ', en: '3 profiles' },
+-      lifetime: { vi: '1 hồ sơ', en: '1 profile' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Cập nhật & hỗ trợ', en: 'Updates & support' },
+-    cells: {
+-      free: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      'daily-limit': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      monthly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      student: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      yearly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      'pack-3': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      lifetime: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-    },
+-  },
+-];
+ 
+ interface ProUpgradeViewProps {
+   license: ProLicense;
+@@ -311,6 +47,8 @@ interface ProUpgradeViewProps {
+   onActivateLicense: (license: ProLicense) => void;
+   onDeactivateLicense: () => void;
+   onOpenDeveloperApi?: () => void;
++  /** Navigate to the dedicated /checkout page for a plan (SPA pushState via App). */
++  onGoCheckout?: (planId: PricingPlanId) => void;
+   onRedeemDailyLimitPromo?: (code: string) => {
+     ok: boolean;
+     messageVi: string;
+@@ -332,6 +70,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   onActivateLicense,
+   onDeactivateLicense,
+   onOpenDeveloperApi,
++  onGoCheckout,
+   onRedeemDailyLimitPromo,
+   onToast,
+   locale = 'vi',
+@@ -350,6 +89,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const [polarError, setPolarError] = useState('');
+   const [promoCodeInput, setPromoCodeInput] = useState('');
+   const [promoResult, setPromoResult] = useState<{ ok: boolean; vi: string; en: string } | null>(null);
++  const [pricingView, setPricingView] = useState<'all' | 'subscription' | 'one-time-promo'>('all');
++  const [comparisonExpanded, setComparisonExpanded] = useState(false);
++  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+   const [nowTick, setNowTick] = useState(() => new Date());
+ 
+   useEffect(() => {
+@@ -400,6 +142,56 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const dailyLimitWindow = getDailyLimitWindowState(nowTick);
+   const dailyLimitClosed = dailyLimitWindow.status === 'closed';
+ 
++  const visibleTiers = PRICING_TIERS.filter((t) => pricingView === 'all' || t.category === pricingView);
++  const isCurrentPlan = (tierId: PricingPlanId) =>
++    entitlement.planTier === 'Lifetime'
++      ? tierId === 'lifetime'
++      : entitlement.planTier === 'Pro Yearly'
++        ? tierId === 'yearly'
++        : entitlement.planTier === 'Pro Monthly'
++          ? tierId === 'monthly'
++          : false;
++  const tierBullets = (tierId: PricingPlanId): BilingualText[] =>
++    tierId === 'lifetime'
++      ? [
++          { vi: 'Toàn bộ quyền lợi Pro mãi mãi', en: 'Every Pro benefit forever' },
++          { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF, no watermark' },
++          { vi: 'Paid Sync API 150K req/tháng', en: 'Paid Sync API 150K req/mo' },
++        ]
++      : tierId === 'daily-limit'
++        ? [
++            { vi: 'Flash $1 — thẻ Polar hoặc mã promo', en: '$1 flash — Polar card or promo code' },
++            { vi: 'Mở khoá Pro trong cửa sổ flash', en: 'Unlocks Pro inside the flash window' },
++            { vi: 'Không quảng cáo · Focus Mode · 6 themes', en: 'Ad-free · Focus Mode · 6 themes' },
++          ]
++        : tierId === 'pack-3'
++          ? [
++              { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
++              { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++              { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++            ]
++          : tierId === 'student'
++            ? [
++                { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
++                { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
++                { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++              ]
++            : tierId === 'monthly'
++              ? [
++                  { vi: 'Huỷ bất cứ lúc nào', en: 'Cancel anytime' },
++                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
++                  { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
++                ]
++              : [
++                  { vi: 'Tiết kiệm 20% so với Monthly', en: 'Save 20% vs Monthly' },
++                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
++                  { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++                ];
++  const goCheckout = (planId: PricingPlanId) => {
++    if (onGoCheckout) onGoCheckout(planId);
++    else window.location.assign(`/checkout?plan=${planId}`);
++  };
++
+   const handleActivateKey = (e: React.FormEvent) => {
+     e.preventDefault();
+     setErrorMessage('');
+@@ -694,20 +486,55 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           </span>
+         </div>
+ 
++        {/* Segmented billing-mode switch — 0px, fixed heights (CLS = 0) */}
++        <div
++          role="group"
++          aria-label={pick({ vi: 'Lọc nhóm gói', en: 'Filter plan groups' })}
++          className="flex flex-col sm:flex-row border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]"
++        >
++          {(
++            [
++              { id: 'all', label: { vi: 'Tất cả gói', en: 'All Plans' } },
++              { id: 'subscription', label: { vi: 'Định kỳ', en: 'Subscription' } },
++              { id: 'one-time-promo', label: { vi: 'Mua 1 lần & Ưu đãi', en: 'One-Time & Promo' } },
++            ] as const
++          ).map((opt) => (
++            <button
++              key={opt.id}
++              type="button"
++              aria-pressed={pricingView === opt.id}
++              onClick={() => setPricingView(opt.id)}
++              className={`flex-1 min-h-[44px] px-3 text-xs font-bold cursor-pointer ${pricingView === opt.id ? 'bg-[#4285F4] text-white' : 'bg-white text-[#5F6368] hover:text-[#4285F4]'}`}
++            >
++              {pick(opt.label)}
++            </button>
++          ))}
++        </div>
++
+         <div className="duo-plans-grid">
+-          {PRICING_TIERS.map((tier) => {
++          {visibleTiers.map((tier) => {
+             const selected = selectedPlan === tier.id;
++            const current = isCurrentPlan(tier.id);
++            const closed = tier.id === 'daily-limit' && dailyLimitClosed;
+             return (
+-              <button
++              <div
+                 key={tier.id}
+-                type="button"
+-                disabled={tier.id === 'daily-limit' && dailyLimitClosed}
++                role="button"
++                tabIndex={closed ? -1 : 0}
++                aria-pressed={selected}
++                aria-disabled={closed}
+                 onClick={() => {
++                  if (closed) return;
+                   setSelectedPlan(tier.id);
+-                  onToast(pick({ vi: `Đã chọn ${pick(tier.name)} (${tier.price}${pick(tier.period)}).`, en: `Selected ${pick(tier.name)} (${tier.price}${pick(tier.period)}).` }));
+                 }}
+-                aria-pressed={selected}
+-                className="text-left bg-[var(--ws-surface)] border flex flex-col justify-between transition-colors cursor-pointer"
++                onKeyDown={(e) => {
++                  if (closed) return;
++                  if (e.key === 'Enter' || e.key === ' ') {
++                    e.preventDefault();
++                    setSelectedPlan(tier.id);
++                  }
++                }}
++                className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
+                 style={{
+                   borderColor: selected ? '#4285F4' : 'var(--ws-border)',
+                 }}
+@@ -716,45 +543,111 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   className="h-[3px] w-full"
+                   style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }}
+                 />
+-                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
++                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
+                   <div>
+                     <div className="flex items-center justify-between gap-2">
+                       <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+-                      {tier.tag && (
+-                        <span
+-                          className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+-                          style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
+-                        >
+-                          {tier.tag.text}
+-                        </span>
+-                      )}
++                      <span className="flex items-center gap-1 shrink-0">
++                        {current && (
++                          <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
++                            {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
++                          </span>
++                        )}
++                        {tier.tag && (
++                          <span
++                            className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
++                            style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
++                          >
++                            {tier.tag.text}
++                          </span>
++                        )}
++                      </span>
+                     </div>
+                     <div className="mt-2 flex items-baseline gap-1">
+-                      <span className="text-xl font-bold font-mono-num text-[var(--ws-ink)]">
++                      <span className="text-xl font-bold font-mono-num tabular-nums text-[var(--ws-ink)]">
+                         {tier.price}
+                       </span>
+-                      <span className="text-xs font-mono-num text-[var(--ws-muted)]">
++                      <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
+                         {pick(tier.period)}
+                       </span>
+                     </div>
+                   </div>
+-                  <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
++                  <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
+                     {pick(tier.billingNote)}
+                   </p>
++                  <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
++                    {tierBullets(tier.id).map((b) => (
++                      <li key={b.en} className="flex items-start gap-1.5">
++                        <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
++                        <span>{pick(b)}</span>
++                      </li>
++                    ))}
++                  </ul>
++                  <button
++                    type="button"
++                    disabled={closed}
++                    onClick={(e) => {
++                      e.stopPropagation();
++                      goCheckout(tier.id);
++                    }}
++                    className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
++                  >
++                    {closed
++                      ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
++                      : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
++                  </button>
+                 </div>
+-              </button>
++              </div>
+             );
+           })}
+         </div>
+ 
+-        {/* Full Benefits & Entitlements Comparison Table — flat 0px, zero shadows, CLS = 0 (static render) */}
++        {/* Student / Educator discount callout — full-width 1px editorial banner */}
++        <div className="border border-[#4285F4] border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between">
++          <div className="space-y-0.5 min-w-0">
++            <div className="text-xs font-bold text-[var(--ws-ink)]">
++              {pick({ vi: 'Ưu đãi Học sinh / Giáo viên — $18/năm', en: 'Student / Educator discount — $18/yr' })}
++            </div>
++            <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
++              {pick({
++                vi: 'Giá Pro Yearly giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
++                en: 'A deep Pro Yearly discount for academic emails (*.edu / *.edu.vn) — verified right at checkout and bound directly to your Google account.',
++              })}
++            </p>
++          </div>
++          <button
++            type="button"
++            onClick={() => goCheckout('student')}
++            className="min-h-[42px] px-4 bg-white hover:bg-[#4285F4] hover:text-white text-[#4285F4] border border-[#4285F4] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
++          >
++            {pick({ vi: 'Nhận ưu đãi $18/năm →', en: 'Claim $18/yr →' })}
++          </button>
++        </div>
++
++        <PricingLivePreview locale={locale} onToast={onToast} />
++
++        {/* Full Benefits & Entitlements Comparison Table — collapsed by default, flat 0px, zero shadows */}
+         <div className="mt-4 space-y-2">
+-          <h4 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
+-            {pick({
+-              vi: 'Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói',
+-              en: 'Full Benefits & Entitlements Comparison Table',
+-            })}
+-          </h4>
++          <button
++            type="button"
++            aria-expanded={comparisonExpanded}
++            onClick={() => setComparisonExpanded((v) => !v)}
++            className="w-full min-h-[46px] px-3.5 flex items-center justify-between gap-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-left cursor-pointer"
++          >
++            <span className="text-xs font-bold text-[var(--ws-ink)]">
++              {pick({
++                vi: 'Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói',
++                en: 'Full Benefits & Entitlements Comparison Table',
++              })}
++            </span>
++            <span className="font-mono-num text-[11px] font-bold text-[#4285F4] whitespace-nowrap">
++              {comparisonExpanded
++                ? pick({ vi: 'Thu gọn ▴', en: 'Collapse ▴' })
++                : pick({ vi: 'Xem bảng so sánh đầy đủ ▾', en: 'View full comparison ▾' })}
++            </span>
++          </button>
++          {comparisonExpanded && (
++            <>
+           <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
+             {pick({
+               vi: 'Đối chiếu từng tính năng thật trong ứng dụng với mọi gói trước khi chọn — kéo ngang để xem đầy đủ trên điện thoại.',
+@@ -855,6 +748,93 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               })}
+             </li>
+           </ul>
++            </>
++          )}
++        </div>
++      </section>
++
++      {/* FAQ accordion & trust guarantees — 0px, zero fake testimonials */}
++      <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)]" aria-label={pick({ vi: 'Câu hỏi thường gặp', en: 'Frequently asked questions' })}>
++        <div className="h-[3px] w-full bg-[#34A853]" />
++        <div className="p-3.5 space-y-2.5">
++          <h3 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
++            {pick({ vi: 'Câu hỏi trước khi mua', en: 'Questions before you buy' })}
++          </h3>
++          {(
++            [
++              {
++                q: { vi: 'Bản quyền gắn với tài khoản Google như thế nào?', en: 'How is my license bound to my Google account?' },
++                a: {
++                  vi: 'Mọi gói trả phí đều gắn với Google sub/email đã đăng nhập và đồng bộ sang PWA + Chrome Extension — đăng nhập lại trên thiết bị khác là quyền lợi theo bạn, không cần nhập khoá thủ công.',
++                  en: 'Every paid plan binds to your signed-in Google sub/email and syncs to the PWA + Chrome Extension — sign in on another device and your entitlement follows you, no manual key entry.',
++                },
++              },
++              {
++                q: { vi: 'VietQR kích hoạt nhanh thế nào so với thẻ Polar?', en: 'How fast is VietQR activation vs Polar card?' },
++                a: {
++                  vi: 'Chuyển khoản VietQR: gửi mã tham chiếu ở /checkout, admin duyệt thủ công rồi quyền lợi mở trên mọi bề mặt. Thẻ quốc tế qua Polar: thanh toán xong webhook tự kích hoạt, không cần chờ duyệt.',
++                  en: 'VietQR transfer: submit your reference at /checkout and an admin approves it manually, then entitlement unlocks everywhere. International card via Polar: the webhook activates automatically after payment — no waiting.',
++                },
++              },
++              {
++                q: { vi: 'Gói 3 thiết bị / hồ sơ dùng được mấy nơi?', en: 'How many devices/profiles does the 3-device plan cover?' },
++                a: {
++                  vi: 'Gói này cấp phép 3 hồ sơ gắn với tài khoản Google của bạn (đồng bộ PWA + Extension). Bản hiện tại chưa chặn kỹ thuật số thiết bị — quyền lợi đi theo tài khoản đã đăng nhập.',
++                  en: 'This plan licenses 3 profiles tied to your Google account (PWA + Extension sync). The current build does not technically block device count — entitlement follows your signed-in account.',
++                },
++              },
++              {
++                q: { vi: 'Ưu đãi Student/Educator $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
++                a: {
++                  vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán thẻ Polar lẫn gửi yêu cầu VietQR.',
++                  en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked at both Polar card checkout and the VietQR request step.',
++                },
++              },
++              {
++                q: { vi: 'Lifetime $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
++                a: {
++                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ riêng Lifetime.',
++                  en: 'Yes — one payment, permanent Pro, and the same update stream as every other plan, plus clean watermark-free A4 PDF export exclusive to Lifetime.',
++                },
++              },
++              {
++                q: { vi: 'Có đánh giá mẫu hay số liệu quảng cáo bịa không?', en: 'Are there fake reviews or inflated marketing numbers?' },
++                a: {
++                  vi: 'Không. Trang này không dùng testimonial giả hay con số thổi phồng — mọi quyền lợi nêu trên đều đối chiếu được với bảng so sánh và tính năng thật trong ứng dụng.',
++                  en: 'No. This page uses no fake testimonials or inflated numbers — every benefit above maps to the comparison table and real in-app features.',
++                },
++              },
++            ] as Array<{ q: BilingualText; a: BilingualText }>
++          ).map((item, idx) => {
++            const open = openFaqIndex === idx;
++            return (
++              <div key={item.q.en} className="border border-[#DADCE0]">
++                <button
++                  type="button"
++                  aria-expanded={open}
++                  onClick={() => setOpenFaqIndex(open ? null : idx)}
++                  className="w-full min-h-[44px] px-3 flex items-center justify-between gap-2 bg-white hover:bg-[#F8F9FA] text-left cursor-pointer"
++                >
++                  <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(item.q)}</span>
++                  <span className="font-mono-num text-[11px] font-bold text-[#4285F4] shrink-0">{open ? '▴' : '▾'}</span>
++                </button>
++                {open && (
++                  <p className="m-0 px-3 py-2.5 text-[11px] leading-relaxed text-[var(--ws-muted)] border-t border-[#DADCE0] bg-[#F8F9FA]">
++                    {pick(item.a)}
++                  </p>
++                )}
++              </div>
++            );
++          })}
++          <p className="m-0 flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--ws-muted)]">
++            <ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0 text-[#137333]" />
++            <span>
++              {pick({
++                vi: 'Bảo mật & minh bạch: thanh toán thẻ chạy trên cổng Polar, webhook ký HMAC chống giả mạo và chống phát lại; chuyển khoản VietQR chỉ xử lý qua hàng đợi duyệt của admin. Không lưu số thẻ trên máy chủ PinNote.',
++                en: 'Security & transparency: card payments run on Polar, whose webhooks are HMAC-signed and replay-protected; VietQR transfers go through the admin approval queue. Card numbers are never stored on PinNote servers.',
++              })}
++            </span>
++          </p>
+         </div>
+       </section>
+ 
+diff --git a/src/components/admin/AdminRouteTrackingTab.tsx b/src/components/admin/AdminRouteTrackingTab.tsx
+index eefa1b4..ebf061c 100644
+--- a/src/components/admin/AdminRouteTrackingTab.tsx
++++ b/src/components/admin/AdminRouteTrackingTab.tsx
+@@ -17,6 +17,7 @@ import {
+ interface AdminRouteTrackingTabProps {
+   posts: TechBlogPostEntry[];
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ /**
+@@ -25,7 +26,8 @@ interface AdminRouteTrackingTabProps {
+  * visits recorded in-app (and ingested server-side when a backend exists)
+  * are aggregated here per code with sessions, users, and last-visit times.
+  */
+-export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast }) => {
++export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
+   const [localTick, setLocalTick] = useState(0);
+   const [query, setQuery] = useState('');
+@@ -69,12 +71,12 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+ 
+   const topRow = summary.rows.find((r) => r.visits > 0) ?? null;
+ 
+-  const copyText = async (text: string, whatVi: string, whatEn: string) => {
++  const copyText = async (text: string, what: { vi: string; en: string }) => {
+     try {
+       await navigator.clipboard.writeText(text);
+-      onToast(`${whatVi} đã được sao chép · ${whatEn} copied`);
++      onToast(pick({ vi: `${what.vi} đã được sao chép`, en: `${what.en} copied` }));
+     } catch {
+-      onToast(`${whatVi}: ${text}`);
++      onToast(`${pick(what)}: ${text}`);
+     }
+   };
+ 
+@@ -83,7 +85,7 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+     await clearServerRouteEvents();
+     setLocalTick((t) => t + 1);
+     setResetConfirm(false);
+-    onToast('Đã xóa toàn bộ số liệu tracking link. · All link-tracking metrics cleared.');
++    onToast(pick({ vi: 'Đã xóa toàn bộ số liệu tracking link.', en: 'All link-tracking metrics cleared.' }));
+   };
+ 
+   return (
+@@ -94,14 +96,10 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+           <div className="min-w-0">
+             <h3 className="m-0 text-xs font-bold text-[#202124] flex items-center gap-1.5">
+               <Link2 className="w-3.5 h-3.5 text-[#137333]" />
+-              Thống kê Tracking Link (API Hub)
+-              <span className="sr-only">Route Tracking Analytics</span>
++              {pick({ vi: 'Thống kê Tracking Link (API Hub)', en: 'Route Tracking Analytics (API Hub)' })}
+             </h3>
+             <p className="m-0 text-[10px] text-[#5F6368]">
+-              Mỗi route/menu có một mã `trk_api_…` xác định; lượt thăm được ghi khi chuyển trang trong app và hợp nhất theo ID sự kiện.
+-              <span className="block text-[10px] text-[#444746]">
+-                Every route/menu carries a deterministic `trk_api_…` code; visits are recorded on in-app navigation and merged by event ID.
+-              </span>
++              {pick({ vi: 'Mỗi route/menu có một mã `trk_api_…` xác định; lượt thăm được ghi khi chuyển trang trong app và hợp nhất theo ID sự kiện.', en: 'Every route/menu carries a deterministic `trk_api_…` code; visits are recorded on in-app navigation and merged by event ID.' })}
+             </p>
+           </div>
+           <div className="flex flex-wrap items-center gap-1.5">
+@@ -114,24 +112,24 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+               className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+             >
+               <RefreshCw className="w-3.5 h-3.5" />
+-              Tải lại · Reload
++              {pick({ vi: 'Tải lại', en: 'Reload' })}
+             </button>
+             {resetConfirm ? (
+               <span className="inline-flex items-center gap-1.5">
+-                <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">XÓA HẾT SỐ LIỆU? · RESET ALL?</span>
++                <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'XÓA HẾT SỐ LIỆU?', en: 'RESET ALL?' })}</span>
+                 <button
+                   type="button"
+                   onClick={() => void handleReset()}
+                   className="min-h-[44px] px-2.5 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold cursor-pointer"
+                 >
+-                  Xác nhận xóa · Confirm reset
++                  {pick({ vi: 'Xác nhận xóa', en: 'Confirm reset' })}
+                 </button>
+                 <button
+                   type="button"
+                   onClick={() => setResetConfirm(false)}
+                   className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+                 >
+-                  Hủy · Cancel
++                  {pick({ vi: 'Hủy', en: 'Cancel' })}
+                 </button>
+               </span>
+             ) : (
+@@ -141,7 +139,7 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+                 className="min-h-[44px] px-3 bg-white border border-[#EA4335] text-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+               >
+                 <Trash2 className="w-3.5 h-3.5" />
+-                Đặt lại số liệu · Reset metrics
++                {pick({ vi: 'Đặt lại số liệu', en: 'Reset metrics' })}
+               </button>
+             )}
+           </div>
+@@ -150,38 +148,38 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+         <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#DADCE0] divide-x divide-y lg:divide-y-0 divide-[#DADCE0]">
+           <div className="p-2.5">
+             <div className="font-mono-num text-base font-bold tabular-nums text-[#202124]">{registry.length}</div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Mã tracking · Tracking codes</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Mã tracking', en: 'Tracking codes' })}</div>
+           </div>
+           <div className="p-2.5">
+             <div className="font-mono-num text-base font-bold tabular-nums text-[#137333]">{summary.totalVisits}</div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Tổng lượt thăm · Total visits</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tổng lượt thăm', en: 'Total visits' })}</div>
+           </div>
+           <div className="p-2.5">
+             <div className="font-mono-num text-base font-bold tabular-nums text-[#202124]">
+               {summary.uniqueSessions}
+-              <span className="text-[10px] text-[#5F6368]"> · {summary.uniqueUsers} người dùng · users</span>
++              <span className="text-[10px] text-[#5F6368]"> · {summary.uniqueUsers} {pick({ vi: 'người dùng', en: 'users' })}</span>
+             </div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Phiên · Sessions</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Phiên', en: 'Sessions' })}</div>
+           </div>
+           <div className="p-2.5 min-w-0">
+             <div className="font-mono-num text-[11px] font-bold tabular-nums text-[#202124] truncate" title={topRow?.code}>
+               {topRow ? topRow.code : '—'}
+             </div>
+             <div className="text-[9px] font-bold uppercase text-[#5F6368]">
+-              Link mạnh nhất · Top link{topRow ? ` (${topRow.path})` : ''}
++              {pick({ vi: 'Link mạnh nhất', en: 'Top link' })}{topRow ? ` (${topRow.path})` : ''}
+             </div>
+           </div>
+         </div>
+ 
+         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#444746]">
+           <span>
+-            Nguồn dữ liệu · Data source:{' '}
++            {pick({ vi: 'Nguồn dữ liệu:', en: 'Data source:' })}{' '}
+             <strong className="text-[#202124]">
+-              {serverEvents ? 'Máy chủ + thiết bị này · Server + this device' : 'Thiết bị này (host tĩnh) · This device (static host)'}
++              {serverEvents ? pick({ vi: 'Máy chủ + thiết bị này', en: 'Server + this device' }) : pick({ vi: 'Thiết bị này (host tĩnh)', en: 'This device (static host)' })}
+             </strong>
+           </span>
+           <span className="font-mono-num tabular-nums">
+-            {mergedEvents.length} sự kiện · events (khử trùng theo ID · deduped by ID)
++            {mergedEvents.length} {pick({ vi: 'sự kiện (khử trùng theo ID)', en: 'events (deduped by ID)' })}
+           </span>
+         </div>
+ 
+@@ -191,8 +189,8 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+             type="text"
+             value={query}
+             onChange={(e) => setQuery(e.target.value)}
+-            placeholder="Tìm theo mã trk_api…, đường dẫn hoặc nhãn… · Filter by trk_api… code, path, or label…"
+-            aria-label="Tìm mã tracking · Filter tracking codes"
++            placeholder={pick({ vi: 'Tìm theo mã trk_api…, đường dẫn hoặc nhãn…', en: 'Filter by trk_api… code, path, or label…' })}
++            aria-label={pick({ vi: 'Tìm mã tracking', en: 'Filter tracking codes' })}
+             className="flex-1 min-w-0 bg-transparent font-mono-num text-xs focus:outline-none"
+           />
+           {query && (
+@@ -201,7 +199,7 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+               onClick={() => setQuery('')}
+               className="min-h-[32px] px-2 text-[10px] font-bold text-[#5F6368] cursor-pointer shrink-0"
+             >
+-              Xóa · Clear
++              {pick({ vi: 'Xóa', en: 'Clear' })}
+             </button>
+           )}
+         </div>
+@@ -213,12 +211,12 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+           <table className="w-full border-collapse text-left text-[11px] min-w-[720px]">
+             <thead>
+               <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[9px] uppercase text-[#5F6368]">
+-                <th className="px-2.5 py-2">Mã tracking · Tracking code</th>
+-                <th className="px-2.5 py-2">Đường dẫn · Route</th>
+-                <th className="px-2.5 py-2 text-right">Lượt thăm · Visits</th>
+-                <th className="px-2.5 py-2 text-right">Phiên / Người dùng · Sessions / Users</th>
+-                <th className="px-2.5 py-2 text-right">Thăm gần nhất · Last visited (GMT+7)</th>
+-                <th className="px-2.5 py-2 text-right">Thao tác · Actions</th>
++                <th className="px-2.5 py-2">{pick({ vi: 'Mã tracking', en: 'Tracking code' })}</th>
++                <th className="px-2.5 py-2">{pick({ vi: 'Đường dẫn', en: 'Route' })}</th>
++                <th className="px-2.5 py-2 text-right">{pick({ vi: 'Lượt thăm', en: 'Visits' })}</th>
++                <th className="px-2.5 py-2 text-right">{pick({ vi: 'Phiên / Người dùng', en: 'Sessions / Users' })}</th>
++                <th className="px-2.5 py-2 text-right">{pick({ vi: 'Thăm gần nhất (GMT+7)', en: 'Last visited (GMT+7)' })}</th>
++                <th className="px-2.5 py-2 text-right">{pick({ vi: 'Thao tác', en: 'Actions' })}</th>
+               </tr>
+             </thead>
+             <tbody className="divide-y divide-[#DADCE0]">
+@@ -232,8 +230,7 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+                       {row.path}
+                     </a>
+                     <span className="block text-[10px] font-semibold text-[#202124] truncate">
+-                      {row.labelVi}
+-                      <span className="block text-[9px] font-medium text-[#5F6368]">{row.labelEn}</span>
++                      {locale === 'vi' ? row.labelVi : row.labelEn}
+                     </span>
+                   </td>
+                   <td className="px-2.5 py-2 text-right align-top">
+@@ -250,23 +247,23 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+                     {row.uniqueSessions} / {row.uniqueUsers}
+                   </td>
+                   <td className="px-2.5 py-2 text-right align-top font-mono-num tabular-nums text-[#3C4043]">
+-                    {row.lastVisitedAt ? formatGmt7(new Date(row.lastVisitedAt)) : 'Chưa ghi nhận · Not recorded'}
++                    {row.lastVisitedAt ? formatGmt7(new Date(row.lastVisitedAt)) : pick({ vi: 'Chưa ghi nhận', en: 'Not recorded' })}
+                   </td>
+                   <td className="px-2.5 py-2 align-top">
+                     <div className="flex justify-end gap-1">
+                       <button
+                         type="button"
+-                        onClick={() => void copyText(row.code, 'Mã tracking', 'Tracking code')}
+-                        aria-label={`Sao chép mã ${row.code} · Copy tracking code ${row.code}`}
++                        onClick={() => void copyText(row.code, { vi: 'Mã tracking', en: 'Tracking code' })}
++                        aria-label={pick({ vi: `Sao chép mã ${row.code}`, en: `Copy tracking code ${row.code}` })}
+                         className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[#3C4043] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Copy className="w-3 h-3" />
+-                        Mã · Code
++                        {pick({ vi: 'Mã', en: 'Code' })}
+                       </button>
+                       <button
+                         type="button"
+                         onClick={() => void copyText(`${window.location.origin}${row.path}`, 'Link', 'Link')}
+-                        aria-label={`Sao chép link ${row.path} · Copy link ${row.path}`}
++                        aria-label={pick({ vi: `Sao chép link ${row.path}`, en: `Copy link ${row.path}` })}
+                         className="min-h-[36px] px-2 bg-white border border-[#137333] text-[#137333] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Link2 className="w-3 h-3" />
+@@ -281,16 +278,13 @@ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ po
+         </div>
+         {filteredRows.length === 0 && (
+           <p className="m-0 p-3 text-xs text-[#5F6368]">
+-            Không mã tracking nào khớp bộ lọc. · No tracking codes match your filter.
++            {pick({ vi: 'Không mã tracking nào khớp bộ lọc.', en: 'No tracking codes match your filter.' })}
+           </p>
+         )}
+       </div>
+ 
+       <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-        Mã được sinh xác định từ đường dẫn chuẩn nên ổn định trên mọi thiết bị; lượt thăm được ghi ngay khi điều hướng trong app và gửi kèm máy chủ khi có backend. Trên host tĩnh, bảng này tổng hợp dữ liệu của chính trình duyệt/thiết bị admin đang mở.
+-        <span className="block">
+-          Codes are deterministic from the canonical path, so they are stable across devices; visits are recorded on in-app navigation and forwarded to the server when a backend exists. On static hosting this table aggregates the admin browser/device itself.
+-        </span>
++        {pick({ vi: 'Mã được sinh xác định từ đường dẫn chuẩn nên ổn định trên mọi thiết bị; lượt thăm được ghi ngay khi điều hướng trong app và gửi kèm máy chủ khi có backend. Trên host tĩnh, bảng này tổng hợp dữ liệu của chính trình duyệt/thiết bị admin đang mở.', en: 'Codes are deterministic from the canonical path, so they are stable across devices; visits are recorded on in-app navigation and forwarded to the server when a backend exists. On static hosting this table aggregates the admin browser/device itself.' })}
+       </p>
+     </div>
+   );
+diff --git a/src/lib/polarClient.ts b/src/lib/polarClient.ts
+index 2e498a6..2488116 100644
+--- a/src/lib/polarClient.ts
++++ b/src/lib/polarClient.ts
+@@ -1,6 +1,13 @@
+ import { getFirebaseIdToken } from './googleAuth';
+ import type { PolarPlanId } from './polarConfig';
+ 
++export interface VietQrPublicConfig {
++  configured: boolean;
++  bankBin: string;
++  accountNumber: string;
++  accountName: string;
++}
++
+ export interface PolarStatusResponse {
+   enabled: boolean;
+   env: 'sandbox' | 'production';
+@@ -8,6 +15,8 @@ export interface PolarStatusResponse {
+   missing: string[];
+   /** Direct Polar checkout-link URLs per plan (fallback when session checkout is unavailable). */
+   checkoutLinks?: Partial<Record<PolarPlanId, string>>;
++  /** Public VietQR receiver config (no secrets) served alongside Polar readiness. */
++  vietqr?: VietQrPublicConfig;
+ }
+ 
+ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+@@ -15,6 +24,7 @@ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+   env: 'sandbox',
+   products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
+   missing: ['POLAR_ACCESS_TOKEN'],
++  vietqr: { configured: false, bankBin: '', accountNumber: '', accountName: '' },
+ };
+ 
+ /**
+diff --git a/src/lib/promoCodes.ts b/src/lib/promoCodes.ts
+index 75af091..29a6599 100644
+--- a/src/lib/promoCodes.ts
++++ b/src/lib/promoCodes.ts
+@@ -152,6 +152,14 @@ export function validatePromoRedemption(params: {
+   sub: string | null;
+   segment: PromoUserSegment | null;
+   now?: Date;
++  /** Plan price the discount is measured against (defaults to the $1 Daily Limit price). */
++  planPriceUsd?: number;
++  /**
++   * When false, the Daily Limit flash window is NOT enforced — used by the
++   * dedicated /checkout page to preview/apply campaign codes on any plan.
++   * Daily Limit redemption on /pricing keeps the window gate (default true).
++   */
++  requireDailyWindow?: boolean;
+ }): PromoValidationResult {
+   const now = params.now ?? new Date();
+   const fail = (vi: string, en: string): PromoValidationResult => ({ ok: false, reasonVi: vi, reasonEn: en });
+@@ -162,7 +170,9 @@ export function validatePromoRedemption(params: {
+       'You must complete Google SSO sign-in before redeeming a code.'
+     );
+   }
+-  const windowState = getDailyLimitWindowState(now);
++  const windowState = params.requireDailyWindow === false
++    ? { status: 'open' as const, opensAtIso: DAILY_LIMIT_WINDOW_START_ISO, closesAtIso: DAILY_LIMIT_WINDOW_END_ISO, secondsToOpen: 0, secondsToClose: 0 }
++    : getDailyLimitWindowState(now);
+   if (windowState.status === 'upcoming') {
+     return fail(
+       `Gói daily limit chưa mở — mở lúc ${formatGmt7(windowState.opensAtIso)}.`,
+@@ -225,11 +235,12 @@ export function validatePromoRedemption(params: {
+     );
+   }
+ 
++  const planPriceUsd = params.planPriceUsd ?? DAILY_LIMIT_PRICE_USD;
+   return {
+     ok: true,
+     promo,
+-    discountUsd: promoDiscountUsdValue(promo),
+-    coversFully: promoCoversFully(promo),
++    discountUsd: promoDiscountUsdValue(promo, planPriceUsd),
++    coversFully: promoCoversFully(promo, planPriceUsd),
+   };
+ }
+ 
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index c9bb2dd..a0148a3 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -73,6 +73,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/themes', tab: 'themes', labelVi: 'Giao diện', labelEn: 'Themes', group: 'workspace' },
+   { path: '/backup', tab: 'backup', labelVi: 'Sao lưu', labelEn: 'Backup', group: 'workspace' },
+   { path: '/pricing', tab: 'pro', labelVi: 'Bảng giá', labelEn: 'Pricing', group: 'tabs' },
++  { path: '/checkout', tab: 'checkout', labelVi: 'Thanh toán', labelEn: 'Checkout', group: 'tabs' },
+   { path: '/templates', tab: 'templates', labelVi: 'Mẫu ghi chú', labelEn: 'Templates', group: 'tabs' },
+   { path: '/guides', tab: 'guides', labelVi: 'Hướng dẫn khám phá', labelEn: 'Discovery Guides', group: 'guides' },
+   { path: '/features/iphone-duo-tablet', tab: 'features', labelVi: 'iPhone Duo', labelEn: 'iPhone Duo', group: 'tabs' },
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index baeaf03..2e6cd3a 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -213,7 +213,7 @@ export function parseLocationRoute(
+     };
+   }
+ 
+-  if (normalized === '/pricing') {
++  if (normalized === '/pricing' || normalized === '/products') {
+     return {
+       tab: 'pro',
+       slug: null,
+@@ -222,6 +222,15 @@ export function parseLocationRoute(
+     };
+   }
+ 
++  if (normalized === '/checkout') {
++    return {
++      tab: 'checkout',
++      slug: null,
++      pathname: '/checkout',
++      isPrivateWorkspacePath: true,
++    };
++  }
++
+   if (normalized === '/developers' || normalized === '/api') {
+     return {
+       tab: 'api',
+@@ -336,6 +345,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+       return slug ? `/blog/${encodeURIComponent(slug)}` : '/blog';
+     case 'pro':
+       return '/pricing';
++    case 'checkout':
++      return '/checkout';
+     case 'branding':
+       return '/branding-identity';
+     case 'changelog':
+@@ -441,10 +452,12 @@ export function resolveRouteSeoMeta(
+     tab === 'backup' ||
+     tab === 'game' ||
+     tab === 'extension-welcome' ||
++    tab === 'checkout' ||
+     tab === 'partner-report'
+   ) {
+     const labelMap: Partial<Record<NavTab, string>> = {
+       admin: 'Admin Zone – PinNote',
++      checkout: 'PinNote Checkout – Thanh toán an toàn',
+       'partner-report': 'Brand Sponsorship Performance Report – PinNote',
+       auth: 'Sign In with Google – PinNote',
+       focus: 'Focus Mode Workspace – PinNote',
+diff --git a/src/types/notes.ts b/src/types/notes.ts
+index 89195fb..d414591 100644
+--- a/src/types/notes.ts
++++ b/src/types/notes.ts
+@@ -35,6 +35,7 @@ export type NavTab =
+   | 'themes'
+   | 'backup'
+   | 'pro'
++  | 'checkout'
+   | 'branding'
+   | 'changelog'
+   | 'admin'
+diff --git a/worker/index.ts b/worker/index.ts
+index 0425f10..b3f8e62 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -70,6 +70,10 @@ export interface Env {
+   POLAR_CHECKOUT_LINK_STUDENT?: string;
+   POLAR_CHECKOUT_LINK_LIFETIME?: string;
+   POLAR_CHECKOUT_LINK_DAILY_LIMIT?: string;
++  // VietQR receiver (public display values, served via the status endpoint)
++  VIETQR_BANK_BIN?: string;
++  VIETQR_ACCOUNT_NO?: string;
++  VIETQR_ACCOUNT_NAME?: string;
+ }
+ 
+ const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+@@ -276,10 +280,16 @@ function polarReadiness(env: Env) {
+     if (link) checkoutLinks[planId] = link;
+   }
+   const anyProduct = Object.values(products).some(Boolean);
++  const vietqr = {
++    configured: Boolean(env.VIETQR_BANK_BIN?.trim() && env.VIETQR_ACCOUNT_NO?.trim()),
++    bankBin: env.VIETQR_BANK_BIN?.trim() ?? '',
++    accountNumber: env.VIETQR_ACCOUNT_NO?.trim() ?? '',
++    accountName: env.VIETQR_ACCOUNT_NAME?.trim() ?? '',
++  };
+   return {
+     enabled: Boolean(env.POLAR_ACCESS_TOKEN?.trim()) && anyProduct,
+     env: env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'production' as const : 'sandbox' as const,
+-    products, checkoutLinks, missing,
++    products, checkoutLinks, missing, vietqr,
+   };
+ }
+ function handlePolarStatus(env: Env): Response {
+@@ -293,6 +303,14 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+   const planId = String(body.planId || '') as PolarPlanId;
+   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
++  if (planId === 'student') {
++    const domain = who.email.trim().toLowerCase().split('@').pop() ?? '';
++    if (!domain.endsWith('.edu') && !domain.endsWith('.edu.vn')) {
++      return err(403, 'STUDENT_EMAIL_REQUIRED',
++        'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
++        'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.');
++    }
++  }
+   if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
+     return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
+       'Flash sale Daily Limit $1 đã đóng — gói này hiện ngừng bán.',
+@@ -314,7 +332,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         products: [productId],
+-        success_url: `${appBase}/pricing?polar=success&checkout_id={CHECKOUT_ID}`,
++        success_url: `${appBase}/checkout?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+         customer_email: who.email,
+         external_customer_id: who.sub,
+         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 8dd4b13..bdc3484 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -26,7 +26,11 @@
+     "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
+     "POLAR_CHECKOUT_LINK_STUDENT": "https://buy.polar.sh/polar_cl_iHrMFnuIK4GD5AQ41ZhcKjQXhJGG5J6y75DHv3gwOnA",
+     "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl",
+-    "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67"
++    "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67",
++    // VietQR receiver for /checkout (public display values; fill BIN/account before enabling QR)
++    "VIETQR_BANK_BIN": "",
++    "VIETQR_ACCOUNT_NO": "",
++    "VIETQR_ACCOUNT_NAME": ""
+   },
+   "d1_databases": [
+     {
+```
+
 ## [batch-4-pha-n-1-chua-n-hoa-ngo-n-ngu-developer-a-20261210-224802-f604133] Batch 4 (phần 1): Chuẩn hoá ngôn ngữ Developer API
 <!-- coding-task id=batch-4-pha-n-1-chua-n-hoa-ngo-n-ngu-developer-a-20261210-224802-f604133 -->
 

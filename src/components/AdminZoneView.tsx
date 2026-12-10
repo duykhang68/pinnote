@@ -1122,7 +1122,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'route-tracking' && (
-          <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} />
+          <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} locale={locale} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
