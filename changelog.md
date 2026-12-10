@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.13+147.74962cf] — 2 commits lên production
+<!-- deploy-entry sha=74962cf195384af039a9dca40ef4b79d105c8898 version=v2026.12.11.13+147.74962cf run=48640550521 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:30:16 GMT+7 (2026-12-10T20:30:16.404Z)
+- **Commit deploy:** `74962cf195384af039a9dca40ef4b79d105c8898` (ordinal 147)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48640550521 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +782 / −19 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `74962cf` (auth) silent global role pre-check to eliminate route permission flash [PRM-145]
+
+**docs**
+
+- `bdb3297` (changelog) record successful Cloudflare deploy 3dd8447 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 28 | 0 |
+| M | `coding.md` | 364 | 0 |
+| M | `src/App.tsx` | 85 | 1 |
+| M | `src/components/AdminZoneView.tsx` | 42 | 14 |
+| A | `src/lib/authRole.ts` | 145 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 75 | 1 |
+| M | `worker/index.ts` | 43 | 3 |
+
 ## [v2026.12.11.12+145.3dd8447] — 2 commits lên production
 <!-- deploy-entry sha=3dd84472e610c74c3c686c3e7dba374d0ce1d481 version=v2026.12.11.12+145.3dd8447 run=48639099080 -->
 

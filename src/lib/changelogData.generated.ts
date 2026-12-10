@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:22:39.306Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:30:16.440Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-74962cf",
+  "version": "v2026.12.11.13+147.74962cf",
+  "publicVersion": "v2026.12.11.13",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:30:16 GMT+7",
+  "recordedAtIso": "2026-12-10T20:30:16.404Z",
+  "sha": "74962cf195384af039a9dca40ef4b79d105c8898",
+  "shortSha": "74962cf",
+  "ordinal": 147,
+  "runId": "48640550521",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48640550521",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 782,
+  "deletions": 19,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "74962cf",
+    "type": "feat",
+    "scope": "auth",
+    "label": "silent global role pre-check to eliminate route permission flash [PRM-145]",
+    "body": ""
+   },
+   {
+    "shortSha": "bdb3297",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3dd8447 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 364,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 85,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 42,
+    "deletions": 14
+   },
+   {
+    "status": "A",
+    "path": "src/lib/authRole.ts",
+    "additions": 145,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 43,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "3dd84472e610c74c3c686c3e7dba374d0ce1d481"
+ },
  {
   "id": "deploy-3dd8447",
   "version": "v2026.12.11.12+145.3dd8447",
@@ -6584,6 +6670,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-74962cf",
+  "version": "v2026.12.11.13",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Đăng nhập — silent global role pre-check to eliminate route permission flash [PRM-145]",
+  "titleEn": "Auth — silent global role pre-check to eliminate route permission flash [PRM-145]",
+  "changesVi": [
+   "Đăng nhập — silent global role pre-check to eliminate route permission flash [PRM-145]"
+  ],
+  "changesEn": [
+   "Auth — silent global role pre-check to eliminate route permission flash [PRM-145]"
+  ],
+  "sourceSha": "74962cf195384af039a9dca40ef4b79d105c8898",
+  "sourceShortSha": "74962cf"
+ },
  {
   "id": "auto-c14286c",
   "version": "v2026.12.11.11",
