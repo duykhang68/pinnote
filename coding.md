@@ -51,6 +51,415 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [landing-trang-chu-en-first-ta-i-route-notes-pinn-20261211-044949-34c2d56] Landing trang chủ EN-first tại /, route Notes /pinnote, dọn top-bar pill thô [PRM-150]
+<!-- coding-task id=landing-trang-chu-en-first-ta-i-route-notes-pinn-20261211-044949-34c2d56 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:49:49 GMT+7 (2026-12-10T21:49:49.491Z)
+- **HEAD lúc ghi:** `34c2d562acabda4349b2c25014c789db7dcbfe31` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +108 / −36 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** EN-first home landing at /, /pinnote Notes route, raw top-bar pill cleanup [PRM-150]
+- **VI:** Thêm NavTab home: / là landing PinNote tiếng Anh mặc định (toggle VI), banner Pro nổi bật, tính năng/bố cục/hệ sinh thái; /pinnote là route workspace canonical (noindex), buildPathForTab(notes)=/pinnote; top-bar desktop bỏ pill /templates... và bộ đếm, thay nhãn theo locale; SmartBreadcrumb Home về home; routeTracking thêm / và /pinnote. Không đụng /focus.
+- **EN:** Add home NavTab: / is the EN-default PinNote landing (VI toggle), prominent Pro banner, features/layouts/ecosystem; /pinnote is canonical workspace route (noindex); desktop bar drops raw /templates... pills and counter for locale labels; breadcrumb Home goes home; routeTracking gains / and /pinnote. /focus untouched.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 49 | 20 |
+| M | `src/components/SmartBreadcrumb.tsx` | 3 | 1 |
+| M | `src/lib/routeTracking.ts` | 2 | 1 |
+| M | `src/lib/seoEngine.ts` | 53 | 14 |
+| M | `src/types/notes.ts` | 1 | 0 |
+| A? | `src/components/HomeLandingView.tsx` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 9278337..7c731f0 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -101,6 +101,7 @@ import { BrandAdReportView } from './components/BrandAdReportView';
+ import { BlogView } from './components/BlogView';
+ import { SmartBreadcrumb } from './components/SmartBreadcrumb';
+ import { UserGuideView } from './components/UserGuideView';
++import { HomeLandingView } from './components/HomeLandingView';
+ import { GoogleSignInButton } from './components/GoogleSignInButton';
+ import { SyncStatusModal } from './components/SyncStatusModal';
+ import {
+@@ -462,7 +463,15 @@ export default function App() {
+   );
+ 
+   const navigateToTab = useCallback(
+-    (tab: NavTab, slug: string | null = null) => {
++    (requestedTab: NavTab, slug: string | null = null) => {
++      // PRM-150: the landing page is web-only — inside the MV3 extension the
++      // root surface is always the Notes workspace at /pinnote.
++      const tab: NavTab =
++        requestedTab === 'home' &&
++        typeof window !== 'undefined' &&
++        window.location.protocol === 'chrome-extension:'
++          ? 'notes'
++          : requestedTab;
+       setMenuVisits(recordMenuVisit(tab));
+       const nextPath = syncBrowserPath(tab, slug);
+       setRouteSlug(slug);
+@@ -3341,8 +3350,8 @@ export default function App() {
+         onClick={() => handleSelectMiniGame('wordbreak')}
+         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+       >
+-        Giải đố chữ
+-        <span className="block text-[9px] font-medium opacity-80">Word Break</span>
++        {pickLabel('Giải đố chữ', 'Word Break')}
++        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
+       </button>
+       <button
+         type="button"
+@@ -3352,7 +3361,7 @@ export default function App() {
+         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+       >
+         Labubu Pet Cuddle
+-        <span className="block text-[9px] font-medium opacity-80">Nựng &amp; Ôm · Cuddle</span>
++        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
+       </button>
+     </div>
+   ) : null;
+@@ -3433,6 +3442,19 @@ export default function App() {
+       style={rootStyle}
+       data-viewport-bucket={viewportBucket}
+     >
++      {/* PRM-150: `/` renders the dedicated EN-first landing page instead of
++          the workspace shell; Notes live at /pinnote. The MV3 extension
++          surface always renders the workspace (home is guarded above). */}
++      {state.activeTab === 'home' && !isExtension ? (
++        <HomeLandingView
++          isPro={isPro}
++          onOpenNotes={() => navigateToTab('notes')}
++          onOpenPro={() => navigateToTab('pro')}
++          onNavigate={(tab) => navigateToTab(tab)}
++          onLocaleChange={handleSetLocale}
++        />
++      ) : (
++      <>
+       {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
+           No viewport presets or debug labels: layout follows the real
+           device size automatically (CSS media queries + useViewportBucket). */}
+@@ -3440,10 +3462,15 @@ export default function App() {
+         data-sticky-header="true"
+         className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden"
+       >
+-        <span className="font-bold tracking-tight text-xs">PinNote</span>
++        <button
++          type="button"
++          onClick={() => navigateToTab('home')}
++          className="font-bold tracking-tight text-xs text-left cursor-pointer"
++        >
++          PinNote
++        </button>
+ 
+         <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
+-          <span>{state.folders.length}f · {totalWords}w</span>
+           <button
+             type="button"
+             onClick={() =>
+@@ -3456,7 +3483,7 @@ export default function App() {
+               borderColor: state.activeTab === 'templates' ? '#4285F4' : '#DADCE0',
+             }}
+           >
+-            /templates
++            {pickLabel('Mẫu ghi chú', 'Templates')}
+           </button>
+           <button
+             type="button"
+@@ -3470,7 +3497,7 @@ export default function App() {
+               borderColor: state.activeTab === 'guides' ? '#34A853' : '#DADCE0',
+             }}
+           >
+-            /guides
++            {pickLabel('Hướng dẫn', 'Guides')}
+           </button>
+           <button
+             type="button"
+@@ -3484,7 +3511,7 @@ export default function App() {
+               borderColor: state.activeTab === 'user-guide' ? '#137333' : '#DADCE0',
+             }}
+           >
+-            /user-guide
++            {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
+           </button>
+           <button
+             type="button"
+@@ -3498,7 +3525,7 @@ export default function App() {
+               borderColor: state.activeTab === 'blog' ? '#137333' : '#DADCE0',
+             }}
+           >
+-            /blog
++            {pickLabel('Nhật ký kỹ thuật', 'Tech Blog')}
+           </button>
+           <button
+             type="button"
+@@ -3512,7 +3539,7 @@ export default function App() {
+               borderColor: state.activeTab === 'extension' ? '#202124' : '#DADCE0',
+             }}
+           >
+-            /chrome
++            {pickLabel('Tiện ích Chrome', 'Chrome Extension')}
+           </button>
+           <button
+             type="button"
+@@ -3524,7 +3551,7 @@ export default function App() {
+               borderColor: state.activeTab === 'api' ? '#4285F4' : '#DADCE0',
+             }}
+           >
+-            /api
++            {pickLabel('API cho lập trình viên', 'Developer API')}
+           </button>
+           <button
+             type="button"
+@@ -3597,7 +3624,7 @@ export default function App() {
+           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+             <button
+               type="button"
+-              onClick={() => navigateToTab('notes')}
++              onClick={() => navigateToTab('home')}
+               title="PinNote — Dual-Screen Quick Notes"
+               aria-label="PinNote Home"
+               className="w-11 h-11 min-w-[44px] shrink-0 flex items-center justify-center bg-[#4285F4] text-white font-mono-num font-bold text-xs cursor-pointer select-none"
+@@ -3794,7 +3821,7 @@ export default function App() {
+                       >
+                         <span className="inline-flex items-center gap-2">
+                           <UserCheck className="w-3.5 h-3.5 text-[#4285F4]" />
+-                          <span>Google Account</span>
++                          <span>{pickLabel('Tài khoản Google', 'Google Account')}</span>
+                         </span>
+                         <span className="font-mono-num text-[10px] text-[#5F6368]">/auth</span>
+                       </button>
+@@ -4010,7 +4037,7 @@ export default function App() {
+           <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
+             <span className="inline-flex items-center gap-1.5">
+               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+-              <span>Scheduled maintenance — local notes remain 100% available offline.</span>
++              <span>{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
+             </span>
+             <span className="font-mono-num text-[10px] font-bold">MAINT</span>
+           </div>
+@@ -4021,7 +4048,7 @@ export default function App() {
+           <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between text-xs font-semibold">
+             <span className="inline-flex items-center gap-1.5">
+               <WifiOff className="w-3.5 h-3.5" />
+-              <span>Offline Mode — All edits save locally with zero data loss.</span>
++              <span>{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
+             </span>
+             <span className="font-mono-num text-[10px]">OFFLINE</span>
+           </div>
+@@ -4561,7 +4588,7 @@ export default function App() {
+                     </div>
+ 
+                     <div className="p-3.5 space-y-2">
+-                      <div className="text-xs font-bold text-[var(--ws-ink)]">Quick Actions</div>
++                      <div className="text-xs font-bold text-[var(--ws-ink)]">{pickLabel('Thao tác nhanh', 'Quick Actions')}</div>
+                       <button
+                         type="button"
+                         onClick={handleQuickSnapshot}
+@@ -4990,7 +5017,7 @@ export default function App() {
+               onClick={() => navigateToTab('user-guide')}
+               className="font-semibold text-[#137333] hover:underline cursor-pointer"
+             >
+-              User Guide (VI/EN)
++              {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
+             </button>
+             <button
+               type="button"
+@@ -5115,6 +5142,8 @@ export default function App() {
+           })}
+         </nav>
+       </div>
++      </>
++      )}
+ 
+       {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
+       {sandboxOpen && (
+@@ -5165,7 +5194,7 @@ export default function App() {
+             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+           >
+             <div className="p-4">
+-              <h2 className="text-sm font-bold text-[#202124]">New Folder</h2>
++              <h2 className="text-sm font-bold text-[#202124]">{pickLabel('Thư mục mới', 'New Folder')}</h2>
+               <p className="mt-1 text-xs text-[#5F6368]">
+                 Creates a dedicated 3-note workspace saved locally on this device.
+               </p>
+@@ -5228,7 +5257,7 @@ export default function App() {
+                 <br />
+                 2. Tap the <strong className="text-[#202124]">Share</strong> icon (bottom bar on iPhone, top-right on iPad).
+                 <br />
+-                3. Tap <strong className="text-[#202124]">Add to Home Screen</strong> → <strong className="text-[#202124]">Add</strong> for full-screen offline notes with zero browser chrome.
++                3. Tap <strong className="text-[#202124]">{pickLabel('Thêm vào Màn hình chính', 'Add to Home Screen')}</strong> → <strong className="text-[#202124]">Add</strong> for full-screen offline notes with zero browser chrome.
+               </p>
+             </div>
+             <div className="p-3 bg-[#F8F9FA] flex items-center justify-between gap-2">
+diff --git a/src/components/SmartBreadcrumb.tsx b/src/components/SmartBreadcrumb.tsx
+index b358ddd..33186c3 100644
+--- a/src/components/SmartBreadcrumb.tsx
++++ b/src/components/SmartBreadcrumb.tsx
+@@ -80,7 +80,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+       key: 'home',
+       vi: 'Trang chủ',
+       en: 'Home',
+-      onClick: () => onNavigate('notes'),
++      onClick: () => onNavigate('home'),
+     };
+     const seg = (key: string, vi: string, en: string, onClick?: () => void, menuItems?: BreadcrumbMenuItem[]): BreadcrumbSegment => ({
+       key,
+@@ -160,6 +160,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+         else if (slug) list.push(seg('blog-post', slug, slug));
+         return list;
+       }
++      case 'home':
++        return [seg('home', 'Trang chủ', 'Home')];
+       case 'pro':
+         return [home, seg('pricing', 'Bảng giá', 'Pricing')];
+       case 'branding':
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index e35e808..809af6e 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -66,7 +66,8 @@ export function trackingCodeForPath(path: string): string {
+ }
+ 
+ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+-  { path: '/', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
++  { path: '/', tab: 'home', labelVi: 'Trang chủ', labelEn: 'Home Landing', group: 'tabs' },
++  { path: '/pinnote', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
+   { path: '/word-break', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
+   { path: '/word-break/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
+   { path: '/focus', tab: 'focus', labelVi: 'Tập trung', labelEn: 'Focus Mode', group: 'workspace' },
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 2e6cd3a..3bcee78 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -24,6 +24,7 @@ export interface ParsedAppRoute {
+ }
+ 
+ const PRIVATE_PATH_PREFIXES = [
++  '/pinnote',
+   '/app',
+   '/notes',
+   '/settings',
+@@ -80,6 +81,29 @@ export function parseLocationRoute(
+     };
+   }
+ 
++  // PRM-150: `/` is the dedicated public landing page (EN-first) and the
++  // Notes workspace lives at `/pinnote`. Inside the MV3 extension the root
++  // surface stays the workspace (no landing page inside a popup/sidepanel).
++  const isExtensionSurface =
++    typeof window !== 'undefined' && window.location.protocol === 'chrome-extension:';
++  if (normalized === '/') {
++    return {
++      tab: isExtensionSurface ? 'notes' : 'home',
++      slug: null,
++      pathname: '/',
++      isPrivateWorkspacePath: isExtensionSurface,
++    };
++  }
++
++  if (normalized === '/pinnote') {
++    return {
++      tab: 'notes',
++      slug: null,
++      pathname: '/pinnote',
++      isPrivateWorkspacePath: true,
++    };
++  }
++
+   if (normalized === '/features/iphone-duo-tablet') {
+     return {
+       tab: 'features',
+@@ -316,10 +340,10 @@ export function parseLocationRoute(
+   }
+ 
+   return {
+-    tab: 'notes',
++    tab: isExtensionSurface ? 'notes' : 'home',
+     slug: null,
+     pathname: '/',
+-    isPrivateWorkspacePath: false,
++    isPrivateWorkspacePath: isExtensionSurface,
+   };
+ }
+ 
+@@ -368,6 +392,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+     case 'game':
+       return slug === 'labubu' ? '/word-break/labubu' : '/word-break';
+     case 'notes':
++      return '/pinnote';
++    case 'home':
+     default:
+       return '/';
+   }
+@@ -678,20 +704,33 @@ export function resolveRouteSeoMeta(
+     };
+   }
+ 
++  // PRM-150 landing (`/`): EN-first public homepage; the VI toggle flips the
++  // visible UI language, and og:locale follows via applyRouteSeoHead.
++  if (tab === 'home') {
++    return {
++      title: 'PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop',
++      description:
++        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.',
++      canonicalPath: '/',
++      indexable: true,
++      ogType: 'website',
++      jsonLdGraph: [baseApp, baseFaq],
++      image: {
++        url: ogImageUrl(origin, '/og/blog.png'),
++        width: 1200,
++        height: 630,
++        alt: 'PinNote — dual-screen quick notes',
++      },
++    };
++  }
++
+   return {
+-    title: 'PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone',
+-    description:
+-      'App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị. · The note app suited to iPhone Duo: dual-screen 780px split notes, instant capture, cross-device sync.',
+-    canonicalPath: '/',
+-    indexable: true,
++    title: 'PinNote Workspace – Private Notes',
++    description: 'Private local-first PinNote workspace.',
++    canonicalPath: normalizedPath,
++    indexable: false,
+     ogType: 'website',
+-    jsonLdGraph: [baseApp, baseFaq],
+-    image: {
+-      url: ogImageUrl(origin, '/og/blog.png'),
+-      width: 1200,
+-      height: 630,
+-      alt: 'PinNote — App Ghi Chú Cho iPhone Duo · Dual-screen notes',
+-    },
++    jsonLdGraph: [],
+   };
+ }
+ 
+diff --git a/src/types/notes.ts b/src/types/notes.ts
+index d414591..6852da1 100644
+--- a/src/types/notes.ts
++++ b/src/types/notes.ts
+@@ -29,6 +29,7 @@ export type ThemeId =
+   | 'sunset';
+ 
+ export type NavTab =
++  | 'home'
+   | 'notes'
+   | 'game'
+   | 'focus'
+```
+
 ## [aiblog-restore-prm148] Khôi phục aiblog.shday.app cho Still Here: cô lập techblog tĩnh về preview workers.dev [PRM-148]
 <!-- coding-task id=aiblog-restore-prm148 -->
 

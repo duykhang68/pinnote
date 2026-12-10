@@ -66,7 +66,8 @@ export function trackingCodeForPath(path: string): string {
 }
 
 const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
-  { path: '/', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
+  { path: '/', tab: 'home', labelVi: 'Trang chủ', labelEn: 'Home Landing', group: 'tabs' },
+  { path: '/pinnote', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
   { path: '/word-break', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
   { path: '/word-break/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
   { path: '/focus', tab: 'focus', labelVi: 'Tập trung', labelEn: 'Focus Mode', group: 'workspace' },

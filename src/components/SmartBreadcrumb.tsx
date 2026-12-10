@@ -80,7 +80,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       key: 'home',
       vi: 'Trang chủ',
       en: 'Home',
-      onClick: () => onNavigate('notes'),
+      onClick: () => onNavigate('home'),
     };
     const seg = (key: string, vi: string, en: string, onClick?: () => void, menuItems?: BreadcrumbMenuItem[]): BreadcrumbSegment => ({
       key,
@@ -160,6 +160,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
         else if (slug) list.push(seg('blog-post', slug, slug));
         return list;
       }
+      case 'home':
+        return [seg('home', 'Trang chủ', 'Home')];
       case 'pro':
         return [home, seg('pricing', 'Bảng giá', 'Pricing')];
       case 'branding':

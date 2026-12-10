@@ -24,6 +24,7 @@ export interface ParsedAppRoute {
 }
 
 const PRIVATE_PATH_PREFIXES = [
+  '/pinnote',
   '/app',
   '/notes',
   '/settings',
@@ -76,6 +77,29 @@ export function parseLocationRoute(
       tab: 'extension-welcome',
       slug: null,
       pathname: '/extension-welcome',
+      isPrivateWorkspacePath: true,
+    };
+  }
+
+  // PRM-150: `/` is the dedicated public landing page (EN-first) and the
+  // Notes workspace lives at `/pinnote`. Inside the MV3 extension the root
+  // surface stays the workspace (no landing page inside a popup/sidepanel).
+  const isExtensionSurface =
+    typeof window !== 'undefined' && window.location.protocol === 'chrome-extension:';
+  if (normalized === '/') {
+    return {
+      tab: isExtensionSurface ? 'notes' : 'home',
+      slug: null,
+      pathname: '/',
+      isPrivateWorkspacePath: isExtensionSurface,
+    };
+  }
+
+  if (normalized === '/pinnote') {
+    return {
+      tab: 'notes',
+      slug: null,
+      pathname: '/pinnote',
       isPrivateWorkspacePath: true,
     };
   }
@@ -316,10 +340,10 @@ export function parseLocationRoute(
   }
 
   return {
-    tab: 'notes',
+    tab: isExtensionSurface ? 'notes' : 'home',
     slug: null,
     pathname: '/',
-    isPrivateWorkspacePath: false,
+    isPrivateWorkspacePath: isExtensionSurface,
   };
 }
 
@@ -368,6 +392,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
     case 'game':
       return slug === 'labubu' ? '/word-break/labubu' : '/word-break';
     case 'notes':
+      return '/pinnote';
+    case 'home':
     default:
       return '/';
   }
@@ -678,20 +704,33 @@ export function resolveRouteSeoMeta(
     };
   }
 
+  // PRM-150 landing (`/`): EN-first public homepage; the VI toggle flips the
+  // visible UI language, and og:locale follows via applyRouteSeoHead.
+  if (tab === 'home') {
+    return {
+      title: 'PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop',
+      description:
+        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.',
+      canonicalPath: '/',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [baseApp, baseFaq],
+      image: {
+        url: ogImageUrl(origin, '/og/blog.png'),
+        width: 1200,
+        height: 630,
+        alt: 'PinNote — dual-screen quick notes',
+      },
+    };
+  }
+
   return {
-    title: 'PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone',
-    description:
-      'App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị. · The note app suited to iPhone Duo: dual-screen 780px split notes, instant capture, cross-device sync.',
-    canonicalPath: '/',
-    indexable: true,
+    title: 'PinNote Workspace – Private Notes',
+    description: 'Private local-first PinNote workspace.',
+    canonicalPath: normalizedPath,
+    indexable: false,
     ogType: 'website',
-    jsonLdGraph: [baseApp, baseFaq],
-    image: {
-      url: ogImageUrl(origin, '/og/blog.png'),
-      width: 1200,
-      height: 630,
-      alt: 'PinNote — App Ghi Chú Cho iPhone Duo · Dual-screen notes',
-    },
+    jsonLdGraph: [],
   };
 }
 

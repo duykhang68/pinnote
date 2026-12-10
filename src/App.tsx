@@ -101,6 +101,7 @@ import { BrandAdReportView } from './components/BrandAdReportView';
 import { BlogView } from './components/BlogView';
 import { SmartBreadcrumb } from './components/SmartBreadcrumb';
 import { UserGuideView } from './components/UserGuideView';
+import { HomeLandingView } from './components/HomeLandingView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { SyncStatusModal } from './components/SyncStatusModal';
 import {
@@ -462,7 +463,15 @@ export default function App() {
   );
 
   const navigateToTab = useCallback(
-    (tab: NavTab, slug: string | null = null) => {
+    (requestedTab: NavTab, slug: string | null = null) => {
+      // PRM-150: the landing page is web-only — inside the MV3 extension the
+      // root surface is always the Notes workspace at /pinnote.
+      const tab: NavTab =
+        requestedTab === 'home' &&
+        typeof window !== 'undefined' &&
+        window.location.protocol === 'chrome-extension:'
+          ? 'notes'
+          : requestedTab;
       setMenuVisits(recordMenuVisit(tab));
       const nextPath = syncBrowserPath(tab, slug);
       setRouteSlug(slug);
@@ -3341,8 +3350,8 @@ export default function App() {
         onClick={() => handleSelectMiniGame('wordbreak')}
         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
       >
-        Giải đố chữ
-        <span className="block text-[9px] font-medium opacity-80">Word Break</span>
+        {pickLabel('Giải đố chữ', 'Word Break')}
+        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
       </button>
       <button
         type="button"
@@ -3352,7 +3361,7 @@ export default function App() {
         className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
       >
         Labubu Pet Cuddle
-        <span className="block text-[9px] font-medium opacity-80">Nựng &amp; Ôm · Cuddle</span>
+        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
       </button>
     </div>
   ) : null;
@@ -3433,6 +3442,19 @@ export default function App() {
       style={rootStyle}
       data-viewport-bucket={viewportBucket}
     >
+      {/* PRM-150: `/` renders the dedicated EN-first landing page instead of
+          the workspace shell; Notes live at /pinnote. The MV3 extension
+          surface always renders the workspace (home is guarded above). */}
+      {state.activeTab === 'home' && !isExtension ? (
+        <HomeLandingView
+          isPro={isPro}
+          onOpenNotes={() => navigateToTab('notes')}
+          onOpenPro={() => navigateToTab('pro')}
+          onNavigate={(tab) => navigateToTab(tab)}
+          onLocaleChange={handleSetLocale}
+        />
+      ) : (
+      <>
       {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
           No viewport presets or debug labels: layout follows the real
           device size automatically (CSS media queries + useViewportBucket). */}
@@ -3440,10 +3462,15 @@ export default function App() {
         data-sticky-header="true"
         className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden"
       >
-        <span className="font-bold tracking-tight text-xs">PinNote</span>
+        <button
+          type="button"
+          onClick={() => navigateToTab('home')}
+          className="font-bold tracking-tight text-xs text-left cursor-pointer"
+        >
+          PinNote
+        </button>
 
         <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
-          <span>{state.folders.length}f · {totalWords}w</span>
           <button
             type="button"
             onClick={() =>
@@ -3456,7 +3483,7 @@ export default function App() {
               borderColor: state.activeTab === 'templates' ? '#4285F4' : '#DADCE0',
             }}
           >
-            /templates
+            {pickLabel('Mẫu ghi chú', 'Templates')}
           </button>
           <button
             type="button"
@@ -3470,7 +3497,7 @@ export default function App() {
               borderColor: state.activeTab === 'guides' ? '#34A853' : '#DADCE0',
             }}
           >
-            /guides
+            {pickLabel('Hướng dẫn', 'Guides')}
           </button>
           <button
             type="button"
@@ -3484,7 +3511,7 @@ export default function App() {
               borderColor: state.activeTab === 'user-guide' ? '#137333' : '#DADCE0',
             }}
           >
-            /user-guide
+            {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
           </button>
           <button
             type="button"
@@ -3498,7 +3525,7 @@ export default function App() {
               borderColor: state.activeTab === 'blog' ? '#137333' : '#DADCE0',
             }}
           >
-            /blog
+            {pickLabel('Nhật ký kỹ thuật', 'Tech Blog')}
           </button>
           <button
             type="button"
@@ -3512,7 +3539,7 @@ export default function App() {
               borderColor: state.activeTab === 'extension' ? '#202124' : '#DADCE0',
             }}
           >
-            /chrome
+            {pickLabel('Tiện ích Chrome', 'Chrome Extension')}
           </button>
           <button
             type="button"
@@ -3524,7 +3551,7 @@ export default function App() {
               borderColor: state.activeTab === 'api' ? '#4285F4' : '#DADCE0',
             }}
           >
-            /api
+            {pickLabel('API cho lập trình viên', 'Developer API')}
           </button>
           <button
             type="button"
@@ -3597,7 +3624,7 @@ export default function App() {
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => navigateToTab('notes')}
+              onClick={() => navigateToTab('home')}
               title="PinNote — Dual-Screen Quick Notes"
               aria-label="PinNote Home"
               className="w-11 h-11 min-w-[44px] shrink-0 flex items-center justify-center bg-[#4285F4] text-white font-mono-num font-bold text-xs cursor-pointer select-none"
@@ -3794,7 +3821,7 @@ export default function App() {
                       >
                         <span className="inline-flex items-center gap-2">
                           <UserCheck className="w-3.5 h-3.5 text-[#4285F4]" />
-                          <span>Google Account</span>
+                          <span>{pickLabel('Tài khoản Google', 'Google Account')}</span>
                         </span>
                         <span className="font-mono-num text-[10px] text-[#5F6368]">/auth</span>
                       </button>
@@ -4010,7 +4037,7 @@ export default function App() {
           <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>Scheduled maintenance — local notes remain 100% available offline.</span>
+              <span>{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
             </span>
             <span className="font-mono-num text-[10px] font-bold">MAINT</span>
           </div>
@@ -4021,7 +4048,7 @@ export default function App() {
           <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between text-xs font-semibold">
             <span className="inline-flex items-center gap-1.5">
               <WifiOff className="w-3.5 h-3.5" />
-              <span>Offline Mode — All edits save locally with zero data loss.</span>
+              <span>{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
             </span>
             <span className="font-mono-num text-[10px]">OFFLINE</span>
           </div>
@@ -4561,7 +4588,7 @@ export default function App() {
                     </div>
 
                     <div className="p-3.5 space-y-2">
-                      <div className="text-xs font-bold text-[var(--ws-ink)]">Quick Actions</div>
+                      <div className="text-xs font-bold text-[var(--ws-ink)]">{pickLabel('Thao tác nhanh', 'Quick Actions')}</div>
                       <button
                         type="button"
                         onClick={handleQuickSnapshot}
@@ -4990,7 +5017,7 @@ export default function App() {
               onClick={() => navigateToTab('user-guide')}
               className="font-semibold text-[#137333] hover:underline cursor-pointer"
             >
-              User Guide (VI/EN)
+              {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
             </button>
             <button
               type="button"
@@ -5115,6 +5142,8 @@ export default function App() {
           })}
         </nav>
       </div>
+      </>
+      )}
 
       {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
       {sandboxOpen && (
@@ -5165,7 +5194,7 @@ export default function App() {
             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
           >
             <div className="p-4">
-              <h2 className="text-sm font-bold text-[#202124]">New Folder</h2>
+              <h2 className="text-sm font-bold text-[#202124]">{pickLabel('Thư mục mới', 'New Folder')}</h2>
               <p className="mt-1 text-xs text-[#5F6368]">
                 Creates a dedicated 3-note workspace saved locally on this device.
               </p>
@@ -5228,7 +5257,7 @@ export default function App() {
                 <br />
                 2. Tap the <strong className="text-[#202124]">Share</strong> icon (bottom bar on iPhone, top-right on iPad).
                 <br />
-                3. Tap <strong className="text-[#202124]">Add to Home Screen</strong> → <strong className="text-[#202124]">Add</strong> for full-screen offline notes with zero browser chrome.
+                3. Tap <strong className="text-[#202124]">{pickLabel('Thêm vào Màn hình chính', 'Add to Home Screen')}</strong> → <strong className="text-[#202124]">Add</strong> for full-screen offline notes with zero browser chrome.
               </p>
             </div>
             <div className="p-3 bg-[#F8F9FA] flex items-center justify-between gap-2">

@@ -29,6 +29,7 @@ export type ThemeId =
   | 'sunset';
 
 export type NavTab =
+  | 'home'
   | 'notes'
   | 'game'
   | 'focus'
