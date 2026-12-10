@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.28+179.7dd255d] — 2 commits lên production
+<!-- deploy-entry sha=7dd255d5c4037e6222b85da13d5e1dcdebac8f7f version=v2026.12.11.28+179.7dd255d run=48656665887 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:55:31 GMT+7 (2026-12-10T21:55:31.121Z)
+- **Commit deploy:** `7dd255d5c4037e6222b85da13d5e1dcdebac8f7f` (ordinal 179)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48656665887 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +159 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `c90c165` (changelog) record successful Cloudflare deploy a5e572e [skip ci]
+- `7dd255d` (techblog) post #8 home landing PRM-150 + AI Studio SW integration [PRM-150]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| A | `content/internal-techblog/0008-home-landing-prm150.md` | 31 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+
 ## [v2026.12.11.27+177.a5e572e] — 2 commits lên production
 <!-- deploy-entry sha=a5e572ee0beaad885e1af6d043db4781df95ef0f version=v2026.12.11.27+177.a5e572e run=48656354999 -->
 

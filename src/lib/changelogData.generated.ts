@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:53:43.981Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:55:31.154Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7dd255d",
+  "version": "v2026.12.11.28+179.7dd255d",
+  "publicVersion": "v2026.12.11.28",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:55:31 GMT+7",
+  "recordedAtIso": "2026-12-10T21:55:31.121Z",
+  "sha": "7dd255d5c4037e6222b85da13d5e1dcdebac8f7f",
+  "shortSha": "7dd255d",
+  "ordinal": 179,
+  "runId": "48656665887",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48656665887",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 159,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c90c165",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy a5e572e [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "7dd255d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #8 home landing PRM-150 + AI Studio SW integration [PRM-150]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0008-home-landing-prm150.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "a5e572ee0beaad885e1af6d043db4781df95ef0f"
+ },
  {
   "id": "deploy-a5e572e",
   "version": "v2026.12.11.27+177.a5e572e",
