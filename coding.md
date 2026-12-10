@@ -51,6 +51,89 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm163-audit] Audit bảo mật, SSO & hiệu năng toàn diện [PRM-163]
+<!-- coding-task id=prm163-audit -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:32:01 GMT+7 (2026-12-10T23:32:01.575Z)
+- **HEAD lúc ghi:** `5f7cb8cee9bbd371eef85fb653acb2eae937c9c3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +11 / −9 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Full-stack security, SSO & performance audit [PRM-163]
+- **VI:** Báo cáo audit có bằng chứng file:line (docs/audit-security-sso-perf-prm163.md): webhook Polar không nguyên tử và nuốt event paid chưa map được plan, thiếu security headers. Áp dụng guardrail an toàn: thêm public/_headers, migration 0008 expression index lower(email), lọc revoked_at trong entitlement, song song hoá đọc D1 ở /api/auth/me.
+- **EN:** Evidence-backed audit report (docs/audit-security-sso-perf-prm163.md): non-atomic Polar webhook writes and silently processed unmapped paid events, missing security headers. Applied safe guardrails: public/_headers, migration 0008 lower(email) expression indexes, revoked_at filtering in entitlement, parallel D1 reads in /api/auth/me.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `worker/index.ts` | 11 | 9 |
+| A? | `docs/` | binary | binary |
+| A? | `migrations/0008_expression_indexes.sql` | binary | binary |
+| A? | `public/_headers` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/worker/index.ts b/worker/index.ts
+index 3aab89c..e88febd 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -270,7 +270,7 @@ interface EntitlementInfo {
+   expiresAt: string | null;
+ }
+ const ENTITLEMENT_SQL = `SELECT plan_id, plan_tier, expires_at FROM polar_payments
+-  WHERE status = 'paid' AND granted = 1
++  WHERE status = 'paid' AND granted = 1 AND revoked_at IS NULL
+     AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
+ async function resolveEntitlement(db: D1Database, who: Identity): Promise<EntitlementInfo> {
+   if (who.isAdmin) return { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null };
+@@ -296,7 +296,7 @@ interface PetPassInfo {
+   expiresAt: string | null;
+ }
+ const PET_PASS_SQL = `SELECT plan_id, expires_at FROM polar_payments
+-  WHERE status = 'paid' AND granted = 1
++  WHERE status = 'paid' AND granted = 1 AND revoked_at IS NULL
+     AND plan_id IN ('petclub-half-year', 'petclub-full-year')
+     AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
+ async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInfo> {
+@@ -601,7 +601,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+           .bind(newStatus, nowIso, nowIso, sub).run();
+       }
+       const remaining = await db.prepare(
+-        `SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1
++        `SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1 AND revoked_at IS NULL
+            AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`
+       ).bind(sub).first<{ n: number }>();
+       if (!remaining?.n) {
+@@ -1049,16 +1049,18 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+   let entitlement: EntitlementInfo = isAdmin
+     ? { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null }
+     : { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+-  if (env.PINNOTE_DB && !isAdmin) {
+-    try { entitlement = await resolveEntitlement(env.PINNOTE_DB, who); }
+-    catch { entitlement = { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }; }
+-  }
+   let petPass: PetPassInfo = isAdmin
+     ? { active: true, planId: null, expiresAt: null }
+     : { active: false, planId: null, expiresAt: null };
++  // PRM-163: entitlement + pet-pass are independent reads - run them in
++  // parallel instead of serial D1 round-trips on every auth hydration.
++  // Each keeps its fail-closed catch (errors degrade to free, never pro).
+   if (env.PINNOTE_DB && !isAdmin) {
+-    try { petPass = await resolvePetPass(env.PINNOTE_DB, who); }
+-    catch { petPass = { active: false, planId: null, expiresAt: null }; }
++    const db = env.PINNOTE_DB;
++    [entitlement, petPass] = await Promise.all([
++      resolveEntitlement(db, who).catch((): EntitlementInfo => ({ isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null })),
++      resolvePetPass(db, who).catch((): PetPassInfo => ({ active: false, planId: null, expiresAt: null })),
++    ]);
+   }
+   const isPro = entitlement.isPro;
+   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
+```
+
 ## [ki-ch-hoa-t-thanh-toa-n-tha-t-pet-club-vip-pass--20261211-061731-15b8cf2] Kích hoạt thanh toán thật Pet Club VIP Pass qua Polar [PRM-161]
 <!-- coding-task id=ki-ch-hoa-t-thanh-toa-n-tha-t-pet-club-vip-pass--20261211-061731-15b8cf2 -->
 
