@@ -790,7 +790,7 @@ export default function App() {
       type: 'impression' | 'click';
       campaignId: string;
       creativeId: string;
-      slotId: AdSlotId;
+      slotId: string;
       surface: AdSurface;
       viewportBucket: AdViewportBucket;
       userTier: 'guest' | 'free';

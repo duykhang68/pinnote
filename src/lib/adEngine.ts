@@ -12,7 +12,7 @@ import type {
   DirectAdsState,
   ServedAdUnit,
 } from '../types/ads';
-import { AD_SLOT_BY_ID } from './adEntitlement';
+import { getAdSpotById, isAdSpotServable, normalizeAdSpots } from './adEntitlement';
 
 export const DIRECT_ADS_STORAGE_KEY = 'pinnote_direct_ads_state_v1';
 const SESSION_FREQ_KEY = 'pinnote_ad_session_freq_v1';
@@ -399,6 +399,7 @@ export function createSeedDirectAdsState(now = new Date()): DirectAdsState {
       minViewableMs: 1000,
       updatedAt: `${today}T08:00:00.000Z`,
     },
+    spots: normalizeAdSpots(undefined),
     advertisers,
     campaigns,
     creatives,
@@ -425,6 +426,7 @@ export function loadDirectAdsStateSync(): DirectAdsState {
         enforceNoAdsInEditor: true,
         maxActiveSlotsPerPage: 1,
       },
+      spots: normalizeAdSpots(parsed.spots),
       advertisers: parsed.advertisers,
       campaigns: parsed.campaigns,
       creatives: Array.isArray(parsed.creatives) ? parsed.creatives : fallback.creatives,
@@ -457,7 +459,7 @@ export function getSessionFrequencyMap(): Record<string, number> {
   }
 }
 
-export function incrementSessionFrequency(campaignId: string, slotId: AdSlotId): number {
+export function incrementSessionFrequency(campaignId: string, slotId: string): number {
   const key = `${campaignId}:${slotId}`;
   const map = getSessionFrequencyMap();
   const next = (map[key] ?? 0) + 1;
@@ -498,7 +500,7 @@ export function getCampaignTotals(
  */
 export function selectAdForSlot(params: {
   state: DirectAdsState;
-  slotId: AdSlotId;
+  slotId: string;
   surface: AdSurface;
   sessionFreqMap?: Record<string, number>;
   now?: Date;
@@ -506,6 +508,7 @@ export function selectAdForSlot(params: {
 }): ServedAdUnit | null {
   const { state, slotId, surface, sessionFreqMap = {}, now = new Date(), rotationSeed = 0 } = params;
   if (!state.governance.adsEnabled) return null;
+  if (!isAdSpotServable(state, slotId)) return null;
 
   const todayIso = getTodayIsoDate(now);
   const advertiserById = new Map(state.advertisers.map((a) => [a.id, a]));
@@ -583,7 +586,7 @@ export function recordAdEventInState(
     type: 'impression' | 'click';
     campaignId: string;
     creativeId: string;
-    slotId: AdSlotId;
+    slotId: string;
     surface: AdSurface;
     viewportBucket: AdViewportBucket;
     userTier: 'guest' | 'free';
@@ -654,7 +657,7 @@ export function buildCampaignPerformanceReport(
   let totalClicks = 0;
 
   const byDate = new Map<string, { impressions: number; clicks: number }>();
-  const bySlot = new Map<AdSlotId, { surface: AdSurface; impressions: number; clicks: number }>();
+  const bySlot = new Map<string, { surface: AdSurface; impressions: number; clicks: number }>();
   const bySurface = new Map<AdSurface, { impressions: number; clicks: number }>();
   const byCreative = new Map<string, { impressions: number; clicks: number }>();
 
@@ -733,7 +736,7 @@ export function buildCampaignPerformanceReport(
 
   const slotBreakdown = Array.from(bySlot.entries()).map(([slotId, m]) => ({
     slotId,
-    slotName: AD_SLOT_BY_ID[slotId]?.name ?? slotId,
+    slotName: getAdSpotById(state, slotId)?.name ?? slotId,
     surface: m.surface,
     impressions: m.impressions,
     clicks: m.clicks,
@@ -810,7 +813,7 @@ export function buildCampaignPerformanceReport(
 export interface CampaignReportFilter {
   fromDate?: string; // YYYY-MM-DD
   toDate?: string; // YYYY-MM-DD
-  slotId?: AdSlotId | 'all';
+  slotId?: string | 'all';
   surface?: AdSurface | 'all';
   ctaLabel?: string; // '' / 'all' = every CTA of the campaign
 }

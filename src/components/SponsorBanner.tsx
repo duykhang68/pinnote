@@ -13,9 +13,10 @@ import {
   incrementSessionFrequency,
   selectAdForSlot,
 } from '../lib/adEngine';
+import { getAdSpotById } from '../lib/adEntitlement';
 
 interface DirectBrandAdSlotProps {
-  slotId: AdSlotId;
+  slotId: string;
   surface: AdSurface;
   viewportBucket: AdViewportBucket;
   adsState: DirectAdsState;
@@ -26,7 +27,7 @@ interface DirectBrandAdSlotProps {
     type: 'impression' | 'click';
     campaignId: string;
     creativeId: string;
-    slotId: AdSlotId;
+    slotId: string;
     surface: AdSurface;
     viewportBucket: AdViewportBucket;
     userTier: 'guest' | 'free';
@@ -54,6 +55,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
 }) => {
   const containerRef = useRef<HTMLElement | null>(null);
   const impressionLoggedRef = useRef<string | null>(null);
+  const spotLockedHeightPx = getAdSpotById(adsState, slotId)?.lockedHeightPx;
 
   const selectedUnit = useMemo<ServedAdUnit | null>(() => {
     if (previewUnit) return previewUnit;
@@ -155,6 +157,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
       return (
         <aside
           aria-label="PinNote Pro house message"
+          style={spotLockedHeightPx ? { minHeight: `${spotLockedHeightPx}px` } : undefined}
           className="min-h-[84px] w-full bg-[#F8F9FA] border border-[#DADCE0] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden"
         >
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -180,7 +183,8 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
     return (
       <aside
         aria-label="PinNote Pro upgrade strip"
-        className="h-[62px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] px-2 print:hidden"
+        style={spotLockedHeightPx ? { height: `${spotLockedHeightPx}px` } : undefined}
+      className="h-[62px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] px-2 print:hidden"
       >
         <div className="w-full max-w-[728px] h-[50px] shrink-0 flex items-center justify-between gap-2 px-3 border border-[#DADCE0] bg-white">
           <div className="min-w-0 flex-1">
@@ -223,6 +227,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
       <aside
         ref={containerRef}
         aria-label={`Sponsored partner message from ${selectedUnit.advertiserName}`}
+        style={spotLockedHeightPx ? { minHeight: `${spotLockedHeightPx}px` } : undefined}
         className="min-h-[84px] w-full bg-white border border-[#DADCE0] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden"
       >
         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -281,9 +286,10 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
       <aside
         ref={containerRef}
         aria-label={`Sponsored partner strip from ${selectedUnit.advertiserName}`}
+        style={spotLockedHeightPx ? { height: `${spotLockedHeightPx}px` } : undefined}
         className="h-[54px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[#F8F9FA] px-2 print:hidden"
       >
-        <div className="w-full max-w-[728px] h-[44px] flex items-center justify-between gap-2 px-2.5 bg-white border border-[#DADCE0]">
+        <div style={spotLockedHeightPx ? { height: `${Math.max(36, spotLockedHeightPx - 10)}px` } : undefined} className="w-full max-w-[728px] h-[44px] flex items-center justify-between gap-2 px-2.5 bg-white border border-[#DADCE0]">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span
               className="w-6 h-6 shrink-0 flex items-center justify-center font-mono-num text-[10px] font-bold text-white"
@@ -326,7 +332,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
       aria-label={`Direct brand sponsor from ${selectedUnit.advertiserName}`}
       className="h-[62px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] px-2 print:hidden"
     >
-      <div className="w-full max-w-[728px] h-[50px] shrink-0 flex items-center justify-between gap-2.5 px-2.5 border border-[#DADCE0] bg-white">
+      <div style={spotLockedHeightPx ? { height: `${Math.max(36, spotLockedHeightPx - 12)}px` } : undefined} className="w-full max-w-[728px] h-[50px] shrink-0 flex items-center justify-between gap-2.5 px-2.5 border border-[#DADCE0] bg-white">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <div
             aria-hidden="true"

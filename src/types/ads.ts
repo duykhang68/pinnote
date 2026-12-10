@@ -23,8 +23,10 @@ export type CampaignPricingModel = 'flat_sponsorship' | 'cpm' | 'cpc';
 
 export type AdDisclosureBadge = 'SPONSORED' | 'PARTNER' | 'DIRECT AD';
 
+export type AdSlotStatus = 'active' | 'paused';
+
 export interface AdSlotDefinition {
-  id: AdSlotId;
+  id: string;
   name: string;
   surface: AdSurface;
   placementSummary: string;
@@ -33,6 +35,26 @@ export interface AdSlotDefinition {
   maxSlotsPerView: number;
   adsenseBestPracticeNote: string;
   allowedRoutes: string[];
+}
+
+export interface AdSpot {
+  id: string;
+  name: string;
+  surface: AdSurface;
+  placementSummary: string;
+  dimensionsLabel: string;
+  lockedHeightPx: number;
+  maxSlotsPerView: number;
+  adsenseBestPracticeNote: string;
+  allowedRoutes: string[];
+  /** Admin-managed lifecycle (separate from campaign flight status). */
+  status: AdSlotStatus;
+  /** Display/order priority in Admin AD Spot Manage (lower = earlier). */
+  priority: number;
+  /** System placements ship in code and can be edited/toggled but never deleted. */
+  isSystem?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Advertiser {
@@ -63,7 +85,7 @@ export interface AdCampaign {
   dailyImpressionCap: number; // 0 = uncapped
   frequencyCapPerSession: number; // max impressions per user session
   priority: 1 | 2 | 3; // 1 Standard, 2 Preferred, 3 Exclusive
-  slotIds: AdSlotId[];
+  slotIds: string[];
   targetSurfaces: AdSurface[];
   shareToken: string;
   notes?: string;
@@ -75,7 +97,7 @@ export interface AdCreative {
   id: string;
   campaignId: string;
   advertiserId: string;
-  slotId: AdSlotId;
+  slotId: string;
   headline: string;
   subcopy: string;
   badgeText: AdDisclosureBadge;
@@ -95,7 +117,7 @@ export interface AdDailyMetric {
   date: string; // YYYY-MM-DD
   campaignId: string;
   creativeId: string;
-  slotId: AdSlotId;
+  slotId: string;
   surface: AdSurface;
   impressions: number;
   clicks: number;
@@ -107,7 +129,7 @@ export interface AdTelemetryEvent {
   type: 'impression' | 'click';
   campaignId: string;
   creativeId: string;
-  slotId: AdSlotId;
+  slotId: string;
   surface: AdSurface;
   viewportBucket: AdViewportBucket;
   userTier: 'guest' | 'free';
@@ -126,6 +148,8 @@ export interface AdGovernanceConfig {
 export interface DirectAdsState {
   version: number;
   governance: AdGovernanceConfig;
+  /** Admin-managed AD Spot registry (falls back to seed spots for legacy snapshots). */
+  spots?: AdSpot[];
   advertisers: Advertiser[];
   campaigns: AdCampaign[];
   creatives: AdCreative[];
@@ -140,7 +164,7 @@ export interface DirectAdsState {
 export interface ServedAdUnit {
   campaignId: string;
   creativeId: string;
-  slotId: AdSlotId;
+  slotId: string;
   advertiserName: string;
   advertiserMonogram: string;
   brandColor: string;
@@ -201,7 +225,7 @@ export interface CampaignPerformanceReport {
     ctrPercent: number;
   }>;
   slotBreakdown: Array<{
-    slotId: AdSlotId;
+    slotId: string;
     slotName: string;
     surface: AdSurface;
     impressions: number;
@@ -217,7 +241,7 @@ export interface CampaignPerformanceReport {
   }>;
   creativeBreakdown: Array<{
     creativeId: string;
-    slotId: AdSlotId;
+    slotId: string;
     headline: string;
     badgeText: AdDisclosureBadge;
     ctaLabel: string;

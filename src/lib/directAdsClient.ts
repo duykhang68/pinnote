@@ -26,7 +26,7 @@ export async function postAdTelemetryEvent(payload: {
   type: 'impression' | 'click';
   campaignId: string;
   creativeId: string;
-  slotId: AdSlotId;
+  slotId: string;
   surface: AdSurface;
   viewportBucket: AdViewportBucket;
   userTier: 'guest' | 'free';

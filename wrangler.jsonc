@@ -1,11 +1,27 @@
 {
-  // Cloudflare Pages project for the PinNote static frontend.
-  // GitHub is the source/CI trigger only: .github/workflows/cloudflare-pages.yml
-  // builds `dist/` and deploys it here with Wrangler (`pages deploy`).
-  // The Express backend in server.ts is NOT part of this deployment — it
-  // keeps running as the optional Node API (see README "Deployment").
+  // Cloudflare-first deployment: GitHub is the source/CI trigger only.
+  // - Static frontend: Pages project `pinnote` serves `dist/` (this config).
+  // - API traffic (/api/*): the Worker entrypoint below proxies to the Node
+  //   origin in server.ts (ORIGIN_URL secret), so every existing backend
+  //   feature keeps working behind the custom domain.
+  // - Durable server data additionally mirrors into D1 (`PINNOTE_DB`) via
+  //   worker/schema.sql once the backend is pointed at Cloudflare.
+  // Deploy via .github/workflows/cloudflare-pages.yml (Wrangler).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "pinnote",
   "compatibility_date": "2025-06-01",
-  "pages_build_output_dir": "dist"
+  "pages_build_output_dir": "dist",
+  "main": "worker/index.ts",
+  "workers_dev": true,
+  "assets": {
+    "directory": "dist",
+    "binding": "STATIC_ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "PINNOTE_DB",
+      "database_name": "pinnote",
+      "database_id": "ccebc158-911e-4da2-9306-33b77598045d"
+    }
+  ]
 }

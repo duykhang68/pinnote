@@ -47,6 +47,11 @@ import {
   selectAdForSlot,
   type CampaignReportFilter,
 } from './src/lib/adEngine.ts';
+import {
+  getAdSpotById,
+  isAdSpotServable,
+  normalizeAdSpots,
+} from './src/lib/adEntitlement.ts';
 import type {
   GuideDownloadAnalyticsSummary,
   GuideDownloadFormat,

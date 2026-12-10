@@ -88,7 +88,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
   const [cmpDailyCap, setCmpDailyCap] = useState('2500');
   const [cmpFreqCap, setCmpFreqCap] = useState('4');
   const [cmpPriority, setCmpPriority] = useState<1 | 2 | 3>(2);
-  const [cmpSlots, setCmpSlots] = useState<AdSlotId[]>([
+  const [cmpSlots, setCmpSlots] = useState<string[]>([
     'footer_strip_320x50',
     'discovery_inline_card',
   ]);
@@ -390,7 +390,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     );
   };
 
-  const toggleSlotCheckbox = (slotId: AdSlotId) => {
+  const toggleSlotCheckbox = (slotId: string) => {
     setCmpSlots((prev) =>
       prev.includes(slotId) ? prev.filter((id) => id !== slotId) : [...prev, slotId]
     );
