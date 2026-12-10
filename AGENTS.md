@@ -276,6 +276,47 @@ The script upserts idempotently by `slug` (re-running never duplicates a
 post). Posts live only inside the Admin Zone — never in `/blog`, RSS, or
 the public `sitemap.xml`.
 
+## Bắt buộc: Đưa link Production/Nội bộ ở cuối mỗi task /
+## Mandatory: Include Production/Internal links at the end of every task
+
+Cuối **mỗi** task code, sau khi đã commit + push GitHub và CI hoàn tất,
+báo cáo cuối của agent **bắt buộc** đính kèm link truy cập thật, phân
+biệt rõ hai loại bề mặt — không để người dùng phải tự suy ra URL:
+
+- **Task production công khai** (frontend người dùng cuối): Production URL
+  đầy đủ, ví dụ `https://shday.app/pricing`.
+- **Task nội bộ** (Admin Zone, trang quản trị, nhật kí nội bộ): link nội
+  bộ đầy đủ, ví dụ `https://shday.app/admin/internal-techblog` — ghi rõ
+  “nội bộ (chỉ Admin)”, tuyệt đối không mô tả như trang production công khai.
+- **Backend/API**: endpoint đầy đủ kèm method và cơ chế xác thực (ví dụ
+  `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
+  chưa đăng nhập trả 401). Không bao giờ đưa giá trị secret/token vào báo cáo.
+- Kèm link GitHub của commit và lượt Actions run khi đã có.
+
+Trước khi báo “đã lên live”, agent phải kiểm chứng link thật (trang trả
+HTTP 200; API trả đúng mã kỳ vọng khi chưa xác thực). Nếu CI chưa chạy
+xong thì nói rõ “đang chờ CI” kèm link run, không tuyên bố đã live.
+
+At the end of **every** coding task, after committing + pushing to GitHub
+and CI completing, the agent's final report **must** include the real
+access links, clearly distinguishing the two surface types — never make
+the user guess the URL:
+
+- **Public production tasks** (end-user frontend): the full Production URL,
+  e.g. `https://shday.app/pricing`.
+- **Internal tasks** (Admin Zone, admin pages, internal journals): the full
+  internal link, e.g. `https://shday.app/admin/internal-techblog` — labelled
+  "internal (Admin-only)", never described as a public production page.
+- **Backend/API**: the full endpoint with method and auth mechanism (e.g.
+  `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
+  401 when unauthenticated). Never put secret/token values in the report.
+- Plus the GitHub commit link and Actions run link when available.
+
+Before claiming "live", the agent must verify the links for real (page
+returns HTTP 200; API returns the expected unauthenticated status). If CI
+has not finished yet, say "waiting for CI" with the run link — never claim
+live prematurely.
+
 ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
 ## Mandatory: Clean up test data after every deploy
 
