@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.26+175.15eb27f] — 2 commits lên production
+<!-- deploy-entry sha=15eb27f1b73569ad2e9f3aeac0041f8d15ff820b version=v2026.12.11.26+175.15eb27f run=48655740730 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:50:31 GMT+7 (2026-12-10T21:50:31.368Z)
+- **Commit deploy:** `15eb27f1b73569ad2e9f3aeac0041f8d15ff820b` (ordinal 175)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48655740730 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 9 file thay đổi · +1134 / −37 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `15eb27f` (home) complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]
+
+**docs**
+
+- `34c2d56` (changelog) record successful Cloudflare deploy c870580 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| M | `coding.md` | 409 | 0 |
+| M | `src/App.tsx` | 49 | 20 |
+| A | `src/components/HomeLandingView.tsx` | 447 | 0 |
+| M | `src/components/SmartBreadcrumb.tsx` | 3 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 132 | 1 |
+| M | `src/lib/routeTracking.ts` | 2 | 1 |
+| M | `src/lib/seoEngine.ts` | 53 | 14 |
+| M | `src/types/notes.ts` | 1 | 0 |
+
 ## [v2026.12.11.25+173.c870580] — 2 commits lên production
 <!-- deploy-entry sha=c8705803c8b45c446933829eea7bd86d05278927 version=v2026.12.11.25+173.c870580 run=48654128478 -->
 

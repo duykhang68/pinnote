@@ -6,9 +6,107 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:41:40.443Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:50:31.402Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-15eb27f",
+  "version": "v2026.12.11.26+175.15eb27f",
+  "publicVersion": "v2026.12.11.26",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:50:31 GMT+7",
+  "recordedAtIso": "2026-12-10T21:50:31.368Z",
+  "sha": "15eb27f1b73569ad2e9f3aeac0041f8d15ff820b",
+  "shortSha": "15eb27f",
+  "ordinal": 175,
+  "runId": "48655740730",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48655740730",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 9,
+  "additions": 1134,
+  "deletions": 37,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "15eb27f",
+    "type": "feat",
+    "scope": "home",
+    "label": "complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]",
+    "body": ""
+   },
+   {
+    "shortSha": "34c2d56",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c870580 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 409,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 49,
+    "deletions": 20
+   },
+   {
+    "status": "A",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 447,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 3,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 132,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 53,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "c8705803c8b45c446933829eea7bd86d05278927"
+ },
  {
   "id": "deploy-c870580",
   "version": "v2026.12.11.25+173.c870580",
@@ -7662,6 +7760,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-15eb27f",
+  "version": "v2026.12.11.26",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Home — complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]",
+  "titleEn": "Home — complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]",
+  "changesVi": [
+   "Home — complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]"
+  ],
+  "changesEn": [
+   "Home — complete shday.app landing page, EN-first toggle, pro CTA, and /pinnote route [PRM-150]"
+  ],
+  "sourceSha": "15eb27f1b73569ad2e9f3aeac0041f8d15ff820b",
+  "sourceShortSha": "15eb27f"
+ },
  {
   "id": "auto-c870580",
   "version": "v2026.12.11.25",
