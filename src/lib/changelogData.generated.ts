@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:23:51.405Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:32:32.693Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-97962f3",
+  "version": "v2026.12.11.45+216.97962f3",
+  "publicVersion": "v2026.12.11.45",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:32:32 GMT+7",
+  "recordedAtIso": "2026-12-10T23:32:32.670Z",
+  "sha": "97962f30abc48459c6a6743413ff785f0a05b7e2",
+  "shortSha": "97962f3",
+  "ordinal": 216,
+  "runId": "48673289885",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48673289885",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 372,
+  "deletions": 10,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5f7cb8c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 552dc57 [PRM-162] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "97962f3",
+    "type": "audit",
+    "scope": "security-sso-perf",
+    "label": "full-stack security, Google SSO, and performance audit with permanent guardrails [PRM-163]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 83,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "docs/audit-security-sso-perf-prm163.md",
+    "additions": 166,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0008_expression_indexes.sql",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/_headers",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 11,
+    "deletions": 9
+   }
+  ],
+  "previousSha": "552dc57096205d2e19a2aa8ed57fdfc9e3d4017b"
+ },
  {
   "id": "deploy-552dc57",
   "version": "v2026.12.11.44+214.552dc57",
