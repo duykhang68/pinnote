@@ -65,6 +65,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.29+65.2ae9fec] — 2 commits lên production
+<!-- deploy-entry sha=2ae9fec935316051548fa0a38498a5463b486c9d version=v2026.12.10.29+65.2ae9fec run=48475573278 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 11:55:33 GMT+7 (2026-12-10T04:55:33.781Z)
+- **Commit deploy:** `2ae9fec935316051548fa0a38498a5463b486c9d` (ordinal 65)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48475573278 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +361 / −28 dòng
+- **Tác giả commit:** github-actions[bot], Harry
+
+### Commit trong phiên
+
+**feat**
+
+- `2ae9fec` dedicated /word-break route for the Game section
+
+**docs**
+
+- `46915cb` (changelog) record successful Cloudflare deploy 0e26f57 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| M | `coding.md` | 215 | 0 |
+| M | `public/changelog.md` | 37 | 0 |
+| M | `src/App.tsx` | 50 | 4 |
+| M | `src/lib/routeTracking.ts` | 3 | 3 |
+| M | `src/lib/seoEngine.ts` | 19 | 21 |
+
 ## [v2026.12.10.28+63.0e26f57] — 2 commits lên production
 <!-- deploy-entry sha=0e26f5766b924afcc875ad0c06f0988dea312110 version=v2026.12.10.28+63.0e26f57 run=48443142865 -->
 
