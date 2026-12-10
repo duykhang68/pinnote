@@ -99,6 +99,47 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.46+103.e2841e4] — 2 commits lên production
+<!-- deploy-entry sha=e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7 version=v2026.12.10.46+103.e2841e4 run=48582744638 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:38:23 GMT+7 (2026-12-10T15:38:23.772Z)
+- **Commit deploy:** `e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7` (ordinal 103)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48582744638 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +1239 / −158 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e2841e4` (i18n) Batch 1 — Pricing single-language by locale (vi default)
+
+**docs**
+
+- `42c3409` (changelog) record successful Cloudflare deploy 4dbeba5 [skip ci]
+
+Chi tiết từ body commit `e2841e4`:
+
+- - ProUpgradeView fully locale-driven via pick(): plan cards, status
+- strip/badges, overview, Daily Limit promo, activation, payment
+- tabs, all Polar states, QR/license/review forms, toasts/validation
+- - scripts/audit-locale.mjs guard: 0 hard-coded JSX sentences remain
+- - Header VI|EN segmented control (44px) on every viewport replaces
+- the 28px desktop-only toggle
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| M | `coding.md` | 904 | 0 |
+| A | `scripts/audit-locale.mjs` | 37 | 0 |
+| M | `src/App.tsx` | 44 | 9 |
+| M | `src/components/ProUpgradeView.tsx` | 126 | 148 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.10.45+101.4dbeba5] — 2 commits lên production
 <!-- deploy-entry sha=4dbeba59b2357dace0d8c704b98af171d6a7a8e1 version=v2026.12.10.45+101.4dbeba5 run=48580368306 -->
 

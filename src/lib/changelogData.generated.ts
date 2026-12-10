@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:27:05.893Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:38:23.796Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e2841e4",
+  "version": "v2026.12.10.46+103.e2841e4",
+  "publicVersion": "v2026.12.10.46",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:38:23 GMT+7",
+  "recordedAtIso": "2026-12-10T15:38:23.772Z",
+  "sha": "e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7",
+  "shortSha": "e2841e4",
+  "ordinal": 103,
+  "runId": "48582744638",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48582744638",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 1239,
+  "deletions": 158,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e2841e4",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 1 — Pricing single-language by locale (vi default)",
+    "body": "- ProUpgradeView fully locale-driven via pick(): plan cards, status\nstrip/badges, overview, Daily Limit promo, activation, payment\ntabs, all Polar states, QR/license/review forms, toasts/validation\n- scripts/audit-locale.mjs guard: 0 hard-coded JSX sentences remain\n- Header VI|EN segmented control (44px) on every viewport replaces\nthe 28px desktop-only toggle"
+   },
+   {
+    "shortSha": "42c3409",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4dbeba5 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 904,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 44,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 126,
+    "deletions": 148
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "4dbeba59b2357dace0d8c704b98af171d6a7a8e1"
+ },
  {
   "id": "deploy-4dbeba5",
   "version": "v2026.12.10.45+101.4dbeba5",
@@ -4807,6 +4887,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e2841e4",
+  "version": "v2026.12.10.46",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 1 — Pricing single-language by locale (vi default)",
+  "titleEn": "I18n — Batch 1 — Pricing single-language by locale (vi default)",
+  "changesVi": [
+   "Ngôn ngữ — Batch 1 — Pricing single-language by locale (vi default)"
+  ],
+  "changesEn": [
+   "I18n — Batch 1 — Pricing single-language by locale (vi default)"
+  ],
+  "sourceSha": "e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7",
+  "sourceShortSha": "e2841e4"
+ },
  {
   "id": "auto-4dbeba5",
   "version": "v2026.12.10.45",
