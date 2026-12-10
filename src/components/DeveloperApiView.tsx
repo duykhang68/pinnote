@@ -38,7 +38,11 @@ import {
 
 type DevSubTab = 'overview' | 'keys' | 'playground' | 'webhooks' | 'docs';
 
+import { SmartTrafficDashboard } from './SmartTrafficDashboard';
+import type { SupportedLocale } from '../data/seoContent';
+
 interface DeveloperApiViewProps {
+  locale?: SupportedLocale;
   googleProfile: GoogleUserProfile | null;
   planTier: PlanTier;
   role: UserRole;
@@ -113,6 +117,7 @@ const PLAYGROUND_PRESETS: Array<{
 ];
 
 export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+  locale = 'vi',
   googleProfile,
   planTier,
   entitlement,
@@ -464,6 +469,8 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
             </button>
           </div>
         </div>
+
+        <SmartTrafficDashboard locale={locale} />
 
         {/* Sub-Tab Strip — Flat 0px */}
         <div className="grid grid-cols-2 sm:grid-cols-5 border border-[#DADCE0] bg-white">

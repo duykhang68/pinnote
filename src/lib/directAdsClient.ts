@@ -42,6 +42,21 @@ export async function postAdTelemetryEvent(payload: {
   } catch {
     // Offline-first PWA: local telemetry already persisted
   }
+  // First-party D1 ad analytics (bot-classified server-side at /api/track).
+  try {
+    const beaconBody = JSON.stringify({
+      path: window.location.pathname,
+      fullUrl: window.location.href,
+      sessionId: '',
+      adEvent: { spotId: payload.slotId, campaignName: payload.campaignId, type: payload.type },
+    });
+    const blob = new Blob([beaconBody], { type: 'application/json' });
+    if (!navigator.sendBeacon('/api/track', blob)) {
+      void fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: beaconBody, keepalive: true }).catch(() => undefined);
+    }
+  } catch {
+    // Analytics beacon is best-effort.
+  }
 }
 
 /**

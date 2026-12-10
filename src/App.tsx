@@ -4694,6 +4694,7 @@ export default function App() {
 
           {state.activeTab === 'api' && (
             <DeveloperApiView
+              locale={locale}
               googleProfile={googleProfile}
               planTier={accountEntitlement.planTier}
               role={effectiveRole}

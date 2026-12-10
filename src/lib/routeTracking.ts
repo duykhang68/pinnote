@@ -3,6 +3,7 @@ import type { NavTab } from '../types/notes';
 import { BILINGUAL_USER_GUIDES } from '../data/bilingualUserGuides';
 import type { UserGuideRoleId } from '../types/userGuide';
 import { probeSyncBackend } from './googleSyncClient';
+import { loadMyDemographicsRecord } from './demographics';
 
 /**
  * API-style route tracking codes (`trk_api_<route_slug>_<short_hash>`).
@@ -176,6 +177,68 @@ function saveLocalRouteEvents(events: RouteVisitEvent[]): void {
   }
 }
 
+interface FirstPartyTrackPayload {
+  path: string;
+  fullUrl: string;
+  referrer: string;
+  tab: string;
+  sub: string | null;
+  sessionId: string;
+  language: string;
+  webdriver: boolean;
+  viewport: { w: number; h: number };
+  utmSource: string;
+  utmMedium: string;
+  utmCampaign: string;
+  durationMs?: number;
+  dwellOnly?: boolean;
+  demographics?: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
+}
+
+/** First-party analytics beacon → Pages Worker POST /api/track (D1). Non-blocking, never throws. */
+function sendFirstPartyTrack(payload: FirstPartyTrackPayload): void {
+  try {
+    if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') return;
+    const body = JSON.stringify(payload);
+    let sent = false;
+    try {
+      const blob = new Blob([body], { type: 'application/json' });
+      sent = navigator.sendBeacon('/api/track', blob);
+    } catch { sent = false; }
+    if (!sent) {
+      void fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => undefined);
+    }
+  } catch {
+    // Analytics must never affect rendering or navigation.
+  }
+}
+
+let dwellState: { path: string; since: number; sub: string | null; tab: string } | null = null;
+let dwellListenerInstalled = false;
+function installDwellListener(): void {
+  if (dwellListenerInstalled || typeof window === 'undefined') return;
+  dwellListenerInstalled = true;
+  window.addEventListener('pagehide', () => {
+    if (!dwellState) return;
+    const durationMs = Date.now() - dwellState.since;
+    if (durationMs < 500) return;
+    sendFirstPartyTrack({
+      path: dwellState.path,
+      fullUrl: window.location.href,
+      referrer: document.referrer || '',
+      tab: dwellState.tab,
+      sub: dwellState.sub,
+      sessionId: getRouteTrackingSessionId(),
+      language: navigator.language || '',
+      webdriver: Boolean(navigator.webdriver),
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      utmSource: '', utmMedium: '', utmCampaign: '',
+      durationMs,
+      dwellOnly: true,
+    });
+  });
+}
+
 async function postRouteEventToBackend(event: RouteVisitEvent): Promise<void> {
   try {
     if (!(await probeSyncBackend())) return;
@@ -220,6 +283,28 @@ export function recordRouteVisit(
   events.push(event);
   saveLocalRouteEvents(events);
   void postRouteEventToBackend(event);
+  // First-party D1 analytics (Pages Worker /api/track) + dwell timing for pagehide.
+  installDwellListener();
+  dwellState = { path: canonicalPath, since: now, sub: opts?.sub ?? null, tab: opts?.tab ?? '' };
+  const search = new URLSearchParams(window.location.search);
+  const mine = loadMyDemographicsRecord();
+  sendFirstPartyTrack({
+    path: canonicalPath,
+    fullUrl: window.location.href,
+    referrer: document.referrer || '',
+    tab: opts?.tab ?? '',
+    sub: opts?.sub ?? null,
+    sessionId,
+    language: navigator.language || '',
+    webdriver: Boolean(navigator.webdriver),
+    viewport: { w: window.innerWidth, h: window.innerHeight },
+    utmSource: search.get('utm_source') || '',
+    utmMedium: search.get('utm_medium') || '',
+    utmCampaign: search.get('utm_campaign') || '',
+    demographics: mine && opts?.sub && mine.sub === opts.sub
+      ? { ageGroup: mine.ageGroup, gender: mine.gender, location: mine.location }
+      : undefined,
+  });
   return event;
 }
 

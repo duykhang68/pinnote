@@ -39,6 +39,7 @@ import {
   type DemographicBucket,
 } from '../lib/demographics';
 import { buildMenuRanking, loadMenuVisits } from '../lib/seoInsights';
+import { BrandD1Dashboard } from './BrandD1Dashboard';
 import type { AdminUserRecord } from '../types/admin';
 
 const BRAND_REPORT_COPY = {
@@ -1123,6 +1124,8 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
           )}
         </div>
       </section>
+
+      <BrandD1Dashboard locale={locale} onToast={onToast} />
 
       {/* Creative table */}
       <section className="bg-white border border-[#DADCE0] overflow-x-auto">

@@ -469,6 +469,262 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   return json({ ok: true, data: { received: true, duplicate: false, granted } });
 }
 
+// --- First-party route analytics + demographics (D1 pinnotedb) ---
+type TrafficType = 'human' | 'googlebot' | 'ai_bot' | 'bot';
+const GOOGLE_BOT_RE = /(Googlebot|Google-InspectionTool|AdsBot-Google|GoogleOther|Mediapartners-Google|Storebot-Google)/i;
+const AI_BOT_RE = /(GPTBot|ChatGPT-User|ClaudeBot|anthropic-ai|PerplexityBot|Applebot|Bytespider|CCBot|Google-Extended|cohere-ai|Meta-ExternalAgent|Amazonbot)/i;
+const OTHER_BOT_RE = /(bingbot|YandexBot|DuckDuckBot|Baidu|Slurp|bot|crawl|spider|HeadlessChrome|Lighthouse|curl|python-requests|python-urllib|wget|axios|node-fetch|Go-http-client|Java\/|okhttp|Pingdom|UptimeRobot|StatusCake|monitoring)/i;
+
+function classifyTraffic(ua: string, webdriver: boolean): { type: TrafficType; botName: string | null } {
+  const g = ua.match(GOOGLE_BOT_RE);
+  if (g) return { type: 'googlebot', botName: g[1] };
+  const ai = ua.match(AI_BOT_RE);
+  if (ai) return { type: 'ai_bot', botName: ai[1] };
+  const b = ua.match(OTHER_BOT_RE);
+  if (b) return { type: 'bot', botName: b[1] };
+  if (webdriver) return { type: 'bot', botName: 'Automation (webdriver)' };
+  if (!ua.trim()) return { type: 'bot', botName: 'No UA' };
+  return { type: 'human', botName: null };
+}
+function parseDevice(ua: string): { device: string; os: string; browser: string } {
+  const device = /iPad|Tablet|(Android(?!.*Mobile))/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop';
+  const os = /Windows/i.test(ua) ? 'Windows' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Android/i.test(ua) ? 'Android' : /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+  const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : '';
+  return { device, os, browser };
+}
+async function visitorHash(request: Request, ua: string): Promise<string> {
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
+  const day = new Date().toISOString().slice(0, 10); // daily-rotating, privacy-safe
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${ip}|${ua}|${day}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+function cfField(request: Request, header: string): string {
+  const cf = (request as Request & { cf?: Record<string, unknown> }).cf;
+  const fromCf = cf?.[header === 'cf-ipcountry' ? 'country' : header === 'cf-ipcity' ? 'city' : header === 'cf-region' ? 'region' : ''];
+  if (typeof fromCf === 'string' && fromCf) return fromCf;
+  return request.headers.get(header) || '';
+}
+interface TrackBody {
+  path?: string; fullUrl?: string; full_url?: string; referrer?: string; tab?: string;
+  utmSource?: string; utmMedium?: string; utmCampaign?: string;
+  language?: string; webdriver?: boolean; durationMs?: number; dwellOnly?: boolean;
+  sub?: string | null; sessionId?: string;
+  adEvent?: { spotId?: string; campaignName?: string; type?: string };
+  demographics?: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
+}
+
+async function handleTrack(request: Request, env: Env): Promise<Response> {
+  if (!env.PINNOTE_DB) return noDb();
+  let body: TrackBody = {};
+  try { body = JSON.parse(await request.text()) as TrackBody; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+  const ua = request.headers.get('user-agent') || '';
+  const { type, botName } = classifyTraffic(ua, body.webdriver === true);
+  const vhash = await visitorHash(request, ua);
+  const fullUrl = String(body.fullUrl || body.full_url || '').slice(0, 500);
+  let path = String(body.path || '').slice(0, 200);
+  if (!path.startsWith('/')) {
+    try { path = new URL(fullUrl || request.url).pathname; } catch { path = '/'; }
+  }
+  path = path.split('?')[0].split('#')[0] || '/';
+  const sub = typeof body.sub === 'string' && body.sub.trim() ? body.sub.trim().slice(0, 128) : null;
+  const nowIso = new Date().toISOString();
+  const { device, os, browser } = parseDevice(ua);
+  const country = cfField(request, 'cf-ipcountry');
+  const city = cfField(request, 'cf-ipcity');
+  const region = cfField(request, 'cf-region');
+  const durationMs = typeof body.durationMs === 'number' && Number.isFinite(body.durationMs) && body.durationMs > 0
+    ? Math.min(24 * 60 * 60 * 1000, Math.round(body.durationMs)) : null;
+  try {
+    if (body.dwellOnly) {
+      await env.PINNOTE_DB.prepare(
+        `UPDATE route_pageviews SET duration_ms = ? WHERE id = (
+           SELECT id FROM route_pageviews WHERE visitor_hash = ? AND path = ? ORDER BY created_at DESC LIMIT 1)`
+      ).bind(durationMs, vhash, path).run();
+    } else {
+      await env.PINNOTE_DB.prepare(
+        `INSERT INTO route_pageviews (path, full_url, visitor_hash, user_id, traffic_type, bot_name, referrer, utm_source, utm_medium, utm_campaign, country, city, region, device_type, os, browser, language, duration_ms, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(path, fullUrl, vhash, sub, type, botName, String(body.referrer || '').slice(0, 500),
+        String(body.utmSource || '').slice(0, 120), String(body.utmMedium || '').slice(0, 120), String(body.utmCampaign || '').slice(0, 120),
+        country, city, region, device, os, browser, String(body.language || '').slice(0, 32), durationMs, nowIso).run();
+    }
+    if (body.adEvent?.spotId && (body.adEvent.type === 'impression' || body.adEvent.type === 'click')) {
+      await env.PINNOTE_DB.prepare(
+        'INSERT INTO ad_spot_events (spot_id, campaign_name, route_path, event_type, traffic_type, visitor_hash, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(String(body.adEvent.spotId).slice(0, 80), String(body.adEvent.campaignName || '').slice(0, 120), path, body.adEvent.type, type, vhash, sub, nowIso).run();
+    }
+    if (sub && type === 'human') {
+      const demo = body.demographics ?? {};
+      const ageGroup = String(demo.ageGroup || '').trim().slice(0, 32);
+      const gender = String(demo.gender || '').trim().slice(0, 32);
+      const location = String(demo.location || '').trim().slice(0, 120) || city;
+      const displayName = String(demo.displayName || '').trim().slice(0, 120);
+      await env.PINNOTE_DB.prepare(
+        `INSERT INTO user_demographics (user_id, display_name, age_group, gender, location_city, country, primary_device, preferred_lang, total_visits, last_seen_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET
+           display_name = CASE WHEN excluded.display_name <> '' THEN excluded.display_name ELSE user_demographics.display_name END,
+           age_group = CASE WHEN excluded.age_group <> '' THEN excluded.age_group ELSE user_demographics.age_group END,
+           gender = CASE WHEN excluded.gender <> '' THEN excluded.gender ELSE user_demographics.gender END,
+           location_city = CASE WHEN excluded.location_city <> '' THEN excluded.location_city ELSE user_demographics.location_city END,
+           country = CASE WHEN excluded.country <> '' THEN excluded.country ELSE user_demographics.country END,
+           primary_device = excluded.primary_device,
+           preferred_lang = CASE WHEN excluded.preferred_lang <> '' THEN excluded.preferred_lang ELSE user_demographics.preferred_lang END,
+           total_visits = user_demographics.total_visits + 1,
+           last_seen_at = excluded.last_seen_at,
+           updated_at = excluded.updated_at`
+      ).bind(sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, country, device,
+        String(body.language || '').slice(0, 32), nowIso, nowIso).run();
+    }
+  } catch {
+    return err(500, 'TRACK_FAILED', 'Không ghi được thống kê.', 'Could not record analytics.');
+  }
+  return json({ ok: true, data: { trafficType: type } });
+}
+
+function windowSince(windowKey: string): string {
+  const now = Date.now();
+  if (windowKey === 'today') return new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z').toISOString();
+  if (windowKey === '7d') return new Date(now - 7 * 86400000).toISOString();
+  if (windowKey === '30d') return new Date(now - 30 * 86400000).toISOString();
+  return '';
+}
+async function requireAdmin(request: Request, env: Env): Promise<Response | null> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  if (!who.isAdmin) return err(403, 'FORBIDDEN', 'Chỉ Admin mới xem được báo cáo analytics.', 'Only admins can view analytics reports.');
+  return null;
+}
+interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
+
+async function handleAnalyticsRoutes(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return noDb();
+  const since = windowSince(url.searchParams.get('window') || '30d');
+  const { results } = await env.PINNOTE_DB.prepare(
+    `SELECT path, traffic_type, bot_name, visitor_hash, referrer, duration_ms, country, city, device_type, created_at
+     FROM route_pageviews WHERE (? = '' OR created_at >= ?) ORDER BY created_at DESC LIMIT 50000`
+  ).bind(since, since).all<PageviewRow>();
+  const rows = results ?? [];
+  let human = 0, googlebot = 0, bots = 0;
+  const byPath = new Map<string, { path: string; humanViews: number; googlebotHits: number; botHits: number; visitors: Set<string>; dwellSum: number; dwellCount: number; referrers: Map<string, number> }>();
+  for (const r of rows) {
+    if (r.traffic_type === 'human') human++; else if (r.traffic_type === 'googlebot') googlebot++; else bots++;
+    let g = byPath.get(r.path);
+    if (!g) { g = { path: r.path, humanViews: 0, googlebotHits: 0, botHits: 0, visitors: new Set(), dwellSum: 0, dwellCount: 0, referrers: new Map() }; byPath.set(r.path, g); }
+    if (r.traffic_type === 'human') {
+      g.humanViews++;
+      if (r.visitor_hash) g.visitors.add(r.visitor_hash);
+      if (typeof r.duration_ms === 'number' && r.duration_ms > 0) { g.dwellSum += r.duration_ms; g.dwellCount++; }
+      if (r.referrer) g.referrers.set(r.referrer, (g.referrers.get(r.referrer) ?? 0) + 1);
+    } else if (r.traffic_type === 'googlebot') g.googlebotHits++; else g.botHits++;
+  }
+  const routes = [...byPath.values()].map((g) => {
+    let topReferrer = '';
+    let topN = 0;
+    for (const [ref, n] of g.referrers) if (n > topN) { topN = n; topReferrer = ref; }
+    return {
+      path: g.path, humanViews: g.humanViews, uniqueVisitors: g.visitors.size,
+      googlebotHits: g.googlebotHits, botHits: g.botHits,
+      avgDwellMs: g.dwellCount ? Math.round(g.dwellSum / g.dwellCount) : 0, topReferrer,
+    };
+  }).sort((a, b) => b.humanViews - a.humanViews || a.path.localeCompare(b.path));
+  const total = rows.length;
+  const mostCrawled = [...routes].sort((a, b) => b.googlebotHits - a.googlebotHits)[0] ?? null;
+  return json({
+    ok: true,
+    data: {
+      kpis: {
+        totalVisits: total, humanVisitors: human, googlebotCrawls: googlebot, otherBots: bots,
+        humanRatioPct: total ? Math.round((human / total) * 1000) / 10 : 0,
+        activeRoutes: routes.length,
+      },
+      breakdown: { human, googlebot, bots },
+      routes,
+      mostVisitedRoute: routes.find((r) => r.humanViews > 0)?.path ?? null,
+      mostCrawledRoute: mostCrawled && mostCrawled.googlebotHits > 0 ? mostCrawled.path : null,
+      recentHits: rows.slice(0, 20).map((r) => ({
+        path: r.path, trafficType: r.traffic_type, botName: r.bot_name,
+        country: r.country, city: r.city, deviceType: r.device_type, createdAt: r.created_at,
+      })),
+    },
+  });
+}
+
+async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return noDb();
+  const since = windowSince(url.searchParams.get('window') || '30d');
+  const spot = url.searchParams.get('spot') || '';
+  const route = url.searchParams.get('route') || '';
+  const { results: adRows } = await env.PINNOTE_DB.prepare(
+    `SELECT spot_id, campaign_name, route_path, event_type, traffic_type, visitor_hash, created_at
+     FROM ad_spot_events WHERE (? = '' OR created_at >= ?) AND (? = '' OR spot_id = ?) AND (? = '' OR route_path = ?)
+     ORDER BY created_at DESC LIMIT 50000`
+  ).bind(since, since, spot, spot, route, route).all<Record<string, string>>();
+  const events = adRows ?? [];
+  const humanEvents = events.filter((e) => e.traffic_type === 'human');
+  const impressions = humanEvents.filter((e) => e.event_type === 'impression').length;
+  const clicks = humanEvents.filter((e) => e.event_type === 'click').length;
+  const { results: demoRows } = await env.PINNOTE_DB.prepare(
+    `SELECT age_group, gender, location_city, country, primary_device, preferred_lang, total_visits FROM user_demographics
+     WHERE (? = '' OR last_seen_at >= ?)`
+  ).bind(since, since).all<Record<string, string>>();
+  const demos = demoRows ?? [];
+  const pctBuckets = (pick: (r: Record<string, string>) => string, labels: Record<string, { vi: string; en: string }>) => {
+    const counts = new Map<string, number>();
+    for (const r of demos) { const k = pick(r) || '__unspecified__'; counts.set(k, (counts.get(k) ?? 0) + 1); }
+    const total = Math.max(1, demos.length);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([key, count]) => ({
+      key, labelVi: labels[key]?.vi ?? key, labelEn: labels[key]?.en ?? key,
+      count, pct: Math.round((count / total) * 1000) / 10,
+    }));
+  };
+  const { results: pvRows } = await env.PINNOTE_DB.prepare(
+    `SELECT path, created_at FROM route_pageviews WHERE traffic_type = 'human' AND (? = '' OR created_at >= ?) LIMIT 50000`
+  ).bind(since, since).all<{ path: string; created_at: string }>();
+  const routeCounts = new Map<string, number>();
+  const hourCounts = new Array<number>(24).fill(0);
+  for (const r of pvRows ?? []) {
+    routeCounts.set(r.path, (routeCounts.get(r.path) ?? 0) + 1);
+    const hour = new Date(new Date(r.created_at).getTime() + 7 * 3600000).getUTCHours();
+    hourCounts[hour]++;
+  }
+  return json({
+    ok: true,
+    data: {
+      ads: {
+        humanImpressions: impressions, humanClicks: clicks,
+        ctrPct: impressions ? Math.round((clicks / impressions) * 10000) / 100 : 0,
+        uniqueHumanReach: new Set(humanEvents.map((e) => e.visitor_hash).filter(Boolean)).size,
+        botEventsFiltered: events.length - humanEvents.length, totalEvents: events.length,
+      },
+      demographics: {
+        totalUsers: demos.length, totalVisits: demos.reduce((s, r) => s + (Number(r.total_visits) || 0), 0),
+        ageGroups: pctBuckets((r) => String(r.age_group || ''), {
+          '18-24': { vi: '18–24', en: '18–24' }, '25-34': { vi: '25–34', en: '25–34' },
+          '35-44': { vi: '35–44', en: '35–44' }, '45-54': { vi: '45–54', en: '45–54' }, '55+': { vi: '55+', en: '55+' },
+          'under-18': { vi: 'Dưới 18', en: 'Under 18' }, 'Chưa cập nhật': { vi: 'Chưa cập nhật', en: 'Unspecified' },
+        }),
+        genders: pctBuckets((r) => String(r.gender || ''), {
+          female: { vi: 'Nữ', en: 'Female' }, male: { vi: 'Nam', en: 'Male' },
+          other: { vi: 'Khác', en: 'Other' }, 'prefer-not-to-say': { vi: 'Không muốn nêu', en: 'Prefer not to say' },
+          'Chưa cập nhật': { vi: 'Chưa cập nhật', en: 'Unspecified' },
+        }),
+        locations: pctBuckets((r) => String(r.location_city || ''), {}),
+        countries: pctBuckets((r) => String(r.country || ''), {}),
+        devices: pctBuckets((r) => String(r.primary_device || ''), {
+          mobile: { vi: 'Mobile', en: 'Mobile' }, desktop: { vi: 'Desktop', en: 'Desktop' }, tablet: { vi: 'Tablet', en: 'Tablet' },
+        }),
+      },
+      topRoutes: [...routeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([path, count]) => ({ path, count })),
+      peakHours: hourCounts.map((count, hour) => ({ hour, count })),
+    },
+  });
+}
+
 async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Response> {
   if (!env.ORIGIN_URL) {
     return err(404, 'ROUTE_NOT_FOUND', 'Không có API này.', 'No such API route.');
@@ -508,6 +764,9 @@ export default {
       if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+      if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+      if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+      if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
         return await handleMedia(request, env, url);
