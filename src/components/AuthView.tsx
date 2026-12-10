@@ -14,6 +14,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { SupportedLocale } from '../data/seoContent';
 import type { UserRole } from '../types/admin';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { RetentionExchangeSection } from './RetentionExchangeSection';
 import {
   AGE_GROUPS,
   GENDER_OPTIONS,
@@ -317,6 +318,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
             </p>
           </div>
         )}
+
+        {/* Retention Time Exchange — signed-in users only (PRM-147; guests never see it) */}
+        {googleProfile && <RetentionExchangeSection locale={locale} onToast={onToast} />}
       </section>
 
       {/* Security & Cross-Surface Alignment Summary */}

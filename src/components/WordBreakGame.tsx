@@ -18,6 +18,7 @@ import {
   recordWordBreakPoints,
 } from '../lib/wordBreakScore';
 import type { SupportedLocale } from '../data/seoContent';
+import { RetentionHud } from './RetentionHud';
 
 const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
 
@@ -175,6 +176,8 @@ interface WordBreakGameProps {
   /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
   onScoreRecorded?: (lifetimePoints: number) => void;
   locale?: SupportedLocale;
+  /** Hiện HUD thời gian tích luỹ (chỉ trang /word-break đầy đủ, PRM-147). */
+  showRetentionHud?: boolean;
 }
 
 export const WordBreakGame: React.FC<WordBreakGameProps> = ({
@@ -183,6 +186,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
   googleSub = null,
   onScoreRecorded,
   locale = 'vi',
+  showRetentionHud = false,
 }) => {
   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
@@ -804,12 +808,17 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
         <span className="text-[#5F6368]">
           {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
+
           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
         </span>
         <span className="font-bold text-[#137333]">
           {pick({ vi: `Túi Mù hiếm +${computeWordBreakBoost(lifetimePoints).bonusPercent}%`, en: `Blind Box rare +${computeWordBreakBoost(lifetimePoints).bonusPercent}%` })}
         </span>
       </div>
+
+      {showRetentionHud && (
+        <RetentionHud googleSub={googleSub} locale={locale} paused={isPuzzleComplete} />
+      )}
 
       {/* Compact Crossword Grid Area */}
       <div className="p-3 bg-[#F8F9FA] flex items-center justify-center min-h-[214px] border-b border-[var(--ws-border)]">

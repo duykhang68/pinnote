@@ -51,6 +51,370 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [retention-prm147] PRM-147: HUD Retention Time trên /word-break + Đổi thời gian tích luỹ trong Tài khoản
+<!-- coding-task id=retention-prm147 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:48:48 GMT+7 (2026-12-10T20:48:48.185Z)
+- **HEAD lúc ghi:** `6dc927995e5bea0eb3f06d1ac9a12a862f714713` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 8 file · +198 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** PRM-147: live Retention Time HUD on /word-break + Retention Time Exchange in Account
+- **VI:** Audit trước khi code: DB thật là pinnotedb (không có shdaydb), chưa có SHcoin/sổ retention server nào; retention hiện hữu gồm useActiveRetention toàn cục (chỉ tính khi tab hiện, bỏ tick treo >5s — App) nuôi Labubu bằng phút localStorage paid-only, hint Word-Break đếm trên D1 (migration 0004), Pro xác thực qua polar_payments ở /api/auth/me. Thiết kế mới tái dùng đúng các perks đó: migration 0006_retention_time_exchange.sql tạo retention_balances (total/available/redeemed seconds, bonus_hints pool, pro_trial_until, last_sync_at), retention_exchange_tiers seed 4 gói (20 hint/1800s, 100 hint/7200s, Pro thử 1 ngày/43200s, 7 ngày/259200s), retention_redemptions có UNIQUE(user_id,idempotency_key) chống đổi trùng. Worker thêm GET /api/retention/status, POST /api/retention/sync (cap cứng: mỗi sync tối đa 120s và không vượt thời gian tường trôi qua từ sync trước +30s ân hạn, sync cách nhau <5s không được cộng — chống bơm giây), POST /api/retention/exchange (UPDATE điều kiện available>=cost nguyên tử rồi mới cấp perk: hint_bonus cộng pool được hint API trừ khi vượt mức ngày, pro_trial_days cộng dồn pro_trial_until và /api/auth/me tính là Pro khi còn hạn). HUD mới RetentionHud chỉ mount trên trang game đầy đủ (không ở Duo pane), ẩn hoàn toàn với khách: khung cố định 46px, nghỉ hiện tổng tích luỹ VI 'X giờ Y phút (Z ngày)'/EN 'Xh Ym (Z days)', đang chơi (tương tác trong 90s, tab hiện, bảng chưa xong) chuyển sang HH:MM:SS JetBrains Mono tabular-nums trong cùng khung; heartbeat 30 giây chơi + flush khi ẩn tab/pagehide bằng fetch keepalive. Mục Đổi thời gian tích luỹ trong AuthView (chỉ khi đã đăng nhập): 3 ô tổng/đổi được/đã đổi, danh sách gói với thanh tiến độ 0px và nút Đổi ngay/Reedem khoá khi chưa đủ, lịch sử đã đổi, mọi chuỗi qua pick VI/EN. Đã áp migration 0006 lên pinnotedb remote và verify 4 tiers; tsc/build/audit-locale trên các file mới = 0 vi phạm (App.tsx còn 8 chuỗi cứng cũ ngoài phạm vi, liệt kê trung thực ở báo cáo). Không chạm /focus.
+- **EN:** Audit before coding: the real DB is pinnotedb (no shdaydb exists), and there is no SHcoin or server retention ledger; existing retention is the global useActiveRetention hook (visible tab only, >5s suspended ticks excluded — in App) feeding localStorage Labubu minutes for paid accounts, D1-counted Word-Break hints (migration 0004), and Pro verified via polar_payments in /api/auth/me. The new system reuses exactly those perks: migration 0006_retention_time_exchange.sql creates retention_balances (total/available/redeemed seconds, bonus_hints pool, pro_trial_until, last_sync_at), retention_exchange_tiers seeded with 4 tiers (20 hints/1800s, 100 hints/7200s, 1-day Pro trial/43200s, 7-day/259200s), and retention_redemptions with UNIQUE(user_id, idempotency_key) against double-redemption. The worker adds GET /api/retention/status, POST /api/retention/sync (hard caps: at most 120s per sync and never more than wall-clock elapsed since the previous sync +30s grace, syncs <5s apart credit nothing — anti-inflation), and POST /api/retention/exchange (atomic conditional UPDATE available>=cost, then grant: hint_bonus feeds the pool the hint API spends beyond the daily limit, pro_trial_days stacks pro_trial_until which /api/auth/me honours as Pro while active). New RetentionHud mounts only on the full game page (not the Duo pane) and is fully hidden for guests: a fixed 46px strip shows the cumulative VI 'X giờ Y phút (Z ngày)' / EN 'Xh Ym (Z days)' label when idle and switches to live HH:MM:SS in JetBrains Mono tabular-nums in the same box while playing (interaction within 90s, tab visible, puzzle unfinished); 30s active heartbeat plus flush on tab-hide/pagehide via fetch keepalive. The Retention Exchange section in AuthView (signed-in only) shows total/available/redeemed stats, tier cards with 0px progress bars and a disabled-until-affordable Redeem button, and redemption history, with every string through VI/EN pick(). Migration 0006 applied to remote pinnotedb and all 4 tiers verified; tsc/build/audit-locale on the new files = 0 violations (App.tsx still carries 8 pre-existing hard-coded strings outside this scope, reported honestly). /focus untouched.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AuthView.tsx` | 4 | 0 |
+| M | `src/components/WordBreakGame.tsx` | 9 | 0 |
+| M | `worker/index.ts` | 184 | 5 |
+| A? | `migrations/0006_retention_time_exchange.sql` | binary | binary |
+| A? | `src/components/RetentionExchangeSection.tsx` | binary | binary |
+| A? | `src/components/RetentionHud.tsx` | binary | binary |
+| A? | `src/lib/retention.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 731f396..ee73706 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3350,6 +3350,7 @@ export default function App() {
+         onToast={(msg) => showToast(msg)}
+         googleSub={googleProfile?.sub ?? null}
+         onScoreRecorded={setWordBreakPoints}
++        showRetentionHud={state.activeTab === 'game'}
+       />
+     );
+ 
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index 1391f2c..256d7af 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -14,6 +14,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { SupportedLocale } from '../data/seoContent';
+ import type { UserRole } from '../types/admin';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import { RetentionExchangeSection } from './RetentionExchangeSection';
+ import {
+   AGE_GROUPS,
+   GENDER_OPTIONS,
+@@ -317,6 +318,9 @@ export const AuthView: React.FC<AuthViewProps> = ({
+             </p>
+           </div>
+         )}
++
++        {/* Retention Time Exchange — signed-in users only (PRM-147; guests never see it) */}
++        {googleProfile && <RetentionExchangeSection locale={locale} onToast={onToast} />}
+       </section>
+ 
+       {/* Security & Cross-Surface Alignment Summary */}
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 35fdff7..67caf6d 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -18,6 +18,7 @@ import {
+   recordWordBreakPoints,
+ } from '../lib/wordBreakScore';
+ import type { SupportedLocale } from '../data/seoContent';
++import { RetentionHud } from './RetentionHud';
+ 
+ const GAME_STORAGE_KEY = 'pinnote_wordbreak_v1';
+ 
+@@ -175,6 +176,8 @@ interface WordBreakGameProps {
+   /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
+   onScoreRecorded?: (lifetimePoints: number) => void;
+   locale?: SupportedLocale;
++  /** Hiện HUD thời gian tích luỹ (chỉ trang /word-break đầy đủ, PRM-147). */
++  showRetentionHud?: boolean;
+ }
+ 
+ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+@@ -183,6 +186,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+   googleSub = null,
+   onScoreRecorded,
+   locale = 'vi',
++  showRetentionHud = false,
+ }) => {
+   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
+@@ -804,6 +808,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
+         <span className="text-[#5F6368]">
+           {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
++
+           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
+         </span>
+         <span className="font-bold text-[#137333]">
+@@ -811,6 +816,10 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+         </span>
+       </div>
+ 
++      {showRetentionHud && (
++        <RetentionHud googleSub={googleSub} locale={locale} paused={isPuzzleComplete} />
++      )}
++
+       {/* Compact Crossword Grid Area */}
+       <div className="p-3 bg-[#F8F9FA] flex items-center justify-center min-h-[214px] border-b border-[var(--ws-border)]">
+         <div
+diff --git a/worker/index.ts b/worker/index.ts
+index ae5ace2..07c7d21 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -803,6 +803,13 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+           ).bind(who.email).first<{ ok: number }>()
+         : null;
+       isPro = Boolean(bySub || byEmail);
++      // Retention exchange: an active Pro trial window also counts as Pro.
++      if (!isPro) {
++        const trial = await env.PINNOTE_DB.prepare(
++          'SELECT pro_trial_until FROM retention_balances WHERE user_id = ?'
++        ).bind(who.sub).first<{ pro_trial_until: string | null }>();
++        if (trial?.pro_trial_until && trial.pro_trial_until > new Date().toISOString()) isPro = true;
++      }
+     } catch { isPro = false; }
+   }
+   const isAdmin = who.isAdmin;
+@@ -1023,20 +1030,27 @@ async function handleDemographicsSync(request: Request, env: Env): Promise<Respo
+     return err(500, 'DEMOGRAPHICS_SAVE_FAILED', 'Không lưu được thông tin nhân khẩu học.', 'Could not save demographics.');
+   }
+ }
+-async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number }> {
++async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number; baseLimit: number; retentionHintPool: number }> {
+   let complete = false;
+   try {
+     const row = await env.PINNOTE_DB!.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
+       .bind(sub).first<{ age_group: string; gender: string; location_city: string }>();
+     complete = demographicsComplete(row);
+   } catch { /* treat as incomplete */ }
+-  return { complete, limit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0) };
++  let retentionHintPool = 0;
++  try {
++    const bal = await env.PINNOTE_DB!.prepare('SELECT bonus_hints FROM retention_balances WHERE user_id = ?')
++      .bind(sub).first<{ bonus_hints: number }>();
++    retentionHintPool = Math.max(0, bal?.bonus_hints ?? 0);
++  } catch { /* no retention ledger yet */ }
++  const baseLimit = HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0);
++  return { complete, limit: baseLimit + retentionHintPool, baseLimit, retentionHintPool };
+ }
+ async function handleWordBreakHintStatus(request: Request, env: Env): Promise<Response> {
+   const who = await verifyIdentity(request, env);
+   if (!who) return needAuth();
+   if (!env.PINNOTE_DB) return noDb();
+-  const { complete, limit } = await hintEntitlement(env, who.sub);
++  const { complete, limit, retentionHintPool } = await hintEntitlement(env, who.sub);
+   const day = gmt7DayKey();
+   let used = 0;
+   try {
+@@ -1044,13 +1058,13 @@ async function handleWordBreakHintStatus(request: Request, env: Env): Promise<Re
+       .bind(who.sub, day).first<{ hint_count: number }>();
+     used = row?.hint_count ?? 0;
+   } catch { /* ignore */ }
+-  return json({ ok: true, data: { used, limit, remaining: Math.max(0, limit - used), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day } });
++  return json({ ok: true, data: { used, limit, remaining: Math.max(0, limit - used), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, retentionHintPool, day } });
+ }
+ async function handleWordBreakHintConsume(request: Request, env: Env): Promise<Response> {
+   const who = await verifyIdentity(request, env);
+   if (!who) return needAuth();
+   if (!env.PINNOTE_DB) return noDb();
+-  const { complete, limit } = await hintEntitlement(env, who.sub);
++  const { complete, limit, baseLimit } = await hintEntitlement(env, who.sub);
+   const day = gmt7DayKey();
+   const nowIso = new Date().toISOString();
+   try {
+@@ -1071,6 +1085,12 @@ async function handleWordBreakHintConsume(request: Request, env: Env): Promise<R
+       `UPDATE word_break_hint_usage SET hint_count = hint_count + 1, bonus_applied = ?, updated_at = ?
+        WHERE user_id = ? AND usage_date = ?`
+     ).bind(complete ? 1 : 0, nowIso, who.sub, day).run();
++    // Hints beyond the daily base+demographics limit spend the retention pool.
++    if (used >= baseLimit) {
++      await env.PINNOTE_DB.prepare(
++        'UPDATE retention_balances SET bonus_hints = bonus_hints - 1, updated_at = ? WHERE user_id = ? AND bonus_hints > 0'
++      ).bind(nowIso, who.sub).run();
++    }
+     return json({
+       ok: true,
+       data: { allowed: true, used: used + 1, limit, remaining: Math.max(0, limit - used - 1), complete, bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0, day },
+@@ -1080,6 +1100,162 @@ async function handleWordBreakHintConsume(request: Request, env: Env): Promise<R
+   }
+ }
+ 
++// --- Retention Time ledger + exchange (PRM-147) ---
++// Seconds are client-reported active-play deltas, hard-capped server-side:
++// a sync may credit at most the wall-clock elapsed since the previous sync
++// (+30s grace, ≤120s per request), and syncs <5s apart credit nothing —
++// so inflating `deltaSeconds` cannot mint redeemable time.
++interface RetentionBalanceRow {
++  total_seconds: number; available_seconds: number; redeemed_seconds: number;
++  bonus_hints: number; pro_trial_until: string | null; last_sync_at: string | null;
++}
++async function ensureRetentionBalance(env: Env, who: Identity): Promise<void> {
++  const nowIso = new Date().toISOString();
++  await env.PINNOTE_DB!.prepare(
++    `INSERT INTO retention_balances (user_id, email, created_at, updated_at)
++     VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING`
++  ).bind(who.sub, who.email, nowIso, nowIso).run();
++}
++async function retentionPayload(env: Env, sub: string) {
++  const bal = await env.PINNOTE_DB!.prepare(
++    'SELECT total_seconds, available_seconds, redeemed_seconds, bonus_hints, pro_trial_until, last_sync_at FROM retention_balances WHERE user_id = ?'
++  ).bind(sub).first<RetentionBalanceRow>();
++  const tiers = await env.PINNOTE_DB!.prepare(
++    'SELECT id, cost_seconds, reward_key, reward_value, title_vi, title_en, description_vi, description_en FROM retention_exchange_tiers WHERE enabled = 1 ORDER BY sort_order ASC, cost_seconds ASC'
++  ).all();
++  const hist = await env.PINNOTE_DB!.prepare(
++    'SELECT id, tier_id, cost_seconds, reward_key, reward_value, created_at FROM retention_redemptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 20'
++  ).bind(sub).all();
++  return {
++    totalSeconds: bal?.total_seconds ?? 0,
++    availableSeconds: bal?.available_seconds ?? 0,
++    redeemedSeconds: bal?.redeemed_seconds ?? 0,
++    hintBonusPool: bal?.bonus_hints ?? 0,
++    proTrialUntil: bal?.pro_trial_until ?? null,
++    lastSyncAt: bal?.last_sync_at ?? null,
++    tiers: (tiers.results ?? []).map((t) => {
++      const r = t as unknown as Record<string, unknown>;
++      return {
++        id: String(r.id), costSeconds: Number(r.cost_seconds), rewardKey: String(r.reward_key),
++        rewardValue: Number(r.reward_value), titleVi: String(r.title_vi), titleEn: String(r.title_en),
++        descriptionVi: String(r.description_vi ?? ''), descriptionEn: String(r.description_en ?? ''),
++      };
++    }),
++    history: (hist.results ?? []).map((h) => {
++      const r = h as unknown as Record<string, unknown>;
++      return {
++        id: String(r.id), tierId: String(r.tier_id), costSeconds: Number(r.cost_seconds),
++        rewardKey: String(r.reward_key), rewardValue: Number(r.reward_value), createdAt: String(r.created_at),
++      };
++    }),
++  };
++}
++async function handleRetentionStatus(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  await ensureRetentionBalance(env, who);
++  return json({ ok: true, data: await retentionPayload(env, who.sub) });
++}
++async function handleRetentionSync(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  let body: { deltaSeconds?: unknown };
++  try { body = JSON.parse(await request.text()) as { deltaSeconds?: unknown }; }
++  catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
++  const delta = Number(body.deltaSeconds);
++  if (!Number.isFinite(delta) || delta < 0) return err(400, 'BAD_DELTA', 'Số giây đồng bộ không hợp lệ.', 'Invalid sync delta.');
++  await ensureRetentionBalance(env, who);
++  const now = new Date();
++  const nowIso = now.toISOString();
++  const bal = await env.PINNOTE_DB.prepare('SELECT last_sync_at FROM retention_balances WHERE user_id = ?')
++    .bind(who.sub).first<{ last_sync_at: string | null }>();
++  let applied = 0;
++  if (delta > 0) {
++    const lastMs = bal?.last_sync_at ? Date.parse(bal.last_sync_at) : NaN;
++    const elapsedSec = Number.isFinite(lastMs) ? Math.max(0, Math.floor((now.getTime() - lastMs) / 1000)) : 300;
++    if (elapsedSec >= 5) {
++      const cap = Math.min(120, elapsedSec + 30);
++      applied = Math.min(Math.floor(delta), cap);
++    }
++  }
++  if (applied > 0) {
++    await env.PINNOTE_DB.prepare(
++      `UPDATE retention_balances SET total_seconds = total_seconds + ?, available_seconds = available_seconds + ?,
++       last_sync_at = ?, updated_at = ? WHERE user_id = ?`
++    ).bind(applied, applied, nowIso, nowIso, who.sub).run();
++  } else if (delta === 0) {
++    await env.PINNOTE_DB.prepare('UPDATE retention_balances SET last_sync_at = ?, updated_at = ? WHERE user_id = ?')
++      .bind(nowIso, nowIso, who.sub).run();
++  }
++  const data = await retentionPayload(env, who.sub);
++  return json({ ok: true, data: { ...data, creditedSeconds: applied } });
++}
++async function handleRetentionExchange(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  let body: { tierId?: unknown; idempotencyKey?: unknown };
++  try { body = JSON.parse(await request.text()) as { tierId?: unknown; idempotencyKey?: unknown }; }
++  catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
++  const tierId = String(body.tierId || '').trim().slice(0, 64);
++  const idem = String(body.idempotencyKey || '').trim().slice(0, 96);
++  if (!tierId || !idem) return err(400, 'BAD_REQUEST', 'Thiếu gói đổi hoặc khoá chống trùng.', 'Missing tier or idempotency key.');
++  await ensureRetentionBalance(env, who);
++  const existing = await env.PINNOTE_DB.prepare(
++    'SELECT id FROM retention_redemptions WHERE user_id = ? AND idempotency_key = ?'
++  ).bind(who.sub, idem).first<{ id: string }>();
++  if (existing) {
++    return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: true } });
++  }
++  const tier = await env.PINNOTE_DB.prepare(
++    'SELECT id, cost_seconds, reward_key, reward_value FROM retention_exchange_tiers WHERE id = ? AND enabled = 1'
++  ).bind(tierId).first<{ id: string; cost_seconds: number; reward_key: string; reward_value: number }>();
++  if (!tier) return err(404, 'TIER_NOT_FOUND', 'Không tìm thấy gói đổi này.', 'Exchange tier not found.');
++  const cost = Math.floor(Number(tier.cost_seconds));
++  const value = Math.floor(Number(tier.reward_value));
++  if (!['hint_bonus', 'pro_trial_days'].includes(tier.reward_key) || cost <= 0 || value <= 0) {
++    return err(400, 'TIER_INVALID', 'Gói đổi không hợp lệ.', 'Invalid exchange tier.');
++  }
++  const nowIso = new Date().toISOString();
++  let grantSql: string;
++  const grantBinds: unknown[] = [];
++  if (tier.reward_key === 'hint_bonus') {
++    grantSql = 'bonus_hints = bonus_hints + ?';
++    grantBinds.push(value);
++  } else {
++    const bal = await env.PINNOTE_DB.prepare('SELECT pro_trial_until FROM retention_balances WHERE user_id = ?')
++      .bind(who.sub).first<{ pro_trial_until: string | null }>();
++    const baseMs = bal?.pro_trial_until && bal.pro_trial_until > nowIso ? Date.parse(bal.pro_trial_until) : Date.now();
++    const untilIso = new Date(baseMs + value * 86400000).toISOString();
++    grantSql = 'pro_trial_until = ?';
++    grantBinds.push(untilIso);
++  }
++  // Atomic conditional spend: deducts + grants only when the balance covers it.
++  const upd = await env.PINNOTE_DB.prepare(
++    `UPDATE retention_balances SET available_seconds = available_seconds - ?, redeemed_seconds = redeemed_seconds + ?,
++     ${grantSql}, updated_at = ? WHERE user_id = ? AND available_seconds >= ?`
++  ).bind(cost, cost, ...grantBinds, nowIso, who.sub, cost).run() as { meta?: { changes?: number } };
++  if (!upd?.meta || (upd.meta.changes ?? 0) < 1) {
++    return err(409, 'INSUFFICIENT_BALANCE', 'Thời gian tích luỹ chưa đủ cho gói này.', 'Not enough accumulated retention time for this tier.');
++  }
++  const redemptionId = crypto.randomUUID();
++  try {
++    await env.PINNOTE_DB.prepare(
++      'INSERT INTO retention_redemptions (id, user_id, tier_id, cost_seconds, reward_key, reward_value, idempotency_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
++    ).bind(redemptionId, who.sub, tier.id, cost, tier.reward_key, value, idem, nowIso).run();
++  } catch {
++    // Idempotent duplicate won the race — refund the spend exactly once.
++    await env.PINNOTE_DB.prepare(
++      `UPDATE retention_balances SET available_seconds = available_seconds + ?, redeemed_seconds = redeemed_seconds - ?,
++       bonus_hints = CASE WHEN ? = 'hint_bonus' THEN MAX(0, bonus_hints - ?) ELSE bonus_hints END, updated_at = ? WHERE user_id = ?`
++    ).bind(cost, cost, tier.reward_key, tier.reward_key === 'hint_bonus' ? value : 0, nowIso, who.sub).run();
++    return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: true } });
++  }
++  return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: false, grantedTierId: tier.id } });
++}
++
+ async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Response> {
+   if (!env.ORIGIN_URL) {
+     return err(404, 'ROUTE_NOT_FOUND', 'Không có API này.', 'No such API route.');
+@@ -1127,6 +1303,9 @@ export default {
+       if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
+       if (url.pathname === '/api/word-break/hint/status' && request.method === 'GET') return await handleWordBreakHintStatus(request, env);
+       if (url.pathname === '/api/word-break/hint' && request.method === 'POST') return await handleWordBreakHintConsume(request, env);
++      if (url.pathname === '/api/retention/status' && request.method === 'GET') return await handleRetentionStatus(request, env);
++      if (url.pathname === '/api/retention/sync' && request.method === 'POST') return await handleRetentionSync(request, env);
++      if (url.pathname === '/api/retention/exchange' && request.method === 'POST') return await handleRetentionExchange(request, env);
+       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
+       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
+         return await handleMedia(request, env, url);
+```
+
 ## [internal-techblog-post5-security] Blog #5: Hotfix bảo mật /focus PRM-146 + rule tự deploy không watch CI
 <!-- coding-task id=internal-techblog-post5-security -->
 
