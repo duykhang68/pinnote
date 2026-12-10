@@ -486,11 +486,39 @@ function classifyTraffic(ua: string, webdriver: boolean): { type: TrafficType; b
   if (!ua.trim()) return { type: 'bot', botName: 'No UA' };
   return { type: 'human', botName: null };
 }
-function parseDevice(ua: string): { device: string; os: string; browser: string } {
+function parseDevice(ua: string): { device: string; os: string; browser: string; model: string } {
   const device = /iPad|Tablet|(Android(?!.*Mobile))/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop';
   const os = /Windows/i.test(ua) ? 'Windows' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Android/i.test(ua) ? 'Android' : /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
   const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : '';
-  return { device, os, browser };
+  // Brand-ready device model for proposals (iPhone vs Samsung vs …). UA never
+  // exposes the exact iPhone model, so Apple phones report as "iPhone".
+  let model = '';
+  if (/iPhone/i.test(ua)) model = 'iPhone';
+  else if (/iPad/i.test(ua)) model = 'iPad';
+  else if (/SM-(G|S|A|N|F|M|X)\w+/i.test(ua) || /Samsung/i.test(ua)) model = 'Samsung';
+  else if (/Pixel/i.test(ua)) model = 'Google Pixel';
+  else if (/Xiaomi|Redmi|POCO/i.test(ua)) model = 'Xiaomi';
+  else if (/OPPO|CPH\d+/i.test(ua)) model = 'Oppo';
+  else if (/Vivo|V\d{4}/i.test(ua)) model = 'Vivo';
+  else if (/Huawei|HONOR/i.test(ua)) model = 'Huawei';
+  else if (/Android/i.test(ua)) model = 'Android (khác)';
+  else if (/Macintosh|Mac OS/i.test(ua)) model = 'Mac';
+  else if (/Windows/i.test(ua)) model = 'Windows PC';
+  else if (/CrOS/i.test(ua)) model = 'Chromebook';
+  else if (/Linux/i.test(ua)) model = 'Linux';
+  return { device, os, browser, model };
+}
+function layoutMode(viewportWidth: number): string {
+  if (!viewportWidth || viewportWidth <= 0) return '';
+  if (viewportWidth >= 1024) return 'desktop';
+  if (viewportWidth >= 600) return 'duo';
+  return 'single';
+}
+async function ipHashOf(request: Request): Promise<string> {
+  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
+  if (!ip) return '';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pinnote-ip:${ip}`));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 async function visitorHash(request: Request, ua: string): Promise<string> {
   const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
@@ -508,6 +536,7 @@ interface TrackBody {
   path?: string; fullUrl?: string; full_url?: string; referrer?: string; tab?: string;
   utmSource?: string; utmMedium?: string; utmCampaign?: string;
   language?: string; webdriver?: boolean; durationMs?: number; dwellOnly?: boolean;
+  viewport?: { w?: number; h?: number };
   sub?: string | null; sessionId?: string;
   adEvent?: { spotId?: string; campaignName?: string; type?: string };
   demographics?: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
@@ -528,7 +557,11 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
   path = path.split('?')[0].split('#')[0] || '/';
   const sub = typeof body.sub === 'string' && body.sub.trim() ? body.sub.trim().slice(0, 128) : null;
   const nowIso = new Date().toISOString();
-  const { device, os, browser } = parseDevice(ua);
+  const { device, os, browser, model } = parseDevice(ua);
+  const viewportW = typeof body.viewport?.w === 'number' && body.viewport.w > 0 ? Math.round(body.viewport.w) : null;
+  const viewportH = typeof body.viewport?.h === 'number' && body.viewport.h > 0 ? Math.round(body.viewport.h) : null;
+  const layout = layoutMode(viewportW ?? 0);
+  const ipHash = await ipHashOf(request);
   const country = cfField(request, 'cf-ipcountry');
   const city = cfField(request, 'cf-ipcity');
   const region = cfField(request, 'cf-region');
@@ -542,11 +575,12 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
       ).bind(durationMs, vhash, path).run();
     } else {
       await env.PINNOTE_DB.prepare(
-        `INSERT INTO route_pageviews (path, full_url, visitor_hash, user_id, traffic_type, bot_name, referrer, utm_source, utm_medium, utm_campaign, country, city, region, device_type, os, browser, language, duration_ms, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO route_pageviews (path, full_url, visitor_hash, user_id, traffic_type, bot_name, referrer, utm_source, utm_medium, utm_campaign, country, city, region, device_type, os, browser, language, duration_ms, created_at, device_model, layout_mode, viewport_width, viewport_height, ip_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(path, fullUrl, vhash, sub, type, botName, String(body.referrer || '').slice(0, 500),
         String(body.utmSource || '').slice(0, 120), String(body.utmMedium || '').slice(0, 120), String(body.utmCampaign || '').slice(0, 120),
-        country, city, region, device, os, browser, String(body.language || '').slice(0, 32), durationMs, nowIso).run();
+        country, city, region, device, os, browser, String(body.language || '').slice(0, 32), durationMs, nowIso,
+        model, layout, viewportW, viewportH, ipHash).run();
     }
     if (body.adEvent?.spotId && (body.adEvent.type === 'impression' || body.adEvent.type === 'click')) {
       await env.PINNOTE_DB.prepare(
@@ -683,15 +717,28 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
     }));
   };
   const { results: pvRows } = await env.PINNOTE_DB.prepare(
-    `SELECT path, created_at FROM route_pageviews WHERE traffic_type = 'human' AND (? = '' OR created_at >= ?) LIMIT 50000`
-  ).bind(since, since).all<{ path: string; created_at: string }>();
+    `SELECT path, created_at, device_model, layout_mode, ip_hash FROM route_pageviews
+     WHERE traffic_type = 'human' AND (? = '' OR created_at >= ?) AND (? = '' OR path = ?) LIMIT 50000`
+  ).bind(since, since, route, route).all<{ path: string; created_at: string; device_model: string; layout_mode: string; ip_hash: string }>();
   const routeCounts = new Map<string, number>();
+  const modelCounts = new Map<string, number>();
+  const layoutCounts = new Map<string, number>();
+  const ipSet = new Set<string>();
   const hourCounts = new Array<number>(24).fill(0);
   for (const r of pvRows ?? []) {
     routeCounts.set(r.path, (routeCounts.get(r.path) ?? 0) + 1);
+    if (r.device_model) modelCounts.set(r.device_model, (modelCounts.get(r.device_model) ?? 0) + 1);
+    if (r.layout_mode) layoutCounts.set(r.layout_mode, (layoutCounts.get(r.layout_mode) ?? 0) + 1);
+    if (r.ip_hash) ipSet.add(r.ip_hash);
     const hour = new Date(new Date(r.created_at).getTime() + 7 * 3600000).getUTCHours();
     hourCounts[hour]++;
   }
+  const pvTotal = Math.max(1, pvRows?.length ?? 0);
+  const countBuckets = (m: Map<string, number>, labels: Record<string, { vi: string; en: string }>) =>
+    [...m.entries()].sort((a, b) => b[1] - a[1]).map(([key, count]) => ({
+      key, labelVi: labels[key]?.vi ?? key, labelEn: labels[key]?.en ?? key,
+      count, pct: Math.round((count / pvTotal) * 1000) / 10,
+    }));
   return json({
     ok: true,
     data: {
@@ -721,6 +768,20 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
       },
       topRoutes: [...routeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([path, count]) => ({ path, count })),
       peakHours: hourCounts.map((count, hour) => ({ hour, count })),
+      deviceModels: countBuckets(modelCounts, {
+        iPhone: { vi: 'iPhone', en: 'iPhone' }, iPad: { vi: 'iPad', en: 'iPad' },
+        Samsung: { vi: 'Samsung', en: 'Samsung' }, 'Google Pixel': { vi: 'Google Pixel', en: 'Google Pixel' },
+        Xiaomi: { vi: 'Xiaomi', en: 'Xiaomi' }, Oppo: { vi: 'Oppo', en: 'Oppo' }, Vivo: { vi: 'Vivo', en: 'Vivo' },
+        Huawei: { vi: 'Huawei', en: 'Huawei' }, 'Android (khác)': { vi: 'Android (khác)', en: 'Android (other)' },
+        Mac: { vi: 'Mac', en: 'Mac' }, 'Windows PC': { vi: 'Windows PC', en: 'Windows PC' },
+        Chromebook: { vi: 'Chromebook', en: 'Chromebook' }, Linux: { vi: 'Linux', en: 'Linux' },
+      }),
+      layouts: countBuckets(layoutCounts, {
+        duo: { vi: 'iPhone Duo (2 màn hình)', en: 'iPhone Duo (dual-screen)' },
+        single: { vi: 'Một màn hình (single)', en: 'Single-screen' },
+        desktop: { vi: 'Desktop rộng', en: 'Desktop wide' },
+      }),
+      uniqueIps: ipSet.size,
     },
   });
 }

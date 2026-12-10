@@ -44,6 +44,9 @@ export interface BrandAnalyticsReport {
   };
   topRoutes: Array<{ path: string; count: number }>;
   peakHours: Array<{ hour: number; count: number }>;
+  deviceModels: DemographicBucketOut[];
+  layouts: DemographicBucketOut[];
+  uniqueIps: number;
 }
 
 async function adminFetch(path: string): Promise<unknown | null> {

@@ -51,6 +51,218 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [tho-ng-ke-thie-t-bi-cu-the-layout-iphone-duo-20261210-214621-ae6231e] Thống kê thiết bị cụ thể & layout iPhone Duo
+<!-- coding-task id=tho-ng-ke-thie-t-bi-cu-the-layout-iphone-duo-20261210-214621-ae6231e -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:46:21 GMT+7 (2026-12-10T14:46:21.917Z)
+- **HEAD lúc ghi:** `ae6231eddd4a87140d45f4d8d83cdadeb0348b9b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +88 / −8 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Specific device & iPhone Duo layout analytics
+- **VI:** Thêm migration 0003 (device_model, layout_mode, viewport, ip_hash dạng SHA-256 — không lưu IP thô). Worker phân loại model từ UA (iPhone/Samsung/Pixel/Xiaomi/Mac/Windows…) và layout theo viewport (single <600, duo 600–1023, desktop >=1024). Brand analytics trả thêm deviceModels, layouts, uniqueIps; dashboard brand hiển thị khối Thiết bị cụ thể + Bố cục iPhone Duo + IP duy nhất đã hash kèm ghi chú quyền riêng tư, phục vụ proposal quảng cáo.
+- **EN:** Added migration 0003 (device_model, layout_mode, viewport, ip_hash as SHA-256 — never raw IPs). The Worker classifies the device model from the UA (iPhone/Samsung/Pixel/Xiaomi/Mac/Windows…) and the layout from the viewport (single <600, duo 600–1023, desktop >=1024). Brand analytics now also returns deviceModels, layouts and uniqueIps; the brand dashboard shows Specific Devices + iPhone Duo layout blocks plus hashed unique IPs with a privacy note, ready for ad proposals.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BrandD1Dashboard.tsx` | 16 | 0 |
+| M | `src/lib/analyticsClient.ts` | 3 | 0 |
+| M | `worker/index.ts` | 69 | 8 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `migrations/0003_device_and_layout_stats.sql` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/BrandD1Dashboard.tsx b/src/components/BrandD1Dashboard.tsx
+index 8a61f7a..13df025 100644
+--- a/src/components/BrandD1Dashboard.tsx
++++ b/src/components/BrandD1Dashboard.tsx
+@@ -17,6 +17,10 @@ const COPY: Record<string, BilingualText> = {
+   ages: { vi: 'Nhóm độ tuổi', en: 'Age Group' },
+   genders: { vi: 'Giới tính', en: 'Gender' },
+   devices: { vi: 'Thiết bị & Hệ điều hành', en: 'Device & Platform' },
++  deviceModels: { vi: 'Thiết bị cụ thể (iPhone / Samsung…)', en: 'Specific Devices (iPhone / Samsung…)' },
++  layouts: { vi: 'Bố cục màn hình — iPhone Duo', en: 'Screen Layout — iPhone Duo' },
++  uniqueIps: { vi: 'IP duy nhất (đã hash)', en: 'Unique IPs (hashed)' },
++  ipNote: { vi: 'IP chỉ lưu dạng hash SHA-256, không lưu địa chỉ thô và không hiển thị IP cụ thể trong báo cáo brand.', en: 'IPs are stored only as SHA-256 hashes — never raw addresses, and no specific IP is shown in brand reports.' },
+   topRoutes: { vi: 'Trang hiệu quả (Top Routes)', en: 'Top Performing Routes' },
+   peakHours: { vi: 'Khung giờ vàng (GMT+7)', en: 'Peak Hours (GMT+7)' },
+   window: { vi: 'Khoảng thời gian', en: 'Date Range' },
+@@ -198,6 +202,18 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('devices')}</h3>
+                   {data.demographics.devices.length ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                 </div>
++                <div className="border border-[#DADCE0] p-3 space-y-1.5">
++                  <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('deviceModels')}</h3>
++                  {data.deviceModels?.length ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                </div>
++                <div className="border border-[#DADCE0] p-3 space-y-1.5">
++                  <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('layouts')}</h3>
++                  {data.layouts?.length ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  <p className="m-0 pt-1 text-[11px] text-[#5F6368]">
++                    {t('uniqueIps')}: <span className="font-mono-num tabular-nums font-bold text-[#202124]">{data.uniqueIps ?? 0}</span>
++                  </p>
++                  <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">{t('ipNote')}</p>
++                </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('topRoutes')}</h3>
+                   {data.topRoutes.length ? (
+diff --git a/src/lib/analyticsClient.ts b/src/lib/analyticsClient.ts
+index fd7fc0c..302832f 100644
+--- a/src/lib/analyticsClient.ts
++++ b/src/lib/analyticsClient.ts
+@@ -44,6 +44,9 @@ export interface BrandAnalyticsReport {
+   };
+   topRoutes: Array<{ path: string; count: number }>;
+   peakHours: Array<{ hour: number; count: number }>;
++  deviceModels: DemographicBucketOut[];
++  layouts: DemographicBucketOut[];
++  uniqueIps: number;
+ }
+ 
+ async function adminFetch(path: string): Promise<unknown | null> {
+diff --git a/worker/index.ts b/worker/index.ts
+index 4fa61ba..ce924a0 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -486,11 +486,39 @@ function classifyTraffic(ua: string, webdriver: boolean): { type: TrafficType; b
+   if (!ua.trim()) return { type: 'bot', botName: 'No UA' };
+   return { type: 'human', botName: null };
+ }
+-function parseDevice(ua: string): { device: string; os: string; browser: string } {
++function parseDevice(ua: string): { device: string; os: string; browser: string; model: string } {
+   const device = /iPad|Tablet|(Android(?!.*Mobile))/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone|iPod/i.test(ua) ? 'mobile' : 'desktop';
+   const os = /Windows/i.test(ua) ? 'Windows' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Android/i.test(ua) ? 'Android' : /Macintosh|Mac OS/i.test(ua) ? 'macOS' : /Linux/i.test(ua) ? 'Linux' : '';
+   const browser = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Firefox\//i.test(ua) ? 'Firefox' : /Safari\//i.test(ua) ? 'Safari' : '';
+-  return { device, os, browser };
++  // Brand-ready device model for proposals (iPhone vs Samsung vs …). UA never
++  // exposes the exact iPhone model, so Apple phones report as "iPhone".
++  let model = '';
++  if (/iPhone/i.test(ua)) model = 'iPhone';
++  else if (/iPad/i.test(ua)) model = 'iPad';
++  else if (/SM-(G|S|A|N|F|M|X)\w+/i.test(ua) || /Samsung/i.test(ua)) model = 'Samsung';
++  else if (/Pixel/i.test(ua)) model = 'Google Pixel';
++  else if (/Xiaomi|Redmi|POCO/i.test(ua)) model = 'Xiaomi';
++  else if (/OPPO|CPH\d+/i.test(ua)) model = 'Oppo';
++  else if (/Vivo|V\d{4}/i.test(ua)) model = 'Vivo';
++  else if (/Huawei|HONOR/i.test(ua)) model = 'Huawei';
++  else if (/Android/i.test(ua)) model = 'Android (khác)';
++  else if (/Macintosh|Mac OS/i.test(ua)) model = 'Mac';
++  else if (/Windows/i.test(ua)) model = 'Windows PC';
++  else if (/CrOS/i.test(ua)) model = 'Chromebook';
++  else if (/Linux/i.test(ua)) model = 'Linux';
++  return { device, os, browser, model };
++}
++function layoutMode(viewportWidth: number): string {
++  if (!viewportWidth || viewportWidth <= 0) return '';
++  if (viewportWidth >= 1024) return 'desktop';
++  if (viewportWidth >= 600) return 'duo';
++  return 'single';
++}
++async function ipHashOf(request: Request): Promise<string> {
++  const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
++  if (!ip) return '';
++  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pinnote-ip:${ip}`));
++  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+ }
+ async function visitorHash(request: Request, ua: string): Promise<string> {
+   const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
+@@ -508,6 +536,7 @@ interface TrackBody {
+   path?: string; fullUrl?: string; full_url?: string; referrer?: string; tab?: string;
+   utmSource?: string; utmMedium?: string; utmCampaign?: string;
+   language?: string; webdriver?: boolean; durationMs?: number; dwellOnly?: boolean;
++  viewport?: { w?: number; h?: number };
+   sub?: string | null; sessionId?: string;
+   adEvent?: { spotId?: string; campaignName?: string; type?: string };
+   demographics?: { ageGroup?: string; gender?: string; location?: string; displayName?: string };
+@@ -528,7 +557,11 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
+   path = path.split('?')[0].split('#')[0] || '/';
+   const sub = typeof body.sub === 'string' && body.sub.trim() ? body.sub.trim().slice(0, 128) : null;
+   const nowIso = new Date().toISOString();
+-  const { device, os, browser } = parseDevice(ua);
++  const { device, os, browser, model } = parseDevice(ua);
++  const viewportW = typeof body.viewport?.w === 'number' && body.viewport.w > 0 ? Math.round(body.viewport.w) : null;
++  const viewportH = typeof body.viewport?.h === 'number' && body.viewport.h > 0 ? Math.round(body.viewport.h) : null;
++  const layout = layoutMode(viewportW ?? 0);
++  const ipHash = await ipHashOf(request);
+   const country = cfField(request, 'cf-ipcountry');
+   const city = cfField(request, 'cf-ipcity');
+   const region = cfField(request, 'cf-region');
+@@ -542,11 +575,12 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
+       ).bind(durationMs, vhash, path).run();
+     } else {
+       await env.PINNOTE_DB.prepare(
+-        `INSERT INTO route_pageviews (path, full_url, visitor_hash, user_id, traffic_type, bot_name, referrer, utm_source, utm_medium, utm_campaign, country, city, region, device_type, os, browser, language, duration_ms, created_at)
+-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
++        `INSERT INTO route_pageviews (path, full_url, visitor_hash, user_id, traffic_type, bot_name, referrer, utm_source, utm_medium, utm_campaign, country, city, region, device_type, os, browser, language, duration_ms, created_at, device_model, layout_mode, viewport_width, viewport_height, ip_hash)
++         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       ).bind(path, fullUrl, vhash, sub, type, botName, String(body.referrer || '').slice(0, 500),
+         String(body.utmSource || '').slice(0, 120), String(body.utmMedium || '').slice(0, 120), String(body.utmCampaign || '').slice(0, 120),
+-        country, city, region, device, os, browser, String(body.language || '').slice(0, 32), durationMs, nowIso).run();
++        country, city, region, device, os, browser, String(body.language || '').slice(0, 32), durationMs, nowIso,
++        model, layout, viewportW, viewportH, ipHash).run();
+     }
+     if (body.adEvent?.spotId && (body.adEvent.type === 'impression' || body.adEvent.type === 'click')) {
+       await env.PINNOTE_DB.prepare(
+@@ -683,15 +717,28 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
+     }));
+   };
+   const { results: pvRows } = await env.PINNOTE_DB.prepare(
+-    `SELECT path, created_at FROM route_pageviews WHERE traffic_type = 'human' AND (? = '' OR created_at >= ?) LIMIT 50000`
+-  ).bind(since, since).all<{ path: string; created_at: string }>();
++    `SELECT path, created_at, device_model, layout_mode, ip_hash FROM route_pageviews
++     WHERE traffic_type = 'human' AND (? = '' OR created_at >= ?) AND (? = '' OR path = ?) LIMIT 50000`
++  ).bind(since, since, route, route).all<{ path: string; created_at: string; device_model: string; layout_mode: string; ip_hash: string }>();
+   const routeCounts = new Map<string, number>();
++  const modelCounts = new Map<string, number>();
++  const layoutCounts = new Map<string, number>();
++  const ipSet = new Set<string>();
+   const hourCounts = new Array<number>(24).fill(0);
+   for (const r of pvRows ?? []) {
+     routeCounts.set(r.path, (routeCounts.get(r.path) ?? 0) + 1);
++    if (r.device_model) modelCounts.set(r.device_model, (modelCounts.get(r.device_model) ?? 0) + 1);
++    if (r.layout_mode) layoutCounts.set(r.layout_mode, (layoutCounts.get(r.layout_mode) ?? 0) + 1);
++    if (r.ip_hash) ipSet.add(r.ip_hash);
+     const hour = new Date(new Date(r.created_at).getTime() + 7 * 3600000).getUTCHours();
+     hourCounts[hour]++;
+   }
++  const pvTotal = Math.max(1, pvRows?.length ?? 0);
++  const countBuckets = (m: Map<string, number>, labels: Record<string, { vi: string; en: string }>) =>
++    [...m.entries()].sort((a, b) => b[1] - a[1]).map(([key, count]) => ({
++      key, labelVi: labels[key]?.vi ?? key, labelEn: labels[key]?.en ?? key,
++      count, pct: Math.round((count / pvTotal) * 1000) / 10,
++    }));
+   return json({
+     ok: true,
+     data: {
+@@ -721,6 +768,20 @@ async function handleAnalyticsBrand(request: Request, env: Env, url: URL): Promi
+       },
+       topRoutes: [...routeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([path, count]) => ({ path, count })),
+       peakHours: hourCounts.map((count, hour) => ({ hour, count })),
++      deviceModels: countBuckets(modelCounts, {
++        iPhone: { vi: 'iPhone', en: 'iPhone' }, iPad: { vi: 'iPad', en: 'iPad' },
++        Samsung: { vi: 'Samsung', en: 'Samsung' }, 'Google Pixel': { vi: 'Google Pixel', en: 'Google Pixel' },
++        Xiaomi: { vi: 'Xiaomi', en: 'Xiaomi' }, Oppo: { vi: 'Oppo', en: 'Oppo' }, Vivo: { vi: 'Vivo', en: 'Vivo' },
++        Huawei: { vi: 'Huawei', en: 'Huawei' }, 'Android (khác)': { vi: 'Android (khác)', en: 'Android (other)' },
++        Mac: { vi: 'Mac', en: 'Mac' }, 'Windows PC': { vi: 'Windows PC', en: 'Windows PC' },
++        Chromebook: { vi: 'Chromebook', en: 'Chromebook' }, Linux: { vi: 'Linux', en: 'Linux' },
++      }),
++      layouts: countBuckets(layoutCounts, {
++        duo: { vi: 'iPhone Duo (2 màn hình)', en: 'iPhone Duo (dual-screen)' },
++        single: { vi: 'Một màn hình (single)', en: 'Single-screen' },
++        desktop: { vi: 'Desktop rộng', en: 'Desktop wide' },
++      }),
++      uniqueIps: ipSet.size,
+     },
+   });
+ }
+```
+
 ## [admin-xem-u-o-c-dashboard-d1-du-chu-a-co-chie-n--20261210-214121-b546888] Admin xem được dashboard D1 dù chưa có chiến dịch
 <!-- coding-task id=admin-xem-u-o-c-dashboard-d1-du-chu-a-co-chie-n--20261210-214121-b546888 -->
 

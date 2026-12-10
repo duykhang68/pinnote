@@ -17,6 +17,10 @@ const COPY: Record<string, BilingualText> = {
   ages: { vi: 'Nhóm độ tuổi', en: 'Age Group' },
   genders: { vi: 'Giới tính', en: 'Gender' },
   devices: { vi: 'Thiết bị & Hệ điều hành', en: 'Device & Platform' },
+  deviceModels: { vi: 'Thiết bị cụ thể (iPhone / Samsung…)', en: 'Specific Devices (iPhone / Samsung…)' },
+  layouts: { vi: 'Bố cục màn hình — iPhone Duo', en: 'Screen Layout — iPhone Duo' },
+  uniqueIps: { vi: 'IP duy nhất (đã hash)', en: 'Unique IPs (hashed)' },
+  ipNote: { vi: 'IP chỉ lưu dạng hash SHA-256, không lưu địa chỉ thô và không hiển thị IP cụ thể trong báo cáo brand.', en: 'IPs are stored only as SHA-256 hashes — never raw addresses, and no specific IP is shown in brand reports.' },
   topRoutes: { vi: 'Trang hiệu quả (Top Routes)', en: 'Top Performing Routes' },
   peakHours: { vi: 'Khung giờ vàng (GMT+7)', en: 'Peak Hours (GMT+7)' },
   window: { vi: 'Khoảng thời gian', en: 'Date Range' },
@@ -197,6 +201,18 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('devices')}</h3>
                   {data.demographics.devices.length ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                </div>
+                <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                  <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('deviceModels')}</h3>
+                  {data.deviceModels?.length ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                </div>
+                <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                  <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('layouts')}</h3>
+                  {data.layouts?.length ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  <p className="m-0 pt-1 text-[11px] text-[#5F6368]">
+                    {t('uniqueIps')}: <span className="font-mono-num tabular-nums font-bold text-[#202124]">{data.uniqueIps ?? 0}</span>
+                  </p>
+                  <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">{t('ipNote')}</p>
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('topRoutes')}</h3>
