@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:16:09.647Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:25:38.392Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-51e1785",
+  "version": "v2026.12.11.24+171.51e1785",
+  "publicVersion": "v2026.12.11.24",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:25:38 GMT+7",
+  "recordedAtIso": "2026-12-10T21:25:38.354Z",
+  "sha": "51e17857aa8a2f7f456027397812711f9dc026d9",
+  "shortSha": "51e1785",
+  "ordinal": 171,
+  "runId": "48651101151",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48651101151",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 170,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f605a89",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 47a99df [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "51e1785",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #7 aiblog restore hotfix [PRM-148]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0007-aiblog-restore-prm148.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 108,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "47a99df7164d1155e8552ed81f43eda6316ce6da"
+ },
  {
   "id": "deploy-47a99df",
   "version": "v2026.12.11.23+169.47a99df",

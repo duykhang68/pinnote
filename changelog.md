@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.24+171.51e1785] — 2 commits lên production
+<!-- deploy-entry sha=51e17857aa8a2f7f456027397812711f9dc026d9 version=v2026.12.11.24+171.51e1785 run=48651101151 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:25:38 GMT+7 (2026-12-10T21:25:38.354Z)
+- **Commit deploy:** `51e17857aa8a2f7f456027397812711f9dc026d9` (ordinal 171)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48651101151 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +170 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `f605a89` (changelog) record successful Cloudflare deploy 47a99df [skip ci]
+- `51e1785` (techblog) post #7 aiblog restore hotfix [PRM-148]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| A | `content/internal-techblog/0007-aiblog-restore-prm148.md` | 28 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 108 | 1 |
+
 ## [v2026.12.11.23+169.47a99df] — 2 commits lên production
 <!-- deploy-entry sha=47a99df7164d1155e8552ed81f43eda6316ce6da version=v2026.12.11.23+169.47a99df run=48649325541 -->
 
