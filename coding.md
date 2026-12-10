@@ -51,6 +51,40 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post6-addendum2] Blog #6 bổ sung lần 2: HUD nổi bật để luôn nhìn thấy
+<!-- coding-task id=internal-techblog-post6-addendum2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:06:58 GMT+7 (2026-12-10T21:06:58.677Z)
+- **HEAD lúc ghi:** `4abe3b0c5e958945493680dfc15cccbebeea9a4c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +1 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Post #6 addendum 2: unmissable HUD
+- **VI:** Bổ sung Blog #6 một câu về đợt làm nổi HUD (52px, nền xanh nhạt, chấm đang chạy, số 14px) theo yêu cầu tha thiết của người dùng rằng tính năng phải luôn hiện ra; publish lại cùng slug, commit kèm coding.md.
+- **EN:** Added one sentence to Post #6 about the HUD prominence pass (52px, tinted strip, live dot, 14px counter) following the user's insistence that the feature must always be visible; re-published under the same slug with coding.md.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `content/internal-techblog/0006-retention-hud-exchange.md` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/content/internal-techblog/0006-retention-hud-exchange.md b/content/internal-techblog/0006-retention-hud-exchange.md
+index e5cd42d..838ec9f 100644
+--- a/content/internal-techblog/0006-retention-hud-exchange.md
++++ b/content/internal-techblog/0006-retention-hud-exchange.md
+@@ -41,4 +41,4 @@ Ba bảng: `retention_balances` (tổng giây, giây đổi được, giây đã
+ 
+ Phiên PRM-147 khép lại bằng một commit gắn `[PRM-147]` để tracker tự cập nhật `Prompt_Archive`, một dòng `coding.md` cho task code và quyết định kiến trúc “pinnotedb là DB thật” được ghi rõ trong cả hai nơi — để phiên sau không phải audit lại từ đầu.
+ 
+-**Ghi chú sau deploy (cùng phiên):** người dùng phản ánh không thấy HUD trên prod. Điều tra cho thấy code HUD đã nằm trong bundle prod (chuỗi `/api/retention/status` và nhãn đều có mặt), nhưng `App` chỉ bật HUD khi `activeTab === 'game'` — trong khi đường vào Word-Break phổ biến nhất trên desktop lại mở **Duo Pane 2** (`activeTab = 'notes'`, `duoRightMode = 'break'`, URL vẫn `/word-break`). Vá một dòng: hiện HUD cả khi `duoRightMode === 'break'`. Bài học thứ năm: **“đã có trong bundle” không đồng nghĩa “người dùng nhìn thấy”** — phải lần theo đúng đường vào mà người dùng thật đi, kể cả khi URL trông giống hệt nhau.
++**Ghi chú sau deploy (cùng phiên):** người dùng phản ánh không thấy HUD trên prod. Điều tra cho thấy code HUD đã nằm trong bundle prod (chuỗi `/api/retention/status` và nhãn đều có mặt), nhưng `App` chỉ bật HUD khi `activeTab === 'game'` — trong khi đường vào Word-Break phổ biến nhất trên desktop lại mở **Duo Pane 2** (`activeTab = 'notes'`, `duoRightMode = 'break'`, URL vẫn `/word-break`). Vá một dòng: hiện HUD cả khi `duoRightMode === 'break'`. Bài học thứ năm: **“đã có trong bundle” không đồng nghĩa “người dùng nhìn thấy”** — phải lần theo đúng đường vào mà người dùng thật đi, kể cả khi URL trông giống hệt nhau. Ngay sau đó HUD còn được làm nổi bật hơn nữa (dải 52px nền xanh nhạt, chấm vuông báo đang chạy, số đếm 14px) để tài khoản đã đăng nhập không thể lướt qua — vẫn trong khung cố định nên CLS không đổi.
+```
+
 ## [retention-hud-prominence] PRM-147: HUD nổi bật hơn (52px, nền xanh nhạt, chấm đang chạy) để luôn nhìn thấy
 <!-- coding-task id=retention-hud-prominence -->
 
