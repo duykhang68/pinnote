@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:18:05.479Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:19:53.470Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-d78a2fc",
+  "version": "v2026.12.11.43+212.d78a2fc",
+  "publicVersion": "v2026.12.11.43",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:19:53 GMT+7",
+  "recordedAtIso": "2026-12-10T23:19:53.435Z",
+  "sha": "d78a2fc78b9714f3cb3627d4d025ecbf8ecb305c",
+  "shortSha": "d78a2fc",
+  "ordinal": 212,
+  "runId": "48671225241",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48671225241",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 245,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "7571769",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0f12cbf [PRM-161] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "d78a2fc",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "posts #14-17 mobile SSO, pet-club seam, changelog counter, layout architecture [PRM-157][PRM-158][PRM-159][PRM-160]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0014-mobile-google-sso-p0-popup-first-prm159.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0015-pet-club-entitlement-seam-states-prm160.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0016-changelog-counter-single-source-prm157.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0017-layout-architecture-pet-club-primitives-prm158.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0f12cbfc51cf6f5cbb03f13f0acc1c47bfd5d579"
+ },
  {
   "id": "deploy-0f12cbf",
   "version": "v2026.12.11.42+210.0f12cbf",

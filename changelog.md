@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.43+212.d78a2fc] — 2 commits lên production
+<!-- deploy-entry sha=d78a2fc78b9714f3cb3627d4d025ecbf8ecb305c version=v2026.12.11.43+212.d78a2fc run=48671225241 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:19:53 GMT+7 (2026-12-10T23:19:53.435Z)
+- **Commit deploy:** `d78a2fc78b9714f3cb3627d4d025ecbf8ecb305c` (ordinal 212)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48671225241 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +245 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `7571769` (changelog) record successful Cloudflare deploy 0f12cbf [PRM-161] [skip ci]
+- `d78a2fc` (techblog) posts #14-17 mobile SSO, pet-club seam, changelog counter, layout architecture [PRM-157][PRM-158][PRM-159][PRM-160]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| A | `content/internal-techblog/0014-mobile-google-sso-p0-popup-first-prm159.md` | 37 | 0 |
+| A | `content/internal-techblog/0015-pet-club-entitlement-seam-states-prm160.md` | 36 | 0 |
+| A | `content/internal-techblog/0016-changelog-counter-single-source-prm157.md` | 35 | 0 |
+| A | `content/internal-techblog/0017-layout-architecture-pet-club-primitives-prm158.md` | 38 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.11.42+210.0f12cbf] — 2 commits lên production
 <!-- deploy-entry sha=0f12cbfc51cf6f5cbb03f13f0acc1c47bfd5d579 version=v2026.12.11.42+210.0f12cbf run=48670940829 -->
 
