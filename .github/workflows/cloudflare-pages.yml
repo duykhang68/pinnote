@@ -117,7 +117,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898272+github-actions[bot]@users.noreply.github.com"
           git add changelog.md src/lib/changelogData.generated.ts
-          git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
+          # Remote ruleset requires a [PRM-XXX] tag in commit messages —
+          # carry the prompt id of the deployed commit when present.
+          PRM_TAG=$(git log -1 --pretty=%B "$GITHUB_SHA" | grep -oE 'PRM-[0-9]+' | head -n 1 || true)
+          if [ -n "$PRM_TAG" ]; then
+            git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [$PRM_TAG] [skip ci]"
+          else
+            git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
+          fi
           git push origin HEAD:main
 
       # Báo cáo trạng thái deploy (SUCCESS/FAILED) về Google Sheet Prompt_Archive
