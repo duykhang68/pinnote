@@ -51,6 +51,32 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post6-retention] Blog #6: Retention HUD + Đổi thời gian tích luỹ PRM-147
+<!-- coding-task id=internal-techblog-post6-retention -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:50:41 GMT+7 (2026-12-10T20:50:41.499Z)
+- **HEAD lúc ghi:** `841b1de14e44fe73032a8069847d08535a95d09b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Journal post #6: Retention HUD + Time Exchange PRM-147
+- **VI:** Viết và publish Bài #6 Internal Techblog về PRM-147: audit cho thấy DB thật là pinnotedb (không có shdaydb), không có SHcoin, retention cũ là hook toàn cục nuôi Labubu local; dựng sổ retention D1 mới (migration 0006) neo đúng perks thật — hint pool và ngày Pro dùng thử được /api/auth/me công nhận; sync chống gian lận bằng trần thời gian tường trôi qua giữa các lần sync; HUD 46px hai trạng thái không xô lệch; đổi điểm nguyên tử + idempotency UNIQUE chống trùng. Kiểm chứng migration remote 4 tiers, tsc/build xanh, audit-locale file mới 0 vi phạm, endpoint 401 khi chưa đăng nhập sau deploy.
+- **EN:** Write and publish Internal Techblog Post #6 on PRM-147: the audit showed the real DB is pinnotedb (no shdaydb exists), no SHcoin anywhere, and legacy retention was a global hook feeding local Labubu minutes; the new D1 ledger (migration 0006) anchors to the real perks — a hint pool and Pro trial days honoured by /api/auth/me; sync is anti-tamper via a wall-clock cap between syncs; the HUD is a fixed 46px dual-state strip with zero shift; exchanges are atomic with a UNIQUE idempotency guard. Verified: remote migration with 4 tiers, green tsc/build, 0-violation locale audit on new files, and 401 on the endpoints when unauthenticated after deploy.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `content/internal-techblog/0006-retention-hud-exchange.md` | binary | binary |
+| A? | `content/internal-techblog/0006-terminal-excerpt.txt` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [retention-prm147] PRM-147: HUD Retention Time trên /word-break + Đổi thời gian tích luỹ trong Tài khoản
 <!-- coding-task id=retention-prm147 -->
 

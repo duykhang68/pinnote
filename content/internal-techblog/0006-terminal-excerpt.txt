@@ -1,0 +1,26 @@
+$ grep -n "database_name" wrangler.jsonc
+8: "database_name": "pinnotedb"   # khong co shdaydb trong repo
+
+$ grep -rn "SHcoin" src worker migrations | wc -l
+0
+
+$ grep -n "document.hidden\|5000" src/hooks/useActiveRetention.ts
+32: if (document.hidden) return;
+33: if (elapsedMs > 5000) return;   # retention hien huu: chi tab hien + khong treo
+
+$ npx wrangler d1 migrations apply pinnotedb --remote
+0006_retention_time_exchange.sql ✅
+
+$ npx wrangler d1 execute pinnotedb --remote --command "SELECT id, cost_seconds, reward_key FROM retention_exchange_tiers"
+hint_pack_20 1800 hint_bonus | hint_pack_100 7200 hint_bonus
+pro_trial_1d 43200 pro_trial_days | pro_trial_7d 259200 pro_trial_days
+
+$ npx tsc --noEmit; echo $?
+0
+$ npm run build && npm run build:cloudflare
+✓ built | [cloudflare-pages] OK
+$ node scripts/audit-locale.mjs (5 file moi)
+[audit-locale] 5 file(s), 0 hard-coded JSX sentence(s)   # App.tsx con 8 cu ngoai pham vi
+
+$ curl -s -o /dev/null -w "%{http_code}" https://shday.app/api/retention/status
+401   # chua dang nhap dung hop dong
