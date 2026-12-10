@@ -99,6 +99,55 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.29+182.7f27bb3] — 3 commits lên production
+<!-- deploy-entry sha=7f27bb3ce79aab61e6907201f1ad0d90720a379f version=v2026.12.11.29+182.7f27bb3 run=48658943191 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:08:00 GMT+7 (2026-12-10T22:08:00.969Z)
+- **Commit deploy:** `7f27bb3ce79aab61e6907201f1ad0d90720a379f` (ordinal 182)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48658943191 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 22 file thay đổi · +9332 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `508be3b` (pet-club) pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]
+
+**docs**
+
+- `dbd1144` (changelog) record successful Cloudflare deploy 7dd255d [skip ci]
+- `7f27bb3` (techblog) post #9 pet-club pilot PRM-152 [PRM-152]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 4701 | 0 |
+| A | `content/internal-techblog/0009-pet-club-pilot-prm152.md` | 32 | 0 |
+| A | `content/internal-techblog/0009-terminal-excerpt.txt` | 38 | 0 |
+| M | `public/robots.txt` | 1 | 0 |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `src/App.tsx` | 9 | 0 |
+| A | `src/components/PetClubView.tsx` | 963 | 0 |
+| M | `src/components/SmartBreadcrumb.tsx` | 2 | 0 |
+| M | `src/index.css` | 12 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| A | `src/lib/petClub/catalog.ts` | 284 | 0 |
+| A | `src/lib/petClub/copy.ts` | 88 | 0 |
+| A | `src/lib/petClub/engine.ts` | 417 | 0 |
+| A | `src/lib/petClub/labubuArt.ts` | 248 | 0 |
+| A | `src/lib/petClub/rareCharacters.ts` | 1686 | 0 |
+| A | `src/lib/petClub/storage.ts` | 705 | 0 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/seoEngine.ts` | 47 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `src/lib/storageAdapter.ts` | 1 | 0 |
+| M | `src/types/notes.ts` | 1 | 0 |
+
 ## [v2026.12.11.28+179.7dd255d] — 2 commits lên production
 <!-- deploy-entry sha=7dd255d5c4037e6222b85da13d5e1dcdebac8f7f version=v2026.12.11.28+179.7dd255d run=48656665887 -->
 

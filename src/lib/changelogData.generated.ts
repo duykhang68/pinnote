@@ -6,9 +6,192 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:55:31.154Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:08:01.003Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7f27bb3",
+  "version": "v2026.12.11.29+182.7f27bb3",
+  "publicVersion": "v2026.12.11.29",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:08:00 GMT+7",
+  "recordedAtIso": "2026-12-10T22:08:00.969Z",
+  "sha": "7f27bb3ce79aab61e6907201f1ad0d90720a379f",
+  "shortSha": "7f27bb3",
+  "ordinal": 182,
+  "runId": "48658943191",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48658943191",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 22,
+  "additions": 9332,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "508be3b",
+    "type": "feat",
+    "scope": "pet-club",
+    "label": "pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]",
+    "body": ""
+   },
+   {
+    "shortSha": "dbd1144",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7dd255d [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "7f27bb3",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #9 pet-club pilot PRM-152 [PRM-152]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 4701,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0009-pet-club-pilot-prm152.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0009-terminal-excerpt.txt",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/robots.txt",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 9,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 963,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 12,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/catalog.ts",
+    "additions": 284,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/copy.ts",
+    "additions": 88,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/engine.ts",
+    "additions": 417,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/labubuArt.ts",
+    "additions": 248,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/rareCharacters.ts",
+    "additions": 1686,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/petClub/storage.ts",
+    "additions": 705,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/storageAdapter.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "7dd255d5c4037e6222b85da13d5e1dcdebac8f7f"
+ },
  {
   "id": "deploy-7dd255d",
   "version": "v2026.12.11.28+179.7dd255d",
@@ -7902,6 +8085,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-7f27bb3",
+  "version": "v2026.12.11.29",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Pet-club — pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]",
+  "titleEn": "Pet-club — pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]",
+  "changesVi": [
+   "Pet-club — pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]"
+  ],
+  "changesEn": [
+   "Pet-club — pilot port pet-club content and logic to /pet-club with shday branding [PRM-152]"
+  ],
+  "sourceSha": "7f27bb3ce79aab61e6907201f1ad0d90720a379f",
+  "sourceShortSha": "7f27bb3"
+ },
  {
   "id": "auto-a5e572e",
   "version": "v2026.12.11.27",
