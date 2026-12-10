@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.49+110.f604133] — 3 commits lên production
+<!-- deploy-entry sha=f604133626b8c6ee547ca8ef6a58f1776d3fe20d version=v2026.12.10.49+110.f604133 run=48584536684 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:46:50 GMT+7 (2026-12-10T15:46:50.211Z)
+- **Commit deploy:** `f604133626b8c6ee547ca8ef6a58f1776d3fe20d` (ordinal 110)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48584536684 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 9 file thay đổi · +1331 / −160 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `fc0cc99` (i18n) Batch 3b — Word-Break & Sync modal single-language
+
+**docs**
+
+- `a7d65b0` (changelog) record successful Cloudflare deploy 9146ee1 [skip ci]
+- `f604133` (agents) commerce scope rule + audit-locale allowlist update
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 19 | 0 |
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 1002 | 0 |
+| M | `scripts/audit-locale.mjs` | 1 | 1 |
+| M | `src/App.tsx` | 2 | 0 |
+| M | `src/components/SyncStatusModal.tsx` | 77 | 77 |
+| M | `src/components/WordBreakGame.tsx` | 49 | 50 |
+| M | `src/lib/changelogData.generated.ts` | 108 | 1 |
+| M | `src/lib/googleSyncClient.ts` | 39 | 31 |
+
 ## [v2026.12.10.48+107.9146ee1] — 2 commits lên production
 <!-- deploy-entry sha=9146ee141f2882e733c1872d91ca91322805b1cf version=v2026.12.10.48+107.9146ee1 run=48584030284 -->
 

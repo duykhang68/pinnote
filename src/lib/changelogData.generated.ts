@@ -6,9 +6,114 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:44:29.463Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:46:50.232Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f604133",
+  "version": "v2026.12.10.49+110.f604133",
+  "publicVersion": "v2026.12.10.49",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:46:50 GMT+7",
+  "recordedAtIso": "2026-12-10T15:46:50.211Z",
+  "sha": "f604133626b8c6ee547ca8ef6a58f1776d3fe20d",
+  "shortSha": "f604133",
+  "ordinal": 110,
+  "runId": "48584536684",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48584536684",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 9,
+  "additions": 1331,
+  "deletions": 160,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "fc0cc99",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 3b — Word-Break & Sync modal single-language",
+    "body": ""
+   },
+   {
+    "shortSha": "a7d65b0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9146ee1 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "f604133",
+    "type": "docs",
+    "scope": "agents",
+    "label": "commerce scope rule + audit-locale allowlist update",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1002,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/SyncStatusModal.tsx",
+    "additions": 77,
+    "deletions": 77
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 49,
+    "deletions": 50
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 108,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleSyncClient.ts",
+    "additions": 39,
+    "deletions": 31
+   }
+  ],
+  "previousSha": "9146ee141f2882e733c1872d91ca91322805b1cf"
+ },
  {
   "id": "deploy-9146ee1",
   "version": "v2026.12.10.48+107.9146ee1",
@@ -5059,6 +5164,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f604133",
+  "version": "v2026.12.10.49",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 3b — Word-Break & Sync modal single-language",
+  "titleEn": "I18n — Batch 3b — Word-Break & Sync modal single-language",
+  "changesVi": [
+   "Ngôn ngữ — Batch 3b — Word-Break & Sync modal single-language"
+  ],
+  "changesEn": [
+   "I18n — Batch 3b — Word-Break & Sync modal single-language"
+  ],
+  "sourceSha": "f604133626b8c6ee547ca8ef6a58f1776d3fe20d",
+  "sourceShortSha": "f604133"
+ },
  {
   "id": "auto-9146ee1",
   "version": "v2026.12.10.48",
