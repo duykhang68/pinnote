@@ -62,7 +62,7 @@ const InlineSpans: React.FC<{ text: string }> = ({ text }) => {
                   smartJumpToId(token.href, { updateHash: true });
                 }
               }}
-              className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] break-all"
+              className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] [overflow-wrap:anywhere]"
             >
               {token.label}
             </a>

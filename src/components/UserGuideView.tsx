@@ -102,7 +102,9 @@ const BilingualBlock: React.FC<{
   }
   return (
     <div className={className}>
-      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{active}</p>
+      {/* PRM-165: cap long-form measure so wide PC/tablet shells never
+          stretch guide prose wall-to-wall. */}
+      <p className="m-0 max-w-[75ch] text-[14px] leading-relaxed text-[#202124]">{active}</p>
     </div>
   );
 };

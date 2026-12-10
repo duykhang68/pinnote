@@ -51,6 +51,59 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm165-nonmobile] Tối ưu layout PC/tablet/Duo, siết độ dài dòng đọc [PRM-165]
+<!-- coding-task id=prm165-nonmobile -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:34:25 GMT+7 (2026-12-10T23:34:25.305Z)
+- **HEAD lúc ghi:** `c786a578593e52f80b7fc66f0a65199015cf9c86` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +4 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Optimize PC/tablet/Duo layout, cap reading measure [PRM-165]
+- **VI:** Giữ nguyên cap shell 1100px đã có; siết prose Blog (PRM-164) và User Guide ở mức 75ch cho màn rộng, link Markdown chuyển break-all sang overflow-wrap:anywhere. Không hồi quy mobile, FocusCanvas không bị chạm.
+- **EN:** Kept the existing 1100px shell cap; capped Blog (PRM-164) and User Guide prose at 75ch for wide screens, Markdown links move from break-all to overflow-wrap:anywhere. No mobile regression, FocusCanvas untouched.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/MarkdownRenderer.tsx` | 1 | 1 |
+| M | `src/components/UserGuideView.tsx` | 3 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/MarkdownRenderer.tsx b/src/components/MarkdownRenderer.tsx
+index 33cfc39..384fc88 100644
+--- a/src/components/MarkdownRenderer.tsx
++++ b/src/components/MarkdownRenderer.tsx
+@@ -62,7 +62,7 @@ const InlineSpans: React.FC<{ text: string }> = ({ text }) => {
+                   smartJumpToId(token.href, { updateHash: true });
+                 }
+               }}
+-              className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] break-all"
++              className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] [overflow-wrap:anywhere]"
+             >
+               {token.label}
+             </a>
+diff --git a/src/components/UserGuideView.tsx b/src/components/UserGuideView.tsx
+index 9deba9a..1b7fec8 100644
+--- a/src/components/UserGuideView.tsx
++++ b/src/components/UserGuideView.tsx
+@@ -102,7 +102,9 @@ const BilingualBlock: React.FC<{
+   }
+   return (
+     <div className={className}>
+-      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{active}</p>
++      {/* PRM-165: cap long-form measure so wide PC/tablet shells never
++          stretch guide prose wall-to-wall. */}
++      <p className="m-0 max-w-[75ch] text-[14px] leading-relaxed text-[#202124]">{active}</p>
+     </div>
+   );
+ };
+```
+
 ## [prm164-mobile] Tải nhanh mobile-first, lazy-load view nặng [PRM-164]
 <!-- coding-task id=prm164-mobile -->
 
