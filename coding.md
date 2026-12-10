@@ -51,6 +51,32 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post3-batch1] Blog #3: Batch 1 Pricing một ngôn ngữ + CI guard
+<!-- coding-task id=internal-techblog-post3-batch1 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:22:00 GMT+7 (2026-12-10T20:22:00.720Z)
+- **HEAD lúc ghi:** `c14286cd5b71f0549b8e8e681417c963adfac38a` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Journal post #3: Batch 1 single-language Pricing + CI guard
+- **VI:** Viết và publish Bài #3 của Internal Techblog ghi lại phiên Batch 1 localization: audit cũ chỉ quét JSX text nên báo xanh giả, rà soát sâu phát hiện tên gói EN trong trường vi của COMPARISON_COLUMNS, badge tag cứng một ngôn ngữ, đoạn EN chèn trong câu VI ở CheckoutView, enum planTier hiển thị thô; sửa ở tầng catalog (BilingualText tag, formatPlanTierLabel, tên VI chuẩn), vá hai view, mở rộng scripts/audit-locale.mjs (VI-EN-PLAN/VI-EN-SENTENCE/EN-VI-LEAK/STACKED) đạt 0 vi phạm và gắn vào CI; backlog toàn app 219 dòng/46 file qua audit, hàng đợi Batch 2 Auth → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin, phiên CLS xếp ngay sau. Bài kèm footer link Production/Nội bộ/API/GitHub theo rule mới.
+- **EN:** Write and publish Internal Techblog Post #3 documenting the Batch 1 localization session: the old audit only scanned JSX text and reported false-clean, deep review found EN plan names inside vi fields in COMPARISON_COLUMNS, single-language hard-coded tier tags, an EN parenthetical embedded in a VI sentence in CheckoutView, and raw planTier enums displayed to users; fixed at the catalog layer (BilingualText tags, formatPlanTierLabel, canonical VI plan names), patched both views, extended scripts/audit-locale.mjs (VI-EN-PLAN/VI-EN-SENTENCE/EN-VI-LEAK/STACKED) to 0 violations and wired it into CI; app-wide backlog measured at 219 audited lines across 46 files, queue Batch 2 Auth → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin, with the CLS session queued immediately after. The post carries the new Production/Internal/API/GitHub links footer.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `content/internal-techblog/0003-batch1-pricing-mot-ngon-ngu.md` | binary | binary |
+| A? | `content/internal-techblog/0003-terminal-excerpt.txt` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [i18n-batch1-pricing-checkout] Batch 1 i18n: Pricing/Checkout một ngôn ngữ + CI guard
 <!-- coding-task id=i18n-batch1-pricing-checkout -->
 

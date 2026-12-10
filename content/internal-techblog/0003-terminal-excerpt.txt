@@ -1,0 +1,32 @@
+$ node scripts/audit-locale.mjs src/components/ProUpgradeView.tsx src/components/CheckoutView.tsx src/components/PricingLivePreview.tsx
+[audit-locale] 3 file(s), 0 hard-coded JSX sentence(s)     # audit cu: chi quet JSX text
+
+$ grep -n "vi: 'Daily Limit'\|Student / Educator\|Lifetime License" src/lib/pricingCatalog.ts
+70: name: { vi: 'Daily Limit', en: 'Daily Limit' }
+95: { id: 'daily-limit', name: { vi: 'Daily Limit', ... } }
+97: { id: 'student', name: { vi: 'Student / Educator', ... } }
+99: { id: 'pack-3', name: { vi: '3-Devices / Profiles', ... } }
+100: { id: 'lifetime', name: { vi: 'Lifetime License', ... } }
+
+$ node scripts/audit-locale.mjs <5 file Batch 1>   # sau khi mo rong audit (lan dau)
+src/components/ProUpgradeView.tsx:186: VI-EN-PLAN Tiết kiệm 20% so với Monthly
+src/components/ProUpgradeView.tsx:613: VI-EN-PLAN Giá Pro Yearly giảm sâu dành cho email học thuật...
+[audit-locale] 5 file(s), 2 hard-coded JSX sentence(s)   -> sua 2 dong -> 0
+
+$ node scripts/audit-locale.mjs src/components/*.tsx src/components/admin/*.tsx
+[audit-locale] 46 file(s), 219 hard-coded JSX sentence(s)
+  43 AdminContentStudioTab.tsx · 31 AdminDirectAdsTab.tsx · 20 AdminChangelogTechOps.tsx
+  18 BlogView.tsx · 16 BrandScreenPreviews.tsx · 13 PublicDiscoveryView.tsx · 13 AdminZoneView.tsx
+
+$ npx tsc --noEmit; echo $?
+0
+$ npm run build && npm run build:cloudflare
+✓ built | dist/_worker.js 38.8kb | [cloudflare-pages] OK — base=/
+
+$ gh run view 48638755802 --log | grep -E "Audit single-language|hard-coded"
+Run node scripts/audit-locale.mjs src/components/ProUpgradeView.tsx ... (buoc guard chay, job xanh)
+completed success
+
+$ curl -s -o /dev/null -w "%{http_code}" https://shday.app/pricing        # 200
+$ curl -s -o /dev/null -w "%{http_code}" "https://shday.app/checkout?plan=yearly"  # 200
+bundle dang phuc vu: "KHUYẾN MÃI" hits=1 · "Học sinh / Giáo viên" hits=2 · "Pro theo năm" hits=3
