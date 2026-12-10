@@ -6,9 +6,119 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:25:05.288Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:29:24.709Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-eefb82f",
+  "version": "v2026.12.10.37+85.eefb82f",
+  "publicVersion": "v2026.12.10.37",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:29:24 GMT+7",
+  "recordedAtIso": "2026-12-10T14:29:24.676Z",
+  "sha": "eefb82f1564d15bc2786df23bb00a23333fead67",
+  "shortSha": "eefb82f",
+  "ordinal": 85,
+  "runId": "48568286313",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48568286313",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 11,
+  "additions": 478,
+  "deletions": 32,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "eefb82f",
+    "type": "feat",
+    "scope": "daily-limit",
+    "label": "$1 flash sale via Polar card until 23:59 11-12-2026 GMT+7",
+    "body": "- Window now ends 2026-12-11T23:59:59+07:00 (was 31 days to 2027-01-10);\nafter it, promo + card close automatically as before.\n- daily-limit joins PolarPlanId across polarConfig/server.ts/Worker:\ncard tab can create a $1 Polar checkout inside the window; server\ngates daily-limit checkout with 503 outside the window.\n- Pricing UI copy updated from promo-only/31-day to flash sale;\nDaily Polar description refreshed + fallback checkout link wired."
+   },
+   {
+    "shortSha": "0c3db91",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9b59ba6 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 24,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 350,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "server.ts",
+    "additions": 10,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 14,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 49,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarClient.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarConfig.ts",
+    "additions": 4,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/promoCodes.ts",
+    "additions": 7,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 15,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 3,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "9b59ba6c74db77505776118c74501c5aeee82f11"
+ },
  {
   "id": "deploy-9b59ba6",
   "version": "v2026.12.10.36+83.9b59ba6",
@@ -3943,6 +4053,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-eefb82f",
+  "version": "v2026.12.10.37",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Daily-limit — $1 flash sale via Polar card until 23:59 11-12-2026 GMT+7",
+  "titleEn": "Daily-limit — $1 flash sale via Polar card until 23:59 11-12-2026 GMT+7",
+  "changesVi": [
+   "Daily-limit — $1 flash sale via Polar card until 23:59 11-12-2026 GMT+7"
+  ],
+  "changesEn": [
+   "Daily-limit — $1 flash sale via Polar card until 23:59 11-12-2026 GMT+7"
+  ],
+  "sourceSha": "eefb82f1564d15bc2786df23bb00a23333fead67",
+  "sourceShortSha": "eefb82f"
+ },
  {
   "id": "auto-766c05c",
   "version": "v2026.12.10.35",

@@ -99,6 +99,53 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.37+85.eefb82f] — 2 commits lên production
+<!-- deploy-entry sha=eefb82f1564d15bc2786df23bb00a23333fead67 version=v2026.12.10.37+85.eefb82f run=48568286313 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:29:24 GMT+7 (2026-12-10T14:29:24.676Z)
+- **Commit deploy:** `eefb82f1564d15bc2786df23bb00a23333fead67` (ordinal 85)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48568286313 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 11 file thay đổi · +478 / −32 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `eefb82f` (daily-limit) $1 flash sale via Polar card until 23:59 11-12-2026 GMT+7
+
+**docs**
+
+- `0c3db91` (changelog) record successful Cloudflare deploy 9b59ba6 [skip ci]
+
+Chi tiết từ body commit `eefb82f`:
+
+- - Window now ends 2026-12-11T23:59:59+07:00 (was 31 days to 2027-01-10);
+- after it, promo + card close automatically as before.
+- - daily-limit joins PolarPlanId across polarConfig/server.ts/Worker:
+- card tab can create a $1 Polar checkout inside the window; server
+- gates daily-limit checkout with 503 outside the window.
+- - Pricing UI copy updated from promo-only/31-day to flash sale;
+- Daily Polar description refreshed + fallback checkout link wired.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 24 | 0 |
+| M | `coding.md` | 350 | 0 |
+| M | `server.ts` | 10 | 1 |
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 14 | 14 |
+| M | `src/lib/changelogData.generated.ts` | 49 | 1 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 4 | 1 |
+| M | `src/lib/promoCodes.ts` | 7 | 6 |
+| M | `worker/index.ts` | 15 | 5 |
+| M | `wrangler.jsonc` | 3 | 2 |
+
 ## [v2026.12.10.36+83.9b59ba6] — docs(changelog): record successful Cloudflare deploy 766c05c [skip ci]
 <!-- deploy-entry sha=9b59ba6c74db77505776118c74501c5aeee82f11 version=v2026.12.10.36+83.9b59ba6 run=48567396122 -->
 
