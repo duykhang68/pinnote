@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.49+226.5167650] — 2 commits lên production
+<!-- deploy-entry sha=5167650e936503117bcf83853205213814317d28 version=v2026.12.11.49+226.5167650 run=48674943895 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:42:55 GMT+7 (2026-12-10T23:42:55.057Z)
+- **Commit deploy:** `5167650e936503117bcf83853205213814317d28` (ordinal 226)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48674943895 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +140 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `d9d9efa` (changelog) record successful Cloudflare deploy fab9fbf [PRM-166] [skip ci]
+- `5167650` (techblog) diary source for shell utility bar removal [PRM-166]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| A | `content/internal-techblog/0021-shell-utility-bar-removal-prm166.md` | 41 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.11.48+224.fab9fbf] — 2 commits lên production
 <!-- deploy-entry sha=fab9fbf926688638a6534e5999c954d13f0e20e9 version=v2026.12.11.48+224.fab9fbf run=48674689325 -->
 

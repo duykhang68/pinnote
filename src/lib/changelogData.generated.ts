@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:41:24.243Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:42:55.084Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5167650",
+  "version": "v2026.12.11.49+226.5167650",
+  "publicVersion": "v2026.12.11.49",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:42:55 GMT+7",
+  "recordedAtIso": "2026-12-10T23:42:55.057Z",
+  "sha": "5167650e936503117bcf83853205213814317d28",
+  "shortSha": "5167650",
+  "ordinal": 226,
+  "runId": "48674943895",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48674943895",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 140,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "d9d9efa",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy fab9fbf [PRM-166] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "5167650",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for shell utility bar removal [PRM-166]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0021-shell-utility-bar-removal-prm166.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "fab9fbf926688638a6534e5999c954d13f0e20e9"
+ },
  {
   "id": "deploy-fab9fbf",
   "version": "v2026.12.11.48+224.fab9fbf",
