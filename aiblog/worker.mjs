@@ -6,8 +6,13 @@
  * - Mọi nội dung là asset tĩnh do Cloudflare phục vụ gần người dùng.
  */
 
-const CANONICAL_HOST = 'aiblog.shday.app';
-const ALLOWED_HOSTS = new Set([CANONICAL_HOST, 'aiblog.shday.vn']);
+// [PRM-148] Host canonical của Worker tĩnh này là preview `*.workers.dev`.
+// `aiblog.shday.app` đã trả về Worker Still Here (D1 `stillhere-db`) — Worker
+// này cố ý không nhận host đó nữa để không bao giờ chiếm lại domain gốc.
+// This static Worker's canonical host is the `*.workers.dev` preview.
+// `aiblog.shday.app` now belongs to the Still Here Worker (D1 `stillhere-db`).
+const CANONICAL_HOST = 'aiblog.tamsudev-com.workers.dev';
+const ALLOWED_HOSTS = new Set([CANONICAL_HOST]);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 const CSP = [
@@ -170,7 +175,7 @@ export default {
     }
 
     // Host isolation: không để nội dung blog xuất hiện trên host khác.
-    if (!dev && (url.hostname === `www.${canonicalHost}` || url.hostname === `www.aiblog.shday.vn`)) {
+    if (!dev && url.hostname === `www.${canonicalHost}`) {
       return redirect(`https://${canonicalHost}${url.pathname}${url.search}`);
     }
     if (!dev && !ALLOWED_HOSTS.has(url.hostname) && !isPreviewHost(url.hostname) && !isLocalHost(url.hostname) && url.hostname !== canonicalHost) {

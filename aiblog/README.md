@@ -66,39 +66,24 @@ node build.mjs
 wrangler deploy
 ```
 
-`wrangler.jsonc` gắn custom domain `aiblog.shday.app` và bật `workers_dev` để test. DNS record do Cloudflare Workers Custom Domain quản lý (proxied, tự cấp edge certificate).
+[PRM-148] `wrangler.jsonc` **không** gắn custom domain nào và bật `workers_dev`: Worker này chỉ phục vụ preview tại `https://aiblog.tamsudev-com.workers.dev` (host preview tự gắn `noindex`). Domain `aiblog.shday.app` thuộc Worker Still Here (dữ liệu D1 `stillhere-db`) — tuyệt đối không thêm `routes` custom domain `aiblog.shday.app` vào file này, vì deploy sẽ chiếm lại domain và che mất nội dung gốc của Still Here. Canonical/OG/RSS/sitemap được sinh theo `SITE_URL` (mặc định preview `*.workers.dev`).
 
-### Đổi sang `aiblog.shday.vn`
-
-Khi zone `shday.vn` đã được đăng ký và thêm vào Cloudflare:
-
-1. Sửa `routes[0].pattern` trong `aiblog/wrangler.jsonc` thành `aiblog.shday.vn`.
-2. Sửa `vars.SITE_URL` thành `https://aiblog.shday.vn`.
-3. Build lại với biến môi trường:
-   ```bash
-   AIBLOG_SITE_URL=https://aiblog.shday.vn node build.mjs
-   ```
-4. `wrangler deploy`.
-5. Bật zone settings: SSL/TLS **Full (strict)**, **Always Use HTTPS**, **Automatic HTTPS Rewrites**, **TLS 1.2+**.
-
-Worker đã cho phép host `aiblog.shday.vn` trong `ALLOWED_HOSTS`; canonical/OG/RSS/sitemap sẽ dùng domain mới sau khi rebuild.
+[PRM-148] `wrangler.jsonc` attaches **no** custom domain and enables `workers_dev`: this Worker only serves the preview at `https://aiblog.tamsudev-com.workers.dev` (preview hosts are automatically `noindex`). The `aiblog.shday.app` domain belongs to the Still Here Worker (D1 `stillhere-db`) — never add an `aiblog.shday.app` custom-domain route here, or deploying will reclaim the domain and shadow Still Here's original content. Canonical/OG/RSS/sitemap output follows `SITE_URL` (the `*.workers.dev` preview by default).
 
 ## Kiểm chứng
 
 ```bash
-dig +short aiblog.shday.app
-curl -I https://aiblog.shday.app
-curl -I http://aiblog.shday.app          # phải 301 -> https
-curl -s https://aiblog.shday.app/sitemap.xml | head
-curl -s https://aiblog.shday.app/robots.txt
-curl -s https://aiblog.shday.app/rss.xml | head
-curl -s https://aiblog.shday.app/posts/edge-llm-workers/ | grep canonical
+curl -I https://aiblog.tamsudev-com.workers.dev
+curl -s https://aiblog.tamsudev-com.workers.dev/sitemap.xml | head
+curl -s https://aiblog.tamsudev-com.workers.dev/robots.txt
+curl -s https://aiblog.tamsudev-com.workers.dev/rss.xml | head
+curl -s https://aiblog.tamsudev-com.workers.dev/posts/edge-llm-workers/ | grep canonical
 ```
 
-Kiểm tra thêm:
+Kiểm tra thêm (trên preview `*.workers.dev`, không kiểm trên `aiblog.shday.app` vì domain đó nay thuộc Still Here):
 
-- `https://aiblog.shday.app/en/` trả 200 và `lang="en"`.
-- `https://aiblog.shday.app/posts/khong-ton-tai/` trả 404, có `X-Robots-Tag: noindex`.
-- `https://aiblog.shday.app/assets/search-vi.json` trả JSON.
+- `https://aiblog.tamsudev-com.workers.dev/en/` trả 200 và `lang="en"`.
+- `https://aiblog.tamsudev-com.workers.dev/posts/khong-ton-tai/` trả 404, có `X-Robots-Tag: noindex`.
+- `https://aiblog.tamsudev-com.workers.dev/assets/search-vi.json` trả JSON.
 - Không có mixed content: mọi asset là same-origin, không font/CDN ngoài.
-- `curl -sI https://aiblog.shday.app | grep -i strict-transport` có HSTS.
+- `curl -sI https://aiblog.tamsudev-com.workers.dev | grep -i strict-transport` có HSTS.

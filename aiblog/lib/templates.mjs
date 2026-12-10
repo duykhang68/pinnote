@@ -534,7 +534,7 @@ export function sitemapXml(entries) {
 
 export function robotsTxt() {
   return [
-    '# AIBLOG — https://aiblog.shday.app',
+    `# AIBLOG — ${SITE_URL}`,
     '# Vietnamese-first AI & Cloudflare engineering journal.',
     'User-agent: *',
     'Allow: /',
@@ -623,7 +623,7 @@ export function defaultOgSvg(locale = 'vi') {
 <text x="64" y="318" fill="#12120f" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" letter-spacing="-3">${escapeXml(lines[1])}</text>
 <text x="64" y="390" fill="#5b5b52" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26">Cloudflare Workers · RAG · Prompt engineering · Edge architecture</text>
 <line x1="64" y1="520" x2="1136" y2="520" stroke="#d8d5cb" stroke-width="2"/>
-<text x="64" y="562" fill="#137333" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">aiblog.shday.app</text>
+<text x="64" y="562" fill="#137333" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700">${escapeXml(new URL(SITE_URL).host)}</text>
 <text x="1136" y="562" fill="#5b5b52" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16">VI / EN · 0px · no shadows</text>
 </svg>`;
 }

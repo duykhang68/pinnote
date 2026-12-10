@@ -2,11 +2,12 @@
  * Cấu hình chung cho AIBLOG — viết tiếng Việt trước, English là bản dịch.
  *
  * AIBLOG là site tĩnh sinh từ Markdown, chạy trên Cloudflare Workers Assets.
- * Mọi URL canonical đều lấy từ AIBLOG_SITE_URL để có thể đổi
- * `aiblog.shday.app` -> `aiblog.shday.vn` mà không sửa template.
+ * Mọi URL canonical đều lấy từ AIBLOG_SITE_URL. [PRM-148] Mặc định preview
+ * `*.workers.dev`: `aiblog.shday.app` thuộc Worker Still Here (D1 `stillhere-db`).
+ * (trỏ về canonical của chính site tĩnh này, không trỏ về domain Still Here).
  */
 
-export const SITE_URL = (process.env.AIBLOG_SITE_URL || 'https://aiblog.shday.app').replace(/\/+$/, '');
+export const SITE_URL = (process.env.AIBLOG_SITE_URL || 'https://aiblog.tamsudev-com.workers.dev').replace(/\/+$/, '');
 export const SITE_NAME = 'AIBLOG';
 export const SITE_TAGLINE_VI = 'Kỹ thuật AI & Cloudflare, viết cho người phải ship sản phẩm.';
 export const SITE_TAGLINE_EN = 'AI & Cloudflare engineering notes for people who ship.';
