@@ -69,7 +69,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   authLoading = false,
   onSignInGoogle,
   onSubmitActivationRequest,
-  onActivateLicense,
   onDeactivateLicense,
   onOpenDeveloperApi,
   onGoCheckout,
@@ -79,24 +78,17 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
 }) => {
   const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
-  const [emailInput, setEmailInput] = useState(googleProfile?.email || license.email || '');
-  const [keyInput, setKeyInput] = useState('');
-  const [reviewProof, setReviewProof] = useState('');
   const [activationProof, setActivationProof] = useState('');
   const [activationError, setActivationError] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
   const [polarBusy, setPolarBusy] = useState(false);
   const [polarError, setPolarError] = useState('');
   const [promoCodeInput, setPromoCodeInput] = useState('');
   const [promoResult, setPromoResult] = useState<{ ok: boolean; vi: string; en: string } | null>(null);
-  const [pricingView, setPricingView] = useState<'all' | 'subscription' | 'one-time-promo'>('all');
   const [comparisonExpanded, setComparisonExpanded] = useState(false);
   const [faqSectionExpanded, setFaqSectionExpanded] = useState(false);
   const [activationExpanded, setActivationExpanded] = useState(() => entitlement.status === 'pending');
-  const [licenseExpanded, setLicenseExpanded] = useState(false);
-  const [reviewExpanded, setReviewExpanded] = useState(false);
   const [overviewExpanded, setOverviewExpanded] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [nowTick, setNowTick] = useState(() => new Date());
@@ -104,22 +96,16 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   const comparisonRef = useRef<HTMLElement | null>(null);
   const faqRef = useRef<HTMLElement | null>(null);
   const activationRef = useRef<HTMLElement | null>(null);
-  const licenseRef = useRef<HTMLElement | null>(null);
-  const reviewRef = useRef<HTMLElement | null>(null);
   const overviewRef = useRef<HTMLElement | null>(null);
 
   const expandComparison = useCallback(() => setComparisonExpanded(true), []);
   const expandFaq = useCallback(() => setFaqSectionExpanded(true), []);
   const expandActivation = useCallback(() => setActivationExpanded(true), []);
-  const expandLicense = useCallback(() => setLicenseExpanded(true), []);
-  const expandReview = useCallback(() => setReviewExpanded(true), []);
   const expandOverview = useCallback(() => setOverviewExpanded(true), []);
 
   useSmartJumpExpand('pricing-comparison', expandComparison, comparisonRef);
   useSmartJumpExpand('pricing-faq', expandFaq, faqRef);
   useSmartJumpExpand('pricing-activation', expandActivation, activationRef);
-  useSmartJumpExpand('pricing-license', expandLicense, licenseRef);
-  useSmartJumpExpand('pricing-review', expandReview, reviewRef);
   useSmartJumpExpand('pricing-overview', expandOverview, overviewRef);
 
   useEffect(() => {
@@ -130,12 +116,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
     const id = window.setInterval(() => setNowTick(new Date()), 1000);
     return () => window.clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    if (googleProfile?.email) {
-      setEmailInput(googleProfile.email);
-    }
-  }, [googleProfile?.email]);
 
   // Polar readiness probe (silent on static hosting — QR flow stays default).
   useEffect(() => {
@@ -174,7 +154,10 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   const dailyLimitWindow = getDailyLimitWindowState(nowTick);
   const dailyLimitClosed = dailyLimitWindow.status === 'closed';
 
-  const visibleTiers = PRICING_TIERS.filter((t) => pricingView === 'all' || t.category === pricingView);
+  // PRM-153 pricing layout: 3 hero plans first, specialty plans in a
+  // compact strip right below so visitors decide fast.
+  const heroTiers = PRICING_TIERS.filter((t) => t.id === 'monthly' || t.id === 'yearly' || t.id === 'lifetime');
+  const secondaryTiers = PRICING_TIERS.filter((t) => t.id === 'student' || t.id === 'pack-3' || t.id === 'daily-limit');
   const isCurrentPlan = (tierId: PricingPlanId) =>
     entitlement.planTier === 'Lifetime'
       ? tierId === 'lifetime'
@@ -224,66 +207,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
     else window.location.assign(`/checkout?plan=${planId}`);
   };
 
-  const handleActivateKey = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage('');
-    const normalizedKey = keyInput.trim().toUpperCase();
-
-    if (!normalizedKey) {
-      setErrorMessage(pick({ vi: 'Nhập khóa bản quyền từ biên lai thanh toán của bạn.', en: 'Enter the license key from your payment receipt.' }));
-      return;
-    }
-
-    const isValidPattern = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(normalizedKey);
-
-    if (!isValidPattern) {
-      setErrorMessage(pick({ vi: 'Khóa bản quyền này không hợp lệ với gói đã chọn.', en: 'That license key is not valid for this plan.' }));
-      return;
-    }
-
-    onActivateLicense({
-      active: true,
-      key: normalizedKey,
-      email: googleProfile?.email || emailInput.trim() || 'local-profile@device',
-      googleSub: googleProfile?.sub,
-      plan: pick(activeTier.name),
-      activatedAt: Date.now(),
-      updatedAt: Date.now(),
-      source: 'key',
-      status: 'active',
-    });
-    setKeyInput('');
-    onToast(
-      googleProfile
-        ? pick({ vi: `PinNote Pro đã mở khoá & liên kết với ${googleProfile.email}!`, en: `PinNote Pro unlocked & linked to ${googleProfile.email}!` })
-        : pick({ vi: 'PinNote Pro đã mở khoá! Không quảng cáo & đầy đủ công cụ Pro.', en: 'PinNote Pro unlocked! Ad-free mode & all Pro tools active.' })
-    );
-  };
-
-  const handleClaimReviewPass = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage('');
-    const proof = reviewProof.trim();
-    if (proof.length < 4) {
-      setErrorMessage(pick({ vi: 'Nhập URL đánh giá hoặc tên tài khoản cửa hàng để nhận Review Pass.', en: 'Enter your review URL or store username to claim the Review Pass.' }));
-      return;
-    }
-
-    onActivateLicense({
-      active: true,
-      key: 'PRO-REVIEW-PASS',
-      email: googleProfile?.email || proof,
-      googleSub: googleProfile?.sub,
-      plan: 'Free Pro via Review',
-      activatedAt: Date.now(),
-      updatedAt: Date.now(),
-      source: 'review',
-      status: 'active',
-    });
-    setReviewProof('');
-    onToast(pick({ vi: 'Đã kích hoạt Review Pass! Mọi tính năng Pro đã mở khoá.', en: 'Review Pass activated! All Pro features are now unlocked.' }));
-  };
-
   const handleRequestGoogleActivation = (e: React.FormEvent) => {
     e.preventDefault();
     setActivationError('');
@@ -303,6 +226,93 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
       proofNote: `${pick(activeTier.name)} (${activeTier.price}${pick(activeTier.period)}) · ${trimmed}`,
     });
     setActivationProof('');
+  };
+
+  const renderTierCard = (tier: (typeof PRICING_TIERS)[number], variant: 'hero' | 'compact') => {
+    const selected = selectedPlan === tier.id;
+    const current = isCurrentPlan(tier.id);
+    const closed = tier.id === 'daily-limit' && dailyLimitClosed;
+    const hero = variant === 'hero';
+    return (
+      <div
+        key={tier.id}
+        role="button"
+        tabIndex={closed ? -1 : 0}
+        aria-pressed={selected}
+        aria-disabled={closed}
+        onClick={() => {
+          if (closed) return;
+          setSelectedPlan(tier.id);
+        }}
+        onKeyDown={(e) => {
+          if (closed) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setSelectedPlan(tier.id);
+          }
+        }}
+        className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
+        style={{ borderColor: selected ? '#4285F4' : 'var(--ws-border)' }}
+      >
+        <div className="h-[3px] w-full" style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }} />
+        <div className={`p-3.5 flex-1 flex flex-col ${hero ? 'space-y-2.5 min-h-[218px]' : 'space-y-2 min-h-[148px]'}`}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+              <span className="flex items-center gap-1 shrink-0">
+                {current && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
+                    {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
+                  </span>
+                )}
+                {tier.tag && (
+                  <span
+                    className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+                    style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
+                  >
+                    {pick(tier.tag.text)}
+                  </span>
+                )}
+              </span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-1">
+              <span className={`${hero ? 'text-2xl' : 'text-xl'} font-bold font-mono-num tabular-nums text-[var(--ws-ink)]`}>
+                {tier.price}
+              </span>
+              <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
+                {pick(tier.period)}
+              </span>
+            </div>
+          </div>
+          <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
+            {pick(tier.billingNote)}
+          </p>
+          {hero && (
+            <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
+              {tierBullets(tier.id).map((b) => (
+                <li key={b.en} className="flex items-start gap-1.5">
+                  <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
+                  <span>{pick(b)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            disabled={closed}
+            onClick={(e) => {
+              e.stopPropagation();
+              goCheckout(tier.id);
+            }}
+            className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {closed
+              ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
+              : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
+          </button>
+        </div>
+      </div>
+    );
   };
 
   const statusBadge =
@@ -387,7 +397,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               { id: 'pricing-comparison', label: { vi: 'So sánh gói', en: 'Compare' } },
               { id: 'pricing-faq', label: { vi: 'Câu hỏi', en: 'FAQ' } },
               { id: 'pricing-activation', label: { vi: 'Kích hoạt Google ID', en: 'Activation' } },
-              { id: 'pricing-license', label: { vi: 'Khoá bản quyền', en: 'License Key' } },
+              { id: 'pricing-activation-note', label: { vi: 'Gắn Google ID', en: 'Google ID Binding' } },
               { id: 'pricing-overview', label: { vi: 'Bảng giá minh bạch', en: 'Pricing Overview' } },
             ] as Array<{ id: string; label: BilingualText }>
           ).map((jump) => (
@@ -402,120 +412,19 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
           ))}
         </nav>
 
-        {/* Segmented billing-mode switch — 0px, fixed heights (CLS = 0) */}
-        <div
-          role="group"
-          aria-label={pick({ vi: 'Lọc nhóm gói', en: 'Filter plan groups' })}
-          className="flex flex-col sm:flex-row border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]"
-        >
-          {(
-            [
-              { id: 'all', label: { vi: 'Tất cả gói', en: 'All Plans' } },
-              { id: 'subscription', label: { vi: 'Định kỳ', en: 'Subscription' } },
-              { id: 'one-time-promo', label: { vi: 'Mua 1 lần & Ưu đãi', en: 'One-Time & Promo' } },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              aria-pressed={pricingView === opt.id}
-              onClick={() => setPricingView(opt.id)}
-              className={`flex-1 min-h-[44px] px-3 text-xs font-bold cursor-pointer ${pricingView === opt.id ? 'bg-[#4285F4] text-white' : 'bg-white text-[#5F6368] hover:text-[#4285F4]'}`}
-            >
-              {pick(opt.label)}
-            </button>
-          ))}
+        {/* PRM-153: 3 hero plans first (Monthly / Yearly / Lifetime) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+          {heroTiers.map((tier) => renderTierCard(tier, 'hero'))}
         </div>
 
-        <div className="duo-plans-grid">
-          {visibleTiers.map((tier) => {
-            const selected = selectedPlan === tier.id;
-            const current = isCurrentPlan(tier.id);
-            const closed = tier.id === 'daily-limit' && dailyLimitClosed;
-            return (
-              <div
-                key={tier.id}
-                role="button"
-                tabIndex={closed ? -1 : 0}
-                aria-pressed={selected}
-                aria-disabled={closed}
-                onClick={() => {
-                  if (closed) return;
-                  setSelectedPlan(tier.id);
-                }}
-                onKeyDown={(e) => {
-                  if (closed) return;
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedPlan(tier.id);
-                  }
-                }}
-                className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
-                style={{
-                  borderColor: selected ? '#4285F4' : 'var(--ws-border)',
-                }}
-              >
-                <div
-                  className="h-[3px] w-full"
-                  style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }}
-                />
-                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
-                      <span className="flex items-center gap-1 shrink-0">
-                        {current && (
-                          <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
-                            {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
-                          </span>
-                        )}
-                        {tier.tag && (
-                          <span
-                            className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
-                            style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
-                          >
-                            {pick(tier.tag.text)}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-xl font-bold font-mono-num tabular-nums text-[var(--ws-ink)]">
-                        {tier.price}
-                      </span>
-                      <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
-                        {pick(tier.period)}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
-                    {pick(tier.billingNote)}
-                  </p>
-                  <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
-                    {tierBullets(tier.id).map((b) => (
-                      <li key={b.en} className="flex items-start gap-1.5">
-                        <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
-                        <span>{pick(b)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    disabled={closed}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goCheckout(tier.id);
-                    }}
-                    className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {closed
-                      ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
-                      : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+        {/* PRM-153: specialty plans in a compact strip right below */}
+        <div>
+          <div className="text-[11px] font-bold text-[var(--ws-muted)] mb-2">
+            {pick({ vi: 'Gói đặc thù', en: 'Specialty plans' })}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+            {secondaryTiers.map((tier) => renderTierCard(tier, 'compact'))}
+          </div>
         </div>
 
         {/* Student / Educator discount callout — full-width 1px editorial banner */}
@@ -1024,13 +933,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                       {pick({ vi: 'Thanh toán thẻ quốc tế chưa được cấu hình', en: 'International card payments are not configured yet' })}
                     </div>
                     <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                      {pick({ vi: 'Máy chủ chưa có khoá Polar/Product ID — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'The server has no Polar keys/product IDs yet — QR/bank transfer above keeps working meanwhile.' })}
+                      {pick({ vi: 'Thanh toán thẻ đang bảo trì trong chốc lát — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'Card payments are briefly under maintenance — QR/bank transfer above keeps working meanwhile.' })}
                     </p>
-                    {polarStatus.missing.length > 0 && (
-                      <div className="font-mono-num text-[9px] text-[#8A5A00] break-all">
-                        {pick({ vi: 'Thiếu:', en: 'Missing:' })} {polarStatus.missing.join(', ')}
-                      </div>
-                    )}
                   </div>
                 ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
                   <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
@@ -1157,125 +1061,27 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
         )}
       </section>
 
-      {/* Bottom 2-Column Split: License Activation | Free Pro via Review — both collapsed by default with arrow toggles */}
-      <div className="duo-split-grid">
-        {/* License Key Activation */}
-        <section id="pricing-license" ref={licenseRef} className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
+      {/* PRM-153: client-side license-key / review-pass activation removed.
+          Entitlement is granted server-side (Polar webhook -> D1, or an
+          admin-approved VietQR request) and bound to the Google ID. */}
+      <section id="pricing-activation-note" className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
+        <div className="p-3.5 space-y-2.5">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-[#4285F4] shrink-0" />
+            <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Quyền Pro gắn tự động với Google ID sau thanh toán', en: 'Pro entitlement binds automatically to your Google ID after payment' })}</span>
+          </div>
+          <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
+            {pick({ vi: 'PinNote không còn tự mở khóa ngay trên trình duyệt. Sau khi thanh toán thẻ qua Polar (webhook cấp quyền trong D1) hoặc được duyệt yêu cầu VietQR, gói Pro sẽ gắn với tài khoản Google bạn đã đăng nhập và đồng bộ trên mọi thiết bị.', en: 'PinNote no longer unlocks itself in the browser. After a Polar card payment (the webhook grants entitlement in D1) or an approved VietQR request, your Pro plan binds to your signed-in Google account and syncs across devices.' })}
+          </p>
           <button
             type="button"
-            aria-expanded={licenseExpanded}
-            aria-controls="pricing-license-panel"
-            onClick={() => setLicenseExpanded((v) => !v)}
-            className="w-full min-h-[46px] p-3.5 flex items-center justify-between gap-2 bg-[var(--ws-surface)] hover:bg-[#F8F9FA] text-left cursor-pointer"
+            onClick={() => goCheckout(selectedPlan)}
+            className="w-full min-h-[40px] bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
           >
-            <span className="flex items-center gap-2 min-w-0">
-              <KeyRound className="w-4 h-4 text-[#4285F4] shrink-0" />
-              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Kích hoạt bằng khoá bản quyền', en: 'License Key Activation' })}</span>
-            </span>
-            <ChevronDown
-              className={`w-4 h-4 text-[#4285F4] shrink-0 transition-transform ${licenseExpanded ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
+            {pick({ vi: 'Đi đến trang thanh toán', en: 'Go to checkout' })}
           </button>
-
-          {licenseExpanded && (
-            <form id="pricing-license-panel" onSubmit={handleActivateKey} className="p-3.5 space-y-2.5 border-t border-[var(--ws-border)]">
-              <div>
-                <label htmlFor="pro-email" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
-                  {googleProfile ? pick({ vi: 'Email Google đã xác thực (gắn với Google ID)', en: 'Verified Google Email (bound to Google ID)' }) : pick({ vi: 'Email (tuỳ chọn)', en: 'Email (optional)' })}
-                </label>
-                <input
-                  id="pro-email"
-                  type="email"
-                  value={emailInput}
-                  readOnly={Boolean(googleProfile)}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder={pick({ vi: 'ban@tenmien.com', en: 'you@domain.com' })}
-                  className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="pro-key" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
-                  {pick({ vi: 'Khoá bản quyền', en: 'License Key' })}
-                </label>
-                <input
-                  id="pro-key"
-                  type="text"
-                  value={keyInput}
-                  onChange={(e) => {
-                    setKeyInput(e.target.value);
-                    setErrorMessage('');
-                  }}
-                  placeholder="PRO-2026-XXXX"
-                  className="w-full min-h-[38px] px-3 text-xs font-mono-num uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
-                />
-              </div>
-
-              {errorMessage && (
-                <p role="alert" className="text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-2.5 py-2">
-                  {errorMessage}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="w-full min-h-[40px] bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold cursor-pointer"
-              >
-                {pick({ vi: 'Kích hoạt Pro', en: 'Activate Pro License' })}
-              </button>
-            </form>
-          )}
-        </section>
-
-        {/* Get Free Pro via Review */}
-        <section id="pricing-review" ref={reviewRef} className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
-          <button
-            type="button"
-            aria-expanded={reviewExpanded}
-            aria-controls="pricing-review-panel"
-            onClick={() => setReviewExpanded((v) => !v)}
-            className="w-full min-h-[46px] p-3.5 flex items-center justify-between gap-2 bg-[var(--ws-surface)] hover:bg-[#F8F9FA] text-left cursor-pointer"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <Star className="w-4 h-4 text-[#FBBC05] shrink-0" />
-              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Nhận Pro miễn phí qua đánh giá', en: 'Get Free Pro via Review' })}</span>
-              <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#FBBC05] text-[#202124] shrink-0">
-                PASS
-              </span>
-            </span>
-            <ChevronDown
-              className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${reviewExpanded ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-
-          {reviewExpanded && (
-            <form id="pricing-review-panel" onSubmit={handleClaimReviewPass} className="p-3.5 space-y-2.5 border-t border-[var(--ws-border)]">
-              <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
-                {pick({ vi: 'Để lại đánh giá trung thực trên Chrome Web Store, Edge Add-ons hoặc Product Hunt, rồi dán link đánh giá hoặc tên hiển thị để mở khoá Review Pass Pro miễn phí trên thiết bị này.', en: 'Leave an honest review on the Chrome Web Store, Edge Add-ons, or Product Hunt, then paste your review link or store handle to unlock a Free Pro Review Pass on this device.' })}
-              </p>
-              <input
-                type="text"
-                value={reviewProof}
-                onChange={(e) => {
-                  setReviewProof(e.target.value);
-                  setErrorMessage('');
-                }}
-                placeholder={pick({ vi: 'URL đánh giá hoặc tên hiển thị…', en: 'Review URL or display handle…' })}
-                aria-label={pick({ vi: 'URL đánh giá hoặc tên hiển thị', en: 'Review URL or display handle' })}
-                className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
-              />
-              <button
-                type="submit"
-                className="w-full min-h-[40px] bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
-              >
-                {pick({ vi: 'Nhận Review Pass miễn phí', en: 'Claim Free Review Pass' })}
-              </button>
-            </form>
-          )}
-        </section>
-      </div>
+        </div>
+      </section>
 
       {/* Transparent Value-Driven Paid Tier Overview — MOVED TO THE VERY BOTTOM & COLLAPSED BY DEFAULT */}
       <section

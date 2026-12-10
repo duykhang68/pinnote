@@ -184,11 +184,15 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('locations')}</h3>
-                  {data.demographics.locations.length ? data.demographics.locations.map((b) => <BucketBar key={`loc-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  {data.demographics.locations.length
+                    ? data.demographics.locations.map((b) => <BucketBar key={`loc-${b.key}`} bucket={b} locale={locale} />)
+                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('countries')}</h3>
-                  {data.demographics.countries.length ? data.demographics.countries.map((b) => <BucketBar key={`cty-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  {data.demographics.countries.length
+                    ? data.demographics.countries.map((b) => <BucketBar key={`cty-${b.key}`} bucket={b} locale={locale} />)
+                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('ages')}</h3>
@@ -200,15 +204,21 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('devices')}</h3>
-                  {data.demographics.devices.length ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  {data.demographics.devices.length
+                    ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />)
+                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('deviceModels')}</h3>
-                  {data.deviceModels?.length ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  {data.deviceModels?.length
+                    ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />)
+                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
                 </div>
                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('layouts')}</h3>
-                  {data.layouts?.length ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                  {data.layouts?.length
+                    ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />)
+                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
                   <p className="m-0 pt-1 text-[11px] text-[#5F6368]">
                     {t('uniqueIps')}: <span className="font-mono-num tabular-nums font-bold text-[#202124]">{data.uniqueIps ?? 0}</span>
                   </p>

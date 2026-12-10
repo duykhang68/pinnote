@@ -130,7 +130,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
       status: 'active',
     });
     onToast(
-      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho Daily Limit).`, en: `Created code ${finalCode} for Daily Limit.` })
+      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho gói Flash $1).`, en: `Created code ${finalCode} for Daily Limit.` })
     );
   };
 
@@ -149,11 +149,11 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             <BadgePercent className="w-4 h-4 text-[#137333]" />
             <span>
               {pick({ vi: 'Bộ sinh mã Promo', en: 'Promo Code Generator' })}
-              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho Daily Limit', en: 'Daily Limit only' })}</span>
+              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho gói Flash $1', en: 'Daily Limit only' })}</span>
             </span>
           </div>
           <span className="px-2 py-1 bg-[#FEF7E0] border border-[#FBBC05] font-mono-num text-[9px] font-bold text-[#B06000]">
-            {pick({ vi: 'GÓI KHOÁ: Daily Limit', en: 'LOCKED: Daily Limit' })}
+            {pick({ vi: 'GÓI KHOÁ: Flash $1', en: 'LOCKED: Daily Limit' })}
           </span>
         </div>
 
@@ -293,7 +293,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
               )}
             </div>
             <span className="block text-[9px] text-[#8A9199]">
-              {pick({ vi: 'Cửa sổ Daily Limit:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
+              {pick({ vi: 'Cửa sổ Flash $1:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
             </span>
           </div>
         </div>
@@ -315,7 +315,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
 
         <label className="space-y-1 block">
           {fieldLabel('Ghi chú / chiến dịch (tùy chọn)', 'Admin note / campaign tag (optional)')}
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Daily Limit tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Flash $1 tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
         </label>
 
         <div className="flex justify-end pt-1">
@@ -327,7 +327,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             <Ticket className="w-4 h-4" />
             <span>
               {pick({ vi: 'Tạo mã Promo', en: 'Generate Promo Code' })}
-              <span className="block text-[9px] font-medium opacity-90">Daily Limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
+              <span className="block text-[9px] font-medium opacity-90">{pick({ vi: 'Flash $1 ·', en: 'Daily Limit ·' })} {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
             </span>
           </button>
         </div>
@@ -345,7 +345,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
 
         {codes.length === 0 ? (
           <p className="m-0 text-xs text-[#5F6368] border border-dashed border-[#BDC1C6] p-3 bg-[#F8F9FA]">
-            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Daily Limit đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
+            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Flash $1 đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
           </p>
         ) : (
           <div className="space-y-2">

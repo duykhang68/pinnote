@@ -302,6 +302,43 @@ function syncBrowserPath(tab: NavTab, slug?: string | null): string {
   return targetPath.split('?')[0] || '/';
 }
 
+// PRM-153: Pro-trial countdown (Retention exchange). Fixed 40px height.
+const TrialCountdownBar: React.FC<{
+  expiresAt: string;
+  locale: SupportedLocale;
+  onUpgrade: () => void;
+}> = ({ expiresAt, locale, onUpgrade }) => {
+  const pickTrial = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const remainingMs = Math.max(0, Date.parse(expiresAt) - nowMs);
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const clock = days > 0 ? `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  return (
+    <div role="status" className="h-[40px] px-3 border-b border-[#FBBC05] bg-[#FEF7E0] flex items-center justify-between gap-2 print:hidden">
+      <span className="text-[11px] font-bold text-[#7A4D00] truncate">
+        {pickTrial({ vi: 'Đang dùng thử Pro', en: 'Pro trial active' })}
+        <span className="font-mono-num tabular-nums"> · {clock}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onUpgrade}
+        className="min-h-[30px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
+      >
+        {pickTrial({ vi: 'Giữ Pro — Chỉ từ $48/năm', en: 'Keep Pro — from $48/yr' })}
+      </button>
+    </div>
+  );
+};
+
 export default function App() {
   const initialRoute =
     typeof window !== 'undefined'
@@ -358,6 +395,10 @@ export default function App() {
   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
+  // PRM-153: latest silent-revalidate closure, exposed via
+  // refreshRoleHydration() so checkout/retention flows can re-check the
+  // server entitlement on demand (e.g. right after a Polar payment).
+  const refreshRoleRef = useRef<(() => Promise<boolean>) | null>(null);
   const storageOwnerRef = useRef<string>(GUEST_STORAGE_OWNER);
 
   useEffect(() => {
@@ -788,18 +829,18 @@ export default function App() {
     const cached = readCachedRole(sub);
     if (cached) setRoleHydration(cached);
     let cancelled = false;
-    const revalidate = async () => {
+    const revalidate = async (): Promise<boolean> => {
       const res = await fetchServerRole();
-      if (cancelled) return;
+      if (cancelled) return false;
       if (res.kind === 'denied') {
         clearCachedRoles();
         setRoleHydration((prev) => (prev.userSub === sub ? ANONYMOUS_ROLE_STATE : prev));
-        return;
+        return false;
       }
       if (res.kind === 'ok') {
         writeCachedRole(sub, res.payload);
         setRoleHydration(roleStateFromPayload(sub, res.payload));
-        return;
+        return Boolean(res.payload.entitlement?.isPro ?? res.payload.permissions?.isPro) || Boolean(res.payload.permissions?.isAdmin);
       }
       // Network unavailable: keep cache; without cache fall back to the
       // synchronous local allowlist verdict already embedded in the profile.
@@ -812,13 +853,16 @@ export default function App() {
                 role: googleProfile.isAdmin ? 'admin' : 'free',
                 isAdmin: googleProfile.isAdmin,
                 isPro: false,
-                zones: googleProfile.isAdmin ? ['orangev2', 'internal-techblog', 'admin', 'pro-features'] : [],
+                zones: googleProfile.isAdmin ? ['internal-techblog', 'admin', 'pro-features'] : [],
                 userSub: sub,
                 verifiedAt: null,
+                entitlement: null,
               },
         );
       }
+      return cached?.isPro ?? false;
     };
+    refreshRoleRef.current = revalidate;
     void revalidate();
     const timer = window.setInterval(() => { void revalidate(); }, 5 * 60_000);
     const onVisible = () => { if (document.visibilityState === 'visible') void revalidate(); };
@@ -830,6 +874,13 @@ export default function App() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authResolved, googleProfile?.sub]);
+
+  // PRM-153: on-demand server revalidation (post-Polar-payment, post-trial).
+  const refreshRoleHydration = useCallback(async (): Promise<boolean> => {
+    const refresh = refreshRoleRef.current;
+    if (!refresh) return false;
+    return refresh();
+  }, []);
 
   // User-scoped storage isolation (PRM-146): switching identity (login,
   // logout, account switch) swaps the notes bucket to that user's own
@@ -846,13 +897,39 @@ export default function App() {
   }, [authResolved, googleProfile?.sub]);
 
   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
-  const accountEntitlement = resolveAccountEntitlement(
+  const localAccountEntitlement = resolveAccountEntitlement(
     googleProfile,
     adminState,
     state.license.active,
     state.license.plan,
     state.license.status
   );
+  // PRM-153: once the server has answered for this signed-in user, its D1
+  // entitlement is the source of truth — a stale local license/cache can
+  // no longer self-grant Pro when the server says free. Before that
+  // answer (or for guests) the local resolution above applies unchanged.
+  const serverEntitlement = Boolean(
+    googleProfile && roleHydration.status === 'ready' && roleHydration.userSub === googleProfile.sub && roleHydration.entitlement,
+  )
+    ? roleHydration.entitlement
+    : null;
+  const accountEntitlement = (() => {
+    if (!serverEntitlement || !googleProfile) return localAccountEntitlement;
+    const ent = serverEntitlement;
+    const planTier: PlanTier = !ent.isPro
+      ? 'Free'
+      : ent.planTier === 'Lifetime' || ent.source === 'admin'
+        ? 'Lifetime'
+        : ent.planTier === 'Pro Yearly'
+          ? 'Pro Yearly'
+          : 'Pro Monthly';
+    return {
+      ...localAccountEntitlement,
+      planTier,
+      effectiveRole: (planTier === 'Lifetime' ? 'lifetime' : planTier === 'Free' ? 'free' : 'pro') as typeof localAccountEntitlement.effectiveRole,
+      status: ent.isPro ? ('active' as const) : localAccountEntitlement.isLocked ? ('revoked' as const) : ('expired' as const),
+    };
+  })();
   const effectiveRole: UserRole = googleProfile
     ? resolveAuthenticatedUserRole(googleProfile, adminState.users, state.license)
     : sandboxRole === 'admin'
@@ -872,12 +949,14 @@ export default function App() {
       cachedRole?.isAdmin,
   );
   const isPro = googleProfile
-    ? isAdmin ||
-      effectiveRole === 'pro' ||
-      effectiveRole === 'lifetime' ||
-      (!accountEntitlement.isLocked &&
-        accountEntitlement.status === 'active' &&
-        accountEntitlement.planTier !== 'Free')
+    ? serverEntitlement
+      ? Boolean(serverEntitlement.isPro || isAdmin)
+      : isAdmin ||
+        effectiveRole === 'pro' ||
+        effectiveRole === 'lifetime' ||
+        (!accountEntitlement.isLocked &&
+          accountEntitlement.status === 'active' &&
+          accountEntitlement.planTier !== 'Free')
     : state.license.active || effectiveRole === 'pro' || effectiveRole === 'lifetime' || isAdmin;
   const activeThemeId: ThemeId = isPro ? state.theme : 'google-flat';
   const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
@@ -3346,20 +3425,10 @@ export default function App() {
     },
   ];
 
-  // Strict RBAC: 6th Admin tab renders ONLY when role === 'admin'
-  const navItems = isAdmin || roleIsAdmin
-    ? [
-        ...baseNavItems,
-        {
-          id: 'admin' as NavTab,
-          label: pickLabel('Quản trị', 'Admin'),
-          icon: Lightbulb,
-          badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
-          badgeBg: '#FBBC05',
-          badgeText: '#202124',
-        },
-      ]
-    : baseNavItems;
+  // PRM-153 (CLS = 0): the bottom nav grid is permanently 5 columns.
+  // Admin entry stays in the header Admin button / account menu, so role
+  // hydration can never reflow the mobile nav from 5 to 6 columns.
+  const navItems = baseNavItems;
 
   const miniGameSelector = labubuEnabled ? (
     <div
@@ -3410,6 +3479,7 @@ export default function App() {
         onToast={(msg) => showToast(msg)}
         onSignInGoogle={handleGoogleSignIn}
         onOpenUpgrade={() => navigateToTab('pro')}
+        locale={locale}
       />
     ) : (
       <WordBreakGame
@@ -3622,8 +3692,10 @@ export default function App() {
               <img
                 src={googleProfile.picture}
                 alt=""
+                width={16}
+                height={16}
                 referrerPolicy="no-referrer"
-                className="w-4 h-4 object-cover border border-[#DADCE0]"
+                className="w-4 h-4 shrink-0 object-cover border border-[#DADCE0]"
               />
             ) : (
               <UserCheck className="w-3.5 h-3.5" />
@@ -3699,8 +3771,10 @@ export default function App() {
             onOpenNotice={(noticeId) => handleOpenNotice(noticeId)}
           />
 
-          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu.
+              Fixed min-width (sized for the admin state) so the center ticker
+              never shifts when auth/role hydrates (PRM-153, CLS = 0). */}
+          <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0 min-w-[148px] sm:min-w-[212px]">
             {localeSegmentedControl}
             {isAdmin && (
               <button
@@ -3758,12 +3832,14 @@ export default function App() {
                   <img
                     src={googleProfile.picture}
                     alt={googleProfile.name}
+                    width={20}
+                    height={20}
                     referrerPolicy="no-referrer"
                     className="w-5 h-5 border border-[#DADCE0] object-cover shrink-0"
                   />
                 )}
                 <span
-                  className="hidden min-[420px]:inline-block px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
+                  className="hidden min-[420px]:inline-block min-w-[58px] text-center px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
                   style={{ backgroundColor: planBadge.bg, color: planBadge.color }}
                 >
                   {planBadge.label}
@@ -3790,6 +3866,8 @@ export default function App() {
                           <img
                             src={googleProfile.picture}
                             alt={googleProfile.name}
+                            width={24}
+                            height={24}
                             referrerPolicy="no-referrer"
                             className="w-6 h-6 border border-[#202124] object-cover shrink-0"
                           />
@@ -4029,6 +4107,20 @@ export default function App() {
             </div>
           </div>
         </header>
+
+        {/* PRM-153: Pro-trial countdown slot — 40px reserved for every
+            signed-in user once the server has answered (CLS = 0). */}
+        {googleProfile && roleHydration.status === 'ready' && (
+          <div className="h-[40px] shrink-0 print:hidden">
+            {serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
+              <TrialCountdownBar
+                expiresAt={serverEntitlement.expiresAt}
+                locale={locale}
+                onUpgrade={() => navigateToCheckout('yearly')}
+              />
+            )}
+          </div>
+        )}
 
         {/* Smart Breadcrumb — fixed 40px slot on every route/role (CLS = 0) */}
         <SmartBreadcrumb
@@ -4712,7 +4804,7 @@ export default function App() {
                 updateState((prev) => ({ ...prev, theme: nextTheme }));
                 showToast(locale === 'vi' ? `Đã áp dụng giao diện “${THEMES[nextTheme].name}”.` : `Applied "${THEMES[nextTheme].name}" theme.`);
               }}
-              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+              onOpenUpgrade={() => navigateToCheckout('yearly')}
             />
           )}
 
@@ -4727,7 +4819,7 @@ export default function App() {
               isIOS={isIOS}
               onInstallPWA={install}
               onShowIOSModal={() => setIosModalOpen(true)}
-              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
+              onOpenUpgrade={() => navigateToCheckout('yearly')}
               onAddSnapshot={handleAddSnapshot}
               onDeleteSnapshot={handleDeleteSnapshot}
               onRestoreWorkspace={handleRestoreWorkspace}
@@ -4767,12 +4859,14 @@ export default function App() {
               onGoPricing={() => navigateToTab('pro')}
               onOpenWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
+              onRefreshRole={refreshRoleHydration}
               locale={locale}
             />
           )}
 
           {state.activeTab === 'branding' && (
             <BrandIdentityView
+              locale={locale}
               notices={adminState.notices}
               brandingKit={adminState.brandingKit}
               isAdmin={isAdmin}
@@ -4811,6 +4905,7 @@ export default function App() {
               onOpenBrandingKit={() => navigateToTab('branding')}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
+              locale={locale}
             />
           )}
 
@@ -4934,6 +5029,7 @@ export default function App() {
                   visibility={adVisibility}
                   onRecordEvent={handleRecordAdEvent}
                   onOpenUpgrade={() => navigateToTab('pro')}
+                  locale={locale}
                 />
               }
             />
@@ -4962,6 +5058,7 @@ export default function App() {
               onOpenPricing={() => navigateToTab('pro')}
               onInstallPWA={install}
               onShowIOSModal={() => setIosModalOpen(true)}
+              locale={locale}
             />
           )}
 
@@ -5087,7 +5184,11 @@ export default function App() {
         </footer>
 
         {/* AdSense-Guided Direct Brand Sponsorship Slot — Zero CLS, Max 1 Slot/View, Strictly Unmounted for Pro/Lifetime/Review/Admin */}
-        {!isDiscoveryTab && adVisibility.showAds && (
+        {!isDiscoveryTab && (!authResolved ? (
+          // PRM-153 (CLS = 0): reserve the 62px sponsor slot until auth has
+          // resolved, so a Pro/Admin user never sees a banner flash in/out.
+          <div aria-hidden="true" className="h-[62px] shrink-0 w-full border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] print:hidden" />
+        ) : adVisibility.showAds && (
           <SponsorBanner
             slotId={isExtension ? 'extension_footer_compact' : 'footer_strip_320x50'}
             surface={adSurface}
@@ -5096,15 +5197,14 @@ export default function App() {
             visibility={adVisibility}
             onRecordEvent={handleRecordAdEvent}
             onOpenUpgrade={() => navigateToTab('pro')}
+            locale={locale}
           />
-        )}
+        ))}
 
-        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], 5 tabs (6th Admin tab ONLY when role === 'admin') */}
+        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], always 5 tabs (PRM-153) */}
         <nav
           aria-label="Primary navigation"
-          className={`sticky bottom-0 z-30 min-h-[58px] shrink-0 grid bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden ${
-            isAdmin ? 'grid-cols-6' : 'grid-cols-5'
-          }`}
+          className="sticky bottom-0 z-30 min-h-[58px] shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -5187,6 +5287,7 @@ export default function App() {
           onOpenAdmin={() => navigateToTab('admin')}
           onOpenChangelog={() => navigateToTab('changelog')}
           onClose={() => setSandboxOpen(false)}
+          locale={locale}
         />
       )}
 
@@ -5344,6 +5445,7 @@ export default function App() {
       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
       {printNoteTarget && (
         <NotePrintModal
+          locale={locale}
           note={printNoteTarget.note}
           folderName={printNoteTarget.folderName}
           userRole={effectiveRole}

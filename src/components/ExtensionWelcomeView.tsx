@@ -10,7 +10,7 @@ import {
   Smartphone,
   Sparkles,
 } from 'lucide-react';
-import { PUBLIC_TEMPLATES, type PublicTemplateItem } from '../data/seoContent';
+import { PUBLIC_TEMPLATES, type PublicTemplateItem, type SupportedLocale } from '../data/seoContent';
 
 interface ExtensionWelcomeViewProps {
   canInstallPWA: boolean;
@@ -20,6 +20,7 @@ interface ExtensionWelcomeViewProps {
   onOpenPricing: () => void;
   onInstallPWA: () => void;
   onShowIOSModal: () => void;
+  locale?: SupportedLocale;
 }
 
 export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
@@ -30,7 +31,9 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
   onOpenPricing,
   onInstallPWA,
   onShowIOSModal,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
   const [completedSteps, setCompletedSteps] = useState<number[]>([1]);
 
   const toggleStep = (step: number) => {
@@ -53,19 +56,18 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
               <Chrome className="w-3 h-3" />
-              <span>CHROME EXTENSION INSTALLED</span>
+              <span>{pick({ vi: 'ĐÃ CÀI TIỆN ÍCH CHROME', en: 'CHROME EXTENSION INSTALLED' })}</span>
             </span>
             <span className="font-mono-num text-[10px] text-[#5F6368]">
-              PRIVATE ONBOARDING · NOINDEX
+              {pick({ vi: 'ONBOARDING RIÊNG TƯ · NOINDEX', en: 'PRIVATE ONBOARDING · NOINDEX' })}
             </span>
           </div>
 
           <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#202124]">
-            Welcome to PinNote — Ready in 30 Seconds
+            {pick({ vi: 'Chào mừng đến PinNote — Sẵn sàng trong 30 giây', en: 'Welcome to PinNote — Ready in 30 Seconds' })}
           </h1>
           <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
-            Pin PinNote to your Chrome toolbar for 1-click Markdown capture, then add the companion
-            PWA to your iPhone or iPad for seamless offline notes everywhere.
+            {pick({ vi: 'Ghim PinNote vào thanh công cụ Chrome để ghi chép Markdown chỉ với 1 chạm, rồi thêm PWA đi kèm vào iPhone hoặc iPad để ghi chú ngoại tuyến liền mạch ở mọi nơi.', en: 'Pin PinNote to your Chrome toolbar for 1-click Markdown capture, then add the companion PWA to your iPhone or iPad for seamless offline notes everywhere.' })}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -74,7 +76,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               onClick={onOpenWorkspace}
               className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <span>Open Note Workspace</span>
+              <span>{pick({ vi: 'Mở không gian ghi chú', en: 'Open Note Workspace' })}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -83,7 +85,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               className="min-h-[40px] px-3.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#4285F4]" />
-              <span>Start with Daily Priorities</span>
+              <span>{pick({ vi: 'Bắt đầu với Ưu tiên hằng ngày', en: 'Start with Daily Priorities' })}</span>
             </button>
           </div>
         </div>
@@ -99,7 +101,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
                 type="button"
                 onClick={() => toggleStep(1)}
                 aria-pressed={completedSteps.includes(1)}
-                aria-label="Mark Step 1 complete"
+                aria-label={pick({ vi: 'Đánh dấu Bước 1 hoàn thành', en: 'Mark Step 1 complete' })}
                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
                 style={{
                   backgroundColor: completedSteps.includes(1) ? '#34A853' : '#FFFFFF',
@@ -111,11 +113,34 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               </button>
               <div>
                 <h2 className="m-0 text-sm font-bold text-[#202124]">
-                  1. Pin PinNote to Your Chrome Toolbar
+                  {pick({ vi: '1. Ghim PinNote vào thanh công cụ Chrome của bạn', en: '1. Pin PinNote to Your Chrome Toolbar' })}
                 </h2>
                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
-                  Click the <strong>Extensions (puzzle piece)</strong> icon in Chrome’s top-right
-                  toolbar and click the <strong>Pin</strong> icon next to <strong>PinNote (PN)</strong>.
+                  {locale === 'en' ? (
+                    <>
+                      Click the{' '}
+                      <strong>
+                        Extensions (puzzle piece)
+                      </strong>{' '}
+                      icon in Chrome’s top-right toolbar and click the{' '}
+                      <strong>Pin</strong> icon next to{' '}
+                      <strong>
+                        PinNote (PN)
+                      </strong>.
+                    </>
+                  ) : (
+                    <>
+                      Nhấp biểu tượng{' '}
+                      <strong>
+                        Tiện ích (miếng ghép)
+                      </strong>{' '}
+                      ở góc trên bên phải thanh công cụ Chrome và nhấp biểu tượng{' '}
+                      <strong>Ghim</strong> bên cạnh{' '}
+                      <strong>
+                        PinNote (PN)
+                      </strong>.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -130,7 +155,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
                 PN
               </span>
               <span className="px-2 py-1 bg-white border border-[#4285F4] text-[#4285F4] text-[10px] font-bold">
-                PINNED
+                {pick({ vi: 'ĐÃ GHIM', en: 'PINNED' })}
               </span>
             </div>
           </div>
@@ -144,7 +169,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
                 type="button"
                 onClick={() => toggleStep(2)}
                 aria-pressed={completedSteps.includes(2)}
-                aria-label="Mark Step 2 complete"
+                aria-label={pick({ vi: 'Đánh dấu Bước 2 hoàn thành', en: 'Mark Step 2 complete' })}
                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
                 style={{
                   backgroundColor: completedSteps.includes(2) ? '#34A853' : '#FFFFFF',
@@ -156,15 +181,30 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               </button>
               <div>
                 <h2 className="m-0 text-sm font-bold text-[#202124]">
-                  2. Quick-Capture with Keyboard &amp; Slash Commands
+                  {pick({ vi: '2. Ghi nhanh bằng phím tắt & lệnh gạch chéo', en: '2. Quick-Capture with Keyboard & Slash Commands' })}
                 </h2>
                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
-                  Press <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
-                  (Windows/ChromeOS) or{' '}
-                  <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span> (macOS)
-                  to pop open PinNote over any webpage, then type{' '}
-                  <span className="font-mono-num font-bold text-[#4285F4]">/</span> for headings,
-                  checklists, quotes, or code blocks.
+                  {locale === 'en' ? (
+                    <>
+                      Press{' '}
+                      <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
+                      (Windows/ChromeOS) or{' '}
+                      <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span>{' '}
+                      (macOS) to pop open PinNote over any webpage, then type{' '}
+                      <span className="font-mono-num font-bold text-[#4285F4]">/</span> for headings,
+                      checklists, quotes, or code blocks.
+                    </>
+                  ) : (
+                    <>
+                      Nhấn{' '}
+                      <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
+                      (Windows/ChromeOS) hoặc{' '}
+                      <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span>{' '}
+                      (macOS) để mở PinNote trên bất kỳ trang web nào, rồi nhập{' '}
+                      <span className="font-mono-num font-bold text-[#4285F4]">/</span> cho tiêu đề,
+                      danh sách kiểm, trích dẫn hoặc khối mã.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -180,7 +220,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
                 type="button"
                 onClick={() => toggleStep(3)}
                 aria-pressed={completedSteps.includes(3)}
-                aria-label="Mark Step 3 complete"
+                aria-label={pick({ vi: 'Đánh dấu Bước 3 hoàn thành', en: 'Mark Step 3 complete' })}
                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
                 style={{
                   backgroundColor: completedSteps.includes(3) ? '#34A853' : '#FFFFFF',
@@ -192,12 +232,10 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               </button>
               <div>
                 <h2 className="m-0 text-sm font-bold text-[#202124]">
-                  3. Pair with iPhone / iPad PWA &amp; Encrypted Backups
+                  {pick({ vi: '3. Kết nối với PWA iPhone / iPad & Sao lưu mã hoá', en: '3. Pair with iPhone / iPad PWA & Encrypted Backups' })}
                 </h2>
                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
-                  Install PinNote on your iPhone or iPad Home Screen for dual-screen offline notes,
-                  and use Pro AES-256 JSON snapshots to carry workspaces across Chrome and mobile
-                  with zero cloud tracking.
+                  {pick({ vi: 'Cài PinNote trên màn hình chính iPhone hoặc iPad để ghi chú ngoại tuyến hai màn hình, và dùng snapshot JSON mã hoá AES-256 của Pro để mang không gian làm việc giữa Chrome và thiết bị di động mà không bị theo dõi trên đám mây.', en: 'Install PinNote on your iPhone or iPad Home Screen for dual-screen offline notes, and use Pro AES-256 JSON snapshots to carry workspaces across Chrome and mobile with zero cloud tracking.' })}
                 </p>
               </div>
             </div>
@@ -211,14 +249,14 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               className="min-h-[36px] px-3 bg-[#202124] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{isIOS ? 'iPhone / iPad Safari Guide' : 'Install Desktop / Mobile PWA'}</span>
+              <span>{isIOS ? pick({ vi: 'Hướng dẫn Safari cho iPhone / iPad', en: 'iPhone / iPad Safari Guide' }) : pick({ vi: 'Cài PWA máy tính / điện thoại', en: 'Install Desktop / Mobile PWA' })}</span>
             </button>
             <button
               type="button"
               onClick={() => onUseTemplate(hcmcTemplate)}
               className="min-h-[36px] px-3 bg-[#F8F9FA] border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-bold cursor-pointer"
             >
-              Load HCMC Expat Template
+              {pick({ vi: 'Nạp mẫu Người nước ngoài tại TP.HCM', en: 'Load HCMC Expat Template' })}
             </button>
             <button
               type="button"
@@ -226,7 +264,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
               className="min-h-[36px] px-3 bg-white border border-[#34A853] text-[#34A853] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Pro Sync &amp; Backups</span>
+              <span>{pick({ vi: 'Đồng bộ & Sao lưu Pro', en: 'Pro Sync & Backups' })}</span>
             </button>
           </div>
         </section>

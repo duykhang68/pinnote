@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, Lock, Palette } from 'lucide-react';
 import type { ThemeId } from '../types/notes';
 import { THEME_LIST } from '../lib/themes';
@@ -20,6 +20,9 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
   locale = 'vi',
 }) => {
   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  // PRM-153: contextual upsell — tapping a locked theme shows an inline
+  // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
+  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
   return (
     <div className="space-y-4">
       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -44,6 +47,26 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
         )}
       </div>
 
+      {!isPro && (
+        <div className="min-h-[46px]" aria-live="polite">
+          {lockedNotice && (
+            <div role="status" className="min-h-[46px] bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] px-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[var(--ws-ink)] inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#B06000] shrink-0" />
+                {pick({ vi: `Giao diện “${lockedNotice}” thuộc gói Pro.`, en: `The “${lockedNotice}” theme is part of Pro.` })}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenUpgrade}
+                className="min-h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+              >
+                {pick({ vi: 'Nâng cấp Pro năm $48 →', en: 'Upgrade to Pro Yearly $48 →' })}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="duo-split-grid">
         {THEME_LIST.map((item) => {
           const isSelected = activeTheme === item.id;
@@ -55,8 +78,9 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
               type="button"
               onClick={() => {
                 if (isLocked) {
-                  onOpenUpgrade();
+                  setLockedNotice(item.name);
                 } else {
+                  setLockedNotice(null);
                   onSelectTheme(item.id);
                 }
               }}

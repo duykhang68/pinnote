@@ -12,6 +12,7 @@ import { useDeviceIp } from '../hooks/useDeviceIp';
 import { APP_VERSION } from '../lib/appVersion';
 
 interface NotePrintModalProps {
+  locale?: 'vi' | 'en';
   note: NoteSlot;
   folderName: string;
   userRole: UserRole;
@@ -22,6 +23,7 @@ interface NotePrintModalProps {
 }
 
 export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+  locale = 'vi',
   note,
   folderName,
   userRole,
@@ -30,6 +32,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
   onUpgradeLifetime,
   onClose,
 }) => {
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
   const { words, chars } = countWordsAndChars(note.content);
   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
@@ -90,7 +93,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
                 className="min-h-[44px] px-2.5 bg-[#FBBC05] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <Crown className="w-3.5 h-3.5" />
-                <span>Remove Watermark</span>
+                <span>{pick('Gỡ hình chìm', 'Remove Watermark')}</span>
               </button>
             )}
             <button
@@ -99,7 +102,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print / PDF</span>
+              <span>{pick('In / PDF', 'Print / PDF')}</span>
             </button>
             <button
               type="button"

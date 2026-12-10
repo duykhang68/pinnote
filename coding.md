@@ -51,6 +51,6249 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-153] Nâng cấp toàn diện PRM-153: vá bảo mật Polar, entitlement D1, Cloud Sync thật, triệt CLS, đơn ngôn ngữ, pricing UX
+<!-- coding-task id=PRM-153 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 05:30:12 GMT+7 (2026-12-10T22:30:12.487Z)
+- **HEAD lúc ghi:** `c4cb523bfeeebcf650019df8b31980865a0404d5` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 35 file · +1407 / −1030 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Comprehensive PRM-153 upgrade: Polar security fixes, D1 entitlement, real Cloud Sync, CLS elimination, single-language UI, pricing UX
+- **VI:** Migration 0007 rebuild polar_payments (expires_at/revoked_at, mở CHECK revoked/refunded) + bảng manual_sync_usage. Worker: vá tràn buffer UTF-8 khi ký webhook Polar, lỗi D1 trả 500 không ghi processed_webhook_events, UPDATE-in-place đơn pending theo checkout_id với expires_at theo gói (daily-limit hết cửa sổ flash, monthly +32d, yearly/student/pack-3 +370d, lifetime NULL), xử lý revoked/canceled/past_due/unpaid/refunded, resolveEntitlement từ D1 cho /auth/me + vault (bỏ planTier client) + /track chỉ ghi demographics bằng sub đã xác thực, lỗi API đơn ngữ theo Accept-Language, endpoint /api/v1/health + sync login/auto/manual (merge updatedAt, quota 3/ngày server, 429). Frontend: server entitlement thắng trong App, refreshRoleHydration + polling Checkout sau ?status=success, gỡ regex key/Review Pass tự kích hoạt, mặc định tab Polar, bỏ promo lệch giá nút Polar, sửa lưới gói; CLS: Header min-w + ảnh width/height, Bottom Nav khóa 5 cột, Sponsor giữ slot, RetentionHud giữ khung 52px, smartJump scrollend, font fallback metric; pricing hero 3 thẻ + dải phụ; audit locale 199->0 toàn components + CI mở rộng.
+- **EN:** Migration 0007 rebuilds polar_payments (expires_at/revoked_at, CHECK widened for revoked/refunded) plus manual_sync_usage table. Worker: fixes UTF-8 buffer truncation in Polar webhook signing, D1 failures return 500 without recording processed_webhook_events, pending checkout rows are UPDATEd in place by checkout_id with per-plan expires_at (daily-limit ends at flash window, monthly +32d, yearly/student/pack-3 +370d, lifetime NULL), full revoked/canceled/past_due/unpaid/refunded handling, D1 resolveEntitlement for /auth/me + vault (client planTier ignored) + /track demographics only for verified sub, single-language API errors via Accept-Language, /api/v1/health + sync login/auto/manual endpoints (updatedAt merge, server 3/day quota, 429). Frontend: server entitlement wins in App, refreshRoleHydration + Checkout polling after ?status=success, client key-regex/Review Pass self-activation removed, Polar tab default, promo price mismatch fixed, plan grid fixed; CLS: header min-widths + sized avatars, locked 5-column bottom nav, sponsor slot reservation, RetentionHud 52px frame, smartJump scrollend, metric-adjusted font fallbacks; 3-card pricing hero + specialty strip; locale audit 199->0 across components with CI coverage widened.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 3 | 3 |
+| M | `src/App.tsx` | 140 | 38 |
+| M | `src/components/AdminZoneView.tsx` | 17 | 16 |
+| M | `src/components/BackupView.tsx` | 1 | 1 |
+| M | `src/components/BrandD1Dashboard.tsx` | 15 | 5 |
+| M | `src/components/BrandIdentityView.tsx` | 17 | 12 |
+| M | `src/components/BrandScreenPreviews.tsx` | 19 | 16 |
+| M | `src/components/ChangelogView.tsx` | 0 | 6 |
+| M | `src/components/CheckoutView.tsx` | 73 | 14 |
+| M | `src/components/ExtensionWelcomeView.tsx` | 67 | 29 |
+| M | `src/components/LabubuPetCuddle.tsx` | 73 | 87 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 5 | 2 |
+| M | `src/components/NotePrintModal.tsx` | 5 | 2 |
+| M | `src/components/ProUpgradeView.tsx` | 121 | 315 |
+| M | `src/components/PublicDiscoveryView.tsx` | 48 | 23 |
+| M | `src/components/ReceiptModal.tsx` | 7 | 5 |
+| M | `src/components/RetentionHud.tsx` | 11 | 1 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 15 | 11 |
+| M | `src/components/SponsorBanner.tsx` | 13 | 9 |
+| M | `src/components/ThemesView.tsx` | 26 | 2 |
+| M | `src/components/UserGuideView.tsx` | 46 | 63 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 84 | 75 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 169 | 118 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 32 | 31 |
+| M | `src/components/admin/AdminInternalChangelogTab.tsx` | 3 | 2 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 7 | 7 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 47 | 53 |
+| M | `src/index.css` | 23 | 2 |
+| M | `src/lib/adminStore.ts` | 5 | 3 |
+| M | `src/lib/authRole.ts` | 16 | 1 |
+| M | `src/lib/googleSyncClient.ts` | 6 | 6 |
+| M | `src/lib/promoCodes.ts` | 8 | 8 |
+| M | `src/lib/smartJump.ts` | 15 | 4 |
+| M | `worker/index.ts` | 270 | 60 |
+| A? | `migrations/0007_polar_entitlement_lifecycle.sql` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index 55e44b6..bc3841e 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -48,10 +48,10 @@ jobs:
+       - name: Install dependencies
+         run: bun install --frozen-lockfile
+ 
+-      # Single-language guard (Batch 1): Pricing/Checkout surface must stay
++      # Single-language guard (PRM-153): the whole components tree must stay
+       # free of stacked VI+EN strings and English inside `vi` fields.
+-      - name: Audit single-language Pricing surface (i18n guard)
+-        run: node scripts/audit-locale.mjs src/components/ProUpgradeView.tsx src/components/CheckoutView.tsx src/components/PricingLivePreview.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
++      - name: Audit single-language UI surface (i18n guard)
++        run: node scripts/audit-locale.mjs src/components/*.tsx src/components/admin/*.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
+ 
+       - name: Check Cloudflare secrets are configured
+         id: cf-secrets
+diff --git a/src/App.tsx b/src/App.tsx
+index 9351b7c..4485b58 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -302,6 +302,43 @@ function syncBrowserPath(tab: NavTab, slug?: string | null): string {
+   return targetPath.split('?')[0] || '/';
+ }
+ 
++// PRM-153: Pro-trial countdown (Retention exchange). Fixed 40px height.
++const TrialCountdownBar: React.FC<{
++  expiresAt: string;
++  locale: SupportedLocale;
++  onUpgrade: () => void;
++}> = ({ expiresAt, locale, onUpgrade }) => {
++  const pickTrial = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const [nowMs, setNowMs] = useState(() => Date.now());
++  useEffect(() => {
++    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
++    return () => window.clearInterval(id);
++  }, []);
++  const remainingMs = Math.max(0, Date.parse(expiresAt) - nowMs);
++  const totalSeconds = Math.floor(remainingMs / 1000);
++  const days = Math.floor(totalSeconds / 86400);
++  const hours = Math.floor((totalSeconds % 86400) / 3600);
++  const minutes = Math.floor((totalSeconds % 3600) / 60);
++  const seconds = totalSeconds % 60;
++  const pad = (n: number) => String(n).padStart(2, '0');
++  const clock = days > 0 ? `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
++  return (
++    <div role="status" className="h-[40px] px-3 border-b border-[#FBBC05] bg-[#FEF7E0] flex items-center justify-between gap-2 print:hidden">
++      <span className="text-[11px] font-bold text-[#7A4D00] truncate">
++        {pickTrial({ vi: 'Đang dùng thử Pro', en: 'Pro trial active' })}
++        <span className="font-mono-num tabular-nums"> · {clock}</span>
++      </span>
++      <button
++        type="button"
++        onClick={onUpgrade}
++        className="min-h-[30px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
++      >
++        {pickTrial({ vi: 'Giữ Pro — Chỉ từ $48/năm', en: 'Keep Pro — from $48/yr' })}
++      </button>
++    </div>
++  );
++};
++
+ export default function App() {
+   const initialRoute =
+     typeof window !== 'undefined'
+@@ -358,6 +395,10 @@ export default function App() {
+   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+   const [authResolved, setAuthResolved] = useState(false);
+   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
++  // PRM-153: latest silent-revalidate closure, exposed via
++  // refreshRoleHydration() so checkout/retention flows can re-check the
++  // server entitlement on demand (e.g. right after a Polar payment).
++  const refreshRoleRef = useRef<(() => Promise<boolean>) | null>(null);
+   const storageOwnerRef = useRef<string>(GUEST_STORAGE_OWNER);
+ 
+   useEffect(() => {
+@@ -788,18 +829,18 @@ export default function App() {
+     const cached = readCachedRole(sub);
+     if (cached) setRoleHydration(cached);
+     let cancelled = false;
+-    const revalidate = async () => {
++    const revalidate = async (): Promise<boolean> => {
+       const res = await fetchServerRole();
+-      if (cancelled) return;
++      if (cancelled) return false;
+       if (res.kind === 'denied') {
+         clearCachedRoles();
+         setRoleHydration((prev) => (prev.userSub === sub ? ANONYMOUS_ROLE_STATE : prev));
+-        return;
++        return false;
+       }
+       if (res.kind === 'ok') {
+         writeCachedRole(sub, res.payload);
+         setRoleHydration(roleStateFromPayload(sub, res.payload));
+-        return;
++        return Boolean(res.payload.entitlement?.isPro ?? res.payload.permissions?.isPro) || Boolean(res.payload.permissions?.isAdmin);
+       }
+       // Network unavailable: keep cache; without cache fall back to the
+       // synchronous local allowlist verdict already embedded in the profile.
+@@ -812,13 +853,16 @@ export default function App() {
+                 role: googleProfile.isAdmin ? 'admin' : 'free',
+                 isAdmin: googleProfile.isAdmin,
+                 isPro: false,
+-                zones: googleProfile.isAdmin ? ['orangev2', 'internal-techblog', 'admin', 'pro-features'] : [],
++                zones: googleProfile.isAdmin ? ['internal-techblog', 'admin', 'pro-features'] : [],
+                 userSub: sub,
+                 verifiedAt: null,
++                entitlement: null,
+               },
+         );
+       }
++      return cached?.isPro ?? false;
+     };
++    refreshRoleRef.current = revalidate;
+     void revalidate();
+     const timer = window.setInterval(() => { void revalidate(); }, 5 * 60_000);
+     const onVisible = () => { if (document.visibilityState === 'visible') void revalidate(); };
+@@ -831,6 +875,13 @@ export default function App() {
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [authResolved, googleProfile?.sub]);
+ 
++  // PRM-153: on-demand server revalidation (post-Polar-payment, post-trial).
++  const refreshRoleHydration = useCallback(async (): Promise<boolean> => {
++    const refresh = refreshRoleRef.current;
++    if (!refresh) return false;
++    return refresh();
++  }, []);
++
+   // User-scoped storage isolation (PRM-146): switching identity (login,
+   // logout, account switch) swaps the notes bucket to that user's own
+   // namespace — a guest or another account never reads the previous
+@@ -846,13 +897,39 @@ export default function App() {
+   }, [authResolved, googleProfile?.sub]);
+ 
+   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
+-  const accountEntitlement = resolveAccountEntitlement(
++  const localAccountEntitlement = resolveAccountEntitlement(
+     googleProfile,
+     adminState,
+     state.license.active,
+     state.license.plan,
+     state.license.status
+   );
++  // PRM-153: once the server has answered for this signed-in user, its D1
++  // entitlement is the source of truth — a stale local license/cache can
++  // no longer self-grant Pro when the server says free. Before that
++  // answer (or for guests) the local resolution above applies unchanged.
++  const serverEntitlement = Boolean(
++    googleProfile && roleHydration.status === 'ready' && roleHydration.userSub === googleProfile.sub && roleHydration.entitlement,
++  )
++    ? roleHydration.entitlement
++    : null;
++  const accountEntitlement = (() => {
++    if (!serverEntitlement || !googleProfile) return localAccountEntitlement;
++    const ent = serverEntitlement;
++    const planTier: PlanTier = !ent.isPro
++      ? 'Free'
++      : ent.planTier === 'Lifetime' || ent.source === 'admin'
++        ? 'Lifetime'
++        : ent.planTier === 'Pro Yearly'
++          ? 'Pro Yearly'
++          : 'Pro Monthly';
++    return {
++      ...localAccountEntitlement,
++      planTier,
++      effectiveRole: (planTier === 'Lifetime' ? 'lifetime' : planTier === 'Free' ? 'free' : 'pro') as typeof localAccountEntitlement.effectiveRole,
++      status: ent.isPro ? ('active' as const) : localAccountEntitlement.isLocked ? ('revoked' as const) : ('expired' as const),
++    };
++  })();
+   const effectiveRole: UserRole = googleProfile
+     ? resolveAuthenticatedUserRole(googleProfile, adminState.users, state.license)
+     : sandboxRole === 'admin'
+@@ -872,12 +949,14 @@ export default function App() {
+       cachedRole?.isAdmin,
+   );
+   const isPro = googleProfile
+-    ? isAdmin ||
+-      effectiveRole === 'pro' ||
+-      effectiveRole === 'lifetime' ||
+-      (!accountEntitlement.isLocked &&
+-        accountEntitlement.status === 'active' &&
+-        accountEntitlement.planTier !== 'Free')
++    ? serverEntitlement
++      ? Boolean(serverEntitlement.isPro || isAdmin)
++      : isAdmin ||
++        effectiveRole === 'pro' ||
++        effectiveRole === 'lifetime' ||
++        (!accountEntitlement.isLocked &&
++          accountEntitlement.status === 'active' &&
++          accountEntitlement.planTier !== 'Free')
+     : state.license.active || effectiveRole === 'pro' || effectiveRole === 'lifetime' || isAdmin;
+   const activeThemeId: ThemeId = isPro ? state.theme : 'google-flat';
+   const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
+@@ -3346,20 +3425,10 @@ export default function App() {
+     },
+   ];
+ 
+-  // Strict RBAC: 6th Admin tab renders ONLY when role === 'admin'
+-  const navItems = isAdmin || roleIsAdmin
+-    ? [
+-        ...baseNavItems,
+-        {
+-          id: 'admin' as NavTab,
+-          label: pickLabel('Quản trị', 'Admin'),
+-          icon: Lightbulb,
+-          badge: pendingOrdersCount > 0 ? String(pendingOrdersCount) : undefined,
+-          badgeBg: '#FBBC05',
+-          badgeText: '#202124',
+-        },
+-      ]
+-    : baseNavItems;
++  // PRM-153 (CLS = 0): the bottom nav grid is permanently 5 columns.
++  // Admin entry stays in the header Admin button / account menu, so role
++  // hydration can never reflow the mobile nav from 5 to 6 columns.
++  const navItems = baseNavItems;
+ 
+   const miniGameSelector = labubuEnabled ? (
+     <div
+@@ -3410,6 +3479,7 @@ export default function App() {
+         onToast={(msg) => showToast(msg)}
+         onSignInGoogle={handleGoogleSignIn}
+         onOpenUpgrade={() => navigateToTab('pro')}
++        locale={locale}
+       />
+     ) : (
+       <WordBreakGame
+@@ -3622,8 +3692,10 @@ export default function App() {
+               <img
+                 src={googleProfile.picture}
+                 alt=""
++                width={16}
++                height={16}
+                 referrerPolicy="no-referrer"
+-                className="w-4 h-4 object-cover border border-[#DADCE0]"
++                className="w-4 h-4 shrink-0 object-cover border border-[#DADCE0]"
+               />
+             ) : (
+               <UserCheck className="w-3.5 h-3.5" />
+@@ -3699,8 +3771,10 @@ export default function App() {
+             onOpenNotice={(noticeId) => handleOpenNotice(noticeId)}
+           />
+ 
+-          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu */}
+-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
++          {/* Right Zone: Language Switch + Admin Zone Button (RBAC admin only) + Game Button + Account Menu.
++              Fixed min-width (sized for the admin state) so the center ticker
++              never shifts when auth/role hydrates (PRM-153, CLS = 0). */}
++          <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0 min-w-[148px] sm:min-w-[212px]">
+             {localeSegmentedControl}
+             {isAdmin && (
+               <button
+@@ -3758,12 +3832,14 @@ export default function App() {
+                   <img
+                     src={googleProfile.picture}
+                     alt={googleProfile.name}
++                    width={20}
++                    height={20}
+                     referrerPolicy="no-referrer"
+                     className="w-5 h-5 border border-[#DADCE0] object-cover shrink-0"
+                   />
+                 )}
+                 <span
+-                  className="hidden min-[420px]:inline-block px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
++                  className="hidden min-[420px]:inline-block min-w-[58px] text-center px-1.5 py-0.5 text-[10px] font-bold font-mono-num leading-none"
+                   style={{ backgroundColor: planBadge.bg, color: planBadge.color }}
+                 >
+                   {planBadge.label}
+@@ -3790,6 +3866,8 @@ export default function App() {
+                           <img
+                             src={googleProfile.picture}
+                             alt={googleProfile.name}
++                            width={24}
++                            height={24}
+                             referrerPolicy="no-referrer"
+                             className="w-6 h-6 border border-[#202124] object-cover shrink-0"
+                           />
+@@ -4030,6 +4108,20 @@ export default function App() {
+           </div>
+         </header>
+ 
++        {/* PRM-153: Pro-trial countdown slot — 40px reserved for every
++            signed-in user once the server has answered (CLS = 0). */}
++        {googleProfile && roleHydration.status === 'ready' && (
++          <div className="h-[40px] shrink-0 print:hidden">
++            {serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
++              <TrialCountdownBar
++                expiresAt={serverEntitlement.expiresAt}
++                locale={locale}
++                onUpgrade={() => navigateToCheckout('yearly')}
++              />
++            )}
++          </div>
++        )}
++
+         {/* Smart Breadcrumb — fixed 40px slot on every route/role (CLS = 0) */}
+         <SmartBreadcrumb
+           activeTab={state.activeTab}
+@@ -4712,7 +4804,7 @@ export default function App() {
+                 updateState((prev) => ({ ...prev, theme: nextTheme }));
+                 showToast(locale === 'vi' ? `Đã áp dụng giao diện “${THEMES[nextTheme].name}”.` : `Applied "${THEMES[nextTheme].name}" theme.`);
+               }}
+-              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
++              onOpenUpgrade={() => navigateToCheckout('yearly')}
+             />
+           )}
+ 
+@@ -4727,7 +4819,7 @@ export default function App() {
+               isIOS={isIOS}
+               onInstallPWA={install}
+               onShowIOSModal={() => setIosModalOpen(true)}
+-              onOpenUpgrade={() => updateState((prev) => ({ ...prev, activeTab: 'pro' }))}
++              onOpenUpgrade={() => navigateToCheckout('yearly')}
+               onAddSnapshot={handleAddSnapshot}
+               onDeleteSnapshot={handleDeleteSnapshot}
+               onRestoreWorkspace={handleRestoreWorkspace}
+@@ -4767,12 +4859,14 @@ export default function App() {
+               onGoPricing={() => navigateToTab('pro')}
+               onOpenWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
++              onRefreshRole={refreshRoleHydration}
+               locale={locale}
+             />
+           )}
+ 
+           {state.activeTab === 'branding' && (
+             <BrandIdentityView
++              locale={locale}
+               notices={adminState.notices}
+               brandingKit={adminState.brandingKit}
+               isAdmin={isAdmin}
+@@ -4811,6 +4905,7 @@ export default function App() {
+               onOpenBrandingKit={() => navigateToTab('branding')}
+               onBackToWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
++              locale={locale}
+             />
+           )}
+ 
+@@ -4934,6 +5029,7 @@ export default function App() {
+                   visibility={adVisibility}
+                   onRecordEvent={handleRecordAdEvent}
+                   onOpenUpgrade={() => navigateToTab('pro')}
++                  locale={locale}
+                 />
+               }
+             />
+@@ -4962,6 +5058,7 @@ export default function App() {
+               onOpenPricing={() => navigateToTab('pro')}
+               onInstallPWA={install}
+               onShowIOSModal={() => setIosModalOpen(true)}
++              locale={locale}
+             />
+           )}
+ 
+@@ -5087,7 +5184,11 @@ export default function App() {
+         </footer>
+ 
+         {/* AdSense-Guided Direct Brand Sponsorship Slot — Zero CLS, Max 1 Slot/View, Strictly Unmounted for Pro/Lifetime/Review/Admin */}
+-        {!isDiscoveryTab && adVisibility.showAds && (
++        {!isDiscoveryTab && (!authResolved ? (
++          // PRM-153 (CLS = 0): reserve the 62px sponsor slot until auth has
++          // resolved, so a Pro/Admin user never sees a banner flash in/out.
++          <div aria-hidden="true" className="h-[62px] shrink-0 w-full border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] print:hidden" />
++        ) : adVisibility.showAds && (
+           <SponsorBanner
+             slotId={isExtension ? 'extension_footer_compact' : 'footer_strip_320x50'}
+             surface={adSurface}
+@@ -5096,15 +5197,14 @@ export default function App() {
+             visibility={adVisibility}
+             onRecordEvent={handleRecordAdEvent}
+             onOpenUpgrade={() => navigateToTab('pro')}
++            locale={locale}
+           />
+-        )}
++        ))}
+ 
+-        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], 5 tabs (6th Admin tab ONLY when role === 'admin') */}
++        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], always 5 tabs (PRM-153) */}
+         <nav
+           aria-label="Primary navigation"
+-          className={`sticky bottom-0 z-30 min-h-[58px] shrink-0 grid bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden ${
+-            isAdmin ? 'grid-cols-6' : 'grid-cols-5'
+-          }`}
++          className="sticky bottom-0 z-30 min-h-[58px] shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
+         >
+           {navItems.map((item) => {
+             const Icon = item.icon;
+@@ -5187,6 +5287,7 @@ export default function App() {
+           onOpenAdmin={() => navigateToTab('admin')}
+           onOpenChangelog={() => navigateToTab('changelog')}
+           onClose={() => setSandboxOpen(false)}
++          locale={locale}
+         />
+       )}
+ 
+@@ -5344,6 +5445,7 @@ export default function App() {
+       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
+       {printNoteTarget && (
+         <NotePrintModal
++          locale={locale}
+           note={printNoteTarget.note}
+           folderName={printNoteTarget.folderName}
+           userRole={effectiveRole}
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index fe80fff..5757240 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -607,7 +607,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             </div>
+             <div className="min-w-0">
+               <div className="flex items-center gap-2 flex-wrap">
+-                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">Admin Zone</h1>
++                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
+                 <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
+                 <span className="hidden sm:inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
+                   <ShieldCheck className="w-3 h-3" /> VERIFIED SSO
+@@ -654,7 +654,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+           >
+             <Plus className="w-3 h-3" />
+-            <span>New Notice</span>
++            <span>{pick('Thông báo mới', 'New Notice')}</span>
+           </button>
+           <button
+             type="button"
+@@ -662,7 +662,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             className="min-h-[44px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+           >
+             <Newspaper className="w-3 h-3" />
+-            <span>New Press Release</span>
++            <span>{pick('Thông cáo báo chí mới', 'New Press Release')}</span>
+           </button>
+           <button
+             type="button"
+@@ -670,7 +670,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             className="min-h-[44px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+           >
+             <Palette className="w-3 h-3" />
+-            <span>Edit Branding Kit</span>
++            <span>{pick('Sửa bộ nhận diện', 'Edit Branding Kit')}</span>
+           </button>
+           <button
+             type="button"
+@@ -820,7 +820,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <Megaphone className="w-3.5 h-3.5" />
+-              <span>Notices, Press &amp; Branding Studio</span>
++              <span>{pick('Studio thông báo, thông cáo & nhận diện', 'Notices, Press & Branding Studio')}</span>
+             </button>
+             <button
+               type="button"
+@@ -866,7 +866,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <Feather className="w-3.5 h-3.5" />
+-              <span>Tech Blog</span>
++              <span>{pick('Blog kỹ thuật', 'Tech Blog')}</span>
+             </button>
+             <button
+               type="button"
+@@ -913,7 +913,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <BadgePercent className="w-3.5 h-3.5" />
+-              <span>Promo codes</span>
++              <span>{pick('Mã khuyến mãi', 'Promo codes')}</span>
+             </button>
+           </>
+         )}
+@@ -944,7 +944,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <BarChart3 className="w-3.5 h-3.5" />
+-              <span>Analytics &amp; SEO</span>
++              <span>{pick('Phân tích & SEO', 'Analytics & SEO')}</span>
+             </button>
+             <button
+               type="button"
+@@ -970,7 +970,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <Search className="w-3.5 h-3.5" />
+-              <span>SEO insights</span>
++              <span>{pick('Thông tin SEO', 'SEO insights')}</span>
+             </button>
+             <button
+               type="button"
+@@ -983,10 +983,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <Link2 className="w-3.5 h-3.5" />
+-              <span>
+-                Thống kê Tracking Link
+-                <span className="block text-[9px] font-medium opacity-80">Route Tracking Analytics</span>
+-              </span>
++              <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
+             </button>
+           </>
+         )}
+@@ -1074,7 +1071,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <Sliders className="w-3.5 h-3.5" />
+-              <span>System Flags &amp; Ops</span>
++              <span>{pick('Cờ hệ thống & vận hành', 'System Flags & Ops')}</span>
+             </button>
+           </>
+         )}
+@@ -1101,11 +1098,13 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             onOpenNoticesSection={onOpenNoticesSection}
+             onOpenBrandingPage={onOpenBrandingPage}
+             onToast={onToast}
++            locale={locale}
+           />
+         )}
+ 
+         {activePillar === 'content-studio' && contentView === 'changelog' && (
+           <AdminChangelogTab
++            locale={locale}
+             entries={adminState.changelogs}
+             onGenerateDraft={onGenerateChangelogDraft}
+             onUpdateEntry={onUpdateChangelog}
+@@ -1140,6 +1139,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+ 
+         {activePillar === 'content-studio' && contentView === 'tech-blog' && (
+           <AdminTechBlogTab
++            locale={locale}
+             posts={adminState.techBlogPosts}
+             onCreatePost={onAddTechBlogPost}
+             onUpdatePost={onUpdateTechBlogPost}
+@@ -1248,7 +1248,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             </div>
+ 
+             {filteredAuditLog.length === 0 ? (
+-              <div className="p-4 text-xs text-[#5F6368]">No matching audit entries.</div>
++              <div className="p-4 text-xs text-[#5F6368]">{pick('Không có nhật ký kiểm toán khớp.', 'No matching audit entries.')}</div>
+             ) : (
+               <div className="divide-y divide-[#DADCE0]">
+                 {filteredAuditLog.slice(0, 60).map((entry) => (
+@@ -1313,6 +1313,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+ 
+         {activePillar === 'ads-ops' && adsOpsView === 'ops' && (
+           <AdminOpsTab
++            locale={locale}
+             adminState={adminState}
+             onToggleFlag={onToggleFeatureFlag}
+             onUpdateEconomy={onUpdateEconomy}
+@@ -1324,7 +1325,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+ 
+       {/* Printable A4 Electronic Receipt Modal */}
+       {receiptOrder && (
+-        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
++        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} locale={locale} />
+       )}
+     </div>
+   );
+diff --git a/src/components/BackupView.tsx b/src/components/BackupView.tsx
+index 033ecd2..6fb7169 100644
+--- a/src/components/BackupView.tsx
++++ b/src/components/BackupView.tsx
+@@ -314,7 +314,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 </button>
+               )}
+               <p className="text-[11px] leading-relaxed text-[var(--ws-muted)]">
+-                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run' })}{' '}
++                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Coc Coc: run' })}{' '}
+                 <code className="font-mono-num text-[var(--ws-ink)]">npm run build</code>, copy{' '}
+                 <code className="font-mono-num text-[var(--ws-ink)]">extension-manifest.json</code>{' '}
+                 to <code className="font-mono-num text-[var(--ws-ink)]">dist/manifest.json</code>,
+diff --git a/src/components/BrandD1Dashboard.tsx b/src/components/BrandD1Dashboard.tsx
+index 13df025..307ad78 100644
+--- a/src/components/BrandD1Dashboard.tsx
++++ b/src/components/BrandD1Dashboard.tsx
+@@ -184,11 +184,15 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
+               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('locations')}</h3>
+-                  {data.demographics.locations.length ? data.demographics.locations.map((b) => <BucketBar key={`loc-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  {data.demographics.locations.length
++                    ? data.demographics.locations.map((b) => <BucketBar key={`loc-${b.key}`} bucket={b} locale={locale} />)
++                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                 </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('countries')}</h3>
+-                  {data.demographics.countries.length ? data.demographics.countries.map((b) => <BucketBar key={`cty-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  {data.demographics.countries.length
++                    ? data.demographics.countries.map((b) => <BucketBar key={`cty-${b.key}`} bucket={b} locale={locale} />)
++                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                 </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('ages')}</h3>
+@@ -200,15 +204,21 @@ export const BrandD1Dashboard: React.FC<{ locale?: SupportedLocale; onToast?: (m
+                 </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('devices')}</h3>
+-                  {data.demographics.devices.length ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  {data.demographics.devices.length
++                    ? data.demographics.devices.map((b) => <BucketBar key={`dev-${b.key}`} bucket={b} locale={locale} />)
++                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                 </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('deviceModels')}</h3>
+-                  {data.deviceModels?.length ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  {data.deviceModels?.length
++                    ? data.deviceModels.map((b) => <BucketBar key={`model-${b.key}`} bucket={b} locale={locale} />)
++                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                 </div>
+                 <div className="border border-[#DADCE0] p-3 space-y-1.5">
+                   <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">{t('layouts')}</h3>
+-                  {data.layouts?.length ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />) : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
++                  {data.layouts?.length
++                    ? data.layouts.map((b) => <BucketBar key={`layout-${b.key}`} bucket={b} locale={locale} />)
++                    : <p className="m-0 text-[11px] text-[#5F6368]">—</p>}
+                   <p className="m-0 pt-1 text-[11px] text-[#5F6368]">
+                     {t('uniqueIps')}: <span className="font-mono-num tabular-nums font-bold text-[#202124]">{data.uniqueIps ?? 0}</span>
+                   </p>
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index d5134c5..6afead0 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -25,6 +25,7 @@ import { isNoticePubliclyVisible } from '../lib/adminStore';
+ import { smartJumpToElement } from '../lib/smartJump';
+ 
+ interface BrandIdentityViewProps {
++  locale?: 'vi' | 'en';
+   notices: NoticeEntry[];
+   brandingKit: BrandingKitContent;
+   isAdmin?: boolean;
+@@ -118,6 +119,7 @@ function downloadFile(filename: string, content: string, mimeType: string) {
+ }
+ 
+ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
++  locale = 'vi',
+   notices,
+   brandingKit,
+   isAdmin = false,
+@@ -128,6 +130,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+   onBackToWorkspace,
+   onToast,
+ }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
+   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
+   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
+@@ -301,7 +304,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+                 className="min-h-[38px] px-3 flex items-center gap-1.5 bg-[#34A853] hover:bg-[#2B8A43] text-white border border-[#34A853] text-xs font-bold whitespace-nowrap cursor-pointer"
+               >
+                 <Edit3 className="w-3.5 h-3.5" />
+-                <span>Edit in Admin Studio</span>
++                <span>{pick('Sửa trong Studio quản trị', 'Edit in Admin Studio')}</span>
+               </button>
+             )}
+             {onOpenUserGuide && (
+@@ -311,7 +314,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+                 className="min-h-[38px] px-3 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+               >
+                 <BookOpen className="w-3.5 h-3.5" />
+-                <span>Bilingual User Guide</span>
++                <span>{pick('Hướng dẫn người dùng song ngữ', 'Bilingual User Guide')}</span>
+               </button>
+             )}
+             <button
+@@ -320,7 +323,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+               className="min-h-[38px] px-3 flex items-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
+             >
+               <Download className="w-3.5 h-3.5" />
+-              <span>Export Brand Kit (.md)</span>
++              <span>{pick('Xuất bộ nhận diện (.md)', 'Export Brand Kit (.md)')}</span>
+             </button>
+             <button
+               type="button"
+@@ -381,8 +384,8 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+             <div className="p-4 space-y-3">
+               <div className="space-y-1">
+                 <div className="flex items-center justify-between text-[11px] text-[var(--ws-muted)]">
+-                  <span className="font-semibold text-[var(--ws-ink)]">Primary UI Sans</span>
+-                  <span className="font-mono-num">Be Vietnam Pro</span>
++                  <span className="font-semibold text-[var(--ws-ink)]">{pick('Sans chính cho giao diện', 'Primary UI Sans')}</span>
++                  <span className="font-mono-num">{pick('Be Vietnam Pro', 'Be Vietnam Pro')}</span>
+                 </div>
+                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] space-y-1">
+                   <div className="text-sm font-bold text-[var(--ws-ink)]">
+@@ -396,12 +399,12 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+ 
+               <div className="space-y-1">
+                 <div className="flex items-center justify-between text-[11px] text-[var(--ws-muted)]">
+-                  <span className="font-semibold text-[var(--ws-ink)]">Numeric &amp; Code Mono</span>
+-                  <span className="font-mono-num">JetBrains Mono · tabular-nums</span>
++                  <span className="font-semibold text-[var(--ws-ink)]">{pick('Mono số & mã', 'Numeric & Code Mono')}</span>
++                  <span className="font-mono-num">{pick('JetBrains Mono · tabular-nums', 'JetBrains Mono · tabular-nums')}</span>
+                 </div>
+                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] font-mono-num text-xs text-[var(--ws-ink)] flex flex-wrap justify-between gap-2">
+-                  <span>01 · $4/mo · $99</span>
+-                  <span>780px / 390px</span>
++                  <span>{pick('01 · $4/tháng · $99', '01 · $4/mo · $99')}</span>
++                  <span>{pick('780px / 390px', '780px / 390px')}</span>
+                   <span>PRO-2026-UNLOCK</span>
+                 </div>
+               </div>
+@@ -435,15 +438,15 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+               <div className="border border-[var(--ws-border)] divide-y divide-[var(--ws-border)] text-[11px] font-mono-num">
+                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#EA4335]/[0.06]">
+                   <span>FastNote</span>
+-                  <span className="text-[#EA4335] font-bold">→ FátNote (a+s)</span>
++                  <span className="text-[#EA4335] font-bold">{pick('→ FátNote (a+s)', '→ FátNote (a+s)')}</span>
+                 </div>
+                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#EA4335]/[0.06]">
+                   <span>PadDuo</span>
+-                  <span className="text-[#EA4335] font-bold">→ Pađuo (d+d)</span>
++                  <span className="text-[#EA4335] font-bold">{pick('→ Pađuo (d+d)', '→ Pađuo (d+d)')}</span>
+                 </div>
+                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#34A853]/[0.08]">
+                   <span className="font-bold text-[#202124]">PinNote</span>
+-                  <span className="text-[#34A853] font-bold">→ PinNote (SAFE)</span>
++                  <span className="text-[#34A853] font-bold">{pick('→ PinNote (AN TOÀN)', '→ PinNote (SAFE)')}</span>
+                 </div>
+               </div>
+             </div>
+@@ -797,6 +800,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+                       screenId={screen.id}
+                       version="v1"
+                       viewport={previewViewport}
++                      locale={locale}
+                     />
+                     <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
+                       {screen.v1Summary}
+@@ -818,6 +822,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+                       screenId={screen.id}
+                       version="v2"
+                       viewport={previewViewport}
++                      locale={locale}
+                     />
+                     <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
+                       {screen.v2Summary}
+diff --git a/src/components/BrandScreenPreviews.tsx b/src/components/BrandScreenPreviews.tsx
+index c4a2580..94c7c6d 100644
+--- a/src/components/BrandScreenPreviews.tsx
++++ b/src/components/BrandScreenPreviews.tsx
+@@ -8,6 +8,7 @@ interface BrandScreenPreviewProps {
+   screenId: ScreenGalleryId;
+   version: BrandVersion;
+   viewport: PreviewViewport;
++  locale?: 'vi' | 'en';
+ }
+ 
+ /**
+@@ -18,7 +19,9 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+   screenId,
+   version,
+   viewport,
++  locale = 'vi',
+ }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const isV1 = version === 'v1';
+   const isDuo = viewport === 'duo';
+ 
+@@ -33,7 +36,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+             <span className="w-3 h-3 bg-[#FBF2F6] text-[#1B4332] inline-flex items-center justify-center font-mono-num text-[7px] font-bold">
+               S
+             </span>
+-            <span>Sticky Notes</span>
++            <span>{pick('Giấy ghi chú', 'Sticky Notes')}</span>
+           </div>
+           <span className="px-1.5 py-0.5 bg-[#FBF2F6] text-[#1B4332] text-[8px] font-bold">
+             Upgrade
+@@ -51,7 +54,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+           <span className="px-2 flex items-center text-[#4B5563] border-r border-[#D1D5DB]">
+             Snippets
+           </span>
+-          <span className="ml-auto px-1.5 flex items-center text-[#1B4332]">+ Folder</span>
++          <span className="ml-auto px-1.5 flex items-center text-[#1B4332]">{pick('+ Thư mục', '+ Folder')}</span>
+         </div>
+ 
+         {/* V1 Screen Body */}
+@@ -106,13 +109,13 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+                     }}
+                   >
+                     <span>{name}</span>
+-                    <span className="font-mono-num text-[7px]">3 notes</span>
++                    <span className="font-mono-num text-[7px]">{pick('3 ghi chú', '3 notes')}</span>
+                   </div>
+                 ))}
+               </div>
+               {isDuo && (
+                 <div className="border border-[#D1D5DB] p-2 space-y-1.5 bg-[#EDF2EE]">
+-                  <div className="text-[8px] font-bold text-[#1B4332]">Single-Hue Hierarchy</div>
++                  <div className="text-[8px] font-bold text-[#1B4332]">{pick('Phân cấp một tông màu', 'Single-Hue Hierarchy')}</div>
+                   <p className="text-[7px] leading-relaxed text-[#374151]">
+                     V1 relied on forest green + soft pink tints across all folders with no distinct
+                     color coding per category.
+@@ -130,16 +133,16 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+               <div className="border border-[#D1D5DB] p-2 bg-white space-y-1.5">
+                 <div className="flex justify-between text-[8px] font-bold border-b border-[#E5E7EB] pb-1">
+                   <span>1 · 2 · 3</span>
+-                  <span>Exit Focus</span>
++                  <span>{pick('Thoát tập trung', 'Exit Focus')}</span>
+                 </div>
+-                <div className="text-[9px] font-bold">Untitled Draft</div>
++                <div className="text-[9px] font-bold">{pick('Nháp chưa đặt tên', 'Untitled Draft')}</div>
+                 <div className="text-[7px] text-[#6B7280] leading-relaxed">
+                   Monochrome canvas with plain hairline footer and no frosted paywall preview.
+                 </div>
+               </div>
+               {isDuo && (
+                 <div className="border border-[#D1D5DB] p-2 bg-[#F9FAFB] space-y-1.5">
+-                  <div className="text-[8px] font-bold text-[#1B4332]">V1 Theme Drawer</div>
++                  <div className="text-[8px] font-bold text-[#1B4332]">{pick('Ngăn chủ đề V1', 'V1 Theme Drawer')}</div>
+                   <div className="grid grid-cols-2 gap-1">
+                     {['#1B4332', '#2D6A4F', '#FBF2F6', '#0D1117'].map((c) => (
+                       <div key={c} className="h-[18px] border border-[#D1D5DB] flex items-center gap-1 px-1 bg-white">
+@@ -156,7 +159,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+           {screenId === 'pro-upgrade' && (
+             <div className="space-y-1.5">
+               <div className="border border-[#1B4332] bg-[#FBF2F6] p-1.5 flex items-center justify-between text-[8px]">
+-                <span className="font-bold text-[#1B4332]">1 License = 1 Device</span>
++                <span className="font-bold text-[#1B4332]">{pick('1 Giấy phép = 1 Thiết bị', '1 License = 1 Device')}</span>
+                 <span className="font-mono-num text-[#1B4332]">$4/mo</span>
+               </div>
+               <div className="border border-[#D1D5DB] divide-y divide-[#D1D5DB]">
+@@ -182,7 +185,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+ 
+         {/* V1 Bottom Sponsor Bar */}
+         <div className="h-[22px] px-2 border-t border-[#D1D5DB] bg-[#F9FAFB] flex items-center justify-between text-[7px] text-[#4B5563]">
+-          <span>Sponsor · 320x50 slot</span>
++          <span>{pick('Nhà tài trợ · vị trí 320x50', 'Sponsor · 320x50 slot')}</span>
+           <span className="px-1 bg-[#FBF2F6] border border-[#D1D5DB] text-[#1B4332] font-semibold">
+             Ad-Free
+           </span>
+@@ -219,7 +222,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+             {/* Pane 1 Blue */}
+             <div className="space-y-1">
+               <div className="bg-white border border-[#DADCE0] px-1.5 py-1 flex items-center justify-between text-[7px]">
+-                <span className="px-1 bg-[#4285F4] text-white font-mono-num font-bold">PANE 1</span>
++                <span className="px-1 bg-[#4285F4] text-white font-mono-num font-bold">{pick('BẢNG 1', 'PANE 1')}</span>
+                 <span className="font-semibold">Quick</span>
+               </div>
+               {['01 Scratchpad', '02 Today'].map((n, i) => (
+@@ -246,7 +249,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+             {isDuo && (
+               <div className="space-y-1">
+                 <div className="bg-white border border-[#DADCE0] px-1.5 py-1 flex items-center justify-between text-[7px]">
+-                  <span className="px-1 bg-[#202124] text-white font-mono-num font-bold">PANE 2</span>
++                  <span className="px-1 bg-[#202124] text-white font-mono-num font-bold">{pick('BẢNG 2', 'PANE 2')}</span>
+                   <span className="font-semibold text-[#34A853]">Work</span>
+                 </div>
+                 {['01 Meeting Notes', '02 Actions'].map((n, i) => (
+@@ -294,7 +297,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+             </div>
+             {isDuo && (
+               <div className="bg-white border border-[#202124] divide-y divide-[#DADCE0]">
+-                <div className="p-1.5 text-[8px] font-bold bg-[#F8F9FA]">New Folder Modal (0px)</div>
++                <div className="p-1.5 text-[8px] font-bold bg-[#F8F9FA]">{pick('Cửa sổ thư mục mới (0px)', 'New Folder Modal (0px)')}</div>
+                 <div className="p-1.5 space-y-1">
+                   <div className="h-[18px] bg-[#F8F9FA] border border-[#DADCE0] px-1.5 flex items-center text-[7px] text-[#5F6368]">
+                     Sprint 14 Notes
+@@ -312,11 +315,11 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+           <div className={isDuo ? 'grid grid-cols-2 gap-1.5' : 'space-y-1.5'}>
+             <div className="relative bg-white border border-[#DADCE0] p-2 h-[116px] overflow-hidden">
+               <div className="h-[2px] w-full bg-[#202124] mb-1.5" />
+-              <div className="text-[8px] font-bold">Focus Canvas</div>
+-              <div className="text-[7px] text-[#5F6368] mt-1">Frosted Paywall Blur</div>
++              <div className="text-[8px] font-bold">{pick('Khung tập trung', 'Focus Canvas')}</div>
++              <div className="text-[7px] text-[#5F6368] mt-1">{pick('Làm mờ paywall', 'Frosted Paywall Blur')}</div>
+               <div className="absolute inset-0 frosted-paywall flex items-center justify-center p-2">
+                 <div className="bg-white border border-[#202124] p-1.5 text-center w-full">
+-                  <div className="text-[7px] font-bold">Focus Mode · PRO</div>
++                  <div className="text-[7px] font-bold">{pick('Chế độ tập trung · PRO', 'Focus Mode · PRO')}</div>
+                   <div className="mt-1 h-[16px] bg-[#4285F4] text-white flex items-center justify-center text-[7px] font-bold">
+                     Unlock Pro
+                   </div>
+@@ -326,7 +329,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+ 
+             {isDuo && (
+               <div className="bg-white border border-[#DADCE0] p-2 space-y-1.5">
+-                <div className="text-[8px] font-bold">V2 4-Color Swatches</div>
++                <div className="text-[8px] font-bold">{pick('Bảng màu 4 sắc V2', 'V2 4-Color Swatches')}</div>
+                 <div className="grid grid-cols-2 gap-1">
+                   {[
+                     { c: '#4285F4', t: '#FFF' },
+diff --git a/src/components/ChangelogView.tsx b/src/components/ChangelogView.tsx
+index 736d51e..c2f3504 100644
+--- a/src/components/ChangelogView.tsx
++++ b/src/components/ChangelogView.tsx
+@@ -87,9 +87,6 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+               ? 'Phiên bản nào đổi tính năng gì — tự động từ mỗi lần triển khai, chỉ gồm thay đổi bạn dùng được.'
+               : 'Which version changed what — generated automatically from each deploy, user-visible changes only.'}
+           </p>
+-          {isVi && (
+-            <p className="text-[11px] text-[#5F6368]">What&apos;s New in PinNote — auto-generated per release.</p>
+-          )}
+         </div>
+ 
+         <button
+@@ -156,9 +153,6 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+                   </span>
+                 </div>
+ 
+-                {entry.titleSecondary && entry.titleSecondary !== entry.title && (
+-                  <p className="text-[11px] text-[#5F6368]">{entry.titleSecondary}</p>
+-                )}
+ 
+                 <ul className="space-y-2">
+                   {entry.changes.map((line, i) => (
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 390fa4d..f735591 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -1,4 +1,4 @@
+-import React, { useEffect, useMemo, useState } from 'react';
++import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import QRCode from 'qrcode';
+ import {
+   AlertCircle,
+@@ -54,6 +54,8 @@ interface CheckoutViewProps {
+   onGoPricing: () => void;
+   onOpenWorkspace: () => void;
+   onToast: (message: string) => void;
++  /** PRM-153: revalidate the server D1 entitlement; resolves true when Pro. */
++  onRefreshRole?: () => Promise<boolean>;
+   locale?: SupportedLocale;
+ }
+ 
+@@ -93,12 +95,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   onGoPricing,
+   onOpenWorkspace,
+   onToast,
++  onRefreshRole,
+   locale = 'vi',
+ }) => {
+   const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
+   const [planId, setPlanId] = useState<PricingPlanId>(() => readPlanFromUrl());
+   const [successMode] = useState(() => readSuccessFromUrl());
+   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
++  const paymentTouchedRef = useRef(false);
++  const [activationConfirmed, setActivationConfirmed] = useState(false);
++  const [activationPolling, setActivationPolling] = useState(false);
++  const [activationTimedOut, setActivationTimedOut] = useState(false);
++  const [activationNonce, setActivationNonce] = useState(0);
+   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+   const [polarBusy, setPolarBusy] = useState(false);
+   const [polarError, setPolarError] = useState('');
+@@ -138,6 +146,45 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+     };
+   }, []);
+ 
++  // PRM-153: default to the Polar tab when Polar is live and VietQR has no
++  // configured receiver — only until the user picks a tab themselves.
++  useEffect(() => {
++    if (!polarStatus || paymentTouchedRef.current) return;
++    if (polarStatus.enabled && !polarStatus.vietqr?.configured) setPaymentMethod('polar');
++  }, [polarStatus]);
++
++  // PRM-153: after returning from Polar (?status=success), poll the server
++  // entitlement every 2s (max 15 tries / 30s) until Pro activates.
++  useEffect(() => {
++    if (!successMode) return;
++    let cancelled = false;
++    let attempts = 0;
++    setActivationPolling(true);
++    setActivationTimedOut(false);
++    const tick = async () => {
++      attempts += 1;
++      const ok = onRefreshRole ? await onRefreshRole() : false;
++      if (cancelled) return;
++      if (ok) {
++        setActivationConfirmed(true);
++        setActivationPolling(false);
++        window.clearInterval(timer);
++        return;
++      }
++      if (attempts >= 15) {
++        setActivationPolling(false);
++        setActivationTimedOut(true);
++        window.clearInterval(timer);
++      }
++    };
++    const timer = window.setInterval(() => { void tick(); }, 2000);
++    void tick();
++    return () => {
++      cancelled = true;
++      window.clearInterval(timer);
++    };
++  }, [successMode, activationNonce, onRefreshRole]);
++
+   useEffect(() => {
+     setQrDataUrl(null);
+     if (!vietqrConfig?.configured || totalVnd <= 0) return;
+@@ -310,7 +357,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   ];
+ 
+   if (successMode) {
+-    const activated = entitlement.planTier !== 'Free' && entitlement.status === 'active';
++    const activated = activationConfirmed || (entitlement.planTier !== 'Free' && entitlement.status === 'active');
+     return (
+       <div className="space-y-4">
+         <section className="bg-[var(--ws-surface)] border border-[#202124]">
+@@ -322,16 +369,21 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                 ? pick({ vi: 'Thanh toán thành công — quyền lợi đã kích hoạt!', en: 'Payment successful — your entitlement is active!' })
+                 : pick({ vi: 'Đã tiếp nhận thanh toán — đang chờ kích hoạt…', en: 'Payment received — activation in progress…' })}
+             </h1>
+-            <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)]">
++            <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)] min-h-[36px]">
+               {activated
+                 ? pick({
+                     vi: `Gói ${formatPlanTierLabel(entitlement.planTier, locale)} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
+                     en: `The ${formatPlanTierLabel(entitlement.planTier, locale)} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
+                   })
+-                : pick({
+-                    vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
+-                    en: 'Polar confirmed your payment and the webhook is granting entitlement in D1. This page updates automatically once ready — if it takes a while, reload or reopen your workspace.',
+-                  })}
++                : activationTimedOut
++                  ? pick({
++                      vi: 'Webhook kích hoạt đang trễ hơn thường lệ. Bấm “Kiểm tra lại ngay” để thử lại, hoặc mở workspace sau ít phút — quyền Pro sẽ tự xuất hiện khi webhook về.',
++                      en: 'The activation webhook is slower than usual. Tap “Check again now” to retry, or open your workspace in a few minutes — Pro will appear automatically once the webhook lands.',
++                    })
++                  : pick({
++                      vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
++                      en: 'Polar confirmed your payment and the webhook is granting entitlement in D1. This page updates automatically once ready — if it takes a while, reload or reopen your workspace.',
++                    })}
+             </p>
+             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 font-mono-num tabular-nums text-[11px] text-[var(--ws-ink)] flex flex-wrap gap-x-4 gap-y-1">
+               <span>{pick({ vi: 'GÓI ĐÃ CHỌN:', en: 'SELECTED PLAN:' })} {pick(tier.name)} · ${tier.amountUsd}</span>
+@@ -343,8 +395,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                 <Rocket className="w-4 h-4" />
+                 {pick({ vi: 'Mở workspace PinNote ngay →', en: 'Launch PinNote workspace →' })}
+               </button>
+-              <button type="button" onClick={() => window.location.reload()} className="min-h-[44px] px-4 bg-white hover:bg-[#F8F9FA] text-[var(--ws-ink)] border border-[#DADCE0] text-xs font-bold cursor-pointer">
+-                {pick({ vi: 'Kiểm tra lại trạng thái', en: 'Re-check status' })}
++              <button
++                type="button"
++                disabled={activationPolling}
++                onClick={() => { setActivationConfirmed(false); setActivationNonce((n) => n + 1); }}
++                className="min-h-[44px] px-4 bg-white hover:bg-[#F8F9FA] text-[var(--ws-ink)] border border-[#DADCE0] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
++              >
++                {activationPolling
++                  ? pick({ vi: 'Đang kiểm tra kích hoạt…', en: 'Checking activation…' })
++                  : pick({ vi: 'Kiểm tra lại ngay', en: 'Check again now' })}
+               </button>
+             </div>
+           </div>
+@@ -433,7 +492,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             <h2 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
+               {pick({ vi: 'Đổi gói', en: 'Switch plan' })}
+             </h2>
+-            <div role="group" aria-label={pick({ vi: 'Chọn gói thanh toán', en: 'Choose plan to pay for' })} className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-y sm:divide-y-0 divide-[#DADCE0]">
++            <div role="group" aria-label={pick({ vi: 'Chọn gói thanh toán', en: 'Choose plan to pay for' })} className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-y divide-[#DADCE0]">
+               {PRICING_TIERS.map((t) => {
+                 const closed = t.id === 'daily-limit' && getDailyLimitWindowState().status === 'closed';
+                 const active = t.id === planId;
+@@ -545,7 +604,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             <button
+               type="button"
+               aria-pressed={paymentMethod === 'qr'}
+-              onClick={() => setPaymentMethod('qr')}
++              onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }}
+               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'qr' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+             >
+               <QrCode className="w-4 h-4 shrink-0" />
+@@ -554,7 +613,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             <button
+               type="button"
+               aria-pressed={paymentMethod === 'polar'}
+-              onClick={() => setPaymentMethod('polar')}
++              onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('polar'); }}
+               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'polar' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+             >
+               <CreditCard className="w-4 h-4 shrink-0" />
+@@ -703,7 +762,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                       en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
+                     })}
+                   </p>
+-                  <button type="button" onClick={() => setPaymentMethod('qr')} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
++                  <button type="button" onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
+                     {pick({ vi: 'Chuyển sang VietQR ngay →', en: 'Switch to VietQR now →' })}
+                   </button>
+                 </div>
+@@ -720,7 +779,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                     <span>
+                       {polarBusy ? pick({ vi: 'Đang tạo phiên thanh toán…', en: 'Creating checkout…' }) : pick({ vi: 'Thanh toán bằng thẻ', en: 'Pay with Card' })}
+                       <span className="block text-[9px] font-medium opacity-85">
+-                        {polarBusy ? '' : `${pick({ vi: 'Qua Polar', en: 'via Polar' })} · $${totalUsd.toFixed(2)}`}
++                        {polarBusy ? '' : `${pick({ vi: 'Qua Polar', en: 'via Polar' })} · $${tier.amountUsd.toFixed(2)}`}
+                       </span>
+                     </span>
+                   </button>
+diff --git a/src/components/ExtensionWelcomeView.tsx b/src/components/ExtensionWelcomeView.tsx
+index 00bc4aa..87d89a2 100644
+--- a/src/components/ExtensionWelcomeView.tsx
++++ b/src/components/ExtensionWelcomeView.tsx
+@@ -10,7 +10,7 @@ import {
+   Smartphone,
+   Sparkles,
+ } from 'lucide-react';
+-import { PUBLIC_TEMPLATES, type PublicTemplateItem } from '../data/seoContent';
++import { PUBLIC_TEMPLATES, type PublicTemplateItem, type SupportedLocale } from '../data/seoContent';
+ 
+ interface ExtensionWelcomeViewProps {
+   canInstallPWA: boolean;
+@@ -20,6 +20,7 @@ interface ExtensionWelcomeViewProps {
+   onOpenPricing: () => void;
+   onInstallPWA: () => void;
+   onShowIOSModal: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+@@ -30,7 +31,9 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+   onOpenPricing,
+   onInstallPWA,
+   onShowIOSModal,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+   const [completedSteps, setCompletedSteps] = useState<number[]>([1]);
+ 
+   const toggleStep = (step: number) => {
+@@ -53,19 +56,18 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+           <div className="flex flex-wrap items-center justify-between gap-2">
+             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
+               <Chrome className="w-3 h-3" />
+-              <span>CHROME EXTENSION INSTALLED</span>
++              <span>{pick({ vi: 'ĐÃ CÀI TIỆN ÍCH CHROME', en: 'CHROME EXTENSION INSTALLED' })}</span>
+             </span>
+             <span className="font-mono-num text-[10px] text-[#5F6368]">
+-              PRIVATE ONBOARDING · NOINDEX
++              {pick({ vi: 'ONBOARDING RIÊNG TƯ · NOINDEX', en: 'PRIVATE ONBOARDING · NOINDEX' })}
+             </span>
+           </div>
+ 
+           <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#202124]">
+-            Welcome to PinNote — Ready in 30 Seconds
++            {pick({ vi: 'Chào mừng đến PinNote — Sẵn sàng trong 30 giây', en: 'Welcome to PinNote — Ready in 30 Seconds' })}
+           </h1>
+           <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
+-            Pin PinNote to your Chrome toolbar for 1-click Markdown capture, then add the companion
+-            PWA to your iPhone or iPad for seamless offline notes everywhere.
++            {pick({ vi: 'Ghim PinNote vào thanh công cụ Chrome để ghi chép Markdown chỉ với 1 chạm, rồi thêm PWA đi kèm vào iPhone hoặc iPad để ghi chú ngoại tuyến liền mạch ở mọi nơi.', en: 'Pin PinNote to your Chrome toolbar for 1-click Markdown capture, then add the companion PWA to your iPhone or iPad for seamless offline notes everywhere.' })}
+           </p>
+ 
+           <div className="flex flex-wrap items-center gap-2 pt-1">
+@@ -74,7 +76,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               onClick={onOpenWorkspace}
+               className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+-              <span>Open Note Workspace</span>
++              <span>{pick({ vi: 'Mở không gian ghi chú', en: 'Open Note Workspace' })}</span>
+               <ArrowRight className="w-4 h-4" />
+             </button>
+             <button
+@@ -83,7 +85,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               className="min-h-[40px] px-3.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+               <Sparkles className="w-3.5 h-3.5 text-[#4285F4]" />
+-              <span>Start with Daily Priorities</span>
++              <span>{pick({ vi: 'Bắt đầu với Ưu tiên hằng ngày', en: 'Start with Daily Priorities' })}</span>
+             </button>
+           </div>
+         </div>
+@@ -99,7 +101,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+                 type="button"
+                 onClick={() => toggleStep(1)}
+                 aria-pressed={completedSteps.includes(1)}
+-                aria-label="Mark Step 1 complete"
++                aria-label={pick({ vi: 'Đánh dấu Bước 1 hoàn thành', en: 'Mark Step 1 complete' })}
+                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
+                 style={{
+                   backgroundColor: completedSteps.includes(1) ? '#34A853' : '#FFFFFF',
+@@ -111,11 +113,34 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               </button>
+               <div>
+                 <h2 className="m-0 text-sm font-bold text-[#202124]">
+-                  1. Pin PinNote to Your Chrome Toolbar
++                  {pick({ vi: '1. Ghim PinNote vào thanh công cụ Chrome của bạn', en: '1. Pin PinNote to Your Chrome Toolbar' })}
+                 </h2>
+                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
+-                  Click the <strong>Extensions (puzzle piece)</strong> icon in Chrome’s top-right
+-                  toolbar and click the <strong>Pin</strong> icon next to <strong>PinNote (PN)</strong>.
++                  {locale === 'en' ? (
++                    <>
++                      Click the{' '}
++                      <strong>
++                        Extensions (puzzle piece)
++                      </strong>{' '}
++                      icon in Chrome’s top-right toolbar and click the{' '}
++                      <strong>Pin</strong> icon next to{' '}
++                      <strong>
++                        PinNote (PN)
++                      </strong>.
++                    </>
++                  ) : (
++                    <>
++                      Nhấp biểu tượng{' '}
++                      <strong>
++                        Tiện ích (miếng ghép)
++                      </strong>{' '}
++                      ở góc trên bên phải thanh công cụ Chrome và nhấp biểu tượng{' '}
++                      <strong>Ghim</strong> bên cạnh{' '}
++                      <strong>
++                        PinNote (PN)
++                      </strong>.
++                    </>
++                  )}
+                 </p>
+               </div>
+             </div>
+@@ -130,7 +155,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+                 PN
+               </span>
+               <span className="px-2 py-1 bg-white border border-[#4285F4] text-[#4285F4] text-[10px] font-bold">
+-                PINNED
++                {pick({ vi: 'ĐÃ GHIM', en: 'PINNED' })}
+               </span>
+             </div>
+           </div>
+@@ -144,7 +169,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+                 type="button"
+                 onClick={() => toggleStep(2)}
+                 aria-pressed={completedSteps.includes(2)}
+-                aria-label="Mark Step 2 complete"
++                aria-label={pick({ vi: 'Đánh dấu Bước 2 hoàn thành', en: 'Mark Step 2 complete' })}
+                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
+                 style={{
+                   backgroundColor: completedSteps.includes(2) ? '#34A853' : '#FFFFFF',
+@@ -156,15 +181,30 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               </button>
+               <div>
+                 <h2 className="m-0 text-sm font-bold text-[#202124]">
+-                  2. Quick-Capture with Keyboard &amp; Slash Commands
++                  {pick({ vi: '2. Ghi nhanh bằng phím tắt & lệnh gạch chéo', en: '2. Quick-Capture with Keyboard & Slash Commands' })}
+                 </h2>
+                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
+-                  Press <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
+-                  (Windows/ChromeOS) or{' '}
+-                  <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span> (macOS)
+-                  to pop open PinNote over any webpage, then type{' '}
+-                  <span className="font-mono-num font-bold text-[#4285F4]">/</span> for headings,
+-                  checklists, quotes, or code blocks.
++                  {locale === 'en' ? (
++                    <>
++                      Press{' '}
++                      <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
++                      (Windows/ChromeOS) or{' '}
++                      <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span>{' '}
++                      (macOS) to pop open PinNote over any webpage, then type{' '}
++                      <span className="font-mono-num font-bold text-[#4285F4]">/</span> for headings,
++                      checklists, quotes, or code blocks.
++                    </>
++                  ) : (
++                    <>
++                      Nhấn{' '}
++                      <span className="font-mono-num font-bold text-[#202124]">Alt+Shift+P</span>{' '}
++                      (Windows/ChromeOS) hoặc{' '}
++                      <span className="font-mono-num font-bold text-[#202124]">Cmd+Shift+P</span>{' '}
++                      (macOS) để mở PinNote trên bất kỳ trang web nào, rồi nhập{' '}
++                      <span className="font-mono-num font-bold text-[#4285F4]">/</span> cho tiêu đề,
++                      danh sách kiểm, trích dẫn hoặc khối mã.
++                    </>
++                  )}
+                 </p>
+               </div>
+             </div>
+@@ -180,7 +220,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+                 type="button"
+                 onClick={() => toggleStep(3)}
+                 aria-pressed={completedSteps.includes(3)}
+-                aria-label="Mark Step 3 complete"
++                aria-label={pick({ vi: 'Đánh dấu Bước 3 hoàn thành', en: 'Mark Step 3 complete' })}
+                 className="w-5 h-5 mt-0.5 shrink-0 flex items-center justify-center border cursor-pointer"
+                 style={{
+                   backgroundColor: completedSteps.includes(3) ? '#34A853' : '#FFFFFF',
+@@ -192,12 +232,10 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               </button>
+               <div>
+                 <h2 className="m-0 text-sm font-bold text-[#202124]">
+-                  3. Pair with iPhone / iPad PWA &amp; Encrypted Backups
++                  {pick({ vi: '3. Kết nối với PWA iPhone / iPad & Sao lưu mã hoá', en: '3. Pair with iPhone / iPad PWA & Encrypted Backups' })}
+                 </h2>
+                 <p className="m-0 mt-1 text-xs text-[#5F6368] leading-relaxed">
+-                  Install PinNote on your iPhone or iPad Home Screen for dual-screen offline notes,
+-                  and use Pro AES-256 JSON snapshots to carry workspaces across Chrome and mobile
+-                  with zero cloud tracking.
++                  {pick({ vi: 'Cài PinNote trên màn hình chính iPhone hoặc iPad để ghi chú ngoại tuyến hai màn hình, và dùng snapshot JSON mã hoá AES-256 của Pro để mang không gian làm việc giữa Chrome và thiết bị di động mà không bị theo dõi trên đám mây.', en: 'Install PinNote on your iPhone or iPad Home Screen for dual-screen offline notes, and use Pro AES-256 JSON snapshots to carry workspaces across Chrome and mobile with zero cloud tracking.' })}
+                 </p>
+               </div>
+             </div>
+@@ -211,14 +249,14 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               className="min-h-[36px] px-3 bg-[#202124] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+               <Download className="w-3.5 h-3.5" />
+-              <span>{isIOS ? 'iPhone / iPad Safari Guide' : 'Install Desktop / Mobile PWA'}</span>
++              <span>{isIOS ? pick({ vi: 'Hướng dẫn Safari cho iPhone / iPad', en: 'iPhone / iPad Safari Guide' }) : pick({ vi: 'Cài PWA máy tính / điện thoại', en: 'Install Desktop / Mobile PWA' })}</span>
+             </button>
+             <button
+               type="button"
+               onClick={() => onUseTemplate(hcmcTemplate)}
+               className="min-h-[36px] px-3 bg-[#F8F9FA] border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-bold cursor-pointer"
+             >
+-              Load HCMC Expat Template
++              {pick({ vi: 'Nạp mẫu Người nước ngoài tại TP.HCM', en: 'Load HCMC Expat Template' })}
+             </button>
+             <button
+               type="button"
+@@ -226,7 +264,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+               className="min-h-[36px] px-3 bg-white border border-[#34A853] text-[#34A853] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+             >
+               <ShieldCheck className="w-3.5 h-3.5" />
+-              <span>Pro Sync &amp; Backups</span>
++              <span>{pick({ vi: 'Đồng bộ & Sao lưu Pro', en: 'Pro Sync & Backups' })}</span>
+             </button>
+           </div>
+         </section>
+diff --git a/src/components/LabubuPetCuddle.tsx b/src/components/LabubuPetCuddle.tsx
+index a3b6a77..7a599b1 100644
+--- a/src/components/LabubuPetCuddle.tsx
++++ b/src/components/LabubuPetCuddle.tsx
+@@ -22,13 +22,13 @@ import {
+   type LabubuSanctuaryState,
+ } from '../lib/labubuGame';
+ import { LabubuSprite, PixelHeart } from './LabubuSprite';
++import type { SupportedLocale } from '../data/seoContent';
+ import { smartJumpToElement } from '../lib/smartJump';
+ 
+-/** Vietnamese primary line on top, English directly underneath smaller + muted. */
+-const Bi: React.FC<{ vi: string; en: string; viClassName?: string }> = ({ vi, en, viClassName }) => (
++/** Renders only the active locale branch (single-language UI, default vi). */
++const Bi: React.FC<{ vi: string; en: string; locale?: SupportedLocale; viClassName?: string }> = ({ vi, en, locale = 'vi', viClassName }) => (
+   <span className="block">
+-    <span className={`block ${viClassName ?? ''}`}>{vi}</span>
+-    <span className="block text-[10px] font-medium leading-snug text-[#444746]">{en}</span>
++    <span className={`block ${viClassName ?? ''}`}>{locale === 'en' ? en : vi}</span>
+   </span>
+ );
+ 
+@@ -64,6 +64,7 @@ export interface LabubuPetCuddleProps {
+   onToast: (msg: string) => void;
+   onSignInGoogle: () => void;
+   onOpenUpgrade: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ /**
+@@ -87,7 +88,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+   onToast,
+   onSignInGoogle,
+   onOpenUpgrade,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+   const accountKey = `${googleSub ?? 'guest'}:${isPaidLoggedIn ? 'paid' : 'ephemeral'}`;
+   const [sanctuary, setSanctuary] = useState<LabubuSanctuaryState>(() =>
+     isPaidLoggedIn && googleSub ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub) : createEmptySanctuary(googleSub ?? 'guest')
+@@ -209,8 +212,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+       const remaining = selected.thresholdMinutes !== null ? Math.max(0, selected.thresholdMinutes - unspentMinutes) : 0;
+       onToast(
+         selected.thresholdMinutes !== null
+-          ? `Hãy tiếp tục đồng hành ${formatRemainingLabel(remaining)} để mở khóa ${selected.name}! · Keep hanging out for ${formatRemainingLabel(remaining)} to unlock ${selected.name}!`
+-          : `${selected.name} chỉ có trong Túi Mù Lifetime! · ${selected.name} is Lifetime Blind Box exclusive!`
++          ? pick({ vi: `Hãy tiếp tục đồng hành ${formatRemainingLabel(remaining)} để mở khóa ${selected.name}!`, en: `Keep hanging out for ${formatRemainingLabel(remaining)} to unlock ${selected.name}!` })
++          : pick({ vi: `${selected.name} chỉ có trong Túi Mù Lifetime!`, en: `${selected.name} is Lifetime Blind Box exclusive!` })
+       );
+       return;
+     }
+@@ -222,8 +225,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     if (nextAffection === 25 || nextAffection === 50 || nextAffection === 75 || nextAffection === 100) {
+       onToast(
+         nextAffection === 100
+-          ? `${selected.name} tràn đầy âu yếm rồi! · ${selected.name} is bursting with affection!`
+-          : `${selected.name} rất thích được nựng! Độ âu yếm ${nextAffection}% · ${selected.name} loves the cuddles! Affection ${nextAffection}%`
++          ? pick({ vi: `${selected.name} tràn đầy âu yếm rồi!`, en: `${selected.name} is bursting with affection!` })
++          : pick({ vi: `${selected.name} rất thích được nựng! Độ âu yếm ${nextAffection}%`, en: `${selected.name} loves the cuddles! Affection ${nextAffection}%` })
+       );
+     }
+   };
+@@ -241,7 +244,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     if (character.thresholdMinutes === null) return;
+     if (unspentMinutes < character.thresholdMinutes) {
+       onToast(
+-        `Chưa đủ thời gian gắn bó — còn ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} nữa! · Not enough time yet — ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} to go!`
++        pick({ vi: `Chưa đủ thời gian gắn bó — còn ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} nữa!`, en: `Not enough time yet — ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} to go!` })
+       );
+       return;
+     }
+@@ -253,7 +256,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     setSelectedId(character.id);
+     triggerJump();
+     spawnHearts();
+-    onToast(`Đã mở khóa ${character.name}! Chào mừng đến khu sanctuary! · Unlocked ${character.name}! Welcome to the sanctuary!`);
++    onToast(pick({ vi: `Đã mở khóa ${character.name}! Chào mừng đến khu sanctuary!`, en: `Unlocked ${character.name}! Welcome to the sanctuary!` }));
+   };
+ 
+   const handleOpenGiftBox = () => {
+@@ -271,8 +274,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     spawnHearts();
+     onToast(
+       roll.character
+-        ? `Hộp quà Pro: ${roll.character.name} đã gia nhập sanctuary! · Pro Gift Box: ${roll.character.name} joined your sanctuary!`
+-        : `Hộp quà Pro: +${roll.bonusMinutes} phút gắn bó thưởng! · Pro Gift Box: +${roll.bonusMinutes} bonus retention minutes!`
++        ? pick({ vi: `Hộp quà Pro: ${roll.character.name} đã gia nhập sanctuary!`, en: `Pro Gift Box: ${roll.character.name} joined your sanctuary!` })
++        : pick({ vi: `Hộp quà Pro: +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Pro Gift Box: +${roll.bonusMinutes} bonus retention minutes!` })
+     );
+   };
+ 
+@@ -291,8 +294,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     spawnHearts();
+     onToast(
+       roll.character
+-        ? `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện! · Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!`
+-        : `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng! · Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!`
++        ? pick({ vi: `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện!`, en: `Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!` })
++        : pick({ vi: `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!` })
+     );
+   };
+ 
+@@ -318,16 +321,13 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+         <div className="p-3.5 space-y-3">
+           <div className="flex items-start justify-between gap-3">
+             <div className="min-w-0">
+-              <Bi
++              <Bi locale={locale}
+                 vi="Labubu Pet Cuddle — Nựng & Ôm Labubu"
+                 en="Labubu Pet Cuddle — Cuddle your companion"
+                 viClassName="text-base font-bold leading-snug text-[#202124]"
+               />
+               <p className="m-0 mt-1 text-[11px] leading-relaxed text-[#5F6368]">
+-                Dành thời gian trong app để mở khóa bạn đồng hành mới — không mua bằng tiền, chỉ bằng thời gian gắn bó.
+-                <span className="block text-[10px] text-[#444746]">
+-                  Spend active time in the app to unlock companions — never bought with money, only earned with retention time.
+-                </span>
++                {pick({ vi: 'Dành thời gian trong app để mở khóa bạn đồng hành mới — không mua bằng tiền, chỉ bằng thời gian gắn bó.', en: 'Spend active time in the app to unlock companions — never bought with money, only earned with retention time.' })}
+               </p>
+             </div>
+             <div className="w-12 h-12 shrink-0">
+@@ -342,18 +342,14 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           >
+             <Heart className="w-5 h-5 shrink-0" fill="currentColor" />
+             <span className="text-center leading-tight">
+-              <span className="block">Chơi ngay &amp; nựng Labubu</span>
+-              <span className="block text-[10px] font-medium opacity-90">Cuddle &amp; Play Now</span>
++              <span className="block">{pick({ vi: 'Chơi ngay & nựng Labubu', en: 'Cuddle & Play Now' })}</span>
+             </span>
+           </button>
+ 
+           {!isPaidLoggedIn && (
+             <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-2">
+               <p className="m-0 text-[11px] font-semibold leading-relaxed text-[#202124]">
+-                Chế độ chơi Khách/Free — Tiến trình không được lưu. Đăng nhập &amp; nâng cấp Pro để lưu khu sanctuary Labubu &amp; lịch sử chơi của bạn.
+-                <span className="block text-[10px] font-medium text-[#444746]">
+-                  Guest / Free Play Mode — Progress is not saved. Log in &amp; upgrade to Pro to save your Labubu sanctuary &amp; history.
+-                </span>
++                {pick({ vi: 'Chế độ chơi Khách/Free — Tiến trình không được lưu. Đăng nhập & nâng cấp Pro để lưu khu sanctuary Labubu & lịch sử chơi của bạn.', en: 'Guest / Free Play Mode — Progress is not saved. Log in & upgrade to Pro to save your Labubu sanctuary & history.' })}
+               </p>
+               <div className="flex flex-wrap gap-2">
+                 <button
+@@ -361,7 +357,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   onClick={onSignInGoogle}
+                   className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+                 >
+-                  Đăng nhập · Log in
++                  {pick({ vi: 'Đăng nhập', en: 'Log in' })}
+                 </button>
+                 <button
+                   type="button"
+@@ -369,7 +365,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   className="min-h-[44px] px-3 bg-white border border-[#137333] text-[#137333] text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                 >
+                   <Sparkles className="w-3.5 h-3.5" />
+-                  Mở khóa Pro · Upgrade to Pro
++                  {pick({ vi: 'Mở khóa Pro', en: 'Upgrade to Pro' })}
+                 </button>
+               </div>
+             </div>
+@@ -378,23 +374,23 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+       </section>
+ 
+       {/* Retention HUD: session timer / total / next-unlock countdown bar */}
+-      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label="Bộ đếm thời gian gắn bó · Retention timer">
++      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label={pick({ vi: 'Bộ đếm thời gian gắn bó', en: 'Retention timer' })}>
+         <div className="grid grid-cols-3 divide-x divide-[#DADCE0] border border-[#DADCE0] text-center">
+           <div className="p-2">
+             <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">{sessionLabel}</div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Phiên này · Session</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Phiên này', en: 'Session' })}</div>
+           </div>
+           <div className="p-2">
+             <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">
+               {formatDurationMinutes(totalMinutes)}
+             </div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Tổng gắn bó · Total</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tổng gắn bó', en: 'Total' })}</div>
+           </div>
+           <div className="p-2">
+             <div className="font-mono-num text-sm font-bold tabular-nums text-[#137333]">
+               {formatDurationMinutes(unspentMinutes)}
+             </div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Chưa chi tiêu · Unspent</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Chưa chi tiêu', en: 'Unspent' })}</div>
+           </div>
+         </div>
+ 
+@@ -403,12 +399,12 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             <span className="inline-flex items-center gap-1 font-semibold text-[#202124]">
+               <Timer className="w-3 h-3 text-[#137333]" />
+               {nextCharacter
+-                ? `Bạn tiếp theo: ${nextCharacter.name}`
+-                : 'Đã sưu tập đủ mọi bạn đồng hành thường!'}
++                ? pick({ vi: `Bạn tiếp theo: ${nextCharacter.name}`, en: `Next companion: ${nextCharacter.name}` })
++                : pick({ vi: 'Đã sưu tập đủ mọi bạn đồng hành thường!', en: 'Collected all regular companions!' })}
+             </span>
+             <span className="font-mono-num tabular-nums text-[#5F6368]">
+               {nextCharacter?.thresholdMinutes
+-                ? `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} · ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} left`
++                ? pick({ vi: `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} left` })
+                 : 'FULL'}
+             </span>
+           </div>
+@@ -416,8 +412,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             <div className="h-full bg-[#34A853] transition-[width] duration-500" style={{ width: `${nextProgressPct}%` }} />
+           </div>
+           <div className="mt-0.5 text-[10px] text-[#444746]">
+-            Mở khóa hoàn toàn bằng thời gian hoạt động trong app — ẩn tab làm tạm dừng đếm.
+-            <span className="block">Unlocked purely by active in-app time — hidden tabs pause the timer.</span>
++            {pick({ vi: 'Mở khóa hoàn toàn bằng thời gian hoạt động trong app — ẩn tab làm tạm dừng đếm.', en: 'Unlocked purely by active in-app time — hidden tabs pause the timer.' })}
+           </div>
+         </div>
+       </section>
+@@ -425,7 +420,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+       {/* Pro Gift Box (paid only) */}
+       {isPaidLoggedIn && sanctuary.pendingGiftBoxes > 0 && (
+         <section className="bg-[#E6F4EA] border border-[#137333] p-3.5 space-y-2.5">
+-          <Bi
++          <Bi locale={locale}
+             vi="Hộp Quà Labubu chào mừng Pro của bạn!"
+             en="Your Pro welcome Labubu Gift Box!"
+             viClassName="text-sm font-bold text-[#202124]"
+@@ -437,8 +432,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           >
+             <Gift className="w-4 h-4" />
+             <span>
+-              Mở Hộp Quà · Open Gift Box
+-              <span className="block text-[10px] font-medium opacity-90">Đảm bảo Rare/Secret · Guaranteed Rare/Secret</span>
++              {pick({ vi: 'Mở Hộp Quà', en: 'Open Gift Box' })}
++              <span className="block text-[10px] font-medium opacity-90">{pick({ vi: 'Đảm bảo Rare/Secret', en: 'Guaranteed Rare/Secret' })}</span>
+             </span>
+           </button>
+         </section>
+@@ -448,7 +443,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+       {blindBoxEnabled && (
+         <section className="bg-white border border-[#202124] p-3.5 space-y-2.5">
+           <div className="flex items-start justify-between gap-2">
+-            <Bi
++            <Bi locale={locale}
+               vi="Túi Mù Labubu — Xé trong khung giờ vàng"
+               en="Labubu Blind Box — rip during golden windows"
+               viClassName="text-sm font-bold text-[#202124]"
+@@ -458,32 +453,27 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             </span>
+           </div>
+           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-            Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
+-            {(() => {
+-              const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+-              return eff.wordBreakBonusPercent > 0
+-                ? ` — của bạn: ${eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">${wordBreakPoints}</strong> giúp +${eff.wordBreakBonusPercent}%).`
+-                : '.';
+-            })()}
+-            <span className="block">
+-              Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%
+-              {(() => {
+-                const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+-                return eff.wordBreakBonusPercent > 0
+-                  ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
+-                  : '. Higher tiers roll rarer; everyone can rip during golden windows.';
+-              })()}
+-            </span>
++            {locale === 'en'
++              ? `Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%${(() => {
++                  const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
++                  return eff.wordBreakBonusPercent > 0
++                    ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
++                    : '. Higher tiers roll rarer; everyone can rip during golden windows.';
++                })()}`
++              : <>
++                  Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
++                  {(() => {
++                    const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
++                    return eff.wordBreakBonusPercent > 0
++                      ? <> — của bạn: {eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">{wordBreakPoints}</strong> giúp +{eff.wordBreakBonusPercent}%).</>
++                      : '.';
++                  })()}
++                </>}
+           </p>
+           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+             {windowState.activeWindow
+-              ? `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`
+-              : `Cửa sổ tiếp theo: ${windowState.nextWindow?.label ?? ''} mở sau ${formatCountdown(windowState.secondsToFlip)}.`}
+-            <span className="block">
+-              {windowState.activeWindow
+-                ? `Open now: ${windowState.activeWindow.label} — closes in ${formatCountdown(windowState.secondsToFlip)}.`
+-                : `Next window opens in ${formatCountdown(windowState.secondsToFlip)}.`}
+-            </span>
++              ? pick({ vi: `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`, en: `Open now: ${windowState.activeWindow.label} — closes in ${formatCountdown(windowState.secondsToFlip)}.` })
++              : pick({ vi: `Cửa sổ tiếp theo: ${windowState.nextWindow?.label ?? ''} mở sau ${formatCountdown(windowState.secondsToFlip)}.`, en: `Next window opens in ${formatCountdown(windowState.secondsToFlip)}.` })}
+           </p>
+           <button
+             type="button"
+@@ -495,9 +485,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             <span>
+               {windowState.activeWindow
+                 ? blindAlreadyOpened
+-                  ? 'Đã xé khung này · Already ripped this window'
+-                  : 'Xé Túi Mù Ngay · Rip Blind Box Now'
+-                : 'Chưa tới giờ vàng · Waiting for golden window'}
++                  ? pick({ vi: 'Đã xé khung này', en: 'Already ripped this window' })
++                  : pick({ vi: 'Xé Túi Mù Ngay', en: 'Rip Blind Box Now' })
++                : pick({ vi: 'Chưa tới giờ vàng', en: 'Waiting for golden window' })}
+             </span>
+           </button>
+         </section>
+@@ -505,7 +495,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+ 
+       {/* Sanctuary pedestal: cuddle canvas */}
+       <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3">
+-        <Bi
++        <Bi locale={locale}
+           vi="Khu Sanctuary — chạm vào Labubu để nựng"
+           en="Sanctuary — tap the Labubu to cuddle"
+           viClassName="text-sm font-bold text-[#202124]"
+@@ -519,7 +509,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           <button
+             type="button"
+             onClick={handleCuddle}
+-            aria-label={`Nựng ${selected.name} · Cuddle ${selected.name}`}
++            aria-label={pick({ vi: `Nựng ${selected.name}`, en: `Cuddle ${selected.name}` })}
+             className="absolute left-1/2 top-3 -translate-x-1/2 w-[168px] h-[210px] sm:w-[196px] sm:h-[244px] cursor-pointer"
+           >
+             <LabubuSprite
+@@ -546,7 +536,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+ 
+           <div className="absolute bottom-2 inset-x-0 text-center">
+             <div className="font-mono-num text-[11px] font-bold text-[#202124]">
+-              {selected.name} · {selectedUnlocked ? `Âu yếm ${selectedAffection}%` : 'Chưa mở khóa · Locked'}
++              {selected.name} · {selectedUnlocked ? pick({ vi: `Âu yếm ${selectedAffection}%`, en: `Affection ${selectedAffection}%` }) : pick({ vi: 'Chưa mở khóa', en: 'Locked' })}
+             </div>
+             <div className="mx-auto mt-1 h-[8px] w-[160px] border border-[#DADCE0] bg-white">
+               <div
+@@ -559,7 +549,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+ 
+         {/* Companion selector (unlocked buddies) */}
+         {sanctuary.unlockedIds.length > 0 ? (
+-          <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Bạn đồng hành đã mở khóa · Unlocked companions">
++          <div className="flex gap-2 overflow-x-auto pb-1" aria-label={pick({ vi: 'Bạn đồng hành đã mở khóa', en: 'Unlocked companions' })}>
+             {sanctuary.unlockedIds.map((id) => {
+               const def = LABUBU_BY_ID[id];
+               if (!def) return null;
+@@ -586,8 +576,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           </div>
+         ) : (
+           <p className="m-0 text-[11px] text-[#444746]">
+-            Chạm vào Labubu phía trên để thử nựng — mở khóa bạn đầu tiên chỉ sau 15 phút gắn bó!
+-            <span className="block text-[10px]">Tap the Labubu above to try cuddling — your first buddy unlocks after just 15 minutes!</span>
++            {pick({ vi: 'Chạm vào Labubu phía trên để thử nựng — mở khóa bạn đầu tiên chỉ sau 15 phút gắn bó!', en: 'Tap the Labubu above to try cuddling — your first buddy unlocks after just 15 minutes!' })}
+           </p>
+         )}
+       </section>
+@@ -611,7 +600,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   </span>
+                 )}
+                 <div className="min-w-0 space-y-1">
+-                  <Bi
++                  <Bi locale={locale}
+                     vi={isGift ? 'Từ Hộp Quà Pro:' : 'Từ Túi Mù Lifetime:'}
+                     en={isGift ? 'From your Pro Gift Box:' : 'From the Lifetime Blind Box:'}
+                     viClassName="text-xs font-bold text-[#202124]"
+@@ -619,7 +608,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   <div className="text-sm font-bold text-[#202124]">
+                     {reveal.character
+                       ? reveal.character.name
+-                      : `+${reveal.bonusMinutes} phút gắn bó thưởng · +${reveal.bonusMinutes} bonus minutes`}
++                      : pick({ vi: `+${reveal.bonusMinutes} phút gắn bó thưởng`, en: `+${reveal.bonusMinutes} bonus minutes` })}
+                   </div>
+                   {reveal.character && (
+                     <span
+@@ -637,15 +626,15 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+       )}
+ 
+       {/* Exchange Hub */}
+-      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label="Trung tâm đổi thưởng · Retention Exchange Hub">
++      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label={pick({ vi: 'Trung tâm đổi thưởng', en: 'Retention Exchange Hub' })}>
+         <div className="flex flex-wrap items-center justify-between gap-2">
+-          <Bi
++          <Bi locale={locale}
+             vi="Trung tâm đổi thưởng gắn bó"
+             en="Retention Exchange Hub"
+             viClassName="text-sm font-bold text-[#202124]"
+           />
+           <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">
+-            {sanctuary.unlockedIds.length}/{LABUBU_ROSTER.length} · Chưa dùng {formatDurationMinutes(unspentMinutes)} · Unspent
++            {sanctuary.unlockedIds.length}/{LABUBU_ROSTER.length} · {pick({ vi: `Chưa dùng ${formatDurationMinutes(unspentMinutes)}`, en: `Unspent ${formatDurationMinutes(unspentMinutes)}` })}
+           </span>
+         </div>
+ 
+@@ -676,7 +665,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                 </div>
+                 <div className="min-h-[28px]">
+                   <div className="text-[11px] font-bold leading-tight text-[#202124]">{character.name}</div>
+-                  <div className="text-[9px] leading-snug text-[#444746]">{character.titleVi}</div>
++                  <div className="text-[9px] leading-snug text-[#444746]">{locale === 'en' ? character.titleEn : character.titleVi}</div>
+                 </div>
+                 <div className="flex items-center justify-between gap-1">
+                   <span
+@@ -686,7 +675,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                     {character.rarity}
+                   </span>
+                   <span className="font-mono-num text-[9px] tabular-nums text-[#5F6368]">
+-                    {threshold !== null ? `${formatRemainingLabel(threshold)} gắn bó · retention` : 'Túi Mù · Blind Box'}
++                    {threshold !== null ? pick({ vi: `${formatRemainingLabel(threshold)} gắn bó`, en: `${formatRemainingLabel(threshold)} retention` }) : pick({ vi: 'Túi Mù', en: 'Blind Box' })}
+                   </span>
+                 </div>
+                 <div className="h-[6px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+@@ -701,7 +690,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                     }}
+                     className="w-full min-h-[36px] px-2 bg-[#E6F4EA] border border-[#137333] text-[#137333] text-[10px] font-bold cursor-pointer"
+                   >
+-                    Đã mở khóa · Selected
++                    {pick({ vi: 'Đã mở khóa', en: 'Selected' })}
+                   </button>
+                 ) : isMythic ? (
+                   <button
+@@ -710,7 +699,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                     className="w-full min-h-[36px] px-2 bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-not-allowed"
+                   >
+                     <Lock className="w-3 h-3" />
+-                    Trong Túi Mù · Blind Box
++                    {pick({ vi: 'Trong Túi Mù', en: 'Blind Box' })}
+                   </button>
+                 ) : (
+                   <button
+@@ -720,8 +709,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                     className="w-full min-h-[36px] px-2 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[10px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                   >
+                     {canExchange
+-                      ? 'Đổi thời gian · Exchange'
+-                      : `Còn ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} · ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} left`}
++                      ? pick({ vi: 'Đổi thời gian', en: 'Exchange' })
++                      : pick({ vi: `Còn ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} left` })}
+                   </button>
+                 )}
+               </div>
+@@ -730,10 +719,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+         </div>
+ 
+         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-          Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).
+-          <span className="block">
+-            Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).
+-          </span>
++          {pick({ vi: 'Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).', en: 'Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).' })}
+         </p>
+       </section>
+     </div>
+diff --git a/src/components/MarkdownSlashEditor.tsx b/src/components/MarkdownSlashEditor.tsx
+index b6338bf..90c3506 100644
+--- a/src/components/MarkdownSlashEditor.tsx
++++ b/src/components/MarkdownSlashEditor.tsx
+@@ -23,6 +23,7 @@ export interface MarkdownEditorHandle {
+ }
+ 
+ interface MarkdownSlashEditorProps {
++  locale?: 'vi' | 'en';
+   value: string;
+   onChange: (nextValue: string) => void;
+   placeholder?: string;
+@@ -142,6 +143,7 @@ function measureCaretOffsetPx(el: HTMLTextAreaElement, textBeforeCaret: string):
+ }
+ 
+ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
++  locale = 'vi',
+   value,
+   onChange,
+   placeholder = 'Type / for commands, or start writing…',
+@@ -152,6 +154,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+   onCursorChange,
+   editorRef,
+ }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const parsedLines = useMemo(() => parseLinesWithContext(value), [value]);
+   const rawLines = useMemo(() => value.split('\n'), [value]);
+ 
+@@ -791,7 +794,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+                   <span className="font-bold uppercase tracking-wider">
+                     {line.language ? `CODE · ${line.language}` : 'CODE BLOCK'}
+                   </span>
+-                  <span className="text-[9px]">Ctrl+Enter to exit</span>
++                  <span className="text-[9px]">{pick('Ctrl+Enter để thoát', 'Ctrl+Enter to exit')}</span>
+                 </div>
+               );
+             }
+@@ -1038,7 +1041,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+                   {slashMenu.query ? `FILTER: /${slashMenu.query}` : 'MARKDOWN BLOCKS'}
+                 </span>
+               </span>
+-              <span className="text-[9px]">↑↓ · ENTER</span>
++              <span className="text-[9px]">{pick('↑↓ · ENTER', '↑↓ · ENTER')}</span>
+             </div>
+ 
+             <div className="max-h-[252px] overflow-y-auto flat-scroll divide-y divide-[#DADCE0]">
+diff --git a/src/components/NotePrintModal.tsx b/src/components/NotePrintModal.tsx
+index 179cb5b..7f93f9d 100644
+--- a/src/components/NotePrintModal.tsx
++++ b/src/components/NotePrintModal.tsx
+@@ -12,6 +12,7 @@ import { useDeviceIp } from '../hooks/useDeviceIp';
+ import { APP_VERSION } from '../lib/appVersion';
+ 
+ interface NotePrintModalProps {
++  locale?: 'vi' | 'en';
+   note: NoteSlot;
+   folderName: string;
+   userRole: UserRole;
+@@ -22,6 +23,7 @@ interface NotePrintModalProps {
+ }
+ 
+ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
++  locale = 'vi',
+   note,
+   folderName,
+   userRole,
+@@ -30,6 +32,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+   onUpgradeLifetime,
+   onClose,
+ }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
+   const { words, chars } = countWordsAndChars(note.content);
+   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
+@@ -90,7 +93,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+                 className="min-h-[44px] px-2.5 bg-[#FBBC05] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+               >
+                 <Crown className="w-3.5 h-3.5" />
+-                <span>Remove Watermark</span>
++                <span>{pick('Gỡ hình chìm', 'Remove Watermark')}</span>
+               </button>
+             )}
+             <button
+@@ -99,7 +102,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+               className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+             >
+               <Printer className="w-3.5 h-3.5" />
+-              <span>Print / PDF</span>
++              <span>{pick('In / PDF', 'Print / PDF')}</span>
+             </button>
+             <button
+               type="button"
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index d2ba3e5..5e905ba 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -69,7 +69,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   authLoading = false,
+   onSignInGoogle,
+   onSubmitActivationRequest,
+-  onActivateLicense,
+   onDeactivateLicense,
+   onOpenDeveloperApi,
+   onGoCheckout,
+@@ -79,24 +78,17 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+ }) => {
+   const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
+   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
+-  const [emailInput, setEmailInput] = useState(googleProfile?.email || license.email || '');
+-  const [keyInput, setKeyInput] = useState('');
+-  const [reviewProof, setReviewProof] = useState('');
+   const [activationProof, setActivationProof] = useState('');
+   const [activationError, setActivationError] = useState('');
+-  const [errorMessage, setErrorMessage] = useState('');
+   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+   const [polarBusy, setPolarBusy] = useState(false);
+   const [polarError, setPolarError] = useState('');
+   const [promoCodeInput, setPromoCodeInput] = useState('');
+   const [promoResult, setPromoResult] = useState<{ ok: boolean; vi: string; en: string } | null>(null);
+-  const [pricingView, setPricingView] = useState<'all' | 'subscription' | 'one-time-promo'>('all');
+   const [comparisonExpanded, setComparisonExpanded] = useState(false);
+   const [faqSectionExpanded, setFaqSectionExpanded] = useState(false);
+   const [activationExpanded, setActivationExpanded] = useState(() => entitlement.status === 'pending');
+-  const [licenseExpanded, setLicenseExpanded] = useState(false);
+-  const [reviewExpanded, setReviewExpanded] = useState(false);
+   const [overviewExpanded, setOverviewExpanded] = useState(false);
+   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+   const [nowTick, setNowTick] = useState(() => new Date());
+@@ -104,22 +96,16 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const comparisonRef = useRef<HTMLElement | null>(null);
+   const faqRef = useRef<HTMLElement | null>(null);
+   const activationRef = useRef<HTMLElement | null>(null);
+-  const licenseRef = useRef<HTMLElement | null>(null);
+-  const reviewRef = useRef<HTMLElement | null>(null);
+   const overviewRef = useRef<HTMLElement | null>(null);
+ 
+   const expandComparison = useCallback(() => setComparisonExpanded(true), []);
+   const expandFaq = useCallback(() => setFaqSectionExpanded(true), []);
+   const expandActivation = useCallback(() => setActivationExpanded(true), []);
+-  const expandLicense = useCallback(() => setLicenseExpanded(true), []);
+-  const expandReview = useCallback(() => setReviewExpanded(true), []);
+   const expandOverview = useCallback(() => setOverviewExpanded(true), []);
+ 
+   useSmartJumpExpand('pricing-comparison', expandComparison, comparisonRef);
+   useSmartJumpExpand('pricing-faq', expandFaq, faqRef);
+   useSmartJumpExpand('pricing-activation', expandActivation, activationRef);
+-  useSmartJumpExpand('pricing-license', expandLicense, licenseRef);
+-  useSmartJumpExpand('pricing-review', expandReview, reviewRef);
+   useSmartJumpExpand('pricing-overview', expandOverview, overviewRef);
+ 
+   useEffect(() => {
+@@ -131,12 +117,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     return () => window.clearInterval(id);
+   }, []);
+ 
+-  useEffect(() => {
+-    if (googleProfile?.email) {
+-      setEmailInput(googleProfile.email);
+-    }
+-  }, [googleProfile?.email]);
+-
+   // Polar readiness probe (silent on static hosting — QR flow stays default).
+   useEffect(() => {
+     let alive = true;
+@@ -174,7 +154,10 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const dailyLimitWindow = getDailyLimitWindowState(nowTick);
+   const dailyLimitClosed = dailyLimitWindow.status === 'closed';
+ 
+-  const visibleTiers = PRICING_TIERS.filter((t) => pricingView === 'all' || t.category === pricingView);
++  // PRM-153 pricing layout: 3 hero plans first, specialty plans in a
++  // compact strip right below so visitors decide fast.
++  const heroTiers = PRICING_TIERS.filter((t) => t.id === 'monthly' || t.id === 'yearly' || t.id === 'lifetime');
++  const secondaryTiers = PRICING_TIERS.filter((t) => t.id === 'student' || t.id === 'pack-3' || t.id === 'daily-limit');
+   const isCurrentPlan = (tierId: PricingPlanId) =>
+     entitlement.planTier === 'Lifetime'
+       ? tierId === 'lifetime'
+@@ -224,66 +207,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     else window.location.assign(`/checkout?plan=${planId}`);
+   };
+ 
+-  const handleActivateKey = (e: React.FormEvent) => {
+-    e.preventDefault();
+-    setErrorMessage('');
+-    const normalizedKey = keyInput.trim().toUpperCase();
+-
+-    if (!normalizedKey) {
+-      setErrorMessage(pick({ vi: 'Nhập khóa bản quyền từ biên lai thanh toán của bạn.', en: 'Enter the license key from your payment receipt.' }));
+-      return;
+-    }
+-
+-    const isValidPattern = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(normalizedKey);
+-
+-    if (!isValidPattern) {
+-      setErrorMessage(pick({ vi: 'Khóa bản quyền này không hợp lệ với gói đã chọn.', en: 'That license key is not valid for this plan.' }));
+-      return;
+-    }
+-
+-    onActivateLicense({
+-      active: true,
+-      key: normalizedKey,
+-      email: googleProfile?.email || emailInput.trim() || 'local-profile@device',
+-      googleSub: googleProfile?.sub,
+-      plan: pick(activeTier.name),
+-      activatedAt: Date.now(),
+-      updatedAt: Date.now(),
+-      source: 'key',
+-      status: 'active',
+-    });
+-    setKeyInput('');
+-    onToast(
+-      googleProfile
+-        ? pick({ vi: `PinNote Pro đã mở khoá & liên kết với ${googleProfile.email}!`, en: `PinNote Pro unlocked & linked to ${googleProfile.email}!` })
+-        : pick({ vi: 'PinNote Pro đã mở khoá! Không quảng cáo & đầy đủ công cụ Pro.', en: 'PinNote Pro unlocked! Ad-free mode & all Pro tools active.' })
+-    );
+-  };
+-
+-  const handleClaimReviewPass = (e: React.FormEvent) => {
+-    e.preventDefault();
+-    setErrorMessage('');
+-    const proof = reviewProof.trim();
+-    if (proof.length < 4) {
+-      setErrorMessage(pick({ vi: 'Nhập URL đánh giá hoặc tên tài khoản cửa hàng để nhận Review Pass.', en: 'Enter your review URL or store username to claim the Review Pass.' }));
+-      return;
+-    }
+-
+-    onActivateLicense({
+-      active: true,
+-      key: 'PRO-REVIEW-PASS',
+-      email: googleProfile?.email || proof,
+-      googleSub: googleProfile?.sub,
+-      plan: 'Free Pro via Review',
+-      activatedAt: Date.now(),
+-      updatedAt: Date.now(),
+-      source: 'review',
+-      status: 'active',
+-    });
+-    setReviewProof('');
+-    onToast(pick({ vi: 'Đã kích hoạt Review Pass! Mọi tính năng Pro đã mở khoá.', en: 'Review Pass activated! All Pro features are now unlocked.' }));
+-  };
+-
+   const handleRequestGoogleActivation = (e: React.FormEvent) => {
+     e.preventDefault();
+     setActivationError('');
+@@ -305,6 +228,93 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     setActivationProof('');
+   };
+ 
++  const renderTierCard = (tier: (typeof PRICING_TIERS)[number], variant: 'hero' | 'compact') => {
++    const selected = selectedPlan === tier.id;
++    const current = isCurrentPlan(tier.id);
++    const closed = tier.id === 'daily-limit' && dailyLimitClosed;
++    const hero = variant === 'hero';
++    return (
++      <div
++        key={tier.id}
++        role="button"
++        tabIndex={closed ? -1 : 0}
++        aria-pressed={selected}
++        aria-disabled={closed}
++        onClick={() => {
++          if (closed) return;
++          setSelectedPlan(tier.id);
++        }}
++        onKeyDown={(e) => {
++          if (closed) return;
++          if (e.key === 'Enter' || e.key === ' ') {
++            e.preventDefault();
++            setSelectedPlan(tier.id);
++          }
++        }}
++        className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
++        style={{ borderColor: selected ? '#4285F4' : 'var(--ws-border)' }}
++      >
++        <div className="h-[3px] w-full" style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }} />
++        <div className={`p-3.5 flex-1 flex flex-col ${hero ? 'space-y-2.5 min-h-[218px]' : 'space-y-2 min-h-[148px]'}`}>
++          <div>
++            <div className="flex items-center justify-between gap-2">
++              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
++              <span className="flex items-center gap-1 shrink-0">
++                {current && (
++                  <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
++                    {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
++                  </span>
++                )}
++                {tier.tag && (
++                  <span
++                    className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
++                    style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
++                  >
++                    {pick(tier.tag.text)}
++                  </span>
++                )}
++              </span>
++            </div>
++            <div className="mt-2 flex items-baseline gap-1">
++              <span className={`${hero ? 'text-2xl' : 'text-xl'} font-bold font-mono-num tabular-nums text-[var(--ws-ink)]`}>
++                {tier.price}
++              </span>
++              <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
++                {pick(tier.period)}
++              </span>
++            </div>
++          </div>
++          <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
++            {pick(tier.billingNote)}
++          </p>
++          {hero && (
++            <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
++              {tierBullets(tier.id).map((b) => (
++                <li key={b.en} className="flex items-start gap-1.5">
++                  <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
++                  <span>{pick(b)}</span>
++                </li>
++              ))}
++            </ul>
++          )}
++          <button
++            type="button"
++            disabled={closed}
++            onClick={(e) => {
++              e.stopPropagation();
++              goCheckout(tier.id);
++            }}
++            className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
++          >
++            {closed
++              ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
++              : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
++          </button>
++        </div>
++      </div>
++    );
++  };
++
+   const statusBadge =
+     entitlement.isLocked
+       ? { label: pick({ vi: 'TÀI KHOẢN BỊ KHOÁ', en: 'ACCOUNT LOCKED' }), bg: '#EA4335', color: '#FFFFFF' }
+@@ -387,7 +397,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               { id: 'pricing-comparison', label: { vi: 'So sánh gói', en: 'Compare' } },
+               { id: 'pricing-faq', label: { vi: 'Câu hỏi', en: 'FAQ' } },
+               { id: 'pricing-activation', label: { vi: 'Kích hoạt Google ID', en: 'Activation' } },
+-              { id: 'pricing-license', label: { vi: 'Khoá bản quyền', en: 'License Key' } },
++              { id: 'pricing-activation-note', label: { vi: 'Gắn Google ID', en: 'Google ID Binding' } },
+               { id: 'pricing-overview', label: { vi: 'Bảng giá minh bạch', en: 'Pricing Overview' } },
+             ] as Array<{ id: string; label: BilingualText }>
+           ).map((jump) => (
+@@ -402,120 +412,19 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           ))}
+         </nav>
+ 
+-        {/* Segmented billing-mode switch — 0px, fixed heights (CLS = 0) */}
+-        <div
+-          role="group"
+-          aria-label={pick({ vi: 'Lọc nhóm gói', en: 'Filter plan groups' })}
+-          className="flex flex-col sm:flex-row border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]"
+-        >
+-          {(
+-            [
+-              { id: 'all', label: { vi: 'Tất cả gói', en: 'All Plans' } },
+-              { id: 'subscription', label: { vi: 'Định kỳ', en: 'Subscription' } },
+-              { id: 'one-time-promo', label: { vi: 'Mua 1 lần & Ưu đãi', en: 'One-Time & Promo' } },
+-            ] as const
+-          ).map((opt) => (
+-            <button
+-              key={opt.id}
+-              type="button"
+-              aria-pressed={pricingView === opt.id}
+-              onClick={() => setPricingView(opt.id)}
+-              className={`flex-1 min-h-[44px] px-3 text-xs font-bold cursor-pointer ${pricingView === opt.id ? 'bg-[#4285F4] text-white' : 'bg-white text-[#5F6368] hover:text-[#4285F4]'}`}
+-            >
+-              {pick(opt.label)}
+-            </button>
+-          ))}
++        {/* PRM-153: 3 hero plans first (Monthly / Yearly / Lifetime) */}
++        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
++          {heroTiers.map((tier) => renderTierCard(tier, 'hero'))}
+         </div>
+ 
+-        <div className="duo-plans-grid">
+-          {visibleTiers.map((tier) => {
+-            const selected = selectedPlan === tier.id;
+-            const current = isCurrentPlan(tier.id);
+-            const closed = tier.id === 'daily-limit' && dailyLimitClosed;
+-            return (
+-              <div
+-                key={tier.id}
+-                role="button"
+-                tabIndex={closed ? -1 : 0}
+-                aria-pressed={selected}
+-                aria-disabled={closed}
+-                onClick={() => {
+-                  if (closed) return;
+-                  setSelectedPlan(tier.id);
+-                }}
+-                onKeyDown={(e) => {
+-                  if (closed) return;
+-                  if (e.key === 'Enter' || e.key === ' ') {
+-                    e.preventDefault();
+-                    setSelectedPlan(tier.id);
+-                  }
+-                }}
+-                className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
+-                style={{
+-                  borderColor: selected ? '#4285F4' : 'var(--ws-border)',
+-                }}
+-              >
+-                <div
+-                  className="h-[3px] w-full"
+-                  style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }}
+-                />
+-                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
+-                  <div>
+-                    <div className="flex items-center justify-between gap-2">
+-                      <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+-                      <span className="flex items-center gap-1 shrink-0">
+-                        {current && (
+-                          <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
+-                            {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
+-                          </span>
+-                        )}
+-                        {tier.tag && (
+-                          <span
+-                            className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+-                            style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
+-                          >
+-                            {pick(tier.tag.text)}
+-                          </span>
+-                        )}
+-                      </span>
+-                    </div>
+-                    <div className="mt-2 flex items-baseline gap-1">
+-                      <span className="text-xl font-bold font-mono-num tabular-nums text-[var(--ws-ink)]">
+-                        {tier.price}
+-                      </span>
+-                      <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
+-                        {pick(tier.period)}
+-                      </span>
+-                    </div>
+-                  </div>
+-                  <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
+-                    {pick(tier.billingNote)}
+-                  </p>
+-                  <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
+-                    {tierBullets(tier.id).map((b) => (
+-                      <li key={b.en} className="flex items-start gap-1.5">
+-                        <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
+-                        <span>{pick(b)}</span>
+-                      </li>
+-                    ))}
+-                  </ul>
+-                  <button
+-                    type="button"
+-                    disabled={closed}
+-                    onClick={(e) => {
+-                      e.stopPropagation();
+-                      goCheckout(tier.id);
+-                    }}
+-                    className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+-                  >
+-                    {closed
+-                      ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
+-                      : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
+-                  </button>
+-                </div>
+-              </div>
+-            );
+-          })}
++        {/* PRM-153: specialty plans in a compact strip right below */}
++        <div>
++          <div className="text-[11px] font-bold text-[var(--ws-muted)] mb-2">
++            {pick({ vi: 'Gói đặc thù', en: 'Specialty plans' })}
++          </div>
++          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
++            {secondaryTiers.map((tier) => renderTierCard(tier, 'compact'))}
++          </div>
+         </div>
+ 
+         {/* Student / Educator discount callout — full-width 1px editorial banner */}
+@@ -1024,13 +933,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                       {pick({ vi: 'Thanh toán thẻ quốc tế chưa được cấu hình', en: 'International card payments are not configured yet' })}
+                     </div>
+                     <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                      {pick({ vi: 'Máy chủ chưa có khoá Polar/Product ID — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'The server has no Polar keys/product IDs yet — QR/bank transfer above keeps working meanwhile.' })}
++                      {pick({ vi: 'Thanh toán thẻ đang bảo trì trong chốc lát — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'Card payments are briefly under maintenance — QR/bank transfer above keeps working meanwhile.' })}
+                     </p>
+-                    {polarStatus.missing.length > 0 && (
+-                      <div className="font-mono-num text-[9px] text-[#8A5A00] break-all">
+-                        {pick({ vi: 'Thiếu:', en: 'Missing:' })} {polarStatus.missing.join(', ')}
+-                      </div>
+-                    )}
+                   </div>
+                 ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
+                   <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+@@ -1157,125 +1061,27 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         )}
+       </section>
+ 
+-      {/* Bottom 2-Column Split: License Activation | Free Pro via Review — both collapsed by default with arrow toggles */}
+-      <div className="duo-split-grid">
+-        {/* License Key Activation */}
+-        <section id="pricing-license" ref={licenseRef} className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
+-          <button
+-            type="button"
+-            aria-expanded={licenseExpanded}
+-            aria-controls="pricing-license-panel"
+-            onClick={() => setLicenseExpanded((v) => !v)}
+-            className="w-full min-h-[46px] p-3.5 flex items-center justify-between gap-2 bg-[var(--ws-surface)] hover:bg-[#F8F9FA] text-left cursor-pointer"
+-          >
+-            <span className="flex items-center gap-2 min-w-0">
+-              <KeyRound className="w-4 h-4 text-[#4285F4] shrink-0" />
+-              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Kích hoạt bằng khoá bản quyền', en: 'License Key Activation' })}</span>
+-            </span>
+-            <ChevronDown
+-              className={`w-4 h-4 text-[#4285F4] shrink-0 transition-transform ${licenseExpanded ? 'rotate-180' : ''}`}
+-              aria-hidden="true"
+-            />
+-          </button>
+-
+-          {licenseExpanded && (
+-            <form id="pricing-license-panel" onSubmit={handleActivateKey} className="p-3.5 space-y-2.5 border-t border-[var(--ws-border)]">
+-              <div>
+-                <label htmlFor="pro-email" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                  {googleProfile ? pick({ vi: 'Email Google đã xác thực (gắn với Google ID)', en: 'Verified Google Email (bound to Google ID)' }) : pick({ vi: 'Email (tuỳ chọn)', en: 'Email (optional)' })}
+-                </label>
+-                <input
+-                  id="pro-email"
+-                  type="email"
+-                  value={emailInput}
+-                  readOnly={Boolean(googleProfile)}
+-                  onChange={(e) => setEmailInput(e.target.value)}
+-                  placeholder={pick({ vi: 'ban@tenmien.com', en: 'you@domain.com' })}
+-                  className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+-                />
+-              </div>
+-
+-              <div>
+-                <label htmlFor="pro-key" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+-                  {pick({ vi: 'Khoá bản quyền', en: 'License Key' })}
+-                </label>
+-                <input
+-                  id="pro-key"
+-                  type="text"
+-                  value={keyInput}
+-                  onChange={(e) => {
+-                    setKeyInput(e.target.value);
+-                    setErrorMessage('');
+-                  }}
+-                  placeholder="PRO-2026-XXXX"
+-                  className="w-full min-h-[38px] px-3 text-xs font-mono-num uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+-                />
+-              </div>
+-
+-              {errorMessage && (
+-                <p role="alert" className="text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-2.5 py-2">
+-                  {errorMessage}
+-                </p>
+-              )}
+-
+-              <button
+-                type="submit"
+-                className="w-full min-h-[40px] bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold cursor-pointer"
+-              >
+-                {pick({ vi: 'Kích hoạt Pro', en: 'Activate Pro License' })}
+-              </button>
+-            </form>
+-          )}
+-        </section>
+-
+-        {/* Get Free Pro via Review */}
+-        <section id="pricing-review" ref={reviewRef} className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
++      {/* PRM-153: client-side license-key / review-pass activation removed.
++          Entitlement is granted server-side (Polar webhook -> D1, or an
++          admin-approved VietQR request) and bound to the Google ID. */}
++      <section id="pricing-activation-note" className="bg-[var(--ws-surface)] border border-[var(--ws-border)] self-start">
++        <div className="p-3.5 space-y-2.5">
++          <div className="flex items-center gap-2">
++            <KeyRound className="w-4 h-4 text-[#4285F4] shrink-0" />
++            <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Quyền Pro gắn tự động với Google ID sau thanh toán', en: 'Pro entitlement binds automatically to your Google ID after payment' })}</span>
++          </div>
++          <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
++            {pick({ vi: 'PinNote không còn tự mở khóa ngay trên trình duyệt. Sau khi thanh toán thẻ qua Polar (webhook cấp quyền trong D1) hoặc được duyệt yêu cầu VietQR, gói Pro sẽ gắn với tài khoản Google bạn đã đăng nhập và đồng bộ trên mọi thiết bị.', en: 'PinNote no longer unlocks itself in the browser. After a Polar card payment (the webhook grants entitlement in D1) or an approved VietQR request, your Pro plan binds to your signed-in Google account and syncs across devices.' })}
++          </p>
+           <button
+             type="button"
+-            aria-expanded={reviewExpanded}
+-            aria-controls="pricing-review-panel"
+-            onClick={() => setReviewExpanded((v) => !v)}
+-            className="w-full min-h-[46px] p-3.5 flex items-center justify-between gap-2 bg-[var(--ws-surface)] hover:bg-[#F8F9FA] text-left cursor-pointer"
++            onClick={() => goCheckout(selectedPlan)}
++            className="w-full min-h-[40px] bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+           >
+-            <span className="flex items-center gap-2 min-w-0">
+-              <Star className="w-4 h-4 text-[#FBBC05] shrink-0" />
+-              <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Nhận Pro miễn phí qua đánh giá', en: 'Get Free Pro via Review' })}</span>
+-              <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#FBBC05] text-[#202124] shrink-0">
+-                PASS
+-              </span>
+-            </span>
+-            <ChevronDown
+-              className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${reviewExpanded ? 'rotate-180' : ''}`}
+-              aria-hidden="true"
+-            />
++            {pick({ vi: 'Đi đến trang thanh toán', en: 'Go to checkout' })}
+           </button>
+-
+-          {reviewExpanded && (
+-            <form id="pricing-review-panel" onSubmit={handleClaimReviewPass} className="p-3.5 space-y-2.5 border-t border-[var(--ws-border)]">
+-              <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
+-                {pick({ vi: 'Để lại đánh giá trung thực trên Chrome Web Store, Edge Add-ons hoặc Product Hunt, rồi dán link đánh giá hoặc tên hiển thị để mở khoá Review Pass Pro miễn phí trên thiết bị này.', en: 'Leave an honest review on the Chrome Web Store, Edge Add-ons, or Product Hunt, then paste your review link or store handle to unlock a Free Pro Review Pass on this device.' })}
+-              </p>
+-              <input
+-                type="text"
+-                value={reviewProof}
+-                onChange={(e) => {
+-                  setReviewProof(e.target.value);
+-                  setErrorMessage('');
+-                }}
+-                placeholder={pick({ vi: 'URL đánh giá hoặc tên hiển thị…', en: 'Review URL or display handle…' })}
+-                aria-label={pick({ vi: 'URL đánh giá hoặc tên hiển thị', en: 'Review URL or display handle' })}
+-                className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+-              />
+-              <button
+-                type="submit"
+-                className="w-full min-h-[40px] bg-[#202124] hover:bg-[#3C4043] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+-              >
+-                {pick({ vi: 'Nhận Review Pass miễn phí', en: 'Claim Free Review Pass' })}
+-              </button>
+-            </form>
+-          )}
+-        </section>
+-      </div>
++        </div>
++      </section>
+ 
+       {/* Transparent Value-Driven Paid Tier Overview — MOVED TO THE VERY BOTTOM & COLLAPSED BY DEFAULT */}
+       <section
+diff --git a/src/components/PublicDiscoveryView.tsx b/src/components/PublicDiscoveryView.tsx
+index 35fb7d4..0fbb379 100644
+--- a/src/components/PublicDiscoveryView.tsx
++++ b/src/components/PublicDiscoveryView.tsx
+@@ -77,6 +77,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+   const faqSectionRef = useRef<HTMLElement | null>(null);
+   const guideTocRef = useRef<HTMLElement | null>(null);
+   const copy = LOCALE_COPY[locale];
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+ 
+   useSmartJumpExpand('discovery-faq', () => setFaqSectionOpen(true), faqSectionRef);
+   useSmartJumpExpand('guide-toc', () => setGuideTocOpen(true), guideTocRef);
+@@ -178,7 +179,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                   className="inline-flex items-center gap-1 text-xs font-bold text-[#4285F4] hover:underline cursor-pointer"
+                 >
+                   <ArrowLeft className="w-3.5 h-3.5" />
+-                  <span>All Templates</span>
++                  <span>{pick({ vi: 'Tất cả mẫu', en: 'All Templates' })}</span>
+                 </button>
+                 <div className="flex items-center gap-1.5">
+                   <span
+@@ -330,7 +331,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                     onClick={() => onNavigateDiscovery('templates', tpl.slug)}
+                     className="min-h-[34px] px-2.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-bold cursor-pointer"
+                   >
+-                    Preview
++                    {pick({ vi: 'Xem trước', en: 'Preview' })}
+                   </button>
+                   <button
+                     type="button"
+@@ -360,7 +361,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                   className="inline-flex items-center gap-1 text-xs font-bold text-[#4285F4] hover:underline cursor-pointer"
+                 >
+                   <ArrowLeft className="w-3.5 h-3.5" />
+-                  <span>All Guides</span>
++                  <span>{pick({ vi: 'Tất cả hướng dẫn', en: 'All Guides' })}</span>
+                 </button>
+                 <span className="font-mono-num text-[10px] text-[#5F6368]">
+                   {activeGuide.category} · {activeGuide.readMinutes} MIN READ · {activeGuide.publishedAt}
+@@ -534,7 +535,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                       className="min-h-[34px] px-3 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       <BookOpen className="w-3 h-3" />
+-                      <span>Read Guide</span>
++                      <span>{pick({ vi: 'Đọc hướng dẫn', en: 'Read Guide' })}</span>
+                     </button>
+                     {linked && (
+                       <button
+@@ -583,7 +584,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                   className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Download className="w-4 h-4" />
+-                  <span>{isIOS ? 'Add to iPhone / iPad Home Screen' : copy.installPwaCta}</span>
++                  <span>{isIOS ? pick({ vi: 'Thêm vào màn hình chính iPhone / iPad', en: 'Add to iPhone / iPad Home Screen' }) : copy.installPwaCta}</span>
+                 </button>
+                 <button
+                   type="button"
+@@ -591,7 +592,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                   className="min-h-[40px] px-4 bg-white border border-[#DADCE0] hover:border-[#202124] text-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <FileText className="w-4 h-4 text-[#4285F4]" />
+-                  <span>Browse Templates</span>
++                  <span>{pick({ vi: 'Duyệt mẫu', en: 'Browse Templates' })}</span>
+                 </button>
+               </div>
+             </div>
+@@ -662,7 +663,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+               <div className="flex flex-wrap items-center justify-between gap-2">
+                 <span className="px-2 py-0.5 bg-[#202124] text-white font-mono-num text-[10px] font-bold inline-flex items-center gap-1">
+                   <Chrome className="w-3 h-3 text-[#4285F4]" />
+-                  <span>CHROME EXTENSION · MANIFEST V3</span>
++                  <span>{pick({ vi: 'TIỆN ÍCH CHROME · MANIFEST V3', en: 'CHROME EXTENSION · MANIFEST V3' })}</span>
+                 </span>
+                 <span className="font-mono-num text-[10px] font-bold text-[#34A853]">
+                   MINIMAL PERMISSIONS: STORAGE ONLY
+@@ -684,7 +685,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                   className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Chrome className="w-4 h-4" />
+-                  <span>Open Post-Install Onboarding</span>
++                  <span>{pick({ vi: 'Mở hướng dẫn sau khi cài đặt', en: 'Open Post-Install Onboarding' })}</span>
+                 </button>
+                 <button
+                   type="button"
+@@ -699,19 +700,43 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+ 
+           <div className="duo-split-grid">
+             <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
+-              <h2 className="m-0 text-sm font-bold text-[#202124]">Store-Ready MV3 Privacy</h2>
++              <h2 className="m-0 text-sm font-bold text-[#202124]">{pick({ vi: 'Quyền riêng tư MV3 sẵn sàng phát hành', en: 'Store-Ready MV3 Privacy' })}</h2>
+               <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
+-                <li>Zero website-tracking or host permissions—strictly local <code>storage</code> only.</li>
+-                <li>Runs 100% offline with instant <code>chrome.storage.local</code> hydration.</li>
+-                <li>Export AES-256 encrypted JSON snapshots to move notes to iPhone or iPad.</li>
++                <li>
++                  {locale === 'en' ? (
++                    <>
++                      Zero website-tracking or host permissions—strictly local{' '}
++                      <code>storage</code> only.
++                    </>
++                  ) : (
++                    <>
++                      Không theo dõi trang web hay quyền host — chỉ lưu trữ cục bộ{' '}
++                      <code>storage</code> duy nhất.
++                    </>
++                  )}
++                </li>
++                <li>
++                  {locale === 'en' ? (
++                    <>
++                      Runs 100% offline with instant{' '}
++                      <code>chrome.storage.local</code> hydration.
++                    </>
++                  ) : (
++                    <>
++                      Chạy ngoại tuyến 100% với nạp dữ liệu tức thì bằng{' '}
++                      <code>chrome.storage.local</code>.
++                    </>
++                  )}
++                </li>
++                <li>
++                  {pick({ vi: 'Xuất snapshot JSON mã hoá AES-256 để chuyển ghi chú sang iPhone hoặc iPad.', en: 'Export AES-256 encrypted JSON snapshots to move notes to iPhone or iPad.' })}
++                </li>
+               </ul>
+             </section>
+             <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
+-              <h2 className="m-0 text-sm font-bold text-[#202124]">Value-Driven Pro &amp; Lifetime</h2>
++              <h2 className="m-0 text-sm font-bold text-[#202124]">{pick({ vi: 'Giá trị Pro & Lifetime', en: 'Value-Driven Pro & Lifetime' })}</h2>
+               <p className="m-0 text-xs text-[#5F6368] leading-relaxed">
+-                Core quick-capture and Markdown slash commands stay free forever. Upgrade to Pro or
+-                Lifetime when you want Focus Mode Split Preview, 6 themes, AES-256 backups, and
+-                watermark-free A4 PDF export.
++                {pick({ vi: 'Ghi nhanh cốt lõi và lệnh gạch chéo Markdown luôn miễn phí. Nâng cấp Pro hoặc Lifetime khi bạn cần Xem trước chia đôi Chế độ Tập trung, 6 giao diện, sao lưu AES-256 và xuất PDF A4 không hình mờ.', en: 'Core quick-capture and Markdown slash commands stay free forever. Upgrade to Pro or Lifetime when you want Focus Mode Split Preview, 6 themes, AES-256 backups, and watermark-free A4 PDF export.' })}
+               </p>
+               <button
+                 type="button"
+@@ -719,7 +744,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                 className="min-h-[34px] px-3 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+               >
+                 <Crown className="w-3.5 h-3.5" />
+-                <span>View Transparent Pricing</span>
++                <span>{pick({ vi: 'Xem bảng giá minh bạch', en: 'View Transparent Pricing' })}</span>
+               </button>
+             </section>
+           </div>
+@@ -792,21 +817,21 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+         <div className="space-y-1 min-w-0">
+           <div className="flex items-center gap-2">
+             <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
+-              FREE FOREVER + PRO
++              {pick({ vi: 'MIỄN PHÍ MÃI + PRO', en: 'FREE FOREVER + PRO' })}
+             </span>
+             <span className="text-xs font-bold text-[#202124]">
+-              Start free offline. Upgrade only when you need encrypted packs &amp; clean A4 PDF.
++              {pick({ vi: 'Bắt đầu miễn phí ngoại tuyến. Chỉ nâng cấp khi bạn cần gói mã hoá & PDF A4 sạch.', en: 'Start free offline. Upgrade only when you need encrypted packs & clean A4 PDF.' })}
+             </span>
+           </div>
+           <div className="flex flex-wrap gap-3 text-[11px] text-[#5F6368]">
+             <span className="inline-flex items-center gap-1">
+-              <Check className="w-3 h-3 text-[#34A853]" /> Unlimited local folders
++              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Thư mục cục bộ không giới hạn', en: 'Unlimited local folders' })}
+             </span>
+             <span className="inline-flex items-center gap-1">
+-              <Check className="w-3 h-3 text-[#34A853]" /> Pro $4/mo yearly
++              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Pro $4/tháng theo năm', en: 'Pro $4/mo yearly' })}
+             </span>
+             <span className="inline-flex items-center gap-1">
+-              <Check className="w-3 h-3 text-[#34A853]" /> Lifetime $99 once
++              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Lifetime $99 một lần', en: 'Lifetime $99 once' })}
+             </span>
+           </div>
+         </div>
+@@ -815,7 +840,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+           onClick={onOpenPricing}
+           className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+         >
+-          Compare Plans
++          {pick({ vi: 'So sánh các gói', en: 'Compare Plans' })}
+         </button>
+       </section>
+ 
+diff --git a/src/components/ReceiptModal.tsx b/src/components/ReceiptModal.tsx
+index 9837c93..d420918 100644
+--- a/src/components/ReceiptModal.tsx
++++ b/src/components/ReceiptModal.tsx
+@@ -3,11 +3,13 @@ import { CheckCircle2, Printer, X } from 'lucide-react';
+ import type { PaymentOrder } from '../types/admin';
+ 
+ interface ReceiptModalProps {
++  locale?: 'vi' | 'en';
+   order: PaymentOrder;
+   onClose: () => void;
+ }
+ 
+-export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) => {
++export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose, locale = 'vi' }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+   const receiptNo = order.receiptNumber || `RCP-${order.orderCode.replace(/^PN-/, '')}`;
+   const issuedDate = order.processedAt
+     ? new Date(order.processedAt).toLocaleString('en-US', {
+@@ -40,7 +42,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
+               className="h-[32px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+             >
+               <Printer className="w-3.5 h-3.5" />
+-              <span>Print A4</span>
++              <span>{pick('In A4', 'Print A4')}</span>
+             </button>
+             <button
+               type="button"
+@@ -121,7 +123,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
+             {order.perkGranted && (
+               <div className="grid grid-cols-12 px-3 py-2.5 text-xs border-b border-[#DADCE0] bg-[#34A853]/[0.06] items-center">
+                 <div className="col-span-7">
+-                  <div className="font-bold text-[#34A853]">Bonus Member Perk Included</div>
++                  <div className="font-bold text-[#34A853]">{pick('Đã gồm đặc quyền thành viên tặng kèm', 'Bonus Member Perk Included')}</div>
+                   <div className="text-[11px] text-[#202124]">{order.perkGranted}</div>
+                 </div>
+                 <span className="col-span-2 text-center font-mono-num">1</span>
+@@ -142,8 +144,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
+ 
+           {/* Footer Note */}
+           <div className="pt-3 border-t border-[#DADCE0] flex items-center justify-between gap-2 text-[11px] text-[#5F6368]">
+-            <span>Electronic receipt verified by PinNote Admin Zone.</span>
+-            <span className="font-mono-num">A4 · ZERO-TAX DIGITAL LICENSE</span>
++            <span>{pick('Biên lai điện tử đã được Khu vực quản trị PinNote xác minh.', 'Electronic receipt verified by PinNote Admin Zone.')}</span>
++            <span className="font-mono-num">{pick('A4 · GIẤY PHÉP SỐ KHÔNG THUẾ', 'A4 · ZERO-TAX DIGITAL LICENSE')}</span>
+           </div>
+         </div>
+       </div>
+diff --git a/src/components/RetentionHud.tsx b/src/components/RetentionHud.tsx
+index 6b07e9f..020519e 100644
+--- a/src/components/RetentionHud.tsx
++++ b/src/components/RetentionHud.tsx
+@@ -141,7 +141,17 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
+     };
+   }, [googleSub, flushSync]);
+ 
+-  if (!googleSub) return null;
++  // PRM-153 (CLS = 0): keep the 52px frame mounted for guests too, so the
++  // HUD appearing after sign-in never pushes the Word-Break board down.
++  if (!googleSub) {
++    return (
++      <div
++        aria-hidden="true"
++        className="h-[52px] px-3 border-b-2 border-transparent flex items-center"
++        style={{ borderRadius: 0, boxShadow: 'none' }}
++      />
++    );
++  }
+ 
+   const value = isActive
+     ? formatRetentionClock(displaySeconds)
+diff --git a/src/components/SandboxRoleSwitcher.tsx b/src/components/SandboxRoleSwitcher.tsx
+index b49bcf3..5de9eca 100644
+--- a/src/components/SandboxRoleSwitcher.tsx
++++ b/src/components/SandboxRoleSwitcher.tsx
+@@ -1,6 +1,7 @@
+ import React from 'react';
+ import { Lightbulb, Terminal, X } from 'lucide-react';
+ import type { UserRole } from '../types/admin';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface SandboxRoleSwitcherProps {
+   role: UserRole;
+@@ -9,14 +10,15 @@ interface SandboxRoleSwitcherProps {
+   onOpenAdmin: () => void;
+   onOpenChangelog: () => void;
+   onClose: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ // Strict RBAC: Admin role cannot be spoofed via client sandbox; only non-admin UI tiers are previewable
+-const ROLE_OPTIONS: Array<{ id: Exclude<UserRole, 'admin'>; label: string; color: string }> = [
+-  { id: 'guest', label: 'Guest', color: '#5F6368' },
+-  { id: 'free', label: 'Free', color: '#4285F4' },
+-  { id: 'pro', label: 'Pro', color: '#34A853' },
+-  { id: 'lifetime', label: 'Lifetime', color: '#FBBC05' },
++const ROLE_OPTIONS: Array<{ id: Exclude<UserRole, 'admin'>; label: { vi: string; en: string }; color: string }> = [
++  { id: 'guest', label: { vi: 'Khách', en: 'Guest' }, color: '#5F6368' },
++  { id: 'free', label: { vi: 'Miễn phí', en: 'Free' }, color: '#4285F4' },
++  { id: 'pro', label: { vi: 'Pro', en: 'Pro' }, color: '#34A853' },
++  { id: 'lifetime', label: { vi: 'Lifetime', en: 'Lifetime' }, color: '#FBBC05' },
+ ];
+ 
+ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
+@@ -26,23 +28,25 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
+   onOpenAdmin,
+   onOpenChangelog,
+   onClose,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+   return (
+     <div
+       role="region"
+-      aria-label="Sandbox Tier Preview Switcher"
++      aria-label={pick({ vi: 'Bộ chuyển đổi xem trước hạng Sandbox', en: 'Sandbox Tier Preview Switcher' })}
+       className="fixed bottom-16 right-3 z-50 w-[calc(100%-24px)] max-w-[366px] bg-[#202124] text-white border border-[#202124] p-3 space-y-2.5 print:hidden"
+     >
+       <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/15">
+         <div className="flex items-center gap-1.5 text-xs font-bold">
+           <Terminal className="w-3.5 h-3.5 text-[#FBBC05]" />
+-          <span>Tier Preview Switcher</span>
++          <span>{pick({ vi: 'Bộ chuyển đổi xem trước hạng', en: 'Tier Preview Switcher' })}</span>
+           <span className="font-mono-num text-[10px] text-white/60">Ctrl+Shift+D</span>
+         </div>
+         <button
+           type="button"
+           onClick={onClose}
+-          aria-label="Close tier preview switcher"
++          aria-label={pick({ vi: 'Đóng bộ chuyển đổi xem trước hạng', en: 'Close tier preview switcher' })}
+           className="w-6 h-6 flex items-center justify-center bg-white/10 hover:bg-[#EA4335] text-white cursor-pointer"
+         >
+           <X className="w-3.5 h-3.5" />
+@@ -65,7 +69,7 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
+                 color: active ? (darkText ? '#202124' : '#FFFFFF') : '#DADCE0',
+               }}
+             >
+-              {opt.label}
++              {pick(opt.label)}
+             </button>
+           );
+         })}
+@@ -74,8 +78,8 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
+       <div className="flex items-center justify-between gap-2 text-[11px]">
+         <span className="font-mono-num text-white/75 truncate">
+           {isVerifiedAdmin
+-            ? 'Verified Admin (Google SSO)'
+-            : `Preview: ${role.toUpperCase()} · Admin requires SSO`}
++            ? pick({ vi: 'Admin đã xác thực (Google SSO)', en: 'Verified Admin (Google SSO)' })
++            : pick({ vi: `Xem trước: ${role.toUpperCase()} · Admin yêu cầu SSO`, en: `Preview: ${role.toUpperCase()} · Admin requires SSO` })}
+         </span>
+         <div className="flex items-center gap-1.5 shrink-0">
+           <button
+diff --git a/src/components/SponsorBanner.tsx b/src/components/SponsorBanner.tsx
+index 51b6bb3..5fd7b6d 100644
+--- a/src/components/SponsorBanner.tsx
++++ b/src/components/SponsorBanner.tsx
+@@ -14,6 +14,7 @@ import {
+   selectAdForSlot,
+ } from '../lib/adEngine';
+ import { getAdSpotById } from '../lib/adEntitlement';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface DirectBrandAdSlotProps {
+   slotId: string;
+@@ -33,6 +34,7 @@ interface DirectBrandAdSlotProps {
+     userTier: 'guest' | 'free';
+   }) => void;
+   onOpenUpgrade: () => void;
++  locale?: SupportedLocale;
+ }
+ 
+ /**
+@@ -52,7 +54,9 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+   previewUnit = null,
+   onRecordEvent,
+   onOpenUpgrade,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+   const containerRef = useRef<HTMLElement | null>(null);
+   const impressionLoggedRef = useRef<string | null>(null);
+   const spotLockedHeightPx = getAdSpotById(adsState, slotId)?.lockedHeightPx;
+@@ -156,16 +160,16 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+     if (slotId === 'discovery_inline_card') {
+       return (
+         <aside
+-          aria-label="PinNote Pro house message"
++          aria-label={pick({ vi: 'Thông điệp giới thiệu PinNote Pro', en: 'PinNote Pro house message' })}
+           style={spotLockedHeightPx ? { minHeight: `${spotLockedHeightPx}px` } : undefined}
+           className="min-h-[84px] w-full bg-[#F8F9FA] border border-[#DADCE0] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden"
+         >
+           <div className="min-w-0 flex-1 space-y-0.5">
+             <div className="text-[10px] font-mono-num font-semibold text-[#5F6368]">
+-              PINNOTE PRO · AD-FREE WORKSPACE
++              {pick({ vi: 'PINNOTE PRO · KHÔNG GIAN LÀM VIỆC KHÔNG QUẢNG CÁO', en: 'PINNOTE PRO · AD-FREE WORKSPACE' })}
+             </div>
+             <p className="m-0 text-xs font-bold text-[#202124]">
+-              Go 100% ad-free across iPhone Duo, iPad &amp; Chrome Extension — plus Focus Mode &amp; Paid Sync API.
++              {pick({ vi: 'Bỏ quảng cáo hoàn toàn trên iPhone Duo, iPad & Tiện ích Chrome — kèm Chế độ Tập trung & API Đồng bộ trả phí.', en: 'Go 100% ad-free across iPhone Duo, iPad & Chrome Extension — plus Focus Mode & Paid Sync API.' })}
+             </p>
+           </div>
+           <button
+@@ -173,7 +177,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+             onClick={onOpenUpgrade}
+             className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+           >
+-            <span>See Plans</span>
++            <span>{pick({ vi: 'Xem các gói', en: 'See Plans' })}</span>
+             <ArrowUpRight className="w-3.5 h-3.5" />
+           </button>
+         </aside>
+@@ -182,17 +186,17 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+ 
+     return (
+       <aside
+-        aria-label="PinNote Pro upgrade strip"
++        aria-label={pick({ vi: 'Dải nâng cấp PinNote Pro', en: 'PinNote Pro upgrade strip' })}
+         style={spotLockedHeightPx ? { height: `${spotLockedHeightPx}px` } : undefined}
+       className="h-[62px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] px-2 print:hidden"
+       >
+         <div className="w-full max-w-[728px] h-[50px] shrink-0 flex items-center justify-between gap-2 px-3 border border-[#DADCE0] bg-white">
+           <div className="min-w-0 flex-1">
+             <div className="text-[10px] font-mono-num text-[#5F6368] leading-none">
+-              FREE EDITION · DIRECT SPONSOR SLOT
++              {pick({ vi: 'BẢN MIỄN PHÍ · VỊ TRÍ TÀI TRỢ TRỰC TIẾP', en: 'FREE EDITION · DIRECT SPONSOR SLOT' })}
+             </div>
+             <p className="mt-1 mb-0 text-[11px] font-semibold text-[#202124] truncate leading-tight">
+-              Upgrade to Pro ($4/mo) or Lifetime for 100% Ad-Free Notes &amp; AES-256 Backups
++              {pick({ vi: 'Nâng cấp Pro ($4/tháng) hoặc Lifetime để ghi chú không quảng cáo 100% & Sao lưu AES-256', en: 'Upgrade to Pro ($4/mo) or Lifetime for 100% Ad-Free Notes & AES-256 Backups' })}
+             </p>
+           </div>
+           <button
+@@ -251,7 +255,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+                     onClick={onOpenUpgrade}
+                     className="text-[#4285F4] hover:underline font-semibold cursor-pointer"
+                   >
+-                    Remove ads
++                    {pick({ vi: 'Bỏ quảng cáo', en: 'Remove ads' })}
+                   </button>
+                 </>
+               )}
+@@ -354,7 +358,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+                     onClick={onOpenUpgrade}
+                     className="hidden sm:inline text-[#4285F4] hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                   >
+-                    Go Ad-Free
++                    {pick({ vi: 'Bỏ quảng cáo', en: 'Go Ad-Free' })}
+                   </button>
+                 </>
+               )}
+diff --git a/src/components/ThemesView.tsx b/src/components/ThemesView.tsx
+index 769e927..34bdcc7 100644
+--- a/src/components/ThemesView.tsx
++++ b/src/components/ThemesView.tsx
+@@ -1,4 +1,4 @@
+-import React from 'react';
++import React, { useState } from 'react';
+ import { Check, Lock, Palette } from 'lucide-react';
+ import type { ThemeId } from '../types/notes';
+ import { THEME_LIST } from '../lib/themes';
+@@ -20,6 +20,9 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+   locale = 'vi',
+ }) => {
+   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  // PRM-153: contextual upsell — tapping a locked theme shows an inline
++  // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
++  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+   return (
+     <div className="space-y-4">
+       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
+@@ -44,6 +47,26 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+         )}
+       </div>
+ 
++      {!isPro && (
++        <div className="min-h-[46px]" aria-live="polite">
++          {lockedNotice && (
++            <div role="status" className="min-h-[46px] bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] px-3 flex flex-wrap items-center justify-between gap-2">
++              <span className="text-[11px] font-semibold text-[var(--ws-ink)] inline-flex items-center gap-1.5">
++                <Lock className="w-3.5 h-3.5 text-[#B06000] shrink-0" />
++                {pick({ vi: `Giao diện “${lockedNotice}” thuộc gói Pro.`, en: `The “${lockedNotice}” theme is part of Pro.` })}
++              </span>
++              <button
++                type="button"
++                onClick={onOpenUpgrade}
++                className="min-h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
++              >
++                {pick({ vi: 'Nâng cấp Pro năm $48 →', en: 'Upgrade to Pro Yearly $48 →' })}
++              </button>
++            </div>
++          )}
++        </div>
++      )}
++
+       <div className="duo-split-grid">
+         {THEME_LIST.map((item) => {
+           const isSelected = activeTheme === item.id;
+@@ -55,8 +78,9 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+               type="button"
+               onClick={() => {
+                 if (isLocked) {
+-                  onOpenUpgrade();
++                  setLockedNotice(item.name);
+                 } else {
++                  setLockedNotice(null);
+                   onSelectTheme(item.id);
+                 }
+               }}
+diff --git a/src/components/UserGuideView.tsx b/src/components/UserGuideView.tsx
+index 1fb5803..9deba9a 100644
+--- a/src/components/UserGuideView.tsx
++++ b/src/components/UserGuideView.tsx
+@@ -25,6 +25,7 @@ import type {
+   UserGuideRoleId,
+ } from '../types/userGuide';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import type { SupportedLocale } from '../data/seoContent';
+ 
+ interface UserGuideViewProps {
+   initialRole?: string | null;
+@@ -38,6 +39,7 @@ interface UserGuideViewProps {
+   onOpenBrandingKit: () => void;
+   onBackToWorkspace: () => void;
+   onToast: (message: string) => void;
++  locale?: SupportedLocale;
+ }
+ 
+ function resolveValidRole(raw?: string | null): UserGuideRoleId {
+@@ -56,16 +58,15 @@ const BilingualBlock: React.FC<{
+   text: BilingualText;
+   variant?: 'hero' | 'section' | 'stepTitle' | 'body' | 'label' | 'compact';
+   className?: string;
+-}> = ({ text, variant = 'body', className = '' }) => {
++  locale?: SupportedLocale;
++}> = ({ text, variant = 'body', className = '', locale = 'vi' }) => {
++  const active = locale === 'en' ? text.en : text.vi;
+   if (variant === 'hero') {
+     return (
+       <div className={className}>
+         <h1 className="m-0 text-[18px] sm:text-[21px] font-bold leading-snug tracking-tight text-[#202124]">
+-          {text.vi}
++          {active}
+         </h1>
+-        <div className="mt-0.5 text-[12px] sm:text-[13px] font-medium leading-snug text-[#444746]">
+-          {text.en}
+-        </div>
+       </div>
+     );
+   }
+@@ -73,42 +74,35 @@ const BilingualBlock: React.FC<{
+     return (
+       <div className={className}>
+         <h2 className="m-0 text-[15px] sm:text-[16px] font-bold leading-snug text-[#202124]">
+-          {text.vi}
++          {active}
+         </h2>
+-        <div className="mt-0.5 text-[11.5px] sm:text-[12px] font-medium leading-snug text-[#444746]">
+-          {text.en}
+-        </div>
+       </div>
+     );
+   }
+   if (variant === 'stepTitle') {
+     return (
+       <div className={className}>
+-        <h3 className="m-0 text-[14px] font-bold leading-snug text-[#202124]">{text.vi}</h3>
+-        <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#444746]">{text.en}</div>
++        <h3 className="m-0 text-[14px] font-bold leading-snug text-[#202124]">{active}</h3>
+       </div>
+     );
+   }
+   if (variant === 'label') {
+     return (
+       <div className={className}>
+-        <div className="text-[13px] font-bold leading-snug text-[#202124]">{text.vi}</div>
+-        <div className="text-[10.5px] font-medium leading-normal text-[#444746]">{text.en}</div>
++        <div className="text-[13px] font-bold leading-snug text-[#202124]">{active}</div>
+       </div>
+     );
+   }
+   if (variant === 'compact') {
+     return (
+       <div className={className}>
+-        <div className="text-[13px] font-semibold leading-snug text-[#202124]">{text.vi}</div>
+-        <div className="text-[10.5px] leading-normal text-[#444746]">{text.en}</div>
++        <div className="text-[13px] font-semibold leading-snug text-[#202124]">{active}</div>
+       </div>
+     );
+   }
+   return (
+     <div className={className}>
+-      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{text.vi}</p>
+-      <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[#444746]">{text.en}</p>
++      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{active}</p>
+     </div>
+   );
+ };
+@@ -125,7 +119,9 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+   onOpenBrandingKit,
+   onBackToWorkspace,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+   const [activeRole, setActiveRole] = useState<UserGuideRoleId>(() =>
+     resolveValidRole(initialRole)
+   );
+@@ -157,7 +153,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+   const handleDownloadGuide = async (format: GuideDownloadFormat) => {
+     if (!googleProfile) {
+       setLoginGatePrompt(true);
+-      onToast('Vui lòng đăng nhập Google SSO để tải hướng dẫn. / Sign in with Google SSO to download.');
++      onToast(pick({ vi: 'Vui lòng đăng nhập Google SSO để tải hướng dẫn.', en: 'Sign in with Google SSO to download.' }));
+       return;
+     }
+ 
+@@ -173,10 +169,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+         setLastReceipt(result.entry);
+         onDownloadRecorded(result.entry, result.analytics);
+         onToast(
+-          `Đã tải hướng dẫn (${result.entry.trackingCode}) · Guide downloaded with tracking code ${result.entry.trackingCode}.`
++          pick({ vi: `Đã tải hướng dẫn (${result.entry.trackingCode}).`, en: `Guide downloaded with tracking code ${result.entry.trackingCode}.` })
+         );
+       } else {
+-        onToast(result.errorMessage || 'Không thể tải tài liệu lúc này.');
++        onToast(result.errorMessage || pick({ vi: 'Không thể tải tài liệu lúc này.', en: 'Cannot download the document right now.' }));
+       }
+     } finally {
+       setDownloadingFormat(null);
+@@ -187,10 +183,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+     try {
+       await navigator.clipboard.writeText(code);
+       setCopiedCode(true);
+-      onToast(`Copied tracking code ${code}`);
++      onToast(pick({ vi: `Đã chép mã theo dõi ${code}`, en: `Copied tracking code ${code}` }));
+       window.setTimeout(() => setCopiedCode(false), 1500);
+     } catch {
+-      onToast(`Tracking code: ${code}`);
++      onToast(pick({ vi: `Mã theo dõi: ${code}`, en: `Tracking code: ${code}` }));
+     }
+   };
+ 
+@@ -225,9 +221,9 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 <span>·</span>
+                 <span>{brandingKit.brandName} {brandingKit.versionBadge}</span>
+                 <span>·</span>
+-                <span>VIETNAMESE + ENGLISH</span>
++                <span>{pick({ vi: 'TIẾNG VIỆT', en: 'ENGLISH' })}</span>
+               </div>
+-              <BilingualBlock
++              <BilingualBlock locale={locale}
+                 variant="hero"
+                 text={{
+                   vi: 'Hệ thống Hướng dẫn Sử dụng Song ngữ PinNote',
+@@ -243,7 +239,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+               onClick={onOpenBrandingKit}
+               className="min-h-[44px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold whitespace-nowrap cursor-pointer"
+             >
+-              Branding Kit
++              {pick({ vi: 'Nhận diện thương hiệu', en: 'Branding Kit' })}
+             </button>
+             <button
+               type="button"
+@@ -251,7 +247,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+               className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+             >
+               <ArrowLeft className="w-3.5 h-3.5" />
+-              <span>Workspace</span>
++              <span>{pick({ vi: 'Không gian làm việc', en: 'Workspace' })}</span>
+             </button>
+           </div>
+         </div>
+@@ -259,7 +255,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+         {/* Role-Segmented Guide Selector — 4 User Types (Zero Clipping on 390px / 780px / Desktop) */}
+         <div
+           role="tablist"
+-          aria-label="Select User Guide by role"
++          aria-label={pick({ vi: 'Chọn hướng dẫn theo vai trò', en: 'Select User Guide by role' })}
+           className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#DADCE0]"
+         >
+           {USER_GUIDE_ROLE_ORDER.map((roleId) => {
+@@ -288,10 +284,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                   {item.badgeCode}
+                 </div>
+                 <div className="mt-0.5 text-[13px] font-bold leading-snug text-[#202124]">
+-                  {item.shortLabel.vi}
+-                </div>
+-                <div className="text-[10.5px] font-medium leading-snug text-[#444746]">
+-                  {item.shortLabel.en}
++                  {locale === 'en' ? item.shortLabel.en : item.shortLabel.vi}
+                 </div>
+               </button>
+             );
+@@ -307,19 +300,18 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+               {guide.badgeCode}
+             </span>
+             <span className="text-right">
+-              <span className="block text-[11px]">{guide.readTime.vi}</span>
+-              <span className="block text-[10px] text-[#444746]">{guide.readTime.en}</span>
++              <span className="block text-[11px]">{locale === 'en' ? guide.readTime.en : guide.readTime.vi}</span>
+             </span>
+           </div>
+ 
+-          <BilingualBlock variant="hero" text={guide.audienceTitle} />
+-          <BilingualBlock variant="body" text={guide.subtitle} />
++          <BilingualBlock locale={locale} variant="hero" text={guide.audienceTitle} />
++          <BilingualBlock locale={locale} variant="body" text={guide.subtitle} />
+ 
+           {/* Key Capabilities Matrix */}
+           <div className="bg-[#F8F9FA] border border-[#DADCE0] p-3 space-y-2">
+             <div className="flex items-start gap-1.5">
+               <BookOpen className="w-3.5 h-3.5 text-[#4285F4] mt-0.5 shrink-0" />
+-              <BilingualBlock
++              <BilingualBlock locale={locale}
+                 variant="label"
+                 text={{ vi: 'Nội dung trọng tâm', en: 'Key Takeaways' }}
+               />
+@@ -327,7 +319,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+               {guide.keyCapabilities.map((cap, idx) => (
+                 <div key={idx} className="bg-white border border-[#DADCE0] p-2.5">
+-                  <BilingualBlock variant="compact" text={cap} />
++                  <BilingualBlock locale={locale} variant="compact" text={cap} />
+                 </div>
+               ))}
+             </div>
+@@ -344,7 +336,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 ) : (
+                   <Lock className="w-4 h-4 text-[#B06000] shrink-0" />
+                 )}
+-                <BilingualBlock
++                <BilingualBlock locale={locale}
+                   variant="label"
+                   text={{
+                     vi: 'Tải xuống tài liệu ngoại tuyến (Yêu cầu đăng nhập Google SSO)',
+@@ -364,10 +356,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 <Printer className="w-3.5 h-3.5 shrink-0" />
+                 <span className="text-left leading-tight">
+                   <span className="block text-xs font-bold">
+-                    {downloadingFormat === 'html' ? 'Đang tạo bản in…' : 'Tải bản in PDF/HTML'}
+-                  </span>
+-                  <span className="block text-[10px] font-medium">
+-                    {downloadingFormat === 'html' ? 'Generating…' : 'Printable PDF/HTML'}
++                    {downloadingFormat === 'html' ? pick({ vi: 'Đang tạo bản in…', en: 'Generating…' }) : pick({ vi: 'Tải bản in PDF/HTML', en: 'Printable PDF/HTML' })}
+                   </span>
+                 </span>
+               </button>
+@@ -380,10 +369,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 <Download className="w-3.5 h-3.5 shrink-0" />
+                 <span className="text-left leading-tight">
+                   <span className="block text-xs font-bold">
+-                    {downloadingFormat === 'md' ? 'Đang xuất…' : 'Tải Markdown (.md)'}
+-                  </span>
+-                  <span className="block text-[10px] font-medium">
+-                    {downloadingFormat === 'md' ? 'Exporting…' : 'Download Markdown'}
++                    {downloadingFormat === 'md' ? pick({ vi: 'Đang xuất…', en: 'Exporting…' }) : pick({ vi: 'Tải Markdown (.md)', en: 'Download Markdown' })}
+                   </span>
+                 </span>
+               </button>
+@@ -393,7 +379,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+           {/* Unauthenticated Login Gate Prompt */}
+           {!googleProfile && (loginGatePrompt ? (
+             <div className="bg-white border border-[#B06000] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+-              <BilingualBlock
++              <BilingualBlock locale={locale}
+                 variant="compact"
+                 text={{
+                   vi: 'Vui lòng đăng nhập bằng Google SSO để hệ thống cấp mã theo dõi tải tài liệu 8 ký tự và bắt đầu tải xuống.',
+@@ -405,23 +391,20 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                   onClick={onSignInGoogle}
+                   loading={authLoading}
+                   compact
+-                  label="Sign in with Google"
++                  label={pick({ vi: 'Đăng nhập với Google', en: 'Sign in with Google' })}
+                 />
+               </div>
+             </div>
+           ) : (
+             <div className="bg-white border border-[#DADCE0] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+               <span className="text-[12px] text-[#5F6368]">
+-                <strong className="text-[#202124]">Đọc trực tuyến miễn phí</strong> · Đăng nhập Google SSO để tải bản in hoặc Markdown.
+-                <span className="block text-[10.5px]">
+-                  Free to read online · Sign in with Google SSO to unlock offline downloads.
+-                </span>
++                {pick({ vi: 'Đọc trực tuyến miễn phí · Đăng nhập Google SSO để tải bản in hoặc Markdown.', en: 'Free to read online · Sign in with Google SSO to unlock offline downloads.' })}
+               </span>
+               <GoogleSignInButton
+                 onClick={onSignInGoogle}
+                 loading={authLoading}
+                 compact
+-                label="Sign in to Download"
++                label={pick({ vi: 'Đăng nhập để tải', en: 'Sign in to Download' })}
+               />
+             </div>
+           ))}
+@@ -430,7 +413,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+           {lastReceipt && lastReceipt.guideRole === activeRole && (
+             <div className="bg-white border border-[#34A853] p-3 flex flex-wrap items-center justify-between gap-2.5">
+               <div className="space-y-0.5 min-w-0">
+-                <BilingualBlock
++                <BilingualBlock locale={locale}
+                   variant="label"
+                   text={{
+                     vi: 'Đã xác thực & ghi nhận lượt tải qua API',
+@@ -438,7 +421,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                   }}
+                 />
+                 <div className="font-mono-num text-[11px] text-[#202124] break-all">
+-                  Tracking Code: <strong>{lastReceipt.trackingCode}</strong> ·{' '}
++                  {pick({ vi: 'Mã theo dõi:', en: 'Tracking Code:' })} <strong>{lastReceipt.trackingCode}</strong> ·{' '}
+                   <span className="text-[#5F6368]">{lastReceipt.downloadUrl}</span>
+                 </div>
+                 <div className="font-mono-num text-[10px] text-[#5F6368]">
+@@ -453,7 +436,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 {copiedCode ? (
+                   <>
+                     <Check className="w-3.5 h-3.5 text-[#34A853]" />
+-                    <span>Copied</span>
++                    <span>{pick({ vi: 'Đã chép', en: 'Copied' })}</span>
+                   </>
+                 ) : (
+                   <>
+@@ -479,8 +462,8 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                 {section.code}
+               </span>
+               <div className="space-y-1 min-w-0">
+-                <BilingualBlock variant="section" text={section.heading} />
+-                <BilingualBlock variant="body" text={section.summary} />
++                <BilingualBlock locale={locale} variant="section" text={section.heading} />
++                <BilingualBlock locale={locale} variant="body" text={section.summary} />
+               </div>
+             </div>
+ 
+@@ -494,11 +477,11 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+                     {step.stepNumber}
+                   </div>
+                   <div className="space-y-1.5 min-w-0 flex-1">
+-                    <BilingualBlock variant="stepTitle" text={step.title} />
+-                    <BilingualBlock variant="body" text={step.body} />
++                    <BilingualBlock locale={locale} variant="stepTitle" text={step.title} />
++                    <BilingualBlock locale={locale} variant="body" text={step.body} />
+                     {step.tip && (
+                       <div className="bg-[#F8F9FA] border border-[#DADCE0] border-l-[3px] border-l-[#FBBC05] px-2.5 py-2">
+-                        <BilingualBlock variant="compact" text={step.tip} />
++                        <BilingualBlock locale={locale} variant="compact" text={step.tip} />
+                       </div>
+                     )}
+                     {step.routeHint && (
+@@ -513,8 +496,8 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+ 
+               {section.callout && (
+                 <div className="bg-[#F8F9FA] border border-[#202124] p-3.5 space-y-1.5">
+-                  <BilingualBlock variant="label" text={section.callout.label} />
+-                  <BilingualBlock variant="body" text={section.callout.body} />
++                  <BilingualBlock locale={locale} variant="label" text={section.callout.label} />
++                  <BilingualBlock locale={locale} variant="body" text={section.callout.body} />
+                 </div>
+               )}
+             </div>
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 70f7d5a..623344c 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -40,6 +40,7 @@ interface AdminChangelogTabProps {
+   onOpenPublicChangelog: () => void;
+   /** Mở nhật ký kỹ thuật nội bộ tự động trong Admin Zone. · Open auto internal changelog. */
+   onOpenInternalChangelog?: () => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+@@ -51,7 +52,9 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+   onDeleteEntry,
+   onOpenPublicChangelog,
+   onOpenInternalChangelog,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [editingId, setEditingId] = useState<string | null>(null);
+   const [editVersion, setEditVersion] = useState('');
+   const [editDate, setEditDate] = useState('');
+@@ -89,13 +92,13 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+       <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
+         <div className="space-y-0.5">
+           <div className="text-xs font-bold text-[#202124]">
+-            Changelog Approval Gate
++            {pick({ vi: 'Cổng duyệt Changelog', en: 'Changelog Approval Gate' })}
+           </div>
+           <div className="font-mono-num text-[10px] text-[#5F6368]">
+-            {draftCount} DRAFTS PENDING · {publishedCount} LIVE ON /changelog
++            {pick({ vi: `${draftCount} BẢN NHÁP CHỜ DUYỆT · ${publishedCount} ĐANG HIỂN THỊ TRÊN /changelog`, en: `${draftCount} DRAFTS PENDING · ${publishedCount} LIVE ON /changelog` })}
+           </div>
+           <p className="text-[11px] text-[#5F6368] leading-relaxed">
+-            Tự động: mỗi deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè. · Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.
++            {pick({ vi: 'Tự động: mỗi lần deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè.', en: 'Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.' })}
+           </p>
+         </div>
+         <div className="flex flex-wrap items-center gap-1.5">
+@@ -105,7 +108,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+             className="min-h-[34px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+           >
+             <Sparkles className="w-3.5 h-3.5" />
+-            <span>Generate Draft from Recent Changes</span>
++            <span>{pick({ vi: 'Sinh bản nháp từ thay đổi gần đây', en: 'Generate Draft from Recent Changes' })}</span>
+           </button>
+           <button
+             type="button"
+@@ -113,7 +116,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+             className="min-h-[34px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+           >
+             <ExternalLink className="w-3.5 h-3.5" />
+-            <span>View /changelog</span>
++            <span>{pick({ vi: 'Xem /changelog', en: 'View /changelog' })}</span>
+           </button>
+           {onOpenInternalChangelog && (
+             <button
+@@ -122,7 +125,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+               className="min-h-[34px] px-2.5 bg-[#137333] hover:bg-[#0F6130] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+             >
+               <FileText className="w-3.5 h-3.5" />
+-              <span>Nhật ký nội bộ · Internal</span>
++              <span>{pick({ vi: 'Nhật ký nội bộ', en: 'Internal changelog' })}</span>
+             </button>
+           )}
+         </div>
+@@ -148,7 +151,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                   <div className="grid grid-cols-2 gap-2">
+                     <label className="space-y-1 block">
+                       <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                        Version
++                        {pick({ vi: 'Phiên bản', en: 'Version' })}
+                       </span>
+                       <input
+                         type="text"
+@@ -159,7 +162,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                     </label>
+                     <label className="space-y-1 block">
+                       <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                        Release Date
++                        {pick({ vi: 'Ngày phát hành', en: 'Release Date' })}
+                       </span>
+                       <input
+                         type="date"
+@@ -171,7 +174,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                   </div>
+                   <label className="space-y-1 block">
+                     <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                      Release Headline
++                      {pick({ vi: 'Tiêu đề phát hành', en: 'Release Headline' })}
+                     </span>
+                     <input
+                       type="text"
+@@ -182,7 +185,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                   </label>
+                   <label className="space-y-1 block">
+                     <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                      Recent Changes (1 bullet per line)
++                      {pick({ vi: 'Thay đổi gần đây (mỗi dấu đầu dòng một dòng)', en: 'Recent Changes (1 bullet per line)' })}
+                     </span>
+                     <textarea
+                       rows={4}
+@@ -197,14 +200,14 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                       onClick={() => saveEdit(entry.id)}
+                       className="min-h-[34px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer"
+                     >
+-                      Save Changes
++                      {pick({ vi: 'Lưu thay đổi', en: 'Save Changes' })}
+                     </button>
+                     <button
+                       type="button"
+                       onClick={() => setEditingId(null)}
+                       className="min-h-[34px] px-3 bg-white text-[#5F6368] border border-[#DADCE0] text-xs font-semibold cursor-pointer"
+                     >
+-                      Cancel
++                      {pick({ vi: 'Hủy', en: 'Cancel' })}
+                     </button>
+                   </div>
+                 </div>
+@@ -222,7 +225,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                           color: isPublished ? '#FFFFFF' : '#202124',
+                         }}
+                       >
+-                        {isPublished ? 'PUBLISHED' : 'DRAFT · NOT PUBLIC'}
++                        {isPublished ? pick({ vi: 'ĐÃ ĐĂNG', en: 'PUBLISHED' }) : pick({ vi: 'BẢN NHÁP · CHƯA CÔNG KHAI', en: 'DRAFT · NOT PUBLIC' })}
+                       </span>
+                       <span className="text-xs font-bold text-[#202124]">{entry.title}</span>
+                     </div>
+@@ -245,7 +248,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                         className="min-h-[32px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                       >
+                         <Check className="w-3.5 h-3.5" />
+-                        <span>Approve &amp; Publish</span>
++                        <span>{pick({ vi: 'Duyệt & đăng', en: 'Approve & Publish' })}</span>
+                       </button>
+                     ) : (
+                       <button
+@@ -253,7 +256,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                         onClick={() => onUnpublishEntry(entry.id)}
+                         className="min-h-[32px] px-2.5 bg-[#FBBC05] text-[#202124] text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                       >
+-                        Unpublish to Draft
++                        {pick({ vi: 'Gỡ xuống nháp', en: 'Unpublish to Draft' })}
+                       </button>
+                     )}
+ 
+@@ -262,17 +265,17 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+                       onClick={() => startEdit(entry)}
+                       className="min-h-[32px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+                     >
+-                      Edit
++                      {pick({ vi: 'Sửa', en: 'Edit' })}
+                     </button>
+ 
+                     <button
+                       type="button"
+                       onClick={() => onDeleteEntry(entry.id)}
+-                      aria-label={`Delete changelog ${entry.version}`}
++                      aria-label={pick({ vi: `Xóa changelog ${entry.version}`, en: `Delete changelog ${entry.version}` })}
+                       className="min-h-[32px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                     >
+                       <Trash2 className="w-3 h-3" />
+-                      <span>Delete</span>
++                      <span>{pick({ vi: 'Xóa', en: 'Delete' })}</span>
+                     </button>
+                   </div>
+                 </>
+@@ -293,13 +296,16 @@ interface AdminTechNotesTabProps {
+   notes: TechNoteEntry[];
+   onAddTechNote: (note: Omit<TechNoteEntry, 'id'>) => void;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+   notes,
+   onAddTechNote,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [filterText, setFilterText] = useState('');
+   const [showAddForm, setShowAddForm] = useState(false);
+   const [versionTag, setVersionTag] = useState('v2.4.1');
+@@ -324,9 +330,9 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+     const cmd = `git revert ${sha} --no-edit`;
+     try {
+       await navigator.clipboard.writeText(cmd);
+-      onToast(`Copied rollback command: git revert ${sha.slice(0, 7)}`);
++      onToast(pick({ vi: `Đã copy lệnh rollback: git revert ${sha.slice(0, 7)}`, en: `Copied rollback command: git revert ${sha.slice(0, 7)}` }));
+     } catch {
+-      onToast(`Rollback cmd: ${cmd}`);
++      onToast(pick({ vi: `Lệnh rollback: ${cmd}`, en: `Rollback cmd: ${cmd}` }));
+     }
+   };
+ 
+@@ -334,11 +340,11 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+     e.preventDefault();
+     const cleanedSha = commitSha.trim().toLowerCase();
+     if (!/^[a-f0-9]{7,40}$/.test(cleanedSha)) {
+-      onToast('Enter a valid hex GitHub commit SHA (7 to 40 hex chars).');
++      onToast(pick({ vi: 'Hãy nhập SHA commit GitHub hex hợp lệ (7 đến 40 ký tự hex).', en: 'Enter a valid hex GitHub commit SHA (7 to 40 hex chars).' }));
+       return;
+     }
+     if (!summary.trim()) {
+-      onToast('Please enter a technical change summary.');
++      onToast(pick({ vi: 'Hãy nhập tóm tắt thay đổi kỹ thuật.', en: 'Please enter a technical change summary.' }));
+       return;
+     }
+     // Pad short SHAs deterministically only if user pasted <40 chars, or keep full 40-char SHA
+@@ -379,8 +385,8 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+             type="text"
+             value={filterText}
+             onChange={(e) => setFilterText(e.target.value)}
+-            placeholder="Filter by commit hash (e.g. 9f4c2a8) or version..."
+-            aria-label="Filter technical deployment notes"
++            placeholder={pick({ vi: 'Lọc theo hash commit (ví dụ 9f4c2a8) hoặc phiên bản…', en: 'Filter by commit hash (e.g. 9f4c2a8) or version...' })}
++            aria-label={pick({ vi: 'Lọc ghi chú deploy kỹ thuật', en: 'Filter technical deployment notes' })}
+             className="w-full min-h-[36px] pl-8 pr-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+           />
+         </div>
+@@ -390,7 +396,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+           className="min-h-[36px] px-3 bg-[#202124] hover:bg-[#4285F4] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+         >
+           <Plus className="w-3.5 h-3.5" />
+-          <span>{showAddForm ? 'Hide Form' : 'Log Deployment'}</span>
++          <span>{showAddForm ? pick({ vi: 'Ẩn form', en: 'Hide Form' }) : pick({ vi: 'Ghi phiên deploy', en: 'Log Deployment' })}</span>
+         </button>
+       </div>
+ 
+@@ -402,12 +408,12 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+         >
+           <div className="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+             <GitCommit className="w-4 h-4 text-[#4285F4]" />
+-            <span>Log New GitHub Deployment &amp; Rollback Point</span>
++            <span>{pick({ vi: 'Ghi phiên deploy GitHub mới & điểm rollback', en: 'Log New GitHub Deployment & Rollback Point' })}</span>
+           </div>
+ 
+           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+             <label className="space-y-1 block">
+-              <span className="text-[10px] font-bold uppercase text-[#5F6368]">Release Tag</span>
++              <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nhãn phát hành', en: 'Release Tag' })}</span>
+               <input
+                 type="text"
+                 value={versionTag}
+@@ -417,33 +423,33 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+               />
+             </label>
+             <label className="space-y-1 block">
+-              <span className="text-[10px] font-bold uppercase text-[#5F6368]">Environment</span>
++              <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Môi trường', en: 'Environment' })}</span>
+               <select
+                 value={environment}
+                 onChange={(e) => setEnvironment(e.target.value as DeployEnvironment)}
+                 className="w-full min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+               >
+-                <option value="Production">Production</option>
+-                <option value="Staging">Staging</option>
+-                <option value="Chrome Web Store">Chrome Web Store</option>
++                <option value="Production">{pick({ vi: 'Production', en: 'Production' })}</option>
++                <option value="Staging">{pick({ vi: 'Staging', en: 'Staging' })}</option>
++                <option value="Chrome Web Store">{pick({ vi: 'Chrome Web Store', en: 'Chrome Web Store' })}</option>
+               </select>
+             </label>
+             <label className="space-y-1 block">
+-              <span className="text-[10px] font-bold uppercase text-[#5F6368]">Rollback Risk</span>
++              <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Rủi ro rollback', en: 'Rollback Risk' })}</span>
+               <select
+                 value={rollbackRisk}
+                 onChange={(e) => setRollbackRisk(e.target.value as RollbackRisk)}
+                 className="w-full min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+               >
+-                <option value="Safe to Revert">Safe to Revert</option>
+-                <option value="Requires Storage Migration">Requires Storage Migration</option>
++                <option value="Safe to Revert">{pick({ vi: 'An toàn để hoàn tác', en: 'Safe to Revert' })}</option>
++                <option value="Requires Storage Migration">{pick({ vi: 'Cần migration lưu trữ', en: 'Requires Storage Migration' })}</option>
+               </select>
+             </label>
+           </div>
+ 
+           <label className="space-y-1 block">
+             <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-              GitHub Commit SHA (40-char or 7-char hex)
++              {pick({ vi: 'SHA commit GitHub (hex 40 hoặc 7 ký tự)', en: 'GitHub Commit SHA (40-char or 7-char hex)' })}
+             </span>
+             <input
+               type="text"
+@@ -456,13 +462,13 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+ 
+           <label className="space-y-1 block">
+             <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-              Summary of Major Technical Changes
++              {pick({ vi: 'Tóm tắt thay đổi kỹ thuật chính', en: 'Summary of Major Technical Changes' })}
+             </span>
+             <textarea
+               rows={2}
+               value={summary}
+               onChange={(e) => setSummary(e.target.value)}
+-              placeholder="Describe architecture changes, schema diffs, or migration impact..."
++              placeholder={pick({ vi: 'Mô tả thay đổi kiến trúc, diff schema hoặc ảnh hưởng migration…', en: 'Describe architecture changes, schema diffs, or migration impact...' })}
+               className="w-full p-2 text-xs bg-[#F8F9FA] border border-[#DADCE0] resize-y"
+             />
+           </label>
+@@ -471,7 +477,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+             type="submit"
+             className="min-h-[36px] px-3.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer"
+           >
+-            Save Deployment Entry
++            {pick({ vi: 'Lưu mục deploy', en: 'Save Deployment Entry' })}
+           </button>
+         </form>
+       )}
+@@ -506,7 +512,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+                       color: isSafe ? '#FFFFFF' : '#202124',
+                     }}
+                   >
+-                    {note.rollbackRisk.toUpperCase()}
++                    {pick({ vi: note.rollbackRisk === 'Safe to Revert' ? 'AN TOÀN ĐỂ HOÀN TÁC' : 'CẦN MIGRATION LƯU TRỮ', en: note.rollbackRisk.toUpperCase() })}
+                   </span>
+                 </div>
+                 <span className="font-mono-num text-[10px] text-[#5F6368]">
+@@ -535,7 +541,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+                   className="min-h-[30px] px-2.5 bg-white hover:border-[#202124] text-[#202124] border border-[#DADCE0] font-mono-num text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                 >
+                   <Copy className="w-3 h-3" />
+-                  <span>Copy git revert {shortSha}</span>
++                  <span>{pick({ vi: `Sao chép git revert ${shortSha}`, en: `Copy git revert ${shortSha}` })}</span>
+                 </button>
+               </div>
+             </div>
+@@ -556,6 +562,7 @@ interface AdminOpsTabProps {
+   onUpdateEconomy: (economy: GameEconomyConfig) => void;
+   onImportFullState: (next: AdminStoreState) => void;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+@@ -564,7 +571,9 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+   onUpdateEconomy,
+   onImportFullState,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const fileInputRef = useRef<HTMLInputElement | null>(null);
+   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
+     adminState.gameEconomy.minutesPerLabubu
+@@ -573,34 +582,34 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+ 
+   const flagDefinitions: Array<{
+     key: keyof FeatureFlags;
+-    label: string;
+-    desc: string;
++    label: { vi: string; en: string };
++    desc: { vi: string; en: string };
+     danger?: boolean;
+   }> = [
+     {
+       key: 'wordscapesMiniGame',
+-      label: 'Wordscapes / Word Break Mini-Game',
+-      desc: 'Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.',
++      label: { vi: 'Trò chơi nhỏ Wordscapes / Word Break', en: 'Wordscapes / Word Break Mini-Game' },
++      desc: { vi: 'Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.', en: 'Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.' },
+     },
+     {
+       key: 'labubuPetCuddle',
+-      label: 'Labubu Pet Cuddle & Retention Rewards',
+-      desc: 'Enables Labubu unlock counter and cuddle reward notifications.',
++      label: { vi: 'Âu yếm Labubu & phần thưởng giữ chân', en: 'Labubu Pet Cuddle & Retention Rewards' },
++      desc: { vi: 'Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.', en: 'Enables Labubu unlock counter and cuddle reward notifications.' },
+     },
+     {
+       key: 'lifetimeBlindBoxGoldenWindows',
+-      label: 'Lifetime Blind Box Golden Windows',
+-      desc: 'Activates scheduled daily drop windows for Lifetime members.',
++      label: { vi: 'Cửa sổ giờ vàng Blind Box trọn đời', en: 'Lifetime Blind Box Golden Windows' },
++      desc: { vi: 'Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.', en: 'Activates scheduled daily drop windows for Lifetime members.' },
+     },
+     {
+       key: 'publicRegistration',
+-      label: 'Public License & Sign-Up Flow',
+-      desc: 'Allows new visitors to register accounts and submit Pro upgrade orders.',
++      label: { vi: 'Đăng ký & luồng cấp phép công khai', en: 'Public License & Sign-Up Flow' },
++      desc: { vi: 'Cho phép khách mới đăng ký tài khoản và gửi đơn nâng cấp Pro.', en: 'Allows new visitors to register accounts and submit Pro upgrade orders.' },
+     },
+     {
+       key: 'maintenanceMode',
+-      label: 'Maintenance Mode Kill-Switch',
+-      desc: 'Displays a high-contrast maintenance banner to all non-admin visitors.',
++      label: { vi: 'Công tắc dừng bảo trì', en: 'Maintenance Mode Kill-Switch' },
++      desc: { vi: 'Hiển thị banner bảo trì tương phản cao cho mọi khách không phải admin.', en: 'Displays a high-contrast maintenance banner to all non-admin visitors.' },
+       danger: true,
+     },
+   ];
+@@ -630,13 +639,13 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+       const text = await file.text();
+       const validated = validateImportedAdminJson(text);
+       if (!validated) {
+-        onToast('Invalid Admin JSON backup file.');
++        onToast(pick({ vi: 'File sao lưu JSON admin không hợp lệ.', en: 'Invalid Admin JSON backup file.' }));
+         return;
+       }
+       onImportFullState(validated);
+-      onToast('Restored full Admin database state from JSON backup.');
++      onToast(pick({ vi: 'Đã khôi phục toàn bộ trạng thái Admin từ file sao lưu JSON.', en: 'Restored full Admin database state from JSON backup.' }));
+     } catch {
+-      onToast('Could not read backup JSON file.');
++      onToast(pick({ vi: 'Không đọc được file sao lưu JSON.', en: 'Could not read backup JSON file.' }));
+     } finally {
+       e.target.value = '';
+     }
+@@ -649,9 +658,9 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+         <div className="flex items-center justify-between pb-2 border-b border-[#DADCE0]">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+             <ShieldCheck className="w-4 h-4 text-[#137333]" />
+-            <span>Feature Flags &amp; Maintenance Kill-Switch</span>
++            <span>{pick({ vi: 'Feature Flags & công tắc dừng bảo trì', en: 'Feature Flags & Maintenance Kill-Switch' })}</span>
+           </div>
+-          <span className="font-mono-num text-[10px] text-[#5F6368]">LIVE RUNTIME</span>
++          <span className="font-mono-num text-[10px] text-[#5F6368]">{pick({ vi: 'ĐANG CHẠY TRỰC TIẾP', en: 'LIVE RUNTIME' })}</span>
+         </div>
+ 
+         <div className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+@@ -663,8 +672,8 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+                 className="p-2.5 flex items-center justify-between gap-3 bg-white"
+               >
+                 <div className="min-w-0">
+-                  <div className="text-xs font-bold text-[#202124]">{flag.label}</div>
+-                  <div className="text-[11px] text-[#5F6368]">{flag.desc}</div>
++                  <div className="text-xs font-bold text-[#202124]">{pick(flag.label)}</div>
++                  <div className="text-[11px] text-[#5F6368]">{pick(flag.desc)}</div>
+                 </div>
+                 <button
+                   type="button"
+@@ -702,17 +711,17 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+         <div className="flex items-center justify-between pb-2 border-b border-[#DADCE0]">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+             <Sliders className="w-4 h-4 text-[#4285F4]" />
+-            <span>Game Economy &amp; Golden-Hour Tuning</span>
++            <span>{pick({ vi: 'Điều chỉnh kinh tế game & giờ vàng', en: 'Game Economy & Golden-Hour Tuning' })}</span>
+           </div>
+           <span className="px-1.5 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold">
+-            RETENTION ENGINE
++            {pick({ vi: 'ĐỘNG CƠ GIỮ CHÂN', en: 'RETENTION ENGINE' })}
+           </span>
+         </div>
+ 
+         <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] space-y-2">
+           <div className="flex items-center justify-between text-xs">
+             <span className="font-bold text-[#202124]">
+-              Retention Threshold (Minutes per Labubu Unlock)
++              {pick({ vi: 'Ngưỡng giữ chân (số phút mỗi lần mở khoá Labubu)', en: 'Retention Threshold (Minutes per Labubu Unlock)' })}
+             </span>
+             <span className="font-mono-num font-bold text-[#4285F4]">
+               {minutesPerLabubu} min
+@@ -725,20 +734,20 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+             step={5}
+             value={minutesPerLabubu}
+             onChange={(e) => setMinutesPerLabubu(Number(e.target.value))}
+-            aria-label="Minutes per Labubu unlock"
++            aria-label={pick({ vi: 'Số phút mỗi lần mở khoá Labubu', en: 'Minutes per Labubu unlock' })}
+             className="w-full accent-[#4285F4] cursor-pointer"
+           />
+           <div className="flex justify-between font-mono-num text-[10px] text-[#5F6368]">
+-            <span>5m (Fast)</span>
+-            <span>30m (Balanced)</span>
+-            <span>120m (Strict)</span>
++            <span>{pick({ vi: '5 phút (Nhanh)', en: '5m (Fast)' })}</span>
++            <span>{pick({ vi: '30 phút (Cân bằng)', en: '30m (Balanced)' })}</span>
++            <span>{pick({ vi: '120 phút (Chặt)', en: '120m (Strict)' })}</span>
+           </div>
+         </div>
+ 
+         <div className="space-y-2">
+           <div className="text-[11px] font-bold text-[#202124] inline-flex items-center gap-1">
+             <Clock className="w-3.5 h-3.5 text-[#FBBC05]" />
+-            <span>Daily Lifetime Blind Box Golden Windows (Local Time)</span>
++            <span>{pick({ vi: 'Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)', en: 'Daily Lifetime Blind Box Golden Windows (Local Time)' })}</span>
+           </div>
+           {windows.map((w) => (
+             <div
+@@ -749,14 +758,14 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+                 type="text"
+                 value={w.label}
+                 onChange={(e) => handleWindowChange(w.id, 'label', e.target.value)}
+-                aria-label="Golden window label"
++                aria-label={pick({ vi: 'Nhãn cửa sổ giờ vàng', en: 'Golden window label' })}
+                 className="col-span-5 min-h-[32px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]"
+               />
+               <input
+                 type="time"
+                 value={w.startTime}
+                 onChange={(e) => handleWindowChange(w.id, 'startTime', e.target.value)}
+-                aria-label="Golden window start time"
++                aria-label={pick({ vi: 'Giờ bắt đầu cửa sổ giờ vàng', en: 'Golden window start time' })}
+                 className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
+               />
+               <span className="col-span-1 text-center font-mono-num text-xs text-[#5F6368]">
+@@ -766,7 +775,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+                 type="time"
+                 value={w.endTime}
+                 onChange={(e) => handleWindowChange(w.id, 'endTime', e.target.value)}
+-                aria-label="Golden window end time"
++                aria-label={pick({ vi: 'Giờ kết thúc cửa sổ giờ vàng', en: 'Golden window end time' })}
+                 className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
+               />
+             </div>
+@@ -777,7 +786,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+           type="submit"
+           className="min-h-[36px] px-3.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer"
+         >
+-          Apply Economy &amp; Golden Windows
++          {pick({ vi: 'Áp dụng kinh tế & cửa sổ giờ vàng', en: 'Apply Economy & Golden Windows' })}
+         </button>
+       </form>
+ 
+@@ -786,19 +795,19 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DADCE0]">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+             <FileText className="w-4 h-4 text-[#202124]" />
+-            <span>System Audit Log &amp; Full JSON State Backup</span>
++            <span>{pick({ vi: 'Nhật ký kiểm toán hệ thống & sao lưu JSON đầy đủ', en: 'System Audit Log & Full JSON State Backup' })}</span>
+           </div>
+           <div className="flex items-center gap-1.5">
+             <button
+               type="button"
+               onClick={() => {
+                 exportFullAdminJson(adminState);
+-                onToast('Exported full Admin JSON database backup.');
++                onToast(pick({ vi: 'Đã xuất file sao lưu JSON Admin đầy đủ.', en: 'Exported full Admin JSON database backup.' }));
+               }}
+               className="min-h-[32px] px-2.5 bg-[#202124] hover:bg-[#4285F4] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+             >
+               <Download className="w-3 h-3" />
+-              <span>Export JSON</span>
++              <span>{pick({ vi: 'Xuất JSON', en: 'Export JSON' })}</span>
+             </button>
+             <button
+               type="button"
+@@ -806,7 +815,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+               className="min-h-[32px] px-2.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+             >
+               <Upload className="w-3 h-3" />
+-              <span>Restore JSON</span>
++              <span>{pick({ vi: 'Khôi phục JSON', en: 'Restore JSON' })}</span>
+             </button>
+             <input
+               ref={fileInputRef}
+diff --git a/src/components/admin/AdminContentStudioTab.tsx b/src/components/admin/AdminContentStudioTab.tsx
+index 53a4322..24b5cf8 100644
+--- a/src/components/admin/AdminContentStudioTab.tsx
++++ b/src/components/admin/AdminContentStudioTab.tsx
+@@ -22,6 +22,7 @@ import type {
+ } from '../../types/admin';
+ import { MarkdownRenderer } from '../MarkdownRenderer';
+ import { isNoticePubliclyVisible } from '../../lib/adminStore';
++import { smartJumpToElement } from '../../lib/smartJump';
+ 
+ export type ContentStudioSection = 'notices' | 'press' | 'branding';
+ 
+@@ -42,6 +43,7 @@ interface AdminContentStudioTabProps {
+   onOpenNoticesSection: (noticeId?: string) => void;
+   onOpenBrandingPage: () => void;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+@@ -61,7 +63,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   onOpenNoticesSection,
+   onOpenBrandingPage,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   // Separate system notices (notice/urgent) vs Press Releases (press)
+   const systemNotices = notices.filter((n) => n.category !== 'press');
+   const pressReleases = notices.filter((n) => n.category === 'press');
+@@ -75,21 +79,28 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   // Header Ticker and /branding-identity pages use.
+   const visibilityMeta = (entry: NoticeEntry): { label: string; color: string } => {
+     const status = entry.status ?? 'published';
+-    if (status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
++    if (status === 'draft')
++      return { label: pick({ vi: 'BẢN NHÁP · CHỈ QUẢN TRỊ', en: 'DRAFT · ADMIN ONLY' }), color: '#5F6368' };
+     if (!isNoticePubliclyVisible(entry)) {
+       const when = entry.scheduledFor
+         ? entry.scheduledFor.replace('T', ' ')
+         : entry.publishDate;
+-      return { label: `SCHEDULED · LIVE FROM ${when.toUpperCase()}`, color: '#B06000' };
++      return {
++        label: pick({
++          vi: `ĐÃ LÊN LỊCH · TRỰC TIẾP TỪ ${when.toUpperCase()}`,
++          en: `SCHEDULED · LIVE FROM ${when.toUpperCase()}`,
++        }),
++        color: '#B06000',
++      };
+     }
+-    return { label: 'LIVE NOW', color: '#137333' };
++    return { label: pick({ vi: 'ĐANG TRỰC TIẾP', en: 'LIVE NOW' }), color: '#137333' };
+   };
+ 
+   const renderDeleteControl = (id: string, onDelete: () => void, label: string) => {
+     if (confirmDeleteId === id) {
+       return (
+         <span className="ml-auto inline-flex items-center gap-1.5">
+-          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">DELETE {label}?</span>
++          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'XÓA', en: 'DELETE' })} {label}?</span>
+           <button
+             type="button"
+             onClick={() => {
+@@ -99,14 +110,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             className="min-h-[44px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+           >
+             <Trash2 className="w-3 h-3" />
+-            <span>Confirm</span>
++            <span>{pick({ vi: 'Xác nhận', en: 'Confirm' })}</span>
+           </button>
+           <button
+             type="button"
+             onClick={() => setConfirmDeleteId(null)}
+             className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+           >
+-            Cancel
++            {pick({ vi: 'Hủy', en: 'Cancel' })}
+           </button>
+         </span>
+       );
+@@ -118,7 +129,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+         className="min-h-[44px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+       >
+         <Trash2 className="w-3 h-3" />
+-        <span>Delete</span>
++        <span>{pick({ vi: 'Xóa', en: 'Delete' })}</span>
+       </button>
+     );
+   };
+@@ -174,7 +185,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   useEffect(() => {
+     if (!noticeFormOpen) return;
+     const raf = window.requestAnimationFrame(() =>
+-      noticeFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
++      smartJumpToElement(noticeFormRef.current)
+     );
+     return () => window.cancelAnimationFrame(raf);
+   }, [noticeFormOpen, editingNoticeId]);
+@@ -182,7 +193,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   useEffect(() => {
+     if (!pressFormOpen) return;
+     const raf = window.requestAnimationFrame(() =>
+-      pressFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
++      smartJumpToElement(pressFormRef.current)
+     );
+     return () => window.cancelAnimationFrame(raf);
+   }, [pressFormOpen, editingPressId]);
+@@ -190,7 +201,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   useEffect(() => {
+     if (!postFormOpen) return;
+     const raf = window.requestAnimationFrame(() =>
+-      postFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
++      smartJumpToElement(postFormRef.current)
+     );
+     return () => window.cancelAnimationFrame(raf);
+   }, [postFormOpen, editingPostId]);
+@@ -251,7 +262,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   const submitNoticeForm = (e: React.FormEvent) => {
+     e.preventDefault();
+     if (!noticeHeadline.trim() || !noticeBody.trim()) {
+-      onToast('Enter both a notice headline and message body.');
++      onToast(pick({ vi: 'Nhập cả tiêu đề và nội dung thông báo.', en: 'Enter both a notice headline and message body.' }));
+       return;
+     }
+     const payload: Omit<NoticeEntry, 'id'> = {
+@@ -290,7 +301,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   const submitPressForm = (e: React.FormEvent) => {
+     e.preventDefault();
+     if (!pressHeadline.trim() || !pressBody.trim()) {
+-      onToast('Enter a Press Release headline and Markdown content.');
++      onToast(pick({ vi: 'Nhập tiêu đề thông cáo báo chí và nội dung Markdown.', en: 'Enter a Press Release headline and Markdown content.' }));
+       return;
+     }
+     const payload: Omit<NoticeEntry, 'id'> = {
+@@ -324,7 +335,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   const handleSaveBrandingIdentity = (e: React.FormEvent) => {
+     e.preventDefault();
+     if (!bkHeroTitle.trim() || !bkTagline.trim()) {
+-      onToast('Hero title and tagline cannot be empty.');
++      onToast(pick({ vi: 'Tiêu đề chính và khẩu hiệu không được để trống.', en: 'Hero title and tagline cannot be empty.' }));
+       return;
+     }
+     onUpdateBrandingKit({
+@@ -354,7 +365,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   const submitBrandingPost = (e: React.FormEvent) => {
+     e.preventDefault();
+     if (!postTitle.trim() || !postBodyMd.trim()) {
+-      onToast('Enter a post title and Markdown content.');
++      onToast(pick({ vi: 'Nhập tiêu đề bài viết và nội dung Markdown.', en: 'Enter a post title and Markdown content.' }));
+       return;
+     }
+     const slug =
+@@ -405,14 +416,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             <div className="min-w-0">
+               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                 <Megaphone className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
+-                <span className="truncate">Notices &amp; Header</span>
++                <span className="truncate">{pick({ vi: 'Thông báo & Đầu trang', en: 'Notices & Header' })}</span>
+               </div>
+               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
+-                {systemNotices.length} · {pinnedNoticesCount} pinned
++                {systemNotices.length} · {pinnedNoticesCount} {pick({ vi: 'đã ghim', en: 'pinned' })}
+               </div>
+             </div>
+             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#4285F4] shrink-0">
+-              {activeSection === 'notices' ? 'ACTIVE' : 'OPEN'}
++              {activeSection === 'notices'
++                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
++                : pick({ vi: 'MỞ', en: 'OPEN' })}
+             </span>
+           </button>
+ 
+@@ -429,14 +442,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             <div className="min-w-0">
+               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                 <Newspaper className="w-3.5 h-3.5 text-[#B06000] shrink-0" />
+-                <span className="truncate">Press (Báo chí)</span>
++                <span className="truncate">{pick({ vi: 'Báo chí', en: 'Press' })}</span>
+               </div>
+               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
+                 {pressReleases.length} · Markdown
+               </div>
+             </div>
+             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#B06000] shrink-0">
+-              {activeSection === 'press' ? 'ACTIVE' : 'OPEN'}
++              {activeSection === 'press'
++                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
++                : pick({ vi: 'MỞ', en: 'OPEN' })}
+             </span>
+           </button>
+ 
+@@ -453,14 +468,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             <div className="min-w-0">
+               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                 <Palette className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
+-                <span className="truncate">Brand Kit</span>
++                <span className="truncate">{pick({ vi: 'Bộ nhận diện thương hiệu', en: 'Brand Kit' })}</span>
+               </div>
+               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
+-                {brandingKit.posts.length} posts
++                {brandingKit.posts.length} {pick({ vi: 'bài viết', en: 'posts' })}
+               </div>
+             </div>
+             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#34A853] shrink-0">
+-              {activeSection === 'branding' ? 'ACTIVE' : 'OPEN'}
++              {activeSection === 'branding'
++                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
++                : pick({ vi: 'MỞ', en: 'OPEN' })}
+             </span>
+           </button>
+         </div>
+@@ -474,10 +491,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
+             <div>
+               <h2 className="m-0 text-xs font-bold text-[#202124]">
+-                System Notices &amp; Header Broadcast Ticker
++                {pick({ vi: 'Thông báo hệ thống & Thanh phát đầu trang', en: 'System Notices & Header Broadcast Ticker' })}
+               </h2>
+               <p className="m-0 text-[11px] text-[#5F6368]">
+-                Create, schedule, edit, or pin notices directly to the top Header Ticker bar.
++                {pick({
++                  vi: 'Tạo, lên lịch, sửa hoặc ghim thông báo trực tiếp lên thanh đầu trang phía trên.',
++                  en: 'Create, schedule, edit, or pin notices directly to the top Header Ticker bar.',
++                })}
+               </p>
+             </div>
+             <div className="flex flex-wrap items-center gap-1.5">
+@@ -495,7 +515,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+               >
+                 <Plus className="w-3.5 h-3.5" />
+-                <span>{noticeFormOpen && !editingNoticeId ? 'Close Composer' : '+ New Notice'}</span>
++                <span>{noticeFormOpen && !editingNoticeId ? pick({ vi: 'Đóng trình soạn', en: 'Close Composer' }) : pick({ vi: '+ Thông báo mới', en: '+ New Notice' })}</span>
+               </button>
+               <button
+                 type="button"
+@@ -503,7 +523,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+               >
+                 <ExternalLink className="w-3.5 h-3.5" />
+-                <span>View Live</span>
++                <span>{pick({ vi: 'Xem trực tiếp', en: 'View Live' })}</span>
+               </button>
+             </div>
+           </div>
+@@ -516,7 +536,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             >
+               <div className="flex items-center justify-between">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  {editingNoticeId ? 'Edit System Notice' : 'New System Notice / Header Broadcast'}
++                  {editingNoticeId
++                    ? pick({ vi: 'Sửa thông báo hệ thống', en: 'Edit System Notice' })
++                    : pick({ vi: 'Thông báo hệ thống mới / Phát đầu trang', en: 'New System Notice / Header Broadcast' })}
+                 </div>
+                 <button
+                   type="button"
+@@ -526,38 +548,38 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   }}
+                   className="text-[11px] font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+                 >
+-                  Cancel
++                  {pick({ vi: 'Hủy', en: 'Cancel' })}
+                 </button>
+               </div>
+ 
+               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Severity</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Mức độ', en: 'Severity' })}</span>
+                   <select
+                     value={noticeCategory}
+                     onChange={(e) => setNoticeCategory(e.target.value as 'notice' | 'urgent')}
+                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                   >
+-                    <option value="notice">Admin Notice (Blue)</option>
+-                    <option value="urgent">System Alert (Red)</option>
++                    <option value="notice">{pick({ vi: 'Thông báo quản trị (Xanh dương)', en: 'Admin Notice (Blue)' })}</option>
++                    <option value="urgent">{pick({ vi: 'Cảnh báo hệ thống (Đỏ)', en: 'System Alert (Red)' })}</option>
+                   </select>
+                 </label>
+ 
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
+                   <select
+                     value={noticeStatus}
+                     onChange={(e) => setNoticeStatus(e.target.value as NoticeStatus)}
+                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                   >
+-                    <option value="published">Published (Live)</option>
+-                    <option value="scheduled">Scheduled</option>
+-                    <option value="draft">Draft</option>
++                    <option value="published">{pick({ vi: 'Đã xuất bản (Trực tiếp)', en: 'Published (Live)' })}</option>
++                    <option value="scheduled">{pick({ vi: 'Đã lên lịch', en: 'Scheduled' })}</option>
++                    <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
+                   </select>
+                 </label>
+ 
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Publish Date</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Ngày xuất bản', en: 'Publish Date' })}</span>
+                   <input
+                     type="date"
+                     value={noticeDate}
+@@ -568,7 +590,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+                 <label className="space-y-1 block">
+                   <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                    Schedule Time (Optional)
++                    {pick({ vi: 'Thời gian lên lịch (Tùy chọn)', en: 'Schedule Time (Optional)' })}
+                   </span>
+                   <input
+                     type="datetime-local"
+@@ -581,24 +603,27 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+               <label className="space-y-1 block">
+                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                  Headline (shown in top Header Ticker when pinned)
++                  {pick({
++                    vi: 'Tiêu đề (hiển thị trên thanh đầu trang khi đã ghim)',
++                    en: 'Headline (shown in top Header Ticker when pinned)',
++                  })}
+                 </span>
+                 <input
+                   type="text"
+                   value={noticeHeadline}
+                   onChange={(e) => setNoticeHeadline(e.target.value)}
+-                  placeholder="Enter concise broadcast headline..."
++                  placeholder={pick({ vi: 'Nhập tiêu đề phát sóng ngắn gọn...', en: 'Enter concise broadcast headline...' })}
+                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                 />
+               </label>
+ 
+               <label className="space-y-1 block">
+-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Notice Body</span>
++                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nội dung thông báo', en: 'Notice Body' })}</span>
+                 <textarea
+                   rows={3}
+                   value={noticeBody}
+                   onChange={(e) => setNoticeBody(e.target.value)}
+-                  placeholder="Write the full announcement details..."
++                  placeholder={pick({ vi: 'Viết chi tiết đầy đủ của thông báo...', en: 'Write the full announcement details...' })}
+                   className="w-full p-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0] resize-y"
+                 />
+               </label>
+@@ -611,7 +636,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     onChange={(e) => setNoticePinned(e.target.checked)}
+                     className="w-4 h-4 accent-[#4285F4]"
+                   />
+-                  <span>Pin to top Header Broadcast Ticker</span>
++                  <span>{pick({ vi: 'Ghim lên thanh thông báo đầu trang', en: 'Pin to top Header Broadcast Ticker' })}</span>
+                 </label>
+ 
+                 <button
+@@ -619,7 +644,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Save className="w-3.5 h-3.5" />
+-                  <span>{editingNoticeId ? 'Save Changes' : 'Publish Notice'}</span>
++                  <span>{editingNoticeId ? pick({ vi: 'Lưu thay đổi', en: 'Save Changes' }) : pick({ vi: 'Xuất bản thông báo', en: 'Publish Notice' })}</span>
+                 </button>
+               </div>
+             </form>
+@@ -628,7 +653,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+           <div className="space-y-2">
+             {systemNotices.length === 0 ? (
+               <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
+-                No system notices yet. Click <strong>+ New Notice</strong> above to create one.
++                {pick({ vi: 'Chưa có thông báo hệ thống nào. Nhấn ', en: 'No system notices yet. Click ' })}<strong>{pick({ vi: '+ Thông báo mới', en: '+ New Notice' })}</strong>{pick({ vi: ' ở trên để tạo.', en: ' above to create one.' })}
+               </div>
+             ) : (
+               systemNotices.map((notice) => {
+@@ -644,7 +669,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                           className="font-bold uppercase"
+                           style={{ color: isUrgent ? '#EA4335' : '#4285F4' }}
+                         >
+-                          {isUrgent ? 'SYSTEM ALERT' : 'ADMIN NOTICE'}
++                          {isUrgent
++                            ? pick({ vi: 'CẢNH BÁO HỆ THỐNG', en: 'SYSTEM ALERT' })
++                            : pick({ vi: 'THÔNG BÁO QUẢN TRỊ', en: 'ADMIN NOTICE' })}
+                         </span>
+                         <span className="text-[#5F6368]">·</span>
+                         <span
+@@ -656,7 +683,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                         {notice.pinnedToHeader && (
+                           <>
+                             <span className="text-[#5F6368]">·</span>
+-                            <span className="font-bold text-[#137333]">PINNED IN HEADER</span>
++                            <span className="font-bold text-[#137333]">{pick({ vi: 'ĐÃ GHIM Ở ĐẦU TRANG', en: 'PINNED IN HEADER' })}</span>
+                           </>
+                         )}
+                       </div>
+@@ -683,12 +710,12 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                         {notice.pinnedToHeader ? (
+                           <>
+                             <PinOff className="w-3 h-3" />
+-                            <span>Unpin Header</span>
++                            <span>{pick({ vi: 'Bỏ ghim đầu trang', en: 'Unpin Header' })}</span>
+                           </>
+                         ) : (
+                           <>
+                             <Pin className="w-3 h-3 text-[#4285F4]" />
+-                            <span>Pin Header</span>
++                            <span>{pick({ vi: 'Ghim đầu trang', en: 'Pin Header' })}</span>
+                           </>
+                         )}
+                       </button>
+@@ -699,7 +726,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                         className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Edit3 className="w-3 h-3" />
+-                        <span>Edit</span>
++                        <span>{pick({ vi: 'Sửa', en: 'Edit' })}</span>
+                       </button>
+ 
+                       <button
+@@ -708,10 +735,10 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                         className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Eye className="w-3 h-3" />
+-                        <span>Preview</span>
++                        <span>{pick({ vi: 'Xem trước', en: 'Preview' })}</span>
+                       </button>
+ 
+-                      {renderDeleteControl(notice.id, () => onDeleteNotice(notice.id), 'NOTICE')}
++                      {renderDeleteControl(notice.id, () => onDeleteNotice(notice.id), pick({ vi: 'THÔNG BÁO', en: 'NOTICE' }))}
+                     </div>
+                   </div>
+                 );
+@@ -729,10 +756,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
+             <div>
+               <h2 className="m-0 text-xs font-bold text-[#202124]">
+-                Press Releases Studio (Thông cáo báo chí)
++                {pick({ vi: 'Xưởng thông cáo báo chí', en: 'Press Releases Studio' })}
+               </h2>
+               <p className="m-0 text-[11px] text-[#5F6368]">
+-                Draft, preview in Markdown, and publish official press releases to /branding-identity#notices.
++                {pick({
++                  vi: 'Soạn nháp, xem trước bằng Markdown và xuất bản thông cáo báo chí chính thức lên /branding-identity#notices.',
++                  en: 'Draft, preview in Markdown, and publish official press releases to /branding-identity#notices.',
++                })}
+               </p>
+             </div>
+             <div className="flex flex-wrap items-center gap-1.5">
+@@ -751,7 +781,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               >
+                 <Plus className="w-3.5 h-3.5" />
+                 <span>
+-                  {pressFormOpen && !editingPressId ? 'Close Editor' : '+ New Press Release'}
++                  {pressFormOpen && !editingPressId
++                    ? pick({ vi: 'Đóng trình soạn', en: 'Close Editor' })
++                    : pick({ vi: '+ Thông cáo mới', en: '+ New Press Release' })}
+                 </span>
+               </button>
+               <button
+@@ -760,7 +792,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+               >
+                 <ExternalLink className="w-3.5 h-3.5" />
+-                <span>View Press Room</span>
++                <span>{pick({ vi: 'Xem phòng báo chí', en: 'View Press Room' })}</span>
+               </button>
+             </div>
+           </div>
+@@ -774,8 +806,8 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               <div className="flex flex-wrap items-center justify-between gap-2">
+                 <div className="text-xs font-bold text-[#202124]">
+                   {editingPressId
+-                    ? 'Edit Press Release (Markdown)'
+-                    : 'New Press Release (Thông cáo báo chí)'}
++                    ? pick({ vi: 'Sửa thông cáo báo chí (Markdown)', en: 'Edit Press Release (Markdown)' })
++                    : pick({ vi: 'Thông cáo báo chí mới', en: 'New Press Release' })}
+                 </div>
+                 <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]">
+                   {(['write', 'split', 'preview'] as const).map((m) => (
+@@ -797,7 +829,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                 <label className="space-y-1 block sm:col-span-1">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Release Date</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Ngày phát hành', en: 'Release Date' })}</span>
+                   <input
+                     type="date"
+                     value={pressDate}
+@@ -807,15 +839,15 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 </label>
+ 
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
+                   <select
+                     value={pressStatus}
+                     onChange={(e) => setPressStatus(e.target.value as NoticeStatus)}
+                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                   >
+-                    <option value="published">Published (Live)</option>
+-                    <option value="draft">Draft</option>
+-                    <option value="scheduled">Scheduled</option>
++                    <option value="published">{pick({ vi: 'Đã xuất bản (Trực tiếp)', en: 'Published (Live)' })}</option>
++                    <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
++                    <option value="scheduled">{pick({ vi: 'Đã lên lịch', en: 'Scheduled' })}</option>
+                   </select>
+                 </label>
+ 
+@@ -826,32 +858,35 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     onChange={(e) => setPressPinned(e.target.checked)}
+                     className="w-4 h-4 accent-[#4285F4]"
+                   />
+-                  <span>Feature in Header Ticker</span>
++                  <span>{pick({ vi: 'Nổi bật ở thanh đầu trang', en: 'Feature in Header Ticker' })}</span>
+                 </label>
+               </div>
+ 
+               <label className="space-y-1 block">
+                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                  Press Release Headline
++                  {pick({ vi: 'Tiêu đề thông cáo báo chí', en: 'Press Release Headline' })}
+                 </span>
+                 <input
+                   type="text"
+                   value={pressHeadline}
+                   onChange={(e) => setPressHeadline(e.target.value)}
+-                  placeholder="e.g. PinNote Launches Bilingual User Guides & Direct Brand Sponsorships"
++                  placeholder={pick({
++                    vi: 'vd: PinNote ra mắt hướng dẫn song ngữ & tài trợ thương hiệu trực tiếp',
++                    en: 'e.g. PinNote Launches Bilingual User Guides & Direct Brand Sponsorships',
++                  })}
+                   className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                 />
+               </label>
+ 
+               <label className="space-y-1 block">
+                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                  Sub-headline / Dateline (Optional)
++                  {pick({ vi: 'Tiêu đề phụ / Niêm yết (Tùy chọn)', en: 'Sub-headline / Dateline (Optional)' })}
+                 </span>
+                 <input
+                   type="text"
+                   value={pressSubtitle}
+                   onChange={(e) => setPressSubtitle(e.target.value)}
+-                  placeholder="Ho Chi Minh City · Official Press Release"
++                  placeholder={pick({ vi: 'TP. Hồ Chí Minh · Thông cáo báo chí chính thức', en: 'Ho Chi Minh City · Official Press Release' })}
+                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                 />
+               </label>
+@@ -866,13 +901,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 {(pressPreviewMode === 'write' || pressPreviewMode === 'split') && (
+                   <label className="space-y-1 block">
+                     <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                      Markdown Body (# Heading, **Bold**, - Bullet, &gt; Quote)
++                      {pick({
++                        vi: 'Nội dung Markdown (# Tiêu đề, **Đậm**, gạch đầu dòng, trích dẫn)',
++                        en: 'Markdown Body (# Heading, **Bold**, - Bullet, Quote)',
++                      })}
+                     </span>
+                     <textarea
+                       rows={7}
+                       value={pressBody}
+                       onChange={(e) => setPressBody(e.target.value)}
+-                      placeholder="Write your Press Release in Markdown..."
++                      placeholder={pick({ vi: 'Viết thông cáo báo chí bằng Markdown...', en: 'Write your Press Release in Markdown...' })}
+                       className="w-full p-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0] resize-y"
+                     />
+                   </label>
+@@ -881,18 +919,18 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 {(pressPreviewMode === 'preview' || pressPreviewMode === 'split') && (
+                   <div className="space-y-1">
+                     <div className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                      Live Rendered Preview
++                      {pick({ vi: 'Xem trước trực tiếp', en: 'Live Rendered Preview' })}
+                     </div>
+                     <div className="min-h-[168px] p-3 bg-white border border-[#DADCE0] space-y-2">
+                       <div className="text-sm font-bold text-[#202124]">
+-                        {pressHeadline || 'Press Release Headline Preview'}
++                        {pressHeadline || pick({ vi: 'Xem trước tiêu đề thông cáo báo chí', en: 'Press Release Headline Preview' })}
+                       </div>
+                       {pressSubtitle && (
+                         <div className="text-[11px] font-medium text-[#5F6368]">
+                           {pressSubtitle}
+                         </div>
+                       )}
+-                      <MarkdownRenderer content={pressBody || '_Start typing Markdown..._'} compact />
++                      <MarkdownRenderer content={pressBody || pick({ vi: '_Bắt đầu nhập Markdown..._', en: '_Start typing Markdown..._' })} compact />
+                     </div>
+                   </div>
+                 )}
+@@ -907,14 +945,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   }}
+                   className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
+                 >
+-                  Cancel
++                  {pick({ vi: 'Hủy', en: 'Cancel' })}
+                 </button>
+                 <button
+                   type="submit"
+                   className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Save className="w-3.5 h-3.5" />
+-                  <span>{editingPressId ? 'Save Press Release' : 'Publish Press Release'}</span>
++                  <span>{editingPressId ? pick({ vi: 'Lưu thông cáo báo chí', en: 'Save Press Release' }) : pick({ vi: 'Xuất bản thông cáo báo chí', en: 'Publish Press Release' })}</span>
+                 </button>
+               </div>
+             </form>
+@@ -923,7 +961,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+           <div className="space-y-2">
+             {pressReleases.length === 0 ? (
+               <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
+-                No press releases yet. Click <strong>+ New Press Release</strong> to draft one.
++                {pick({ vi: 'Chưa có thông cáo báo chí nào. Nhấn ', en: 'No press releases yet. Click ' })}<strong>{pick({ vi: '+ Thông cáo mới', en: '+ New Press Release' })}</strong>{pick({ vi: ' để soạn nháp.', en: ' to draft one.' })}
+               </div>
+             ) : (
+               pressReleases.map((pr) => (
+@@ -933,7 +971,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 >
+                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-num">
+                     <div className="flex items-center gap-2 flex-wrap">
+-                      <span className="font-bold text-[#B06000]">PRESS RELEASE</span>
++                      <span className="font-bold text-[#B06000]">{pick({ vi: 'THÔNG CÁO BÁO CHÍ', en: 'PRESS RELEASE' })}</span>
+                       <span className="text-[#5F6368]">·</span>
+                       <span className="uppercase font-bold" style={{ color: visibilityMeta(pr).color }}>
+                         {visibilityMeta(pr).label}
+@@ -941,7 +979,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                       {pr.pinnedToHeader && (
+                         <>
+                           <span className="text-[#5F6368]">·</span>
+-                          <span className="font-bold text-[#137333]">PINNED IN HEADER</span>
++                          <span className="font-bold text-[#137333]">{pick({ vi: 'ĐÃ GHIM Ở ĐẦU TRANG', en: 'PINNED IN HEADER' })}</span>
+                         </>
+                       )}
+                     </div>
+@@ -963,7 +1001,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                       className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       <Edit3 className="w-3 h-3" />
+-                      <span>Edit Release</span>
++                      <span>{pick({ vi: 'Sửa thông cáo', en: 'Edit Release' })}</span>
+                     </button>
+                     <button
+                       type="button"
+@@ -971,7 +1009,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                       className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       {pr.pinnedToHeader ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3 text-[#4285F4]" />}
+-                      <span>{pr.pinnedToHeader ? 'Unpin' : 'Pin Header'}</span>
++                      <span>{pr.pinnedToHeader ? pick({ vi: 'Bỏ ghim', en: 'Unpin' }) : pick({ vi: 'Ghim đầu trang', en: 'Pin Header' })}</span>
+                     </button>
+                     <button
+                       type="button"
+@@ -979,9 +1017,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                       className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#4285F4] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       <Eye className="w-3 h-3" />
+-                      <span>Live Preview</span>
++                      <span>{pick({ vi: 'Xem trước trực tiếp', en: 'Live Preview' })}</span>
+                     </button>
+-                    {renderDeleteControl(pr.id, () => onDeleteNotice(pr.id), 'RELEASE')}
++                    {renderDeleteControl(pr.id, () => onDeleteNotice(pr.id), pick({ vi: 'THÔNG CÁO', en: 'RELEASE' }))}
+                   </div>
+                 </article>
+               ))
+@@ -1003,10 +1041,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             <div className="p-3 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
+               <div>
+                 <h2 className="m-0 text-xs font-bold text-[#202124]">
+-                  Brand Identity &amp; Kit Copy Editor (/branding-identity)
++                  {pick({
++                    vi: 'Trình sửa bộ nhận diện & nội dung thương hiệu (/branding-identity)',
++                    en: 'Brand Identity & Kit Copy Editor (/branding-identity)',
++                  })}
+                 </h2>
+                 <p className="m-0 text-[11px] text-[#5F6368]">
+-                  Edit the live hero title, tagline, Telex-safety story, and V1→V2 palette notes directly in place.
++                  {pick({
++                    vi: 'Sửa trực tiếp tiêu đề chính, khẩu hiệu, câu chuyện an toàn Telex và ghi chú bảng màu V1→V2 tại đây.',
++                    en: 'Edit the live hero title, tagline, Telex-safety story, and V1→V2 palette notes directly in place.',
++                  })}
+                 </p>
+               </div>
+               <div className="flex flex-wrap items-center gap-1.5">
+@@ -1016,14 +1060,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                 >
+                   <ExternalLink className="w-3.5 h-3.5" />
+-                  <span>Open /branding-identity</span>
++                  <span>{pick({ vi: 'Mở trang /branding-identity', en: 'Open /branding-identity' })}</span>
+                 </button>
+                 <button
+                   type="submit"
+                   className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                 >
+                   <Save className="w-3.5 h-3.5" />
+-                  <span>Save Brand Identity</span>
++                  <span>{pick({ vi: 'Lưu bộ nhận diện thương hiệu', en: 'Save Brand Identity' })}</span>
+                 </button>
+               </div>
+             </div>
+@@ -1031,7 +1075,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             <div className="p-3.5 space-y-2.5">
+               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                 <label className="space-y-1 block sm:col-span-2">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Hero Title</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề chính', en: 'Hero Title' })}</span>
+                   <input
+                     type="text"
+                     value={bkHeroTitle}
+@@ -1040,7 +1084,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Version Label</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nhãn phiên bản', en: 'Version Label' })}</span>
+                   <input
+                     type="text"
+                     value={bkVersionBadge}
+@@ -1051,7 +1095,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               </div>
+ 
+               <label className="space-y-1 block">
+-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Primary Brand Tagline</span>
++                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Khẩu hiệu thương hiệu chính', en: 'Primary Brand Tagline' })}</span>
+                 <input
+                   type="text"
+                   value={bkTagline}
+@@ -1061,7 +1105,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               </label>
+ 
+               <label className="space-y-1 block">
+-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Brand Book Description</span>
++                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Mô tả sổ tay thương hiệu', en: 'Brand Book Description' })}</span>
+                 <textarea
+                   rows={2}
+                   value={bkHeroDesc}
+@@ -1072,7 +1116,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Telex Section Heading</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề mục Telex', en: 'Telex Section Heading' })}</span>
+                   <input
+                     type="text"
+                     value={bkTelexHeading}
+@@ -1081,7 +1125,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Telex-Safe Rationale Copy</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nội dung giải thích Telex an toàn', en: 'Telex-Safe Rationale Copy' })}</span>
+                   <input
+                     type="text"
+                     value={bkTelexRationale}
+@@ -1093,7 +1137,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">V1 Palette Story Summary</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt câu chuyện bảng màu V1', en: 'V1 Palette Story Summary' })}</span>
+                   <textarea
+                     rows={2}
+                     value={bkV1Summary}
+@@ -1102,7 +1146,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">V2 Palette Story Summary</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt câu chuyện bảng màu V2', en: 'V2 Palette Story Summary' })}</span>
+                   <textarea
+                     rows={2}
+                     value={bkV2Summary}
+@@ -1120,7 +1164,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                 >
+                   <Save className="w-3.5 h-3.5" />
+-                  <span>Save Brand Identity</span>
++                  <span>{pick({ vi: 'Lưu bộ nhận diện thương hiệu', en: 'Save Brand Identity' })}</span>
+                 </button>
+               </div>
+             </div>
+@@ -1130,10 +1174,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
+             <div>
+               <h3 className="m-0 text-xs font-bold text-[#202124]">
+-                Branding Kit Posts &amp; Visual Guidelines ({brandingKit.posts.length})
++                {pick({ vi: 'Bài viết bộ thương hiệu & Hướng dẫn hình ảnh', en: 'Branding Kit Posts & Visual Guidelines' })} ({brandingKit.posts.length})
+               </h3>
+               <p className="m-0 text-[11px] text-[#5F6368]">
+-                Publish or edit brand stories, typography rules, and visual kit guidelines shown on /branding-identity.
++                {pick({
++                  vi: 'Xuất bản hoặc sửa câu chuyện thương hiệu, quy tắc kiểu chữ và hướng dẫn bộ hình ảnh hiển thị trên /branding-identity.',
++                  en: 'Publish or edit brand stories, typography rules, and visual kit guidelines shown on /branding-identity.',
++                })}
+               </p>
+             </div>
+             <button
+@@ -1149,7 +1196,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+             >
+               <Plus className="w-3.5 h-3.5" />
+-              <span>{postFormOpen && !editingPostId ? 'Close Composer' : '+ New Branding Post'}</span>
++              <span>{postFormOpen && !editingPostId ? pick({ vi: 'Đóng trình soạn', en: 'Close Composer' }) : pick({ vi: '+ Bài viết thương hiệu mới', en: '+ New Branding Post' })}</span>
+             </button>
+           </div>
+ 
+@@ -1161,7 +1208,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+             >
+               <div className="flex items-center justify-between gap-2">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  {editingPostId ? 'Edit Branding Kit Post' : 'New Branding Kit Post'}
++                  {editingPostId
++                    ? pick({ vi: 'Sửa bài viết bộ thương hiệu', en: 'Edit Branding Kit Post' })
++                    : pick({ vi: 'Bài viết bộ thương hiệu mới', en: 'New Branding Kit Post' })}
+                 </div>
+                 <div className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]">
+                   {(['write', 'preview'] as const).map((m) => (
+@@ -1183,7 +1232,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+ 
+               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                 <label className="space-y-1 block sm:col-span-1">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Category</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Danh mục', en: 'Category' })}</span>
+                   <select
+                     value={postCategory}
+                     onChange={(e) =>
+@@ -1191,44 +1240,44 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     }
+                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                   >
+-                    <option value="Brand Story">Brand Story</option>
+-                    <option value="Visual Guidelines">Visual Guidelines</option>
+-                    <option value="Typography & Color">Typography &amp; Color</option>
+-                    <option value="Press Asset">Press Asset</option>
++                    <option value="Brand Story">{pick({ vi: 'Câu chuyện thương hiệu', en: 'Brand Story' })}</option>
++                    <option value="Visual Guidelines">{pick({ vi: 'Hướng dẫn hình ảnh', en: 'Visual Guidelines' })}</option>
++                    <option value="Typography & Color">{pick({ vi: 'Kiểu chữ & Màu sắc', en: 'Typography & Color' })}</option>
++                    <option value="Press Asset">{pick({ vi: 'Tài liệu báo chí', en: 'Press Asset' })}</option>
+                   </select>
+                 </label>
+ 
+                 <label className="space-y-1 block">
+-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
++                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
+                   <select
+                     value={postStatus}
+                     onChange={(e) => setPostStatus(e.target.value as 'published' | 'draft')}
+                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                   >
+-                    <option value="published">Published on /branding-identity</option>
+-                    <option value="draft">Draft (Admin Only)</option>
++                    <option value="published">{pick({ vi: 'Đã xuất bản trên /branding-identity', en: 'Published on /branding-identity' })}</option>
++                    <option value="draft">{pick({ vi: 'Bản nháp (Chỉ quản trị)', en: 'Draft (Admin Only)' })}</option>
+                   </select>
+                 </label>
+               </div>
+ 
+               <label className="space-y-1 block">
+-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Post Title</span>
++                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề bài viết', en: 'Post Title' })}</span>
+                 <input
+                   type="text"
+                   value={postTitle}
+                   onChange={(e) => setPostTitle(e.target.value)}
+-                  placeholder="e.g. Logo Clearspace & 0px Component Rules"
++                  placeholder={pick({ vi: 'vd: Quy tắc khoảng trống logo & thành phần 0px', en: 'e.g. Logo Clearspace & 0px Component Rules' })}
+                   className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
+                 />
+               </label>
+ 
+               <label className="space-y-1 block">
+-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Short Summary</span>
++                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt ngắn', en: 'Short Summary' })}</span>
+                 <input
+                   type="text"
+                   value={postSummary}
+                   onChange={(e) => setPostSummary(e.target.value)}
+-                  placeholder="1-sentence overview shown under the post heading..."
++                  placeholder={pick({ vi: 'Tổng quan một câu hiển thị dưới tiêu đề bài viết...', en: '1-sentence overview shown under the post heading...' })}
+                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+                 />
+               </label>
+@@ -1236,7 +1285,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+               {postPreviewMode === 'write' ? (
+                 <label className="space-y-1 block">
+                   <span className="text-[10px] font-bold uppercase text-[#5F6368]">
+-                    Markdown Content
++                    {pick({ vi: 'Nội dung Markdown', en: 'Markdown Content' })}
+                   </span>
+                   <textarea
+                     rows={5}
+@@ -1247,7 +1296,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                 </label>
+               ) : (
+                 <div className="p-3 bg-[#F8F9FA] border border-[#DADCE0]">
+-                  <MarkdownRenderer content={postBodyMd || '_Empty preview_'} compact />
++                  <MarkdownRenderer content={postBodyMd || pick({ vi: '_Xem trước trống_', en: '_Empty preview_' })} compact />
+                 </div>
+               )}
+ 
+@@ -1260,14 +1309,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                   }}
+                   className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
+                 >
+-                  Cancel
++                  {pick({ vi: 'Hủy', en: 'Cancel' })}
+                 </button>
+                 <button
+                   type="submit"
+                   className="min-h-[44px] px-4 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                 >
+                   <Save className="w-3.5 h-3.5" />
+-                  <span>{editingPostId ? 'Update Post' : 'Publish Post'}</span>
++                  <span>{editingPostId ? pick({ vi: 'Cập nhật bài viết', en: 'Update Post' }) : pick({ vi: 'Xuất bản bài viết', en: 'Publish Post' })}</span>
+                 </button>
+               </div>
+             </form>
+@@ -1285,7 +1334,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     <span>·</span>
+                     <span className="uppercase">{post.status}</span>
+                   </div>
+-                  <span>Updated {post.updatedAt}</span>
++                  <span>{pick({ vi: 'Cập nhật', en: 'Updated' })} {post.updatedAt}</span>
+                 </div>
+                 <div className="text-[13px] font-bold text-[#202124]">{post.title}</div>
+                 <p className="m-0 text-xs text-[#5F6368]">{post.summary}</p>
+@@ -1296,7 +1345,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                   >
+                     <Edit3 className="w-3 h-3" />
+-                    <span>Edit Post</span>
++                    <span>{pick({ vi: 'Sửa bài viết', en: 'Edit Post' })}</span>
+                   </button>
+                   <button
+                     type="button"
+@@ -1307,9 +1356,11 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+                     }
+                     className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold cursor-pointer"
+                   >
+-                    {post.status === 'published' ? 'Move to Draft' : 'Publish'}
++                    {post.status === 'published'
++                      ? pick({ vi: 'Chuyển thành nháp', en: 'Move to Draft' })
++                      : pick({ vi: 'Xuất bản', en: 'Publish' })}
+                   </button>
+-                  {renderDeleteControl(post.id, () => onDeleteBrandingPost(post.id), 'POST')}
++                  {renderDeleteControl(post.id, () => onDeleteBrandingPost(post.id), pick({ vi: 'BÀI VIẾT', en: 'POST' }))}
+                 </div>
+               </div>
+             ))}
+diff --git a/src/components/admin/AdminDirectAdsTab.tsx b/src/components/admin/AdminDirectAdsTab.tsx
+index 49ef42b..dd56975 100644
+--- a/src/components/admin/AdminDirectAdsTab.tsx
++++ b/src/components/admin/AdminDirectAdsTab.tsx
+@@ -408,6 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
+   const isVi = locale === 'vi';
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [showNewSpot, setShowNewSpot] = useState(false);
+   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+   const [spotForm, setSpotForm] = useState({
+@@ -609,7 +610,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+       {/* Compact Direct Sponsorship KPI Strip */}
+       <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
+         <div className="p-2.5">
+-          <div className="text-[10px] font-semibold text-[#5F6368]">Active Flights</div>
++          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Đợt chạy đang hoạt động', en: 'Active Flights' })}</div>
+           <div className="mt-0.5 font-mono-num text-base font-bold text-[#202124]">
+             {summary.activeCampaigns}{' '}
+             <span className="text-[11px] font-normal text-[#5F6368]">
+@@ -618,20 +619,20 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+           </div>
+         </div>
+         <div className="p-2.5">
+-          <div className="text-[10px] font-semibold text-[#5F6368]">Total Impressions</div>
++          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Tổng lượt hiển thị', en: 'Total Impressions' })}</div>
+           <div className="mt-0.5 font-mono-num text-base font-bold text-[#202124]">
+             {summary.impressions.toLocaleString()}
+           </div>
+         </div>
+         <div className="p-2.5">
+-          <div className="text-[10px] font-semibold text-[#5F6368]">Clicks · Blended CTR</div>
++          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Lượt nhấp · CTR tổng hợp', en: 'Clicks · Blended CTR' })}</div>
+           <div className="mt-0.5 font-mono-num text-base font-bold text-[#4285F4]">
+             {summary.clicks.toLocaleString()}{' '}
+             <span className="text-[11px] text-[#5F6368]">({summary.ctr}%)</span>
+           </div>
+         </div>
+         <div className="p-2.5">
+-          <div className="text-[10px] font-semibold text-[#5F6368]">Booked Direct Value</div>
++          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Giá trị trực tiếp đã đặt trước', en: 'Booked Direct Value' })}</div>
+           <div className="mt-0.5 font-mono-num text-base font-bold text-[#34A853]">
+             ${summary.bookedRevenue.toLocaleString()}
+           </div>
+@@ -682,7 +683,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+             className="h-[30px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+           >
+             <BarChart2 className="w-3.5 h-3.5" />
+-            <span>Open Partner Reports</span>
++            <span>{pick({ vi: 'Mở báo cáo đối tác', en: 'Open Partner Reports' })}</span>
+           </button>
+         )}
+       </div>
+@@ -709,10 +710,10 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+               onSubmit={handleCreateCampaign}
+               className="bg-[#F8F9FA] border border-[#202124] p-3 space-y-2.5 text-xs"
+             >
+-              <div className="font-bold text-[#202124]">New Direct Sponsorship Insertion Order</div>
++              <div className="font-bold text-[#202124]">{pick({ vi: 'Đơn đặt tài trợ trực tiếp mới', en: 'New Direct Sponsorship Insertion Order' })}</div>
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Brand Partner</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Đối tác thương hiệu', en: 'Brand Partner' })}</span>
+                   <select
+                     value={cmpAdvId}
+                     onChange={(e) => setCmpAdvId(e.target.value)}
+@@ -726,7 +727,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   </select>
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Campaign Name</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Tên chiến dịch', en: 'Campaign Name' })}</span>
+                   <input
+                     type="text"
+                     value={cmpName}
+@@ -736,7 +737,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Flight Start</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngày bắt đầu đợt chạy', en: 'Flight Start' })}</span>
+                   <input
+                     type="date"
+                     value={cmpStart}
+@@ -745,7 +746,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Flight End</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngày kết thúc đợt chạy', en: 'Flight End' })}</span>
+                   <input
+                     type="date"
+                     value={cmpEnd}
+@@ -754,19 +755,19 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Pricing Model</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Mô hình giá', en: 'Pricing Model' })}</span>
+                   <select
+                     value={cmpModel}
+                     onChange={(e) => setCmpModel(e.target.value as CampaignPricingModel)}
+                     className="w-full h-[34px] px-2 bg-white border border-[#DADCE0] text-xs"
+                   >
+-                    <option value="flat_sponsorship">Flat Sponsorship</option>
+-                    <option value="cpm">CPM (Cost per 1K Impr.)</option>
+-                    <option value="cpc">CPC (Cost per Click)</option>
++                    <option value="flat_sponsorship">{pick({ vi: 'Tài trợ cố định', en: 'Flat Sponsorship' })}</option>
++                    <option value="cpm">{pick({ vi: 'CPM (Chi phí mỗi 1.000 lượt hiển thị)', en: 'CPM (Cost per 1K Impr.)' })}</option>
++                    <option value="cpc">{pick({ vi: 'CPC (Chi phí mỗi lượt nhấp)', en: 'CPC (Cost per Click)' })}</option>
+                   </select>
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Budget (USD)</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngân sách (USD)', en: 'Budget (USD)' })}</span>
+                   <input
+                     type="number"
+                     min="0"
+@@ -776,7 +777,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   />
+                 </label>
+                 <label className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Impression Goal</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Mục tiêu hiển thị', en: 'Impression Goal' })}</span>
+                   <input
+                     type="number"
+                     min="1000"
+@@ -787,7 +788,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                 </label>
+                 <div className="grid grid-cols-3 gap-1.5">
+                   <label className="space-y-1">
+-                    <span className="block text-[10px] font-semibold text-[#5F6368]">Daily Cap</span>
++                    <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Giới hạn mỗi ngày', en: 'Daily Cap' })}</span>
+                     <input
+                       type="number"
+                       min="0"
+@@ -814,9 +815,9 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                       onChange={(e) => setCmpPriority(Number(e.target.value) as 1 | 2 | 3)}
+                       className="w-full h-[34px] px-1 bg-white border border-[#DADCE0] font-mono-num text-xs"
+                     >
+-                      <option value={1}>P1 Std</option>
+-                      <option value={2}>P2 Pref</option>
+-                      <option value={3}>P3 Excl</option>
++                      <option value={1}>{pick({ vi: 'P1 Tiêu chuẩn', en: 'P1 Std' })}</option>
++                      <option value={2}>{pick({ vi: 'P2 Ưu tiên', en: 'P2 Pref' })}</option>
++                      <option value={3}>{pick({ vi: 'P3 Độc quyền', en: 'P3 Excl' })}</option>
+                     </select>
+                   </label>
+                 </div>
+@@ -824,7 +825,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+               <div className="flex flex-wrap gap-3 pt-1">
+                 <div className="space-y-1">
+-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Assigned Slots</span>
++                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Vị trí đã gán', en: 'Assigned Slots' })}</span>
+                   <div className="flex flex-wrap gap-2">
+                     {managedSpots.map((slot) => (
+                       <label key={slot.id} className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
+@@ -986,7 +987,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+       {section === 'advertisers' && (
+         <div className="space-y-2.5">
+           <div className="flex items-center justify-between gap-2">
+-            <div className="text-xs font-bold text-[#202124]">Direct Brand Partners</div>
++            <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Đối tác thương hiệu trực tiếp', en: 'Direct Brand Partners' })}</div>
+             <button
+               type="button"
+               onClick={() => setShowNewAdvertiser((v) => !v)}
+@@ -1107,7 +1108,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+       {section === 'creatives' && (
+         <div className="space-y-3">
+           <div className="flex items-center justify-between gap-2">
+-            <div className="text-xs font-bold text-[#202124]">Creative Assets &amp; UTM Links</div>
++            <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Tài nguyên sáng tạo & liên kết UTM', en: 'Creative Assets & UTM Links' })}</div>
+             <button
+               type="button"
+               onClick={() => setShowNewCreative((v) => !v)}
+@@ -1184,7 +1185,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   >
+                     <option value="SPONSORED">SPONSORED</option>
+                     <option value="PARTNER">PARTNER</option>
+-                    <option value="DIRECT AD">DIRECT AD</option>
++                    <option value="DIRECT AD">{pick({ vi: 'QUẢNG CÁO TRỰC TIẾP', en: 'DIRECT AD' })}</option>
+                   </select>
+                   <input
+                     type="text"
+@@ -1621,13 +1622,13 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+           <div className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+             <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+               <ShieldCheck className="w-4 h-4 text-[#34A853]" />
+-              <span>AdSense-Guided Placement Governance (CLS = 0)</span>
++              <span>{pick({ vi: 'Quản trị bố trí theo hướng dẫn AdSense (CLS = 0)', en: 'AdSense-Guided Placement Governance (CLS = 0)' })}</span>
+             </div>
+ 
+             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
+                 <div>
+-                  <div className="font-bold text-[#202124]">Direct Brand Ads Master Switch</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: 'Công tắc chính quảng cáo thương hiệu trực tiếp', en: 'Direct Brand Ads Master Switch' })}</div>
+                   <div className="text-[11px] text-[#5F6368]">
+                     Instantly enable or pause all direct brand placements
+                   </div>
+@@ -1646,7 +1647,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
+                 <div>
+-                  <div className="font-bold text-[#202124]">Collapse Empty Slots Cleanly</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: 'Thu gọn vị trí trống gọn gàng', en: 'Collapse Empty Slots Cleanly' })}</div>
+                   <div className="text-[11px] text-[#5F6368]">
+                     Unmount container when no booked campaign matches
+                   </div>
+@@ -1670,7 +1671,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
+                 <div>
+-                  <div className="font-bold text-[#202124]">House Pro Upgrade Fallback</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: 'Dự phòng nâng cấp Pro nội bộ', en: 'House Pro Upgrade Fallback' })}</div>
+                   <div className="text-[11px] text-[#5F6368]">
+                     Show subtle PinNote Pro strip only if Collapse is off
+                   </div>
+@@ -1694,7 +1695,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+               <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2">
+                 <div>
+-                  <div className="font-bold text-[#202124]">MRC Viewability Dwell</div>
++                  <div className="font-bold text-[#202124]">{pick({ vi: 'Thời gian hiển thị đạt chuẩn MRC', en: 'MRC Viewability Dwell' })}</div>
+                   <div className="text-[11px] text-[#5F6368]">
+                     Minimum visible duration before counting impression
+                   </div>
+@@ -1748,8 +1749,8 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                 <tr className="border-b border-[#DADCE0] text-[#5F6368] bg-[#F8F9FA]">
+                   <th className="px-3 py-2 font-semibold">Audience</th>
+                   <th className="px-3 py-2 font-semibold">Tier</th>
+-                  <th className="px-3 py-2 font-semibold">Ad Experience</th>
+-                  <th className="px-3 py-2 font-semibold text-right">Max Slots</th>
++                  <th className="px-3 py-2 font-semibold">{pick({ vi: 'Trải nghiệm quảng cáo', en: 'Ad Experience' })}</th>
++                  <th className="px-3 py-2 font-semibold text-right">{pick({ vi: 'Số vị trí tối đa', en: 'Max Slots' })}</th>
+                 </tr>
+               </thead>
+               <tbody className="divide-y divide-[#DADCE0]">
+diff --git a/src/components/admin/AdminInternalChangelogTab.tsx b/src/components/admin/AdminInternalChangelogTab.tsx
+index 5bae903..62af74e 100644
+--- a/src/components/admin/AdminInternalChangelogTab.tsx
++++ b/src/components/admin/AdminInternalChangelogTab.tsx
+@@ -144,6 +144,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
+               acc[c.type] = (acc[c.type] || 0) + 1;
+               return acc;
+             }, {});
++            const hasBinary = e.binaryCount > 0;
+             return (
+               <article
+                 key={e.id}
+@@ -196,7 +197,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
+                   <span>{e.commitCount} {isVi ? 'commit' : 'commits'}</span>
+                   <span>{e.fileCount} {isVi ? 'tệp' : 'files'}</span>
+                   <span>+{e.additions} / −{e.deletions}</span>
+-                  {e.binaryCount > 0 && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
++                  {hasBinary && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
+                   <span>{isVi ? 'thứ tự' : 'ordinal'} {e.ordinal}</span>
+                   {e.trigger && <span>{isVi ? 'kích hoạt:' : 'trigger:'} {e.trigger}</span>}
+                   {e.actor && <span>{isVi ? 'bởi' : 'by'} {e.actor}</span>}
+@@ -285,7 +286,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
+         <div className="font-mono-num text-[10px] font-bold text-[#5F6368]">
+           {isVi ? 'GHI CHÚ TAY / MANUAL ROLLBACK NOTES' : 'MANUAL ROLLBACK NOTES'}
+         </div>
+-        <AdminTechNotesTab notes={notes} onAddTechNote={onAddTechNote} onToast={onToast} />
++        <AdminTechNotesTab notes={notes} onAddTechNote={onAddTechNote} onToast={onToast} locale={locale} />
+       </div>
+     </div>
+   );
+diff --git a/src/components/admin/AdminPromoCodesTab.tsx b/src/components/admin/AdminPromoCodesTab.tsx
+index fa93177..47ad024 100644
+--- a/src/components/admin/AdminPromoCodesTab.tsx
++++ b/src/components/admin/AdminPromoCodesTab.tsx
+@@ -130,7 +130,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+       status: 'active',
+     });
+     onToast(
+-      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho Daily Limit).`, en: `Created code ${finalCode} for Daily Limit.` })
++      pick({ vi: `Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho gói Flash $1).`, en: `Created code ${finalCode} for Daily Limit.` })
+     );
+   };
+ 
+@@ -149,11 +149,11 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             <BadgePercent className="w-4 h-4 text-[#137333]" />
+             <span>
+               {pick({ vi: 'Bộ sinh mã Promo', en: 'Promo Code Generator' })}
+-              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho Daily Limit', en: 'Daily Limit only' })}</span>
++              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Chỉ cho gói Flash $1', en: 'Daily Limit only' })}</span>
+             </span>
+           </div>
+           <span className="px-2 py-1 bg-[#FEF7E0] border border-[#FBBC05] font-mono-num text-[9px] font-bold text-[#B06000]">
+-            {pick({ vi: 'GÓI KHOÁ: Daily Limit', en: 'LOCKED: Daily Limit' })}
++            {pick({ vi: 'GÓI KHOÁ: Flash $1', en: 'LOCKED: Daily Limit' })}
+           </span>
+         </div>
+ 
+@@ -293,7 +293,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+               )}
+             </div>
+             <span className="block text-[9px] text-[#8A9199]">
+-              {pick({ vi: 'Cửa sổ Daily Limit:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
++              {pick({ vi: 'Cửa sổ Flash $1:', en: 'Daily Limit window:' })} {formatGmt7(DAILY_LIMIT_WINDOW_START_ISO)} → {formatGmt7(DAILY_LIMIT_WINDOW_END_ISO)}
+             </span>
+           </div>
+         </div>
+@@ -315,7 +315,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+ 
+         <label className="space-y-1 block">
+           {fieldLabel('Ghi chú / chiến dịch (tùy chọn)', 'Admin note / campaign tag (optional)')}
+-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Daily Limit tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
++          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder={pick({ vi: 'Ví dụ: đợt ra mắt Flash $1 tháng 12', en: 'e.g. December Daily Limit launch' })} className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]" />
+         </label>
+ 
+         <div className="flex justify-end pt-1">
+@@ -327,7 +327,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             <Ticket className="w-4 h-4" />
+             <span>
+               {pick({ vi: 'Tạo mã Promo', en: 'Generate Promo Code' })}
+-              <span className="block text-[9px] font-medium opacity-90">Daily Limit · {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
++              <span className="block text-[9px] font-medium opacity-90">{pick({ vi: 'Flash $1 ·', en: 'Daily Limit ·' })} {discountType === 'percent' ? `${discountValue}%` : `$${discountValue} = ${formatVndFromUsd(discountValue)}`}</span>
+             </span>
+           </button>
+         </div>
+@@ -345,7 +345,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+ 
+         {codes.length === 0 ? (
+           <p className="m-0 text-xs text-[#5F6368] border border-dashed border-[#BDC1C6] p-3 bg-[#F8F9FA]">
+-            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Daily Limit đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
++            {pick({ vi: 'Chưa có mã promo nào — hãy tạo mã Flash $1 đầu tiên bằng form phía trên.', en: 'No promo codes yet — generate the first Daily Limit code with the form above.' })}
+           </p>
+         ) : (
+           <div className="space-y-2">
+diff --git a/src/components/admin/AdminTechBlogTab.tsx b/src/components/admin/AdminTechBlogTab.tsx
+index 8258591..f2a9cdc 100644
+--- a/src/components/admin/AdminTechBlogTab.tsx
++++ b/src/components/admin/AdminTechBlogTab.tsx
+@@ -15,6 +15,7 @@ interface AdminTechBlogTabProps {
+   onDeletePost: (id: string) => void;
+   onPreviewPost: (slug: string) => void;
+   onToast: (msg: string) => void;
++  locale?: 'vi' | 'en';
+ }
+ 
+ type BlogStatus = TechBlogPostEntry['status'];
+@@ -59,14 +60,14 @@ function toLocalInputValue(iso: string): string {
+   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+ }
+ 
+-function visibilityMeta(post: TechBlogPostEntry): { label: string; color: string } {
+-  if (post.status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
+-  if (isTechBlogPubliclyVisible(post)) return { label: 'LIVE NOW', color: '#137333' };
++function visibilityMeta(post: TechBlogPostEntry, locale: 'vi' | 'en' = 'vi'): { label: string; color: string } {
++  if (post.status === 'draft') return { label: locale === 'vi' ? 'BẢN NHÁP · CHỈ ADMIN' : 'DRAFT · ADMIN ONLY', color: '#5F6368' };
++  if (isTechBlogPubliclyVisible(post)) return { label: locale === 'vi' ? 'ĐANG HIỂN THỊ' : 'LIVE NOW', color: '#137333' };
+   const when =
+     post.status === 'scheduled'
+       ? post.scheduledFor || post.publishDate
+       : post.scheduledFor || post.publishDate;
+-  return { label: `SCHEDULED · LIVE FROM ${when}`, color: '#B06000' };
++  return { label: locale === 'vi' ? `ĐÃ HẸN · HIỂN THỊ TỪ ${when}` : `SCHEDULED · LIVE FROM ${when}`, color: '#B06000' };
+ }
+ 
+ /**
+@@ -87,7 +88,9 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+   onDeletePost,
+   onPreviewPost,
+   onToast,
++  locale = 'vi',
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [search, setSearch] = useState('');
+   const [formOpen, setFormOpen] = useState(false);
+   const [editingId, setEditingId] = useState<string | null>(null);
+@@ -258,12 +261,12 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+   const buildPayload = (): Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'> | null => {
+     const finalSlug = slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+     if (!titleVi.trim() || !finalSlug) {
+-      onToast('Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề. · Please enter a Vietnamese title — the slug is generated from it.');
++      onToast(pick({ vi: 'Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề.', en: 'Please enter a Vietnamese title — the slug is generated from it.' }));
+       return null;
+     }
+     const duplicate = posts.find((p) => p.slug === finalSlug && p.id !== editingId);
+     if (duplicate) {
+-      onToast(`Slug “${finalSlug}” đã được dùng. · Slug “${finalSlug}” is already taken.`);
++      onToast(pick({ vi: `Slug “${finalSlug}” đã được dùng.`, en: `Slug “${finalSlug}” is already taken.` }));
+       return null;
+     }
+     return {
+@@ -311,7 +314,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+ 
+   const fieldLabel = (vi: string, en: string) => (
+     <span className="block text-[10px] font-bold uppercase text-[#5F6368]">
+-      {vi} <span className="normal-case font-semibold text-[#8A9199]">· {en}</span>
++      {pick({ vi, en })}
+     </span>
+   );
+ 
+@@ -322,11 +325,10 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+         <div className="min-w-0">
+           <h3 className="m-0 text-xs font-bold text-[#202124] flex items-center gap-1.5">
+             <Feather className="w-3.5 h-3.5 text-[#137333]" />
+-            Bài viết Tech Blog ({posts.length})
++            {pick({ vi: `Bài viết Tech Blog (${posts.length})`, en: `Tech Blog posts (${posts.length})` })}
+           </h3>
+           <p className="m-0 text-[10px] text-[#5F6368]">
+-            Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.
+-            <span className="block text-[10px] text-[#444746]">Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.</span>
++            {pick({ vi: 'Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.', en: 'Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.' })}
+           </p>
+         </div>
+         <button
+@@ -342,7 +344,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+           className="min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+         >
+           <Plus className="w-3.5 h-3.5" />
+-          <span>{formOpen ? 'Đóng trình soạn · Close composer' : 'Bài mới · New post'}</span>
++          <span>{formOpen ? pick({ vi: 'Đóng trình soạn', en: 'Close composer' }) : pick({ vi: 'Bài mới', en: 'New post' })}</span>
+         </button>
+       </div>
+ 
+@@ -351,12 +353,9 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+         <div className="bg-white border border-[#202124] p-3.5 space-y-3">
+           <div className="flex flex-wrap items-center justify-between gap-2">
+             <div className="text-xs font-bold text-[#202124]">
+-              {editingId ? 'Sửa bài viết (Markdown)' : 'Bài viết mới (Markdown)'}
+-              <span className="block text-[10px] font-medium text-[#444746]">
+-                {editingId ? 'Edit tech blog post (Markdown)' : 'New tech blog post (Markdown)'}
+-              </span>
++              {editingId ? pick({ vi: 'Sửa bài viết (Markdown)', en: 'Edit tech blog post (Markdown)' }) : pick({ vi: 'Bài viết mới (Markdown)', en: 'New tech blog post (Markdown)' })}
+             </div>
+-            <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label="Chế độ xem thân bài · Body view mode">
++            <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label={pick({ vi: 'Chế độ xem thân bài', en: 'Body view mode' })}>
+               {(['write', 'split', 'preview'] as const).map((m) => (
+                 <button
+                   key={m}
+@@ -365,8 +364,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                   onClick={() => setBodyMode(m)}
+                   className={`min-h-[36px] px-2.5 text-[10px] font-bold uppercase cursor-pointer ${bodyMode === m ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+                 >
+-                  {m === 'write' ? 'Soạn' : m === 'split' ? 'Chia đôi' : 'Xem trước'}
+-                  <span className="block text-[8px] font-medium normal-case opacity-80">{m}</span>
++                  {m === 'write' ? pick({ vi: 'Soạn', en: 'Write' }) : m === 'split' ? pick({ vi: 'Chia đôi', en: 'Split' }) : pick({ vi: 'Xem trước', en: 'Preview' })}
+                 </button>
+               ))}
+             </div>
+@@ -375,16 +373,16 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+           {(draftRestored || draftSavedAt) && (
+             <div className="flex flex-wrap items-center justify-between gap-2 border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-1.5 text-[10px] text-[#444746]">
+               <span>
+-                {draftRestored ? 'Đã khôi phục bản nháp tự lưu. ' : 'Bản nháp đã tự lưu. '}
+-                {draftSavedAt ? `· ${new Date(draftSavedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
+-                <span className="block">{draftRestored ? 'Autosaved draft restored. ' : 'Draft autosaved. '}Reloading this tab will not lose your writing.</span>
++                {draftRestored ? pick({ vi: 'Đã khôi phục bản nháp tự lưu.', en: 'Autosaved draft restored.' }) : pick({ vi: 'Bản nháp đã tự lưu.', en: 'Draft autosaved.' })}
++                {draftSavedAt ? `· ${new Date(draftSavedAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
++                <span className="block">{pick({ vi: 'Tải lại tab này sẽ không mất phần đã soạn.', en: 'Reloading this tab will not lose your writing.' })}</span>
+               </span>
+               <button
+                 type="button"
+                 onClick={clearDraft}
+                 className="min-h-[32px] px-2 border border-[#DADCE0] bg-white text-[10px] font-bold cursor-pointer"
+               >
+-                Xóa nháp · Discard draft
++                {pick({ vi: 'Xóa nháp', en: 'Discard draft' })}
+               </button>
+             </div>
+           )}
+@@ -397,16 +395,15 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+             <label className="space-y-1 block">
+               {fieldLabel('Trạng thái', 'Status')}
+               <select value={status} onChange={(e) => setStatus(e.target.value as BlogStatus)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+-                <option value="published">Đã đăng (trực tiếp) · Published (Live)</option>
+-                <option value="draft">Bản nháp · Draft</option>
+-                <option value="scheduled">Hẹn giờ đăng · Scheduled</option>
++                <option value="published">{pick({ vi: 'Đã đăng (trực tiếp)', en: 'Published (Live)' })}</option>
++                <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
++                <option value="scheduled">{pick({ vi: 'Hẹn giờ đăng', en: 'Scheduled' })}</option>
+               </select>
+             </label>
+             <label className="flex items-center gap-2 pt-4 sm:pt-5 text-xs font-semibold text-[#202124] cursor-pointer">
+               <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="w-4 h-4 accent-[#137333]" />
+               <span>
+-                Ghim nổi bật đầu trang
+-                <span className="block text-[9px] font-medium text-[#5F6368]">Featured on /blog</span>
++                {pick({ vi: 'Ghim nổi bật đầu trang', en: 'Featured on /blog' })}
+               </span>
+             </label>
+           </div>
+@@ -472,8 +469,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+               className="w-full min-h-[44px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
+             />
+             <span className="block text-[9px] text-[#8A9199]">
+-              Pipeline sinh ảnh: chạy <span className="font-mono-num">npm run og:generate</span> cho các bài trong src/content.
+-              <span className="block">Pipeline: run npm run og:generate for posts under src/content.</span>
++              {pick({ vi: 'Pipeline sinh ảnh: chạy npm run og:generate cho các bài trong src/content.', en: 'Pipeline: run npm run og:generate for posts under src/content.' })}
+             </span>
+           </label>
+ 
+@@ -487,30 +483,29 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                     value={bodyVi}
+                     onChange={setBodyVi}
+                     placeholder="Viết bài bằng tiếng Việt trước — gõ / cho lệnh khối…"
+-                    ariaLabel="Thân bài tiếng Việt · Vietnamese body editor"
++                    ariaLabel={pick({ vi: 'Thân bài tiếng Việt', en: 'Vietnamese body editor' })}
+                     editorRef={(handle) => {
+                       bodyViEditorRef.current = handle;
+                     }}
+                   />
+                   <div className="shrink-0 min-h-[36px] flex items-center justify-between gap-2 px-3 border-t border-[#DADCE0] bg-[#F8F9FA] text-[10px] text-[#5F6368]">
+                     <span className="font-mono-num tabular-nums truncate">
+-                      {viCounts.words} từ VI · {viCounts.chars} ký tự
+-                      <span className="block text-[9px]">{viCounts.words} words VI · {viCounts.chars} chars</span>
++                      {pick({ vi: `${viCounts.words} từ VI · ${viCounts.chars} ký tự`, en: `${viCounts.words} words VI · ${viCounts.chars} chars` })}
+                     </span>
+                     <button
+                       type="button"
+                       onClick={() => bodyViEditorRef.current?.openSlashMenu()}
+                       className="inline-flex items-center gap-1 min-h-[32px] px-1.5 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer shrink-0"
+                     >
+-                      / Lệnh · COMMANDS
++                      {pick({ vi: '/ Lệnh', en: '/ COMMANDS' })}
+                     </button>
+                   </div>
+                 </div>
+               )}
+               {(bodyMode === 'preview' || bodyMode === 'split') && (
+                 <div className="h-[340px] overflow-y-auto flat-scroll p-3 bg-white border border-[#DADCE0]">
+-                  <div className="text-[10px] font-bold uppercase text-[#5F6368] mb-1">Xem trước trực tiếp · Live preview</div>
+-                  <MarkdownRenderer content={bodyVi || '_Bắt đầu soạn bằng tiếng Việt… · Start writing in Vietnamese…_'} />
++                  <div className="text-[10px] font-bold uppercase text-[#5F6368] mb-1">{pick({ vi: 'Xem trước trực tiếp', en: 'Live preview' })}</div>
++                  <MarkdownRenderer content={bodyVi || pick({ vi: '_Bắt đầu soạn bằng tiếng Việt…_', en: '_Start writing in Vietnamese…_' })} />
+                 </div>
+               )}
+             </div>
+@@ -555,7 +550,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+               className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+             >
+               <X className="w-3.5 h-3.5" />
+-              Hủy · Cancel
++              {pick({ vi: 'Hủy', en: 'Cancel' })}
+             </button>
+             <button
+               type="button"
+@@ -563,7 +558,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+               className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+             >
+               <Save className="w-3.5 h-3.5" />
+-              {editingId ? 'Lưu thay đổi · Save changes' : 'Tạo bài viết · Create post'}
++              {editingId ? pick({ vi: 'Lưu thay đổi', en: 'Save changes' }) : pick({ vi: 'Tạo bài viết', en: 'Create post' })}
+             </button>
+           </div>
+         </div>
+@@ -571,13 +566,13 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+ 
+       {/* Search */}
+       <div className="flex items-center gap-2 bg-white border border-[#DADCE0] px-2.5 min-h-[44px]">
+-        <span className="text-[10px] font-bold uppercase text-[#5F6368] shrink-0">Tìm · Search</span>
++        <span className="text-[10px] font-bold uppercase text-[#5F6368] shrink-0">{pick({ vi: 'Tìm', en: 'Search' })}</span>
+         <input
+           type="text"
+           value={search}
+           onChange={(e) => setSearch(e.target.value)}
+-          placeholder="Tìm theo tiêu đề VI/EN, slug, thẻ… · Search by VI/EN title, slug, tags…"
+-          aria-label="Tìm bài viết · Search posts"
++          placeholder={pick({ vi: 'Tìm theo tiêu đề VI/EN, slug, thẻ…', en: 'Search by VI/EN title, slug, tags…' })}
++          aria-label={pick({ vi: 'Tìm bài viết', en: 'Search posts' })}
+           className="flex-1 min-w-0 text-xs bg-transparent focus:outline-none"
+         />
+       </div>
+@@ -585,19 +580,18 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+       {/* Post list */}
+       {filtered.length === 0 ? (
+         <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
+-          Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!
+-          <span className="block text-[10px] text-[#444746]">No posts match your search. Create the first one!</span>
++          {pick({ vi: 'Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!', en: 'No posts match your search. Create the first one!' })}
+         </div>
+       ) : (
+         <div className="space-y-2">
+           {filtered.map((post) => {
+-            const meta = visibilityMeta(post);
++            const meta = visibilityMeta(post, locale);
+             const visible = isTechBlogPubliclyVisible(post);
+             return (
+               <article key={post.id} className="bg-white border border-[#DADCE0] p-3 space-y-1.5">
+                 <div className="flex flex-wrap items-center gap-2">
+                   <h4 className="m-0 flex-1 min-w-0 text-xs font-bold text-[#202124] truncate">{post.titleVi}</h4>
+-                  {post.featured && <Pin className="w-3.5 h-3.5 text-[#137333] shrink-0" aria-label="Ghim nổi bật · Featured" />}
++                  {post.featured && <Pin className="w-3.5 h-3.5 text-[#137333] shrink-0" aria-label={pick({ vi: 'Ghim nổi bật', en: 'Featured' })} />}
+                   <span className="font-mono-num text-[9px] font-bold uppercase shrink-0" style={{ color: meta.color }}>
+                     {meta.label}
+                   </span>
+@@ -612,7 +606,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                   {!post.bodyEn && (
+                     <>
+                       <span>·</span>
+-                      <span className="font-semibold text-[#B06000]">Chưa có bản EN · EN pending</span>
++                      <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có bản EN', en: 'EN pending' })}</span>
+                     </>
+                   )}
+                 </div>
+@@ -622,7 +616,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                     onClick={() => openEditorForPost(post)}
+                     className="min-h-[36px] px-2.5 bg-[#202124] text-white text-[11px] font-bold cursor-pointer"
+                   >
+-                    Sửa · Edit
++                    {pick({ vi: 'Sửa', en: 'Edit' })}
+                   </button>
+                   {visible ? (
+                     <button
+@@ -631,7 +625,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                       className="min-h-[36px] px-2.5 bg-white border border-[#4285F4] text-[#4285F4] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       <Eye className="w-3 h-3" />
+-                      Xem trực tiếp · Live preview
++                      {pick({ vi: 'Xem trực tiếp', en: 'Live preview' })}
+                     </button>
+                   ) : (
+                     <button
+@@ -640,7 +634,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                       className="min-h-[36px] px-2.5 bg-[#137333] hover:bg-[#0F5C28] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                     >
+                       <Send className="w-3 h-3" />
+-                      Đăng · Publish
++                      {pick({ vi: 'Đăng', en: 'Publish' })}
+                     </button>
+                   )}
+                   {post.status === 'published' && (
+@@ -649,12 +643,12 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                       onClick={() => onUnpublishPost(post.id)}
+                       className="min-h-[36px] px-2.5 bg-white border border-[#DADCE0] text-[#5F6368] text-[11px] font-bold cursor-pointer"
+                     >
+-                      Gỡ xuống nháp · Unpublish
++                      {pick({ vi: 'Gỡ xuống nháp', en: 'Unpublish' })}
+                     </button>
+                   )}
+                   {confirmDeleteId === post.id ? (
+                     <span className="ml-auto inline-flex items-center gap-1.5">
+-                      <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">XÓA BÀI NÀY? · DELETE?</span>
++                      <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'XÓA BÀI NÀY?', en: 'DELETE THIS POST?' })}</span>
+                       <button
+                         type="button"
+                         onClick={() => {
+@@ -664,14 +658,14 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                         className="min-h-[36px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Trash2 className="w-3 h-3" />
+-                        Xác nhận · Confirm
++                        {pick({ vi: 'Xác nhận', en: 'Confirm' })}
+                       </button>
+                       <button
+                         type="button"
+                         onClick={() => setConfirmDeleteId(null)}
+                         className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
+                       >
+-                        Hủy · Cancel
++                        {pick({ vi: 'Hủy', en: 'Cancel' })}
+                       </button>
+                     </span>
+                   ) : (
+@@ -681,7 +675,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+                       className="min-h-[36px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
+                     >
+                       <Trash2 className="w-3 h-3" />
+-                      Xóa · Delete
++                      {pick({ vi: 'Xóa', en: 'Delete' })}
+                     </button>
+                   )}
+                 </div>
+diff --git a/src/index.css b/src/index.css
+index 6dfc331..f81985e 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -1,5 +1,26 @@
+ @import "tailwindcss";
+ 
++/* PRM-153 (CLS = 0): metric-adjusted local fallbacks so text does not
++   reflow when the webfonts (display=swap) finish loading. */
++@font-face {
++  font-family: "Be Vietnam Pro Fallback";
++  src: local("Arial"), local("Helvetica Neue");
++  size-adjust: 108%;
++  ascent-override: 92%;
++  descent-override: 24%;
++  line-gap-override: 0%;
++  font-display: swap;
++}
++@font-face {
++  font-family: "JetBrains Mono Fallback";
++  src: local("Courier New"), local("ui-monospace");
++  size-adjust: 95%;
++  ascent-override: 100%;
++  descent-override: 28%;
++  line-gap-override: 0%;
++  font-display: swap;
++}
++
+ @layer base {
+   :root {
+     --color-canvas: #F8F9FA;
+@@ -52,7 +73,7 @@
+     min-height: 100%;
+     background-color: var(--ws-canvas);
+     color: var(--ws-ink);
+-    font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++    font-family: "Be Vietnam Pro", "Be Vietnam Pro Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+     -webkit-font-smoothing: antialiased;
+     text-rendering: optimizeLegibility;
+     /* Stop mobile browsers inflating text on rotation (layout stability). */
+@@ -106,7 +127,7 @@
+ }
+ 
+ .font-mono-num {
+-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
++  font-family: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, monospace;
+   font-variant-numeric: tabular-nums;
+ }
+ 
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 6bd2aad..6a390de 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -106,9 +106,11 @@ function purgeLegacyMetric(value: unknown, seedValue: number): number {
+ }
+ 
+ export const PLAN_PRICES_USD: Record<Exclude<PlanTier, 'Free'>, number> = {
+-  'Pro Monthly': 4,
+-  'Pro Yearly': 32,
+-  Lifetime: 59,
++  // PRM-153: khớp 100% với pricingCatalog.ts / POLAR_PLAN_AMOUNT phía server
++  // (pack-3 $60, student $18, daily-limit $1 không thuộc PlanTier nên nằm ở catalog).
++  'Pro Monthly': 5,
++  'Pro Yearly': 48,
++  Lifetime: 99,
+ };
+ 
+ /**
+diff --git a/src/lib/authRole.ts b/src/lib/authRole.ts
+index 7f2a78f..515acfa 100644
+--- a/src/lib/authRole.ts
++++ b/src/lib/authRole.ts
+@@ -25,12 +25,23 @@ export interface RoleHydrationState {
+   zones: string[];
+   userSub: string | null;
+   verifiedAt: number | null;
++  /** Server D1 entitlement (PRM-153); null until the server has answered. */
++  entitlement: ServerEntitlement | null;
++}
++
++export interface ServerEntitlement {
++  isPro: boolean;
++  planId: string | null;
++  planTier: string | null;
++  source: 'admin' | 'polar' | 'trial' | 'free';
++  expiresAt: string | null;
+ }
+ 
+ export interface ServerRolePayload {
+   authenticated: true;
+   user: { id: string; email: string; name: string };
+   role: 'admin' | 'pro' | 'free';
++  entitlement?: ServerEntitlement;
+   permissions: { isAdmin: boolean; isPro: boolean; zones: string[] };
+   verifiedAt: number;
+ }
+@@ -43,6 +54,7 @@ export const ANONYMOUS_ROLE_STATE: RoleHydrationState = {
+   zones: [],
+   userSub: null,
+   verifiedAt: null,
++  entitlement: null,
+ };
+ 
+ export const PENDING_ROLE_STATE: RoleHydrationState = {
+@@ -53,6 +65,7 @@ export const PENDING_ROLE_STATE: RoleHydrationState = {
+   zones: [],
+   userSub: null,
+   verifiedAt: null,
++  entitlement: null,
+ };
+ 
+ const CACHE_PREFIX = 'pinnote_role_hydration_v1:';
+@@ -72,6 +85,7 @@ export function roleStateFromPayload(sub: string, payload: ServerRolePayload): R
+     zones: Array.isArray(payload.permissions?.zones) ? [...payload.permissions.zones] : [],
+     userSub: sub,
+     verifiedAt: payload.verifiedAt ?? null,
++    entitlement: payload.entitlement ?? null,
+   };
+ }
+ 
+@@ -125,7 +139,7 @@ export async function fetchServerRole(): Promise<ServerRoleResult> {
+     });
+     if (resp.status === 401 || resp.status === 403) return { kind: 'denied' };
+     if (!resp.ok) return { kind: 'unavailable' };
+-    const data = (await resp.json()) as { authenticated?: boolean; user?: ServerRolePayload['user']; role?: ServerRolePayload['role']; permissions?: ServerRolePayload['permissions']; verifiedAt?: number };
++    const data = (await resp.json()) as { authenticated?: boolean; user?: ServerRolePayload['user']; role?: ServerRolePayload['role']; entitlement?: ServerEntitlement; permissions?: ServerRolePayload['permissions']; verifiedAt?: number };
+     if (data.authenticated !== true || !data.user?.id || !data.role || !data.permissions) {
+       return { kind: 'unavailable' };
+     }
+@@ -135,6 +149,7 @@ export async function fetchServerRole(): Promise<ServerRoleResult> {
+         authenticated: true,
+         user: data.user,
+         role: data.role,
++        entitlement: data.entitlement ?? undefined,
+         permissions: data.permissions,
+         verifiedAt: typeof data.verifiedAt === 'number' ? data.verifiedAt : Date.now(),
+       },
+diff --git a/src/lib/googleSyncClient.ts b/src/lib/googleSyncClient.ts
+index 3f5cd97..aaf4c94 100644
+--- a/src/lib/googleSyncClient.ts
++++ b/src/lib/googleSyncClient.ts
+@@ -289,7 +289,7 @@ export async function syncOnGoogleLogin(
+         source: 'server',
+         errorMessage:
+           json.error?.message ||
+-          'Đồng bộ đăng nhập thất bại · Login sync failed',
++          'Đồng bộ đăng nhập thất bại',
+       };
+     }
+     recordAutoSyncSuccess();
+@@ -308,7 +308,7 @@ export async function syncOnGoogleLogin(
+     return {
+       ok: false,
+       source: 'server',
+-      errorMessage: 'Lỗi mạng khi đồng bộ đăng nhập · Network error during login sync',
++      errorMessage: 'Lỗi mạng khi đồng bộ đăng nhập',
+     };
+   }
+ }
+@@ -345,7 +345,7 @@ export async function syncAfterNoteEdit(
+       backendUnavailable: backendAvailability === 'unavailable',
+       manualQuota: loadManualSyncQuotaSync(googleSub),
+       errorMessage:
+-        'Đồng bộ tự động đang tạm dừng sau lỗi lặp lại · Auto-sync paused after repeated failures',
++        'Đồng bộ tự động đang tạm dừng sau lỗi lặp lại',
+     };
+   }
+   if (!(await probeSyncBackend())) {
+@@ -382,7 +382,7 @@ export async function syncAfterNoteEdit(
+         ok: false,
+         source: 'server',
+         errorMessage:
+-          json.error?.message || 'Đồng bộ tự động thất bại · Auto-sync failed',
++          json.error?.message || 'Đồng bộ tự động thất bại',
+       };
+     }
+     recordAutoSyncSuccess();
+@@ -400,7 +400,7 @@ export async function syncAfterNoteEdit(
+     return {
+       ok: false,
+       source: 'server',
+-      errorMessage: 'Lỗi mạng khi đồng bộ tự động · Network error during auto-sync',
++      errorMessage: 'Lỗi mạng khi đồng bộ tự động',
+     };
+   }
+ }
+@@ -536,7 +536,7 @@ export async function triggerManualAccountSync(
+       ok: false,
+       source: 'server',
+       errorMessage:
+-        'Không kết nối được máy chủ đồng bộ đám mây — kiểm tra kết nối rồi thử lại · Unable to reach cloud sync server — check connection and retry.',
++        'Không kết nối được máy chủ đồng bộ đám mây — kiểm tra kết nối rồi thử lại.',
+     };
+   }
+ }
+diff --git a/src/lib/promoCodes.ts b/src/lib/promoCodes.ts
+index fad2c03..cafc8fe 100644
+--- a/src/lib/promoCodes.ts
++++ b/src/lib/promoCodes.ts
+@@ -188,15 +188,15 @@ export function validatePromoRedemption(params: {
+ 
+   const normalized = normalizePromoCode(params.codeInput);
+   if (!normalized) {
+-    return fail('Vui lòng nhập mã promo. · Please enter a promo code.', 'Please enter a promo code.');
++    return fail('Vui lòng nhập mã promo.', 'Please enter a promo code.');
+   }
+   const promo = params.codes.find((c) => normalizePromoCode(c.code) === normalized);
+   if (!promo) {
+-    return fail('Mã promo không tồn tại. · This promo code does not exist.', 'This promo code does not exist.');
++    return fail('Mã promo không tồn tại.', 'This promo code does not exist.');
+   }
+   if (promo.status !== 'active') {
+     return fail(
+-      'Mã promo đã bị thu hồi nên không dùng được nữa. · This promo code was revoked and can no longer be used.',
++      'Mã promo đã bị thu hồi nên không dùng được nữa.',
+       'This promo code was revoked and can no longer be used.'
+     );
+   }
+@@ -204,33 +204,33 @@ export function validatePromoRedemption(params: {
+   const expiresAt = Date.parse(promo.expiresAt);
+   if (!Number.isNaN(startsAt) && now.getTime() < startsAt) {
+     return fail(
+-      `Mã này chưa bắt đầu hiệu lực (từ ${formatGmt7(promo.startsAt)}). · This code is not active yet (from ${formatGmt7(promo.startsAt)}).`,
++      `Mã này chưa bắt đầu hiệu lực (từ ${formatGmt7(promo.startsAt)}).`,
+       `This code is not active yet (from ${formatGmt7(promo.startsAt)}).`
+     );
+   }
+   if (!Number.isNaN(expiresAt) && now.getTime() > expiresAt) {
+     return fail(
+-      `Mã đã hết hạn lúc ${formatGmt7(promo.expiresAt)}. · This code expired on ${formatGmt7(promo.expiresAt)}.`,
++      `Mã đã hết hạn lúc ${formatGmt7(promo.expiresAt)}.`,
+       `This code expired on ${formatGmt7(promo.expiresAt)}.`
+     );
+   }
+   if (!promoTargetMatches(promo.targetUserType, params.segment, Boolean(params.sub))) {
+     return fail(
+-      'Mã này không áp dụng cho loại tài khoản của bạn. · This code does not apply to your account type.',
++      'Mã này không áp dụng cho loại tài khoản của bạn.',
+       'This code does not apply to your account type.'
+     );
+   }
+   const perUserCount = params.redemptions.filter((r) => r.promoId === promo.id && r.sub === params.sub).length;
+   if (perUserCount >= promo.perUserLimit) {
+     return fail(
+-      'Bạn đã dùng mã này đủ số lần tối đa. · You have already used this code up to its per-user limit.',
++      'Bạn đã dùng mã này đủ số lần tối đa.',
+       'You have already used this code up to its per-user limit.'
+     );
+   }
+   const globalCount = params.redemptions.filter((r) => r.promoId === promo.id).length;
+   if (promo.globalCap !== null && promo.globalCap !== undefined && globalCount >= promo.globalCap) {
+     return fail(
+-      'Mã này đã hết lượt dùng toàn cục. · This code has reached its global redemption cap.',
++      'Mã này đã hết lượt dùng toàn cục.',
+       'This code has reached its global redemption cap.'
+     );
+   }
+diff --git a/src/lib/smartJump.ts b/src/lib/smartJump.ts
+index c1a7176..e2f1ac2 100644
+--- a/src/lib/smartJump.ts
++++ b/src/lib/smartJump.ts
+@@ -79,16 +79,27 @@ export function smartJumpToElement(
+   const { targetY } = computeTargetY();
+   window.scrollTo({ top: targetY, behavior });
+ 
+-  // Post-settle correction: if collapsing/expanding sections shifted height during
+-  // the initial scroll frame, snap cleanly onto the exact target coordinate.
+-  window.setTimeout(() => {
++  // Post-settle correction (PRM-153): if collapsing/expanding sections
++  // shifted height during the initial scroll, snap cleanly onto the exact
++  // target once scrolling settles (`scrollend`), with a 550ms fallback for
++  // engines without it (and for instant jumps).
++  let settled = false;
++  const settle = () => {
++    if (settled) return;
++    settled = true;
++    window.removeEventListener('scrollend', settle);
++    window.clearTimeout(fallbackId);
+     if (!document.contains(el)) return;
+     const { targetY: settledY, offset } = computeTargetY();
+     const currentTop = el.getBoundingClientRect().top;
+     if (Math.abs(currentTop - offset) > 4) {
+       window.scrollTo({ top: settledY, behavior: 'auto' });
+     }
+-  }, behavior === 'smooth' ? 280 : 60);
++  };
++  const fallbackId = window.setTimeout(settle, behavior === 'smooth' ? 550 : 60);
++  if (behavior === 'smooth' && typeof window.addEventListener === 'function') {
++    window.addEventListener('scrollend', settle);
++  }
+ 
+   return true;
+ }
+diff --git a/worker/index.ts b/worker/index.ts
+index 07c7d21..bf57cc8 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -25,7 +25,7 @@
+  * otherwise a bilingual JSON 404.
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
+-import { getDailyLimitWindowState } from '../src/lib/promoCodes';
++import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+ 
+ interface D1Result<T = unknown> { results?: T[] }
+ interface D1PreparedStatement {
+@@ -84,7 +84,7 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
+ const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
+ const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
+ 
+-interface Identity { sub: string; email: string; name: string; isAdmin: boolean }
++interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean }
+ 
+ function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+   return new Response(JSON.stringify(body), {
+@@ -93,8 +93,15 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}):
+   });
+ }
+ 
+-function err(status: number, code: string, vi: string, en: string): Response {
+-  return json({ ok: false, error: { code, message: `${vi} · ${en}` } }, status);
++type ApiLang = 'vi' | 'en';
++function requestLang(request: Request): ApiLang {
++  const accept = (request.headers.get('accept-language') || '').toLowerCase();
++  return accept.startsWith('en') ? 'en' : 'vi';
++}
++// Single-language errors (PRM-153): exactly one message, chosen by
++// Accept-Language (vi default), plus a stable code for clients to translate.
++function err(status: number, code: string, vi: string, en: string, lang: ApiLang = 'vi'): Response {
++  return json({ ok: false, error: { code, message: lang === 'en' ? en : vi } }, status);
+ }
+ 
+ async function verifyIdentity(request: Request, env: Env): Promise<Identity | null> {
+@@ -121,15 +128,15 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
+       ...DEFAULT_ADMIN_EMAILS,
+       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+     ]);
+-    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email) };
++    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
+   } catch {
+     return null;
+   }
+ }
+ 
+-const needAuth = () => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.');
+-const noDb = () => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.');
+-const noR2 = () => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.');
++const needAuth = (lang: ApiLang = 'vi') => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.', lang);
++const noDb = (lang: ApiLang = 'vi') => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.', lang);
++const noR2 = (lang: ApiLang = 'vi') => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.', lang);
+ 
+ async function handleVault(request: Request, env: Env): Promise<Response> {
+   if (!env.PINNOTE_DB) return noDb();
+@@ -147,17 +154,20 @@ async function handleVault(request: Request, env: Env): Promise<Response> {
+     if (raw.length > MAX_VAULT_BYTES) {
+       return err(413, 'VAULT_TOO_LARGE', 'Vault vượt 2MB.', 'Vault exceeds 2MB.');
+     }
+-    let body: { vault?: unknown; planTier?: string };
+-    try { body = JSON.parse(raw); } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+-    if (body.vault === undefined) return err(400, 'VAULT_REQUIRED', 'Thiếu trường vault.', 'Missing "vault" field.');
++    let body: { vault?: unknown };
++    try { body = JSON.parse(raw); } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', requestLang(request)); }
++    if (body.vault === undefined) return err(400, 'VAULT_REQUIRED', 'Thiếu trường vault.', 'Missing "vault" field.', requestLang(request));
+     const now = new Date().toISOString();
++    // PRM-153: never trust a client-sent planTier — the D1 entitlement is
++    // the only source of truth for plan_tier.
++    const entitlement = await resolveEntitlement(env.PINNOTE_DB, who);
+     await env.PINNOTE_DB.prepare(
+       `INSERT INTO account_vaults (google_sub, email, plan_tier, vault_json, version, updated_at)
+        VALUES (?, ?, ?, ?, 1, ?)
+        ON CONFLICT(google_sub) DO UPDATE SET
+-         email = excluded.email, vault_json = excluded.vault_json,
++         email = excluded.email, vault_json = excluded.vault_json, plan_tier = excluded.plan_tier,
+          version = account_vaults.version + 1, updated_at = excluded.updated_at`
+-    ).bind(who.sub, who.email, body.planTier === 'pro' ? 'pro' : 'free', JSON.stringify(body.vault), now).run();
++    ).bind(who.sub, who.email, entitlement.isPro ? 'pro' : 'free', JSON.stringify(body.vault), now).run();
+     return json({ ok: true, updatedAt: now });
+   }
+   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức không hỗ trợ.', 'Method not allowed.');
+@@ -240,6 +250,52 @@ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
+ };
+ const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
+ 
++// PRM-153: entitlement resolution straight from D1 — the single source of
++// truth shared by /api/auth/me, the vault writer and the sync endpoints.
++// A paid Polar row counts only while granted, unrevoked and unexpired
++// (expires_at stored as ISO-Z; compared against strftime so the string
++// comparison is chronological). Email fallback matches a paid row only
++// for verified emails. A live Retention Pro trial also counts.
++interface EntitlementInfo {
++  isPro: boolean;
++  planId: string | null;
++  planTier: string | null;
++  source: 'admin' | 'polar' | 'trial' | 'free';
++  expiresAt: string | null;
++}
++const ENTITLEMENT_SQL = `SELECT plan_id, plan_tier, expires_at FROM polar_payments
++  WHERE status = 'paid' AND granted = 1
++    AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
++async function resolveEntitlement(db: D1Database, who: Identity): Promise<EntitlementInfo> {
++  if (who.isAdmin) return { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null };
++  const orderBy = ' ORDER BY (expires_at IS NOT NULL), expires_at DESC, created_at DESC LIMIT 1';
++  let row = await db.prepare(`${ENTITLEMENT_SQL} AND google_sub = ?${orderBy}`).bind(who.sub)
++    .first<{ plan_id: string; plan_tier: string; expires_at: string | null }>();
++  if (!row && who.emailVerified && who.email) {
++    row = await db.prepare(`${ENTITLEMENT_SQL} AND lower(user_email) = ?${orderBy}`).bind(who.email)
++      .first<{ plan_id: string; plan_tier: string; expires_at: string | null }>();
++  }
++  if (row) return { isPro: true, planId: row.plan_id, planTier: row.plan_tier, source: 'polar', expiresAt: row.expires_at };
++  const trial = await db.prepare('SELECT pro_trial_until FROM retention_balances WHERE user_id = ?').bind(who.sub)
++    .first<{ pro_trial_until: string | null }>();
++  if (trial?.pro_trial_until && trial.pro_trial_until > new Date().toISOString()) {
++    return { isPro: true, planId: null, planTier: 'Pro Trial', source: 'trial', expiresAt: trial.pro_trial_until };
++  }
++  return { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
++}
++
++// Expiry per plan (PRM-153): the $1 flash plan ends at the daily-limit
++// window end (never lifetime); monthly renews extend from the current
++// expiry when still valid, otherwise from now.
++function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
++  if (planId === 'lifetime') return null;
++  if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
++  const days = planId === 'monthly' ? 32 : 370;
++  const existing = existingExpiresAt ? Date.parse(existingExpiresAt) : NaN;
++  const base = Number.isFinite(existing) && existing > now.getTime() ? existing : now.getTime();
++  return new Date(base + days * 86_400_000).toISOString();
++}
++
+ function polarProductId(env: Env, planId: PolarPlanId): string {
+   switch (planId) {
+     case 'monthly': return env.POLAR_PRODUCT_PRO_MONTHLY?.trim() ?? '';
+@@ -395,10 +451,14 @@ async function verifyPolarSignature(env: Env, req: Request, rawBody: string): Pr
+     const decoded = b64ToBytes(secret.slice(prefixIdx + 1));
+     if (decoded) candidates.push(decoded);
+   }
+-  const signed = new TextEncoder().encode(`${webhookId}.${timestamp}.`);
+-  const signedBody = new Uint8Array(signed.length + rawBody.length);
+-  signedBody.set(signed);
+-  signedBody.set(new TextEncoder().encode(rawBody), signed.length);
++  // PRM-153: encode both parts to UTF-8 bytes first — rawBody.length is a
++  // UTF-16 length and undercounts multibyte (e.g. Vietnamese) characters,
++  // which truncated the signed payload and broke HMAC verification.
++  const signedPrefix = new TextEncoder().encode(`${webhookId}.${timestamp}.`);
++  const bodyBytes = new TextEncoder().encode(rawBody);
++  const signedBody = new Uint8Array(signedPrefix.byteLength + bodyBytes.byteLength);
++  signedBody.set(signedPrefix);
++  signedBody.set(bodyBytes, signedPrefix.byteLength);
+   for (const candidate of candidates) {
+     try {
+       const key = await crypto.subtle.importKey('raw', candidate as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+@@ -422,29 +482,34 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   const eventType = String(event.type || '');
+   const data = (event.data ?? {}) as Record<string, unknown>;
+   const db = env.PINNOTE_DB;
++  const lang = requestLang(request);
++  // PRM-153: any D1 failure here must surface as 500 so Polar retries —
++  // never acknowledge (200) an event we could not durably record, and
++  // never mark it processed before its writes succeed.
++  const dbFailed = () => err(500, 'WEBHOOK_DB_FAILED', 'Không ghi được webhook vào cơ sở dữ liệu.', 'Could not record the webhook in the database.', lang);
+   if (db && webhookId) {
+     try {
+       const seen = await db.prepare('SELECT event_id FROM processed_webhook_events WHERE event_id = ?').bind(webhookId).first();
+       if (seen) return json({ ok: true, data: { received: true, duplicate: true } });
+-    } catch { /* table check best-effort */ }
++    } catch { return dbFailed(); }
+   }
+   const metadata = (data.metadata ?? {}) as Record<string, unknown>;
+   const str = (v: unknown) => (typeof v === 'string' && v ? v : '');
+   const checkoutId = str(data.checkout_id) || (eventType.startsWith('checkout') ? str(data.id) : '');
+   const orderId = eventType.startsWith('order') ? str(data.id) : '';
+   const customerEmail = str(data.customer_email) || str((data.customer as Record<string, unknown> | undefined)?.email).toLowerCase();
+-  let pending: { google_sub: string; user_email: string; plan_id: string } | null = null;
++  let pending: { google_sub: string; user_email: string; plan_id: string; expires_at: string | null } | null = null;
+   if (db && checkoutId) {
+     try {
+-      pending = await db.prepare('SELECT google_sub, user_email, plan_id FROM polar_payments WHERE checkout_id = ? ORDER BY created_at DESC LIMIT 1').bind(checkoutId).first();
+-    } catch { /* ignore */ }
++      pending = await db.prepare('SELECT google_sub, user_email, plan_id, expires_at FROM polar_payments WHERE checkout_id = ? ORDER BY created_at DESC LIMIT 1').bind(checkoutId).first();
++    } catch { return dbFailed(); }
+   }
+   let sub = str(metadata.sub) || str(metadata.google_id) || str(metadata.user_id) || str(data.external_customer_id) || str(data.customer_external_id) || pending?.google_sub || '';
+   if (!sub && db && customerEmail) {
+     try {
+       const byEmail = await db.prepare('SELECT google_sub FROM account_vaults WHERE lower(email) = ? LIMIT 1').bind(customerEmail).first<{ google_sub: string }>();
+       sub = byEmail?.google_sub || '';
+-    } catch { /* ignore */ }
++    } catch { return dbFailed(); }
+   }
+   const productId = str(data.product_id) || (Array.isArray(data.products) && typeof data.products[0] === 'string' ? String(data.products[0]) : '');
+   const planIdRaw = str(metadata.plan_id) || str(metadata.pricing_plan_id) || pending?.plan_id || polarPlanFromProductId(env, productId);
+@@ -453,43 +518,191 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+     || (eventType === 'order.created' && data.status === 'paid')
+     || (eventType === 'checkout.updated' && data.status === 'succeeded');
+   const nowIso = new Date().toISOString();
++  const isRefunded = eventType === 'order.refunded' || (eventType === 'order.updated' && data.status === 'refunded');
++  const isRevoked = !isRefunded && (
++    eventType === 'subscription.revoked' || eventType === 'subscription.canceled'
++    || eventType === 'subscription.past_due' || eventType === 'subscription.unpaid');
+   let granted = false;
+   if (db && sub && planId && isPaid) {
+     const amountRaw = data.total_amount ?? data.amount;
+     const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
+     const email = customerEmail || pending?.user_email || '';
++    const expiresAt = polarExpiresAt(planId, new Date(nowIso), pending?.expires_at);
+     try {
+-      await db.prepare(
+-        `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at)
+-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'paid', 1, ?, ?)
+-         ON CONFLICT(id) DO UPDATE SET order_id = excluded.order_id, event_id = excluded.event_id, event_type = excluded.event_type,
+-           status = 'paid', granted = 1, amount_usd = excluded.amount_usd, updated_at = excluded.updated_at`
+-      ).bind(orderId ? `polar-${orderId}` : pending ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, eventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso).run();
++      // PRM-153: flip the pending checkout row in place (one row per
++      // transaction); insert only when no row exists for this checkout.
++      let updated = 0;
++      if (checkoutId) {
++        const res = await db.prepare(
++          `UPDATE polar_payments SET status = 'paid', granted = 1, order_id = ?, event_id = ?, event_type = ?,
++             user_email = CASE WHEN ? <> '' THEN ? ELSE user_email END, amount_usd = ?, expires_at = ?, revoked_at = NULL, updated_at = ?
++           WHERE checkout_id = ?`
++        ).bind(orderId || null, webhookId, eventType, email, email, amountUsd, expiresAt, nowIso, checkoutId).run() as { meta?: { changes?: number } };
++        updated = res?.meta?.changes ?? 0;
++      }
++      if (!updated) {
++        await db.prepare(
++          `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at, expires_at)
++           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'paid', 1, ?, ?, ?)
++           ON CONFLICT(id) DO UPDATE SET order_id = excluded.order_id, event_id = excluded.event_id, event_type = excluded.event_type,
++             status = 'paid', granted = 1, amount_usd = excluded.amount_usd, expires_at = excluded.expires_at, revoked_at = NULL, updated_at = excluded.updated_at`
++        ).bind(orderId ? `polar-${orderId}` : pending ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, eventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso, expiresAt).run();
++      }
+       // Unlock Pro on the existing vault row (never clobbers vault_json; new subs pick the
+       // grant up via polar_payments once they sync a vault).
+       await db.prepare('UPDATE account_vaults SET plan_tier = ?, email = CASE WHEN ? <> \'\' THEN ? ELSE email END, updated_at = ? WHERE google_sub = ?')
+         .bind('pro', email, email, nowIso, sub).run();
+       granted = true;
+-    } catch { /* D1 write failure surfaces as granted=false; Polar retries the webhook */ }
+-  } else if (db && sub && planId && eventType === 'subscription.revoked') {
++    } catch { return dbFailed(); }
++  } else if (db && sub && (isRevoked || isRefunded)) {
+     try {
+-      await db.prepare("UPDATE polar_payments SET status = 'failed', granted = 0, updated_at = ? WHERE google_sub = ? AND plan_id = ? AND status = 'paid'")
+-        .bind(nowIso, sub, planId).run();
+-      const remaining = await db.prepare("SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1").bind(sub).first<{ n: number }>();
++      const newStatus = isRefunded ? 'refunded' : 'revoked';
++      if (planId) {
++        await db.prepare('UPDATE polar_payments SET status = ?, granted = 0, revoked_at = ?, updated_at = ? WHERE google_sub = ? AND plan_id = ? AND status = \'paid\'')
++          .bind(newStatus, nowIso, nowIso, sub, planId).run();
++      } else {
++        await db.prepare('UPDATE polar_payments SET status = ?, granted = 0, revoked_at = ?, updated_at = ? WHERE google_sub = ? AND status = \'paid\'')
++          .bind(newStatus, nowIso, nowIso, sub).run();
++      }
++      const remaining = await db.prepare(
++        `SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1
++           AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`
++      ).bind(sub).first<{ n: number }>();
+       if (!remaining?.n) {
+         await db.prepare("UPDATE account_vaults SET plan_tier = 'free', updated_at = ? WHERE google_sub = ?").bind(nowIso, sub).run();
+       }
+-    } catch { /* best-effort downgrade */ }
++      granted = false;
++    } catch { return dbFailed(); }
+   }
++  // Only reached after every D1 write above succeeded (or none was needed):
++  // now it is safe to record the event as processed.
+   if (db && webhookId) {
+     try {
+       await db.prepare('INSERT INTO processed_webhook_events (event_id, event_type, received_at) VALUES (?, ?, ?) ON CONFLICT(event_id) DO NOTHING')
+         .bind(webhookId, eventType, nowIso).run();
+-    } catch { /* ignore */ }
++    } catch { return dbFailed(); }
+   }
+   return json({ ok: true, data: { received: true, duplicate: false, granted } });
+ }
+ 
++// --- Cloud note sync over D1 account_vaults (PRM-153) ---
++// Client contract (src/lib/googleSyncClient.ts): every endpoint answers
++// { ok, data: { folders?, syncedAt, manualQuota, manualSyncRemaining } };
++// manual-quota exhaustion answers 429 with error.code
++// 'MANUAL_SYNC_LIMIT_REACHED' + error.manualQuota. planTier sent by the
++// client is ignored — plan_tier always comes from resolveEntitlement().
++const MANUAL_SYNC_DAILY_LIMIT = 3;
++
++interface SyncFolderLike {
++  id?: string;
++  updatedAt?: number;
++  createdAt?: number;
++  notes?: Array<{ updatedAt?: number }>;
++  [key: string]: unknown;
++}
++function folderStamp(folder: SyncFolderLike): number {
++  if (typeof folder.updatedAt === 'number' && folder.updatedAt > 0) return folder.updatedAt;
++  let max = 0;
++  for (const note of folder.notes ?? []) if (typeof note?.updatedAt === 'number') max = Math.max(max, note.updatedAt);
++  return max;
++}
++// Per-folder last-write-wins by updatedAt (ties favour the incoming copy).
++function mergeSyncFolders(serverFolders: SyncFolderLike[], clientFolders: SyncFolderLike[]): SyncFolderLike[] {
++  const byId = new Map<string, SyncFolderLike>();
++  for (const f of serverFolders) if (f?.id) byId.set(f.id, f);
++  for (const f of clientFolders) {
++    if (!f?.id) continue;
++    const existing = byId.get(f.id);
++    if (!existing || folderStamp(f) >= folderStamp(existing)) byId.set(f.id, f);
++  }
++  // Client order first (device-local arrangement), server-only extras appended.
++  const ordered: SyncFolderLike[] = [];
++  const seen = new Set<string>();
++  for (const f of clientFolders) {
++    if (f?.id && byId.has(f.id) && !seen.has(f.id)) { ordered.push(byId.get(f.id) as SyncFolderLike); seen.add(f.id); }
++  }
++  for (const [id, f] of byId) if (!seen.has(id)) ordered.push(f);
++  return ordered;
++}
++function foldersFromVaultJson(raw: string): SyncFolderLike[] {
++  try {
++    const parsed = JSON.parse(raw) as { folders?: SyncFolderLike[] } | SyncFolderLike[];
++    if (Array.isArray(parsed)) return parsed;
++    return Array.isArray(parsed?.folders) ? parsed.folders : [];
++  } catch { return []; }
++}
++// Server-owned date key (UTC YYYY-MM-DD): never taken from the client, so a
++// device clock change cannot reset the daily manual-sync allowance.
++function serverDateKey(): string { return new Date().toISOString().slice(0, 10); }
++interface ManualQuotaState { dateKey: string; used: number; limit: 3; remaining: number; lastManualSyncAt: string | null }
++async function manualQuotaState(db: D1Database, sub: string, usedOverride?: number): Promise<ManualQuotaState> {
++  const dateKey = serverDateKey();
++  const row = await db.prepare('SELECT used, updated_at FROM manual_sync_usage WHERE google_sub = ? AND date_key = ?')
++    .bind(sub, dateKey).first<{ used: number; updated_at: string }>();
++  const used = Math.min(MANUAL_SYNC_DAILY_LIMIT, Math.max(0, usedOverride ?? row?.used ?? 0));
++  return { dateKey, used, limit: MANUAL_SYNC_DAILY_LIMIT, remaining: Math.max(0, MANUAL_SYNC_DAILY_LIMIT - used), lastManualSyncAt: row?.updated_at ?? null };
++}
++async function storeSyncSnapshot(db: D1Database, who: Identity, folders: SyncFolderLike[], isPro: boolean): Promise<string> {
++  const now = new Date().toISOString();
++  await db.prepare(
++    `INSERT INTO account_vaults (google_sub, email, plan_tier, vault_json, version, updated_at)
++     VALUES (?, ?, ?, ?, 1, ?)
++     ON CONFLICT(google_sub) DO UPDATE SET
++       email = excluded.email, vault_json = excluded.vault_json, plan_tier = excluded.plan_tier,
++       version = account_vaults.version + 1, updated_at = excluded.updated_at`
++  ).bind(who.sub, who.email, isPro ? 'pro' : 'free', JSON.stringify({ folders }), now).run();
++  return now;
++}
++async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto' | 'manual'): Promise<Response> {
++  const lang = requestLang(request);
++  if (!env.PINNOTE_DB) return noDb(lang);
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth(lang);
++  const raw = await request.text();
++  if (raw.length > MAX_VAULT_BYTES) return err(413, 'VAULT_TOO_LARGE', 'Dữ liệu đồng bộ vượt 2MB.', 'Sync payload exceeds 2MB.', lang);
++  let body: { folders?: unknown };
++  try { body = JSON.parse(raw) as { folders?: unknown }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang); }
++  const clientFolders = Array.isArray(body.folders) ? (body.folders as SyncFolderLike[]) : [];
++  const db = env.PINNOTE_DB;
++  const quota = await manualQuotaState(db, who.sub);
++  if (mode === 'manual' && quota.remaining <= 0) {
++    return json({
++      ok: false,
++      error: {
++        code: 'MANUAL_SYNC_LIMIT_REACHED',
++        message: lang === 'en' ? 'Daily manual sync limit reached (3/3 used today). Resets tomorrow.' : 'Đã hết lượt đồng bộ thủ công hôm nay (3/3). Hôm mai sẽ được làm mới.',
++        manualQuota: quota,
++        manualSyncRemaining: quota.remaining,
++      },
++    }, 429);
++  }
++  const entitlement = await resolveEntitlement(db, who);
++  const existing = await db.prepare('SELECT vault_json FROM account_vaults WHERE google_sub = ?').bind(who.sub)
++    .first<{ vault_json: string }>();
++  const serverFolders = existing ? foldersFromVaultJson(existing.vault_json) : [];
++  const merged = mergeSyncFolders(serverFolders, clientFolders);
++  await storeSyncSnapshot(db, who, merged, entitlement.isPro);
++  let finalQuota = quota;
++  if (mode === 'manual') {
++    const now = new Date().toISOString();
++    await db.prepare(
++      `INSERT INTO manual_sync_usage (google_sub, date_key, used, updated_at) VALUES (?, ?, 1, ?)
++       ON CONFLICT(google_sub, date_key) DO UPDATE SET used = manual_sync_usage.used + 1, updated_at = excluded.updated_at`
++    ).bind(who.sub, quota.dateKey, now).run();
++    finalQuota = await manualQuotaState(db, who.sub);
++  }
++  const syncedAt = Date.now();
++  return json({
++    ok: true,
++    data: {
++      ...(mode === 'auto' ? {} : { folders: merged }),
++      syncedAt,
++      manualQuota: finalQuota,
++      manualSyncRemaining: finalQuota.remaining,
++    },
++  });
++}
++
+ // --- First-party route analytics + demographics (D1 pinnotedb) ---
+ type TrafficType = 'human' | 'googlebot' | 'ai_bot' | 'bot';
+ const GOOGLE_BOT_RE = /(Googlebot|Google-InspectionTool|AdsBot-Google|GoogleOther|Mediapartners-Google|Storebot-Google)/i;
+@@ -608,7 +821,10 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
+         'INSERT INTO ad_spot_events (spot_id, campaign_name, route_path, event_type, traffic_type, visitor_hash, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+       ).bind(String(body.adEvent.spotId).slice(0, 80), String(body.adEvent.campaignName || '').slice(0, 120), path, body.adEvent.type, type, vhash, sub, nowIso).run();
+     }
+-    if (sub && type === 'human') {
++    // PRM-153: demographics are only written for a verified Firebase
++    // identity, keyed by the token's sub — never by a client-sent body.sub.
++    const verifiedWho = type === 'human' ? await verifyIdentity(request, env) : null;
++    if (verifiedWho && type === 'human') {
+       const demo = body.demographics ?? {};
+       const ageGroup = String(demo.ageGroup || '').trim().slice(0, 32);
+       const gender = String(demo.gender || '').trim().slice(0, 32);
+@@ -628,7 +844,7 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
+            total_visits = user_demographics.total_visits + 1,
+            last_seen_at = excluded.last_seen_at,
+            updated_at = excluded.updated_at`
+-      ).bind(sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, country, device,
++      ).bind(verifiedWho.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, country, device,
+         String(body.language || '').slice(0, 32), nowIso, nowIso).run();
+     }
+   } catch {
+@@ -790,38 +1006,28 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
+ // protected route still enforces its own 401/403 checks independently.
+ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+   const who = await verifyIdentity(request, env);
+-  if (!who) return needAuth();
+-  let isPro = false;
+-  if (env.PINNOTE_DB) {
+-    try {
+-      const bySub = await env.PINNOTE_DB.prepare(
+-        "SELECT 1 AS ok FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1 LIMIT 1"
+-      ).bind(who.sub).first<{ ok: number }>();
+-      const byEmail = !bySub && who.email
+-        ? await env.PINNOTE_DB.prepare(
+-            "SELECT 1 AS ok FROM polar_payments WHERE lower(user_email) = ? AND status = 'paid' AND granted = 1 LIMIT 1"
+-          ).bind(who.email).first<{ ok: number }>()
+-        : null;
+-      isPro = Boolean(bySub || byEmail);
+-      // Retention exchange: an active Pro trial window also counts as Pro.
+-      if (!isPro) {
+-        const trial = await env.PINNOTE_DB.prepare(
+-          'SELECT pro_trial_until FROM retention_balances WHERE user_id = ?'
+-        ).bind(who.sub).first<{ pro_trial_until: string | null }>();
+-        if (trial?.pro_trial_until && trial.pro_trial_until > new Date().toISOString()) isPro = true;
+-      }
+-    } catch { isPro = false; }
+-  }
++  if (!who) return needAuth(requestLang(request));
+   const isAdmin = who.isAdmin;
++  // PRM-153: server-side D1 entitlement (paid Polar row still valid, or a
++  // live Retention Pro trial). Email fallback requires a verified email.
++  let entitlement: EntitlementInfo = isAdmin
++    ? { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null }
++    : { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
++  if (env.PINNOTE_DB && !isAdmin) {
++    try { entitlement = await resolveEntitlement(env.PINNOTE_DB, who); }
++    catch { entitlement = { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }; }
++  }
++  const isPro = entitlement.isPro;
+   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
+   const zones = isAdmin
+-    ? ['orangev2', 'internal-techblog', 'admin', 'pro-features']
++    ? ['internal-techblog', 'admin', 'pro-features']
+     : isPro ? ['pro-features'] : [];
+   return json({
+     ok: true,
+     authenticated: true,
+     user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
+     role,
++    entitlement,
+     permissions: { isAdmin, isPro: isPro || isAdmin, zones },
+     verifiedAt: Date.now(),
+   });
+@@ -1306,6 +1512,10 @@ export default {
+       if (url.pathname === '/api/retention/status' && request.method === 'GET') return await handleRetentionStatus(request, env);
+       if (url.pathname === '/api/retention/sync' && request.method === 'POST') return await handleRetentionSync(request, env);
+       if (url.pathname === '/api/retention/exchange' && request.method === 'POST') return await handleRetentionExchange(request, env);
++      if (url.pathname === '/api/v1/health' && request.method === 'GET') return json({ ok: true, mode: 'cloudflare-d1' });
++      if (url.pathname === '/api/v1/sync/login' && request.method === 'POST') return await handleCloudSync(request, env, 'login');
++      if (url.pathname === '/api/v1/sync/auto' && request.method === 'POST') return await handleCloudSync(request, env, 'auto');
++      if (url.pathname === '/api/v1/sync/manual' && request.method === 'POST') return await handleCloudSync(request, env, 'manual');
+       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
+       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
+         return await handleMedia(request, env, url);
+```
+
 ## [prm152-pet-club-pilot] Pet Club pilot: port Labubu & Pikachu Club lên /pet-club public, bỏ SHcoin/thanh toán cũ
 <!-- coding-task id=prm152-pet-club-pilot -->
 

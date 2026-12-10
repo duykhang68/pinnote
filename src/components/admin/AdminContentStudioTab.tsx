@@ -22,6 +22,7 @@ import type {
 } from '../../types/admin';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { isNoticePubliclyVisible } from '../../lib/adminStore';
+import { smartJumpToElement } from '../../lib/smartJump';
 
 export type ContentStudioSection = 'notices' | 'press' | 'branding';
 
@@ -42,6 +43,7 @@ interface AdminContentStudioTabProps {
   onOpenNoticesSection: (noticeId?: string) => void;
   onOpenBrandingPage: () => void;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
@@ -61,7 +63,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   onOpenNoticesSection,
   onOpenBrandingPage,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   // Separate system notices (notice/urgent) vs Press Releases (press)
   const systemNotices = notices.filter((n) => n.category !== 'press');
   const pressReleases = notices.filter((n) => n.category === 'press');
@@ -75,21 +79,28 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   // Header Ticker and /branding-identity pages use.
   const visibilityMeta = (entry: NoticeEntry): { label: string; color: string } => {
     const status = entry.status ?? 'published';
-    if (status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
+    if (status === 'draft')
+      return { label: pick({ vi: 'BẢN NHÁP · CHỈ QUẢN TRỊ', en: 'DRAFT · ADMIN ONLY' }), color: '#5F6368' };
     if (!isNoticePubliclyVisible(entry)) {
       const when = entry.scheduledFor
         ? entry.scheduledFor.replace('T', ' ')
         : entry.publishDate;
-      return { label: `SCHEDULED · LIVE FROM ${when.toUpperCase()}`, color: '#B06000' };
+      return {
+        label: pick({
+          vi: `ĐÃ LÊN LỊCH · TRỰC TIẾP TỪ ${when.toUpperCase()}`,
+          en: `SCHEDULED · LIVE FROM ${when.toUpperCase()}`,
+        }),
+        color: '#B06000',
+      };
     }
-    return { label: 'LIVE NOW', color: '#137333' };
+    return { label: pick({ vi: 'ĐANG TRỰC TIẾP', en: 'LIVE NOW' }), color: '#137333' };
   };
 
   const renderDeleteControl = (id: string, onDelete: () => void, label: string) => {
     if (confirmDeleteId === id) {
       return (
         <span className="ml-auto inline-flex items-center gap-1.5">
-          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">DELETE {label}?</span>
+          <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'XÓA', en: 'DELETE' })} {label}?</span>
           <button
             type="button"
             onClick={() => {
@@ -99,14 +110,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             className="min-h-[44px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Confirm</span>
+            <span>{pick({ vi: 'Xác nhận', en: 'Confirm' })}</span>
           </button>
           <button
             type="button"
             onClick={() => setConfirmDeleteId(null)}
             className="min-h-[44px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
           >
-            Cancel
+            {pick({ vi: 'Hủy', en: 'Cancel' })}
           </button>
         </span>
       );
@@ -118,7 +129,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
         className="min-h-[44px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
       >
         <Trash2 className="w-3 h-3" />
-        <span>Delete</span>
+        <span>{pick({ vi: 'Xóa', en: 'Delete' })}</span>
       </button>
     );
   };
@@ -174,7 +185,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   useEffect(() => {
     if (!noticeFormOpen) return;
     const raf = window.requestAnimationFrame(() =>
-      noticeFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      smartJumpToElement(noticeFormRef.current)
     );
     return () => window.cancelAnimationFrame(raf);
   }, [noticeFormOpen, editingNoticeId]);
@@ -182,7 +193,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   useEffect(() => {
     if (!pressFormOpen) return;
     const raf = window.requestAnimationFrame(() =>
-      pressFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      smartJumpToElement(pressFormRef.current)
     );
     return () => window.cancelAnimationFrame(raf);
   }, [pressFormOpen, editingPressId]);
@@ -190,7 +201,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   useEffect(() => {
     if (!postFormOpen) return;
     const raf = window.requestAnimationFrame(() =>
-      postFormRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      smartJumpToElement(postFormRef.current)
     );
     return () => window.cancelAnimationFrame(raf);
   }, [postFormOpen, editingPostId]);
@@ -251,7 +262,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const submitNoticeForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!noticeHeadline.trim() || !noticeBody.trim()) {
-      onToast('Enter both a notice headline and message body.');
+      onToast(pick({ vi: 'Nhập cả tiêu đề và nội dung thông báo.', en: 'Enter both a notice headline and message body.' }));
       return;
     }
     const payload: Omit<NoticeEntry, 'id'> = {
@@ -290,7 +301,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const submitPressForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pressHeadline.trim() || !pressBody.trim()) {
-      onToast('Enter a Press Release headline and Markdown content.');
+      onToast(pick({ vi: 'Nhập tiêu đề thông cáo báo chí và nội dung Markdown.', en: 'Enter a Press Release headline and Markdown content.' }));
       return;
     }
     const payload: Omit<NoticeEntry, 'id'> = {
@@ -324,7 +335,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const handleSaveBrandingIdentity = (e: React.FormEvent) => {
     e.preventDefault();
     if (!bkHeroTitle.trim() || !bkTagline.trim()) {
-      onToast('Hero title and tagline cannot be empty.');
+      onToast(pick({ vi: 'Tiêu đề chính và khẩu hiệu không được để trống.', en: 'Hero title and tagline cannot be empty.' }));
       return;
     }
     onUpdateBrandingKit({
@@ -354,7 +365,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   const submitBrandingPost = (e: React.FormEvent) => {
     e.preventDefault();
     if (!postTitle.trim() || !postBodyMd.trim()) {
-      onToast('Enter a post title and Markdown content.');
+      onToast(pick({ vi: 'Nhập tiêu đề bài viết và nội dung Markdown.', en: 'Enter a post title and Markdown content.' }));
       return;
     }
     const slug =
@@ -405,14 +416,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Megaphone className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
-                <span className="truncate">Notices &amp; Header</span>
+                <span className="truncate">{pick({ vi: 'Thông báo & Đầu trang', en: 'Notices & Header' })}</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
-                {systemNotices.length} · {pinnedNoticesCount} pinned
+                {systemNotices.length} · {pinnedNoticesCount} {pick({ vi: 'đã ghim', en: 'pinned' })}
               </div>
             </div>
             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#4285F4] shrink-0">
-              {activeSection === 'notices' ? 'ACTIVE' : 'OPEN'}
+              {activeSection === 'notices'
+                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
+                : pick({ vi: 'MỞ', en: 'OPEN' })}
             </span>
           </button>
 
@@ -429,14 +442,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Newspaper className="w-3.5 h-3.5 text-[#B06000] shrink-0" />
-                <span className="truncate">Press (Báo chí)</span>
+                <span className="truncate">{pick({ vi: 'Báo chí', en: 'Press' })}</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
                 {pressReleases.length} · Markdown
               </div>
             </div>
             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#B06000] shrink-0">
-              {activeSection === 'press' ? 'ACTIVE' : 'OPEN'}
+              {activeSection === 'press'
+                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
+                : pick({ vi: 'MỞ', en: 'OPEN' })}
             </span>
           </button>
 
@@ -453,14 +468,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <Palette className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
-                <span className="truncate">Brand Kit</span>
+                <span className="truncate">{pick({ vi: 'Bộ nhận diện thương hiệu', en: 'Brand Kit' })}</span>
               </div>
               <div className="font-mono-num text-[10px] text-[#5F6368] mt-0.5">
-                {brandingKit.posts.length} posts
+                {brandingKit.posts.length} {pick({ vi: 'bài viết', en: 'posts' })}
               </div>
             </div>
             <span className="hidden sm:block font-mono-num text-[10px] font-bold text-[#34A853] shrink-0">
-              {activeSection === 'branding' ? 'ACTIVE' : 'OPEN'}
+              {activeSection === 'branding'
+                ? pick({ vi: 'ĐANG CHỌN', en: 'ACTIVE' })
+                : pick({ vi: 'MỞ', en: 'OPEN' })}
             </span>
           </button>
         </div>
@@ -474,10 +491,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="m-0 text-xs font-bold text-[#202124]">
-                System Notices &amp; Header Broadcast Ticker
+                {pick({ vi: 'Thông báo hệ thống & Thanh phát đầu trang', en: 'System Notices & Header Broadcast Ticker' })}
               </h2>
               <p className="m-0 text-[11px] text-[#5F6368]">
-                Create, schedule, edit, or pin notices directly to the top Header Ticker bar.
+                {pick({
+                  vi: 'Tạo, lên lịch, sửa hoặc ghim thông báo trực tiếp lên thanh đầu trang phía trên.',
+                  en: 'Create, schedule, edit, or pin notices directly to the top Header Ticker bar.',
+                })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -495,7 +515,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 className="min-h-[44px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>{noticeFormOpen && !editingNoticeId ? 'Close Composer' : '+ New Notice'}</span>
+                <span>{noticeFormOpen && !editingNoticeId ? pick({ vi: 'Đóng trình soạn', en: 'Close Composer' }) : pick({ vi: '+ Thông báo mới', en: '+ New Notice' })}</span>
               </button>
               <button
                 type="button"
@@ -503,7 +523,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>View Live</span>
+                <span>{pick({ vi: 'Xem trực tiếp', en: 'View Live' })}</span>
               </button>
             </div>
           </div>
@@ -516,7 +536,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="text-xs font-bold text-[#202124]">
-                  {editingNoticeId ? 'Edit System Notice' : 'New System Notice / Header Broadcast'}
+                  {editingNoticeId
+                    ? pick({ vi: 'Sửa thông báo hệ thống', en: 'Edit System Notice' })
+                    : pick({ vi: 'Thông báo hệ thống mới / Phát đầu trang', en: 'New System Notice / Header Broadcast' })}
                 </div>
                 <button
                   type="button"
@@ -526,38 +548,38 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   }}
                   className="text-[11px] font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
                 >
-                  Cancel
+                  {pick({ vi: 'Hủy', en: 'Cancel' })}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Severity</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Mức độ', en: 'Severity' })}</span>
                   <select
                     value={noticeCategory}
                     onChange={(e) => setNoticeCategory(e.target.value as 'notice' | 'urgent')}
                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
-                    <option value="notice">Admin Notice (Blue)</option>
-                    <option value="urgent">System Alert (Red)</option>
+                    <option value="notice">{pick({ vi: 'Thông báo quản trị (Xanh dương)', en: 'Admin Notice (Blue)' })}</option>
+                    <option value="urgent">{pick({ vi: 'Cảnh báo hệ thống (Đỏ)', en: 'System Alert (Red)' })}</option>
                   </select>
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
                   <select
                     value={noticeStatus}
                     onChange={(e) => setNoticeStatus(e.target.value as NoticeStatus)}
                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
-                    <option value="published">Published (Live)</option>
-                    <option value="scheduled">Scheduled</option>
-                    <option value="draft">Draft</option>
+                    <option value="published">{pick({ vi: 'Đã xuất bản (Trực tiếp)', en: 'Published (Live)' })}</option>
+                    <option value="scheduled">{pick({ vi: 'Đã lên lịch', en: 'Scheduled' })}</option>
+                    <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
                   </select>
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Publish Date</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Ngày xuất bản', en: 'Publish Date' })}</span>
                   <input
                     type="date"
                     value={noticeDate}
@@ -568,7 +590,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
                 <label className="space-y-1 block">
                   <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                    Schedule Time (Optional)
+                    {pick({ vi: 'Thời gian lên lịch (Tùy chọn)', en: 'Schedule Time (Optional)' })}
                   </span>
                   <input
                     type="datetime-local"
@@ -581,24 +603,27 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
               <label className="space-y-1 block">
                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                  Headline (shown in top Header Ticker when pinned)
+                  {pick({
+                    vi: 'Tiêu đề (hiển thị trên thanh đầu trang khi đã ghim)',
+                    en: 'Headline (shown in top Header Ticker when pinned)',
+                  })}
                 </span>
                 <input
                   type="text"
                   value={noticeHeadline}
                   onChange={(e) => setNoticeHeadline(e.target.value)}
-                  placeholder="Enter concise broadcast headline..."
+                  placeholder={pick({ vi: 'Nhập tiêu đề phát sóng ngắn gọn...', en: 'Enter concise broadcast headline...' })}
                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Notice Body</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nội dung thông báo', en: 'Notice Body' })}</span>
                 <textarea
                   rows={3}
                   value={noticeBody}
                   onChange={(e) => setNoticeBody(e.target.value)}
-                  placeholder="Write the full announcement details..."
+                  placeholder={pick({ vi: 'Viết chi tiết đầy đủ của thông báo...', en: 'Write the full announcement details...' })}
                   className="w-full p-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0] resize-y"
                 />
               </label>
@@ -611,7 +636,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     onChange={(e) => setNoticePinned(e.target.checked)}
                     className="w-4 h-4 accent-[#4285F4]"
                   />
-                  <span>Pin to top Header Broadcast Ticker</span>
+                  <span>{pick({ vi: 'Ghim lên thanh thông báo đầu trang', en: 'Pin to top Header Broadcast Ticker' })}</span>
                 </label>
 
                 <button
@@ -619,7 +644,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{editingNoticeId ? 'Save Changes' : 'Publish Notice'}</span>
+                  <span>{editingNoticeId ? pick({ vi: 'Lưu thay đổi', en: 'Save Changes' }) : pick({ vi: 'Xuất bản thông báo', en: 'Publish Notice' })}</span>
                 </button>
               </div>
             </form>
@@ -628,7 +653,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <div className="space-y-2">
             {systemNotices.length === 0 ? (
               <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
-                No system notices yet. Click <strong>+ New Notice</strong> above to create one.
+                {pick({ vi: 'Chưa có thông báo hệ thống nào. Nhấn ', en: 'No system notices yet. Click ' })}<strong>{pick({ vi: '+ Thông báo mới', en: '+ New Notice' })}</strong>{pick({ vi: ' ở trên để tạo.', en: ' above to create one.' })}
               </div>
             ) : (
               systemNotices.map((notice) => {
@@ -644,7 +669,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                           className="font-bold uppercase"
                           style={{ color: isUrgent ? '#EA4335' : '#4285F4' }}
                         >
-                          {isUrgent ? 'SYSTEM ALERT' : 'ADMIN NOTICE'}
+                          {isUrgent
+                            ? pick({ vi: 'CẢNH BÁO HỆ THỐNG', en: 'SYSTEM ALERT' })
+                            : pick({ vi: 'THÔNG BÁO QUẢN TRỊ', en: 'ADMIN NOTICE' })}
                         </span>
                         <span className="text-[#5F6368]">·</span>
                         <span
@@ -656,7 +683,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         {notice.pinnedToHeader && (
                           <>
                             <span className="text-[#5F6368]">·</span>
-                            <span className="font-bold text-[#137333]">PINNED IN HEADER</span>
+                            <span className="font-bold text-[#137333]">{pick({ vi: 'ĐÃ GHIM Ở ĐẦU TRANG', en: 'PINNED IN HEADER' })}</span>
                           </>
                         )}
                       </div>
@@ -683,12 +710,12 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         {notice.pinnedToHeader ? (
                           <>
                             <PinOff className="w-3 h-3" />
-                            <span>Unpin Header</span>
+                            <span>{pick({ vi: 'Bỏ ghim đầu trang', en: 'Unpin Header' })}</span>
                           </>
                         ) : (
                           <>
                             <Pin className="w-3 h-3 text-[#4285F4]" />
-                            <span>Pin Header</span>
+                            <span>{pick({ vi: 'Ghim đầu trang', en: 'Pin Header' })}</span>
                           </>
                         )}
                       </button>
@@ -699,7 +726,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Edit3 className="w-3 h-3" />
-                        <span>Edit</span>
+                        <span>{pick({ vi: 'Sửa', en: 'Edit' })}</span>
                       </button>
 
                       <button
@@ -708,10 +735,10 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                         className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Eye className="w-3 h-3" />
-                        <span>Preview</span>
+                        <span>{pick({ vi: 'Xem trước', en: 'Preview' })}</span>
                       </button>
 
-                      {renderDeleteControl(notice.id, () => onDeleteNotice(notice.id), 'NOTICE')}
+                      {renderDeleteControl(notice.id, () => onDeleteNotice(notice.id), pick({ vi: 'THÔNG BÁO', en: 'NOTICE' }))}
                     </div>
                   </div>
                 );
@@ -729,10 +756,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="m-0 text-xs font-bold text-[#202124]">
-                Press Releases Studio (Thông cáo báo chí)
+                {pick({ vi: 'Xưởng thông cáo báo chí', en: 'Press Releases Studio' })}
               </h2>
               <p className="m-0 text-[11px] text-[#5F6368]">
-                Draft, preview in Markdown, and publish official press releases to /branding-identity#notices.
+                {pick({
+                  vi: 'Soạn nháp, xem trước bằng Markdown và xuất bản thông cáo báo chí chính thức lên /branding-identity#notices.',
+                  en: 'Draft, preview in Markdown, and publish official press releases to /branding-identity#notices.',
+                })}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -751,7 +781,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>
-                  {pressFormOpen && !editingPressId ? 'Close Editor' : '+ New Press Release'}
+                  {pressFormOpen && !editingPressId
+                    ? pick({ vi: 'Đóng trình soạn', en: 'Close Editor' })
+                    : pick({ vi: '+ Thông cáo mới', en: '+ New Press Release' })}
                 </span>
               </button>
               <button
@@ -760,7 +792,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>View Press Room</span>
+                <span>{pick({ vi: 'Xem phòng báo chí', en: 'View Press Room' })}</span>
               </button>
             </div>
           </div>
@@ -774,8 +806,8 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-bold text-[#202124]">
                   {editingPressId
-                    ? 'Edit Press Release (Markdown)'
-                    : 'New Press Release (Thông cáo báo chí)'}
+                    ? pick({ vi: 'Sửa thông cáo báo chí (Markdown)', en: 'Edit Press Release (Markdown)' })
+                    : pick({ vi: 'Thông cáo báo chí mới', en: 'New Press Release' })}
                 </div>
                 <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]">
                   {(['write', 'split', 'preview'] as const).map((m) => (
@@ -797,7 +829,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label className="space-y-1 block sm:col-span-1">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Release Date</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Ngày phát hành', en: 'Release Date' })}</span>
                   <input
                     type="date"
                     value={pressDate}
@@ -807,15 +839,15 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
                   <select
                     value={pressStatus}
                     onChange={(e) => setPressStatus(e.target.value as NoticeStatus)}
                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
-                    <option value="published">Published (Live)</option>
-                    <option value="draft">Draft</option>
-                    <option value="scheduled">Scheduled</option>
+                    <option value="published">{pick({ vi: 'Đã xuất bản (Trực tiếp)', en: 'Published (Live)' })}</option>
+                    <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
+                    <option value="scheduled">{pick({ vi: 'Đã lên lịch', en: 'Scheduled' })}</option>
                   </select>
                 </label>
 
@@ -826,32 +858,35 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     onChange={(e) => setPressPinned(e.target.checked)}
                     className="w-4 h-4 accent-[#4285F4]"
                   />
-                  <span>Feature in Header Ticker</span>
+                  <span>{pick({ vi: 'Nổi bật ở thanh đầu trang', en: 'Feature in Header Ticker' })}</span>
                 </label>
               </div>
 
               <label className="space-y-1 block">
                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                  Press Release Headline
+                  {pick({ vi: 'Tiêu đề thông cáo báo chí', en: 'Press Release Headline' })}
                 </span>
                 <input
                   type="text"
                   value={pressHeadline}
                   onChange={(e) => setPressHeadline(e.target.value)}
-                  placeholder="e.g. PinNote Launches Bilingual User Guides & Direct Brand Sponsorships"
+                  placeholder={pick({
+                    vi: 'vd: PinNote ra mắt hướng dẫn song ngữ & tài trợ thương hiệu trực tiếp',
+                    en: 'e.g. PinNote Launches Bilingual User Guides & Direct Brand Sponsorships',
+                  })}
                   className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
               <label className="space-y-1 block">
                 <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                  Sub-headline / Dateline (Optional)
+                  {pick({ vi: 'Tiêu đề phụ / Niêm yết (Tùy chọn)', en: 'Sub-headline / Dateline (Optional)' })}
                 </span>
                 <input
                   type="text"
                   value={pressSubtitle}
                   onChange={(e) => setPressSubtitle(e.target.value)}
-                  placeholder="Ho Chi Minh City · Official Press Release"
+                  placeholder={pick({ vi: 'TP. Hồ Chí Minh · Thông cáo báo chí chính thức', en: 'Ho Chi Minh City · Official Press Release' })}
                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
@@ -866,13 +901,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 {(pressPreviewMode === 'write' || pressPreviewMode === 'split') && (
                   <label className="space-y-1 block">
                     <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                      Markdown Body (# Heading, **Bold**, - Bullet, &gt; Quote)
+                      {pick({
+                        vi: 'Nội dung Markdown (# Tiêu đề, **Đậm**, gạch đầu dòng, trích dẫn)',
+                        en: 'Markdown Body (# Heading, **Bold**, - Bullet, Quote)',
+                      })}
                     </span>
                     <textarea
                       rows={7}
                       value={pressBody}
                       onChange={(e) => setPressBody(e.target.value)}
-                      placeholder="Write your Press Release in Markdown..."
+                      placeholder={pick({ vi: 'Viết thông cáo báo chí bằng Markdown...', en: 'Write your Press Release in Markdown...' })}
                       className="w-full p-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0] resize-y"
                     />
                   </label>
@@ -881,18 +919,18 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 {(pressPreviewMode === 'preview' || pressPreviewMode === 'split') && (
                   <div className="space-y-1">
                     <div className="text-[10px] font-bold uppercase text-[#5F6368]">
-                      Live Rendered Preview
+                      {pick({ vi: 'Xem trước trực tiếp', en: 'Live Rendered Preview' })}
                     </div>
                     <div className="min-h-[168px] p-3 bg-white border border-[#DADCE0] space-y-2">
                       <div className="text-sm font-bold text-[#202124]">
-                        {pressHeadline || 'Press Release Headline Preview'}
+                        {pressHeadline || pick({ vi: 'Xem trước tiêu đề thông cáo báo chí', en: 'Press Release Headline Preview' })}
                       </div>
                       {pressSubtitle && (
                         <div className="text-[11px] font-medium text-[#5F6368]">
                           {pressSubtitle}
                         </div>
                       )}
-                      <MarkdownRenderer content={pressBody || '_Start typing Markdown..._'} compact />
+                      <MarkdownRenderer content={pressBody || pick({ vi: '_Bắt đầu nhập Markdown..._', en: '_Start typing Markdown..._' })} compact />
                     </div>
                   </div>
                 )}
@@ -907,14 +945,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   }}
                   className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
                 >
-                  Cancel
+                  {pick({ vi: 'Hủy', en: 'Cancel' })}
                 </button>
                 <button
                   type="submit"
                   className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{editingPressId ? 'Save Press Release' : 'Publish Press Release'}</span>
+                  <span>{editingPressId ? pick({ vi: 'Lưu thông cáo báo chí', en: 'Save Press Release' }) : pick({ vi: 'Xuất bản thông cáo báo chí', en: 'Publish Press Release' })}</span>
                 </button>
               </div>
             </form>
@@ -923,7 +961,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <div className="space-y-2">
             {pressReleases.length === 0 ? (
               <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
-                No press releases yet. Click <strong>+ New Press Release</strong> to draft one.
+                {pick({ vi: 'Chưa có thông cáo báo chí nào. Nhấn ', en: 'No press releases yet. Click ' })}<strong>{pick({ vi: '+ Thông cáo mới', en: '+ New Press Release' })}</strong>{pick({ vi: ' để soạn nháp.', en: ' to draft one.' })}
               </div>
             ) : (
               pressReleases.map((pr) => (
@@ -933,7 +971,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-num">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-[#B06000]">PRESS RELEASE</span>
+                      <span className="font-bold text-[#B06000]">{pick({ vi: 'THÔNG CÁO BÁO CHÍ', en: 'PRESS RELEASE' })}</span>
                       <span className="text-[#5F6368]">·</span>
                       <span className="uppercase font-bold" style={{ color: visibilityMeta(pr).color }}>
                         {visibilityMeta(pr).label}
@@ -941,7 +979,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       {pr.pinnedToHeader && (
                         <>
                           <span className="text-[#5F6368]">·</span>
-                          <span className="font-bold text-[#137333]">PINNED IN HEADER</span>
+                          <span className="font-bold text-[#137333]">{pick({ vi: 'ĐÃ GHIM Ở ĐẦU TRANG', en: 'PINNED IN HEADER' })}</span>
                         </>
                       )}
                     </div>
@@ -963,7 +1001,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
-                      <span>Edit Release</span>
+                      <span>{pick({ vi: 'Sửa thông cáo', en: 'Edit Release' })}</span>
                     </button>
                     <button
                       type="button"
@@ -971,7 +1009,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       {pr.pinnedToHeader ? <PinOff className="w-3 h-3" /> : <Pin className="w-3 h-3 text-[#4285F4]" />}
-                      <span>{pr.pinnedToHeader ? 'Unpin' : 'Pin Header'}</span>
+                      <span>{pr.pinnedToHeader ? pick({ vi: 'Bỏ ghim', en: 'Unpin' }) : pick({ vi: 'Ghim đầu trang', en: 'Pin Header' })}</span>
                     </button>
                     <button
                       type="button"
@@ -979,9 +1017,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                       className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#4285F4] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3 h-3" />
-                      <span>Live Preview</span>
+                      <span>{pick({ vi: 'Xem trước trực tiếp', en: 'Live Preview' })}</span>
                     </button>
-                    {renderDeleteControl(pr.id, () => onDeleteNotice(pr.id), 'RELEASE')}
+                    {renderDeleteControl(pr.id, () => onDeleteNotice(pr.id), pick({ vi: 'THÔNG CÁO', en: 'RELEASE' }))}
                   </div>
                 </article>
               ))
@@ -1003,10 +1041,16 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="p-3 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="m-0 text-xs font-bold text-[#202124]">
-                  Brand Identity &amp; Kit Copy Editor (/branding-identity)
+                  {pick({
+                    vi: 'Trình sửa bộ nhận diện & nội dung thương hiệu (/branding-identity)',
+                    en: 'Brand Identity & Kit Copy Editor (/branding-identity)',
+                  })}
                 </h2>
                 <p className="m-0 text-[11px] text-[#5F6368]">
-                  Edit the live hero title, tagline, Telex-safety story, and V1→V2 palette notes directly in place.
+                  {pick({
+                    vi: 'Sửa trực tiếp tiêu đề chính, khẩu hiệu, câu chuyện an toàn Telex và ghi chú bảng màu V1→V2 tại đây.',
+                    en: 'Edit the live hero title, tagline, Telex-safety story, and V1→V2 palette notes directly in place.',
+                  })}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1016,14 +1060,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] text-[#4285F4] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open /branding-identity</span>
+                  <span>{pick({ vi: 'Mở trang /branding-identity', en: 'Open /branding-identity' })}</span>
                 </button>
                 <button
                   type="submit"
                   className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Save Brand Identity</span>
+                  <span>{pick({ vi: 'Lưu bộ nhận diện thương hiệu', en: 'Save Brand Identity' })}</span>
                 </button>
               </div>
             </div>
@@ -1031,7 +1075,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             <div className="p-3.5 space-y-2.5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label className="space-y-1 block sm:col-span-2">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Hero Title</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề chính', en: 'Hero Title' })}</span>
                   <input
                     type="text"
                     value={bkHeroTitle}
@@ -1040,7 +1084,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Version Label</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nhãn phiên bản', en: 'Version Label' })}</span>
                   <input
                     type="text"
                     value={bkVersionBadge}
@@ -1051,7 +1095,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               </div>
 
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Primary Brand Tagline</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Khẩu hiệu thương hiệu chính', en: 'Primary Brand Tagline' })}</span>
                 <input
                   type="text"
                   value={bkTagline}
@@ -1061,7 +1105,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               </label>
 
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Brand Book Description</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Mô tả sổ tay thương hiệu', en: 'Brand Book Description' })}</span>
                 <textarea
                   rows={2}
                   value={bkHeroDesc}
@@ -1072,7 +1116,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Telex Section Heading</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề mục Telex', en: 'Telex Section Heading' })}</span>
                   <input
                     type="text"
                     value={bkTelexHeading}
@@ -1081,7 +1125,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Telex-Safe Rationale Copy</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Nội dung giải thích Telex an toàn', en: 'Telex-Safe Rationale Copy' })}</span>
                   <input
                     type="text"
                     value={bkTelexRationale}
@@ -1093,7 +1137,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">V1 Palette Story Summary</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt câu chuyện bảng màu V1', en: 'V1 Palette Story Summary' })}</span>
                   <textarea
                     rows={2}
                     value={bkV1Summary}
@@ -1102,7 +1146,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">V2 Palette Story Summary</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt câu chuyện bảng màu V2', en: 'V2 Palette Story Summary' })}</span>
                   <textarea
                     rows={2}
                     value={bkV2Summary}
@@ -1120,7 +1164,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   className="min-h-[44px] px-4 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Save Brand Identity</span>
+                  <span>{pick({ vi: 'Lưu bộ nhận diện thương hiệu', en: 'Save Brand Identity' })}</span>
                 </button>
               </div>
             </div>
@@ -1130,10 +1174,13 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
           <div className="bg-white border border-[#DADCE0] p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="m-0 text-xs font-bold text-[#202124]">
-                Branding Kit Posts &amp; Visual Guidelines ({brandingKit.posts.length})
+                {pick({ vi: 'Bài viết bộ thương hiệu & Hướng dẫn hình ảnh', en: 'Branding Kit Posts & Visual Guidelines' })} ({brandingKit.posts.length})
               </h3>
               <p className="m-0 text-[11px] text-[#5F6368]">
-                Publish or edit brand stories, typography rules, and visual kit guidelines shown on /branding-identity.
+                {pick({
+                  vi: 'Xuất bản hoặc sửa câu chuyện thương hiệu, quy tắc kiểu chữ và hướng dẫn bộ hình ảnh hiển thị trên /branding-identity.',
+                  en: 'Publish or edit brand stories, typography rules, and visual kit guidelines shown on /branding-identity.',
+                })}
               </p>
             </div>
             <button
@@ -1149,7 +1196,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{postFormOpen && !editingPostId ? 'Close Composer' : '+ New Branding Post'}</span>
+              <span>{postFormOpen && !editingPostId ? pick({ vi: 'Đóng trình soạn', en: 'Close Composer' }) : pick({ vi: '+ Bài viết thương hiệu mới', en: '+ New Branding Post' })}</span>
             </button>
           </div>
 
@@ -1161,7 +1208,9 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-bold text-[#202124]">
-                  {editingPostId ? 'Edit Branding Kit Post' : 'New Branding Kit Post'}
+                  {editingPostId
+                    ? pick({ vi: 'Sửa bài viết bộ thương hiệu', en: 'Edit Branding Kit Post' })
+                    : pick({ vi: 'Bài viết bộ thương hiệu mới', en: 'New Branding Kit Post' })}
                 </div>
                 <div className="flex items-center border border-[#DADCE0] divide-x divide-[#DADCE0]">
                   {(['write', 'preview'] as const).map((m) => (
@@ -1183,7 +1232,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <label className="space-y-1 block sm:col-span-1">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Category</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Danh mục', en: 'Category' })}</span>
                   <select
                     value={postCategory}
                     onChange={(e) =>
@@ -1191,44 +1240,44 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     }
                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
-                    <option value="Brand Story">Brand Story</option>
-                    <option value="Visual Guidelines">Visual Guidelines</option>
-                    <option value="Typography & Color">Typography &amp; Color</option>
-                    <option value="Press Asset">Press Asset</option>
+                    <option value="Brand Story">{pick({ vi: 'Câu chuyện thương hiệu', en: 'Brand Story' })}</option>
+                    <option value="Visual Guidelines">{pick({ vi: 'Hướng dẫn hình ảnh', en: 'Visual Guidelines' })}</option>
+                    <option value="Typography & Color">{pick({ vi: 'Kiểu chữ & Màu sắc', en: 'Typography & Color' })}</option>
+                    <option value="Press Asset">{pick({ vi: 'Tài liệu báo chí', en: 'Press Asset' })}</option>
                   </select>
                 </label>
 
                 <label className="space-y-1 block">
-                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">Status</span>
+                  <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Trạng thái', en: 'Status' })}</span>
                   <select
                     value={postStatus}
                     onChange={(e) => setPostStatus(e.target.value as 'published' | 'draft')}
                     className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                   >
-                    <option value="published">Published on /branding-identity</option>
-                    <option value="draft">Draft (Admin Only)</option>
+                    <option value="published">{pick({ vi: 'Đã xuất bản trên /branding-identity', en: 'Published on /branding-identity' })}</option>
+                    <option value="draft">{pick({ vi: 'Bản nháp (Chỉ quản trị)', en: 'Draft (Admin Only)' })}</option>
                   </select>
                 </label>
               </div>
 
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Post Title</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tiêu đề bài viết', en: 'Post Title' })}</span>
                 <input
                   type="text"
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
-                  placeholder="e.g. Logo Clearspace & 0px Component Rules"
+                  placeholder={pick({ vi: 'vd: Quy tắc khoảng trống logo & thành phần 0px', en: 'e.g. Logo Clearspace & 0px Component Rules' })}
                   className="w-full min-h-[44px] px-2.5 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
 
               <label className="space-y-1 block">
-                <span className="text-[10px] font-bold uppercase text-[#5F6368]">Short Summary</span>
+                <span className="text-[10px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tóm tắt ngắn', en: 'Short Summary' })}</span>
                 <input
                   type="text"
                   value={postSummary}
                   onChange={(e) => setPostSummary(e.target.value)}
-                  placeholder="1-sentence overview shown under the post heading..."
+                  placeholder={pick({ vi: 'Tổng quan một câu hiển thị dưới tiêu đề bài viết...', en: '1-sentence overview shown under the post heading...' })}
                   className="w-full min-h-[44px] px-2.5 text-xs bg-[#F8F9FA] border border-[#DADCE0]"
                 />
               </label>
@@ -1236,7 +1285,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
               {postPreviewMode === 'write' ? (
                 <label className="space-y-1 block">
                   <span className="text-[10px] font-bold uppercase text-[#5F6368]">
-                    Markdown Content
+                    {pick({ vi: 'Nội dung Markdown', en: 'Markdown Content' })}
                   </span>
                   <textarea
                     rows={5}
@@ -1247,7 +1296,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                 </label>
               ) : (
                 <div className="p-3 bg-[#F8F9FA] border border-[#DADCE0]">
-                  <MarkdownRenderer content={postBodyMd || '_Empty preview_'} compact />
+                  <MarkdownRenderer content={postBodyMd || pick({ vi: '_Xem trước trống_', en: '_Empty preview_' })} compact />
                 </div>
               )}
 
@@ -1260,14 +1309,14 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                   }}
                   className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-xs font-semibold text-[#5F6368] cursor-pointer"
                 >
-                  Cancel
+                  {pick({ vi: 'Hủy', en: 'Cancel' })}
                 </button>
                 <button
                   type="submit"
                   className="min-h-[44px] px-4 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>{editingPostId ? 'Update Post' : 'Publish Post'}</span>
+                  <span>{editingPostId ? pick({ vi: 'Cập nhật bài viết', en: 'Update Post' }) : pick({ vi: 'Xuất bản bài viết', en: 'Publish Post' })}</span>
                 </button>
               </div>
             </form>
@@ -1285,7 +1334,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     <span>·</span>
                     <span className="uppercase">{post.status}</span>
                   </div>
-                  <span>Updated {post.updatedAt}</span>
+                  <span>{pick({ vi: 'Cập nhật', en: 'Updated' })} {post.updatedAt}</span>
                 </div>
                 <div className="text-[13px] font-bold text-[#202124]">{post.title}</div>
                 <p className="m-0 text-xs text-[#5F6368]">{post.summary}</p>
@@ -1296,7 +1345,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     className="min-h-[44px] px-2.5 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Edit3 className="w-3 h-3" />
-                    <span>Edit Post</span>
+                    <span>{pick({ vi: 'Sửa bài viết', en: 'Edit Post' })}</span>
                   </button>
                   <button
                     type="button"
@@ -1307,9 +1356,11 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
                     }
                     className="min-h-[44px] px-2.5 bg-white border border-[#DADCE0] text-[#202124] text-[11px] font-semibold cursor-pointer"
                   >
-                    {post.status === 'published' ? 'Move to Draft' : 'Publish'}
+                    {post.status === 'published'
+                      ? pick({ vi: 'Chuyển thành nháp', en: 'Move to Draft' })
+                      : pick({ vi: 'Xuất bản', en: 'Publish' })}
                   </button>
-                  {renderDeleteControl(post.id, () => onDeleteBrandingPost(post.id), 'POST')}
+                  {renderDeleteControl(post.id, () => onDeleteBrandingPost(post.id), pick({ vi: 'BÀI VIẾT', en: 'POST' }))}
                 </div>
               </div>
             ))}

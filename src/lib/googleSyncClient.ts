@@ -289,7 +289,7 @@ export async function syncOnGoogleLogin(
         source: 'server',
         errorMessage:
           json.error?.message ||
-          'Đồng bộ đăng nhập thất bại · Login sync failed',
+          'Đồng bộ đăng nhập thất bại',
       };
     }
     recordAutoSyncSuccess();
@@ -308,7 +308,7 @@ export async function syncOnGoogleLogin(
     return {
       ok: false,
       source: 'server',
-      errorMessage: 'Lỗi mạng khi đồng bộ đăng nhập · Network error during login sync',
+      errorMessage: 'Lỗi mạng khi đồng bộ đăng nhập',
     };
   }
 }
@@ -345,7 +345,7 @@ export async function syncAfterNoteEdit(
       backendUnavailable: backendAvailability === 'unavailable',
       manualQuota: loadManualSyncQuotaSync(googleSub),
       errorMessage:
-        'Đồng bộ tự động đang tạm dừng sau lỗi lặp lại · Auto-sync paused after repeated failures',
+        'Đồng bộ tự động đang tạm dừng sau lỗi lặp lại',
     };
   }
   if (!(await probeSyncBackend())) {
@@ -382,7 +382,7 @@ export async function syncAfterNoteEdit(
         ok: false,
         source: 'server',
         errorMessage:
-          json.error?.message || 'Đồng bộ tự động thất bại · Auto-sync failed',
+          json.error?.message || 'Đồng bộ tự động thất bại',
       };
     }
     recordAutoSyncSuccess();
@@ -400,7 +400,7 @@ export async function syncAfterNoteEdit(
     return {
       ok: false,
       source: 'server',
-      errorMessage: 'Lỗi mạng khi đồng bộ tự động · Network error during auto-sync',
+      errorMessage: 'Lỗi mạng khi đồng bộ tự động',
     };
   }
 }
@@ -536,7 +536,7 @@ export async function triggerManualAccountSync(
       ok: false,
       source: 'server',
       errorMessage:
-        'Không kết nối được máy chủ đồng bộ đám mây — kiểm tra kết nối rồi thử lại · Unable to reach cloud sync server — check connection and retry.',
+        'Không kết nối được máy chủ đồng bộ đám mây — kiểm tra kết nối rồi thử lại.',
     };
   }
 }

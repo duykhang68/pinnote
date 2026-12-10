@@ -25,7 +25,7 @@
  * otherwise a bilingual JSON 404.
  */
 import firebaseConfig from '../firebase-applet-config.json';
-import { getDailyLimitWindowState } from '../src/lib/promoCodes';
+import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -84,7 +84,7 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
 const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
 
-interface Identity { sub: string; email: string; name: string; isAdmin: boolean }
+interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean }
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -93,8 +93,15 @@ function json(body: unknown, status = 200, extra: Record<string, string> = {}): 
   });
 }
 
-function err(status: number, code: string, vi: string, en: string): Response {
-  return json({ ok: false, error: { code, message: `${vi} · ${en}` } }, status);
+type ApiLang = 'vi' | 'en';
+function requestLang(request: Request): ApiLang {
+  const accept = (request.headers.get('accept-language') || '').toLowerCase();
+  return accept.startsWith('en') ? 'en' : 'vi';
+}
+// Single-language errors (PRM-153): exactly one message, chosen by
+// Accept-Language (vi default), plus a stable code for clients to translate.
+function err(status: number, code: string, vi: string, en: string, lang: ApiLang = 'vi'): Response {
+  return json({ ok: false, error: { code, message: lang === 'en' ? en : vi } }, status);
 }
 
 async function verifyIdentity(request: Request, env: Env): Promise<Identity | null> {
@@ -121,15 +128,15 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
       ...DEFAULT_ADMIN_EMAILS,
       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
     ]);
-    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email) };
+    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
   } catch {
     return null;
   }
 }
 
-const needAuth = () => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.');
-const noDb = () => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.');
-const noR2 = () => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.');
+const needAuth = (lang: ApiLang = 'vi') => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.', lang);
+const noDb = (lang: ApiLang = 'vi') => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.', lang);
+const noR2 = (lang: ApiLang = 'vi') => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.', lang);
 
 async function handleVault(request: Request, env: Env): Promise<Response> {
   if (!env.PINNOTE_DB) return noDb();
@@ -147,17 +154,20 @@ async function handleVault(request: Request, env: Env): Promise<Response> {
     if (raw.length > MAX_VAULT_BYTES) {
       return err(413, 'VAULT_TOO_LARGE', 'Vault vượt 2MB.', 'Vault exceeds 2MB.');
     }
-    let body: { vault?: unknown; planTier?: string };
-    try { body = JSON.parse(raw); } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
-    if (body.vault === undefined) return err(400, 'VAULT_REQUIRED', 'Thiếu trường vault.', 'Missing "vault" field.');
+    let body: { vault?: unknown };
+    try { body = JSON.parse(raw); } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', requestLang(request)); }
+    if (body.vault === undefined) return err(400, 'VAULT_REQUIRED', 'Thiếu trường vault.', 'Missing "vault" field.', requestLang(request));
     const now = new Date().toISOString();
+    // PRM-153: never trust a client-sent planTier — the D1 entitlement is
+    // the only source of truth for plan_tier.
+    const entitlement = await resolveEntitlement(env.PINNOTE_DB, who);
     await env.PINNOTE_DB.prepare(
       `INSERT INTO account_vaults (google_sub, email, plan_tier, vault_json, version, updated_at)
        VALUES (?, ?, ?, ?, 1, ?)
        ON CONFLICT(google_sub) DO UPDATE SET
-         email = excluded.email, vault_json = excluded.vault_json,
+         email = excluded.email, vault_json = excluded.vault_json, plan_tier = excluded.plan_tier,
          version = account_vaults.version + 1, updated_at = excluded.updated_at`
-    ).bind(who.sub, who.email, body.planTier === 'pro' ? 'pro' : 'free', JSON.stringify(body.vault), now).run();
+    ).bind(who.sub, who.email, entitlement.isPro ? 'pro' : 'free', JSON.stringify(body.vault), now).run();
     return json({ ok: true, updatedAt: now });
   }
   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức không hỗ trợ.', 'Method not allowed.');
@@ -239,6 +249,52 @@ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
 };
 const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
+
+// PRM-153: entitlement resolution straight from D1 — the single source of
+// truth shared by /api/auth/me, the vault writer and the sync endpoints.
+// A paid Polar row counts only while granted, unrevoked and unexpired
+// (expires_at stored as ISO-Z; compared against strftime so the string
+// comparison is chronological). Email fallback matches a paid row only
+// for verified emails. A live Retention Pro trial also counts.
+interface EntitlementInfo {
+  isPro: boolean;
+  planId: string | null;
+  planTier: string | null;
+  source: 'admin' | 'polar' | 'trial' | 'free';
+  expiresAt: string | null;
+}
+const ENTITLEMENT_SQL = `SELECT plan_id, plan_tier, expires_at FROM polar_payments
+  WHERE status = 'paid' AND granted = 1
+    AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
+async function resolveEntitlement(db: D1Database, who: Identity): Promise<EntitlementInfo> {
+  if (who.isAdmin) return { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null };
+  const orderBy = ' ORDER BY (expires_at IS NOT NULL), expires_at DESC, created_at DESC LIMIT 1';
+  let row = await db.prepare(`${ENTITLEMENT_SQL} AND google_sub = ?${orderBy}`).bind(who.sub)
+    .first<{ plan_id: string; plan_tier: string; expires_at: string | null }>();
+  if (!row && who.emailVerified && who.email) {
+    row = await db.prepare(`${ENTITLEMENT_SQL} AND lower(user_email) = ?${orderBy}`).bind(who.email)
+      .first<{ plan_id: string; plan_tier: string; expires_at: string | null }>();
+  }
+  if (row) return { isPro: true, planId: row.plan_id, planTier: row.plan_tier, source: 'polar', expiresAt: row.expires_at };
+  const trial = await db.prepare('SELECT pro_trial_until FROM retention_balances WHERE user_id = ?').bind(who.sub)
+    .first<{ pro_trial_until: string | null }>();
+  if (trial?.pro_trial_until && trial.pro_trial_until > new Date().toISOString()) {
+    return { isPro: true, planId: null, planTier: 'Pro Trial', source: 'trial', expiresAt: trial.pro_trial_until };
+  }
+  return { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+}
+
+// Expiry per plan (PRM-153): the $1 flash plan ends at the daily-limit
+// window end (never lifetime); monthly renews extend from the current
+// expiry when still valid, otherwise from now.
+function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
+  if (planId === 'lifetime') return null;
+  if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
+  const days = planId === 'monthly' ? 32 : 370;
+  const existing = existingExpiresAt ? Date.parse(existingExpiresAt) : NaN;
+  const base = Number.isFinite(existing) && existing > now.getTime() ? existing : now.getTime();
+  return new Date(base + days * 86_400_000).toISOString();
+}
 
 function polarProductId(env: Env, planId: PolarPlanId): string {
   switch (planId) {
@@ -395,10 +451,14 @@ async function verifyPolarSignature(env: Env, req: Request, rawBody: string): Pr
     const decoded = b64ToBytes(secret.slice(prefixIdx + 1));
     if (decoded) candidates.push(decoded);
   }
-  const signed = new TextEncoder().encode(`${webhookId}.${timestamp}.`);
-  const signedBody = new Uint8Array(signed.length + rawBody.length);
-  signedBody.set(signed);
-  signedBody.set(new TextEncoder().encode(rawBody), signed.length);
+  // PRM-153: encode both parts to UTF-8 bytes first — rawBody.length is a
+  // UTF-16 length and undercounts multibyte (e.g. Vietnamese) characters,
+  // which truncated the signed payload and broke HMAC verification.
+  const signedPrefix = new TextEncoder().encode(`${webhookId}.${timestamp}.`);
+  const bodyBytes = new TextEncoder().encode(rawBody);
+  const signedBody = new Uint8Array(signedPrefix.byteLength + bodyBytes.byteLength);
+  signedBody.set(signedPrefix);
+  signedBody.set(bodyBytes, signedPrefix.byteLength);
   for (const candidate of candidates) {
     try {
       const key = await crypto.subtle.importKey('raw', candidate as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -422,29 +482,34 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   const eventType = String(event.type || '');
   const data = (event.data ?? {}) as Record<string, unknown>;
   const db = env.PINNOTE_DB;
+  const lang = requestLang(request);
+  // PRM-153: any D1 failure here must surface as 500 so Polar retries —
+  // never acknowledge (200) an event we could not durably record, and
+  // never mark it processed before its writes succeed.
+  const dbFailed = () => err(500, 'WEBHOOK_DB_FAILED', 'Không ghi được webhook vào cơ sở dữ liệu.', 'Could not record the webhook in the database.', lang);
   if (db && webhookId) {
     try {
       const seen = await db.prepare('SELECT event_id FROM processed_webhook_events WHERE event_id = ?').bind(webhookId).first();
       if (seen) return json({ ok: true, data: { received: true, duplicate: true } });
-    } catch { /* table check best-effort */ }
+    } catch { return dbFailed(); }
   }
   const metadata = (data.metadata ?? {}) as Record<string, unknown>;
   const str = (v: unknown) => (typeof v === 'string' && v ? v : '');
   const checkoutId = str(data.checkout_id) || (eventType.startsWith('checkout') ? str(data.id) : '');
   const orderId = eventType.startsWith('order') ? str(data.id) : '';
   const customerEmail = str(data.customer_email) || str((data.customer as Record<string, unknown> | undefined)?.email).toLowerCase();
-  let pending: { google_sub: string; user_email: string; plan_id: string } | null = null;
+  let pending: { google_sub: string; user_email: string; plan_id: string; expires_at: string | null } | null = null;
   if (db && checkoutId) {
     try {
-      pending = await db.prepare('SELECT google_sub, user_email, plan_id FROM polar_payments WHERE checkout_id = ? ORDER BY created_at DESC LIMIT 1').bind(checkoutId).first();
-    } catch { /* ignore */ }
+      pending = await db.prepare('SELECT google_sub, user_email, plan_id, expires_at FROM polar_payments WHERE checkout_id = ? ORDER BY created_at DESC LIMIT 1').bind(checkoutId).first();
+    } catch { return dbFailed(); }
   }
   let sub = str(metadata.sub) || str(metadata.google_id) || str(metadata.user_id) || str(data.external_customer_id) || str(data.customer_external_id) || pending?.google_sub || '';
   if (!sub && db && customerEmail) {
     try {
       const byEmail = await db.prepare('SELECT google_sub FROM account_vaults WHERE lower(email) = ? LIMIT 1').bind(customerEmail).first<{ google_sub: string }>();
       sub = byEmail?.google_sub || '';
-    } catch { /* ignore */ }
+    } catch { return dbFailed(); }
   }
   const productId = str(data.product_id) || (Array.isArray(data.products) && typeof data.products[0] === 'string' ? String(data.products[0]) : '');
   const planIdRaw = str(metadata.plan_id) || str(metadata.pricing_plan_id) || pending?.plan_id || polarPlanFromProductId(env, productId);
@@ -453,41 +518,189 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
     || (eventType === 'order.created' && data.status === 'paid')
     || (eventType === 'checkout.updated' && data.status === 'succeeded');
   const nowIso = new Date().toISOString();
+  const isRefunded = eventType === 'order.refunded' || (eventType === 'order.updated' && data.status === 'refunded');
+  const isRevoked = !isRefunded && (
+    eventType === 'subscription.revoked' || eventType === 'subscription.canceled'
+    || eventType === 'subscription.past_due' || eventType === 'subscription.unpaid');
   let granted = false;
   if (db && sub && planId && isPaid) {
     const amountRaw = data.total_amount ?? data.amount;
     const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
     const email = customerEmail || pending?.user_email || '';
+    const expiresAt = polarExpiresAt(planId, new Date(nowIso), pending?.expires_at);
     try {
-      await db.prepare(
-        `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'paid', 1, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET order_id = excluded.order_id, event_id = excluded.event_id, event_type = excluded.event_type,
-           status = 'paid', granted = 1, amount_usd = excluded.amount_usd, updated_at = excluded.updated_at`
-      ).bind(orderId ? `polar-${orderId}` : pending ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, eventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso).run();
+      // PRM-153: flip the pending checkout row in place (one row per
+      // transaction); insert only when no row exists for this checkout.
+      let updated = 0;
+      if (checkoutId) {
+        const res = await db.prepare(
+          `UPDATE polar_payments SET status = 'paid', granted = 1, order_id = ?, event_id = ?, event_type = ?,
+             user_email = CASE WHEN ? <> '' THEN ? ELSE user_email END, amount_usd = ?, expires_at = ?, revoked_at = NULL, updated_at = ?
+           WHERE checkout_id = ?`
+        ).bind(orderId || null, webhookId, eventType, email, email, amountUsd, expiresAt, nowIso, checkoutId).run() as { meta?: { changes?: number } };
+        updated = res?.meta?.changes ?? 0;
+      }
+      if (!updated) {
+        await db.prepare(
+          `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'paid', 1, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET order_id = excluded.order_id, event_id = excluded.event_id, event_type = excluded.event_type,
+             status = 'paid', granted = 1, amount_usd = excluded.amount_usd, expires_at = excluded.expires_at, revoked_at = NULL, updated_at = excluded.updated_at`
+        ).bind(orderId ? `polar-${orderId}` : pending ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, eventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso, expiresAt).run();
+      }
       // Unlock Pro on the existing vault row (never clobbers vault_json; new subs pick the
       // grant up via polar_payments once they sync a vault).
       await db.prepare('UPDATE account_vaults SET plan_tier = ?, email = CASE WHEN ? <> \'\' THEN ? ELSE email END, updated_at = ? WHERE google_sub = ?')
         .bind('pro', email, email, nowIso, sub).run();
       granted = true;
-    } catch { /* D1 write failure surfaces as granted=false; Polar retries the webhook */ }
-  } else if (db && sub && planId && eventType === 'subscription.revoked') {
+    } catch { return dbFailed(); }
+  } else if (db && sub && (isRevoked || isRefunded)) {
     try {
-      await db.prepare("UPDATE polar_payments SET status = 'failed', granted = 0, updated_at = ? WHERE google_sub = ? AND plan_id = ? AND status = 'paid'")
-        .bind(nowIso, sub, planId).run();
-      const remaining = await db.prepare("SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1").bind(sub).first<{ n: number }>();
+      const newStatus = isRefunded ? 'refunded' : 'revoked';
+      if (planId) {
+        await db.prepare('UPDATE polar_payments SET status = ?, granted = 0, revoked_at = ?, updated_at = ? WHERE google_sub = ? AND plan_id = ? AND status = \'paid\'')
+          .bind(newStatus, nowIso, nowIso, sub, planId).run();
+      } else {
+        await db.prepare('UPDATE polar_payments SET status = ?, granted = 0, revoked_at = ?, updated_at = ? WHERE google_sub = ? AND status = \'paid\'')
+          .bind(newStatus, nowIso, nowIso, sub).run();
+      }
+      const remaining = await db.prepare(
+        `SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1
+           AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`
+      ).bind(sub).first<{ n: number }>();
       if (!remaining?.n) {
         await db.prepare("UPDATE account_vaults SET plan_tier = 'free', updated_at = ? WHERE google_sub = ?").bind(nowIso, sub).run();
       }
-    } catch { /* best-effort downgrade */ }
+      granted = false;
+    } catch { return dbFailed(); }
   }
+  // Only reached after every D1 write above succeeded (or none was needed):
+  // now it is safe to record the event as processed.
   if (db && webhookId) {
     try {
       await db.prepare('INSERT INTO processed_webhook_events (event_id, event_type, received_at) VALUES (?, ?, ?) ON CONFLICT(event_id) DO NOTHING')
         .bind(webhookId, eventType, nowIso).run();
-    } catch { /* ignore */ }
+    } catch { return dbFailed(); }
   }
   return json({ ok: true, data: { received: true, duplicate: false, granted } });
+}
+
+// --- Cloud note sync over D1 account_vaults (PRM-153) ---
+// Client contract (src/lib/googleSyncClient.ts): every endpoint answers
+// { ok, data: { folders?, syncedAt, manualQuota, manualSyncRemaining } };
+// manual-quota exhaustion answers 429 with error.code
+// 'MANUAL_SYNC_LIMIT_REACHED' + error.manualQuota. planTier sent by the
+// client is ignored — plan_tier always comes from resolveEntitlement().
+const MANUAL_SYNC_DAILY_LIMIT = 3;
+
+interface SyncFolderLike {
+  id?: string;
+  updatedAt?: number;
+  createdAt?: number;
+  notes?: Array<{ updatedAt?: number }>;
+  [key: string]: unknown;
+}
+function folderStamp(folder: SyncFolderLike): number {
+  if (typeof folder.updatedAt === 'number' && folder.updatedAt > 0) return folder.updatedAt;
+  let max = 0;
+  for (const note of folder.notes ?? []) if (typeof note?.updatedAt === 'number') max = Math.max(max, note.updatedAt);
+  return max;
+}
+// Per-folder last-write-wins by updatedAt (ties favour the incoming copy).
+function mergeSyncFolders(serverFolders: SyncFolderLike[], clientFolders: SyncFolderLike[]): SyncFolderLike[] {
+  const byId = new Map<string, SyncFolderLike>();
+  for (const f of serverFolders) if (f?.id) byId.set(f.id, f);
+  for (const f of clientFolders) {
+    if (!f?.id) continue;
+    const existing = byId.get(f.id);
+    if (!existing || folderStamp(f) >= folderStamp(existing)) byId.set(f.id, f);
+  }
+  // Client order first (device-local arrangement), server-only extras appended.
+  const ordered: SyncFolderLike[] = [];
+  const seen = new Set<string>();
+  for (const f of clientFolders) {
+    if (f?.id && byId.has(f.id) && !seen.has(f.id)) { ordered.push(byId.get(f.id) as SyncFolderLike); seen.add(f.id); }
+  }
+  for (const [id, f] of byId) if (!seen.has(id)) ordered.push(f);
+  return ordered;
+}
+function foldersFromVaultJson(raw: string): SyncFolderLike[] {
+  try {
+    const parsed = JSON.parse(raw) as { folders?: SyncFolderLike[] } | SyncFolderLike[];
+    if (Array.isArray(parsed)) return parsed;
+    return Array.isArray(parsed?.folders) ? parsed.folders : [];
+  } catch { return []; }
+}
+// Server-owned date key (UTC YYYY-MM-DD): never taken from the client, so a
+// device clock change cannot reset the daily manual-sync allowance.
+function serverDateKey(): string { return new Date().toISOString().slice(0, 10); }
+interface ManualQuotaState { dateKey: string; used: number; limit: 3; remaining: number; lastManualSyncAt: string | null }
+async function manualQuotaState(db: D1Database, sub: string, usedOverride?: number): Promise<ManualQuotaState> {
+  const dateKey = serverDateKey();
+  const row = await db.prepare('SELECT used, updated_at FROM manual_sync_usage WHERE google_sub = ? AND date_key = ?')
+    .bind(sub, dateKey).first<{ used: number; updated_at: string }>();
+  const used = Math.min(MANUAL_SYNC_DAILY_LIMIT, Math.max(0, usedOverride ?? row?.used ?? 0));
+  return { dateKey, used, limit: MANUAL_SYNC_DAILY_LIMIT, remaining: Math.max(0, MANUAL_SYNC_DAILY_LIMIT - used), lastManualSyncAt: row?.updated_at ?? null };
+}
+async function storeSyncSnapshot(db: D1Database, who: Identity, folders: SyncFolderLike[], isPro: boolean): Promise<string> {
+  const now = new Date().toISOString();
+  await db.prepare(
+    `INSERT INTO account_vaults (google_sub, email, plan_tier, vault_json, version, updated_at)
+     VALUES (?, ?, ?, ?, 1, ?)
+     ON CONFLICT(google_sub) DO UPDATE SET
+       email = excluded.email, vault_json = excluded.vault_json, plan_tier = excluded.plan_tier,
+       version = account_vaults.version + 1, updated_at = excluded.updated_at`
+  ).bind(who.sub, who.email, isPro ? 'pro' : 'free', JSON.stringify({ folders }), now).run();
+  return now;
+}
+async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto' | 'manual'): Promise<Response> {
+  const lang = requestLang(request);
+  if (!env.PINNOTE_DB) return noDb(lang);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  const raw = await request.text();
+  if (raw.length > MAX_VAULT_BYTES) return err(413, 'VAULT_TOO_LARGE', 'Dữ liệu đồng bộ vượt 2MB.', 'Sync payload exceeds 2MB.', lang);
+  let body: { folders?: unknown };
+  try { body = JSON.parse(raw) as { folders?: unknown }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang); }
+  const clientFolders = Array.isArray(body.folders) ? (body.folders as SyncFolderLike[]) : [];
+  const db = env.PINNOTE_DB;
+  const quota = await manualQuotaState(db, who.sub);
+  if (mode === 'manual' && quota.remaining <= 0) {
+    return json({
+      ok: false,
+      error: {
+        code: 'MANUAL_SYNC_LIMIT_REACHED',
+        message: lang === 'en' ? 'Daily manual sync limit reached (3/3 used today). Resets tomorrow.' : 'Đã hết lượt đồng bộ thủ công hôm nay (3/3). Hôm mai sẽ được làm mới.',
+        manualQuota: quota,
+        manualSyncRemaining: quota.remaining,
+      },
+    }, 429);
+  }
+  const entitlement = await resolveEntitlement(db, who);
+  const existing = await db.prepare('SELECT vault_json FROM account_vaults WHERE google_sub = ?').bind(who.sub)
+    .first<{ vault_json: string }>();
+  const serverFolders = existing ? foldersFromVaultJson(existing.vault_json) : [];
+  const merged = mergeSyncFolders(serverFolders, clientFolders);
+  await storeSyncSnapshot(db, who, merged, entitlement.isPro);
+  let finalQuota = quota;
+  if (mode === 'manual') {
+    const now = new Date().toISOString();
+    await db.prepare(
+      `INSERT INTO manual_sync_usage (google_sub, date_key, used, updated_at) VALUES (?, ?, 1, ?)
+       ON CONFLICT(google_sub, date_key) DO UPDATE SET used = manual_sync_usage.used + 1, updated_at = excluded.updated_at`
+    ).bind(who.sub, quota.dateKey, now).run();
+    finalQuota = await manualQuotaState(db, who.sub);
+  }
+  const syncedAt = Date.now();
+  return json({
+    ok: true,
+    data: {
+      ...(mode === 'auto' ? {} : { folders: merged }),
+      syncedAt,
+      manualQuota: finalQuota,
+      manualSyncRemaining: finalQuota.remaining,
+    },
+  });
 }
 
 // --- First-party route analytics + demographics (D1 pinnotedb) ---
@@ -608,7 +821,10 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
         'INSERT INTO ad_spot_events (spot_id, campaign_name, route_path, event_type, traffic_type, visitor_hash, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(String(body.adEvent.spotId).slice(0, 80), String(body.adEvent.campaignName || '').slice(0, 120), path, body.adEvent.type, type, vhash, sub, nowIso).run();
     }
-    if (sub && type === 'human') {
+    // PRM-153: demographics are only written for a verified Firebase
+    // identity, keyed by the token's sub — never by a client-sent body.sub.
+    const verifiedWho = type === 'human' ? await verifyIdentity(request, env) : null;
+    if (verifiedWho && type === 'human') {
       const demo = body.demographics ?? {};
       const ageGroup = String(demo.ageGroup || '').trim().slice(0, 32);
       const gender = String(demo.gender || '').trim().slice(0, 32);
@@ -628,7 +844,7 @@ async function handleTrack(request: Request, env: Env): Promise<Response> {
            total_visits = user_demographics.total_visits + 1,
            last_seen_at = excluded.last_seen_at,
            updated_at = excluded.updated_at`
-      ).bind(sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, country, device,
+      ).bind(verifiedWho.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, country, device,
         String(body.language || '').slice(0, 32), nowIso, nowIso).run();
     }
   } catch {
@@ -790,38 +1006,28 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
 // protected route still enforces its own 401/403 checks independently.
 async function handleAuthMe(request: Request, env: Env): Promise<Response> {
   const who = await verifyIdentity(request, env);
-  if (!who) return needAuth();
-  let isPro = false;
-  if (env.PINNOTE_DB) {
-    try {
-      const bySub = await env.PINNOTE_DB.prepare(
-        "SELECT 1 AS ok FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1 LIMIT 1"
-      ).bind(who.sub).first<{ ok: number }>();
-      const byEmail = !bySub && who.email
-        ? await env.PINNOTE_DB.prepare(
-            "SELECT 1 AS ok FROM polar_payments WHERE lower(user_email) = ? AND status = 'paid' AND granted = 1 LIMIT 1"
-          ).bind(who.email).first<{ ok: number }>()
-        : null;
-      isPro = Boolean(bySub || byEmail);
-      // Retention exchange: an active Pro trial window also counts as Pro.
-      if (!isPro) {
-        const trial = await env.PINNOTE_DB.prepare(
-          'SELECT pro_trial_until FROM retention_balances WHERE user_id = ?'
-        ).bind(who.sub).first<{ pro_trial_until: string | null }>();
-        if (trial?.pro_trial_until && trial.pro_trial_until > new Date().toISOString()) isPro = true;
-      }
-    } catch { isPro = false; }
-  }
+  if (!who) return needAuth(requestLang(request));
   const isAdmin = who.isAdmin;
+  // PRM-153: server-side D1 entitlement (paid Polar row still valid, or a
+  // live Retention Pro trial). Email fallback requires a verified email.
+  let entitlement: EntitlementInfo = isAdmin
+    ? { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null }
+    : { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+  if (env.PINNOTE_DB && !isAdmin) {
+    try { entitlement = await resolveEntitlement(env.PINNOTE_DB, who); }
+    catch { entitlement = { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }; }
+  }
+  const isPro = entitlement.isPro;
   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
   const zones = isAdmin
-    ? ['orangev2', 'internal-techblog', 'admin', 'pro-features']
+    ? ['internal-techblog', 'admin', 'pro-features']
     : isPro ? ['pro-features'] : [];
   return json({
     ok: true,
     authenticated: true,
     user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
     role,
+    entitlement,
     permissions: { isAdmin, isPro: isPro || isAdmin, zones },
     verifiedAt: Date.now(),
   });
@@ -1306,6 +1512,10 @@ export default {
       if (url.pathname === '/api/retention/status' && request.method === 'GET') return await handleRetentionStatus(request, env);
       if (url.pathname === '/api/retention/sync' && request.method === 'POST') return await handleRetentionSync(request, env);
       if (url.pathname === '/api/retention/exchange' && request.method === 'POST') return await handleRetentionExchange(request, env);
+      if (url.pathname === '/api/v1/health' && request.method === 'GET') return json({ ok: true, mode: 'cloudflare-d1' });
+      if (url.pathname === '/api/v1/sync/login' && request.method === 'POST') return await handleCloudSync(request, env, 'login');
+      if (url.pathname === '/api/v1/sync/auto' && request.method === 'POST') return await handleCloudSync(request, env, 'auto');
+      if (url.pathname === '/api/v1/sync/manual' && request.method === 'POST') return await handleCloudSync(request, env, 'manual');
       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
         return await handleMedia(request, env, url);

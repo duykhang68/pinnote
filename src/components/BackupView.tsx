@@ -314,7 +314,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 </button>
               )}
               <p className="text-[11px] leading-relaxed text-[var(--ws-muted)]">
-                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Cốc Cốc: run' })}{' '}
+                {pick({ vi: 'Để nạp bản unpacked trong Chrome, Edge, Brave hoặc Cốc Cốc: chạy', en: 'To load unpacked in Chrome, Edge, Brave, or Coc Coc: run' })}{' '}
                 <code className="font-mono-num text-[var(--ws-ink)]">npm run build</code>, copy{' '}
                 <code className="font-mono-num text-[var(--ws-ink)]">extension-manifest.json</code>{' '}
                 to <code className="font-mono-num text-[var(--ws-ink)]">dist/manifest.json</code>,

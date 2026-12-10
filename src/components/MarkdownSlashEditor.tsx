@@ -23,6 +23,7 @@ export interface MarkdownEditorHandle {
 }
 
 interface MarkdownSlashEditorProps {
+  locale?: 'vi' | 'en';
   value: string;
   onChange: (nextValue: string) => void;
   placeholder?: string;
@@ -142,6 +143,7 @@ function measureCaretOffsetPx(el: HTMLTextAreaElement, textBeforeCaret: string):
 }
 
 export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+  locale = 'vi',
   value,
   onChange,
   placeholder = 'Type / for commands, or start writing…',
@@ -152,6 +154,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
   onCursorChange,
   editorRef,
 }) => {
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const parsedLines = useMemo(() => parseLinesWithContext(value), [value]);
   const rawLines = useMemo(() => value.split('\n'), [value]);
 
@@ -791,7 +794,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
                   <span className="font-bold uppercase tracking-wider">
                     {line.language ? `CODE · ${line.language}` : 'CODE BLOCK'}
                   </span>
-                  <span className="text-[9px]">Ctrl+Enter to exit</span>
+                  <span className="text-[9px]">{pick('Ctrl+Enter để thoát', 'Ctrl+Enter to exit')}</span>
                 </div>
               );
             }
@@ -1038,7 +1041,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
                   {slashMenu.query ? `FILTER: /${slashMenu.query}` : 'MARKDOWN BLOCKS'}
                 </span>
               </span>
-              <span className="text-[9px]">↑↓ · ENTER</span>
+              <span className="text-[9px]">{pick('↑↓ · ENTER', '↑↓ · ENTER')}</span>
             </div>
 
             <div className="max-h-[252px] overflow-y-auto flat-scroll divide-y divide-[#DADCE0]">

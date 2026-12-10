@@ -141,7 +141,17 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
     };
   }, [googleSub, flushSync]);
 
-  if (!googleSub) return null;
+  // PRM-153 (CLS = 0): keep the 52px frame mounted for guests too, so the
+  // HUD appearing after sign-in never pushes the Word-Break board down.
+  if (!googleSub) {
+    return (
+      <div
+        aria-hidden="true"
+        className="h-[52px] px-3 border-b-2 border-transparent flex items-center"
+        style={{ borderRadius: 0, boxShadow: 'none' }}
+      />
+    );
+  }
 
   const value = isActive
     ? formatRetentionClock(displaySeconds)

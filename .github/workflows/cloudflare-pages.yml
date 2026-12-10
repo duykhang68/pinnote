@@ -48,10 +48,10 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Single-language guard (Batch 1): Pricing/Checkout surface must stay
+      # Single-language guard (PRM-153): the whole components tree must stay
       # free of stacked VI+EN strings and English inside `vi` fields.
-      - name: Audit single-language Pricing surface (i18n guard)
-        run: node scripts/audit-locale.mjs src/components/ProUpgradeView.tsx src/components/CheckoutView.tsx src/components/PricingLivePreview.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
+      - name: Audit single-language UI surface (i18n guard)
+        run: node scripts/audit-locale.mjs src/components/*.tsx src/components/admin/*.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
 
       - name: Check Cloudflare secrets are configured
         id: cf-secrets

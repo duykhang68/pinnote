@@ -106,9 +106,11 @@ function purgeLegacyMetric(value: unknown, seedValue: number): number {
 }
 
 export const PLAN_PRICES_USD: Record<Exclude<PlanTier, 'Free'>, number> = {
-  'Pro Monthly': 4,
-  'Pro Yearly': 32,
-  Lifetime: 59,
+  // PRM-153: khớp 100% với pricingCatalog.ts / POLAR_PLAN_AMOUNT phía server
+  // (pack-3 $60, student $18, daily-limit $1 không thuộc PlanTier nên nằm ở catalog).
+  'Pro Monthly': 5,
+  'Pro Yearly': 48,
+  Lifetime: 99,
 };
 
 /**

@@ -77,6 +77,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
   const faqSectionRef = useRef<HTMLElement | null>(null);
   const guideTocRef = useRef<HTMLElement | null>(null);
   const copy = LOCALE_COPY[locale];
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
 
   useSmartJumpExpand('discovery-faq', () => setFaqSectionOpen(true), faqSectionRef);
   useSmartJumpExpand('guide-toc', () => setGuideTocOpen(true), guideTocRef);
@@ -178,7 +179,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#4285F4] hover:underline cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>All Templates</span>
+                  <span>{pick({ vi: 'Tất cả mẫu', en: 'All Templates' })}</span>
                 </button>
                 <div className="flex items-center gap-1.5">
                   <span
@@ -330,7 +331,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                     onClick={() => onNavigateDiscovery('templates', tpl.slug)}
                     className="min-h-[34px] px-2.5 bg-white hover:border-[#4285F4] text-[#202124] border border-[#DADCE0] text-[11px] font-bold cursor-pointer"
                   >
-                    Preview
+                    {pick({ vi: 'Xem trước', en: 'Preview' })}
                   </button>
                   <button
                     type="button"
@@ -360,7 +361,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#4285F4] hover:underline cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>All Guides</span>
+                  <span>{pick({ vi: 'Tất cả hướng dẫn', en: 'All Guides' })}</span>
                 </button>
                 <span className="font-mono-num text-[10px] text-[#5F6368]">
                   {activeGuide.category} · {activeGuide.readMinutes} MIN READ · {activeGuide.publishedAt}
@@ -534,7 +535,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                       className="min-h-[34px] px-3 bg-[#202124] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <BookOpen className="w-3 h-3" />
-                      <span>Read Guide</span>
+                      <span>{pick({ vi: 'Đọc hướng dẫn', en: 'Read Guide' })}</span>
                     </button>
                     {linked && (
                       <button
@@ -583,7 +584,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                   className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>{isIOS ? 'Add to iPhone / iPad Home Screen' : copy.installPwaCta}</span>
+                  <span>{isIOS ? pick({ vi: 'Thêm vào màn hình chính iPhone / iPad', en: 'Add to iPhone / iPad Home Screen' }) : copy.installPwaCta}</span>
                 </button>
                 <button
                   type="button"
@@ -591,7 +592,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                   className="min-h-[40px] px-4 bg-white border border-[#DADCE0] hover:border-[#202124] text-[#202124] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-4 h-4 text-[#4285F4]" />
-                  <span>Browse Templates</span>
+                  <span>{pick({ vi: 'Duyệt mẫu', en: 'Browse Templates' })}</span>
                 </button>
               </div>
             </div>
@@ -662,7 +663,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="px-2 py-0.5 bg-[#202124] text-white font-mono-num text-[10px] font-bold inline-flex items-center gap-1">
                   <Chrome className="w-3 h-3 text-[#4285F4]" />
-                  <span>CHROME EXTENSION · MANIFEST V3</span>
+                  <span>{pick({ vi: 'TIỆN ÍCH CHROME · MANIFEST V3', en: 'CHROME EXTENSION · MANIFEST V3' })}</span>
                 </span>
                 <span className="font-mono-num text-[10px] font-bold text-[#34A853]">
                   MINIMAL PERMISSIONS: STORAGE ONLY
@@ -684,7 +685,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                   className="min-h-[40px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Chrome className="w-4 h-4" />
-                  <span>Open Post-Install Onboarding</span>
+                  <span>{pick({ vi: 'Mở hướng dẫn sau khi cài đặt', en: 'Open Post-Install Onboarding' })}</span>
                 </button>
                 <button
                   type="button"
@@ -699,19 +700,43 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
 
           <div className="duo-split-grid">
             <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
-              <h2 className="m-0 text-sm font-bold text-[#202124]">Store-Ready MV3 Privacy</h2>
+              <h2 className="m-0 text-sm font-bold text-[#202124]">{pick({ vi: 'Quyền riêng tư MV3 sẵn sàng phát hành', en: 'Store-Ready MV3 Privacy' })}</h2>
               <ul className="m-0 pl-4 space-y-1.5 text-xs text-[#5F6368]">
-                <li>Zero website-tracking or host permissions—strictly local <code>storage</code> only.</li>
-                <li>Runs 100% offline with instant <code>chrome.storage.local</code> hydration.</li>
-                <li>Export AES-256 encrypted JSON snapshots to move notes to iPhone or iPad.</li>
+                <li>
+                  {locale === 'en' ? (
+                    <>
+                      Zero website-tracking or host permissions—strictly local{' '}
+                      <code>storage</code> only.
+                    </>
+                  ) : (
+                    <>
+                      Không theo dõi trang web hay quyền host — chỉ lưu trữ cục bộ{' '}
+                      <code>storage</code> duy nhất.
+                    </>
+                  )}
+                </li>
+                <li>
+                  {locale === 'en' ? (
+                    <>
+                      Runs 100% offline with instant{' '}
+                      <code>chrome.storage.local</code> hydration.
+                    </>
+                  ) : (
+                    <>
+                      Chạy ngoại tuyến 100% với nạp dữ liệu tức thì bằng{' '}
+                      <code>chrome.storage.local</code>.
+                    </>
+                  )}
+                </li>
+                <li>
+                  {pick({ vi: 'Xuất snapshot JSON mã hoá AES-256 để chuyển ghi chú sang iPhone hoặc iPad.', en: 'Export AES-256 encrypted JSON snapshots to move notes to iPhone or iPad.' })}
+                </li>
               </ul>
             </section>
             <section className="bg-white border border-[#DADCE0] p-4 space-y-2">
-              <h2 className="m-0 text-sm font-bold text-[#202124]">Value-Driven Pro &amp; Lifetime</h2>
+              <h2 className="m-0 text-sm font-bold text-[#202124]">{pick({ vi: 'Giá trị Pro & Lifetime', en: 'Value-Driven Pro & Lifetime' })}</h2>
               <p className="m-0 text-xs text-[#5F6368] leading-relaxed">
-                Core quick-capture and Markdown slash commands stay free forever. Upgrade to Pro or
-                Lifetime when you want Focus Mode Split Preview, 6 themes, AES-256 backups, and
-                watermark-free A4 PDF export.
+                {pick({ vi: 'Ghi nhanh cốt lõi và lệnh gạch chéo Markdown luôn miễn phí. Nâng cấp Pro hoặc Lifetime khi bạn cần Xem trước chia đôi Chế độ Tập trung, 6 giao diện, sao lưu AES-256 và xuất PDF A4 không hình mờ.', en: 'Core quick-capture and Markdown slash commands stay free forever. Upgrade to Pro or Lifetime when you want Focus Mode Split Preview, 6 themes, AES-256 backups, and watermark-free A4 PDF export.' })}
               </p>
               <button
                 type="button"
@@ -719,7 +744,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                 className="min-h-[34px] px-3 bg-[#34A853] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Crown className="w-3.5 h-3.5" />
-                <span>View Transparent Pricing</span>
+                <span>{pick({ vi: 'Xem bảng giá minh bạch', en: 'View Transparent Pricing' })}</span>
               </button>
             </section>
           </div>
@@ -792,21 +817,21 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2">
             <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
-              FREE FOREVER + PRO
+              {pick({ vi: 'MIỄN PHÍ MÃI + PRO', en: 'FREE FOREVER + PRO' })}
             </span>
             <span className="text-xs font-bold text-[#202124]">
-              Start free offline. Upgrade only when you need encrypted packs &amp; clean A4 PDF.
+              {pick({ vi: 'Bắt đầu miễn phí ngoại tuyến. Chỉ nâng cấp khi bạn cần gói mã hoá & PDF A4 sạch.', en: 'Start free offline. Upgrade only when you need encrypted packs & clean A4 PDF.' })}
             </span>
           </div>
           <div className="flex flex-wrap gap-3 text-[11px] text-[#5F6368]">
             <span className="inline-flex items-center gap-1">
-              <Check className="w-3 h-3 text-[#34A853]" /> Unlimited local folders
+              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Thư mục cục bộ không giới hạn', en: 'Unlimited local folders' })}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Check className="w-3 h-3 text-[#34A853]" /> Pro $4/mo yearly
+              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Pro $4/tháng theo năm', en: 'Pro $4/mo yearly' })}
             </span>
             <span className="inline-flex items-center gap-1">
-              <Check className="w-3 h-3 text-[#34A853]" /> Lifetime $99 once
+              <Check className="w-3 h-3 text-[#34A853]" /> {pick({ vi: 'Lifetime $99 một lần', en: 'Lifetime $99 once' })}
             </span>
           </div>
         </div>
@@ -815,7 +840,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
           onClick={onOpenPricing}
           className="min-h-[38px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
         >
-          Compare Plans
+          {pick({ vi: 'So sánh các gói', en: 'Compare Plans' })}
         </button>
       </section>
 

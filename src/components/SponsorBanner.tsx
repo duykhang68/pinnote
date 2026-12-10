@@ -14,6 +14,7 @@ import {
   selectAdForSlot,
 } from '../lib/adEngine';
 import { getAdSpotById } from '../lib/adEntitlement';
+import type { SupportedLocale } from '../data/seoContent';
 
 interface DirectBrandAdSlotProps {
   slotId: string;
@@ -33,6 +34,7 @@ interface DirectBrandAdSlotProps {
     userTier: 'guest' | 'free';
   }) => void;
   onOpenUpgrade: () => void;
+  locale?: SupportedLocale;
 }
 
 /**
@@ -52,7 +54,9 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
   previewUnit = null,
   onRecordEvent,
   onOpenUpgrade,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
   const containerRef = useRef<HTMLElement | null>(null);
   const impressionLoggedRef = useRef<string | null>(null);
   const spotLockedHeightPx = getAdSpotById(adsState, slotId)?.lockedHeightPx;
@@ -156,16 +160,16 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
     if (slotId === 'discovery_inline_card') {
       return (
         <aside
-          aria-label="PinNote Pro house message"
+          aria-label={pick({ vi: 'Thông điệp giới thiệu PinNote Pro', en: 'PinNote Pro house message' })}
           style={spotLockedHeightPx ? { minHeight: `${spotLockedHeightPx}px` } : undefined}
           className="min-h-[84px] w-full bg-[#F8F9FA] border border-[#DADCE0] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 print:hidden"
         >
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="text-[10px] font-mono-num font-semibold text-[#5F6368]">
-              PINNOTE PRO · AD-FREE WORKSPACE
+              {pick({ vi: 'PINNOTE PRO · KHÔNG GIAN LÀM VIỆC KHÔNG QUẢNG CÁO', en: 'PINNOTE PRO · AD-FREE WORKSPACE' })}
             </div>
             <p className="m-0 text-xs font-bold text-[#202124]">
-              Go 100% ad-free across iPhone Duo, iPad &amp; Chrome Extension — plus Focus Mode &amp; Paid Sync API.
+              {pick({ vi: 'Bỏ quảng cáo hoàn toàn trên iPhone Duo, iPad & Tiện ích Chrome — kèm Chế độ Tập trung & API Đồng bộ trả phí.', en: 'Go 100% ad-free across iPhone Duo, iPad & Chrome Extension — plus Focus Mode & Paid Sync API.' })}
             </p>
           </div>
           <button
@@ -173,7 +177,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
             onClick={onOpenUpgrade}
             className="min-h-[44px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>See Plans</span>
+            <span>{pick({ vi: 'Xem các gói', en: 'See Plans' })}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </aside>
@@ -182,17 +186,17 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
 
     return (
       <aside
-        aria-label="PinNote Pro upgrade strip"
+        aria-label={pick({ vi: 'Dải nâng cấp PinNote Pro', en: 'PinNote Pro upgrade strip' })}
         style={spotLockedHeightPx ? { height: `${spotLockedHeightPx}px` } : undefined}
       className="h-[62px] shrink-0 w-full flex items-center justify-center border-t border-[var(--ws-border)] bg-[var(--ws-canvas)] px-2 print:hidden"
       >
         <div className="w-full max-w-[728px] h-[50px] shrink-0 flex items-center justify-between gap-2 px-3 border border-[#DADCE0] bg-white">
           <div className="min-w-0 flex-1">
             <div className="text-[10px] font-mono-num text-[#5F6368] leading-none">
-              FREE EDITION · DIRECT SPONSOR SLOT
+              {pick({ vi: 'BẢN MIỄN PHÍ · VỊ TRÍ TÀI TRỢ TRỰC TIẾP', en: 'FREE EDITION · DIRECT SPONSOR SLOT' })}
             </div>
             <p className="mt-1 mb-0 text-[11px] font-semibold text-[#202124] truncate leading-tight">
-              Upgrade to Pro ($4/mo) or Lifetime for 100% Ad-Free Notes &amp; AES-256 Backups
+              {pick({ vi: 'Nâng cấp Pro ($4/tháng) hoặc Lifetime để ghi chú không quảng cáo 100% & Sao lưu AES-256', en: 'Upgrade to Pro ($4/mo) or Lifetime for 100% Ad-Free Notes & AES-256 Backups' })}
             </p>
           </div>
           <button
@@ -251,7 +255,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
                     onClick={onOpenUpgrade}
                     className="text-[#4285F4] hover:underline font-semibold cursor-pointer"
                   >
-                    Remove ads
+                    {pick({ vi: 'Bỏ quảng cáo', en: 'Remove ads' })}
                   </button>
                 </>
               )}
@@ -354,7 +358,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
                     onClick={onOpenUpgrade}
                     className="hidden sm:inline text-[#4285F4] hover:underline font-semibold cursor-pointer whitespace-nowrap"
                   >
-                    Go Ad-Free
+                    {pick({ vi: 'Bỏ quảng cáo', en: 'Go Ad-Free' })}
                   </button>
                 </>
               )}

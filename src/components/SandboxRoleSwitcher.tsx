@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lightbulb, Terminal, X } from 'lucide-react';
 import type { UserRole } from '../types/admin';
+import type { SupportedLocale } from '../data/seoContent';
 
 interface SandboxRoleSwitcherProps {
   role: UserRole;
@@ -9,14 +10,15 @@ interface SandboxRoleSwitcherProps {
   onOpenAdmin: () => void;
   onOpenChangelog: () => void;
   onClose: () => void;
+  locale?: SupportedLocale;
 }
 
 // Strict RBAC: Admin role cannot be spoofed via client sandbox; only non-admin UI tiers are previewable
-const ROLE_OPTIONS: Array<{ id: Exclude<UserRole, 'admin'>; label: string; color: string }> = [
-  { id: 'guest', label: 'Guest', color: '#5F6368' },
-  { id: 'free', label: 'Free', color: '#4285F4' },
-  { id: 'pro', label: 'Pro', color: '#34A853' },
-  { id: 'lifetime', label: 'Lifetime', color: '#FBBC05' },
+const ROLE_OPTIONS: Array<{ id: Exclude<UserRole, 'admin'>; label: { vi: string; en: string }; color: string }> = [
+  { id: 'guest', label: { vi: 'Khách', en: 'Guest' }, color: '#5F6368' },
+  { id: 'free', label: { vi: 'Miễn phí', en: 'Free' }, color: '#4285F4' },
+  { id: 'pro', label: { vi: 'Pro', en: 'Pro' }, color: '#34A853' },
+  { id: 'lifetime', label: { vi: 'Lifetime', en: 'Lifetime' }, color: '#FBBC05' },
 ];
 
 export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
@@ -26,23 +28,25 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
   onOpenAdmin,
   onOpenChangelog,
   onClose,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
   return (
     <div
       role="region"
-      aria-label="Sandbox Tier Preview Switcher"
+      aria-label={pick({ vi: 'Bộ chuyển đổi xem trước hạng Sandbox', en: 'Sandbox Tier Preview Switcher' })}
       className="fixed bottom-16 right-3 z-50 w-[calc(100%-24px)] max-w-[366px] bg-[#202124] text-white border border-[#202124] p-3 space-y-2.5 print:hidden"
     >
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/15">
         <div className="flex items-center gap-1.5 text-xs font-bold">
           <Terminal className="w-3.5 h-3.5 text-[#FBBC05]" />
-          <span>Tier Preview Switcher</span>
+          <span>{pick({ vi: 'Bộ chuyển đổi xem trước hạng', en: 'Tier Preview Switcher' })}</span>
           <span className="font-mono-num text-[10px] text-white/60">Ctrl+Shift+D</span>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close tier preview switcher"
+          aria-label={pick({ vi: 'Đóng bộ chuyển đổi xem trước hạng', en: 'Close tier preview switcher' })}
           className="w-6 h-6 flex items-center justify-center bg-white/10 hover:bg-[#EA4335] text-white cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
@@ -65,7 +69,7 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
                 color: active ? (darkText ? '#202124' : '#FFFFFF') : '#DADCE0',
               }}
             >
-              {opt.label}
+              {pick(opt.label)}
             </button>
           );
         })}
@@ -74,8 +78,8 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-mono-num text-white/75 truncate">
           {isVerifiedAdmin
-            ? 'Verified Admin (Google SSO)'
-            : `Preview: ${role.toUpperCase()} · Admin requires SSO`}
+            ? pick({ vi: 'Admin đã xác thực (Google SSO)', en: 'Verified Admin (Google SSO)' })
+            : pick({ vi: `Xem trước: ${role.toUpperCase()} · Admin yêu cầu SSO`, en: `Preview: ${role.toUpperCase()} · Admin requires SSO` })}
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           <button

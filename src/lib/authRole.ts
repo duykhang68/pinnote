@@ -25,12 +25,23 @@ export interface RoleHydrationState {
   zones: string[];
   userSub: string | null;
   verifiedAt: number | null;
+  /** Server D1 entitlement (PRM-153); null until the server has answered. */
+  entitlement: ServerEntitlement | null;
+}
+
+export interface ServerEntitlement {
+  isPro: boolean;
+  planId: string | null;
+  planTier: string | null;
+  source: 'admin' | 'polar' | 'trial' | 'free';
+  expiresAt: string | null;
 }
 
 export interface ServerRolePayload {
   authenticated: true;
   user: { id: string; email: string; name: string };
   role: 'admin' | 'pro' | 'free';
+  entitlement?: ServerEntitlement;
   permissions: { isAdmin: boolean; isPro: boolean; zones: string[] };
   verifiedAt: number;
 }
@@ -43,6 +54,7 @@ export const ANONYMOUS_ROLE_STATE: RoleHydrationState = {
   zones: [],
   userSub: null,
   verifiedAt: null,
+  entitlement: null,
 };
 
 export const PENDING_ROLE_STATE: RoleHydrationState = {
@@ -53,6 +65,7 @@ export const PENDING_ROLE_STATE: RoleHydrationState = {
   zones: [],
   userSub: null,
   verifiedAt: null,
+  entitlement: null,
 };
 
 const CACHE_PREFIX = 'pinnote_role_hydration_v1:';
@@ -72,6 +85,7 @@ export function roleStateFromPayload(sub: string, payload: ServerRolePayload): R
     zones: Array.isArray(payload.permissions?.zones) ? [...payload.permissions.zones] : [],
     userSub: sub,
     verifiedAt: payload.verifiedAt ?? null,
+    entitlement: payload.entitlement ?? null,
   };
 }
 
@@ -125,7 +139,7 @@ export async function fetchServerRole(): Promise<ServerRoleResult> {
     });
     if (resp.status === 401 || resp.status === 403) return { kind: 'denied' };
     if (!resp.ok) return { kind: 'unavailable' };
-    const data = (await resp.json()) as { authenticated?: boolean; user?: ServerRolePayload['user']; role?: ServerRolePayload['role']; permissions?: ServerRolePayload['permissions']; verifiedAt?: number };
+    const data = (await resp.json()) as { authenticated?: boolean; user?: ServerRolePayload['user']; role?: ServerRolePayload['role']; entitlement?: ServerEntitlement; permissions?: ServerRolePayload['permissions']; verifiedAt?: number };
     if (data.authenticated !== true || !data.user?.id || !data.role || !data.permissions) {
       return { kind: 'unavailable' };
     }
@@ -135,6 +149,7 @@ export async function fetchServerRole(): Promise<ServerRoleResult> {
         authenticated: true,
         user: data.user,
         role: data.role,
+        entitlement: data.entitlement ?? undefined,
         permissions: data.permissions,
         verifiedAt: typeof data.verifiedAt === 'number' ? data.verifiedAt : Date.now(),
       },

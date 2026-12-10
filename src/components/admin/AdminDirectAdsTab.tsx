@@ -408,6 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
   const isVi = locale === 'vi';
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [showNewSpot, setShowNewSpot] = useState(false);
   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
   const [spotForm, setSpotForm] = useState({
@@ -609,7 +610,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
       {/* Compact Direct Sponsorship KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]">
         <div className="p-2.5">
-          <div className="text-[10px] font-semibold text-[#5F6368]">Active Flights</div>
+          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Đợt chạy đang hoạt động', en: 'Active Flights' })}</div>
           <div className="mt-0.5 font-mono-num text-base font-bold text-[#202124]">
             {summary.activeCampaigns}{' '}
             <span className="text-[11px] font-normal text-[#5F6368]">
@@ -618,20 +619,20 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] font-semibold text-[#5F6368]">Total Impressions</div>
+          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Tổng lượt hiển thị', en: 'Total Impressions' })}</div>
           <div className="mt-0.5 font-mono-num text-base font-bold text-[#202124]">
             {summary.impressions.toLocaleString()}
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] font-semibold text-[#5F6368]">Clicks · Blended CTR</div>
+          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Lượt nhấp · CTR tổng hợp', en: 'Clicks · Blended CTR' })}</div>
           <div className="mt-0.5 font-mono-num text-base font-bold text-[#4285F4]">
             {summary.clicks.toLocaleString()}{' '}
             <span className="text-[11px] text-[#5F6368]">({summary.ctr}%)</span>
           </div>
         </div>
         <div className="p-2.5">
-          <div className="text-[10px] font-semibold text-[#5F6368]">Booked Direct Value</div>
+          <div className="text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Giá trị trực tiếp đã đặt trước', en: 'Booked Direct Value' })}</div>
           <div className="mt-0.5 font-mono-num text-base font-bold text-[#34A853]">
             ${summary.bookedRevenue.toLocaleString()}
           </div>
@@ -682,7 +683,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
             className="h-[30px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <BarChart2 className="w-3.5 h-3.5" />
-            <span>Open Partner Reports</span>
+            <span>{pick({ vi: 'Mở báo cáo đối tác', en: 'Open Partner Reports' })}</span>
           </button>
         )}
       </div>
@@ -709,10 +710,10 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
               onSubmit={handleCreateCampaign}
               className="bg-[#F8F9FA] border border-[#202124] p-3 space-y-2.5 text-xs"
             >
-              <div className="font-bold text-[#202124]">New Direct Sponsorship Insertion Order</div>
+              <div className="font-bold text-[#202124]">{pick({ vi: 'Đơn đặt tài trợ trực tiếp mới', en: 'New Direct Sponsorship Insertion Order' })}</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Brand Partner</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Đối tác thương hiệu', en: 'Brand Partner' })}</span>
                   <select
                     value={cmpAdvId}
                     onChange={(e) => setCmpAdvId(e.target.value)}
@@ -726,7 +727,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   </select>
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Campaign Name</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Tên chiến dịch', en: 'Campaign Name' })}</span>
                   <input
                     type="text"
                     value={cmpName}
@@ -736,7 +737,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Flight Start</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngày bắt đầu đợt chạy', en: 'Flight Start' })}</span>
                   <input
                     type="date"
                     value={cmpStart}
@@ -745,7 +746,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Flight End</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngày kết thúc đợt chạy', en: 'Flight End' })}</span>
                   <input
                     type="date"
                     value={cmpEnd}
@@ -754,19 +755,19 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Pricing Model</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Mô hình giá', en: 'Pricing Model' })}</span>
                   <select
                     value={cmpModel}
                     onChange={(e) => setCmpModel(e.target.value as CampaignPricingModel)}
                     className="w-full h-[34px] px-2 bg-white border border-[#DADCE0] text-xs"
                   >
-                    <option value="flat_sponsorship">Flat Sponsorship</option>
-                    <option value="cpm">CPM (Cost per 1K Impr.)</option>
-                    <option value="cpc">CPC (Cost per Click)</option>
+                    <option value="flat_sponsorship">{pick({ vi: 'Tài trợ cố định', en: 'Flat Sponsorship' })}</option>
+                    <option value="cpm">{pick({ vi: 'CPM (Chi phí mỗi 1.000 lượt hiển thị)', en: 'CPM (Cost per 1K Impr.)' })}</option>
+                    <option value="cpc">{pick({ vi: 'CPC (Chi phí mỗi lượt nhấp)', en: 'CPC (Cost per Click)' })}</option>
                   </select>
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Budget (USD)</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Ngân sách (USD)', en: 'Budget (USD)' })}</span>
                   <input
                     type="number"
                     min="0"
@@ -776,7 +777,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Impression Goal</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Mục tiêu hiển thị', en: 'Impression Goal' })}</span>
                   <input
                     type="number"
                     min="1000"
@@ -787,7 +788,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <label className="space-y-1">
-                    <span className="block text-[10px] font-semibold text-[#5F6368]">Daily Cap</span>
+                    <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Giới hạn mỗi ngày', en: 'Daily Cap' })}</span>
                     <input
                       type="number"
                       min="0"
@@ -814,9 +815,9 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                       onChange={(e) => setCmpPriority(Number(e.target.value) as 1 | 2 | 3)}
                       className="w-full h-[34px] px-1 bg-white border border-[#DADCE0] font-mono-num text-xs"
                     >
-                      <option value={1}>P1 Std</option>
-                      <option value={2}>P2 Pref</option>
-                      <option value={3}>P3 Excl</option>
+                      <option value={1}>{pick({ vi: 'P1 Tiêu chuẩn', en: 'P1 Std' })}</option>
+                      <option value={2}>{pick({ vi: 'P2 Ưu tiên', en: 'P2 Pref' })}</option>
+                      <option value={3}>{pick({ vi: 'P3 Độc quyền', en: 'P3 Excl' })}</option>
                     </select>
                   </label>
                 </div>
@@ -824,7 +825,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
               <div className="flex flex-wrap gap-3 pt-1">
                 <div className="space-y-1">
-                  <span className="block text-[10px] font-semibold text-[#5F6368]">Assigned Slots</span>
+                  <span className="block text-[10px] font-semibold text-[#5F6368]">{pick({ vi: 'Vị trí đã gán', en: 'Assigned Slots' })}</span>
                   <div className="flex flex-wrap gap-2">
                     {managedSpots.map((slot) => (
                       <label key={slot.id} className="inline-flex items-center gap-1.5 text-[11px] cursor-pointer">
@@ -986,7 +987,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
       {section === 'advertisers' && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-bold text-[#202124]">Direct Brand Partners</div>
+            <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Đối tác thương hiệu trực tiếp', en: 'Direct Brand Partners' })}</div>
             <button
               type="button"
               onClick={() => setShowNewAdvertiser((v) => !v)}
@@ -1107,7 +1108,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
       {section === 'creatives' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-bold text-[#202124]">Creative Assets &amp; UTM Links</div>
+            <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Tài nguyên sáng tạo & liên kết UTM', en: 'Creative Assets & UTM Links' })}</div>
             <button
               type="button"
               onClick={() => setShowNewCreative((v) => !v)}
@@ -1184,7 +1185,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   >
                     <option value="SPONSORED">SPONSORED</option>
                     <option value="PARTNER">PARTNER</option>
-                    <option value="DIRECT AD">DIRECT AD</option>
+                    <option value="DIRECT AD">{pick({ vi: 'QUẢNG CÁO TRỰC TIẾP', en: 'DIRECT AD' })}</option>
                   </select>
                   <input
                     type="text"
@@ -1621,13 +1622,13 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
           <div className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
               <ShieldCheck className="w-4 h-4 text-[#34A853]" />
-              <span>AdSense-Guided Placement Governance (CLS = 0)</span>
+              <span>{pick({ vi: 'Quản trị bố trí theo hướng dẫn AdSense (CLS = 0)', en: 'AdSense-Guided Placement Governance (CLS = 0)' })}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
                 <div>
-                  <div className="font-bold text-[#202124]">Direct Brand Ads Master Switch</div>
+                  <div className="font-bold text-[#202124]">{pick({ vi: 'Công tắc chính quảng cáo thương hiệu trực tiếp', en: 'Direct Brand Ads Master Switch' })}</div>
                   <div className="text-[11px] text-[#5F6368]">
                     Instantly enable or pause all direct brand placements
                   </div>
@@ -1646,7 +1647,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
                 <div>
-                  <div className="font-bold text-[#202124]">Collapse Empty Slots Cleanly</div>
+                  <div className="font-bold text-[#202124]">{pick({ vi: 'Thu gọn vị trí trống gọn gàng', en: 'Collapse Empty Slots Cleanly' })}</div>
                   <div className="text-[11px] text-[#5F6368]">
                     Unmount container when no booked campaign matches
                   </div>
@@ -1670,7 +1671,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
               <label className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2 cursor-pointer">
                 <div>
-                  <div className="font-bold text-[#202124]">House Pro Upgrade Fallback</div>
+                  <div className="font-bold text-[#202124]">{pick({ vi: 'Dự phòng nâng cấp Pro nội bộ', en: 'House Pro Upgrade Fallback' })}</div>
                   <div className="text-[11px] text-[#5F6368]">
                     Show subtle PinNote Pro strip only if Collapse is off
                   </div>
@@ -1694,7 +1695,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
               <div className="p-2.5 bg-[#F8F9FA] border border-[#DADCE0] flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-[#202124]">MRC Viewability Dwell</div>
+                  <div className="font-bold text-[#202124]">{pick({ vi: 'Thời gian hiển thị đạt chuẩn MRC', en: 'MRC Viewability Dwell' })}</div>
                   <div className="text-[11px] text-[#5F6368]">
                     Minimum visible duration before counting impression
                   </div>
@@ -1748,8 +1749,8 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                 <tr className="border-b border-[#DADCE0] text-[#5F6368] bg-[#F8F9FA]">
                   <th className="px-3 py-2 font-semibold">Audience</th>
                   <th className="px-3 py-2 font-semibold">Tier</th>
-                  <th className="px-3 py-2 font-semibold">Ad Experience</th>
-                  <th className="px-3 py-2 font-semibold text-right">Max Slots</th>
+                  <th className="px-3 py-2 font-semibold">{pick({ vi: 'Trải nghiệm quảng cáo', en: 'Ad Experience' })}</th>
+                  <th className="px-3 py-2 font-semibold text-right">{pick({ vi: 'Số vị trí tối đa', en: 'Max Slots' })}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DADCE0]">

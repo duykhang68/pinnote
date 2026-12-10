@@ -188,15 +188,15 @@ export function validatePromoRedemption(params: {
 
   const normalized = normalizePromoCode(params.codeInput);
   if (!normalized) {
-    return fail('Vui lòng nhập mã promo. · Please enter a promo code.', 'Please enter a promo code.');
+    return fail('Vui lòng nhập mã promo.', 'Please enter a promo code.');
   }
   const promo = params.codes.find((c) => normalizePromoCode(c.code) === normalized);
   if (!promo) {
-    return fail('Mã promo không tồn tại. · This promo code does not exist.', 'This promo code does not exist.');
+    return fail('Mã promo không tồn tại.', 'This promo code does not exist.');
   }
   if (promo.status !== 'active') {
     return fail(
-      'Mã promo đã bị thu hồi nên không dùng được nữa. · This promo code was revoked and can no longer be used.',
+      'Mã promo đã bị thu hồi nên không dùng được nữa.',
       'This promo code was revoked and can no longer be used.'
     );
   }
@@ -204,33 +204,33 @@ export function validatePromoRedemption(params: {
   const expiresAt = Date.parse(promo.expiresAt);
   if (!Number.isNaN(startsAt) && now.getTime() < startsAt) {
     return fail(
-      `Mã này chưa bắt đầu hiệu lực (từ ${formatGmt7(promo.startsAt)}). · This code is not active yet (from ${formatGmt7(promo.startsAt)}).`,
+      `Mã này chưa bắt đầu hiệu lực (từ ${formatGmt7(promo.startsAt)}).`,
       `This code is not active yet (from ${formatGmt7(promo.startsAt)}).`
     );
   }
   if (!Number.isNaN(expiresAt) && now.getTime() > expiresAt) {
     return fail(
-      `Mã đã hết hạn lúc ${formatGmt7(promo.expiresAt)}. · This code expired on ${formatGmt7(promo.expiresAt)}.`,
+      `Mã đã hết hạn lúc ${formatGmt7(promo.expiresAt)}.`,
       `This code expired on ${formatGmt7(promo.expiresAt)}.`
     );
   }
   if (!promoTargetMatches(promo.targetUserType, params.segment, Boolean(params.sub))) {
     return fail(
-      'Mã này không áp dụng cho loại tài khoản của bạn. · This code does not apply to your account type.',
+      'Mã này không áp dụng cho loại tài khoản của bạn.',
       'This code does not apply to your account type.'
     );
   }
   const perUserCount = params.redemptions.filter((r) => r.promoId === promo.id && r.sub === params.sub).length;
   if (perUserCount >= promo.perUserLimit) {
     return fail(
-      'Bạn đã dùng mã này đủ số lần tối đa. · You have already used this code up to its per-user limit.',
+      'Bạn đã dùng mã này đủ số lần tối đa.',
       'You have already used this code up to its per-user limit.'
     );
   }
   const globalCount = params.redemptions.filter((r) => r.promoId === promo.id).length;
   if (promo.globalCap !== null && promo.globalCap !== undefined && globalCount >= promo.globalCap) {
     return fail(
-      'Mã này đã hết lượt dùng toàn cục. · This code has reached its global redemption cap.',
+      'Mã này đã hết lượt dùng toàn cục.',
       'This code has reached its global redemption cap.'
     );
   }

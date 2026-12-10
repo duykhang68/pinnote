@@ -25,6 +25,7 @@ import type {
   UserGuideRoleId,
 } from '../types/userGuide';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import type { SupportedLocale } from '../data/seoContent';
 
 interface UserGuideViewProps {
   initialRole?: string | null;
@@ -38,6 +39,7 @@ interface UserGuideViewProps {
   onOpenBrandingKit: () => void;
   onBackToWorkspace: () => void;
   onToast: (message: string) => void;
+  locale?: SupportedLocale;
 }
 
 function resolveValidRole(raw?: string | null): UserGuideRoleId {
@@ -56,16 +58,15 @@ const BilingualBlock: React.FC<{
   text: BilingualText;
   variant?: 'hero' | 'section' | 'stepTitle' | 'body' | 'label' | 'compact';
   className?: string;
-}> = ({ text, variant = 'body', className = '' }) => {
+  locale?: SupportedLocale;
+}> = ({ text, variant = 'body', className = '', locale = 'vi' }) => {
+  const active = locale === 'en' ? text.en : text.vi;
   if (variant === 'hero') {
     return (
       <div className={className}>
         <h1 className="m-0 text-[18px] sm:text-[21px] font-bold leading-snug tracking-tight text-[#202124]">
-          {text.vi}
+          {active}
         </h1>
-        <div className="mt-0.5 text-[12px] sm:text-[13px] font-medium leading-snug text-[#444746]">
-          {text.en}
-        </div>
       </div>
     );
   }
@@ -73,42 +74,35 @@ const BilingualBlock: React.FC<{
     return (
       <div className={className}>
         <h2 className="m-0 text-[15px] sm:text-[16px] font-bold leading-snug text-[#202124]">
-          {text.vi}
+          {active}
         </h2>
-        <div className="mt-0.5 text-[11.5px] sm:text-[12px] font-medium leading-snug text-[#444746]">
-          {text.en}
-        </div>
       </div>
     );
   }
   if (variant === 'stepTitle') {
     return (
       <div className={className}>
-        <h3 className="m-0 text-[14px] font-bold leading-snug text-[#202124]">{text.vi}</h3>
-        <div className="mt-0.5 text-[11px] font-medium leading-snug text-[#444746]">{text.en}</div>
+        <h3 className="m-0 text-[14px] font-bold leading-snug text-[#202124]">{active}</h3>
       </div>
     );
   }
   if (variant === 'label') {
     return (
       <div className={className}>
-        <div className="text-[13px] font-bold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[10.5px] font-medium leading-normal text-[#444746]">{text.en}</div>
+        <div className="text-[13px] font-bold leading-snug text-[#202124]">{active}</div>
       </div>
     );
   }
   if (variant === 'compact') {
     return (
       <div className={className}>
-        <div className="text-[13px] font-semibold leading-snug text-[#202124]">{text.vi}</div>
-        <div className="text-[10.5px] leading-normal text-[#444746]">{text.en}</div>
+        <div className="text-[13px] font-semibold leading-snug text-[#202124]">{active}</div>
       </div>
     );
   }
   return (
     <div className={className}>
-      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{text.vi}</p>
-      <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[#444746]">{text.en}</p>
+      <p className="m-0 text-[14px] leading-relaxed text-[#202124]">{active}</p>
     </div>
   );
 };
@@ -125,7 +119,9 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
   onOpenBrandingKit,
   onBackToWorkspace,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
   const [activeRole, setActiveRole] = useState<UserGuideRoleId>(() =>
     resolveValidRole(initialRole)
   );
@@ -157,7 +153,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
   const handleDownloadGuide = async (format: GuideDownloadFormat) => {
     if (!googleProfile) {
       setLoginGatePrompt(true);
-      onToast('Vui lòng đăng nhập Google SSO để tải hướng dẫn. / Sign in with Google SSO to download.');
+      onToast(pick({ vi: 'Vui lòng đăng nhập Google SSO để tải hướng dẫn.', en: 'Sign in with Google SSO to download.' }));
       return;
     }
 
@@ -173,10 +169,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
         setLastReceipt(result.entry);
         onDownloadRecorded(result.entry, result.analytics);
         onToast(
-          `Đã tải hướng dẫn (${result.entry.trackingCode}) · Guide downloaded with tracking code ${result.entry.trackingCode}.`
+          pick({ vi: `Đã tải hướng dẫn (${result.entry.trackingCode}).`, en: `Guide downloaded with tracking code ${result.entry.trackingCode}.` })
         );
       } else {
-        onToast(result.errorMessage || 'Không thể tải tài liệu lúc này.');
+        onToast(result.errorMessage || pick({ vi: 'Không thể tải tài liệu lúc này.', en: 'Cannot download the document right now.' }));
       }
     } finally {
       setDownloadingFormat(null);
@@ -187,10 +183,10 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(true);
-      onToast(`Copied tracking code ${code}`);
+      onToast(pick({ vi: `Đã chép mã theo dõi ${code}`, en: `Copied tracking code ${code}` }));
       window.setTimeout(() => setCopiedCode(false), 1500);
     } catch {
-      onToast(`Tracking code: ${code}`);
+      onToast(pick({ vi: `Mã theo dõi: ${code}`, en: `Tracking code: ${code}` }));
     }
   };
 
@@ -225,9 +221,9 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 <span>·</span>
                 <span>{brandingKit.brandName} {brandingKit.versionBadge}</span>
                 <span>·</span>
-                <span>VIETNAMESE + ENGLISH</span>
+                <span>{pick({ vi: 'TIẾNG VIỆT', en: 'ENGLISH' })}</span>
               </div>
-              <BilingualBlock
+              <BilingualBlock locale={locale}
                 variant="hero"
                 text={{
                   vi: 'Hệ thống Hướng dẫn Sử dụng Song ngữ PinNote',
@@ -243,7 +239,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
               onClick={onOpenBrandingKit}
               className="min-h-[44px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
-              Branding Kit
+              {pick({ vi: 'Nhận diện thương hiệu', en: 'Branding Kit' })}
             </button>
             <button
               type="button"
@@ -251,7 +247,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
               className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Workspace</span>
+              <span>{pick({ vi: 'Không gian làm việc', en: 'Workspace' })}</span>
             </button>
           </div>
         </div>
@@ -259,7 +255,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
         {/* Role-Segmented Guide Selector — 4 User Types (Zero Clipping on 390px / 780px / Desktop) */}
         <div
           role="tablist"
-          aria-label="Select User Guide by role"
+          aria-label={pick({ vi: 'Chọn hướng dẫn theo vai trò', en: 'Select User Guide by role' })}
           className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#DADCE0]"
         >
           {USER_GUIDE_ROLE_ORDER.map((roleId) => {
@@ -288,10 +284,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   {item.badgeCode}
                 </div>
                 <div className="mt-0.5 text-[13px] font-bold leading-snug text-[#202124]">
-                  {item.shortLabel.vi}
-                </div>
-                <div className="text-[10.5px] font-medium leading-snug text-[#444746]">
-                  {item.shortLabel.en}
+                  {locale === 'en' ? item.shortLabel.en : item.shortLabel.vi}
                 </div>
               </button>
             );
@@ -307,19 +300,18 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
               {guide.badgeCode}
             </span>
             <span className="text-right">
-              <span className="block text-[11px]">{guide.readTime.vi}</span>
-              <span className="block text-[10px] text-[#444746]">{guide.readTime.en}</span>
+              <span className="block text-[11px]">{locale === 'en' ? guide.readTime.en : guide.readTime.vi}</span>
             </span>
           </div>
 
-          <BilingualBlock variant="hero" text={guide.audienceTitle} />
-          <BilingualBlock variant="body" text={guide.subtitle} />
+          <BilingualBlock locale={locale} variant="hero" text={guide.audienceTitle} />
+          <BilingualBlock locale={locale} variant="body" text={guide.subtitle} />
 
           {/* Key Capabilities Matrix */}
           <div className="bg-[#F8F9FA] border border-[#DADCE0] p-3 space-y-2">
             <div className="flex items-start gap-1.5">
               <BookOpen className="w-3.5 h-3.5 text-[#4285F4] mt-0.5 shrink-0" />
-              <BilingualBlock
+              <BilingualBlock locale={locale}
                 variant="label"
                 text={{ vi: 'Nội dung trọng tâm', en: 'Key Takeaways' }}
               />
@@ -327,7 +319,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {guide.keyCapabilities.map((cap, idx) => (
                 <div key={idx} className="bg-white border border-[#DADCE0] p-2.5">
-                  <BilingualBlock variant="compact" text={cap} />
+                  <BilingualBlock locale={locale} variant="compact" text={cap} />
                 </div>
               ))}
             </div>
@@ -344,7 +336,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 ) : (
                   <Lock className="w-4 h-4 text-[#B06000] shrink-0" />
                 )}
-                <BilingualBlock
+                <BilingualBlock locale={locale}
                   variant="label"
                   text={{
                     vi: 'Tải xuống tài liệu ngoại tuyến (Yêu cầu đăng nhập Google SSO)',
@@ -364,10 +356,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 <Printer className="w-3.5 h-3.5 shrink-0" />
                 <span className="text-left leading-tight">
                   <span className="block text-xs font-bold">
-                    {downloadingFormat === 'html' ? 'Đang tạo bản in…' : 'Tải bản in PDF/HTML'}
-                  </span>
-                  <span className="block text-[10px] font-medium">
-                    {downloadingFormat === 'html' ? 'Generating…' : 'Printable PDF/HTML'}
+                    {downloadingFormat === 'html' ? pick({ vi: 'Đang tạo bản in…', en: 'Generating…' }) : pick({ vi: 'Tải bản in PDF/HTML', en: 'Printable PDF/HTML' })}
                   </span>
                 </span>
               </button>
@@ -380,10 +369,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 <Download className="w-3.5 h-3.5 shrink-0" />
                 <span className="text-left leading-tight">
                   <span className="block text-xs font-bold">
-                    {downloadingFormat === 'md' ? 'Đang xuất…' : 'Tải Markdown (.md)'}
-                  </span>
-                  <span className="block text-[10px] font-medium">
-                    {downloadingFormat === 'md' ? 'Exporting…' : 'Download Markdown'}
+                    {downloadingFormat === 'md' ? pick({ vi: 'Đang xuất…', en: 'Exporting…' }) : pick({ vi: 'Tải Markdown (.md)', en: 'Download Markdown' })}
                   </span>
                 </span>
               </button>
@@ -393,7 +379,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
           {/* Unauthenticated Login Gate Prompt */}
           {!googleProfile && (loginGatePrompt ? (
             <div className="bg-white border border-[#B06000] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <BilingualBlock
+              <BilingualBlock locale={locale}
                 variant="compact"
                 text={{
                   vi: 'Vui lòng đăng nhập bằng Google SSO để hệ thống cấp mã theo dõi tải tài liệu 8 ký tự và bắt đầu tải xuống.',
@@ -405,23 +391,20 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   onClick={onSignInGoogle}
                   loading={authLoading}
                   compact
-                  label="Sign in with Google"
+                  label={pick({ vi: 'Đăng nhập với Google', en: 'Sign in with Google' })}
                 />
               </div>
             </div>
           ) : (
             <div className="bg-white border border-[#DADCE0] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[12px] text-[#5F6368]">
-                <strong className="text-[#202124]">Đọc trực tuyến miễn phí</strong> · Đăng nhập Google SSO để tải bản in hoặc Markdown.
-                <span className="block text-[10.5px]">
-                  Free to read online · Sign in with Google SSO to unlock offline downloads.
-                </span>
+                {pick({ vi: 'Đọc trực tuyến miễn phí · Đăng nhập Google SSO để tải bản in hoặc Markdown.', en: 'Free to read online · Sign in with Google SSO to unlock offline downloads.' })}
               </span>
               <GoogleSignInButton
                 onClick={onSignInGoogle}
                 loading={authLoading}
                 compact
-                label="Sign in to Download"
+                label={pick({ vi: 'Đăng nhập để tải', en: 'Sign in to Download' })}
               />
             </div>
           ))}
@@ -430,7 +413,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
           {lastReceipt && lastReceipt.guideRole === activeRole && (
             <div className="bg-white border border-[#34A853] p-3 flex flex-wrap items-center justify-between gap-2.5">
               <div className="space-y-0.5 min-w-0">
-                <BilingualBlock
+                <BilingualBlock locale={locale}
                   variant="label"
                   text={{
                     vi: 'Đã xác thực & ghi nhận lượt tải qua API',
@@ -438,7 +421,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                   }}
                 />
                 <div className="font-mono-num text-[11px] text-[#202124] break-all">
-                  Tracking Code: <strong>{lastReceipt.trackingCode}</strong> ·{' '}
+                  {pick({ vi: 'Mã theo dõi:', en: 'Tracking Code:' })} <strong>{lastReceipt.trackingCode}</strong> ·{' '}
                   <span className="text-[#5F6368]">{lastReceipt.downloadUrl}</span>
                 </div>
                 <div className="font-mono-num text-[10px] text-[#5F6368]">
@@ -453,7 +436,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 {copiedCode ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-[#34A853]" />
-                    <span>Copied</span>
+                    <span>{pick({ vi: 'Đã chép', en: 'Copied' })}</span>
                   </>
                 ) : (
                   <>
@@ -479,8 +462,8 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                 {section.code}
               </span>
               <div className="space-y-1 min-w-0">
-                <BilingualBlock variant="section" text={section.heading} />
-                <BilingualBlock variant="body" text={section.summary} />
+                <BilingualBlock locale={locale} variant="section" text={section.heading} />
+                <BilingualBlock locale={locale} variant="body" text={section.summary} />
               </div>
             </div>
 
@@ -494,11 +477,11 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
                     {step.stepNumber}
                   </div>
                   <div className="space-y-1.5 min-w-0 flex-1">
-                    <BilingualBlock variant="stepTitle" text={step.title} />
-                    <BilingualBlock variant="body" text={step.body} />
+                    <BilingualBlock locale={locale} variant="stepTitle" text={step.title} />
+                    <BilingualBlock locale={locale} variant="body" text={step.body} />
                     {step.tip && (
                       <div className="bg-[#F8F9FA] border border-[#DADCE0] border-l-[3px] border-l-[#FBBC05] px-2.5 py-2">
-                        <BilingualBlock variant="compact" text={step.tip} />
+                        <BilingualBlock locale={locale} variant="compact" text={step.tip} />
                       </div>
                     )}
                     {step.routeHint && (
@@ -513,8 +496,8 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
 
               {section.callout && (
                 <div className="bg-[#F8F9FA] border border-[#202124] p-3.5 space-y-1.5">
-                  <BilingualBlock variant="label" text={section.callout.label} />
-                  <BilingualBlock variant="body" text={section.callout.body} />
+                  <BilingualBlock locale={locale} variant="label" text={section.callout.label} />
+                  <BilingualBlock locale={locale} variant="body" text={section.callout.body} />
                 </div>
               )}
             </div>

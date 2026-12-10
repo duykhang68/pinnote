@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   AlertCircle,
@@ -54,6 +54,8 @@ interface CheckoutViewProps {
   onGoPricing: () => void;
   onOpenWorkspace: () => void;
   onToast: (message: string) => void;
+  /** PRM-153: revalidate the server D1 entitlement; resolves true when Pro. */
+  onRefreshRole?: () => Promise<boolean>;
   locale?: SupportedLocale;
 }
 
@@ -93,12 +95,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   onGoPricing,
   onOpenWorkspace,
   onToast,
+  onRefreshRole,
   locale = 'vi',
 }) => {
   const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
   const [planId, setPlanId] = useState<PricingPlanId>(() => readPlanFromUrl());
   const [successMode] = useState(() => readSuccessFromUrl());
   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+  const paymentTouchedRef = useRef(false);
+  const [activationConfirmed, setActivationConfirmed] = useState(false);
+  const [activationPolling, setActivationPolling] = useState(false);
+  const [activationTimedOut, setActivationTimedOut] = useState(false);
+  const [activationNonce, setActivationNonce] = useState(0);
   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
   const [polarBusy, setPolarBusy] = useState(false);
   const [polarError, setPolarError] = useState('');
@@ -137,6 +145,45 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       alive = false;
     };
   }, []);
+
+  // PRM-153: default to the Polar tab when Polar is live and VietQR has no
+  // configured receiver — only until the user picks a tab themselves.
+  useEffect(() => {
+    if (!polarStatus || paymentTouchedRef.current) return;
+    if (polarStatus.enabled && !polarStatus.vietqr?.configured) setPaymentMethod('polar');
+  }, [polarStatus]);
+
+  // PRM-153: after returning from Polar (?status=success), poll the server
+  // entitlement every 2s (max 15 tries / 30s) until Pro activates.
+  useEffect(() => {
+    if (!successMode) return;
+    let cancelled = false;
+    let attempts = 0;
+    setActivationPolling(true);
+    setActivationTimedOut(false);
+    const tick = async () => {
+      attempts += 1;
+      const ok = onRefreshRole ? await onRefreshRole() : false;
+      if (cancelled) return;
+      if (ok) {
+        setActivationConfirmed(true);
+        setActivationPolling(false);
+        window.clearInterval(timer);
+        return;
+      }
+      if (attempts >= 15) {
+        setActivationPolling(false);
+        setActivationTimedOut(true);
+        window.clearInterval(timer);
+      }
+    };
+    const timer = window.setInterval(() => { void tick(); }, 2000);
+    void tick();
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [successMode, activationNonce, onRefreshRole]);
 
   useEffect(() => {
     setQrDataUrl(null);
@@ -310,7 +357,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   ];
 
   if (successMode) {
-    const activated = entitlement.planTier !== 'Free' && entitlement.status === 'active';
+    const activated = activationConfirmed || (entitlement.planTier !== 'Free' && entitlement.status === 'active');
     return (
       <div className="space-y-4">
         <section className="bg-[var(--ws-surface)] border border-[#202124]">
@@ -322,16 +369,21 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 ? pick({ vi: 'Thanh toán thành công — quyền lợi đã kích hoạt!', en: 'Payment successful — your entitlement is active!' })
                 : pick({ vi: 'Đã tiếp nhận thanh toán — đang chờ kích hoạt…', en: 'Payment received — activation in progress…' })}
             </h1>
-            <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)]">
+            <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)] min-h-[36px]">
               {activated
                 ? pick({
                     vi: `Gói ${formatPlanTierLabel(entitlement.planTier, locale)} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
                     en: `The ${formatPlanTierLabel(entitlement.planTier, locale)} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
                   })
-                : pick({
-                    vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
-                    en: 'Polar confirmed your payment and the webhook is granting entitlement in D1. This page updates automatically once ready — if it takes a while, reload or reopen your workspace.',
-                  })}
+                : activationTimedOut
+                  ? pick({
+                      vi: 'Webhook kích hoạt đang trễ hơn thường lệ. Bấm “Kiểm tra lại ngay” để thử lại, hoặc mở workspace sau ít phút — quyền Pro sẽ tự xuất hiện khi webhook về.',
+                      en: 'The activation webhook is slower than usual. Tap “Check again now” to retry, or open your workspace in a few minutes — Pro will appear automatically once the webhook lands.',
+                    })
+                  : pick({
+                      vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
+                      en: 'Polar confirmed your payment and the webhook is granting entitlement in D1. This page updates automatically once ready — if it takes a while, reload or reopen your workspace.',
+                    })}
             </p>
             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 font-mono-num tabular-nums text-[11px] text-[var(--ws-ink)] flex flex-wrap gap-x-4 gap-y-1">
               <span>{pick({ vi: 'GÓI ĐÃ CHỌN:', en: 'SELECTED PLAN:' })} {pick(tier.name)} · ${tier.amountUsd}</span>
@@ -343,8 +395,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <Rocket className="w-4 h-4" />
                 {pick({ vi: 'Mở workspace PinNote ngay →', en: 'Launch PinNote workspace →' })}
               </button>
-              <button type="button" onClick={() => window.location.reload()} className="min-h-[44px] px-4 bg-white hover:bg-[#F8F9FA] text-[var(--ws-ink)] border border-[#DADCE0] text-xs font-bold cursor-pointer">
-                {pick({ vi: 'Kiểm tra lại trạng thái', en: 'Re-check status' })}
+              <button
+                type="button"
+                disabled={activationPolling}
+                onClick={() => { setActivationConfirmed(false); setActivationNonce((n) => n + 1); }}
+                className="min-h-[44px] px-4 bg-white hover:bg-[#F8F9FA] text-[var(--ws-ink)] border border-[#DADCE0] text-xs font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {activationPolling
+                  ? pick({ vi: 'Đang kiểm tra kích hoạt…', en: 'Checking activation…' })
+                  : pick({ vi: 'Kiểm tra lại ngay', en: 'Check again now' })}
               </button>
             </div>
           </div>
@@ -433,7 +492,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <h2 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
               {pick({ vi: 'Đổi gói', en: 'Switch plan' })}
             </h2>
-            <div role="group" aria-label={pick({ vi: 'Chọn gói thanh toán', en: 'Choose plan to pay for' })} className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-y sm:divide-y-0 divide-[#DADCE0]">
+            <div role="group" aria-label={pick({ vi: 'Chọn gói thanh toán', en: 'Choose plan to pay for' })} className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-y divide-[#DADCE0]">
               {PRICING_TIERS.map((t) => {
                 const closed = t.id === 'daily-limit' && getDailyLimitWindowState().status === 'closed';
                 const active = t.id === planId;
@@ -545,7 +604,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <button
               type="button"
               aria-pressed={paymentMethod === 'qr'}
-              onClick={() => setPaymentMethod('qr')}
+              onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }}
               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'qr' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
             >
               <QrCode className="w-4 h-4 shrink-0" />
@@ -554,7 +613,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <button
               type="button"
               aria-pressed={paymentMethod === 'polar'}
-              onClick={() => setPaymentMethod('polar')}
+              onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('polar'); }}
               className={`flex-1 min-h-[48px] px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${paymentMethod === 'polar' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
             >
               <CreditCard className="w-4 h-4 shrink-0" />
@@ -703,7 +762,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
                     })}
                   </p>
-                  <button type="button" onClick={() => setPaymentMethod('qr')} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
+                  <button type="button" onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
                     {pick({ vi: 'Chuyển sang VietQR ngay →', en: 'Switch to VietQR now →' })}
                   </button>
                 </div>
@@ -720,7 +779,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <span>
                       {polarBusy ? pick({ vi: 'Đang tạo phiên thanh toán…', en: 'Creating checkout…' }) : pick({ vi: 'Thanh toán bằng thẻ', en: 'Pay with Card' })}
                       <span className="block text-[9px] font-medium opacity-85">
-                        {polarBusy ? '' : `${pick({ vi: 'Qua Polar', en: 'via Polar' })} · $${totalUsd.toFixed(2)}`}
+                        {polarBusy ? '' : `${pick({ vi: 'Qua Polar', en: 'via Polar' })} · $${tier.amountUsd.toFixed(2)}`}
                       </span>
                     </span>
                   </button>

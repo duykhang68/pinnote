@@ -8,6 +8,7 @@ interface BrandScreenPreviewProps {
   screenId: ScreenGalleryId;
   version: BrandVersion;
   viewport: PreviewViewport;
+  locale?: 'vi' | 'en';
 }
 
 /**
@@ -18,7 +19,9 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
   screenId,
   version,
   viewport,
+  locale = 'vi',
 }) => {
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const isV1 = version === 'v1';
   const isDuo = viewport === 'duo';
 
@@ -33,7 +36,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
             <span className="w-3 h-3 bg-[#FBF2F6] text-[#1B4332] inline-flex items-center justify-center font-mono-num text-[7px] font-bold">
               S
             </span>
-            <span>Sticky Notes</span>
+            <span>{pick('Giấy ghi chú', 'Sticky Notes')}</span>
           </div>
           <span className="px-1.5 py-0.5 bg-[#FBF2F6] text-[#1B4332] text-[8px] font-bold">
             Upgrade
@@ -51,7 +54,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
           <span className="px-2 flex items-center text-[#4B5563] border-r border-[#D1D5DB]">
             Snippets
           </span>
-          <span className="ml-auto px-1.5 flex items-center text-[#1B4332]">+ Folder</span>
+          <span className="ml-auto px-1.5 flex items-center text-[#1B4332]">{pick('+ Thư mục', '+ Folder')}</span>
         </div>
 
         {/* V1 Screen Body */}
@@ -106,13 +109,13 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
                     }}
                   >
                     <span>{name}</span>
-                    <span className="font-mono-num text-[7px]">3 notes</span>
+                    <span className="font-mono-num text-[7px]">{pick('3 ghi chú', '3 notes')}</span>
                   </div>
                 ))}
               </div>
               {isDuo && (
                 <div className="border border-[#D1D5DB] p-2 space-y-1.5 bg-[#EDF2EE]">
-                  <div className="text-[8px] font-bold text-[#1B4332]">Single-Hue Hierarchy</div>
+                  <div className="text-[8px] font-bold text-[#1B4332]">{pick('Phân cấp một tông màu', 'Single-Hue Hierarchy')}</div>
                   <p className="text-[7px] leading-relaxed text-[#374151]">
                     V1 relied on forest green + soft pink tints across all folders with no distinct
                     color coding per category.
@@ -130,16 +133,16 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
               <div className="border border-[#D1D5DB] p-2 bg-white space-y-1.5">
                 <div className="flex justify-between text-[8px] font-bold border-b border-[#E5E7EB] pb-1">
                   <span>1 · 2 · 3</span>
-                  <span>Exit Focus</span>
+                  <span>{pick('Thoát tập trung', 'Exit Focus')}</span>
                 </div>
-                <div className="text-[9px] font-bold">Untitled Draft</div>
+                <div className="text-[9px] font-bold">{pick('Nháp chưa đặt tên', 'Untitled Draft')}</div>
                 <div className="text-[7px] text-[#6B7280] leading-relaxed">
                   Monochrome canvas with plain hairline footer and no frosted paywall preview.
                 </div>
               </div>
               {isDuo && (
                 <div className="border border-[#D1D5DB] p-2 bg-[#F9FAFB] space-y-1.5">
-                  <div className="text-[8px] font-bold text-[#1B4332]">V1 Theme Drawer</div>
+                  <div className="text-[8px] font-bold text-[#1B4332]">{pick('Ngăn chủ đề V1', 'V1 Theme Drawer')}</div>
                   <div className="grid grid-cols-2 gap-1">
                     {['#1B4332', '#2D6A4F', '#FBF2F6', '#0D1117'].map((c) => (
                       <div key={c} className="h-[18px] border border-[#D1D5DB] flex items-center gap-1 px-1 bg-white">
@@ -156,7 +159,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
           {screenId === 'pro-upgrade' && (
             <div className="space-y-1.5">
               <div className="border border-[#1B4332] bg-[#FBF2F6] p-1.5 flex items-center justify-between text-[8px]">
-                <span className="font-bold text-[#1B4332]">1 License = 1 Device</span>
+                <span className="font-bold text-[#1B4332]">{pick('1 Giấy phép = 1 Thiết bị', '1 License = 1 Device')}</span>
                 <span className="font-mono-num text-[#1B4332]">$4/mo</span>
               </div>
               <div className="border border-[#D1D5DB] divide-y divide-[#D1D5DB]">
@@ -182,7 +185,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
 
         {/* V1 Bottom Sponsor Bar */}
         <div className="h-[22px] px-2 border-t border-[#D1D5DB] bg-[#F9FAFB] flex items-center justify-between text-[7px] text-[#4B5563]">
-          <span>Sponsor · 320x50 slot</span>
+          <span>{pick('Nhà tài trợ · vị trí 320x50', 'Sponsor · 320x50 slot')}</span>
           <span className="px-1 bg-[#FBF2F6] border border-[#D1D5DB] text-[#1B4332] font-semibold">
             Ad-Free
           </span>
@@ -219,7 +222,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
             {/* Pane 1 Blue */}
             <div className="space-y-1">
               <div className="bg-white border border-[#DADCE0] px-1.5 py-1 flex items-center justify-between text-[7px]">
-                <span className="px-1 bg-[#4285F4] text-white font-mono-num font-bold">PANE 1</span>
+                <span className="px-1 bg-[#4285F4] text-white font-mono-num font-bold">{pick('BẢNG 1', 'PANE 1')}</span>
                 <span className="font-semibold">Quick</span>
               </div>
               {['01 Scratchpad', '02 Today'].map((n, i) => (
@@ -246,7 +249,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
             {isDuo && (
               <div className="space-y-1">
                 <div className="bg-white border border-[#DADCE0] px-1.5 py-1 flex items-center justify-between text-[7px]">
-                  <span className="px-1 bg-[#202124] text-white font-mono-num font-bold">PANE 2</span>
+                  <span className="px-1 bg-[#202124] text-white font-mono-num font-bold">{pick('BẢNG 2', 'PANE 2')}</span>
                   <span className="font-semibold text-[#34A853]">Work</span>
                 </div>
                 {['01 Meeting Notes', '02 Actions'].map((n, i) => (
@@ -294,7 +297,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
             </div>
             {isDuo && (
               <div className="bg-white border border-[#202124] divide-y divide-[#DADCE0]">
-                <div className="p-1.5 text-[8px] font-bold bg-[#F8F9FA]">New Folder Modal (0px)</div>
+                <div className="p-1.5 text-[8px] font-bold bg-[#F8F9FA]">{pick('Cửa sổ thư mục mới (0px)', 'New Folder Modal (0px)')}</div>
                 <div className="p-1.5 space-y-1">
                   <div className="h-[18px] bg-[#F8F9FA] border border-[#DADCE0] px-1.5 flex items-center text-[7px] text-[#5F6368]">
                     Sprint 14 Notes
@@ -312,11 +315,11 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
           <div className={isDuo ? 'grid grid-cols-2 gap-1.5' : 'space-y-1.5'}>
             <div className="relative bg-white border border-[#DADCE0] p-2 h-[116px] overflow-hidden">
               <div className="h-[2px] w-full bg-[#202124] mb-1.5" />
-              <div className="text-[8px] font-bold">Focus Canvas</div>
-              <div className="text-[7px] text-[#5F6368] mt-1">Frosted Paywall Blur</div>
+              <div className="text-[8px] font-bold">{pick('Khung tập trung', 'Focus Canvas')}</div>
+              <div className="text-[7px] text-[#5F6368] mt-1">{pick('Làm mờ paywall', 'Frosted Paywall Blur')}</div>
               <div className="absolute inset-0 frosted-paywall flex items-center justify-center p-2">
                 <div className="bg-white border border-[#202124] p-1.5 text-center w-full">
-                  <div className="text-[7px] font-bold">Focus Mode · PRO</div>
+                  <div className="text-[7px] font-bold">{pick('Chế độ tập trung · PRO', 'Focus Mode · PRO')}</div>
                   <div className="mt-1 h-[16px] bg-[#4285F4] text-white flex items-center justify-center text-[7px] font-bold">
                     Unlock Pro
                   </div>
@@ -326,7 +329,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
 
             {isDuo && (
               <div className="bg-white border border-[#DADCE0] p-2 space-y-1.5">
-                <div className="text-[8px] font-bold">V2 4-Color Swatches</div>
+                <div className="text-[8px] font-bold">{pick('Bảng màu 4 sắc V2', 'V2 4-Color Swatches')}</div>
                 <div className="grid grid-cols-2 gap-1">
                   {[
                     { c: '#4285F4', t: '#FFF' },

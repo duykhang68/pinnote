@@ -87,9 +87,6 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
               ? 'Phiên bản nào đổi tính năng gì — tự động từ mỗi lần triển khai, chỉ gồm thay đổi bạn dùng được.'
               : 'Which version changed what — generated automatically from each deploy, user-visible changes only.'}
           </p>
-          {isVi && (
-            <p className="text-[11px] text-[#5F6368]">What&apos;s New in PinNote — auto-generated per release.</p>
-          )}
         </div>
 
         <button
@@ -156,9 +153,6 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
                   </span>
                 </div>
 
-                {entry.titleSecondary && entry.titleSecondary !== entry.title && (
-                  <p className="text-[11px] text-[#5F6368]">{entry.titleSecondary}</p>
-                )}
 
                 <ul className="space-y-2">
                   {entry.changes.map((line, i) => (

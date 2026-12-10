@@ -79,16 +79,27 @@ export function smartJumpToElement(
   const { targetY } = computeTargetY();
   window.scrollTo({ top: targetY, behavior });
 
-  // Post-settle correction: if collapsing/expanding sections shifted height during
-  // the initial scroll frame, snap cleanly onto the exact target coordinate.
-  window.setTimeout(() => {
+  // Post-settle correction (PRM-153): if collapsing/expanding sections
+  // shifted height during the initial scroll, snap cleanly onto the exact
+  // target once scrolling settles (`scrollend`), with a 550ms fallback for
+  // engines without it (and for instant jumps).
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    window.removeEventListener('scrollend', settle);
+    window.clearTimeout(fallbackId);
     if (!document.contains(el)) return;
     const { targetY: settledY, offset } = computeTargetY();
     const currentTop = el.getBoundingClientRect().top;
     if (Math.abs(currentTop - offset) > 4) {
       window.scrollTo({ top: settledY, behavior: 'auto' });
     }
-  }, behavior === 'smooth' ? 280 : 60);
+  };
+  const fallbackId = window.setTimeout(settle, behavior === 'smooth' ? 550 : 60);
+  if (behavior === 'smooth' && typeof window.addEventListener === 'function') {
+    window.addEventListener('scrollend', settle);
+  }
 
   return true;
 }

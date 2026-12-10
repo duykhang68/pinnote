@@ -22,13 +22,13 @@ import {
   type LabubuSanctuaryState,
 } from '../lib/labubuGame';
 import { LabubuSprite, PixelHeart } from './LabubuSprite';
+import type { SupportedLocale } from '../data/seoContent';
 import { smartJumpToElement } from '../lib/smartJump';
 
-/** Vietnamese primary line on top, English directly underneath smaller + muted. */
-const Bi: React.FC<{ vi: string; en: string; viClassName?: string }> = ({ vi, en, viClassName }) => (
+/** Renders only the active locale branch (single-language UI, default vi). */
+const Bi: React.FC<{ vi: string; en: string; locale?: SupportedLocale; viClassName?: string }> = ({ vi, en, locale = 'vi', viClassName }) => (
   <span className="block">
-    <span className={`block ${viClassName ?? ''}`}>{vi}</span>
-    <span className="block text-[10px] font-medium leading-snug text-[#444746]">{en}</span>
+    <span className={`block ${viClassName ?? ''}`}>{locale === 'en' ? en : vi}</span>
   </span>
 );
 
@@ -64,6 +64,7 @@ export interface LabubuPetCuddleProps {
   onToast: (msg: string) => void;
   onSignInGoogle: () => void;
   onOpenUpgrade: () => void;
+  locale?: SupportedLocale;
 }
 
 /**
@@ -87,7 +88,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   onToast,
   onSignInGoogle,
   onOpenUpgrade,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
   const accountKey = `${googleSub ?? 'guest'}:${isPaidLoggedIn ? 'paid' : 'ephemeral'}`;
   const [sanctuary, setSanctuary] = useState<LabubuSanctuaryState>(() =>
     isPaidLoggedIn && googleSub ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub) : createEmptySanctuary(googleSub ?? 'guest')
@@ -209,8 +212,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
       const remaining = selected.thresholdMinutes !== null ? Math.max(0, selected.thresholdMinutes - unspentMinutes) : 0;
       onToast(
         selected.thresholdMinutes !== null
-          ? `Hãy tiếp tục đồng hành ${formatRemainingLabel(remaining)} để mở khóa ${selected.name}! · Keep hanging out for ${formatRemainingLabel(remaining)} to unlock ${selected.name}!`
-          : `${selected.name} chỉ có trong Túi Mù Lifetime! · ${selected.name} is Lifetime Blind Box exclusive!`
+          ? pick({ vi: `Hãy tiếp tục đồng hành ${formatRemainingLabel(remaining)} để mở khóa ${selected.name}!`, en: `Keep hanging out for ${formatRemainingLabel(remaining)} to unlock ${selected.name}!` })
+          : pick({ vi: `${selected.name} chỉ có trong Túi Mù Lifetime!`, en: `${selected.name} is Lifetime Blind Box exclusive!` })
       );
       return;
     }
@@ -222,8 +225,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     if (nextAffection === 25 || nextAffection === 50 || nextAffection === 75 || nextAffection === 100) {
       onToast(
         nextAffection === 100
-          ? `${selected.name} tràn đầy âu yếm rồi! · ${selected.name} is bursting with affection!`
-          : `${selected.name} rất thích được nựng! Độ âu yếm ${nextAffection}% · ${selected.name} loves the cuddles! Affection ${nextAffection}%`
+          ? pick({ vi: `${selected.name} tràn đầy âu yếm rồi!`, en: `${selected.name} is bursting with affection!` })
+          : pick({ vi: `${selected.name} rất thích được nựng! Độ âu yếm ${nextAffection}%`, en: `${selected.name} loves the cuddles! Affection ${nextAffection}%` })
       );
     }
   };
@@ -241,7 +244,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     if (character.thresholdMinutes === null) return;
     if (unspentMinutes < character.thresholdMinutes) {
       onToast(
-        `Chưa đủ thời gian gắn bó — còn ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} nữa! · Not enough time yet — ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} to go!`
+        pick({ vi: `Chưa đủ thời gian gắn bó — còn ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} nữa!`, en: `Not enough time yet — ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} to go!` })
       );
       return;
     }
@@ -253,7 +256,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     setSelectedId(character.id);
     triggerJump();
     spawnHearts();
-    onToast(`Đã mở khóa ${character.name}! Chào mừng đến khu sanctuary! · Unlocked ${character.name}! Welcome to the sanctuary!`);
+    onToast(pick({ vi: `Đã mở khóa ${character.name}! Chào mừng đến khu sanctuary!`, en: `Unlocked ${character.name}! Welcome to the sanctuary!` }));
   };
 
   const handleOpenGiftBox = () => {
@@ -271,8 +274,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     spawnHearts();
     onToast(
       roll.character
-        ? `Hộp quà Pro: ${roll.character.name} đã gia nhập sanctuary! · Pro Gift Box: ${roll.character.name} joined your sanctuary!`
-        : `Hộp quà Pro: +${roll.bonusMinutes} phút gắn bó thưởng! · Pro Gift Box: +${roll.bonusMinutes} bonus retention minutes!`
+        ? pick({ vi: `Hộp quà Pro: ${roll.character.name} đã gia nhập sanctuary!`, en: `Pro Gift Box: ${roll.character.name} joined your sanctuary!` })
+        : pick({ vi: `Hộp quà Pro: +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Pro Gift Box: +${roll.bonusMinutes} bonus retention minutes!` })
     );
   };
 
@@ -291,8 +294,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
     spawnHearts();
     onToast(
       roll.character
-        ? `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện! · Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!`
-        : `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng! · Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!`
+        ? pick({ vi: `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện!`, en: `Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!` })
+        : pick({ vi: `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!` })
     );
   };
 
@@ -318,16 +321,13 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
         <div className="p-3.5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Bi
+              <Bi locale={locale}
                 vi="Labubu Pet Cuddle — Nựng & Ôm Labubu"
                 en="Labubu Pet Cuddle — Cuddle your companion"
                 viClassName="text-base font-bold leading-snug text-[#202124]"
               />
               <p className="m-0 mt-1 text-[11px] leading-relaxed text-[#5F6368]">
-                Dành thời gian trong app để mở khóa bạn đồng hành mới — không mua bằng tiền, chỉ bằng thời gian gắn bó.
-                <span className="block text-[10px] text-[#444746]">
-                  Spend active time in the app to unlock companions — never bought with money, only earned with retention time.
-                </span>
+                {pick({ vi: 'Dành thời gian trong app để mở khóa bạn đồng hành mới — không mua bằng tiền, chỉ bằng thời gian gắn bó.', en: 'Spend active time in the app to unlock companions — never bought with money, only earned with retention time.' })}
               </p>
             </div>
             <div className="w-12 h-12 shrink-0">
@@ -342,18 +342,14 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
           >
             <Heart className="w-5 h-5 shrink-0" fill="currentColor" />
             <span className="text-center leading-tight">
-              <span className="block">Chơi ngay &amp; nựng Labubu</span>
-              <span className="block text-[10px] font-medium opacity-90">Cuddle &amp; Play Now</span>
+              <span className="block">{pick({ vi: 'Chơi ngay & nựng Labubu', en: 'Cuddle & Play Now' })}</span>
             </span>
           </button>
 
           {!isPaidLoggedIn && (
             <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-2">
               <p className="m-0 text-[11px] font-semibold leading-relaxed text-[#202124]">
-                Chế độ chơi Khách/Free — Tiến trình không được lưu. Đăng nhập &amp; nâng cấp Pro để lưu khu sanctuary Labubu &amp; lịch sử chơi của bạn.
-                <span className="block text-[10px] font-medium text-[#444746]">
-                  Guest / Free Play Mode — Progress is not saved. Log in &amp; upgrade to Pro to save your Labubu sanctuary &amp; history.
-                </span>
+                {pick({ vi: 'Chế độ chơi Khách/Free — Tiến trình không được lưu. Đăng nhập & nâng cấp Pro để lưu khu sanctuary Labubu & lịch sử chơi của bạn.', en: 'Guest / Free Play Mode — Progress is not saved. Log in & upgrade to Pro to save your Labubu sanctuary & history.' })}
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -361,7 +357,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                   onClick={onSignInGoogle}
                   className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
                 >
-                  Đăng nhập · Log in
+                  {pick({ vi: 'Đăng nhập', en: 'Log in' })}
                 </button>
                 <button
                   type="button"
@@ -369,7 +365,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                   className="min-h-[44px] px-3 bg-white border border-[#137333] text-[#137333] text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  Mở khóa Pro · Upgrade to Pro
+                  {pick({ vi: 'Mở khóa Pro', en: 'Upgrade to Pro' })}
                 </button>
               </div>
             </div>
@@ -378,23 +374,23 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
       </section>
 
       {/* Retention HUD: session timer / total / next-unlock countdown bar */}
-      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label="Bộ đếm thời gian gắn bó · Retention timer">
+      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label={pick({ vi: 'Bộ đếm thời gian gắn bó', en: 'Retention timer' })}>
         <div className="grid grid-cols-3 divide-x divide-[#DADCE0] border border-[#DADCE0] text-center">
           <div className="p-2">
             <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">{sessionLabel}</div>
-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Phiên này · Session</div>
+            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Phiên này', en: 'Session' })}</div>
           </div>
           <div className="p-2">
             <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">
               {formatDurationMinutes(totalMinutes)}
             </div>
-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Tổng gắn bó · Total</div>
+            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tổng gắn bó', en: 'Total' })}</div>
           </div>
           <div className="p-2">
             <div className="font-mono-num text-sm font-bold tabular-nums text-[#137333]">
               {formatDurationMinutes(unspentMinutes)}
             </div>
-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">Chưa chi tiêu · Unspent</div>
+            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Chưa chi tiêu', en: 'Unspent' })}</div>
           </div>
         </div>
 
@@ -403,12 +399,12 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
             <span className="inline-flex items-center gap-1 font-semibold text-[#202124]">
               <Timer className="w-3 h-3 text-[#137333]" />
               {nextCharacter
-                ? `Bạn tiếp theo: ${nextCharacter.name}`
-                : 'Đã sưu tập đủ mọi bạn đồng hành thường!'}
+                ? pick({ vi: `Bạn tiếp theo: ${nextCharacter.name}`, en: `Next companion: ${nextCharacter.name}` })
+                : pick({ vi: 'Đã sưu tập đủ mọi bạn đồng hành thường!', en: 'Collected all regular companions!' })}
             </span>
             <span className="font-mono-num tabular-nums text-[#5F6368]">
               {nextCharacter?.thresholdMinutes
-                ? `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} · ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} left`
+                ? pick({ vi: `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} left` })
                 : 'FULL'}
             </span>
           </div>
@@ -416,8 +412,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
             <div className="h-full bg-[#34A853] transition-[width] duration-500" style={{ width: `${nextProgressPct}%` }} />
           </div>
           <div className="mt-0.5 text-[10px] text-[#444746]">
-            Mở khóa hoàn toàn bằng thời gian hoạt động trong app — ẩn tab làm tạm dừng đếm.
-            <span className="block">Unlocked purely by active in-app time — hidden tabs pause the timer.</span>
+            {pick({ vi: 'Mở khóa hoàn toàn bằng thời gian hoạt động trong app — ẩn tab làm tạm dừng đếm.', en: 'Unlocked purely by active in-app time — hidden tabs pause the timer.' })}
           </div>
         </div>
       </section>
@@ -425,7 +420,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
       {/* Pro Gift Box (paid only) */}
       {isPaidLoggedIn && sanctuary.pendingGiftBoxes > 0 && (
         <section className="bg-[#E6F4EA] border border-[#137333] p-3.5 space-y-2.5">
-          <Bi
+          <Bi locale={locale}
             vi="Hộp Quà Labubu chào mừng Pro của bạn!"
             en="Your Pro welcome Labubu Gift Box!"
             viClassName="text-sm font-bold text-[#202124]"
@@ -437,8 +432,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
           >
             <Gift className="w-4 h-4" />
             <span>
-              Mở Hộp Quà · Open Gift Box
-              <span className="block text-[10px] font-medium opacity-90">Đảm bảo Rare/Secret · Guaranteed Rare/Secret</span>
+              {pick({ vi: 'Mở Hộp Quà', en: 'Open Gift Box' })}
+              <span className="block text-[10px] font-medium opacity-90">{pick({ vi: 'Đảm bảo Rare/Secret', en: 'Guaranteed Rare/Secret' })}</span>
             </span>
           </button>
         </section>
@@ -448,7 +443,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
       {blindBoxEnabled && (
         <section className="bg-white border border-[#202124] p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2">
-            <Bi
+            <Bi locale={locale}
               vi="Túi Mù Labubu — Xé trong khung giờ vàng"
               en="Labubu Blind Box — rip during golden windows"
               viClassName="text-sm font-bold text-[#202124]"
@@ -458,32 +453,27 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
             </span>
           </div>
           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-            Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
-            {(() => {
-              const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
-              return eff.wordBreakBonusPercent > 0
-                ? ` — của bạn: ${eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">${wordBreakPoints}</strong> giúp +${eff.wordBreakBonusPercent}%).`
-                : '.';
-            })()}
-            <span className="block">
-              Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%
-              {(() => {
-                const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
-                return eff.wordBreakBonusPercent > 0
-                  ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
-                  : '. Higher tiers roll rarer; everyone can rip during golden windows.';
-              })()}
-            </span>
+            {locale === 'en'
+              ? `Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%${(() => {
+                  const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+                  return eff.wordBreakBonusPercent > 0
+                    ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
+                    : '. Higher tiers roll rarer; everyone can rip during golden windows.';
+                })()}`
+              : <>
+                  Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
+                  {(() => {
+                    const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+                    return eff.wordBreakBonusPercent > 0
+                      ? <> — của bạn: {eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">{wordBreakPoints}</strong> giúp +{eff.wordBreakBonusPercent}%).</>
+                      : '.';
+                  })()}
+                </>}
           </p>
           <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
             {windowState.activeWindow
-              ? `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`
-              : `Cửa sổ tiếp theo: ${windowState.nextWindow?.label ?? ''} mở sau ${formatCountdown(windowState.secondsToFlip)}.`}
-            <span className="block">
-              {windowState.activeWindow
-                ? `Open now: ${windowState.activeWindow.label} — closes in ${formatCountdown(windowState.secondsToFlip)}.`
-                : `Next window opens in ${formatCountdown(windowState.secondsToFlip)}.`}
-            </span>
+              ? pick({ vi: `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`, en: `Open now: ${windowState.activeWindow.label} — closes in ${formatCountdown(windowState.secondsToFlip)}.` })
+              : pick({ vi: `Cửa sổ tiếp theo: ${windowState.nextWindow?.label ?? ''} mở sau ${formatCountdown(windowState.secondsToFlip)}.`, en: `Next window opens in ${formatCountdown(windowState.secondsToFlip)}.` })}
           </p>
           <button
             type="button"
@@ -495,9 +485,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
             <span>
               {windowState.activeWindow
                 ? blindAlreadyOpened
-                  ? 'Đã xé khung này · Already ripped this window'
-                  : 'Xé Túi Mù Ngay · Rip Blind Box Now'
-                : 'Chưa tới giờ vàng · Waiting for golden window'}
+                  ? pick({ vi: 'Đã xé khung này', en: 'Already ripped this window' })
+                  : pick({ vi: 'Xé Túi Mù Ngay', en: 'Rip Blind Box Now' })
+                : pick({ vi: 'Chưa tới giờ vàng', en: 'Waiting for golden window' })}
             </span>
           </button>
         </section>
@@ -505,7 +495,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
 
       {/* Sanctuary pedestal: cuddle canvas */}
       <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3">
-        <Bi
+        <Bi locale={locale}
           vi="Khu Sanctuary — chạm vào Labubu để nựng"
           en="Sanctuary — tap the Labubu to cuddle"
           viClassName="text-sm font-bold text-[#202124]"
@@ -519,7 +509,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
           <button
             type="button"
             onClick={handleCuddle}
-            aria-label={`Nựng ${selected.name} · Cuddle ${selected.name}`}
+            aria-label={pick({ vi: `Nựng ${selected.name}`, en: `Cuddle ${selected.name}` })}
             className="absolute left-1/2 top-3 -translate-x-1/2 w-[168px] h-[210px] sm:w-[196px] sm:h-[244px] cursor-pointer"
           >
             <LabubuSprite
@@ -546,7 +536,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
 
           <div className="absolute bottom-2 inset-x-0 text-center">
             <div className="font-mono-num text-[11px] font-bold text-[#202124]">
-              {selected.name} · {selectedUnlocked ? `Âu yếm ${selectedAffection}%` : 'Chưa mở khóa · Locked'}
+              {selected.name} · {selectedUnlocked ? pick({ vi: `Âu yếm ${selectedAffection}%`, en: `Affection ${selectedAffection}%` }) : pick({ vi: 'Chưa mở khóa', en: 'Locked' })}
             </div>
             <div className="mx-auto mt-1 h-[8px] w-[160px] border border-[#DADCE0] bg-white">
               <div
@@ -559,7 +549,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
 
         {/* Companion selector (unlocked buddies) */}
         {sanctuary.unlockedIds.length > 0 ? (
-          <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Bạn đồng hành đã mở khóa · Unlocked companions">
+          <div className="flex gap-2 overflow-x-auto pb-1" aria-label={pick({ vi: 'Bạn đồng hành đã mở khóa', en: 'Unlocked companions' })}>
             {sanctuary.unlockedIds.map((id) => {
               const def = LABUBU_BY_ID[id];
               if (!def) return null;
@@ -586,8 +576,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
           </div>
         ) : (
           <p className="m-0 text-[11px] text-[#444746]">
-            Chạm vào Labubu phía trên để thử nựng — mở khóa bạn đầu tiên chỉ sau 15 phút gắn bó!
-            <span className="block text-[10px]">Tap the Labubu above to try cuddling — your first buddy unlocks after just 15 minutes!</span>
+            {pick({ vi: 'Chạm vào Labubu phía trên để thử nựng — mở khóa bạn đầu tiên chỉ sau 15 phút gắn bó!', en: 'Tap the Labubu above to try cuddling — your first buddy unlocks after just 15 minutes!' })}
           </p>
         )}
       </section>
@@ -611,7 +600,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                   </span>
                 )}
                 <div className="min-w-0 space-y-1">
-                  <Bi
+                  <Bi locale={locale}
                     vi={isGift ? 'Từ Hộp Quà Pro:' : 'Từ Túi Mù Lifetime:'}
                     en={isGift ? 'From your Pro Gift Box:' : 'From the Lifetime Blind Box:'}
                     viClassName="text-xs font-bold text-[#202124]"
@@ -619,7 +608,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                   <div className="text-sm font-bold text-[#202124]">
                     {reveal.character
                       ? reveal.character.name
-                      : `+${reveal.bonusMinutes} phút gắn bó thưởng · +${reveal.bonusMinutes} bonus minutes`}
+                      : pick({ vi: `+${reveal.bonusMinutes} phút gắn bó thưởng`, en: `+${reveal.bonusMinutes} bonus minutes` })}
                   </div>
                   {reveal.character && (
                     <span
@@ -637,15 +626,15 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
       )}
 
       {/* Exchange Hub */}
-      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label="Trung tâm đổi thưởng · Retention Exchange Hub">
+      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label={pick({ vi: 'Trung tâm đổi thưởng', en: 'Retention Exchange Hub' })}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Bi
+          <Bi locale={locale}
             vi="Trung tâm đổi thưởng gắn bó"
             en="Retention Exchange Hub"
             viClassName="text-sm font-bold text-[#202124]"
           />
           <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">
-            {sanctuary.unlockedIds.length}/{LABUBU_ROSTER.length} · Chưa dùng {formatDurationMinutes(unspentMinutes)} · Unspent
+            {sanctuary.unlockedIds.length}/{LABUBU_ROSTER.length} · {pick({ vi: `Chưa dùng ${formatDurationMinutes(unspentMinutes)}`, en: `Unspent ${formatDurationMinutes(unspentMinutes)}` })}
           </span>
         </div>
 
@@ -676,7 +665,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                 </div>
                 <div className="min-h-[28px]">
                   <div className="text-[11px] font-bold leading-tight text-[#202124]">{character.name}</div>
-                  <div className="text-[9px] leading-snug text-[#444746]">{character.titleVi}</div>
+                  <div className="text-[9px] leading-snug text-[#444746]">{locale === 'en' ? character.titleEn : character.titleVi}</div>
                 </div>
                 <div className="flex items-center justify-between gap-1">
                   <span
@@ -686,7 +675,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                     {character.rarity}
                   </span>
                   <span className="font-mono-num text-[9px] tabular-nums text-[#5F6368]">
-                    {threshold !== null ? `${formatRemainingLabel(threshold)} gắn bó · retention` : 'Túi Mù · Blind Box'}
+                    {threshold !== null ? pick({ vi: `${formatRemainingLabel(threshold)} gắn bó`, en: `${formatRemainingLabel(threshold)} retention` }) : pick({ vi: 'Túi Mù', en: 'Blind Box' })}
                   </span>
                 </div>
                 <div className="h-[6px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
@@ -701,7 +690,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                     }}
                     className="w-full min-h-[36px] px-2 bg-[#E6F4EA] border border-[#137333] text-[#137333] text-[10px] font-bold cursor-pointer"
                   >
-                    Đã mở khóa · Selected
+                    {pick({ vi: 'Đã mở khóa', en: 'Selected' })}
                   </button>
                 ) : isMythic ? (
                   <button
@@ -710,7 +699,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                     className="w-full min-h-[36px] px-2 bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-not-allowed"
                   >
                     <Lock className="w-3 h-3" />
-                    Trong Túi Mù · Blind Box
+                    {pick({ vi: 'Trong Túi Mù', en: 'Blind Box' })}
                   </button>
                 ) : (
                   <button
@@ -720,8 +709,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
                     className="w-full min-h-[36px] px-2 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[10px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {canExchange
-                      ? 'Đổi thời gian · Exchange'
-                      : `Còn ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} · ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} left`}
+                      ? pick({ vi: 'Đổi thời gian', en: 'Exchange' })
+                      : pick({ vi: `Còn ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} left` })}
                   </button>
                 )}
               </div>
@@ -730,10 +719,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
         </div>
 
         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
-          Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).
-          <span className="block">
-            Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).
-          </span>
+          {pick({ vi: 'Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).', en: 'Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).' })}
         </p>
       </section>
     </div>

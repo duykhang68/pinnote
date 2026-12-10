@@ -607,7 +607,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">Admin Zone</h1>
+                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
                 <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
                 <span className="hidden sm:inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
                   <ShieldCheck className="w-3 h-3" /> VERIFIED SSO
@@ -654,7 +654,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3 h-3" />
-            <span>New Notice</span>
+            <span>{pick('Thông báo mới', 'New Notice')}</span>
           </button>
           <button
             type="button"
@@ -662,7 +662,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             className="min-h-[44px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Newspaper className="w-3 h-3" />
-            <span>New Press Release</span>
+            <span>{pick('Thông cáo báo chí mới', 'New Press Release')}</span>
           </button>
           <button
             type="button"
@@ -670,7 +670,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             className="min-h-[44px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Palette className="w-3 h-3" />
-            <span>Edit Branding Kit</span>
+            <span>{pick('Sửa bộ nhận diện', 'Edit Branding Kit')}</span>
           </button>
           <button
             type="button"
@@ -820,7 +820,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Megaphone className="w-3.5 h-3.5" />
-              <span>Notices, Press &amp; Branding Studio</span>
+              <span>{pick('Studio thông báo, thông cáo & nhận diện', 'Notices, Press & Branding Studio')}</span>
             </button>
             <button
               type="button"
@@ -866,7 +866,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Feather className="w-3.5 h-3.5" />
-              <span>Tech Blog</span>
+              <span>{pick('Blog kỹ thuật', 'Tech Blog')}</span>
             </button>
             <button
               type="button"
@@ -913,7 +913,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <BadgePercent className="w-3.5 h-3.5" />
-              <span>Promo codes</span>
+              <span>{pick('Mã khuyến mãi', 'Promo codes')}</span>
             </button>
           </>
         )}
@@ -944,7 +944,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
-              <span>Analytics &amp; SEO</span>
+              <span>{pick('Phân tích & SEO', 'Analytics & SEO')}</span>
             </button>
             <button
               type="button"
@@ -970,7 +970,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Search className="w-3.5 h-3.5" />
-              <span>SEO insights</span>
+              <span>{pick('Thông tin SEO', 'SEO insights')}</span>
             </button>
             <button
               type="button"
@@ -983,10 +983,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Link2 className="w-3.5 h-3.5" />
-              <span>
-                Thống kê Tracking Link
-                <span className="block text-[9px] font-medium opacity-80">Route Tracking Analytics</span>
-              </span>
+              <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
             </button>
           </>
         )}
@@ -1074,7 +1071,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Sliders className="w-3.5 h-3.5" />
-              <span>System Flags &amp; Ops</span>
+              <span>{pick('Cờ hệ thống & vận hành', 'System Flags & Ops')}</span>
             </button>
           </>
         )}
@@ -1101,11 +1098,13 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onOpenNoticesSection={onOpenNoticesSection}
             onOpenBrandingPage={onOpenBrandingPage}
             onToast={onToast}
+            locale={locale}
           />
         )}
 
         {activePillar === 'content-studio' && contentView === 'changelog' && (
           <AdminChangelogTab
+            locale={locale}
             entries={adminState.changelogs}
             onGenerateDraft={onGenerateChangelogDraft}
             onUpdateEntry={onUpdateChangelog}
@@ -1140,6 +1139,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'content-studio' && contentView === 'tech-blog' && (
           <AdminTechBlogTab
+            locale={locale}
             posts={adminState.techBlogPosts}
             onCreatePost={onAddTechBlogPost}
             onUpdatePost={onUpdateTechBlogPost}
@@ -1248,7 +1248,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </div>
 
             {filteredAuditLog.length === 0 ? (
-              <div className="p-4 text-xs text-[#5F6368]">No matching audit entries.</div>
+              <div className="p-4 text-xs text-[#5F6368]">{pick('Không có nhật ký kiểm toán khớp.', 'No matching audit entries.')}</div>
             ) : (
               <div className="divide-y divide-[#DADCE0]">
                 {filteredAuditLog.slice(0, 60).map((entry) => (
@@ -1313,6 +1313,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'ads-ops' && adsOpsView === 'ops' && (
           <AdminOpsTab
+            locale={locale}
             adminState={adminState}
             onToggleFlag={onToggleFeatureFlag}
             onUpdateEconomy={onUpdateEconomy}
@@ -1324,7 +1325,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
       {/* Printable A4 Electronic Receipt Modal */}
       {receiptOrder && (
-        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} />
+        <ReceiptModal order={receiptOrder} onClose={() => setReceiptOrder(null)} locale={locale} />
       )}
     </div>
   );

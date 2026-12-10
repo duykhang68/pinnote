@@ -25,6 +25,7 @@ import { isNoticePubliclyVisible } from '../lib/adminStore';
 import { smartJumpToElement } from '../lib/smartJump';
 
 interface BrandIdentityViewProps {
+  locale?: 'vi' | 'en';
   notices: NoticeEntry[];
   brandingKit: BrandingKitContent;
   isAdmin?: boolean;
@@ -118,6 +119,7 @@ function downloadFile(filename: string, content: string, mimeType: string) {
 }
 
 export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+  locale = 'vi',
   notices,
   brandingKit,
   isAdmin = false,
@@ -128,6 +130,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   onBackToWorkspace,
   onToast,
 }) => {
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
@@ -301,7 +304,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
                 className="min-h-[38px] px-3 flex items-center gap-1.5 bg-[#34A853] hover:bg-[#2B8A43] text-white border border-[#34A853] text-xs font-bold whitespace-nowrap cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit in Admin Studio</span>
+                <span>{pick('Sửa trong Studio quản trị', 'Edit in Admin Studio')}</span>
               </button>
             )}
             {onOpenUserGuide && (
@@ -311,7 +314,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
                 className="min-h-[38px] px-3 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Bilingual User Guide</span>
+                <span>{pick('Hướng dẫn người dùng song ngữ', 'Bilingual User Guide')}</span>
               </button>
             )}
             <button
@@ -320,7 +323,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
               className="min-h-[38px] px-3 flex items-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export Brand Kit (.md)</span>
+              <span>{pick('Xuất bộ nhận diện (.md)', 'Export Brand Kit (.md)')}</span>
             </button>
             <button
               type="button"
@@ -381,8 +384,8 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
             <div className="p-4 space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-[var(--ws-muted)]">
-                  <span className="font-semibold text-[var(--ws-ink)]">Primary UI Sans</span>
-                  <span className="font-mono-num">Be Vietnam Pro</span>
+                  <span className="font-semibold text-[var(--ws-ink)]">{pick('Sans chính cho giao diện', 'Primary UI Sans')}</span>
+                  <span className="font-mono-num">{pick('Be Vietnam Pro', 'Be Vietnam Pro')}</span>
                 </div>
                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] space-y-1">
                   <div className="text-sm font-bold text-[var(--ws-ink)]">
@@ -396,12 +399,12 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-[var(--ws-muted)]">
-                  <span className="font-semibold text-[var(--ws-ink)]">Numeric &amp; Code Mono</span>
-                  <span className="font-mono-num">JetBrains Mono · tabular-nums</span>
+                  <span className="font-semibold text-[var(--ws-ink)]">{pick('Mono số & mã', 'Numeric & Code Mono')}</span>
+                  <span className="font-mono-num">{pick('JetBrains Mono · tabular-nums', 'JetBrains Mono · tabular-nums')}</span>
                 </div>
                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] font-mono-num text-xs text-[var(--ws-ink)] flex flex-wrap justify-between gap-2">
-                  <span>01 · $4/mo · $99</span>
-                  <span>780px / 390px</span>
+                  <span>{pick('01 · $4/tháng · $99', '01 · $4/mo · $99')}</span>
+                  <span>{pick('780px / 390px', '780px / 390px')}</span>
                   <span>PRO-2026-UNLOCK</span>
                 </div>
               </div>
@@ -435,15 +438,15 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
               <div className="border border-[var(--ws-border)] divide-y divide-[var(--ws-border)] text-[11px] font-mono-num">
                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#EA4335]/[0.06]">
                   <span>FastNote</span>
-                  <span className="text-[#EA4335] font-bold">→ FátNote (a+s)</span>
+                  <span className="text-[#EA4335] font-bold">{pick('→ FátNote (a+s)', '→ FátNote (a+s)')}</span>
                 </div>
                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#EA4335]/[0.06]">
                   <span>PadDuo</span>
-                  <span className="text-[#EA4335] font-bold">→ Pađuo (d+d)</span>
+                  <span className="text-[#EA4335] font-bold">{pick('→ Pađuo (d+d)', '→ Pađuo (d+d)')}</span>
                 </div>
                 <div className="px-2.5 py-1.5 flex items-center justify-between bg-[#34A853]/[0.08]">
                   <span className="font-bold text-[#202124]">PinNote</span>
-                  <span className="text-[#34A853] font-bold">→ PinNote (SAFE)</span>
+                  <span className="text-[#34A853] font-bold">{pick('→ PinNote (AN TOÀN)', '→ PinNote (SAFE)')}</span>
                 </div>
               </div>
             </div>
@@ -797,6 +800,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
                       screenId={screen.id}
                       version="v1"
                       viewport={previewViewport}
+                      locale={locale}
                     />
                     <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
                       {screen.v1Summary}
@@ -818,6 +822,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
                       screenId={screen.id}
                       version="v2"
                       viewport={previewViewport}
+                      locale={locale}
                     />
                     <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
                       {screen.v2Summary}

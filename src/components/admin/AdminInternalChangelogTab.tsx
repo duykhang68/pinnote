@@ -144,6 +144,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
               acc[c.type] = (acc[c.type] || 0) + 1;
               return acc;
             }, {});
+            const hasBinary = e.binaryCount > 0;
             return (
               <article
                 key={e.id}
@@ -196,7 +197,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
                   <span>{e.commitCount} {isVi ? 'commit' : 'commits'}</span>
                   <span>{e.fileCount} {isVi ? 'tệp' : 'files'}</span>
                   <span>+{e.additions} / −{e.deletions}</span>
-                  {e.binaryCount > 0 && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
+                  {hasBinary && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
                   <span>{isVi ? 'thứ tự' : 'ordinal'} {e.ordinal}</span>
                   {e.trigger && <span>{isVi ? 'kích hoạt:' : 'trigger:'} {e.trigger}</span>}
                   {e.actor && <span>{isVi ? 'bởi' : 'by'} {e.actor}</span>}
@@ -285,7 +286,7 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
         <div className="font-mono-num text-[10px] font-bold text-[#5F6368]">
           {isVi ? 'GHI CHÚ TAY / MANUAL ROLLBACK NOTES' : 'MANUAL ROLLBACK NOTES'}
         </div>
-        <AdminTechNotesTab notes={notes} onAddTechNote={onAddTechNote} onToast={onToast} />
+        <AdminTechNotesTab notes={notes} onAddTechNote={onAddTechNote} onToast={onToast} locale={locale} />
       </div>
     </div>
   );

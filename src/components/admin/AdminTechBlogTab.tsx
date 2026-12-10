@@ -15,6 +15,7 @@ interface AdminTechBlogTabProps {
   onDeletePost: (id: string) => void;
   onPreviewPost: (slug: string) => void;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 type BlogStatus = TechBlogPostEntry['status'];
@@ -59,14 +60,14 @@ function toLocalInputValue(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function visibilityMeta(post: TechBlogPostEntry): { label: string; color: string } {
-  if (post.status === 'draft') return { label: 'DRAFT · ADMIN ONLY', color: '#5F6368' };
-  if (isTechBlogPubliclyVisible(post)) return { label: 'LIVE NOW', color: '#137333' };
+function visibilityMeta(post: TechBlogPostEntry, locale: 'vi' | 'en' = 'vi'): { label: string; color: string } {
+  if (post.status === 'draft') return { label: locale === 'vi' ? 'BẢN NHÁP · CHỈ ADMIN' : 'DRAFT · ADMIN ONLY', color: '#5F6368' };
+  if (isTechBlogPubliclyVisible(post)) return { label: locale === 'vi' ? 'ĐANG HIỂN THỊ' : 'LIVE NOW', color: '#137333' };
   const when =
     post.status === 'scheduled'
       ? post.scheduledFor || post.publishDate
       : post.scheduledFor || post.publishDate;
-  return { label: `SCHEDULED · LIVE FROM ${when}`, color: '#B06000' };
+  return { label: locale === 'vi' ? `ĐÃ HẸN · HIỂN THỊ TỪ ${when}` : `SCHEDULED · LIVE FROM ${when}`, color: '#B06000' };
 }
 
 /**
@@ -87,7 +88,9 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
   onDeletePost,
   onPreviewPost,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -258,12 +261,12 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
   const buildPayload = (): Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'> | null => {
     const finalSlug = slug.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
     if (!titleVi.trim() || !finalSlug) {
-      onToast('Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề. · Please enter a Vietnamese title — the slug is generated from it.');
+      onToast(pick({ vi: 'Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề.', en: 'Please enter a Vietnamese title — the slug is generated from it.' }));
       return null;
     }
     const duplicate = posts.find((p) => p.slug === finalSlug && p.id !== editingId);
     if (duplicate) {
-      onToast(`Slug “${finalSlug}” đã được dùng. · Slug “${finalSlug}” is already taken.`);
+      onToast(pick({ vi: `Slug “${finalSlug}” đã được dùng.`, en: `Slug “${finalSlug}” is already taken.` }));
       return null;
     }
     return {
@@ -311,7 +314,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
 
   const fieldLabel = (vi: string, en: string) => (
     <span className="block text-[10px] font-bold uppercase text-[#5F6368]">
-      {vi} <span className="normal-case font-semibold text-[#8A9199]">· {en}</span>
+      {pick({ vi, en })}
     </span>
   );
 
@@ -322,11 +325,10 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
         <div className="min-w-0">
           <h3 className="m-0 text-xs font-bold text-[#202124] flex items-center gap-1.5">
             <Feather className="w-3.5 h-3.5 text-[#137333]" />
-            Bài viết Tech Blog ({posts.length})
+            {pick({ vi: `Bài viết Tech Blog (${posts.length})`, en: `Tech Blog posts (${posts.length})` })}
           </h3>
           <p className="m-0 text-[10px] text-[#5F6368]">
-            Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.
-            <span className="block text-[10px] text-[#444746]">Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.</span>
+            {pick({ vi: 'Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.', en: 'Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.' })}
           </p>
         </div>
         <button
@@ -342,7 +344,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
           className="min-h-[44px] px-3 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>{formOpen ? 'Đóng trình soạn · Close composer' : 'Bài mới · New post'}</span>
+          <span>{formOpen ? pick({ vi: 'Đóng trình soạn', en: 'Close composer' }) : pick({ vi: 'Bài mới', en: 'New post' })}</span>
         </button>
       </div>
 
@@ -351,12 +353,9 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
         <div className="bg-white border border-[#202124] p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#202124]">
-              {editingId ? 'Sửa bài viết (Markdown)' : 'Bài viết mới (Markdown)'}
-              <span className="block text-[10px] font-medium text-[#444746]">
-                {editingId ? 'Edit tech blog post (Markdown)' : 'New tech blog post (Markdown)'}
-              </span>
+              {editingId ? pick({ vi: 'Sửa bài viết (Markdown)', en: 'Edit tech blog post (Markdown)' }) : pick({ vi: 'Bài viết mới (Markdown)', en: 'New tech blog post (Markdown)' })}
             </div>
-            <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label="Chế độ xem thân bài · Body view mode">
+            <div className="flex items-center gap-1 border border-[#DADCE0] divide-x divide-[#DADCE0]" role="group" aria-label={pick({ vi: 'Chế độ xem thân bài', en: 'Body view mode' })}>
               {(['write', 'split', 'preview'] as const).map((m) => (
                 <button
                   key={m}
@@ -365,8 +364,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                   onClick={() => setBodyMode(m)}
                   className={`min-h-[36px] px-2.5 text-[10px] font-bold uppercase cursor-pointer ${bodyMode === m ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
                 >
-                  {m === 'write' ? 'Soạn' : m === 'split' ? 'Chia đôi' : 'Xem trước'}
-                  <span className="block text-[8px] font-medium normal-case opacity-80">{m}</span>
+                  {m === 'write' ? pick({ vi: 'Soạn', en: 'Write' }) : m === 'split' ? pick({ vi: 'Chia đôi', en: 'Split' }) : pick({ vi: 'Xem trước', en: 'Preview' })}
                 </button>
               ))}
             </div>
@@ -375,16 +373,16 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
           {(draftRestored || draftSavedAt) && (
             <div className="flex flex-wrap items-center justify-between gap-2 border border-[#DADCE0] bg-[#F8F9FA] px-2.5 py-1.5 text-[10px] text-[#444746]">
               <span>
-                {draftRestored ? 'Đã khôi phục bản nháp tự lưu. ' : 'Bản nháp đã tự lưu. '}
-                {draftSavedAt ? `· ${new Date(draftSavedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
-                <span className="block">{draftRestored ? 'Autosaved draft restored. ' : 'Draft autosaved. '}Reloading this tab will not lose your writing.</span>
+                {draftRestored ? pick({ vi: 'Đã khôi phục bản nháp tự lưu.', en: 'Autosaved draft restored.' }) : pick({ vi: 'Bản nháp đã tự lưu.', en: 'Draft autosaved.' })}
+                {draftSavedAt ? `· ${new Date(draftSavedAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                <span className="block">{pick({ vi: 'Tải lại tab này sẽ không mất phần đã soạn.', en: 'Reloading this tab will not lose your writing.' })}</span>
               </span>
               <button
                 type="button"
                 onClick={clearDraft}
                 className="min-h-[32px] px-2 border border-[#DADCE0] bg-white text-[10px] font-bold cursor-pointer"
               >
-                Xóa nháp · Discard draft
+                {pick({ vi: 'Xóa nháp', en: 'Discard draft' })}
               </button>
             </div>
           )}
@@ -397,16 +395,15 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
             <label className="space-y-1 block">
               {fieldLabel('Trạng thái', 'Status')}
               <select value={status} onChange={(e) => setStatus(e.target.value as BlogStatus)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
-                <option value="published">Đã đăng (trực tiếp) · Published (Live)</option>
-                <option value="draft">Bản nháp · Draft</option>
-                <option value="scheduled">Hẹn giờ đăng · Scheduled</option>
+                <option value="published">{pick({ vi: 'Đã đăng (trực tiếp)', en: 'Published (Live)' })}</option>
+                <option value="draft">{pick({ vi: 'Bản nháp', en: 'Draft' })}</option>
+                <option value="scheduled">{pick({ vi: 'Hẹn giờ đăng', en: 'Scheduled' })}</option>
               </select>
             </label>
             <label className="flex items-center gap-2 pt-4 sm:pt-5 text-xs font-semibold text-[#202124] cursor-pointer">
               <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} className="w-4 h-4 accent-[#137333]" />
               <span>
-                Ghim nổi bật đầu trang
-                <span className="block text-[9px] font-medium text-[#5F6368]">Featured on /blog</span>
+                {pick({ vi: 'Ghim nổi bật đầu trang', en: 'Featured on /blog' })}
               </span>
             </label>
           </div>
@@ -472,8 +469,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
               className="w-full min-h-[44px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] border border-[#DADCE0]"
             />
             <span className="block text-[9px] text-[#8A9199]">
-              Pipeline sinh ảnh: chạy <span className="font-mono-num">npm run og:generate</span> cho các bài trong src/content.
-              <span className="block">Pipeline: run npm run og:generate for posts under src/content.</span>
+              {pick({ vi: 'Pipeline sinh ảnh: chạy npm run og:generate cho các bài trong src/content.', en: 'Pipeline: run npm run og:generate for posts under src/content.' })}
             </span>
           </label>
 
@@ -487,30 +483,29 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                     value={bodyVi}
                     onChange={setBodyVi}
                     placeholder="Viết bài bằng tiếng Việt trước — gõ / cho lệnh khối…"
-                    ariaLabel="Thân bài tiếng Việt · Vietnamese body editor"
+                    ariaLabel={pick({ vi: 'Thân bài tiếng Việt', en: 'Vietnamese body editor' })}
                     editorRef={(handle) => {
                       bodyViEditorRef.current = handle;
                     }}
                   />
                   <div className="shrink-0 min-h-[36px] flex items-center justify-between gap-2 px-3 border-t border-[#DADCE0] bg-[#F8F9FA] text-[10px] text-[#5F6368]">
                     <span className="font-mono-num tabular-nums truncate">
-                      {viCounts.words} từ VI · {viCounts.chars} ký tự
-                      <span className="block text-[9px]">{viCounts.words} words VI · {viCounts.chars} chars</span>
+                      {pick({ vi: `${viCounts.words} từ VI · ${viCounts.chars} ký tự`, en: `${viCounts.words} words VI · ${viCounts.chars} chars` })}
                     </span>
                     <button
                       type="button"
                       onClick={() => bodyViEditorRef.current?.openSlashMenu()}
                       className="inline-flex items-center gap-1 min-h-[32px] px-1.5 font-mono-num text-[10px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer shrink-0"
                     >
-                      / Lệnh · COMMANDS
+                      {pick({ vi: '/ Lệnh', en: '/ COMMANDS' })}
                     </button>
                   </div>
                 </div>
               )}
               {(bodyMode === 'preview' || bodyMode === 'split') && (
                 <div className="h-[340px] overflow-y-auto flat-scroll p-3 bg-white border border-[#DADCE0]">
-                  <div className="text-[10px] font-bold uppercase text-[#5F6368] mb-1">Xem trước trực tiếp · Live preview</div>
-                  <MarkdownRenderer content={bodyVi || '_Bắt đầu soạn bằng tiếng Việt… · Start writing in Vietnamese…_'} />
+                  <div className="text-[10px] font-bold uppercase text-[#5F6368] mb-1">{pick({ vi: 'Xem trước trực tiếp', en: 'Live preview' })}</div>
+                  <MarkdownRenderer content={bodyVi || pick({ vi: '_Bắt đầu soạn bằng tiếng Việt…_', en: '_Start writing in Vietnamese…_' })} />
                 </div>
               )}
             </div>
@@ -555,7 +550,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
               className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
-              Hủy · Cancel
+              {pick({ vi: 'Hủy', en: 'Cancel' })}
             </button>
             <button
               type="button"
@@ -563,7 +558,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
               className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
-              {editingId ? 'Lưu thay đổi · Save changes' : 'Tạo bài viết · Create post'}
+              {editingId ? pick({ vi: 'Lưu thay đổi', en: 'Save changes' }) : pick({ vi: 'Tạo bài viết', en: 'Create post' })}
             </button>
           </div>
         </div>
@@ -571,13 +566,13 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
 
       {/* Search */}
       <div className="flex items-center gap-2 bg-white border border-[#DADCE0] px-2.5 min-h-[44px]">
-        <span className="text-[10px] font-bold uppercase text-[#5F6368] shrink-0">Tìm · Search</span>
+        <span className="text-[10px] font-bold uppercase text-[#5F6368] shrink-0">{pick({ vi: 'Tìm', en: 'Search' })}</span>
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo tiêu đề VI/EN, slug, thẻ… · Search by VI/EN title, slug, tags…"
-          aria-label="Tìm bài viết · Search posts"
+          placeholder={pick({ vi: 'Tìm theo tiêu đề VI/EN, slug, thẻ…', en: 'Search by VI/EN title, slug, tags…' })}
+          aria-label={pick({ vi: 'Tìm bài viết', en: 'Search posts' })}
           className="flex-1 min-w-0 text-xs bg-transparent focus:outline-none"
         />
       </div>
@@ -585,19 +580,18 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
       {/* Post list */}
       {filtered.length === 0 ? (
         <div className="bg-white border border-[#DADCE0] p-4 text-xs text-[#5F6368]">
-          Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!
-          <span className="block text-[10px] text-[#444746]">No posts match your search. Create the first one!</span>
+          {pick({ vi: 'Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!', en: 'No posts match your search. Create the first one!' })}
         </div>
       ) : (
         <div className="space-y-2">
           {filtered.map((post) => {
-            const meta = visibilityMeta(post);
+            const meta = visibilityMeta(post, locale);
             const visible = isTechBlogPubliclyVisible(post);
             return (
               <article key={post.id} className="bg-white border border-[#DADCE0] p-3 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h4 className="m-0 flex-1 min-w-0 text-xs font-bold text-[#202124] truncate">{post.titleVi}</h4>
-                  {post.featured && <Pin className="w-3.5 h-3.5 text-[#137333] shrink-0" aria-label="Ghim nổi bật · Featured" />}
+                  {post.featured && <Pin className="w-3.5 h-3.5 text-[#137333] shrink-0" aria-label={pick({ vi: 'Ghim nổi bật', en: 'Featured' })} />}
                   <span className="font-mono-num text-[9px] font-bold uppercase shrink-0" style={{ color: meta.color }}>
                     {meta.label}
                   </span>
@@ -612,7 +606,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                   {!post.bodyEn && (
                     <>
                       <span>·</span>
-                      <span className="font-semibold text-[#B06000]">Chưa có bản EN · EN pending</span>
+                      <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có bản EN', en: 'EN pending' })}</span>
                     </>
                   )}
                 </div>
@@ -622,7 +616,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                     onClick={() => openEditorForPost(post)}
                     className="min-h-[36px] px-2.5 bg-[#202124] text-white text-[11px] font-bold cursor-pointer"
                   >
-                    Sửa · Edit
+                    {pick({ vi: 'Sửa', en: 'Edit' })}
                   </button>
                   {visible ? (
                     <button
@@ -631,7 +625,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                       className="min-h-[36px] px-2.5 bg-white border border-[#4285F4] text-[#4285F4] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3 h-3" />
-                      Xem trực tiếp · Live preview
+                      {pick({ vi: 'Xem trực tiếp', en: 'Live preview' })}
                     </button>
                   ) : (
                     <button
@@ -640,7 +634,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                       className="min-h-[36px] px-2.5 bg-[#137333] hover:bg-[#0F5C28] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Send className="w-3 h-3" />
-                      Đăng · Publish
+                      {pick({ vi: 'Đăng', en: 'Publish' })}
                     </button>
                   )}
                   {post.status === 'published' && (
@@ -649,12 +643,12 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                       onClick={() => onUnpublishPost(post.id)}
                       className="min-h-[36px] px-2.5 bg-white border border-[#DADCE0] text-[#5F6368] text-[11px] font-bold cursor-pointer"
                     >
-                      Gỡ xuống nháp · Unpublish
+                      {pick({ vi: 'Gỡ xuống nháp', en: 'Unpublish' })}
                     </button>
                   )}
                   {confirmDeleteId === post.id ? (
                     <span className="ml-auto inline-flex items-center gap-1.5">
-                      <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">XÓA BÀI NÀY? · DELETE?</span>
+                      <span className="font-mono-num text-[10px] font-bold text-[#EA4335]">{pick({ vi: 'XÓA BÀI NÀY?', en: 'DELETE THIS POST?' })}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -664,14 +658,14 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                         className="min-h-[36px] px-2 bg-[#EA4335] text-white border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" />
-                        Xác nhận · Confirm
+                        {pick({ vi: 'Xác nhận', en: 'Confirm' })}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
                         className="min-h-[36px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
                       >
-                        Hủy · Cancel
+                        {pick({ vi: 'Hủy', en: 'Cancel' })}
                       </button>
                     </span>
                   ) : (
@@ -681,7 +675,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
                       className="min-h-[36px] px-2 bg-white hover:border-[#EA4335] text-[#EA4335] border border-[#DADCE0] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ml-auto"
                     >
                       <Trash2 className="w-3 h-3" />
-                      Xóa · Delete
+                      {pick({ vi: 'Xóa', en: 'Delete' })}
                     </button>
                   )}
                 </div>

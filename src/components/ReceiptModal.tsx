@@ -3,11 +3,13 @@ import { CheckCircle2, Printer, X } from 'lucide-react';
 import type { PaymentOrder } from '../types/admin';
 
 interface ReceiptModalProps {
+  locale?: 'vi' | 'en';
   order: PaymentOrder;
   onClose: () => void;
 }
 
-export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) => {
+export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose, locale = 'vi' }) => {
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const receiptNo = order.receiptNumber || `RCP-${order.orderCode.replace(/^PN-/, '')}`;
   const issuedDate = order.processedAt
     ? new Date(order.processedAt).toLocaleString('en-US', {
@@ -40,7 +42,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
               className="h-[32px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print A4</span>
+              <span>{pick('In A4', 'Print A4')}</span>
             </button>
             <button
               type="button"
@@ -121,7 +123,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
             {order.perkGranted && (
               <div className="grid grid-cols-12 px-3 py-2.5 text-xs border-b border-[#DADCE0] bg-[#34A853]/[0.06] items-center">
                 <div className="col-span-7">
-                  <div className="font-bold text-[#34A853]">Bonus Member Perk Included</div>
+                  <div className="font-bold text-[#34A853]">{pick('Đã gồm đặc quyền thành viên tặng kèm', 'Bonus Member Perk Included')}</div>
                   <div className="text-[11px] text-[#202124]">{order.perkGranted}</div>
                 </div>
                 <span className="col-span-2 text-center font-mono-num">1</span>
@@ -142,8 +144,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose }) =>
 
           {/* Footer Note */}
           <div className="pt-3 border-t border-[#DADCE0] flex items-center justify-between gap-2 text-[11px] text-[#5F6368]">
-            <span>Electronic receipt verified by PinNote Admin Zone.</span>
-            <span className="font-mono-num">A4 · ZERO-TAX DIGITAL LICENSE</span>
+            <span>{pick('Biên lai điện tử đã được Khu vực quản trị PinNote xác minh.', 'Electronic receipt verified by PinNote Admin Zone.')}</span>
+            <span className="font-mono-num">{pick('A4 · GIẤY PHÉP SỐ KHÔNG THUẾ', 'A4 · ZERO-TAX DIGITAL LICENSE')}</span>
           </div>
         </div>
       </div>
