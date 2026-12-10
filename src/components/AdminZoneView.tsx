@@ -58,6 +58,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
 import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+import type { NavTab } from '../types/notes';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
 import { ReceiptModal } from './ReceiptModal';
@@ -107,6 +108,8 @@ interface AdminZoneViewProps {
   onOpenNoticesSection: (noticeId?: string) => void;
   onOpenBrandingPage: () => void;
   onOpenUserGuide: () => void;
+  /** Navigate to a top-level app tab (used by the pinned demographics/traffic shortcuts). */
+  onOpenTab?: (tab: NavTab) => void;
   onAddTechNote: (note: Omit<TechNoteEntry, 'id'>) => void;
   onAddTechBlogPost: (post: Omit<TechBlogPostEntry, 'id' | 'createdAt' | 'updatedAt'>) => void;
   onUpdateTechBlogPost: (id: string, patch: Partial<TechBlogPostEntry>) => void;
@@ -190,6 +193,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onOpenNoticesSection,
   onOpenBrandingPage,
   onOpenUserGuide,
+  onOpenTab,
   onAddTechNote,
   onAddTechBlogPost,
   onUpdateTechBlogPost,
@@ -257,6 +261,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [apiView, setApiView] = useState<ApiSubView>('api-ops');
   const [peopleView, setPeopleView] = useState<PeopleSubView>('users');
   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
+  const [adminSearch, setAdminSearch] = useState('');
+  // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
+  const pick = useCallback((vi: string, en: string) => (locale === 'vi' ? vi : en), [locale]);
+  const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
   const pushAdminSlug = useCallback((slug: string) => {
@@ -487,37 +495,59 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   }> = [
     {
       id: 'content-studio',
-      label: 'Content, Press & Branding',
-      shortLabel: 'Content',
+      label: pick('Nội dung & Thương hiệu', 'Content & Branding'),
+      shortLabel: pick('Nội dung', 'Content'),
       icon: Megaphone,
       accent: '#34A853',
       countLabel: `${adminState.notices.length + adminState.brandingKit.posts.length}`,
     },
     {
       id: 'api-dashboard',
-      label: 'API Hub · Tổng API',
-      shortLabel: 'API',
+      label: pick('Thống kê & API', 'Analytics & API'),
+      shortLabel: pick('Thống kê', 'Stats'),
       icon: KeyRound,
       accent: '#4285F4',
       countLabel: `${guideDownloads.totalDownloads} DL`,
     },
     {
       id: 'people',
-      label: 'Users & Plans',
-      shortLabel: 'Users',
+      label: pick('Người dùng & Gói', 'Users & Plans'),
+      shortLabel: pick('Người dùng', 'Users'),
       icon: Users,
       accent: '#B06000',
-      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} pending` : `${adminState.users.length}`,
+      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} ${pick('chờ duyệt', 'pending')}` : `${adminState.users.length}`,
     },
     {
       id: 'ads-ops',
-      label: 'Ads & Ops',
-      shortLabel: 'Ads/Ops',
+      label: pick('Quảng cáo & Vận hành', 'Ads & Ops'),
+      shortLabel: pick('Quảng cáo', 'Ads'),
       icon: Sliders,
       accent: '#202124',
       countLabel: `${activeAdCampaignsCount} ads`,
     },
   ];
+
+  // Index of every admin destination for the find-anything search above.
+  const adminDestinations: Array<{ id: string; label: string; keywords: string; action: () => void }> = [
+    { id: 'demographics', label: pick('Báo cáo nhân khẩu học & Ad Spot (D1)', 'Demographics & Ad Spot Report (D1)'), keywords: 'nhan khau hoc demographics audience bao cao ad spot brand khach hang', action: () => onOpenPartnerReport('', '') },
+    { id: 'traffic', label: pick('Thống kê truy cập (/developers)', 'Traffic Analytics (/developers)'), keywords: 'thong ke truy cap traffic analytics bot hits pageviews developers', action: () => onOpenTab?.('api') },
+    { id: 'users', label: pick('Hồ sơ người dùng', 'User Directory'), keywords: 'nguoi dung user directory tai khoan plans goi', action: () => { setActivePillar('people'); setPeopleView('users'); pushAdminSlug('users'); } },
+    { id: 'payments', label: pick('Duyệt kích hoạt thanh toán', 'Activation Approvals'), keywords: 'thanh toan payment duyet don hang pending orders', action: () => { setActivePillar('people'); setPeopleView('payments'); pushAdminSlug('payments'); } },
+    { id: 'analytics', label: pick('Phân tích & SEO', 'Analytics & SEO'), keywords: 'phan tich analytics seo traffic', action: () => { setActivePillar('api-dashboard'); setApiView('analytics'); pushAdminSlug('api/analytics'); } },
+    { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
+    { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+    { id: 'audit', label: pick('Nhật ký kiểm toán (Audit Log)', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
+    { id: 'api-keys', label: pick('API Keys, Quota & Tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
+    { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
+    { id: 'ad-spots', label: pick('Quản lý vị trí quảng cáo (Ad Spot)', 'Ad Spot Management'), keywords: 'vi tri quang cao ad spot manage slots', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
+    { id: 'ops', label: pick('Cờ hệ thống & Vận hành', 'System Flags & Ops'), keywords: 'he thong flags ops van hanh cai dat', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ops'); pushAdminSlug('ops'); } },
+    { id: 'promo', label: pick('Mã khuyến mãi (Promo)', 'Promo Codes'), keywords: 'ma khuyen mai promo codes daily limit giam gia', action: () => { setActivePillar('content-studio'); setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
+    { id: 'notices', label: pick('Thông báo & Thông cáo Studio', 'Notices & Press Studio'), keywords: 'thong bao notices press thong cao studio viet bai', action: () => launchStudioAction('notices', false) },
+    { id: 'branding', label: pick('Bộ nhận diện thương hiệu (Branding Kit)', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
+    { id: 'changelog', label: pick('Nhật ký thay đổi (Changelog)', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
+    { id: 'techblog', label: pick('Tech Blog — soạn & duyệt bài', 'Tech Blog — compose & publish'), keywords: 'blog bai viet techblog dang bai', action: () => { setActivePillar('content-studio'); setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
+    { id: 'sitemap', label: pick('Sơ đồ trang (Sitemap)', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
+  ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
 
   const handleApproveAndShowReceipt = (orderId: string, adminNote?: string) => {
     const approved = onApproveOrder(orderId, adminNote);
@@ -614,6 +644,82 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             <KeyRound className="w-3 h-3 text-[#4285F4]" />
             <span>Guide Downloads ({guideDownloads.totalDownloads})</span>
           </button>
+        </div>
+      </div>
+
+      {/* Find-anything search + pinned shortcuts — demographics & traffic are
+          one tap away instead of buried inside campaign rows. */}
+      <div className="bg-white border border-[#DADCE0] p-2.5 space-y-2">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5F6368] shrink-0" />
+          <input
+            type="search"
+            value={adminSearch}
+            onChange={(e) => setAdminSearch(e.target.value)}
+            placeholder={pick('Tìm mục quản trị… (ví dụ: nhân khẩu học, thanh toán, tracking)', 'Find an admin area… (e.g. demographics, payments, tracking)')}
+            aria-label={pick('Tìm mục quản trị', 'Find an admin area')}
+            className="w-full min-h-[44px] pl-9 pr-3 bg-[#F8F9FA] border border-[#DADCE0] text-xs font-semibold text-[#202124]"
+            style={{ borderRadius: 0, boxShadow: 'none' }}
+          />
+        </div>
+        <div className="min-h-[44px]">
+          {adminSearch.trim() ? (
+            (() => {
+              const q = stripDiacritics(adminSearch.trim());
+              const results = adminDestinations.filter((d) => stripDiacritics(`${d.label} ${d.keywords}`).includes(q)).slice(0, 8);
+              return results.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 max-h-[176px] overflow-y-auto" role="listbox" aria-label={pick('Kết quả tìm kiếm', 'Search results')}>
+                  {results.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      onClick={() => { d.action(); setAdminSearch(''); }}
+                      className="min-h-[36px] px-2.5 bg-[#E8F0FE] hover:bg-[#4285F4] hover:text-white border border-[#4285F4] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      style={{ borderRadius: 0, boxShadow: 'none' }}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 flex items-center min-h-[44px] text-[11px] text-[#5F6368]">
+                  {pick('Không thấy mục nào khớp — thử từ khóa khác (nhân khẩu, tracking, thanh toán…).', 'No matches — try another keyword (demographics, tracking, payments…).')}
+                </p>
+              );
+            })()
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenPartnerReport('', '')}
+                className="min-h-[44px] px-2.5 bg-[#137333] hover:bg-[#0F5C28] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                style={{ borderRadius: 0, boxShadow: 'none' }}
+              >
+                <BarChart3 className="w-4 h-4 shrink-0" />
+                <span className="truncate">{pick('Báo cáo nhân khẩu học & Ad Spot', 'Demographics & Ad Spot Report')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenTab?.('api')}
+                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                style={{ borderRadius: 0, boxShadow: 'none' }}
+              >
+                <Activity className="w-4 h-4 shrink-0 text-[#4285F4]" />
+                <span className="truncate">{pick('Thống kê truy cập (/developers)', 'Traffic Analytics (/developers)')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); }}
+                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                style={{ borderRadius: 0, boxShadow: 'none' }}
+              >
+                <Link2 className="w-4 h-4 shrink-0 text-[#4285F4]" />
+                <span className="truncate">{pick('Mã tracking từng URL', 'Per-URL tracking codes')}</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -845,7 +951,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>User Directory ({adminState.users.length})</span>
+              <span>{pick(`Hồ sơ người dùng (${adminState.users.length})`, `User Directory (${adminState.users.length})`)}</span>
             </button>
             <button
               type="button"
@@ -859,8 +965,16 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>
-                Activation Approvals{pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}
+                {pick(`Duyệt kích hoạt thanh toán${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`, `Activation Approvals${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`)}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenPartnerReport('', '')}
+              className="min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer bg-white text-[#137333] border-[#137333] hover:bg-[#E6F4EA]"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>{pick('Nhân khẩu học & Brand Report (D1)', 'Demographics & Brand Report (D1)')}</span>
             </button>
           </>
         )}

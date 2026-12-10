@@ -4555,6 +4555,7 @@ export default function App() {
 
           {state.activeTab === 'admin' && (
             <AdminZoneView
+              onOpenTab={(tab) => navigateToTab(tab)}
               role={effectiveRole}
               googleProfile={googleProfile}
               authLoading={authLoading}
