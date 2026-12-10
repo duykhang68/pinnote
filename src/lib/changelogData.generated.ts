@@ -6,9 +6,119 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:12:23.161Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:20:50.373Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c14286c",
+  "version": "v2026.12.11.11+143.c14286c",
+  "publicVersion": "v2026.12.11.11",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:20:50 GMT+7",
+  "recordedAtIso": "2026-12-10T20:20:50.338Z",
+  "sha": "c14286cd5b71f0549b8e8e681417c963adfac38a",
+  "shortSha": "c14286c",
+  "ordinal": 143,
+  "runId": "48638755802",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48638755802",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 11,
+  "additions": 908,
+  "deletions": 65,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c14286c",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 1 — single-language Pricing/Checkout localization + CI guard",
+    "body": ""
+   },
+   {
+    "shortSha": "1dd2b15",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 32b0d87 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 5,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 633,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 23,
+    "deletions": 23
+   },
+   {
+    "status": "M",
+    "path": "src/components/PricingLivePreview.tsx",
+    "additions": 5,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 23,
+    "deletions": 23
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/pricingCatalog.ts",
+    "additions": 24,
+    "deletions": 13
+   },
+   {
+    "status": "M",
+    "path": "src/lib/promoCodes.ts",
+    "additions": 5,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "32b0d875074df346db212b960f2aeb3fec3c61b3"
+ },
  {
   "id": "deploy-32b0d87",
   "version": "v2026.12.11.10+141.32b0d87",
@@ -6400,6 +6510,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c14286c",
+  "version": "v2026.12.11.11",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Ngôn ngữ — Batch 1 — single-language Pricing/Checkout localization + CI guard",
+  "titleEn": "I18n — Batch 1 — single-language Pricing/Checkout localization + CI guard",
+  "changesVi": [
+   "Ngôn ngữ — Batch 1 — single-language Pricing/Checkout localization + CI guard"
+  ],
+  "changesEn": [
+   "I18n — Batch 1 — single-language Pricing/Checkout localization + CI guard"
+  ],
+  "sourceSha": "c14286cd5b71f0549b8e8e681417c963adfac38a",
+  "sourceShortSha": "c14286c"
+ },
  {
   "id": "auto-32b0d87",
   "version": "v2026.12.11.10",

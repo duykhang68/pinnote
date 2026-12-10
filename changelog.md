@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.11+143.c14286c] — 2 commits lên production
+<!-- deploy-entry sha=c14286cd5b71f0549b8e8e681417c963adfac38a version=v2026.12.11.11+143.c14286c run=48638755802 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:20:50 GMT+7 (2026-12-10T20:20:50.338Z)
+- **Commit deploy:** `c14286cd5b71f0549b8e8e681417c963adfac38a` (ordinal 143)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48638755802 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 11 file thay đổi · +908 / −65 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `c14286c` (i18n) Batch 1 — single-language Pricing/Checkout localization + CI guard
+
+**docs**
+
+- `1dd2b15` (changelog) record successful Cloudflare deploy 32b0d87 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 5 | 0 |
+| M | `AGENTS.md` | 36 | 0 |
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 633 | 0 |
+| M | `scripts/audit-locale.mjs` | 40 | 0 |
+| M | `src/components/CheckoutView.tsx` | 23 | 23 |
+| M | `src/components/PricingLivePreview.tsx` | 5 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 23 | 23 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+| M | `src/lib/pricingCatalog.ts` | 24 | 13 |
+| M | `src/lib/promoCodes.ts` | 5 | 5 |
+
 ## [v2026.12.11.10+141.32b0d87] — 2 commits lên production
 <!-- deploy-entry sha=32b0d875074df346db212b960f2aeb3fec3c61b3 version=v2026.12.11.10+141.32b0d87 run=48637084864 -->
 
