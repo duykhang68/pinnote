@@ -1,5 +1,24 @@
 # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
 
+## Phạm vi dự án commerce mới / New commerce project scope (10/12/2026)
+
+Dự án **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page
+(`/checkout`)** là một dự án MỚI, độc lập hoàn toàn. Nó không liên quan
+`/orangev2` hay bất cứ phần nào của dự án cũ trước đây. Khi làm việc trên
+phạm vi commerce này, agent **không** đề cập, kiểm tra hay audit các phần
+thuộc dự án cũ/`/orangev2` — lãng phí thời gian; chỉ tập trung vào kiến trúc
+PinNote hiện tại phục vụ trực tiếp `/pricing` và `/checkout`
+(`ProUpgradeView`, `worker/index.ts`, Polar/VietQR, D1 `pinnotedb`).
+
+The **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page
+(`/checkout`)** effort is a NEW, fully independent project. It is unrelated
+to `/orangev2` or any part of the earlier old project. When working in this
+commerce scope, agents must **not** mention, inspect, or audit anything
+belonging to the old project/`/orangev2` — that wastes time; stay focused
+on the current PinNote architecture that directly serves `/pricing` and
+`/checkout` (`ProUpgradeView`, `worker/index.ts`, Polar/VietQR, D1
+`pinnotedb`).
+
 ## Bắt buộc: Viết tiếng Việt trước, dịch sang English trước khi commit /
 ## Mandatory: Vietnamese-First, English-Translated-Before-Commit
 
