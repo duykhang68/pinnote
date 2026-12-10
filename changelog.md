@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.16+155.6dc9279] — 4 commits lên production
+<!-- deploy-entry sha=6dc927995e5bea0eb3f06d1ac9a12a862f714713 version=v2026.12.11.16+155.6dc9279 run=48642432072 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:40:03 GMT+7 (2026-12-10T20:40:03.027Z)
+- **Commit deploy:** `6dc927995e5bea0eb3f06d1ac9a12a862f714713` (ordinal 155)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48642432072 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 4 commit · 9 file thay đổi · +785 / −29 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `facce09` (security) prevent private note leak on /focus after logout and isolate user storage [PRM-146]
+
+**docs**
+
+- `fad291f` (changelog) record successful Cloudflare deploy b56de12 [skip ci]
+- `8220256` (agents) ready checks passed = auto-deploy, no CI watching
+- `6dc9279` (techblog) publish journal post #5 — /focus security hotfix [PRM-146]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 27 | 0 |
+| M | `changelog.md` | 31 | 0 |
+| M | `coding.md` | 417 | 0 |
+| A | `content/internal-techblog/0005-focus-security-hotfix.md` | 46 | 0 |
+| A | `content/internal-techblog/0005-terminal-excerpt.txt` | 25 | 0 |
+| M | `src/App.tsx` | 28 | 6 |
+| M | `src/components/FocusCanvas.tsx` | 41 | 11 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+| M | `src/lib/storageAdapter.ts` | 80 | 11 |
+
 ## [v2026.12.11.15+151.b56de12] — 2 commits lên production
 <!-- deploy-entry sha=b56de12ffab1a52dfaadf8098d4d79de3a358525 version=v2026.12.11.15+151.b56de12 run=48641717453 -->
 

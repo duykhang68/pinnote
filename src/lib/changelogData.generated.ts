@@ -6,9 +6,121 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:35:59.853Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:40:03.054Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6dc9279",
+  "version": "v2026.12.11.16+155.6dc9279",
+  "publicVersion": "v2026.12.11.16",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:40:03 GMT+7",
+  "recordedAtIso": "2026-12-10T20:40:03.027Z",
+  "sha": "6dc927995e5bea0eb3f06d1ac9a12a862f714713",
+  "shortSha": "6dc9279",
+  "ordinal": 155,
+  "runId": "48642432072",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48642432072",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 4,
+  "fileCount": 9,
+  "additions": 785,
+  "deletions": 29,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "facce09",
+    "type": "fix",
+    "scope": "security",
+    "label": "prevent private note leak on /focus after logout and isolate user storage [PRM-146]",
+    "body": ""
+   },
+   {
+    "shortSha": "fad291f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy b56de12 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "8220256",
+    "type": "docs",
+    "scope": "agents",
+    "label": "ready checks passed = auto-deploy, no CI watching",
+    "body": ""
+   },
+   {
+    "shortSha": "6dc9279",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish journal post #5 — /focus security hotfix [PRM-146]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 417,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0005-focus-security-hotfix.md",
+    "additions": 46,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0005-terminal-excerpt.txt",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 28,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/components/FocusCanvas.tsx",
+    "additions": 41,
+    "deletions": 11
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/storageAdapter.ts",
+    "additions": 80,
+    "deletions": 11
+   }
+  ],
+  "previousSha": "b56de12ffab1a52dfaadf8098d4d79de3a358525"
+ },
  {
   "id": "deploy-b56de12",
   "version": "v2026.12.11.15+151.b56de12",
@@ -6818,6 +6930,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-6dc9279",
+  "version": "v2026.12.11.16",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Security — prevent private note leak on /focus after logout and isolate user storage [PRM-146]",
+  "titleEn": "Security — prevent private note leak on /focus after logout and isolate user storage [PRM-146]",
+  "changesVi": [
+   "Security — prevent private note leak on /focus after logout and isolate user storage [PRM-146]"
+  ],
+  "changesEn": [
+   "Security — prevent private note leak on /focus after logout and isolate user storage [PRM-146]"
+  ],
+  "sourceSha": "6dc927995e5bea0eb3f06d1ac9a12a862f714713",
+  "sourceShortSha": "6dc9279"
+ },
  {
   "id": "auto-b56de12",
   "version": "v2026.12.11.15",
