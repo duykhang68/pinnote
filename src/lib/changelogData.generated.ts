@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:03:58.565Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:06:53.809Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3dd738d",
+  "version": "v2026.12.11.6+133.3dd738d",
+  "publicVersion": "v2026.12.11.6",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:06:53 GMT+7",
+  "recordedAtIso": "2026-12-10T20:06:53.772Z",
+  "sha": "3dd738dba4d62d9c35ad9ada742e26d04b33c7ab",
+  "shortSha": "3dd738d",
+  "ordinal": 133,
+  "runId": "48636007508",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48636007508",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 218,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5e34f72",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f1d7569 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3dd738d",
+    "type": "docs",
+    "scope": "agents",
+    "label": "require production/internal links at end of every task",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 138,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f1d7569dfdc0174aeb99fb1be9471c2fee74aa37"
+ },
  {
   "id": "deploy-f1d7569",
   "version": "v2026.12.11.5+131.f1d7569",
