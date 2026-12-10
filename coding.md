@@ -51,6 +51,102 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [go-thanh-desktop-utility-bar-thu-hai-kho-i-shell-20261211-064047-74f10e6] Gỡ thanh desktop utility bar thứ hai khỏi shell, gộp Sync icon vào Header chính [PRM-166]
+<!-- coding-task id=go-thanh-desktop-utility-bar-thu-hai-kho-i-shell-20261211-064047-74f10e6 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:40:47 GMT+7 (2026-12-10T23:40:47.385Z)
+- **HEAD lúc ghi:** `74f10e6a7fffe0677e789b8e6bcd226eb89270b1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +40 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Remove the second desktop utility bar from the shell, fold Sync into a fixed header icon [PRM-166]
+- **VI:** Thanh bar desktop thứ hai (44px, sticky, chỉ >=1024px) trong App.tsx chứa 6 nút điều hướng + Sync pill min-w-168px + Auth, gây tràn/cắt chữ mép phải ở 1024-1280px và trùng lặp hoàn toàn: cả 6 link đều có ở Footer (templates/guides/user-guide/blog/extension/api), Sync có ở Account Menu/workspace sync bar/nút Pane 1, Auth có ở nút account trong Header chính. Nay bar chỉ còn render ở tab focus (giữ nguyên shell /focus tuyệt đối, FocusCanvas diff rỗng), Header chính về lg:top-0 ở mọi tab khác (smartJump tự đo lại offset từ DOM data-sticky-header nên không cần sửa smartJump.ts), và thêm nút Sync icon cố định 44x44 cạnh nút Account trong Header chính (ẩn ở màn hình rất nhỏ, vẫn mở SyncStatusModal như cũ, màu theo trạng thái sync, CLS=0). Không mất chức năng hay internal link nào; Footer/Account Menu/workspace giữ nguyên. Đã kiểm chứng: tsc 0, build cloudflare OK, audit-locale App.tsx 0 vi phạm, chỉ 1 file thay đổi.
+- **EN:** The second 44px sticky desktop utility bar in App.tsx (>=1024px only) held 6 nav buttons + a min-w-168px Sync pill + Auth, overflowing/clipping at 1024-1280px and fully duplicating other entries: all 6 links exist in the footer (templates/guides/user-guide/blog/extension/api), Sync exists in the account menu, workspace sync bar, and Pane 1 button, and Auth exists on the main header account button. The bar now renders only on the focus tab (the /focus shell stays byte-identical, FocusCanvas diff empty), the main header returns to lg:top-0 on every other tab (smartJump re-measures its offset from the live DOM, so smartJump.ts needs no change), and a fixed 44x44 Sync icon button sits beside the account button in the main header (hidden on very small screens, still opens SyncStatusModal, colored by sync status, CLS=0). No feature or internal link is lost; footer, account menu, and workspace bars are unchanged. Verified: tsc clean, Cloudflare build OK, audit-locale on App.tsx 0 violations, single file changed.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 40 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 2f9b55a..d2efdb9 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3569,12 +3569,14 @@ export default function App() {
+         />
+       ) : (
+       <>
+-      {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
+-          No viewport presets or debug labels: layout follows the real
+-          device size automatically (CSS media queries + useViewportBucket). */}
++      {/* Desktop utility bar (>= 1024px) — FOCUS TAB ONLY (PRM-166).
++          Removed from every other surface: all of its entries duplicate
++          the footer, account menu, and workspace sync bar, and the
++          8-button row overflowed/clipped at 1024-1280px. The /focus tab
++          keeps its exact previous shell (guardrail: /focus untouched). */}
+       <div
+         data-sticky-header="true"
+-        className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden"
++        className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}
+       >
+         <button
+           type="button"
+@@ -3734,7 +3736,7 @@ export default function App() {
+         {/* Sticky Top App Header — Locked 52px height, zero CLS */}
+         <header
+           data-sticky-header="true"
+-          className="sticky top-0 lg:top-[44px] z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden"
++          className={`sticky top-0 ${state.activeTab === 'focus' ? 'lg:top-[44px]' : 'lg:top-0'} z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden`}
+         >
+           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
+           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+@@ -3839,6 +3841,39 @@ export default function App() {
+               </button>
+             )}
+ 
++            {/* Sync Center icon (PRM-166): replaces the removed desktop
++                utility bar's wide sync pill — fixed 44x44 (CLS = 0), full
++                status text stays in the account menu + workspace sync bar. */}
++            <button
++              type="button"
++              onClick={() => setSyncModalOpen(true)}
++              title="Open PWA & Chrome Extension Sync Center + Quick Capture"
++              aria-label="Open Sync Center & Quick Capture"
++              className="h-[44px] min-h-[44px] w-[44px] min-w-[44px] px-2 hidden sm:flex items-center justify-center border transition-colors cursor-pointer shrink-0 print:hidden"
++              style={{
++                backgroundColor:
++                  syncStatus === 'conflict'
++                    ? '#EA4335'
++                    : syncStatus === 'offline' || syncStatus === 'pending'
++                      ? '#FBBC05'
++                      : '#FFFFFF',
++                color:
++                  syncStatus === 'conflict'
++                    ? '#FFFFFF'
++                    : syncStatus === 'offline' || syncStatus === 'pending'
++                      ? '#202124'
++                      : '#34A853',
++                borderColor:
++                  syncStatus === 'conflict'
++                    ? '#EA4335'
++                    : syncStatus === 'offline' || syncStatus === 'pending'
++                      ? '#FBBC05'
++                      : '#DADCE0',
++              }}
++            >
++              {isOnline ? <Cloud className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
++            </button>
++
+             <div className="relative shrink-0">
+               <button
+                 type="button"
+```
+
 ## [prm165-nonmobile] Tối ưu layout PC/tablet/Duo, siết độ dài dòng đọc [PRM-165]
 <!-- coding-task id=prm165-nonmobile -->
 

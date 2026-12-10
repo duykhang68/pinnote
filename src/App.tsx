@@ -3569,12 +3569,14 @@ export default function App() {
         />
       ) : (
       <>
-      {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
-          No viewport presets or debug labels: layout follows the real
-          device size automatically (CSS media queries + useViewportBucket). */}
+      {/* Desktop utility bar (>= 1024px) — FOCUS TAB ONLY (PRM-166).
+          Removed from every other surface: all of its entries duplicate
+          the footer, account menu, and workspace sync bar, and the
+          8-button row overflowed/clipped at 1024-1280px. The /focus tab
+          keeps its exact previous shell (guardrail: /focus untouched). */}
       <div
         data-sticky-header="true"
-        className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden"
+        className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}
       >
         <button
           type="button"
@@ -3734,7 +3736,7 @@ export default function App() {
         {/* Sticky Top App Header — Locked 52px height, zero CLS */}
         <header
           data-sticky-header="true"
-          className="sticky top-0 lg:top-[44px] z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden"
+          className={`sticky top-0 ${state.activeTab === 'focus' ? 'lg:top-[44px]' : 'lg:top-0'} z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden`}
         >
           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -3838,6 +3840,39 @@ export default function App() {
                 <span className="hidden sm:inline">Game</span>
               </button>
             )}
+
+            {/* Sync Center icon (PRM-166): replaces the removed desktop
+                utility bar's wide sync pill — fixed 44x44 (CLS = 0), full
+                status text stays in the account menu + workspace sync bar. */}
+            <button
+              type="button"
+              onClick={() => setSyncModalOpen(true)}
+              title="Open PWA & Chrome Extension Sync Center + Quick Capture"
+              aria-label="Open Sync Center & Quick Capture"
+              className="h-[44px] min-h-[44px] w-[44px] min-w-[44px] px-2 hidden sm:flex items-center justify-center border transition-colors cursor-pointer shrink-0 print:hidden"
+              style={{
+                backgroundColor:
+                  syncStatus === 'conflict'
+                    ? '#EA4335'
+                    : syncStatus === 'offline' || syncStatus === 'pending'
+                      ? '#FBBC05'
+                      : '#FFFFFF',
+                color:
+                  syncStatus === 'conflict'
+                    ? '#FFFFFF'
+                    : syncStatus === 'offline' || syncStatus === 'pending'
+                      ? '#202124'
+                      : '#34A853',
+                borderColor:
+                  syncStatus === 'conflict'
+                    ? '#EA4335'
+                    : syncStatus === 'offline' || syncStatus === 'pending'
+                      ? '#FBBC05'
+                      : '#DADCE0',
+              }}
+            >
+              {isOnline ? <Cloud className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
+            </button>
 
             <div className="relative shrink-0">
               <button
