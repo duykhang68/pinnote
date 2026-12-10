@@ -1,0 +1,38 @@
+$ curl -sI https://aiblog.shday.app/pet-club
+HTTP/2 503   (Still Here maintenance: "Labubu & Pikachu Club", x-robots-tag: noindex)
+$ curl -sI https://shday.app/pet-club   (trước task: SPA fallback về home)
+HTTP/2 200
+
+$ grep -rn "pet-club" src/ aiblog/   -> 0 match trong pinnote
+$ wc -l ~/Desktop/stillhere/src/pet-club/*.ts
+   285 catalog.ts / 414 engine.ts / 748 page.ts / 788 client.ts / 248 routes.ts / 1319 store.ts
+
+$ grep -ri "shcoin|priceShcoin|wallet|orange/login|offerWindow|pass/buy|PASS_REQUIRED|authenticated" src/lib/petClub/ src/components/PetClubView.tsx
+-> 0 dòng (sau khi bỏ cả chữ "wallet" trong comment bản port)
+
+$ npx tsc --noEmit
+(sạch, không output)
+
+$ node scripts/audit-locale.mjs <10 file đã chạm>
+[audit-locale] 10 file(s), 0 hard-coded JSX sentence(s)
+
+$ npx tsx test-pet-club.ts
+PASS catalog count = 38 total=38 (7 common / 7 rare / 24 secret)
+PASS starter granted on first visit · pikachu-classic-spark (common)
+PASS care feed ok -> care feed cooldown blocked
+PASS heartbeat accepted +60s -> heartbeat too-soon rejected
+PASS blindbox window ok (dawn 07:07 VN) -> same window WINDOW_ALREADY_CLAIMED
+PASS pity shards guaranteed new · pity streak milestone 3 used
+PASS blindbox cycle-not-ready blocked · select unowned NOT_OWNED · select owned ok
+PASS midnight secret rate ~12% · 12.27% (20.000 lượt)
+ALL PASS
+
+$ npx tsx renderPetStageSvg all entries -> rendered 38 bad 0
+$ npm run build -> ✓ built (vite) ; npm run build:cloudflare -> OK (_worker.js + _routes.json + _redirects)
+$ vite preview deep link: pet-club:200 home:200
+
+$ git diff --name-only | grep -i "focus|aiblog" -> none
+$ git push origin main (lần 1) -> rejected (remote advanced: 7dd255d..dbd1144)
+$ git stash push -- opencode.json && git pull --rebase origin main -> Successfully rebased
+$ npx tsc --noEmit + audit-locale sau rebase -> xanh / 0 vi phạm
+$ git push origin main -> dbd1144..508be3b main
