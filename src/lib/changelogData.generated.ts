@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:41:56.815Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:47:03.419Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-d430482",
+  "version": "v2026.12.10.40+91.d430482",
+  "publicVersion": "v2026.12.10.40",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:47:03 GMT+7",
+  "recordedAtIso": "2026-12-10T14:47:03.392Z",
+  "sha": "d4304827c6cc9db61ab66af5af382a7f69250c48",
+  "shortSha": "d430482",
+  "ordinal": 91,
+  "runId": "48571909670",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48571909670",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 431,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "d430482",
+    "type": "feat",
+    "scope": "analytics",
+    "label": "device-model + iPhone Duo layout stats for brand reports",
+    "body": "- Migration 0003: device_model, layout_mode, viewport, ip_hash (SHA-256,\nnever raw IPs) on route_pageviews\n- Worker parses UA brand (iPhone/Samsung/Pixel/…) and viewport bucket\n(single/duo/desktop); brand API returns deviceModels, layouts, uniqueIps\n- Brand dashboard: Specific Devices + iPhone Duo layout blocks"
+   },
+   {
+    "shortSha": "1b3123c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ae6231e [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 212,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0003_device_and_layout_stats.sql",
+    "additions": 11,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandD1Dashboard.tsx",
+    "additions": 16,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/analyticsClient.ts",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 69,
+    "deletions": 8
+   }
+  ],
+  "previousSha": "ae6231eddd4a87140d45f4d8d83cdadeb0348b9b"
+ },
  {
   "id": "deploy-ae6231e",
   "version": "v2026.12.10.39+89.ae6231e",
@@ -4243,6 +4329,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-d430482",
+  "version": "v2026.12.10.40",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Analytics — device-model + iPhone Duo layout stats for brand reports",
+  "titleEn": "Analytics — device-model + iPhone Duo layout stats for brand reports",
+  "changesVi": [
+   "Analytics — device-model + iPhone Duo layout stats for brand reports"
+  ],
+  "changesEn": [
+   "Analytics — device-model + iPhone Duo layout stats for brand reports"
+  ],
+  "sourceSha": "d4304827c6cc9db61ab66af5af382a7f69250c48",
+  "sourceShortSha": "d430482"
+ },
  {
   "id": "auto-ae6231e",
   "version": "v2026.12.10.39",
