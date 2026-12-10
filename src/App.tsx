@@ -4899,6 +4899,7 @@ export default function App() {
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
               petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
+              entitlementLoading={Boolean(googleProfile && roleHydration.status !== 'ready' && !cachedRole)}
               isSignedIn={Boolean(googleProfile)}
               onSignInGoogle={handleGoogleSignIn}
               onRefreshPetPass={refreshRoleHydration}

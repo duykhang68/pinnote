@@ -51,6 +51,201 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [sie-t-tra-ng-tha-i-entitlement-pet-club-qua-seam-20261211-061020-944aab3] Siết trạng thái entitlement Pet Club qua seam storage.ts, giữ Free mỗi ngày [PRM-160]
+<!-- coding-task id=sie-t-tra-ng-tha-i-entitlement-pet-club-qua-seam-20261211-061020-944aab3 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:10:20 GMT+7 (2026-12-10T23:10:20.027Z)
+- **HEAD lúc ghi:** `944aab3a41ce9c304cd9632bf7ca8e1f28976bd8` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +92 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Harden Pet Club entitlement states via the storage.ts seam, keep Free daily [PRM-160]
+- **VI:** Audit đối chiếu seam PRM-154 đang live (isPetPassActive, gate openBlindBox, petPass qua /api/auth/me, serverEntitlement ở App): PET_CLUB_PILOT_OPEN đã xóa khỏi src/worker từ trước, Free giữ 1 lượt cửa sổ vàng/ngày + pity không gate, VIP pass env-gated qua Polar. Bổ sung resolver resolvePetClubEntitlementStatus thuần trong storage.ts (entitled > loading > error > unauthenticated > unconfigured > locked) + alias hasPetClubEntitlement, engine giữ nguyên từng byte. PetClubView nhận entitlementLoading từ App (roleHydration chưa ready và chưa có cache): thẻ pass hiện placeholder cố định min-h-[40px] khi đang kiểm tra quyền thay vì CTA mua nhấp nháy; nút Làm mới quyền truy cập cho người đã đăng nhập chưa có pass; poll hậu checkout hết 10 lần thử thì báo một lần và chỉ tới nút làm mới thay vì im lặng bỏ cuộc. Test seam bằng tsx PASS (7 trạng thái + pass hết hạn), tsc/build/audit-locale xanh.
+- **EN:** Audited the live PRM-154 seam (isPetPassActive, the openBlindBox gate, petPass via /api/auth/me, serverEntitlement in App): PET_CLUB_PILOT_OPEN was already removed from src/worker, Free keeps 1 golden-window bag/day with ungated pity, VIP passes stay Polar env-gated. Added a pure resolvePetClubEntitlementStatus resolver in storage.ts (entitled > loading > error > unauthenticated > unconfigured > locked) plus a hasPetClubEntitlement alias, engine byte-untouched. PetClubView now takes entitlementLoading from App (role hydration not ready and no cache): pass cards show a fixed min-h-[40px] checking placeholder instead of a flickering buy CTA; signed-in users without a pass get a Refresh access button; post-checkout polling toasts once at exhaustion and points to manual refresh instead of failing silently. Seam test via tsx PASS (7 states + expired pass), tsc/build/audit-locale green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/PetClubView.tsx` | 46 | 2 |
+| M | `src/lib/petClub/storage.ts` | 45 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index df5b51f..5289fbe 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4899,6 +4899,7 @@ export default function App() {
+               onBackToWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
+               petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
++              entitlementLoading={Boolean(googleProfile && roleHydration.status !== 'ready' && !cachedRole)}
+               isSignedIn={Boolean(googleProfile)}
+               onSignInGoogle={handleGoogleSignIn}
+               onRefreshPetPass={refreshRoleHydration}
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+index 06e0e7a..820cd6a 100644
+--- a/src/components/PetClubView.tsx
++++ b/src/components/PetClubView.tsx
+@@ -33,6 +33,7 @@ import {
+   getPetClubView,
+   isPetPassActive,
+   openBlindBox,
++  resolvePetClubEntitlementStatus,
+   performCareAction,
+   recordHeartbeat,
+   selectActivePet,
+@@ -49,6 +50,8 @@ export interface PetClubViewProps {
+   onToast: (message: string) => void;
+   /** Real Polar pass entitlement from D1 (null while unknown / signed out). */
+   petPass?: PetPassEntitlement | null;
++  /** PRM-160: server entitlement hydration still pending (fixed-height placeholder, no false lock flash). */
++  entitlementLoading?: boolean;
+   isSignedIn?: boolean;
+   onSignInGoogle?: () => void;
+   onRefreshPetPass?: () => Promise<boolean> | void;
+@@ -92,6 +95,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   onBackToWorkspace,
+   onToast,
+   petPass = null,
++  entitlementLoading = false,
+   isSignedIn = false,
+   onSignInGoogle,
+   onRefreshPetPass,
+@@ -106,6 +110,21 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+   const passActive = isPetPassActive(petPass);
++  // PRM-160: one deterministic status for the pass gate (loading never
++  // flashes a false checkout/lock CTA before /api/auth/me settles).
++  const entitlementStatus = resolvePetClubEntitlementStatus({
++    petPass,
++    isSignedIn,
++    loading: entitlementLoading,
++    polarConfigured: Boolean(
++      polarStatus?.enabled &&
++        (polarStatus.products['petclub-half-year'] || polarStatus.products['petclub-full-year']),
++    ),
++  });
++  const passActiveRef = useRef(passActive);
++  useEffect(() => {
++    passActiveRef.current = passActive;
++  }, [passActive]);
+   const presenceSecondsRef = useRef(0);
+   const bubbleTimerRef = useRef<number | null>(null);
+   const moodTimerRef = useRef<number | null>(null);
+@@ -203,7 +222,19 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     const poll = async () => {
+       tries += 1;
+       await onRefreshPetPass?.();
+-      if (tries >= 10) setReturnPolling(false);
++      if (tries === 10) {
++        setReturnPolling(false);
++        // PRM-160: webhook still settling after ~20s — say so once and point
++        // at the manual refresh instead of silently giving up.
++        if (!passActiveRef.current) {
++          onToast(
++            t(
++              'Thanh toán chưa được ghi nhận xong. Hãy chờ một lát rồi chọn “Làm mới quyền truy cập”.',
++              'Payment is not confirmed yet. Wait a moment, then choose “Refresh access”.',
++            ),
++          );
++        }
++      }
+     };
+     void poll();
+     const id = window.setInterval(() => void poll(), 2000);
+@@ -881,7 +912,11 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                     </span>
+                   </p>
+                   <div className="min-h-[40px] mt-2">
+-                    {passActive ? (
++                    {entitlementStatus === 'loading' ? (
++                      <p aria-live="polite" className="min-h-[40px] flex items-center justify-center px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold text-center">
++                        {t('Đang kiểm tra trạng thái thẻ…', 'Checking pass status…')}
++                      </p>
++                    ) : passActive ? (
+                       <p className="min-h-[40px] flex items-center justify-center px-2 bg-[#E6F4EA] text-[#137333] border border-[#34A853] text-[11px] font-bold text-center">
+                         {petPass?.expiresAt
+                           ? t(`Đang mở khóa · hết hạn ${formatVnDateTime(petPass.expiresAt)}`, `Pass active · expires ${formatVnDateTime(petPass.expiresAt)}`)
+@@ -921,6 +956,15 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+             );
+           })}
+         </div>
++        {isSignedIn && !passActive && entitlementStatus !== 'loading' && (
++          <button
++            type="button"
++            onClick={() => void onRefreshPetPass?.()}
++            className="mt-3 min-h-[40px] px-3 border border-[#202124] bg-white text-[#202124] text-[11px] font-bold cursor-pointer hover:bg-[#E6F4EA]"
++          >
++            {t('Làm mới quyền truy cập', 'Refresh access')}
++          </button>
++        )}
+       </section>
+ 
+       {/* CABINET */}
+diff --git a/src/lib/petClub/storage.ts b/src/lib/petClub/storage.ts
+index 4b4fb59..21e304e 100644
+--- a/src/lib/petClub/storage.ts
++++ b/src/lib/petClub/storage.ts
+@@ -67,6 +67,51 @@ export function isPetPassActive(
+   return true;
+ }
+ 
++/** Alias kept so outer UI/host code reads the seam with one clear name. */
++export function hasPetClubEntitlement(
++  pass: PetPassEntitlement | null | undefined,
++  nowMs = Date.now(),
++): boolean {
++  return isPetPassActive(pass, nowMs);
++}
++
++/**
++ * PRM-160 deterministic entitlement status for the outer gate UI (engine
++ * untouched). Host hydration stays in App.tsx (`GET /api/auth/me` →
++ * `serverEntitlement.petPass`); this pure resolver only maps that injected
++ * state to one status so loading never flashes a false lock/unlock:
++ * entitled > loading > error > unauthenticated > unconfigured > locked.
++ * Free daily play (1 golden-window bag/day, ungated pity) sits UNDER
++ * 'locked'/'unauthenticated' — the pass gate never blocks the starter/care.
++ */
++export type PetClubEntitlementStatus =
++  | 'loading'
++  | 'entitled'
++  | 'unauthenticated'
++  | 'locked'
++  | 'error'
++  | 'unconfigured';
++
++export interface PetClubEntitlementInput {
++  petPass?: PetPassEntitlement | null;
++  isSignedIn: boolean;
++  loading?: boolean;
++  error?: boolean;
++  polarConfigured?: boolean;
++}
++
++export function resolvePetClubEntitlementStatus(
++  input: PetClubEntitlementInput,
++  nowMs = Date.now(),
++): PetClubEntitlementStatus {
++  if (isPetPassActive(input.petPass ?? null, nowMs)) return 'entitled';
++  if (input.loading) return 'loading';
++  if (input.error) return 'error';
++  if (!input.isSignedIn) return 'unauthenticated';
++  if (input.polarConfigured === false) return 'unconfigured';
++  return 'locked';
++}
++
+ export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
+ 
+ export interface OwnedPet {
+```
+
 ## [kha-c-phu-c-vo-ng-la-p-a-ng-nha-p-google-tre-n-m-20261211-060900-fba95ca] Khắc phục vòng lặp đăng nhập Google trên mobile (SSO P0) [PRM-159]
 <!-- coding-task id=kha-c-phu-c-vo-ng-la-p-a-ng-nha-p-google-tre-n-m-20261211-060900-fba95ca -->
 

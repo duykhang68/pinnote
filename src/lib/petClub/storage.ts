@@ -67,6 +67,51 @@ export function isPetPassActive(
   return true;
 }
 
+/** Alias kept so outer UI/host code reads the seam with one clear name. */
+export function hasPetClubEntitlement(
+  pass: PetPassEntitlement | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  return isPetPassActive(pass, nowMs);
+}
+
+/**
+ * PRM-160 deterministic entitlement status for the outer gate UI (engine
+ * untouched). Host hydration stays in App.tsx (`GET /api/auth/me` →
+ * `serverEntitlement.petPass`); this pure resolver only maps that injected
+ * state to one status so loading never flashes a false lock/unlock:
+ * entitled > loading > error > unauthenticated > unconfigured > locked.
+ * Free daily play (1 golden-window bag/day, ungated pity) sits UNDER
+ * 'locked'/'unauthenticated' — the pass gate never blocks the starter/care.
+ */
+export type PetClubEntitlementStatus =
+  | 'loading'
+  | 'entitled'
+  | 'unauthenticated'
+  | 'locked'
+  | 'error'
+  | 'unconfigured';
+
+export interface PetClubEntitlementInput {
+  petPass?: PetPassEntitlement | null;
+  isSignedIn: boolean;
+  loading?: boolean;
+  error?: boolean;
+  polarConfigured?: boolean;
+}
+
+export function resolvePetClubEntitlementStatus(
+  input: PetClubEntitlementInput,
+  nowMs = Date.now(),
+): PetClubEntitlementStatus {
+  if (isPetPassActive(input.petPass ?? null, nowMs)) return 'entitled';
+  if (input.loading) return 'loading';
+  if (input.error) return 'error';
+  if (!input.isSignedIn) return 'unauthenticated';
+  if (input.polarConfigured === false) return 'unconfigured';
+  return 'locked';
+}
+
 export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
 
 export interface OwnedPet {

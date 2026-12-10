@@ -33,6 +33,7 @@ import {
   getPetClubView,
   isPetPassActive,
   openBlindBox,
+  resolvePetClubEntitlementStatus,
   performCareAction,
   recordHeartbeat,
   selectActivePet,
@@ -49,6 +50,8 @@ export interface PetClubViewProps {
   onToast: (message: string) => void;
   /** Real Polar pass entitlement from D1 (null while unknown / signed out). */
   petPass?: PetPassEntitlement | null;
+  /** PRM-160: server entitlement hydration still pending (fixed-height placeholder, no false lock flash). */
+  entitlementLoading?: boolean;
   isSignedIn?: boolean;
   onSignInGoogle?: () => void;
   onRefreshPetPass?: () => Promise<boolean> | void;
@@ -92,6 +95,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
   onBackToWorkspace,
   onToast,
   petPass = null,
+  entitlementLoading = false,
   isSignedIn = false,
   onSignInGoogle,
   onRefreshPetPass,
@@ -106,6 +110,21 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const passActive = isPetPassActive(petPass);
+  // PRM-160: one deterministic status for the pass gate (loading never
+  // flashes a false checkout/lock CTA before /api/auth/me settles).
+  const entitlementStatus = resolvePetClubEntitlementStatus({
+    petPass,
+    isSignedIn,
+    loading: entitlementLoading,
+    polarConfigured: Boolean(
+      polarStatus?.enabled &&
+        (polarStatus.products['petclub-half-year'] || polarStatus.products['petclub-full-year']),
+    ),
+  });
+  const passActiveRef = useRef(passActive);
+  useEffect(() => {
+    passActiveRef.current = passActive;
+  }, [passActive]);
   const presenceSecondsRef = useRef(0);
   const bubbleTimerRef = useRef<number | null>(null);
   const moodTimerRef = useRef<number | null>(null);
@@ -203,7 +222,19 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
     const poll = async () => {
       tries += 1;
       await onRefreshPetPass?.();
-      if (tries >= 10) setReturnPolling(false);
+      if (tries === 10) {
+        setReturnPolling(false);
+        // PRM-160: webhook still settling after ~20s — say so once and point
+        // at the manual refresh instead of silently giving up.
+        if (!passActiveRef.current) {
+          onToast(
+            t(
+              'Thanh toán chưa được ghi nhận xong. Hãy chờ một lát rồi chọn “Làm mới quyền truy cập”.',
+              'Payment is not confirmed yet. Wait a moment, then choose “Refresh access”.',
+            ),
+          );
+        }
+      }
     };
     void poll();
     const id = window.setInterval(() => void poll(), 2000);
@@ -881,7 +912,11 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
                     </span>
                   </p>
                   <div className="min-h-[40px] mt-2">
-                    {passActive ? (
+                    {entitlementStatus === 'loading' ? (
+                      <p aria-live="polite" className="min-h-[40px] flex items-center justify-center px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold text-center">
+                        {t('Đang kiểm tra trạng thái thẻ…', 'Checking pass status…')}
+                      </p>
+                    ) : passActive ? (
                       <p className="min-h-[40px] flex items-center justify-center px-2 bg-[#E6F4EA] text-[#137333] border border-[#34A853] text-[11px] font-bold text-center">
                         {petPass?.expiresAt
                           ? t(`Đang mở khóa · hết hạn ${formatVnDateTime(petPass.expiresAt)}`, `Pass active · expires ${formatVnDateTime(petPass.expiresAt)}`)
@@ -921,6 +956,15 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
             );
           })}
         </div>
+        {isSignedIn && !passActive && entitlementStatus !== 'loading' && (
+          <button
+            type="button"
+            onClick={() => void onRefreshPetPass?.()}
+            className="mt-3 min-h-[40px] px-3 border border-[#202124] bg-white text-[#202124] text-[11px] font-bold cursor-pointer hover:bg-[#E6F4EA]"
+          >
+            {t('Làm mới quyền truy cập', 'Refresh access')}
+          </button>
+        )}
       </section>
 
       {/* CABINET */}
