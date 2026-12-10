@@ -1,3 +1,7 @@
+# Deploy-log kỹ thuật từng nằm ở /changelog.md (public) — nay chỉ còn trong
+# Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
+# The technical deploy log used to live at /changelog.md — now Admin-Zone only.
+/changelog.md /changelog 301
 # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
 # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
 # Single canonical URL per view: legacy Game aliases 301 → /word-break.

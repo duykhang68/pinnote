@@ -4531,6 +4531,7 @@ export default function App() {
             <ChangelogView
               entries={adminState.changelogs}
               onBackToWorkspace={() => navigateToTab('notes')}
+              locale={locale}
             />
           )}
 

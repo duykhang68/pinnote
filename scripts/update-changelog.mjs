@@ -2,9 +2,10 @@
 /**
  * update-changelog.mjs — ghi nhận MỖI phiên deploy thành công vào changelog.md.
  *
- * Nguồn sự thật: <root>/changelog.md (bản sao phục vụ web: <root>/public/changelog.md
- * -> https://pinnote.shday.app/changelog.md). File này là deploy-log kỹ thuật,
- * tách biệt với product changelog trong app (src/lib/adminStore.ts, version v2.x).
+ * Nguồn sự thật: <root>/changelog.md — deploy-log kỹ thuật NỘI BỘ, chỉ nằm ở
+ * repo gốc (KHÔNG copy ra public/ nữa). Hai mặt hiển thị sinh từ file này bằng
+ * scripts/generate-changelog-data.mjs: public /changelog (chỉ feat/fix/perf)
+ * và internal /admin/internal-changelog trong Admin Zone (toàn bộ, để rollback).
  *
  * CÔNG THỨC PHIÊN BẢN (khi không có --version / CHANGELOG_VERSION thủ công):
  *   v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>          (CalVer + build metadata)
@@ -24,17 +25,18 @@
  * Chạy lại cùng (commit + run id) không tạo mục trùng; chạy local (không có run id)
  * thì trùng theo commit. Mục mới nhất luôn nằm ngay dưới <!-- ENTRIES:START -->.
  *
- * Dùng trong CI: workflow "Deploy to GitHub Pages" gọi script này SAU bước deploy
- * thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn), rồi commit ngược
- * changelog.md + public/changelog.md với đuôi "[skip ci]" để không kích hoạt
- * vòng deploy mới.
+ * Dùng trong CI: workflow "Deploy to Cloudflare Pages" gọi script này SAU bước
+ * deploy thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn); script tự gọi
+ * generate-changelog-data.mjs để sinh dữ liệu public /changelog + internal
+ * /admin/internal-changelog, rồi workflow commit ngược changelog.md + file
+ * đã sinh với đuôi "[skip ci]" để không kích hoạt vòng deploy mới.
  *
  * Chạy tay: `npm run changelog` (sau khi một phiên deploy đã thành công),
  *   node scripts/update-changelog.mjs --dry-run        # xem trước, không ghi file
  *   node scripts/update-changelog.mjs --version=v3.0.0 # đặt phiên bản thủ công
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,7 +53,8 @@ const dryRun = has('--dry-run');
 const allowFailed = has('--allow-failed');
 const status = (opt('--status', process.env.CHANGELOG_STATUS || 'SUCCESS')).toUpperCase();
 const changelogPath = path.join(root, 'changelog.md');
-const publicCopyPath = path.join(root, 'public', 'changelog.md');
+// Nội bộ: changelog.md KHÔNG còn được copy ra public/ (tránh lộ /changelog.md).
+// Internal only: changelog.md is no longer copied to public/ (no exposed /changelog.md).
 const TZ = 'Asia/Ho_Chi_Minh';
 
 function fail(msg) {
@@ -79,15 +82,16 @@ function vnParts(date) {
 const pad2 = (n) => String(n).padStart(2, '0');
 
 function bootstrapHeader() {
-  return `# PinNote — Deploy Changelog
+  return `# PinNote — Deploy Changelog (NỘI BỘ · INTERNAL)
 
-> Deploy-log kỹ thuật: mỗi mục là MỘT phiên deploy thành công lên production
-> (GitHub Pages, https://pinnote.shday.app/). File này là nguồn dữ liệu để sau
-> này dựng trang changelog riêng — đừng sửa tay các mục do hệ thống sinh.
-> File tách biệt với product changelog trong app (\`src/lib/adminStore.ts\`, v2.x).
+> Deploy-log kỹ thuật nội bộ: mỗi mục là MỘT phiên deploy thành công lên production.
+> File này KHÔNG được phục vụ public (/changelog.md đã gỡ); nó sinh dữ liệu cho
+> public /changelog (chỉ tính năng) và Admin Zone /admin/internal-changelog
+> (toàn bộ để rollback) qua scripts/generate-changelog-data.mjs.
+> Đừng sửa tay các mục do hệ thống sinh.
 >
 > **Tự động:** GitHub Actions gọi \`scripts/update-changelog.mjs\` sau mỗi phiên
-> deploy thành công rồi commit ngược file này ([skip ci]).
+> deploy thành công rồi commit ngược file này + dữ liệu đã sinh ([skip ci]).
 > **Chạy tay:** \`npm run changelog\` · \`node scripts/update-changelog.mjs --dry-run\`
 >
 > **Công thức phiên bản tự sinh:** \`v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>\`
@@ -130,11 +134,17 @@ const already = markers.find((m) => m.sha === headSha && (runId ? m.run === runI
 if (already) {
   console.log(`[changelog] commit ${shortSha} (run=${runId || 'local'}) đã có mục ${already.version} — không tạo trùng.`);
   if (!dryRun) {
-    mkdirSync(path.dirname(publicCopyPath), { recursive: true });
-    writeFileSync(publicCopyPath, existing.endsWith('\n') ? existing : `${existing}\n`);
-    console.log(`[changelog] đã đồng bộ ${path.relative(root, publicCopyPath)}`);
+    writeFileSync(changelogPath, existing.endsWith('\n') ? existing : `${existing}\n`);
+    regenerateChangelogData();
   }
   process.exit(0);
+}
+
+/** Sinh lại dữ liệu public + internal từ changelog.md (trừ khi --no-generate-data). */
+function regenerateChangelogData() {
+  if (has('--no-generate-data')) return;
+  const genScript = path.join(scriptDir, 'generate-changelog-data.mjs');
+  execFileSync(process.execPath, [genScript, `--root=${root}`], { cwd: root, stdio: 'inherit' });
 }
 
 // --- Commit thuộc phiên này ------------------------------------------------
@@ -281,7 +291,6 @@ if (dryRun) {
 
 const insertAt = existing.indexOf('<!-- ENTRIES:START -->') + '<!-- ENTRIES:START -->'.length;
 const updated = `${existing.slice(0, insertAt)}\n${entry}${existing.slice(insertAt).replace(/^\n+/, '\n')}`;
-mkdirSync(path.dirname(publicCopyPath), { recursive: true });
 writeFileSync(changelogPath, updated.endsWith('\n') ? updated : `${updated}\n`);
-writeFileSync(publicCopyPath, updated.endsWith('\n') ? updated : `${updated}\n`);
-console.log(`[changelog] đã ghi ${version} vào changelog.md + public/changelog.md (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);
+regenerateChangelogData();
+console.log(`[changelog] đã ghi ${version} vào changelog.md (nội bộ) + sinh dữ liệu public/internal (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);

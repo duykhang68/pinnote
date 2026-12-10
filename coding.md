@@ -51,6 +51,4221 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [twin-auto-changelogs] Hai changelog tự động: public /changelog + nội bộ /admin/internal-changelog
+<!-- coding-task id=twin-auto-changelogs -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 20:23:58 GMT+7 (2026-12-10T13:23:58.997Z)
+- **HEAD lúc ghi:** `62fb78c35f2f05faa09bd56014ea176b6e870fce` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 19 file · +2293 / −1542 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Twin auto changelogs: public /changelog + internal /admin/internal-changelog
+- **VI:** Tách changelog làm hai: (1) public /changelog tự sinh từ changelog.md chỉ gồm commit feat/fix/perf, version rút gọn không metadata, song ngữ VI/EN, hợp nhất mục admin đã duyệt; (2) internal /admin/internal-changelog trong Admin Zone gồm toàn bộ phiên deploy (SHA, ordinal, CI run, commit+body, file +/−) kèm nút copy git revert theo phiên và tìm kiếm/lọc — ghi chú tay cũ giữ ở cuối trang, alias /admin/tech-notes. Script mới generate-changelog-data.mjs được update-changelog.mjs tự gọi sau mỗi deploy thành công; CI commit ngược changelog.md + dữ liệu đã sinh. Gỡ public/changelog.md (URL cũ 301 về /changelog) để log kỹ thuật không còn lộ public. Đăng ký route tracking + sitemap nội bộ cho URL mới.
+- **EN:** Split the changelog in two: (1) public /changelog auto-generated from changelog.md using only feat/fix/perf commits, short metadata-free versions, bilingual VI/EN, merged with admin-approved entries; (2) internal /admin/internal-changelog in Admin Zone with every deploy session (SHA, ordinal, CI run, commits+bodies, file +/−), per-session git-revert copy buttons and search/filters — legacy manual notes kept at the bottom, /admin/tech-notes kept as alias. New generate-changelog-data.mjs is invoked automatically by update-changelog.mjs after each successful deploy; CI commits changelog.md + generated data back. Removed public/changelog.md (old URL 301s to /changelog) so the technical log is no longer exposed. Registered the new route in tracking + internal sitemap.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 3 | 3 |
+| M | `README.md` | 13 | 0 |
+| M | `changelog.md` | 9 | 8 |
+| M | `coding.md` | 2102 | 0 |
+| M | `package.json` | 1 | 0 |
+| M | `public/_redirects` | 4 | 0 |
+| D | `public/changelog.md` | 0 | 1484 |
+| M | `scripts/update-changelog.mjs` | 30 | 21 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 23 | 12 |
+| M | `src/components/ChangelogView.tsx` | 80 | 14 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 16 | 0 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `src/types/admin.ts` | 9 | 0 |
+| A? | `scripts/generate-changelog-data.mjs` | binary | binary |
+| A? | `src/components/admin/AdminInternalChangelogTab.tsx` | binary | binary |
+| A? | `src/lib/changelogData.generated.ts` | binary | binary |
+| A? | `src/types/changelog.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+`````diff
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index c2acff9..d5b57e0 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -105,12 +105,12 @@ jobs:
+           DEPLOY_URL: https://shday.app
+         run: |
+           node scripts/update-changelog.mjs
+-          if git diff --quiet -- changelog.md public/changelog.md; then
+-            echo "changelog.md không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
++          if git diff --quiet -- changelog.md src/lib/changelogData.generated.ts; then
++            echo "changelog.md + dữ liệu changelog không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
+             exit 0
+           fi
+           git config user.name "github-actions[bot]"
+           git config user.email "41898272+github-actions[bot]@users.noreply.github.com"
+-          git add changelog.md public/changelog.md
++          git add changelog.md src/lib/changelogData.generated.ts
+           git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
+           git push origin HEAD:main
+diff --git a/README.md b/README.md
+index ab11b50..dcdac24 100644
+--- a/README.md
++++ b/README.md
+@@ -62,5 +62,18 @@ On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` o
+ 
+ Word Break points are **accumulated and persisted per account** (keyed by Google `sub` when signed in, device-local `guest` otherwise; mirrored to `chrome.storage.local` in the extension, with one-time migration from the legacy global score). The higher the lifetime points, the higher the Labubu Blind Box rare-drop chance in tiers (+4% at 500 pts … capped +40% at 50,000 pts), stacked on top of the membership base rates (Guest/Free 38% · Pro 60% · Lifetime 82% rare).
+ 
++### Hai changelog tự động / Twin auto changelogs
++
++**Nguồn sự thật duy nhất:** `changelog.md` ở root repo (deploy-log kỹ thuật nội bộ — không còn được copy ra `public/`; URL cũ `/changelog.md` redirect 301 về `/changelog`). Sau mỗi phiên deploy thành công, CI chạy `scripts/update-changelog.mjs` (ghi mục mới) rồi `scripts/generate-changelog-data.mjs` sinh `src/lib/changelogData.generated.ts` và commit ngược cả hai file (`[skip ci]`); chạy tay bằng `npm run changelog:data`.
++
++**Single source of truth:** root `changelog.md` (internal technical deploy log — no longer copied to `public/`; the old `/changelog.md` URL 301-redirects to `/changelog`). After every successful deploy, CI runs `scripts/update-changelog.mjs` (appends the entry) then `scripts/generate-changelog-data.mjs` to regenerate `src/lib/changelogData.generated.ts`, committing both back (`[skip ci]`); run manually with `npm run changelog:data`.
++
++- **Public — <https://shday.app/changelog>:** chỉ commit `feat`/`fix`/`perf`, version rút gọn không metadata (`v2026.12.10.33`), bullet song ngữ VI/EN theo tính năng người dùng thấy. Mục tay đã duyệt trong Admin Zone hợp nhất vào và thắng khi trùng version.
++- **Public:** only `feat`/`fix`/`perf` commits, short version without build metadata, bilingual VI/EN user-facing bullets. Admin-approved manual entries merge in and win on version collisions.
++- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): toàn bộ phiên deploy — SHA đầy đủ, ordinal, phiên CI, commit + body, bảng file +/−, nút copy `git revert --no-commit <prev>..<sha>` theo phiên. Ghi chú rollback viết tay giữ nguyên cuối trang (route cũ `/admin/tech-notes` vẫn mở đúng mục này).
++- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): every deploy session — full SHA, ordinal, CI run, commits + bodies, file +/− table, one-click copy of the per-session `git revert --no-commit <prev>..<sha>`. Hand-written rollback notes remain at the bottom (the legacy `/admin/tech-notes` route opens the same view).
++
++Lưu ý: dữ liệu tự sinh được bundle tĩnh vào JS và chỉ *hiển thị* sau cổng Admin SSO của app — tuyệt đối không ghi secret/token vào commit message hay changelog. · Note: generated data is statically bundled and only *rendered* behind the app's Admin SSO gate — never write secrets/tokens into commit messages or the changelog.
++
+ ## Demo Pro Key
+ - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.
+diff --git a/changelog.md b/changelog.md
+index c978887..f0e49cc 100644
+--- a/changelog.md
++++ b/changelog.md
+@@ -6,17 +6,18 @@
+ > riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
+ > mỗi heading, không cần sửa file này bằng tay.
+ >
+-> **Hai bản của cùng một file:**
++> **Hai mặt hiển thị sinh từ file này** (bằng `scripts/generate-changelog-data.mjs` →
++> `src/lib/changelogData.generated.ts`, tự chạy sau mỗi deploy thành công):
+ >
+-> | Bản | Đường dẫn | Vai trò |
++> | Mặt | URL | Nội dung |
+ > |---|---|---|
+-> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
+-> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
++> | Public | <https://shday.app/changelog> | Chỉ commit `feat`/`fix`/`perf`: version mấy, đổi tính năng gì — không SHA, không file, không kỹ thuật |
++> | Internal (Admin Zone) | <https://shday.app/admin/internal-changelog> (đăng nhập Admin SSO) | Toàn bộ: SHA, ordinal, phiên CI, commit + body, bảng file +/−, lệnh rollback copy-1-chạm |
+ >
+-> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
+-> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
+-> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
+-> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
++> File này là *deploy log kỹ thuật nội bộ* ở root repo — **không còn** được copy
++> ra `public/`; URL cũ `https://shday.app/changelog.md` redirect 301 về `/changelog`.
++> Mục soạn tay trong Admin Zone (`adminState.changelogs`) vẫn hợp nhất vào public
++> và thắng khi trùng version — đó là đường ghi đè/bổ sung thủ công, không phải nguồn chính.
+ >
+ > **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
+ > `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại
+diff --git a/coding.md b/coding.md
+index 9482ad0..d40543a 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,2108 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [twin-auto-changelogs] Hai changelog tự động: public /changelog + nội bộ /admin/internal-changelog
++<!-- coding-task id=twin-auto-changelogs -->
++
++- **Thời điểm ghi nhận:** 2026-12-10 20:23:51 GMT+7 (2026-12-10T13:23:51.226Z)
++- **HEAD lúc ghi:** `62fb78c35f2f05faa09bd56014ea176b6e870fce` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 19 file · +191 / −1542 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Twin auto changelogs: public /changelog + internal /admin/internal-changelog
++- **VI:** Tách changelog làm hai: (1) public /changelog tự sinh từ changelog.md chỉ gồm commit feat/fix/perf, version rút gọn không metadata, song ngữ VI/EN, hợp nhất mục admin đã duyệt; (2) internal /admin/internal-changelog trong Admin Zone gồm toàn bộ phiên deploy (SHA, ordinal, CI run, commit+body, file +/−) kèm nút copy git revert theo phiên và tìm kiếm/lọc — ghi chú tay cũ giữ ở cuối trang, alias /admin/tech-notes. Script mới generate-changelog-data.mjs được update-changelog.mjs tự gọi sau mỗi deploy thành công; CI commit ngược changelog.md + dữ liệu đã sinh. Gỡ public/changelog.md (URL cũ 301 về /changelog) để log kỹ thuật không còn lộ public. Đăng ký route tracking + sitemap nội bộ cho URL mới.
++- **EN:** Split the changelog in two: (1) public /changelog auto-generated from changelog.md using only feat/fix/perf commits, short metadata-free versions, bilingual VI/EN, merged with admin-approved entries; (2) internal /admin/internal-changelog in Admin Zone with every deploy session (SHA, ordinal, CI run, commits+bodies, file +/−), per-session git-revert copy buttons and search/filters — legacy manual notes kept at the bottom, /admin/tech-notes kept as alias. New generate-changelog-data.mjs is invoked automatically by update-changelog.mjs after each successful deploy; CI commits changelog.md + generated data back. Removed public/changelog.md (old URL 301s to /changelog) so the technical log is no longer exposed. Registered the new route in tracking + internal sitemap.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `.github/workflows/cloudflare-pages.yml` | 3 | 3 |
++| M | `README.md` | 13 | 0 |
++| M | `changelog.md` | 9 | 8 |
++| M | `package.json` | 1 | 0 |
++| M | `public/_redirects` | 4 | 0 |
++| D | `public/changelog.md` | 0 | 1484 |
++| M | `scripts/update-changelog.mjs` | 30 | 21 |
++| M | `src/App.tsx` | 1 | 0 |
++| M | `src/components/AdminZoneView.tsx` | 23 | 12 |
++| M | `src/components/ChangelogView.tsx` | 80 | 14 |
++| M | `src/components/admin/AdminChangelogTechOps.tsx` | 16 | 0 |
++| M | `src/lib/routeTracking.ts` | 1 | 0 |
++| M | `src/lib/sitemapTree.ts` | 1 | 0 |
++| M | `src/types/admin.ts` | 9 | 0 |
++| A? | `node_modules` | binary | binary |
++| A? | `scripts/generate-changelog-data.mjs` | binary | binary |
++| A? | `src/components/admin/AdminInternalChangelogTab.tsx` | binary | binary |
++| A? | `src/lib/changelogData.generated.ts` | binary | binary |
++| A? | `src/types/changelog.ts` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++````diff
++diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
++index c2acff9..d5b57e0 100644
++--- a/.github/workflows/cloudflare-pages.yml
+++++ b/.github/workflows/cloudflare-pages.yml
++@@ -105,12 +105,12 @@ jobs:
++           DEPLOY_URL: https://shday.app
++         run: |
++           node scripts/update-changelog.mjs
++-          if git diff --quiet -- changelog.md public/changelog.md; then
++-            echo "changelog.md không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
+++          if git diff --quiet -- changelog.md src/lib/changelogData.generated.ts; then
+++            echo "changelog.md + dữ liệu changelog không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
++             exit 0
++           fi
++           git config user.name "github-actions[bot]"
++           git config user.email "41898272+github-actions[bot]@users.noreply.github.com"
++-          git add changelog.md public/changelog.md
+++          git add changelog.md src/lib/changelogData.generated.ts
++           git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
++           git push origin HEAD:main
++diff --git a/README.md b/README.md
++index ab11b50..dcdac24 100644
++--- a/README.md
+++++ b/README.md
++@@ -62,5 +62,18 @@ On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` o
++ 
++ Word Break points are **accumulated and persisted per account** (keyed by Google `sub` when signed in, device-local `guest` otherwise; mirrored to `chrome.storage.local` in the extension, with one-time migration from the legacy global score). The higher the lifetime points, the higher the Labubu Blind Box rare-drop chance in tiers (+4% at 500 pts … capped +40% at 50,000 pts), stacked on top of the membership base rates (Guest/Free 38% · Pro 60% · Lifetime 82% rare).
++ 
+++### Hai changelog tự động / Twin auto changelogs
+++
+++**Nguồn sự thật duy nhất:** `changelog.md` ở root repo (deploy-log kỹ thuật nội bộ — không còn được copy ra `public/`; URL cũ `/changelog.md` redirect 301 về `/changelog`). Sau mỗi phiên deploy thành công, CI chạy `scripts/update-changelog.mjs` (ghi mục mới) rồi `scripts/generate-changelog-data.mjs` sinh `src/lib/changelogData.generated.ts` và commit ngược cả hai file (`[skip ci]`); chạy tay bằng `npm run changelog:data`.
+++
+++**Single source of truth:** root `changelog.md` (internal technical deploy log — no longer copied to `public/`; the old `/changelog.md` URL 301-redirects to `/changelog`). After every successful deploy, CI runs `scripts/update-changelog.mjs` (appends the entry) then `scripts/generate-changelog-data.mjs` to regenerate `src/lib/changelogData.generated.ts`, committing both back (`[skip ci]`); run manually with `npm run changelog:data`.
+++
+++- **Public — <https://shday.app/changelog>:** chỉ commit `feat`/`fix`/`perf`, version rút gọn không metadata (`v2026.12.10.33`), bullet song ngữ VI/EN theo tính năng người dùng thấy. Mục tay đã duyệt trong Admin Zone hợp nhất vào và thắng khi trùng version.
+++- **Public:** only `feat`/`fix`/`perf` commits, short version without build metadata, bilingual VI/EN user-facing bullets. Admin-approved manual entries merge in and win on version collisions.
+++- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): toàn bộ phiên deploy — SHA đầy đủ, ordinal, phiên CI, commit + body, bảng file +/−, nút copy `git revert --no-commit <prev>..<sha>` theo phiên. Ghi chú rollback viết tay giữ nguyên cuối trang (route cũ `/admin/tech-notes` vẫn mở đúng mục này).
+++- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): every deploy session — full SHA, ordinal, CI run, commits + bodies, file +/− table, one-click copy of the per-session `git revert --no-commit <prev>..<sha>`. Hand-written rollback notes remain at the bottom (the legacy `/admin/tech-notes` route opens the same view).
+++
+++Lưu ý: dữ liệu tự sinh được bundle tĩnh vào JS và chỉ *hiển thị* sau cổng Admin SSO của app — tuyệt đối không ghi secret/token vào commit message hay changelog. · Note: generated data is statically bundled and only *rendered* behind the app's Admin SSO gate — never write secrets/tokens into commit messages or the changelog.
+++
++ ## Demo Pro Key
++ - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.
++diff --git a/changelog.md b/changelog.md
++index c978887..f0e49cc 100644
++--- a/changelog.md
+++++ b/changelog.md
++@@ -6,17 +6,18 @@
++ > riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
++ > mỗi heading, không cần sửa file này bằng tay.
++ >
++-> **Hai bản của cùng một file:**
+++> **Hai mặt hiển thị sinh từ file này** (bằng `scripts/generate-changelog-data.mjs` →
+++> `src/lib/changelogData.generated.ts`, tự chạy sau mỗi deploy thành công):
++ >
++-> | Bản | Đường dẫn | Vai trò |
+++> | Mặt | URL | Nội dung |
++ > |---|---|---|
++-> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
++-> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
+++> | Public | <https://shday.app/changelog> | Chỉ commit `feat`/`fix`/`perf`: version mấy, đổi tính năng gì — không SHA, không file, không kỹ thuật |
+++> | Internal (Admin Zone) | <https://shday.app/admin/internal-changelog> (đăng nhập Admin SSO) | Toàn bộ: SHA, ordinal, phiên CI, commit + body, bảng file +/−, lệnh rollback copy-1-chạm |
++ >
++-> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
++-> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
++-> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
++-> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
+++> File này là *deploy log kỹ thuật nội bộ* ở root repo — **không còn** được copy
+++> ra `public/`; URL cũ `https://shday.app/changelog.md` redirect 301 về `/changelog`.
+++> Mục soạn tay trong Admin Zone (`adminState.changelogs`) vẫn hợp nhất vào public
+++> và thắng khi trùng version — đó là đường ghi đè/bổ sung thủ công, không phải nguồn chính.
++ >
++ > **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
++ > `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại
++diff --git a/package.json b/package.json
++index e64993c..8b2ffb4 100644
++--- a/package.json
+++++ b/package.json
++@@ -9,6 +9,7 @@
++     "build": "vite build",
++     "preview": "vite preview",
++     "changelog": "node scripts/update-changelog.mjs",
+++    "changelog:data": "node scripts/generate-changelog-data.mjs",
++     "coding:update": "node scripts/update-coding.mjs",
++     "clean": "rm -rf dist server.js",
++     "lint": "tsc --noEmit",
++diff --git a/public/_redirects b/public/_redirects
++index 80d30f9..6941f7d 100644
++--- a/public/_redirects
+++++ b/public/_redirects
++@@ -1,3 +1,7 @@
+++# Deploy-log kỹ thuật từng nằm ở /changelog.md (public) — nay chỉ còn trong
+++# Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
+++# The technical deploy log used to live at /changelog.md — now Admin-Zone only.
+++/changelog.md /changelog 301
++ # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
++ # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
++ # Single canonical URL per view: legacy Game aliases 301 → /word-break.
++diff --git a/public/changelog.md b/public/changelog.md
++deleted file mode 100644
++index c978887..0000000
++--- a/public/changelog.md
+++++ /dev/null
++@@ -1,1484 +0,0 @@
++-# PinNote — Deploy Changelog
++-
++-> **Mục đích.** File này ghi nhận **mỗi phiên deploy thành công** lên production
++-> (`https://pinnote.shday.app/`) kèm chi tiết mọi thay đổi trong phiên đó.
++-> Đây là nguồn dữ liệu (source of truth) để sau này dựng một trang changelog
++-> riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
++-> mỗi heading, không cần sửa file này bằng tay.
++->
++-> **Hai bản của cùng một file:**
++->
++-> | Bản | Đường dẫn | Vai trò |
++-> |---|---|---|
++-> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
++-> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
++->
++-> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
++-> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
++-> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
++-> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
++->
++-> **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
++-> `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại
++-> không được ghi (cố ý gọi script với `--status=FAILED` sẽ bị từ chối trừ khi
++-> thêm `--allow-failed`).
++-
++-## ⏸ CHECKPOINT 2026-12-10 — Đổi domain `shday.app` → Pinnote / Domain swap
++-
++-> **Checkpoint thủ công, không phải phiên deploy thành công.**
++-> **Manual checkpoint, not a successful deploy session.**
++-> Ghi lúc: 2026-12-10 20:00 GMT+7.
++-
++-### Đã xong / Done
++-
++-- `shday.app` → Pinnote (Cloudflare Pages `pinnote`): 200 OK, TLS hợp lệ, `lang="vi"`.
++-- `aiblog.shday.app` → Still Here Worker (`stillhere`, DB `stillhere`): 200 OK.
++-- `pinnote.shday.app` → `shday.app`: 301, giữ path/query.
++-- `www.shday.app` → `shday.app`: 308.
++-- Pinnote Google SSO tại apex: Firebase `createAuthUri` cho `https://shday.app` trả `authUri` (không còn `auth/unauthorized-domain`); app host policy + API key đã đúng. Còn lại: click Google Sign-In thật.
++-- Still Here SSO bridge: `shday.app/api/auth/google/*` → `aiblog.shday.app` (302), để callback OAuth đã đăng ký vẫn chạy trên aiblog/developer. Cần login thật để xác nhận.
++-
++-### Tạm hoãn — không sửa đến khi có lệnh / Deferred — do not fix yet
++-
++-1. **CI Pinnote đỏ**: 2 run gần nhất fail (Pages project create + D1 migration, lỗi quyền token). Live vẫn là `08896c6`; HEAD `9e25600` chưa lên. AdSpot/D1 mới chưa có trên live.
++-2. **Canonical/OG Still Here tại aiblog** vẫn trỏ `https://shday.app/` (Pinnote) vì `SITE_URL` stillhere = `shday.app`. Muốn sửa: đổi `SITE_URL` sang `https://aiblog.shday.app` + thêm callback aiblog vào Google OAuth client + deploy stillhere. Đổi ngay sẽ làm hỏng bridge SSO hiện tại.
++-3. **stillhere `wrangler.prod.jsonc`** vẫn khai báo route `shday.app` và `www.shday.app`. Không deploy stillhere trước khi bỏ 2 route này, nếu không Worker sẽ giành lại apex từ Pinnote Pages.
++-4. **Blog Still Here** (`/healing-blog`, `/blog-an-choi`) trả 503 bảo trì trên cả aiblog và developer — trạng thái sẵn có của Still Here, không phải do routing.
++-5. **Worker `aiblog` placeholder** vẫn còn (không còn custom domain), có thể xoá sau.
++-
++-### English summary
++-
++-- `shday.app` now serves Pinnote (Cloudflare Pages `pinnote`): 200, valid TLS, `lang="vi"`.
++-- `aiblog.shday.app` now serves the Still Here Worker (`stillhere`, DB `stillhere`): 200.
++-- `pinnote.shday.app` 301 → `shday.app`; `www.shday.app` 308 → `shday.app`.
++-- Pinnote Google SSO at apex is configured: Firebase `createAuthUri` for `https://shday.app` returns an `authUri` (no `auth/unauthorized-domain`). Only a real Google Sign-In click remains.
++-- Still Here SSO bridge `shday.app/api/auth/google/*` → `aiblog.shday.app` (302) keeps the registered OAuth callback working on aiblog/developer; a real login is still needed to confirm.
++-- Deferred: CI is red (2 failed runs; live `08896c6`, HEAD `9e25600`); Still Here canonical/OG at aiblog still points to `shday.app`; `stillhere/wrangler.prod.jsonc` still declares `shday.app`/`www.shday.app` routes (do not deploy stillhere before removing them); Still Here blog pages return 503 maintenance on all hosts; the unused `aiblog` placeholder Worker can be deleted later.
++-- Scope from now on: only item 1 (Pinnote SSO) and the Pinnote project. Items 2–5 stay untouched until explicit instruction.
++-
++-## Quy tắc & công thức phiên bản
++-
++-### Phiên bản tự sinh (khi không có phiên bản đặt tay)
++-
++-```text
++-v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
++-```
++-
++-| Thành phần | Định nghĩa | Ví dụ ở phiên gần nhất |
++-|---|---|---|
++-| `YYYY.MM.DD` | Ngày bắt đầu phiên deploy theo giờ `Asia/Ho_Chi_Minh` (GMT+7) | `2026.12.10` |
++-| `N` | Số thứ tự phiên deploy thành công trong ngày đó: `1 + số mục đã có cùng ngày trong file này` | `.5` |
++-| `ordinal` | `git rev-list --count <commit được deploy>` — số thứ tự tuyệt đối của commit trong toàn bộ lịch sử | `7` |
++-| `shortSha` | 7 ký tự đầu của SHA commit được deploy (SHA đầy đủ nằm trong marker HTML của mục) | `e7b063e` |
++-
++-**Vì sao công thức này (đơn điệu & truy vết được):**
++-
++-- Cụm `<YYYY>.<MM>.<DD>.<N>` tăng **nghiêm ngặt** theo thời gian: qua ngày mới
++-  thì ngày tăng, trong cùng một ngày thì `N` luôn tăng đúng 1 mỗi phiên —
++-  không bao giờ trùng, không bao giờ đi ngược.
++-- Cụm `+<ordinal>.<shortSha>` là build metadata: pin chính xác mã nguồn đã
++-  deploy. Redeploy lại đúng một commit (ví dụ bấm `workflow_dispatch` lần nữa)
++-  sẽ nhận `N` mới nhưng giữ nguyên `+<ordinal>.<shortSha>` — nhìn vào là biết
++-  ngay "phiên mới, code cũ".
++-- Mọi thành phần đều suy ra bằng toán học từ dữ liệu sẵn có (đồng hồ + lịch sử
++-  git + nội dung file này), không cần con người nhớ hay tự đặt số.
++-
++-### Phiên bản đặt tay (khi người quản lý muốn tự chọn)
++-
++-- Truyền `--version=vX.Y.Z` (format `v<1>.<2>.<3>` hoặc
++-  `v<1>.<2>.<3>.<4>`, có thể kèm `+metadata`) hoặc đặt biến môi trường
++-  `CHANGELOG_VERSION` — hệ thống dùng nguyên văn, không tự sinh.
++-- Phiên bản đặt tay đã tồn tại trong file sẽ bị từ chối (exit 1) để tránh trùng.
++-
++-### Hệ thống tự động ghi (cơ chế hoạt động)
++-
++-1. Mỗi lần push lên `main` (hoặc chạy tay workflow), GitHub Actions build và
++-   deploy lên GitHub Pages bằng `.github/workflows/deploy.yml`.
++-2. **Sau khi deploy thành công**, workflow chạy `scripts/update-changelog.mjs`.
++-   Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
++-   ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
++-   dưới marker `<!-- ENTRIES:START -->
++-## [v2026.12.10.33+73.08896c6] — 2 commits lên production
++-<!-- deploy-entry sha=08896c69b88c229f62f04a74defa108af244fed5 version=v2026.12.10.33+73.08896c6 run=48480812128 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 12:36:40 GMT+7 (2026-12-10T05:36:40.864Z)
++-- **Commit deploy:** `08896c69b88c229f62f04a74defa108af244fed5` (ordinal 73)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48480812128 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 17 file thay đổi · +744 / −71 dòng
++-- **Tác giả commit:** github-actions[bot], Harry
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `08896c6` shday.app as primary domain, pinnote.shday.app kept as alias (origin policy, SEO, extension, sitemap)
++-
++-**docs**
++-
++-- `f17e0f1` (changelog) record successful Cloudflare deploy 04fe4f5 [skip ci]
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.env.example` | 2 | 2 |
++-| M | `.github/workflows/cloudflare-pages.yml` | 1 | 1 |
++-| M | `changelog.md` | 32 | 0 |
++-| M | `coding.md` | 582 | 0 |
++-| M | `extension-manifest.json` | 2 | 1 |
++-| M | `public/changelog.md` | 32 | 0 |
++-| M | `public/extension-background.js` | 1 | 1 |
++-| M | `public/extension-manifest.json` | 2 | 1 |
++-| M | `public/robots.txt` | 2 | 2 |
++-| M | `public/sitemap.xml` | 30 | 30 |
++-| M | `scripts/build-cloudflare-pages.mjs` | 4 | 4 |
++-| M | `scripts/update-changelog.mjs` | 1 | 1 |
++-| M | `server.ts` | 1 | 1 |
++-| M | `src/App.tsx` | 2 | 1 |
++-| M | `src/lib/appOriginPolicy.ts` | 30 | 6 |
++-| M | `src/lib/googleAuth.ts` | 3 | 3 |
++-| M | `src/lib/sitemapTree.ts` | 17 | 17 |
++-
++-## [v2026.12.10.32+71.04fe4f5] — 2 commits lên production
++-<!-- deploy-entry sha=04fe4f5ff0b5e972d4e0322813378958edd803d1 version=v2026.12.10.32+71.04fe4f5 run=48480331678 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 12:32:52 GMT+7 (2026-12-10T05:32:52.574Z)
++-- **Commit deploy:** `04fe4f5ff0b5e972d4e0322813378958edd803d1` (ordinal 71)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48480331678 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +265 / −16 dòng
++-- **Tác giả commit:** github-actions[bot], Harry
++-
++-### Commit trong phiên
++-
++-**fix**
++-
++-- `04fe4f5` single canonical URL per view site-wide; Game only at /word-break (aliases redirect)
++-
++-**docs**
++-
++-- `81b7b3f` (changelog) record successful Cloudflare deploy cf5899b [skip ci]
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `AGENTS.md` | 2 | 0 |
++-| M | `changelog.md` | 29 | 0 |
++-| M | `coding.md` | 155 | 0 |
++-| M | `public/_redirects` | 5 | 0 |
++-| M | `public/changelog.md` | 29 | 0 |
++-| M | `src/App.tsx` | 45 | 16 |
++-
++-## [v2026.12.10.31+69.cf5899b] — 2 commits lên production
++-<!-- deploy-entry sha=cf5899bdceed5e6c3653437456f3c56c7ef514a7 version=v2026.12.10.31+69.cf5899b run=48479356615 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 12:25:17 GMT+7 (2026-12-10T05:25:17.935Z)
++-- **Commit deploy:** `cf5899bdceed5e6c3653437456f3c56c7ef514a7` (ordinal 69)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48479356615 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +55 / −0 dòng
++-- **Tác giả commit:** github-actions[bot], Harry
++-
++-### Commit trong phiên
++-
++-**docs**
++-
++-- `d7dad68` (changelog) record successful Cloudflare deploy 7a9d080 [skip ci]
++-
++-**chore**
++-
++-- `cf5899b` add .agents/environment.json; AGENTS.md: push straight to main, no PRs
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| A | `.agents/environment.json` | 3 | 0 |
++-| M | `changelog.md` | 26 | 0 |
++-| M | `public/changelog.md` | 26 | 0 |
++-
++-## [v2026.12.10.30+67.7a9d080] — 2 commits lên production
++-<!-- deploy-entry sha=7a9d0807b82c7294ec919a2150df24fdf968fcf4 version=v2026.12.10.30+67.7a9d080 run=48476215492 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 12:00:58 GMT+7 (2026-12-10T05:00:58.289Z)
++-- **Commit deploy:** `7a9d0807b82c7294ec919a2150df24fdf968fcf4` (ordinal 67)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48476215492 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +110 / −0 dòng
++-- **Tác giả commit:** github-actions[bot], Harry
++-
++-### Commit trong phiên
++-
++-**docs**
++-
++-- `11262dd` (changelog) record successful Cloudflare deploy 2ae9fec [skip ci]
++-- `7a9d080` AGENTS.md rule to auto-log prompts to Google Sheet after each coding task
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `AGENTS.md` | 46 | 0 |
++-| M | `changelog.md` | 32 | 0 |
++-| M | `public/changelog.md` | 32 | 0 |
++-
++-## [v2026.12.10.29+65.2ae9fec] — 2 commits lên production
++-<!-- deploy-entry sha=2ae9fec935316051548fa0a38498a5463b486c9d version=v2026.12.10.29+65.2ae9fec run=48475573278 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 11:55:33 GMT+7 (2026-12-10T04:55:33.781Z)
++-- **Commit deploy:** `2ae9fec935316051548fa0a38498a5463b486c9d` (ordinal 65)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48475573278 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +361 / −28 dòng
++-- **Tác giả commit:** github-actions[bot], Harry
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `2ae9fec` dedicated /word-break route for the Game section
++-
++-**docs**
++-
++-- `46915cb` (changelog) record successful Cloudflare deploy 0e26f57 [skip ci]
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 37 | 0 |
++-| M | `coding.md` | 215 | 0 |
++-| M | `public/changelog.md` | 37 | 0 |
++-| M | `src/App.tsx` | 50 | 4 |
++-| M | `src/lib/routeTracking.ts` | 3 | 3 |
++-| M | `src/lib/seoEngine.ts` | 19 | 21 |
++-
++-## [v2026.12.10.28+63.0e26f57] — 2 commits lên production
++-<!-- deploy-entry sha=0e26f5766b924afcc875ad0c06f0988dea312110 version=v2026.12.10.28+63.0e26f57 run=48443142865 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 07:49:56 GMT+7 (2026-12-10T00:49:56.710Z)
++-- **Commit deploy:** `0e26f5766b924afcc875ad0c06f0988dea312110` (ordinal 63)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48443142865 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 7 file thay đổi · +1545 / −27 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `0e26f57` (admin) AD Spot Manage — managed ad spot registry with CRUD/toggle/reorder
++-
++-**docs**
++-
++-- `c7d9f54` (changelog) record successful Cloudflare deploy bf5cef8 [skip ci]
++-
++-Chi tiết từ body commit `0e26f57`:
++-
++-- Audit found Direct Ads managed campaigns/brands/creatives but slots were hardcoded constants with only a read-only Slots & Rules block. AdSpot[] now lives in DirectAdsState.spots (normalizeAdSpots re-seeds the 3 system placements, clamps locked height 40-240px, dedupes valid ids). Serving (selectAdForSlot, SponsorBanner locked heights, server /ads/serve + /ads/events) requires an active spot with a mounted surface; new spots are manageable immediately and appear in campaign/creative pickers. New AD Spot Manage tab + /admin/ad-spots sub-view: create/edit/enable/pause/reorder, delete non-system spots unused by campaigns, show campaign/creative/impression/click bindings. Vietnamese-first bilingual copy, flat 0px, zero shadows, CLS=0.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 41 | 0 |
++-| M | `coding.md` | 886 | 0 |
++-| M | `public/changelog.md` | 41 | 0 |
++-| M | `server.ts` | 10 | 12 |
++-| M | `src/App.tsx` | 1 | 0 |
++-| M | `src/components/AdminZoneView.tsx` | 29 | 2 |
++-| M | `src/components/admin/AdminDirectAdsTab.tsx` | 537 | 13 |
++-
++-## [v2026.12.10.27+61.bf5cef8] — 2 commits lên production
++-<!-- deploy-entry sha=bf5cef83f7499eb612c27432444a2774c01c89eb version=v2026.12.10.27+61.bf5cef8 run=48440081177 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 07:29:20 GMT+7 (2026-12-10T00:29:20.859Z)
++-- **Commit deploy:** `bf5cef83f7499eb612c27432444a2774c01c89eb` (ordinal 61)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48440081177 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 15 file thay đổi · +1083 / −32 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `bf5cef8` (ads) complete dynamic AdSpot registry and fix TypeScript types
++-
++-**docs**
++-
++-- `6092fb4` (changelog) record successful Cloudflare deploy bf04a3e [skip ci]
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.gitignore` | 2 | 0 |
++-| M | `changelog.md` | 34 | 0 |
++-| M | `coding.md` | 683 | 0 |
++-| M | `public/changelog.md` | 34 | 0 |
++-| M | `server.ts` | 5 | 0 |
++-| M | `src/App.tsx` | 1 | 1 |
++-| M | `src/components/SponsorBanner.tsx` | 11 | 5 |
++-| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 2 |
++-| M | `src/lib/adEngine.ts` | 10 | 7 |
++-| M | `src/lib/adEntitlement.ts` | 84 | 2 |
++-| M | `src/lib/directAdsClient.ts` | 1 | 1 |
++-| M | `src/types/ads.ts` | 32 | 8 |
++-| A | `worker/index.ts` | 93 | 0 |
++-| A | `worker/schema.sql` | 69 | 0 |
++-| M | `wrangler.jsonc` | 22 | 6 |
++-
++-## [v2026.12.10.26+59.bf04a3e] — 2 commits lên production
++-<!-- deploy-entry sha=bf04a3e5b7adcecb5aba61d2cd9e0014edf42a4c version=v2026.12.10.26+59.bf04a3e run=48438568933 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 07:19:03 GMT+7 (2026-12-10T00:19:03.869Z)
++-- **Commit deploy:** `bf04a3e5b7adcecb5aba61d2cd9e0014edf42a4c` (ordinal 59)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48438568933 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 4 file thay đổi · +98 / −9 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**fix**
++-
++-- `bf04a3e` (auth) allow pinnote-5qb.pages.dev in app-level sign-in guard
++-
++-**docs**
++-
++-- `b1f5f8a` (changelog) record successful Cloudflare deploy 5a70baf [skip ci]
++-
++-Chi tiết từ body commit `bf04a3e`:
++-
++-- The 'preview domain not authorized' toast on the Cloudflare Pages hostname came from our own app-level guard (isGoogleSignInDomainAuthorized) firing before Firebase — pinnote-5qb.pages.dev was in Firebase authorizedDomains (added via Admin API) but not in CONFIGURED_APP_HOSTS. Add that exact host (no *.pages.dev wildcard); foreign pages.dev hosts stay blocked. Unauthorized-domain message is now bilingual VI·EN.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 41 | 0 |
++-| M | `public/changelog.md` | 41 | 0 |
++-| M | `src/lib/appOriginPolicy.ts` | 7 | 2 |
++-| M | `src/lib/googleAuth.ts` | 9 | 7 |
++-
++-## [v2026.12.10.25+57.5a70baf] — 2 commits lên production
++-<!-- deploy-entry sha=5a70bafc5a9972759cb09c45141ec349e6135818 version=v2026.12.10.25+57.5a70baf run=48437223840 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 07:10:18 GMT+7 (2026-12-10T00:10:18.432Z)
++-- **Commit deploy:** `5a70bafc5a9972759cb09c45141ec349e6135818` (ordinal 57)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48437223840 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 11 file thay đổi · +6916 / −173 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `5a70baf` (ads) brand campaign report filters + demographics by Google sub; auto-update coding.md rule
++-
++-**docs**
++-
++-- `7473339` (changelog) record successful Cloudflare deploy f5bc6a5 [skip ci]
++-
++-Chi tiết từ body commit `5a70baf`:
++-
++-- BrandAdReportView: Brand/Campaign + dd-mm-yyyy range + Placement/Surface/CTA filters, period-over-period comparison, Copy summary (+demographics) / CSV / JSON / Print export, fixed-height KPI and bucket bars (flat 0px, CLS=0). Demographics deduped by Google Sub ID with Unspecified fallback and <5-user privacy suppression; retention + destination route engagement. adEngine: filterDailyMetrics, parse/format dd-mm-yyyy, comparison builder, localized CSV. demographics: buildBrandDemographicReport + unique-sub counting. Server: /ads/report/:token accepts from/to (dd-mm-yyyy)/slot/surface/cta and returns comparison (notes stripped; demographics never sent to public share-token holders). App wires real locale + admin user directory. Workflow: standing AGENTS.md rule + scripts/update-coding.mjs (npm run coding:update) to auto-record every task diff into coding.md before commit; markers inserted and first entry recorded for this task.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `AGENTS.md` | 55 | 0 |
++-| M | `changelog.md` | 69 | 0 |
++-| M | `coding.md` | 5408 | 0 |
++-| M | `package.json` | 1 | 0 |
++-| M | `public/changelog.md` | 69 | 0 |
++-| A | `scripts/update-coding.mjs` | 188 | 0 |
++-| M | `server.ts` | 39 | 3 |
++-| M | `src/App.tsx` | 2 | 0 |
++-| M | `src/components/BrandAdReportView.tsx` | 854 | 151 |
++-| M | `src/lib/adEngine.ts` | 112 | 19 |
++-| M | `src/lib/demographics.ts` | 119 | 0 |
++-
++-## [v2026.12.10.24+55.f5bc6a5] — 6 commits lên production
++-<!-- deploy-entry sha=f5bc6a5c7d6a54992216e7a48240384c6296d6cd version=v2026.12.10.24+55.f5bc6a5 run=48436558553 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 07:06:05 GMT+7 (2026-12-10T00:06:05.454Z)
++-- **Commit deploy:** `f5bc6a5c7d6a54992216e7a48240384c6296d6cd` (ordinal 55)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48436558553 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 6 commit · 20 file thay đổi · +38748 / −245 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `8d906b9` (deploy) migrate frontend hosting GitHub Pages -> Cloudflare Pages
++-- `26ce1c9` (routes) dedicated sub-routes for every tab + copy-current-link
++-- `31fa37c` (tracking) trk_api route codes, visit recording, Admin API Hub analytics
++-
++-**docs**
++-
++-- `ffd0ab7` (changelog) record successful deploy 449cc3d [skip ci]
++-- `6350356` dump verbatim session code into coding.md
++-
++-**ci**
++-
++-- `f5bc6a5` (cloudflare) auto-create pinnote Pages project before deploy
++-
++-Chi tiết từ body commit `8d906b9`:
++-
++-- Add wrangler.jsonc (pinnote Pages project, dist output) and public/_redirects SPA fallback; replace the GitHub Pages workflow with cloudflare-pages.yml (Wrangler deploy, gracefully skipped with a warning until CLOUDFLARE_API_TOKEN/ACCOUNT_ID secrets exist so CI stays green); replace build-github-pages.mjs with build-cloudflare-pages.mjs (no CNAME/.nojekyll/404.html, keeps sitemap/robots validation); vite default base now '/'; README documents one-time activation (create Pages project, add secrets, attach custom domain, remove old github.io CNAME). GitHub is now source + CI trigger only.
++-
++-Chi tiết từ body commit `26ce1c9`:
++-
++-- Clean canonical paths: /game (+/mini-game alias, /game/labubu deep link selects Labubu mode), /focus, /themes, /backup (settings alias kept). Every Admin pillar/sub-view pushes its own /admin/<slug> URL and deep links resolve to the exact sub-view. Pane-1 Focus entry now goes through the router. Smart Breadcrumb gains a fixed-size copy-link button copying the exact current sub-route URL with bilingual confirmation (Đã sao chép link · Copied). Roundtrip-tested 12/12 parse/build pairs.
++-
++-Chi tiết từ body commit `31fa37c`:
++-
++-- Deterministic trk_api_<slug>_<hash> codes bound to every canonical route/menu (registry incl. guide roles and published blog posts). Visits recorded on each distinct navigation with session dedupe guard (2s), stored locally and best-effort POSTed to the Node backend when present; server persists deduped events to data/route-tracking.json with admin-only read/clear. Admin gains API Hub parent (/admin/api) and Route Tracking child (/admin/api/route-tracking) with per-code visits/sessions/users, last-visited GMT+7, copy code/link, search, reset. Nested admin slugs now round-trip (/admin/api/seo-insights etc.).
++-
++-Chi tiết từ body commit `6350356`:
++-
++-- Full unedited contents of every file created or changed in this terminal session (124 files since e685286), binary image assets listed by name. Generated after the route-tracking task per user request.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| A | `.github/workflows/cloudflare-pages.yml` | 103 | 0 |
++-| D | `.github/workflows/deploy.yml` | 0 | 82 |
++-| M | `.gitignore` | 1 | 0 |
++-| M | `README.md` | 5 | 1 |
++-| M | `changelog.md` | 47 | 0 |
++-| A | `coding.md` | 37414 | 0 |
++-| M | `package.json` | 2 | 2 |
++-| A | `public/_redirects` | 3 | 0 |
++-| M | `public/changelog.md` | 47 | 0 |
++-| A | `scripts/build-cloudflare-pages.mjs` | 117 | 0 |
++-| D | `scripts/build-github-pages.mjs` | 0 | 117 |
++-| M | `server.ts` | 100 | 0 |
++-| M | `src/App.tsx` | 71 | 10 |
++-| M | `src/components/AdminZoneView.tsx` | 132 | 22 |
++-| M | `src/components/SmartBreadcrumb.tsx` | 21 | 1 |
++-| A | `src/components/admin/AdminRouteTrackingTab.tsx` | 297 | 0 |
++-| A | `src/lib/routeTracking.ts` | 326 | 0 |
++-| M | `src/lib/seoEngine.ts` | 47 | 6 |
++-| M | `vite.config.ts` | 4 | 4 |
++-| A | `wrangler.jsonc` | 11 | 0 |
++-
++-## [v2026.12.10.23+49.449cc3d] — 2 commits lên production
++-<!-- deploy-entry sha=449cc3d21163e65366b69a6a135b8729535a5caa version=v2026.12.10.23+49.449cc3d run=48433857520 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:48:23 GMT+7 (2026-12-09T23:48:23.602Z)
++-- **Commit deploy:** `449cc3d21163e65366b69a6a135b8729535a5caa` (ordinal 49)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433857520 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 17 file thay đổi · +537 / −2 dòng · 6 binary
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `449cc3d` (blog) automated OG image pipeline (1200x630) for every post
++-
++-**docs**
++-
++-- `4bd2326` (changelog) record successful deploy 6ff97a0 [skip ci]
++-
++-Chi tiết từ body commit `449cc3d`:
++-
++-- Python/PIL generator scans src/content posts, detects missing covers, renders deterministic 1200x630 images (workspace scene, coral->violet gradient band with PN brand block + tagline, white editorial footer with auto-fit VI headline) into public/og/<slug>.png + blog index image, and writes src/assets/og-manifest.ts. npm run og:generate / og:check. Wires og:image/width/height/alt + twitter:image per post (BlogPosting JSON-LD unchanged), cover images with reserved 1200/630 aspect in list and article (CLS=0), optional cover URL field in the Admin blog composer, and static og:image defaults in index.html.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 40 | 0 |
++-| M | `package.json` | 3 | 1 |
++-| M | `public/changelog.md` | 40 | 0 |
++-| A | `public/og/app-ghi-chu-cho-iphone-duo.png` | binary | binary |
++-| A | `public/og/app-thich-hop-voi-iphone-duo.png` | binary | binary |
++-| A | `public/og/blog.png` | binary | binary |
++-| A | `public/og/dang-ky-polar-sh-o-viet-nam.png` | binary | binary |
++-| A | `public/og/google-sign-in-unauthorized-domain-production.png` | binary | binary |
++-| A | `public/og/ung-dung-note-cho-duo-iphone.png` | binary | binary |
++-| A | `scripts/generate_og_images.py` | 318 | 0 |
++-| M | `src/App.tsx` | 1 | 0 |
++-| A | `src/assets/og-manifest.ts` | 9 | 0 |
++-| M | `src/components/BlogView.tsx` | 30 | 0 |
++-| M | `src/components/admin/AdminTechBlogTab.tsx` | 24 | 1 |
++-| A | `src/lib/ogImages.ts` | 22 | 0 |
++-| M | `src/lib/seoEngine.ts` | 48 | 0 |
++-| M | `src/types/admin.ts` | 2 | 0 |
++-
++-## [v2026.12.10.22+47.6ff97a0] — 2 commits lên production
++-<!-- deploy-entry sha=6ff97a02054fee3bfad6aee51f71458c3f1339ff version=v2026.12.10.22+47.6ff97a0 run=48433313773 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:44:51 GMT+7 (2026-12-09T23:44:51.838Z)
++-- **Commit deploy:** `6ff97a02054fee3bfad6aee51f71458c3f1339ff` (ordinal 47)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433313773 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 10 file thay đổi · +1204 / −2 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `6ff97a0` (promo) daily limit plan (31-day window) + Admin promo code generator
++-
++-**docs**
++-
++-- `507e477` (changelog) record successful deploy fc68593 [skip ci]
++-
++-Chi tiết từ body commit `6ff97a0`:
++-
++-- New daily limit tier ( = 27,000 VND fixed) available only inside 2026-12-10 06:32 -> 2027-01-10 06:32 GMT+7 with live window countdown and closed-card disabling. Promo-code-only redemption gated on verified Google SSO: fully-covering codes activate instantly (Approved order + promo license source + audit), partial codes file a pending order for the remainder via QR. Admin Promo codes sub-menu: duration presets/custom, percent-vs-fixed discount with live VND conversion, code prefix + randomize, locked daily-limit target, target user type, per-user/global limits, GMT+7 window fields, note; stats list below with extend (+1d/+7d/+30d) and two-step revoke.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 36 | 0 |
++-| M | `public/changelog.md` | 36 | 0 |
++-| M | `src/App.tsx` | 204 | 0 |
++-| M | `src/components/AdminZoneView.tsx` | 35 | 1 |
++-| M | `src/components/ProUpgradeView.tsx` | 156 | 0 |
++-| A | `src/components/admin/AdminPromoCodesTab.tsx` | 447 | 0 |
++-| M | `src/lib/adminStore.ts` | 6 | 0 |
++-| A | `src/lib/promoCodes.ts` | 248 | 0 |
++-| M | `src/types/admin.ts` | 34 | 0 |
++-| M | `src/types/notes.ts` | 2 | 1 |
++-
++-## [v2026.12.10.21+45.fc68593] — 2 commits lên production
++-<!-- deploy-entry sha=fc6859310d73009660d3e6be3ab4eb9bf948e41f version=v2026.12.10.21+45.fc68593 run=48432802363 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:41:41 GMT+7 (2026-12-09T23:41:41.569Z)
++-- **Commit deploy:** `fc6859310d73009660d3e6be3ab4eb9bf948e41f` (ordinal 45)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432802363 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +371 / −0 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `fc68593` (blog) Polar.sh registration from Vietnam — step-by-step illustrated guide
++-
++-**docs**
++-
++-- `21ee1c4` (changelog) record successful deploy 377d548 [skip ci]
++-
++-Chi tiết từ body commit `fc68593`:
++-
++-- New published post 'Đăng Ký Polar.sh Từ Việt Nam' (VI-first body + full EN translation): account/organization setup, Stripe Connect Express payout account with a Vietnamese VND bank (Vietnam is a supported payout country), review checklist, product creation, money-flow fees/settlement, API key + webhook wiring for this app's env vars, sandbox-to-production go-live checklist — with ASCII screen illustrations at each step. Added to sitemap.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 38 | 0 |
++-| M | `public/changelog.md` | 38 | 0 |
++-| M | `public/sitemap.xml` | 6 | 0 |
++-| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.en.md` | 134 | 0 |
++-| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.md` | 134 | 0 |
++-| M | `src/lib/adminStore.ts` | 21 | 0 |
++-
++-## [v2026.12.10.20+43.377d548] — 2 commits lên production
++-<!-- deploy-entry sha=377d5489e723d864e016d5c3a5cfe49b7f119977 version=v2026.12.10.20+43.377d548 run=48432542166 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:39:57 GMT+7 (2026-12-09T23:39:57.352Z)
++-- **Commit deploy:** `377d5489e723d864e016d5c3a5cfe49b7f119977` (ordinal 43)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432542166 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +896 / −2 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `377d548` (payments) Polar.sh card checkout + verified idempotent webhook (env-gated)
++-
++-**docs**
++-
++-- `b113a2c` (changelog) record successful deploy 2d6c657 [skip ci]
++-
++-Chi tiết từ body commit `377d548`:
++-
++-- Central polarConfig readiness (enabled/missing/products, sandbox vs production, no throws when unconfigured). Server checkout creation with sub/email/metadata/success_url, Standard-Webhooks HMAC verification with 5-min tolerance + timing-safe compare, durable idempotent payment records (data/polar-payments.json) granting entitlements on the account mirror preserved across sync writes. /pricing gains a QR/Card method selector: unconfigured Polar shows a clear pending state and QR keeps working untouched. VI-first copy with full EN pass.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.env.example` | 14 | 0 |
++-| M | `README.md` | 6 | 0 |
++-| M | `changelog.md` | 51 | 0 |
++-| M | `public/changelog.md` | 51 | 0 |
++-| M | `server.ts` | 429 | 2 |
++-| M | `src/components/ProUpgradeView.tsx` | 165 | 0 |
++-| A | `src/lib/polarClient.ts` | 71 | 0 |
++-| A | `src/lib/polarConfig.ts` | 109 | 0 |
++-
++-## [v2026.12.10.19+41.2d6c657] — 2 commits lên production
++-<!-- deploy-entry sha=2d6c657ecfe590c6626fe622a9a7ba612337db55 version=v2026.12.10.19+41.2d6c657 run=48430669880 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:28:06 GMT+7 (2026-12-09T23:28:06.811Z)
++-- **Commit deploy:** `2d6c657ecfe590c6626fe622a9a7ba612337db55` (ordinal 41)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48430669880 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 21 file thay đổi · +1572 / −20 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `2d6c657` (seo) iPhone Duo keyword optimization, 3 blog posts, SEO insights + demographics
++-
++-**docs**
++-
++-- `4c67ec2` (changelog) record successful deploy 303cb9c [skip ci]
++-
++-Chi tiết từ body commit `2d6c657`:
++-
++-- SEO: home/blog meta, OG/Twitter, SoftwareApplication keywords and per-post BlogPosting JSON-LD targeting 'App Thích Hợp Với iPhone Duo', 'app ghi chú cho iphone DUO', 'ứng dụng note cho DUO iphone'; three new VI-first blog articles with full EN translations, keyword intro block and Workspace/Duo CTAs on /blog; sitemap updated. Admin SEO insights sub-page: live keyword coverage, per-route meta/schema/index health with internal-link indegree, per-post optimization scores with visits, and menu visit-frequency ranking with dwell from real in-app navigation tracking on this device. Demographics: optional self-declared age/gender/location (Google profile carries none) stored per Google sub with consent, merged/deduped by sub in Admin Analytics with Chưa cập nhật · Unspecified buckets and coverage rates.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 42 | 0 |
++-| M | `index.html` | 10 | 9 |
++-| M | `public/changelog.md` | 42 | 0 |
++-| M | `public/sitemap.xml` | 18 | 0 |
++-| M | `src/App.tsx` | 52 | 2 |
++-| M | `src/components/AdminZoneView.tsx` | 31 | 1 |
++-| M | `src/components/AuthView.tsx` | 84 | 1 |
++-| M | `src/components/BlogView.tsx` | 41 | 1 |
++-| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 86 | 0 |
++-| A | `src/components/admin/AdminSeoInsightsTab.tsx` | 311 | 0 |
++-| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 31 | 0 |
++-| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 31 | 0 |
++-| A | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 33 | 0 |
++-| A | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 33 | 0 |
++-| A | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 32 | 0 |
++-| A | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 32 | 0 |
++-| M | `src/lib/adminStore.ts` | 75 | 0 |
++-| A | `src/lib/demographics.ts` | 226 | 0 |
++-| M | `src/lib/seoEngine.ts` | 51 | 6 |
++-| A | `src/lib/seoInsights.ts` | 307 | 0 |
++-| M | `src/types/admin.ts` | 4 | 0 |
++-
++-## [v2026.12.10.18+39.303cb9c] — 3 commits lên production
++-<!-- deploy-entry sha=303cb9c7163ae36d3296de3590144e1726e404ad version=v2026.12.10.18+39.303cb9c run=48429813884 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:22:44 GMT+7 (2026-12-09T23:22:44.728Z)
++-- **Commit deploy:** `303cb9c7163ae36d3296de3590144e1726e404ad` (ordinal 39)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48429813884 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 3 commit · 7 file thay đổi · +122 / −12 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `303cb9c` (theme) Admin crown icons -> glowing lightbulb
++-
++-**docs**
++-
++-- `bfb7ef0` (changelog) record successful deploy 9b4d755 [skip ci]
++-- `6cf541b` (agents) add 'pp' shortcut for live-status report
++-
++-Chi tiết từ body commit `6cf541b`:
++-
++-- Define the pp trigger in both project and global AGENTS.md: typing pp alone runs the live check (git status, unpushed commits, deploy runs, production verification) and reports in the standard ASCII Vietnamese table. Report-only — never commits/pushes changes by itself.
++-
++-Chi tiết từ body commit `303cb9c`:
++-
++-- Replace every Admin-related Crown with lucide Lightbulb (built-in emission rays, amber translucent fill) keeping forest-green stroke and amber count badge: bottom-nav Admin tab, header Admin button, account-menu Admin Zone entry, /auth Open Admin Zone button (now bilingual label), Admin Zone masthead, sandbox /admin button. Crown remains only where it means Pro/premium (Pro nav, upgrade prompts, watermark removal). Icon-only swap at identical sizes — CLS unchanged.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `AGENTS.md` | 30 | 0 |
++-| M | `changelog.md` | 38 | 0 |
++-| M | `public/changelog.md` | 38 | 0 |
++-| M | `src/App.tsx` | 6 | 5 |
++-| M | `src/components/AdminZoneView.tsx` | 2 | 2 |
++-| M | `src/components/AuthView.tsx` | 6 | 3 |
++-| M | `src/components/SandboxRoleSwitcher.tsx` | 2 | 2 |
++-
++-## [v2026.12.10.17+36.9b4d755] — 2 commits lên production
++-<!-- deploy-entry sha=9b4d755c47b07e2d6a61d0be9835f67eacdfabea version=v2026.12.10.17+36.9b4d755 run=48428600459 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:15:25 GMT+7 (2026-12-09T23:15:25.525Z)
++-- **Commit deploy:** `9b4d755c47b07e2d6a61d0be9835f67eacdfabea` (ordinal 36)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48428600459 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +1091 / −3 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `9b4d755` (nav) global smart breadcrumb + Admin ASCII sitemap sub-page
++-
++-**docs**
++-
++-- `25a7e7c` (changelog) record successful deploy 04a9773 [skip ci]
++-
++-Chi tiết từ body commit `9b4d755`:
++-
++-- SmartBreadcrumb renders a fixed 40px CLS-safe trail on every route/role: context-aware segments (workspace folders with sibling jump menu, note title, templates, guide roles, mini-game modes, blog posts, admin pillar/sub-view reported from AdminZoneView), back-to-parent button, ellipsis collapse of middle segments under 640px with interactive popover, VI primary over smaller EN on every label. Admin adds Sitemap sub-view at /admin/sitemap: fetches live sitemap.xml (static fallback manifest offline), groups routes Public/Workspace/Guides/Admin+Internal, elastic ASCII tree via ResizeObserver (badges drop and paths middle-truncate on narrow widths, branches collapse, search/filter, click-to-open routes, Copy ASCII Sitemap). VI-first copy with complete EN pass.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 44 | 0 |
++-| M | `public/changelog.md` | 44 | 0 |
++-| M | `src/App.tsx` | 30 | 0 |
++-| M | `src/components/AdminZoneView.tsx` | 79 | 1 |
++-| A | `src/components/SmartBreadcrumb.tsx` | 416 | 0 |
++-| A | `src/components/admin/AdminSitemapTab.tsx` | 295 | 0 |
++-| M | `src/lib/seoEngine.ts` | 5 | 2 |
++-| A | `src/lib/sitemapTree.ts` | 178 | 0 |
++-
++-## [v2026.12.10.16+34.04a9773] — 2 commits lên production
++-<!-- deploy-entry sha=04a9773cc09712470184678a1a57583aac2d79fd version=v2026.12.10.16+34.04a9773 run=48427822908 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 06:10:50 GMT+7 (2026-12-09T23:10:50.452Z)
++-- **Commit deploy:** `04a9773cc09712470184678a1a57583aac2d79fd` (ordinal 34)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48427822908 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 14 file thay đổi · +1837 / −4 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `04a9773` (blog) Admin tech-blog composer + public /blog with seeded techblog1
++-
++-**docs**
++-
++-- `795e896` (changelog) record successful deploy 63efedc [skip ci]
++-
++-Chi tiết từ body commit `04a9773`:
++-
++-- Admin composer inherits Content Studio/Note editor traits: Write/Split/Preview with MarkdownSlashEditor (slash menu + ghost text), metrics footer with COMMANDS, autosaved drafts, draft/published/scheduled + featured pin + visibility badges, publish toggles, two-step delete, bottom save bar, list search. Public /blog index + article pages (VI primary, EN paired below, EN body section when translated), /blog routing + SEO + sitemap/robots, desktop-bar and footer entry points. Seed post imports techblog1 as canonical src/content copy (public .md URL kept). MarkdownRenderer gains pipe-table rendering.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 38 | 0 |
++-| M | `public/changelog.md` | 38 | 0 |
++-| M | `public/robots.txt` | 2 | 0 |
++-| M | `public/sitemap.xml` | 12 | 0 |
++-| M | `src/App.tsx` | 103 | 0 |
++-| M | `src/components/AdminZoneView.tsx` | 42 | 1 |
++-| A | `src/components/BlogView.tsx` | 248 | 0 |
++-| M | `src/components/MarkdownRenderer.tsx` | 63 | 1 |
++-| A | `src/components/admin/AdminTechBlogTab.tsx` | 672 | 0 |
++-| A | `src/content/techblog1.md` | 516 | 0 |
++-| M | `src/lib/adminStore.ts` | 43 | 0 |
++-| M | `src/lib/seoEngine.ts` | 33 | 0 |
++-| M | `src/types/admin.ts` | 25 | 1 |
++-| M | `src/types/notes.ts` | 2 | 1 |
++-
++-## [v2026.12.10.15+32.63efedc] — 2 commits lên production
++-<!-- deploy-entry sha=63efedc8c359377a861ece814a9d25416373c6ef version=v2026.12.10.15+32.63efedc run=48425581361 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:57:35 GMT+7 (2026-12-09T22:57:35.497Z)
++-- **Commit deploy:** `63efedc8c359377a861ece814a9d25416373c6ef` (ordinal 32)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48425581361 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +406 / −7 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `63efedc` (game) persisted Word Break lifetime points boost Blind Box rare rates
++-
++-**docs**
++-
++-- `7b74c01` (changelog) record successful deploy b56ed46 [skip ci]
++-
++-Chi tiết từ body commit `63efedc`:
++-
++-- New per-account Word Break score system (localStorage keyed by Google sub / guest device, chrome.storage mirror, one-time migration from legacy global score): every earned word/bonus point accumulates and persists. Lifetime points grant Blind Box rare-drop boost tiers (+4% at 500pts up to +40% at 50k, shifted from COMMON into RARE/SECRET/MYTHIC) stacked on membership base rates (Guest/Free 38% > Pro 60% > Lifetime 82% rare+). Word Break score strip shows lifetime points + current boost; Labubu blind section shows your effective rare chance. VI-first copy with EN pass throughout.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `README.md` | 6 | 0 |
++-| M | `changelog.md` | 57 | 0 |
++-| M | `public/changelog.md` | 57 | 0 |
++-| M | `src/App.tsx` | 16 | 1 |
++-| M | `src/components/LabubuPetCuddle.tsx` | 19 | 3 |
++-| M | `src/components/WordBreakGame.tsx` | 43 | 1 |
++-| M | `src/lib/labubuGame.ts` | 35 | 2 |
++-| A | `src/lib/wordBreakScore.ts` | 173 | 0 |
++-
++-## [v2026.12.10.14+30.b56ed46] — 2 commits lên production
++-<!-- deploy-entry sha=b56ed46a792e873d24d1478b51ced8e86ae485cb version=v2026.12.10.14+30.b56ed46 run=48424848548 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:53:15 GMT+7 (2026-12-09T22:53:15.905Z)
++-- **Commit deploy:** `b56ed46a792e873d24d1478b51ced8e86ae485cb` (ordinal 30)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48424848548 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 27 file thay đổi · +412 / −26 dòng · 22 binary
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `b56ed46` (game) Rare-Night roster + blind box for all tiers with tiered drop rates
++-
++-**docs**
++-
++-- `2e49f1c` (changelog) record successful deploy 81e1b83 [skip ci]
++-
++-Chi tiết từ body commit `b56ed46`:
++-
++-- Convert 20 Rare-Night Labubu SVGs to lossless WebP in src/assets/labubu; official art replaces generated Cyber/Diamond/Obsidian. Roster grows to 32 (10 retention + 22 blind-only: 4 Rare, 6 Secret, 12 Mythic incl. Sakura Mochi & Taro Cloud). Blind Box now open to every tier during golden windows with weighted drop rates — Guest/Free 38% rare+, Pro 60%, Lifetime 82% (Mythic 4/9/18%) — duplicates convert to rarity-scaled bonus minutes. Guest/Free rips stay ephemeral; paid accounts persist.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 54 | 0 |
++-| M | `public/changelog.md` | 54 | 0 |
++-| M | `src/App.tsx` | 7 | 1 |
++-| A | `src/assets/labubu/labubu-amber-fossil.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-celestial-angel.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-coral-mermaid.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-crystal-aurora.webp` | binary | binary |
++-| D | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-cyber-neon.webp` | binary | binary |
++-| D | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-emerald-dragon.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-espresso-barista.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-jade-lotus.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-lunar-eclipse.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-moss-guardian.webp` | binary | binary |
++-| M | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-phantom-opera.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-phoenix-ember.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-porcelain-ming.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-prism-diamond.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-samurai-shogun.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-starlight-alchemist.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-steampunk-clock.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-thunder-kirin.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-velvet-vampire.webp` | binary | binary |
++-| M | `src/components/LabubuPetCuddle.tsx` | 20 | 11 |
++-| M | `src/lib/labubuGame.ts` | 277 | 14 |
++-
++-## [v2026.12.10.13+28.81e1b83] — 2 commits lên production
++-<!-- deploy-entry sha=81e1b835649f841c0d665ee8e7eb68b0842f9e6e version=v2026.12.10.13+28.81e1b83 run=48423104417 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:43:03 GMT+7 (2026-12-09T22:43:03.094Z)
++-- **Commit deploy:** `81e1b835649f841c0d665ee8e7eb68b0842f9e6e` (ordinal 28)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48423104417 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 24 file thay đổi · +1544 / −9 dòng · 15 binary
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `81e1b83` (game) Labubu Pet Cuddle — animated WebP companions, retention exchange, gift & blind boxes
++-
++-**docs**
++-
++-- `424a749` (changelog) record successful deploy f194799 [skip ci]
++-
++-Chi tiết từ body commit `81e1b83`:
++-
++-- Convert uploaded /labubu pixel-art SVGs to lossless WebP (720px) in src/assets/labubu, plus generated Cyber/Diamond/Obsidian art through the same pipeline. Labubu render as images with transform-only idle bounce + cuddle jump + floating pixel hearts (CLS=0, reduced-motion respected). Retention earned only from visible active time (hidden/suspended ticks excluded); characters unlock by spending retention minutes in the Exchange Hub — never bought. Guest/Free play is ephemeral in-memory only with a clear not-saved banner; logged-in paid accounts persist sanctuary, Pro activation grants one guaranteed Rare/Secret Gift Box, Lifetime-only Blind Box rips during admin golden windows for Mythics. Entry via Word Break/Labubu selector on phone tab and Duo pane, behind labubuPetCuddle flag.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.gitignore` | 2 | 0 |
++-| M | `changelog.md` | 37 | 0 |
++-| M | `public/changelog.md` | 37 | 0 |
++-| M | `src/App.tsx` | 73 | 9 |
++-| A | `src/assets/labubu/labubu-arctic-snow.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-berry-secret.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-galaxy-astro.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-gold-imperial.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-happy.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-honey-bee.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-macaron.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-matcha-zen.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-panda-bamboo.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-pumpkin-boo.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-sakura-mochi.webp` | binary | binary |
++-| A | `src/assets/labubu/labubu-taro-cloud.webp` | binary | binary |
++-| A | `src/components/LabubuPetCuddle.tsx` | 715 | 0 |
++-| A | `src/components/LabubuSprite.tsx` | 70 | 0 |
++-| A | `src/hooks/useActiveRetention.ts` | 47 | 0 |
++-| M | `src/index.css` | 44 | 0 |
++-| A | `src/lib/labubuGame.ts` | 519 | 0 |
++-
++-## [v2026.12.10.12+26.f194799] — 2 commits lên production
++-<!-- deploy-entry sha=f194799c6166e32a64c0e816f4c1ddcdd61f6d0f version=v2026.12.10.12+26.f194799 run=48421273887 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:32:39 GMT+7 (2026-12-09T22:32:39.145Z)
++-- **Commit deploy:** `f194799c6166e32a64c0e816f4c1ddcdd61f6d0f` (ordinal 26)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48421273887 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 7 file thay đổi · +311 / −33 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**fix**
++-
++-- `f194799` (sync) detect static hosting, stop 405 retry loop, local-first fallback
++-
++-**docs**
++-
++-- `1fa1343` (changelog) record successful deploy 53005c9 [skip ci]
++-
++-Chi tiết từ body commit `f194799`:
++-
++-- Probe /api/v1/health once (cached): non-JSON/404/405 (GitHub Pages) marks backend unavailable and sync becomes device-local (localStorage + per-sub vault + JSON export) with no POST spam. 405/404/501 or non-JSON responses also flip to local mode. Exponential auto-sync backoff (30s-5min) with suppressed state shown as Queued, never Retry-loop. Retry button settles into local mode when backend is absent. Manual sync falls back locally (quota consumed locally). Split deployment: VITE_SYNC_API_BASE_URL + server CORS for /api/v1/sync/* and /health under GUIDE_API_ALLOWED_ORIGINS.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.env.example` | 6 | 0 |
++-| M | `README.md` | 6 | 0 |
++-| M | `changelog.md` | 26 | 0 |
++-| M | `public/changelog.md` | 26 | 0 |
++-| M | `server.ts` | 5 | 1 |
++-| M | `src/App.tsx` | 43 | 12 |
++-| M | `src/lib/googleSyncClient.ts` | 199 | 20 |
++-
++-## [v2026.12.10.11+24.53005c9] — 2 commits lên production
++-<!-- deploy-entry sha=53005c9af92ace425629cc7b862c33756c444765 version=v2026.12.10.11+24.53005c9 run=48420897525 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:30:42 GMT+7 (2026-12-09T22:30:42.571Z)
++-- **Commit deploy:** `53005c9af92ace425629cc7b862c33756c444765` (ordinal 24)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420897525 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +155 / −0 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**docs**
++-
++-- `bd9a735` (changelog) record successful deploy c07cf6b [skip ci]
++-- `53005c9` (workflow) Vietnamese-first bilingual gate + standing auto-push on green CI
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| A | `AGENTS.md` | 83 | 0 |
++-| M | `changelog.md` | 36 | 0 |
++-| M | `public/changelog.md` | 36 | 0 |
++-
++-## [v2026.12.10.10+22.c07cf6b] — 2 commits lên production
++-<!-- deploy-entry sha=c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1 version=v2026.12.10.10+22.c07cf6b run=48420438582 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:28:02 GMT+7 (2026-12-09T22:28:02.614Z)
++-- **Commit deploy:** `c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1` (ordinal 22)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420438582 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +157 / −21 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `c07cf6b` (i18n) Vietnamese default locale, stronger EN guide lines
++-
++-**docs**
++-
++-- `4a91fe8` (changelog) record successful deploy e0742c6 [skip ci]
++-
++-Chi tiết từ body commit `c07cf6b`:
++-
++-- loadInitialLocale now falls back to vi (explicit ?lang= or saved preference still wins); toggle persists to localStorage + chrome.storage.local with cross-surface adoption in the extension; <html lang> syncs on toggle and static index/manifest declare vi. /user-guide: EN lines darkened #5F6368 -> #444746, last truncate removed, download-button EN sub-lines no longer faded.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 43 | 0 |
++-| M | `index.html` | 1 | 1 |
++-| M | `public/changelog.md` | 43 | 0 |
++-| M | `public/manifest.json` | 1 | 1 |
++-| M | `src/App.tsx` | 58 | 8 |
++-| M | `src/components/UserGuideView.tsx` | 11 | 11 |
++-
++-## [v2026.12.10.9+20.e0742c6] — 2 commits lên production
++-<!-- deploy-entry sha=e0742c63caceb6832da13cc71c4f8a93a2f9f170 version=v2026.12.10.9+20.e0742c6 run=48419631893 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:23:46 GMT+7 (2026-12-09T22:23:46.607Z)
++-- **Commit deploy:** `e0742c63caceb6832da13cc71c4f8a93a2f9f170` (ordinal 20)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48419631893 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 13 file thay đổi · +117 / −50 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `e0742c6` (theme) calm color semantics — emerald admin, positive free states
++-
++-**docs**
++-
++-- `74c639e` (changelog) record successful deploy ee6282b [skip ci]
++-
++-Chi tiết từ body commit `e0742c6`:
++-
++-- Replace alarmist red Admin badge/icon (ShieldAlert) with forest emerald #137333 + Crown across header, bottom-nav, account menu, auth, admin masthead/gate and sandbox. FREE/GUEST indicators move from punitive grey to soft emerald tint; Pro nav badge '!' becomes amber spark; guide lock gate and upsell notes move red -> warm amber; sign-out/deactivate lose solid red. Quota-at-limit bars red -> amber. Red reserved for genuine errors/destructive actions. Color-only changes, identical dimensions (CLS unchanged).
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 34 | 0 |
++-| M | `public/changelog.md` | 34 | 0 |
++-| M | `src/App.tsx` | 14 | 15 |
++-| M | `src/components/AdminZoneView.tsx` | 9 | 9 |
++-| M | `src/components/AuthView.tsx` | 6 | 6 |
++-| M | `src/components/BrandIdentityView.tsx` | 2 | 2 |
++-| M | `src/components/DeveloperApiView.tsx` | 4 | 4 |
++-| M | `src/components/ProUpgradeView.tsx` | 3 | 3 |
++-| M | `src/components/SandboxRoleSwitcher.tsx` | 3 | 3 |
++-| M | `src/components/SyncStatusModal.tsx` | 1 | 1 |
++-| M | `src/components/UserGuideView.tsx` | 2 | 2 |
++-| M | `src/components/admin/AdminApiOpsTab.tsx` | 3 | 3 |
++-| M | `src/components/admin/AdminChangelogTechOps.tsx` | 2 | 2 |
++-
++-## [v2026.12.10.8+18.ee6282b] — 2 commits lên production
++-<!-- deploy-entry sha=ee6282b44ef85335911e8a59579f939e9b4a3be8 version=v2026.12.10.8+18.ee6282b run=48418485892 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:17:17 GMT+7 (2026-12-09T22:17:17.840Z)
++-- **Commit deploy:** `ee6282b44ef85335911e8a59579f939e9b4a3be8` (ordinal 18)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48418485892 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 4 file thay đổi · +199 / −12 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `ee6282b` (print) clean A4 modal bar, PinNote+version / black IP footer
++-
++-**docs**
++-
++-- `5e49903` (changelog) record successful deploy fbf1b91 [skip ci]
++-
++-Chi tiết từ body commit `ee6282b`:
++-
++-- Remove 'A4 Markdown Export · <title>' label from top bar (badge + controls remain). Footer left: bold black PinNote beside running APP_VERSION (new src/lib/appVersion.ts, v2.4.0) in both Clean and Verified branches. Footer right: black semibold IP, '|' separator, date/time; stacks under 560px on narrow screens, single row on A4 print.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `changelog.md` | 86 | 0 |
++-| M | `public/changelog.md` | 86 | 0 |
++-| M | `src/components/NotePrintModal.tsx` | 18 | 12 |
++-| A | `src/lib/appVersion.ts` | 9 | 0 |
++-
++-## [v2026.12.10.7+16.fbf1b91] — 7 commits lên production
++-<!-- deploy-entry sha=fbf1b91978451b3cfa85e841bb14140208a31061 version=v2026.12.10.7+16.fbf1b91 run=48416042654 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 05:04:00 GMT+7 (2026-12-09T22:04:00.434Z)
++-- **Commit deploy:** `fbf1b91978451b3cfa85e841bb14140208a31061` (ordinal 16)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48416042654 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 7 commit · 31 file thay đổi · +1162 / −627 dòng
++-- **Tác giả commit:** github-actions[bot], duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `c0b4b7c` (admin) prominent studio lanes, visibility badges, safe deletes
++-- `51d3ab8` (guide) bilingual user guide (VI primary, EN below) + SEO routes
++-- `156978a` (telemetry) durable guide-download persistence, sample exclusion
++-- `b2c1373` (print) device IP left of date in A4 export footer
++-- `4f3089c` (responsive) mobile-first header, editor, print and bilingual guide
++-- `fbf1b91` (ads) durable direct-ads store, event eligibility, report sanitization
++-
++-**docs**
++-
++-- `e685286` (changelog) record successful deploy 96a678e [skip ci]
++-
++-Chi tiết từ body commit `c0b4b7c`:
++-
++-- Compact 3-lane Notices/Press/Brand segmented bar, nowrap quick-edit strip, no nested scroll trap, LIVE/SCHEDULED/DRAFT badges via isNoticePubliclyVisible(), two-step deletes, bottom Brand Save bar. Consume-once initialSection deep link (removes stale remount key). Delete orphaned AdminNoticesTab (dead code, never imported).
++-
++-Chi tiết từ body commit `51d3ab8`:
++-
++-- Strict stacked VI/EN pairing on all headings, steps, callouts and download buttons for Admin/Paid/Free/Guest guides. Desktop /user-guide utility button. Allow /user-guide* in robots.txt and add guide URLs to sitemap.xml.
++-
++-Chi tiết từ body commit `156978a`:
++-
++-- Persist real download events to data/guide-downloads.json (atomic rename, cap 500, GUIDE_DOWNLOADS_FILE override; root-anchored /data/ in gitignore). Seed rows flagged origin=seed/isSample and excluded from all metrics server+client; Admin dashboard badges SAMPLE/LOCAL. Unique [A-Z0-9]{8} letter+digit codes enforced server-side. Optional split deployment: VITE_GUIDE_API_BASE_URL (client) + GUIDE_API_ALLOWED_ORIGINS (server CORS, guide routes only); defaults unchanged so static GitHub Pages local fallback (origin=local) still works. Deployment matrix documented in README.
++-
++-Chi tiết từ body commit `b2c1373`:
++-
++-- Footer renders IP: <device-ip> · <date/time> (single-line, nowrap tabular-nums) in both Clean A4 and Verified Export branches. Resolution: optional VITE_GUIDE_API_BASE_URL backend /api/client-ip -> same-origin /api/client-ip -> api.ipify.org -> stale cache -> IP: N/A; 30-min cache (memory+localStorage), per-request timeouts, never blocks print. Server echo uses first X-Forwarded-For hop or socket IP, Cache-Control: no-store.
++-
++-Chi tiết từ body commit `4f3089c`:
++-
++-- Global overflow-x clip guard, iOS focus-zoom prevention, safe-area x padding. Header reclaimed for ticker on narrow phones (badge/game hidden <sm/420px, 44px targets). NoteCard 44px toolbar, 3-column only on desktop bucket, slash menu clamped to viewport. A4 print action bar wraps, document meta no longer squeezes title. /user-guide role tabs wrap labels with gap-px hairlines, EN lines smaller/calmer, 44px copy action. Admin studio/API/auth controls raised to 44px touch targets.
++-
++-Chi tiết từ body commit `fbf1b91`:
++-
++-- Persist DirectAdsState to data/direct-ads.json (DIRECT_ADS_FILE override, atomic rename) so admin edits and recorded events survive restarts. Server re-validates every impression/click (active creative/campaign/advertiser, flight window, booked slot+surface, total/daily impression caps) before counting. Public partner reports strip internal booking notes. Fair rotation among equal-priority campaigns by session impressions; 44px ad CTAs and report actions. Documented deployment/entitlement matrix in README.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.env.example` | 15 | 0 |
++-| M | `.gitignore` | 3 | 0 |
++-| M | `README.md` | 18 | 0 |
++-| M | `changelog.md` | 38 | 1 |
++-| M | `public/changelog.md` | 38 | 1 |
++-| M | `public/robots.txt` | 2 | 0 |
++-| M | `public/sitemap.xml` | 30 | 0 |
++-| M | `server.ts` | 268 | 11 |
++-| M | `src/App.tsx` | 51 | 37 |
++-| M | `src/components/AdminZoneView.tsx` | 48 | 22 |
++-| M | `src/components/AuthView.tsx` | 5 | 5 |
++-| M | `src/components/BrandAdReportView.tsx` | 7 | 7 |
++-| M | `src/components/BrandIdentityView.tsx` | 2 | 1 |
++-| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
++-| M | `src/components/GoogleSignInButton.tsx` | 1 | 1 |
++-| M | `src/components/HeaderNoticeTicker.tsx` | 5 | 4 |
++-| M | `src/components/MarkdownSlashEditor.tsx` | 6 | 3 |
++-| M | `src/components/NoteCard.tsx` | 16 | 12 |
++-| M | `src/components/NotePrintModal.tsx` | 21 | 11 |
++-| M | `src/components/SponsorBanner.tsx` | 13 | 7 |
++-| M | `src/components/UserGuideView.tsx` | 53 | 33 |
++-| M | `src/components/admin/AdminApiOpsTab.tsx` | 38 | 11 |
++-| M | `src/components/admin/AdminContentStudioTab.tsx` | 174 | 84 |
++-| D | `src/components/admin/AdminNoticesTab.tsx` | 0 | 371 |
++-| M | `src/data/bilingualUserGuides.ts` | 13 | 1 |
++-| A | `src/hooks/useDeviceIp.ts` | 24 | 0 |
++-| M | `src/index.css` | 43 | 0 |
++-| M | `src/lib/adminStore.ts` | 20 | 0 |
++-| A | `src/lib/deviceIp.ts` | 159 | 0 |
++-| M | `src/lib/guideDownloadClient.ts` | 41 | 3 |
++-| M | `src/types/userGuide.ts` | 9 | 0 |
++-
++-## [v2026.12.10.6+9.96a678e] — 2 commits lên production
++-<!-- deploy-entry sha=96a678e4c209e754e4806b0313b864131334ccf4 version=v2026.12.10.6+9.96a678e run=48375862272 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm ghi nhận:** 2026-12-10 01:37:20 GMT+7 (2026-12-09T18:37:20.568Z)
++-- **Commit deploy:** `96a678e4c209e754e4806b0313b864131334ccf4` (ordinal 9)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48375862272 — attempt 2 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit · 5 file thay đổi · +879 / −1 dòng
++-- **Tác giả commit:** duykhang68
++-
++-### Commit trong phiên
++-
++-**docs**
++-
++-- `f69dfb9` (changelog) add deploy changelog with auto-versioning system
++-
++-**chore**
++-
++-- `96a678e` (ci) trigger GitHub Pages deploy for changelog system
++-
++-Chi tiết từ body commit `f69dfb9`:
++-
++-- - changelog.md + public/changelog.md: deploy log backfilled from 5 verified successful GitHub Pages sessions (v2026.12.10.1..5) plus pre-CI appendix; served at https://pinnote.shday.app/changelog.md
++-- - scripts/update-changelog.mjs: appends one entry per successful deploy; auto version v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha> (GMT+7 CalVer, N = deploy ordinal within day, ordinal = git rev-list --count) unless --version/CHANGELOG_VERSION is given; idempotent via deploy-entry markers
++-- - deploy.yml: fetch-depth 0, contents: write, and a post-success step records the deploy and commits changelog back with [skip ci]; package.json gains npm run changelog
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.github/workflows/deploy.yml` | 25 | 1 |
++-| A | `changelog.md` | 283 | 0 |
++-| M | `package.json` | 1 | 0 |
++-| A | `public/changelog.md` | 283 | 0 |
++-| A | `scripts/update-changelog.mjs` | 287 | 0 |
++-` (mục mới nhất lên trên cùng).
++-3. Workflow commit ngược `changelog.md` + `public/changelog.md` về `main`
++-   với thông điệp `docs(changelog): record successful deploy <sha> [skip ci]`
++-   — `[skip ci]` (kèm cơ chế mặc định của GitHub: push bằng `GITHUB_TOKEN`
++-   không kích hoạt workflow) ngăn vòng lặp deploy vô tận. Hệ quả cần biết:
++-   mục của phiên hiện tại có mặt trong repo ngay sau deploy, nhưng file
++-   `changelog.md` trên production phản ánh nó từ phiên deploy **kế tiếp**.
++-4. Chống trùng: mỗi mục có marker
++-   `<!-- deploy-entry sha=<40 ký tự> version=<...> run=<run-id> -->`.
++-   Chạy lại cùng một (commit + run id) không tạo mục trùng; chạy tay local
++-   (không có run id) thì chống trùng theo commit.
++-
++-**Chạy tay khi cần** (sau một phiên deploy thành công):
++-
++-```bash
++-npm run changelog                                   # ghi mục cho HEAD hiện tại
++-node scripts/update-changelog.mjs --dry-run         # xem trước mục sẽ sinh, không ghi file
++-node scripts/update-changelog.mjs --version=v3.0.0  # đặt phiên bản thủ công
++-```
++-
++-### Schema của mỗi mục (đủ dữ liệu để dựng trang changelog sau này)
++-
++-Heading `## [<version>] — <tiêu đề>` + marker HTML (chứa SHA đầy đủ và run id),
++-rồi: trạng thái ✅ SUCCESS, thời điểm ghi nhận (GMT+7 + ISO UTC), commit deploy
++-kèm ordinal, URL phiên GitHub Actions + trigger + người kích hoạt, URL
++-production, quy mô phiên (số commit/file/dòng thêm-xoá/binary), tác giả, danh
++-sách commit nhóm theo loại, chi tiết từ body commit, và bảng file thay đổi
++-(kèm +/− từng file; phiên quá lớn thì tổng hợp theo thư mục).
++-
++-<!-- ENTRIES:START -->
++-## [v2026.12.10.5+7.e7b063e] — docs(copy): changelog notice reflects automatic viewport adaptation (no manual toggle)
++-<!-- deploy-entry sha=e7b063e282b5f7a10a8c530ee8ff6fe731cad562 version=v2026.12.10.5+7.e7b063e run=48373468692 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:24:42 GMT+7 (2026-12-09T18:24:42Z)
++-- **Commit deploy:** `e7b063e282b5f7a10a8c530ee8ff6fe731cad562` (ordinal 7)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373468692 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 1 commit · 1 file thay đổi · +1 / −1 dòng
++-- **Tác giả commit:** duykhang68
++-
++-### Commit trong phiên
++-
++-**docs**
++-
++-- `e7b063e` (copy) changelog notice reflects automatic viewport adaptation (no manual toggle)
++-
++-### Thay đổi chi tiết
++-
++-- `src/lib/adminStore.ts`: sửa nội dung thông báo `ntc-duo-arch` ("Dual-Screen iPhone Duo & 60s Word Break Now Live in Pane 2") cho khớp tính năng viewport tự động đã lên ở phiên `.4` — bỏ câu nói người dùng "toggle seamlessly between Single Phone (390px) and iPhone Duo (780px) modes", thay bằng mô tả layout tự thích ứng theo chiều rộng màn hình thật, không còn thao tác chọn thủ công.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `src/lib/adminStore.ts` | 1 | 1 |
++-
++-## [v2026.12.10.4+6.cc12bec] — 2 commits lên production (gồm cả commit chưa từng có phiên riêng)
++-<!-- deploy-entry sha=cc12beccef1d6f4da83542b1bd6a056e5a46e134 version=v2026.12.10.4+6.cc12bec run=48373188630 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:23:19 GMT+7 (2026-12-09T18:23:19Z)
++-- **Commit deploy:** `cc12beccef1d6f4da83542b1bd6a056e5a46e134` (ordinal 6)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373188630 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 2 commit (`6a14190`, `cc12bec`) · 15 file thay đổi (net diff từ `b11ff4b`) · +1404 / −126 dòng
++-- **Tác giả commit:** duykhang68
++-- **Ghi chú trung thực về lịch sử:** commit `6a14190` (fix auth) được push lúc 01:23:08 GMT+7, chỉ 4 giây trước `cc12bec` (01:23:12) — GitHub Actions không tạo run riêng cho `6a14190`, toàn bộ thay đổi của nó lên production trong phiên này (headSha = `cc12bec`). Vì vậy mục này bao gồm cả 2 commit và không tồn tại một phiên deploy riêng cho `6a14190`.
++-
++-### Commit trong phiên
++-
++-**fix**
++-
++-- `6a14190` (auth) allow *.shday.app origins, robust Google SSO flows, fix ID-token helper
++-
++-**feat**
++-
++-- `cc12bec` (ui) automatic viewport adaptation, remove simulator switcher; publish techblog1
++-
++-Chi tiết từ body commit `6a14190`:
++-
++-- Thêm `src/lib/appOriginPolicy.ts`: giữ host đã cấu hình, cho phép mọi subdomain `https://*.shday.app` với khớp biên dấu chấm an toàn; áp dụng làm tiền kiểm Google Sign-In và mỏ neo CORS theo API key.
++-- Extension manifest: thêm match `https://*.shday.app/*` cho content script.
++-- `googleAuth`: popup-blocked → tự fallback sang redirect flow, mobile Safari dùng redirect + tiêu thụ `getRedirectResult`, hướng dẫn riêng cho in-app browser, ánh xạ mã lỗi auth chi tiết hơn. CLS không đổi (dùng lại vùng toast/lỗi sẵn có).
++-- `guideDownloadClient`: gọi đúng `getFirebaseIdToken` (trước đó gọi hàm không tồn tại `getGoogleAuthIdToken`); `tsc` về 0 lỗi.
++-
++-Chi tiết từ body commit `cc12bec`:
++-
++-- Gỡ toggle mô phỏng thủ công Single Phone (390px) / iPhone Duo (780px) và nhãn debug khỏi thanh trên cùng của desktop và thư viện brand.
++-- Layout theo thiết bị thật: CSS media queries + `useViewportBucket` (`matchMedia`, chỉ bắn khi qua breakpoint); `simMode` bị gỡ khỏi state lưu trữ; vỏ `lg` dạng fluid `max-w-1100px`.
++-- `App.tsx` xử lý thêm kết quả Google Sign-In khởi phát từ redirect.
++-- Xuất bản `techblog1.md` (root + `public/`) mô tả chẩn đoán và xử lý `auth/unauthorized-domain` đầu-cuối — bài này đọc trực tiếp tại <https://pinnote.shday.app/techblog1.md>.
++-
++-### File thay đổi (net diff `b11ff4b..cc12bec`)
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `.env.example` | 8 | 0 |
++-| M | `extension-manifest.json` | 1 | 0 |
++-| M | `public/extension-manifest.json` | 1 | 0 |
++-| A | `public/techblog1.md` | 516 | 0 |
++-| M | `server.ts` | 3 | 2 |
++-| M | `src/App.tsx` | 33 | 65 |
++-| M | `src/components/BrandIdentityView.tsx` | 5 | 30 |
++-| A | `src/hooks/useViewportBucket.ts` | 46 | 0 |
++-| M | `src/index.css` | 4 | 13 |
++-| A | `src/lib/appOriginPolicy.ts` | 140 | 0 |
++-| M | `src/lib/googleAuth.ts` | 129 | 6 |
++-| M | `src/lib/guideDownloadClient.ts` | 2 | 2 |
++-| M | `src/lib/storageAdapter.ts` | 0 | 5 |
++-| M | `src/types/notes.ts` | 0 | 3 |
++-| A | `techblog1.md` | 516 | 0 |
++-
++-## [v2026.12.10.3+4.b11ff4b] — fix(seo): sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
++-<!-- deploy-entry sha=b11ff4bad5d9437cc1073765b83659f8eee2c61d version=v2026.12.10.3+4.b11ff4b run=48367139855 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:53:29 GMT+7 (2026-12-09T17:53:29Z)
++-- **Commit deploy:** `b11ff4bad5d9437cc1073765b83659f8eee2c61d` (ordinal 4)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48367139855 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 1 commit · 6 file thay đổi · +82 / −53 dòng
++-- **Tác giả commit:** duykhang68
++-
++-### Commit trong phiên
++-
++-**fix**
++-
++-- `b11ff4b` (seo) sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
++-
++-### Thay đổi chi tiết
++-
++-- Đổi toàn bộ origin cũ `https://pinnote.app` sang origin production `https://pinnote.shday.app`: `homepage_url` và host match trong cả hai bản extension manifest, URL mở tab chào mừng trong `public/extension-background.js`, dòng `Sitemap:` trong `robots.txt`, và mọi `<loc>` trong `sitemap.xml` (kèm `lastmod` 2026-12-10, bỏ namespace/xhtml alternate cũ).
++-- `robots.txt` viết lại theo hướng tối ưu: phân tách rõ trang public được index và vùng private (workspace/ghi chú, cài đặt, auth, admin) bị chặn (`Disallow: /orangev3`...), khai báo `Sitemap: https://pinnote.shday.app/sitemap.xml`.
++-- `scripts/build-github-pages.mjs` (+31 dòng): bổ sung bước validate trong lúc build Pages — kiểm tra `dist/sitemap.xml` là file thật ở gốc `dist/` với XML declaration chuẩn, urlset sitemap 0.9 đóng mở đúng, không còn origin cũ, không `<loc>` lệch origin/chứa query; `robots.txt` phải chứa dòng `Sitemap:` đúng origin. Sai lệch → build fail thay vì deploy hỏng âm thầm.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| M | `extension-manifest.json` | 2 | 2 |
++-| M | `public/extension-background.js` | 1 | 1 |
++-| M | `public/extension-manifest.json` | 2 | 2 |
++-| M | `public/robots.txt` | 7 | 5 |
++-| M | `public/sitemap.xml` | 39 | 43 |
++-| M | `scripts/build-github-pages.mjs` | 31 | 0 |
++-
++-## [v2026.12.10.2+3.8ab680f] — Redeploy thủ công cùng commit của phiên .1 (không đổi code)
++-<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.2+3.8ab680f run=48365682798 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công
++-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:46:15 GMT+7 (2026-12-09T17:46:15Z)
++-- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3) — trùng commit với phiên `.1`
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48365682798 · trigger: `workflow_dispatch` (chạy tay) · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
++-- **Quy mô phiên:** 0 commit mới kể từ phiên `.1` (chạy lại cùng headSha `8ab680f`) · 0 file thay đổi so với phiên trước
++-- **Tác giả commit:** duykhang68
++-
++-### Thay đổi chi tiết
++-
++-- Không có thay đổi code: đây là phiên redeploy thủ công (`workflow_dispatch`) của đúng commit `8ab680f` đã deploy ở phiên `.1`, cách phiên trước 9 phút 33 giây. Phiên bản vẫn tăng `N` (`.1` → `.2`) theo quy tắc "mỗi phiên deploy thành công một mục", trong khi cụm `+3.8ab680f` giữ nguyên để chứng minh mã nguồn không đổi. Nội dung đã lên production ở phiên này chính là nội dung mô tả tại phiên `.1`.
++-
++-## [v2026.12.10.1+3.8ab680f] — feat(pages): GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
++-<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.1+3.8ab680f run=48363745573 -->
++-
++-- **Trạng thái:** ✅ SUCCESS — deploy thành công (phiên GitHub Pages đầu tiên trong lịch sử repo)
++-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:36:42 GMT+7 (2026-12-09T17:36:42Z)
++-- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3)
++-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48363745573 · trigger: `push` · kích hoạt bởi: duykhang68
++-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`; build type của Pages là `workflow`)
++-- **Quy mô phiên:** 1 commit · 9 file thay đổi · +195 / −17 dòng
++-- **Tác giả commit:** duykhang68
++-
++-### Commit trong phiên
++-
++-**feat**
++-
++-- `8ab680f` (pages) GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
++-
++-### Thay đổi chi tiết
++-
++-- Thêm `.github/workflows/deploy.yml`: workflow `Deploy to GitHub Pages` chạy trên push nhánh `main` và `workflow_dispatch`; quyền tối thiểu cho Pages (`contents: read`, `pages: write`, `id-token: write`), chống chạy chồng bằng concurrency group `github-pages`; các bước checkout → cài Bun → cài Node 24 → `bun install --frozen-lockfile` → build bằng `scripts/build-github-pages.mjs` với `VITE_BASE=/` và `CUSTOM_DOMAIN=pinnote.shday.app` → cấu hình Pages → upload artifact `dist/` → `actions/deploy-pages@v4`.
++-- Thêm `scripts/build-github-pages.mjs`: chạy `vite build`, chép `dist/index.html` thành `dist/404.html` (SPA fallback cho deep link), ghi `.nojekyll`, ghi `CNAME` khi có custom domain, tự suy base từ env (mặc định `/pinnote/` cho bản github.io, workflow production dùng `/` + `CUSTOM_DOMAIN`).
++-- `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `index.html`, `public/sw.js`: căn chỉnh base/scope theo `VITE_BASE` để một codebase phục vụ cả custom domain gốc lẫn sub-path `duykhang68.github.io/pinnote/`.
++-- `src/lib/seoEngine.ts`: chuẩn hoá canonical/origin theo domain production.
++-- `package.json`: thêm script `build:github-pages`.
++-
++-### File thay đổi
++-
++-| Trạng thái | File | + | − |
++-|---|---|---:|---:|
++-| A | `.github/workflows/deploy.yml` | 58 | 0 |
++-| M | `index.html` | 2 | 2 |
++-| M | `package.json` | 1 | 0 |
++-| M | `public/sw.js` | 7 | 11 |
++-| A | `scripts/build-github-pages.mjs` | 86 | 0 |
++-| M | `src/App.tsx` | 5 | 1 |
++-| M | `src/lib/seoEngine.ts` | 25 | 1 |
++-| M | `src/main.tsx` | 4 | 2 |
++-| A | `vite.config.ts` | 7 | 0 |
++-
++-<!-- ENTRIES:END -->
++-
++----
++-
++-## Phụ lục: lịch sử tiền CI (chưa có phiên deploy GitHub Pages nào được ghi nhận)
++-
++-Hai commit đầu của repo tồn tại trước khi workflow GitHub Pages ra đời (phiên
++-`.1` ở trên), và GitHub Actions không có run nào cho chúng — nên chúng không
++-phải là "phiên deploy thành công" theo định nghĩa của file này. Chúng được liệt
++-kê ở đây để lịch sử liền mạch khi tra cứu, và cố ý **không** cấp số phiên bản
++-deploy.
++-
++-| Ordinal | Commit | Thời điểm (GMT+7) | Tác giả | Nội dung |
++-|---:|---|---|---|---|
++-| 1 | `87ec3db` | 2026-12-10 00:16:46 | Harry | Initial commit — thêm `README.md` (11 dòng). 1 file, +11 |
++-| 2 | `c6ce073` | 2026-12-10 00:17:10 | Harry | `feat: add Chrome Extension MV3 manifest and core PWA configuration` — khởi tạo toàn bộ ứng dụng: 87 file, +37180 / −6 (gồm `bun.lock` 814 dòng). Phân theo thư mục: `src/components/` 25 file (+7 file trong `src/components/admin/`), `src/lib/` 16 file, `public/` 15 file (manifest, service worker, icons, robots, sitemap), `src/types/` 5 file, `src/data/` 3 file, còn lại là `server.ts`, `index.html`, cấu hình Vite/TypeScript, `package.json` và manifest MV3 cho Chrome/Edge/Brave/Cốc Cốc. |
++diff --git a/scripts/update-changelog.mjs b/scripts/update-changelog.mjs
++index 103264e..0be3352 100644
++--- a/scripts/update-changelog.mjs
+++++ b/scripts/update-changelog.mjs
++@@ -2,9 +2,10 @@
++ /**
++  * update-changelog.mjs — ghi nhận MỖI phiên deploy thành công vào changelog.md.
++  *
++- * Nguồn sự thật: <root>/changelog.md (bản sao phục vụ web: <root>/public/changelog.md
++- * -> https://pinnote.shday.app/changelog.md). File này là deploy-log kỹ thuật,
++- * tách biệt với product changelog trong app (src/lib/adminStore.ts, version v2.x).
+++ * Nguồn sự thật: <root>/changelog.md — deploy-log kỹ thuật NỘI BỘ, chỉ nằm ở
+++ * repo gốc (KHÔNG copy ra public/ nữa). Hai mặt hiển thị sinh từ file này bằng
+++ * scripts/generate-changelog-data.mjs: public /changelog (chỉ feat/fix/perf)
+++ * và internal /admin/internal-changelog trong Admin Zone (toàn bộ, để rollback).
++  *
++  * CÔNG THỨC PHIÊN BẢN (khi không có --version / CHANGELOG_VERSION thủ công):
++  *   v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>          (CalVer + build metadata)
++@@ -24,17 +25,18 @@
++  * Chạy lại cùng (commit + run id) không tạo mục trùng; chạy local (không có run id)
++  * thì trùng theo commit. Mục mới nhất luôn nằm ngay dưới <!-- ENTRIES:START -->.
++  *
++- * Dùng trong CI: workflow "Deploy to GitHub Pages" gọi script này SAU bước deploy
++- * thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn), rồi commit ngược
++- * changelog.md + public/changelog.md với đuôi "[skip ci]" để không kích hoạt
++- * vòng deploy mới.
+++ * Dùng trong CI: workflow "Deploy to Cloudflare Pages" gọi script này SAU bước
+++ * deploy thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn); script tự gọi
+++ * generate-changelog-data.mjs để sinh dữ liệu public /changelog + internal
+++ * /admin/internal-changelog, rồi workflow commit ngược changelog.md + file
+++ * đã sinh với đuôi "[skip ci]" để không kích hoạt vòng deploy mới.
++  *
++  * Chạy tay: `npm run changelog` (sau khi một phiên deploy đã thành công),
++  *   node scripts/update-changelog.mjs --dry-run        # xem trước, không ghi file
++  *   node scripts/update-changelog.mjs --version=v3.0.0 # đặt phiên bản thủ công
++  */
++ import { execFileSync } from 'node:child_process';
++-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+++import { existsSync, readFileSync, writeFileSync } from 'node:fs';
++ import path from 'node:path';
++ import { fileURLToPath } from 'node:url';
++ 
++@@ -51,7 +53,8 @@ const dryRun = has('--dry-run');
++ const allowFailed = has('--allow-failed');
++ const status = (opt('--status', process.env.CHANGELOG_STATUS || 'SUCCESS')).toUpperCase();
++ const changelogPath = path.join(root, 'changelog.md');
++-const publicCopyPath = path.join(root, 'public', 'changelog.md');
+++// Nội bộ: changelog.md KHÔNG còn được copy ra public/ (tránh lộ /changelog.md).
+++// Internal only: changelog.md is no longer copied to public/ (no exposed /changelog.md).
++ const TZ = 'Asia/Ho_Chi_Minh';
++ 
++ function fail(msg) {
++@@ -79,15 +82,16 @@ function vnParts(date) {
++ const pad2 = (n) => String(n).padStart(2, '0');
++ 
++ function bootstrapHeader() {
++-  return `# PinNote — Deploy Changelog
+++  return `# PinNote — Deploy Changelog (NỘI BỘ · INTERNAL)
++ 
++-> Deploy-log kỹ thuật: mỗi mục là MỘT phiên deploy thành công lên production
++-> (GitHub Pages, https://pinnote.shday.app/). File này là nguồn dữ liệu để sau
++-> này dựng trang changelog riêng — đừng sửa tay các mục do hệ thống sinh.
++-> File tách biệt với product changelog trong app (\`src/lib/adminStore.ts\`, v2.x).
+++> Deploy-log kỹ thuật nội bộ: mỗi mục là MỘT phiên deploy thành công lên production.
+++> File này KHÔNG được phục vụ public (/changelog.md đã gỡ); nó sinh dữ liệu cho
+++> public /changelog (chỉ tính năng) và Admin Zone /admin/internal-changelog
+++> (toàn bộ để rollback) qua scripts/generate-changelog-data.mjs.
+++> Đừng sửa tay các mục do hệ thống sinh.
++ >
++ > **Tự động:** GitHub Actions gọi \`scripts/update-changelog.mjs\` sau mỗi phiên
++-> deploy thành công rồi commit ngược file này ([skip ci]).
+++> deploy thành công rồi commit ngược file này + dữ liệu đã sinh ([skip ci]).
++ > **Chạy tay:** \`npm run changelog\` · \`node scripts/update-changelog.mjs --dry-run\`
++ >
++ > **Công thức phiên bản tự sinh:** \`v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>\`
++@@ -130,13 +134,19 @@ const already = markers.find((m) => m.sha === headSha && (runId ? m.run === runI
++ if (already) {
++   console.log(`[changelog] commit ${shortSha} (run=${runId || 'local'}) đã có mục ${already.version} — không tạo trùng.`);
++   if (!dryRun) {
++-    mkdirSync(path.dirname(publicCopyPath), { recursive: true });
++-    writeFileSync(publicCopyPath, existing.endsWith('\n') ? existing : `${existing}\n`);
++-    console.log(`[changelog] đã đồng bộ ${path.relative(root, publicCopyPath)}`);
+++    writeFileSync(changelogPath, existing.endsWith('\n') ? existing : `${existing}\n`);
+++    regenerateChangelogData();
++   }
++   process.exit(0);
++ }
++ 
+++/** Sinh lại dữ liệu public + internal từ changelog.md (trừ khi --no-generate-data). */
+++function regenerateChangelogData() {
+++  if (has('--no-generate-data')) return;
+++  const genScript = path.join(scriptDir, 'generate-changelog-data.mjs');
+++  execFileSync(process.execPath, [genScript, `--root=${root}`], { cwd: root, stdio: 'inherit' });
+++}
+++
++ // --- Commit thuộc phiên này ------------------------------------------------
++ const lastSha = markers[0]?.sha && markers[0].sha !== headSha ? markers[0].sha : '';
++ let lastIsAncestor = false;
++@@ -281,7 +291,6 @@ if (dryRun) {
++ 
++ const insertAt = existing.indexOf('<!-- ENTRIES:START -->') + '<!-- ENTRIES:START -->'.length;
++ const updated = `${existing.slice(0, insertAt)}\n${entry}${existing.slice(insertAt).replace(/^\n+/, '\n')}`;
++-mkdirSync(path.dirname(publicCopyPath), { recursive: true });
++ writeFileSync(changelogPath, updated.endsWith('\n') ? updated : `${updated}\n`);
++-writeFileSync(publicCopyPath, updated.endsWith('\n') ? updated : `${updated}\n`);
++-console.log(`[changelog] đã ghi ${version} vào changelog.md + public/changelog.md (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);
+++regenerateChangelogData();
+++console.log(`[changelog] đã ghi ${version} vào changelog.md (nội bộ) + sinh dữ liệu public/internal (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);
++diff --git a/src/App.tsx b/src/App.tsx
++index 30e2f65..40b738a 100644
++--- a/src/App.tsx
+++++ b/src/App.tsx
++@@ -4531,6 +4531,7 @@ export default function App() {
++             <ChangelogView
++               entries={adminState.changelogs}
++               onBackToWorkspace={() => navigateToTab('notes')}
+++              locale={locale}
++             />
++           )}
++ 
++diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
++index add6eb7..08744dc 100644
++--- a/src/components/AdminZoneView.tsx
+++++ b/src/components/AdminZoneView.tsx
++@@ -7,6 +7,7 @@ import {
++   LayoutGrid,
++   Feather,
++   FileCode2,
+++  History,
++   KeyRound,
++   Link2,
++   ListChecks,
++@@ -45,8 +46,8 @@ import { AdminAnalyticsPanel } from './admin/AdminAnalyticsPanel';
++ import {
++   AdminChangelogTab,
++   AdminOpsTab,
++-  AdminTechNotesTab,
++ } from './admin/AdminChangelogTechOps';
+++import { AdminInternalChangelogTab } from './admin/AdminInternalChangelogTab';
++ import {
++   AdminContentStudioTab,
++   type ContentStudioSection,
++@@ -67,7 +68,7 @@ import type { DirectAdsState } from '../types/ads';
++ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
++ 
++ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
++-type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+++type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
++ type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
++ type PeopleSubView = 'users' | 'payments';
++ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
++@@ -285,9 +286,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
++         setActivePillar('content-studio');
++         setContentView('changelog');
++         break;
+++      case 'internal-changelog':
+++      case 'internal':
++       case 'tech-notes':
++         setActivePillar('content-studio');
++-        setContentView('tech-notes');
+++        setContentView('internal-changelog');
++         break;
++       case 'studio':
++       case 'content-studio':
++@@ -369,7 +372,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
++     const subLabels: Record<string, { vi: string; en: string }> = {
++       studio: { vi: 'Studio', en: 'Studio' },
++       changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
++-      'tech-notes': { vi: 'Ghi chú kỹ thuật', en: 'Tech Notes' },
+++      'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+++      'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
++       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
++       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
++       'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
++@@ -689,16 +693,21 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
++             </button>
++             <button
++               type="button"
++-              onClick={() => { setContentView('tech-notes'); pushAdminSlug('tech-notes'); }}
++-              aria-pressed={contentView === 'tech-notes'}
+++              onClick={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
+++              aria-pressed={contentView === 'internal-changelog'}
++               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++-                contentView === 'tech-notes'
++-                  ? 'bg-[#34A853] text-white border-[#34A853]'
+++                contentView === 'internal-changelog'
+++                  ? 'bg-[#137333] text-white border-[#137333]'
++                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++               }`}
++             >
++-              <FileCode2 className="w-3.5 h-3.5" />
++-              <span>Tech Notes</span>
+++              <History className="w-3.5 h-3.5" />
+++              <span>
+++                {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
+++                <span className="block text-[9px] font-medium opacity-80">
+++                  {locale === 'vi' ? 'Internal Changelog · rollback' : 'Nhật ký kỹ thuật nội bộ · rollback'}
+++                </span>
+++              </span>
++             </button>
++             <button
++               type="button"
++@@ -937,14 +946,16 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
++             onUnpublishEntry={onUnpublishChangelog}
++             onDeleteEntry={onDeleteChangelog}
++             onOpenPublicChangelog={onOpenPublicChangelog}
+++            onOpenInternalChangelog={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
++           />
++         )}
++ 
++-        {activePillar === 'content-studio' && contentView === 'tech-notes' && (
++-          <AdminTechNotesTab
+++        {activePillar === 'content-studio' && contentView === 'internal-changelog' && (
+++          <AdminInternalChangelogTab
++             notes={adminState.techNotes}
++             onAddTechNote={onAddTechNote}
++             onToast={onToast}
+++            locale={locale}
++           />
++         )}
++ 
++diff --git a/src/components/ChangelogView.tsx b/src/components/ChangelogView.tsx
++index 01729cb..736d51e 100644
++--- a/src/components/ChangelogView.tsx
+++++ b/src/components/ChangelogView.tsx
++@@ -1,20 +1,70 @@
++-import React from 'react';
+++import React, { useMemo } from 'react';
++ import { ArrowLeft, Calendar, CheckCircle2, Sparkles } from 'lucide-react';
++ import type { ChangelogEntry } from '../types/admin';
+++import { PUBLIC_CHANGELOG_ENTRIES } from '../lib/changelogData.generated';
++ 
++ interface ChangelogViewProps {
++   entries: ChangelogEntry[];
++   onBackToWorkspace: () => void;
+++  locale?: 'vi' | 'en';
++ }
++ 
+++interface PublicItem {
+++  id: string;
+++  version: string;
+++  releaseDate: string;
+++  title: string;
+++  titleSecondary?: string;
+++  changes: string[];
+++  auto: boolean;
+++}
+++
+++/**
+++ * Public /changelog — "version mấy, đổi tính năng gì" cho người dùng cuối.
+++ * Tự động: mục auto sinh từ deploy-log (feat/fix/perf) qua
+++ * scripts/generate-changelog-data.mjs; mục admin đã duyệt (adminState) được
+++ * hợp nhất và thắng khi trùng version/sourceSha. Không lộ SHA/file/kỹ thuật.
+++ * Auto entries are generated from the deploy log (user-facing commits only);
+++ * admin-approved entries merge in and win on version/sourceSha collisions.
+++ */
++ export const ChangelogView: React.FC<ChangelogViewProps> = ({
++   entries,
++   onBackToWorkspace,
+++  locale = 'vi',
++ }) => {
++-  // Public /changelog strictly displays ONLY admin-approved published entries
++-  const publishedEntries = entries
++-    .filter((entry) => entry.status === 'published')
++-    .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
+++  const items = useMemo<PublicItem[]>(() => {
+++    const isVi = locale === 'vi';
+++    const adminPublished = entries
+++      .filter((e) => e.status === 'published')
+++      .map<PublicItem>((e) => ({
+++        id: e.id,
+++        version: e.version,
+++        releaseDate: e.releaseDate,
+++        title: isVi ? (e.titleVi ?? e.title) : (e.titleEn ?? e.title),
+++        titleSecondary: isVi ? (e.titleEn ?? e.title) : (e.titleVi ?? e.title),
+++        changes: isVi ? (e.changesVi ?? e.changes) : (e.changesEn ?? e.changes),
+++        auto: e.source === 'auto',
+++      }));
+++    const adminVersions = new Set(adminPublished.map((i) => i.version));
+++    const adminSourceShas = new Set(
+++      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string)
+++    );
+++    const autoItems: PublicItem[] = PUBLIC_CHANGELOG_ENTRIES.filter(
+++      (e) => !adminVersions.has(e.version) && !adminSourceShas.has(e.sourceSha)
+++    ).map((e) => ({
+++      id: e.id,
+++      version: e.version,
+++      releaseDate: e.releaseDate,
+++      title: isVi ? e.titleVi : e.titleEn,
+++      titleSecondary: isVi ? e.titleEn : e.titleVi,
+++      changes: isVi ? e.changesVi : e.changesEn,
+++      auto: true,
+++    }));
+++    return [...adminPublished, ...autoItems]
+++      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || b.version.localeCompare(a.version));
+++  }, [entries, locale]);
+++
+++  const isVi = locale === 'vi';
++ 
++   return (
++     <div className="space-y-4">
++@@ -26,15 +76,20 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
++               /changelog
++             </span>
++             <span className="font-mono-num text-[11px] text-[#5F6368]">
++-              {publishedEntries.length} APPROVED RELEASES
+++              {items.length} {isVi ? 'PHIÊN BẢN CÔNG KHAI' : 'PUBLIC RELEASES'}
++             </span>
++           </div>
++           <h1 className="text-lg font-bold tracking-tight text-[#202124]">
++-            What&apos;s New in PinNote
+++            {isVi ? 'Có gì mới trong PinNote' : "What's New in PinNote"}
++           </h1>
++           <p className="text-xs text-[#5F6368]">
++-            Every release note published here has been reviewed and approved for end users.
+++            {isVi
+++              ? 'Phiên bản nào đổi tính năng gì — tự động từ mỗi lần triển khai, chỉ gồm thay đổi bạn dùng được.'
+++              : 'Which version changed what — generated automatically from each deploy, user-visible changes only.'}
++           </p>
+++          {isVi && (
+++            <p className="text-[11px] text-[#5F6368]">What&apos;s New in PinNote — auto-generated per release.</p>
+++          )}
++         </div>
++ 
++         <button
++@@ -43,22 +98,24 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
++           className="min-h-[38px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
++         >
++           <ArrowLeft className="w-3.5 h-3.5" />
++-          <span>Back to Notes</span>
+++          <span>{isVi ? 'Về ghi chú' : 'Back to Notes'}</span>
++         </button>
++       </div>
++ 
++       {/* Vertical Timeline */}
++-      {publishedEntries.length === 0 ? (
+++      {items.length === 0 ? (
++         <div className="bg-white border border-[#DADCE0] p-6 text-center space-y-2">
++           <Sparkles className="w-5 h-5 text-[#5F6368] mx-auto" />
++-          <p className="text-xs font-semibold text-[#202124]">No published releases yet.</p>
+++          <p className="text-xs font-semibold text-[#202124]">
+++            {isVi ? 'Chưa có bản phát hành công khai.' : 'No published releases yet.'}
+++          </p>
++           <p className="text-[11px] text-[#5F6368]">
++-            Check back soon for approved PinNote updates.
+++            {isVi ? 'Các tính năng mới sẽ xuất hiện tại đây sau lần triển khai kế tiếp.' : 'New features will appear here after the next deploy.'}
++           </p>
++         </div>
++       ) : (
++         <div className="relative pl-4 border-l-2 border-[#DADCE0] space-y-4 ml-2">
++-          {publishedEntries.map((entry, idx) => {
+++          {items.map((entry, idx) => {
++             const isLatest = idx === 0;
++             return (
++               <article
++@@ -82,7 +139,12 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
++                     </span>
++                     {isLatest && (
++                       <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
++-                        LATEST
+++                        {isVi ? 'MỚI NHẤT' : 'LATEST'}
+++                      </span>
+++                    )}
+++                    {entry.auto && (
+++                      <span className="px-1.5 py-0.5 bg-[#F8F9FA] border border-[#DADCE0] font-mono-num text-[10px] font-bold text-[#5F6368]">
+++                        AUTO
++                       </span>
++                     )}
++                     <h2 className="text-sm font-bold text-[#202124]">{entry.title}</h2>
++@@ -94,6 +156,10 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
++                   </span>
++                 </div>
++ 
+++                {entry.titleSecondary && entry.titleSecondary !== entry.title && (
+++                  <p className="text-[11px] text-[#5F6368]">{entry.titleSecondary}</p>
+++                )}
+++
++                 <ul className="space-y-2">
++                   {entry.changes.map((line, i) => (
++                     <li
++diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
++index 3d6cd91..70f7d5a 100644
++--- a/src/components/admin/AdminChangelogTechOps.tsx
+++++ b/src/components/admin/AdminChangelogTechOps.tsx
++@@ -38,6 +38,8 @@ interface AdminChangelogTabProps {
++   onUnpublishEntry: (id: string) => void;
++   onDeleteEntry: (id: string) => void;
++   onOpenPublicChangelog: () => void;
+++  /** Mở nhật ký kỹ thuật nội bộ tự động trong Admin Zone. · Open auto internal changelog. */
+++  onOpenInternalChangelog?: () => void;
++ }
++ 
++ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
++@@ -48,6 +50,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
++   onUnpublishEntry,
++   onDeleteEntry,
++   onOpenPublicChangelog,
+++  onOpenInternalChangelog,
++ }) => {
++   const [editingId, setEditingId] = useState<string | null>(null);
++   const [editVersion, setEditVersion] = useState('');
++@@ -91,6 +94,9 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
++           <div className="font-mono-num text-[10px] text-[#5F6368]">
++             {draftCount} DRAFTS PENDING · {publishedCount} LIVE ON /changelog
++           </div>
+++          <p className="text-[11px] text-[#5F6368] leading-relaxed">
+++            Tự động: mỗi deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè. · Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.
+++          </p>
++         </div>
++         <div className="flex flex-wrap items-center gap-1.5">
++           <button
++@@ -109,6 +115,16 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
++             <ExternalLink className="w-3.5 h-3.5" />
++             <span>View /changelog</span>
++           </button>
+++          {onOpenInternalChangelog && (
+++            <button
+++              type="button"
+++              onClick={onOpenInternalChangelog}
+++              className="min-h-[34px] px-2.5 bg-[#137333] hover:bg-[#0F6130] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+++            >
+++              <FileText className="w-3.5 h-3.5" />
+++              <span>Nhật ký nội bộ · Internal</span>
+++            </button>
+++          )}
++         </div>
++       </div>
++ 
++diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
++index cd775de..0698bf2 100644
++--- a/src/lib/routeTracking.ts
+++++ b/src/lib/routeTracking.ts
++@@ -92,6 +92,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
++   { path: '/admin/promo-codes', tab: 'admin', labelVi: 'Mã Promo', labelEn: 'Promo Codes', group: 'admin' },
++   { path: '/admin/sitemap', tab: 'admin', labelVi: 'Sơ đồ trang', labelEn: 'Sitemap', group: 'admin' },
++   { path: '/admin/tech-blog', tab: 'admin', labelVi: 'Tech Blog (soạn bài)', labelEn: 'Tech Blog (composer)', group: 'admin' },
+++  { path: '/admin/internal-changelog', tab: 'admin', labelVi: 'Nhật ký kỹ thuật nội bộ', labelEn: 'Internal Changelog', group: 'admin' },
++ ] as const;
++ 
++ const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
++diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
++index a61e5a0..bc629e6 100644
++--- a/src/lib/sitemapTree.ts
+++++ b/src/lib/sitemapTree.ts
++@@ -105,6 +105,7 @@ export function groupSitemapEntries(entries: readonly SitemapEntry[]): SitemapTr
++ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
++   { loc: '/admin', path: '/admin', priority: '0.3', internal: true },
++   { loc: '/admin/sitemap', path: '/admin/sitemap', priority: '0.3', internal: true },
+++  { loc: '/admin/internal-changelog', path: '/admin/internal-changelog', priority: '0.3', internal: true },
++   { loc: '/auth', path: '/auth', priority: '0.2', internal: true },
++ ] as const;
++ 
++diff --git a/src/types/admin.ts b/src/types/admin.ts
++index aa4151b..2f1c5f9 100644
++--- a/src/types/admin.ts
+++++ b/src/types/admin.ts
++@@ -111,6 +111,15 @@ export interface ChangelogEntry {
++   releaseDate: string; // YYYY-MM-DD
++   title: string;
++   changes: string[];
+++  /** Tiêu đề song ngữ tùy chọn (VI trước) cho mục public tự sinh/đã duyệt. · Optional bilingual title (VI first). */
+++  titleVi?: string;
+++  titleEn?: string;
+++  changesVi?: string[];
+++  changesEn?: string[];
+++  /** Nguồn: 'admin' = soạn/duyệt tay trong Admin Zone · 'auto' = tự sinh từ deploy. · Source. */
+++  source?: 'admin' | 'auto';
+++  /** SHA phiên deploy nguồn (khớp với PUBLIC_CHANGELOG_ENTRIES). · Source deploy SHA. */
+++  sourceSha?: string;
++   status: 'draft' | 'published';
++   createdAt: string;
++   publishedAt?: string;
++````
++
+ ## [pinnotedb-d1-r2-backend] Backend trên Cloudflare: D1 pinnotedb + R2 pinnote-media (Pages _worker.js)
+ <!-- coding-task id=pinnotedb-d1-r2-backend -->
+ 
+diff --git a/package.json b/package.json
+index e64993c..8b2ffb4 100644
+--- a/package.json
++++ b/package.json
+@@ -9,6 +9,7 @@
+     "build": "vite build",
+     "preview": "vite preview",
+     "changelog": "node scripts/update-changelog.mjs",
++    "changelog:data": "node scripts/generate-changelog-data.mjs",
+     "coding:update": "node scripts/update-coding.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+diff --git a/public/_redirects b/public/_redirects
+index 80d30f9..6941f7d 100644
+--- a/public/_redirects
++++ b/public/_redirects
+@@ -1,3 +1,7 @@
++# Deploy-log kỹ thuật từng nằm ở /changelog.md (public) — nay chỉ còn trong
++# Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
++# The technical deploy log used to live at /changelog.md — now Admin-Zone only.
++/changelog.md /changelog 301
+ # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
+ # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
+ # Single canonical URL per view: legacy Game aliases 301 → /word-break.
+diff --git a/public/changelog.md b/public/changelog.md
+deleted file mode 100644
+index c978887..0000000
+--- a/public/changelog.md
++++ /dev/null
+@@ -1,1484 +0,0 @@
+-# PinNote — Deploy Changelog
+-
+-> **Mục đích.** File này ghi nhận **mỗi phiên deploy thành công** lên production
+-> (`https://pinnote.shday.app/`) kèm chi tiết mọi thay đổi trong phiên đó.
+-> Đây là nguồn dữ liệu (source of truth) để sau này dựng một trang changelog
+-> riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
+-> mỗi heading, không cần sửa file này bằng tay.
+->
+-> **Hai bản của cùng một file:**
+->
+-> | Bản | Đường dẫn | Vai trò |
+-> |---|---|---|
+-> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
+-> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
+->
+-> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
+-> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
+-> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
+-> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
+->
+-> **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
+-> `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại
+-> không được ghi (cố ý gọi script với `--status=FAILED` sẽ bị từ chối trừ khi
+-> thêm `--allow-failed`).
+-
+-## ⏸ CHECKPOINT 2026-12-10 — Đổi domain `shday.app` → Pinnote / Domain swap
+-
+-> **Checkpoint thủ công, không phải phiên deploy thành công.**
+-> **Manual checkpoint, not a successful deploy session.**
+-> Ghi lúc: 2026-12-10 20:00 GMT+7.
+-
+-### Đã xong / Done
+-
+-- `shday.app` → Pinnote (Cloudflare Pages `pinnote`): 200 OK, TLS hợp lệ, `lang="vi"`.
+-- `aiblog.shday.app` → Still Here Worker (`stillhere`, DB `stillhere`): 200 OK.
+-- `pinnote.shday.app` → `shday.app`: 301, giữ path/query.
+-- `www.shday.app` → `shday.app`: 308.
+-- Pinnote Google SSO tại apex: Firebase `createAuthUri` cho `https://shday.app` trả `authUri` (không còn `auth/unauthorized-domain`); app host policy + API key đã đúng. Còn lại: click Google Sign-In thật.
+-- Still Here SSO bridge: `shday.app/api/auth/google/*` → `aiblog.shday.app` (302), để callback OAuth đã đăng ký vẫn chạy trên aiblog/developer. Cần login thật để xác nhận.
+-
+-### Tạm hoãn — không sửa đến khi có lệnh / Deferred — do not fix yet
+-
+-1. **CI Pinnote đỏ**: 2 run gần nhất fail (Pages project create + D1 migration, lỗi quyền token). Live vẫn là `08896c6`; HEAD `9e25600` chưa lên. AdSpot/D1 mới chưa có trên live.
+-2. **Canonical/OG Still Here tại aiblog** vẫn trỏ `https://shday.app/` (Pinnote) vì `SITE_URL` stillhere = `shday.app`. Muốn sửa: đổi `SITE_URL` sang `https://aiblog.shday.app` + thêm callback aiblog vào Google OAuth client + deploy stillhere. Đổi ngay sẽ làm hỏng bridge SSO hiện tại.
+-3. **stillhere `wrangler.prod.jsonc`** vẫn khai báo route `shday.app` và `www.shday.app`. Không deploy stillhere trước khi bỏ 2 route này, nếu không Worker sẽ giành lại apex từ Pinnote Pages.
+-4. **Blog Still Here** (`/healing-blog`, `/blog-an-choi`) trả 503 bảo trì trên cả aiblog và developer — trạng thái sẵn có của Still Here, không phải do routing.
+-5. **Worker `aiblog` placeholder** vẫn còn (không còn custom domain), có thể xoá sau.
+-
+-### English summary
+-
+-- `shday.app` now serves Pinnote (Cloudflare Pages `pinnote`): 200, valid TLS, `lang="vi"`.
+-- `aiblog.shday.app` now serves the Still Here Worker (`stillhere`, DB `stillhere`): 200.
+-- `pinnote.shday.app` 301 → `shday.app`; `www.shday.app` 308 → `shday.app`.
+-- Pinnote Google SSO at apex is configured: Firebase `createAuthUri` for `https://shday.app` returns an `authUri` (no `auth/unauthorized-domain`). Only a real Google Sign-In click remains.
+-- Still Here SSO bridge `shday.app/api/auth/google/*` → `aiblog.shday.app` (302) keeps the registered OAuth callback working on aiblog/developer; a real login is still needed to confirm.
+-- Deferred: CI is red (2 failed runs; live `08896c6`, HEAD `9e25600`); Still Here canonical/OG at aiblog still points to `shday.app`; `stillhere/wrangler.prod.jsonc` still declares `shday.app`/`www.shday.app` routes (do not deploy stillhere before removing them); Still Here blog pages return 503 maintenance on all hosts; the unused `aiblog` placeholder Worker can be deleted later.
+-- Scope from now on: only item 1 (Pinnote SSO) and the Pinnote project. Items 2–5 stay untouched until explicit instruction.
+-
+-## Quy tắc & công thức phiên bản
+-
+-### Phiên bản tự sinh (khi không có phiên bản đặt tay)
+-
+-```text
+-v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
+-```
+-
+-| Thành phần | Định nghĩa | Ví dụ ở phiên gần nhất |
+-|---|---|---|
+-| `YYYY.MM.DD` | Ngày bắt đầu phiên deploy theo giờ `Asia/Ho_Chi_Minh` (GMT+7) | `2026.12.10` |
+-| `N` | Số thứ tự phiên deploy thành công trong ngày đó: `1 + số mục đã có cùng ngày trong file này` | `.5` |
+-| `ordinal` | `git rev-list --count <commit được deploy>` — số thứ tự tuyệt đối của commit trong toàn bộ lịch sử | `7` |
+-| `shortSha` | 7 ký tự đầu của SHA commit được deploy (SHA đầy đủ nằm trong marker HTML của mục) | `e7b063e` |
+-
+-**Vì sao công thức này (đơn điệu & truy vết được):**
+-
+-- Cụm `<YYYY>.<MM>.<DD>.<N>` tăng **nghiêm ngặt** theo thời gian: qua ngày mới
+-  thì ngày tăng, trong cùng một ngày thì `N` luôn tăng đúng 1 mỗi phiên —
+-  không bao giờ trùng, không bao giờ đi ngược.
+-- Cụm `+<ordinal>.<shortSha>` là build metadata: pin chính xác mã nguồn đã
+-  deploy. Redeploy lại đúng một commit (ví dụ bấm `workflow_dispatch` lần nữa)
+-  sẽ nhận `N` mới nhưng giữ nguyên `+<ordinal>.<shortSha>` — nhìn vào là biết
+-  ngay "phiên mới, code cũ".
+-- Mọi thành phần đều suy ra bằng toán học từ dữ liệu sẵn có (đồng hồ + lịch sử
+-  git + nội dung file này), không cần con người nhớ hay tự đặt số.
+-
+-### Phiên bản đặt tay (khi người quản lý muốn tự chọn)
+-
+-- Truyền `--version=vX.Y.Z` (format `v<1>.<2>.<3>` hoặc
+-  `v<1>.<2>.<3>.<4>`, có thể kèm `+metadata`) hoặc đặt biến môi trường
+-  `CHANGELOG_VERSION` — hệ thống dùng nguyên văn, không tự sinh.
+-- Phiên bản đặt tay đã tồn tại trong file sẽ bị từ chối (exit 1) để tránh trùng.
+-
+-### Hệ thống tự động ghi (cơ chế hoạt động)
+-
+-1. Mỗi lần push lên `main` (hoặc chạy tay workflow), GitHub Actions build và
+-   deploy lên GitHub Pages bằng `.github/workflows/deploy.yml`.
+-2. **Sau khi deploy thành công**, workflow chạy `scripts/update-changelog.mjs`.
+-   Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
+-   ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
+-   dưới marker `<!-- ENTRIES:START -->
+-## [v2026.12.10.33+73.08896c6] — 2 commits lên production
+-<!-- deploy-entry sha=08896c69b88c229f62f04a74defa108af244fed5 version=v2026.12.10.33+73.08896c6 run=48480812128 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 12:36:40 GMT+7 (2026-12-10T05:36:40.864Z)
+-- **Commit deploy:** `08896c69b88c229f62f04a74defa108af244fed5` (ordinal 73)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48480812128 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 17 file thay đổi · +744 / −71 dòng
+-- **Tác giả commit:** github-actions[bot], Harry
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `08896c6` shday.app as primary domain, pinnote.shday.app kept as alias (origin policy, SEO, extension, sitemap)
+-
+-**docs**
+-
+-- `f17e0f1` (changelog) record successful Cloudflare deploy 04fe4f5 [skip ci]
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.env.example` | 2 | 2 |
+-| M | `.github/workflows/cloudflare-pages.yml` | 1 | 1 |
+-| M | `changelog.md` | 32 | 0 |
+-| M | `coding.md` | 582 | 0 |
+-| M | `extension-manifest.json` | 2 | 1 |
+-| M | `public/changelog.md` | 32 | 0 |
+-| M | `public/extension-background.js` | 1 | 1 |
+-| M | `public/extension-manifest.json` | 2 | 1 |
+-| M | `public/robots.txt` | 2 | 2 |
+-| M | `public/sitemap.xml` | 30 | 30 |
+-| M | `scripts/build-cloudflare-pages.mjs` | 4 | 4 |
+-| M | `scripts/update-changelog.mjs` | 1 | 1 |
+-| M | `server.ts` | 1 | 1 |
+-| M | `src/App.tsx` | 2 | 1 |
+-| M | `src/lib/appOriginPolicy.ts` | 30 | 6 |
+-| M | `src/lib/googleAuth.ts` | 3 | 3 |
+-| M | `src/lib/sitemapTree.ts` | 17 | 17 |
+-
+-## [v2026.12.10.32+71.04fe4f5] — 2 commits lên production
+-<!-- deploy-entry sha=04fe4f5ff0b5e972d4e0322813378958edd803d1 version=v2026.12.10.32+71.04fe4f5 run=48480331678 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 12:32:52 GMT+7 (2026-12-10T05:32:52.574Z)
+-- **Commit deploy:** `04fe4f5ff0b5e972d4e0322813378958edd803d1` (ordinal 71)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48480331678 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +265 / −16 dòng
+-- **Tác giả commit:** github-actions[bot], Harry
+-
+-### Commit trong phiên
+-
+-**fix**
+-
+-- `04fe4f5` single canonical URL per view site-wide; Game only at /word-break (aliases redirect)
+-
+-**docs**
+-
+-- `81b7b3f` (changelog) record successful Cloudflare deploy cf5899b [skip ci]
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `AGENTS.md` | 2 | 0 |
+-| M | `changelog.md` | 29 | 0 |
+-| M | `coding.md` | 155 | 0 |
+-| M | `public/_redirects` | 5 | 0 |
+-| M | `public/changelog.md` | 29 | 0 |
+-| M | `src/App.tsx` | 45 | 16 |
+-
+-## [v2026.12.10.31+69.cf5899b] — 2 commits lên production
+-<!-- deploy-entry sha=cf5899bdceed5e6c3653437456f3c56c7ef514a7 version=v2026.12.10.31+69.cf5899b run=48479356615 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 12:25:17 GMT+7 (2026-12-10T05:25:17.935Z)
+-- **Commit deploy:** `cf5899bdceed5e6c3653437456f3c56c7ef514a7` (ordinal 69)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48479356615 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +55 / −0 dòng
+-- **Tác giả commit:** github-actions[bot], Harry
+-
+-### Commit trong phiên
+-
+-**docs**
+-
+-- `d7dad68` (changelog) record successful Cloudflare deploy 7a9d080 [skip ci]
+-
+-**chore**
+-
+-- `cf5899b` add .agents/environment.json; AGENTS.md: push straight to main, no PRs
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| A | `.agents/environment.json` | 3 | 0 |
+-| M | `changelog.md` | 26 | 0 |
+-| M | `public/changelog.md` | 26 | 0 |
+-
+-## [v2026.12.10.30+67.7a9d080] — 2 commits lên production
+-<!-- deploy-entry sha=7a9d0807b82c7294ec919a2150df24fdf968fcf4 version=v2026.12.10.30+67.7a9d080 run=48476215492 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 12:00:58 GMT+7 (2026-12-10T05:00:58.289Z)
+-- **Commit deploy:** `7a9d0807b82c7294ec919a2150df24fdf968fcf4` (ordinal 67)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48476215492 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +110 / −0 dòng
+-- **Tác giả commit:** github-actions[bot], Harry
+-
+-### Commit trong phiên
+-
+-**docs**
+-
+-- `11262dd` (changelog) record successful Cloudflare deploy 2ae9fec [skip ci]
+-- `7a9d080` AGENTS.md rule to auto-log prompts to Google Sheet after each coding task
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `AGENTS.md` | 46 | 0 |
+-| M | `changelog.md` | 32 | 0 |
+-| M | `public/changelog.md` | 32 | 0 |
+-
+-## [v2026.12.10.29+65.2ae9fec] — 2 commits lên production
+-<!-- deploy-entry sha=2ae9fec935316051548fa0a38498a5463b486c9d version=v2026.12.10.29+65.2ae9fec run=48475573278 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 11:55:33 GMT+7 (2026-12-10T04:55:33.781Z)
+-- **Commit deploy:** `2ae9fec935316051548fa0a38498a5463b486c9d` (ordinal 65)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48475573278 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +361 / −28 dòng
+-- **Tác giả commit:** github-actions[bot], Harry
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `2ae9fec` dedicated /word-break route for the Game section
+-
+-**docs**
+-
+-- `46915cb` (changelog) record successful Cloudflare deploy 0e26f57 [skip ci]
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 37 | 0 |
+-| M | `coding.md` | 215 | 0 |
+-| M | `public/changelog.md` | 37 | 0 |
+-| M | `src/App.tsx` | 50 | 4 |
+-| M | `src/lib/routeTracking.ts` | 3 | 3 |
+-| M | `src/lib/seoEngine.ts` | 19 | 21 |
+-
+-## [v2026.12.10.28+63.0e26f57] — 2 commits lên production
+-<!-- deploy-entry sha=0e26f5766b924afcc875ad0c06f0988dea312110 version=v2026.12.10.28+63.0e26f57 run=48443142865 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 07:49:56 GMT+7 (2026-12-10T00:49:56.710Z)
+-- **Commit deploy:** `0e26f5766b924afcc875ad0c06f0988dea312110` (ordinal 63)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48443142865 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 7 file thay đổi · +1545 / −27 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `0e26f57` (admin) AD Spot Manage — managed ad spot registry with CRUD/toggle/reorder
+-
+-**docs**
+-
+-- `c7d9f54` (changelog) record successful Cloudflare deploy bf5cef8 [skip ci]
+-
+-Chi tiết từ body commit `0e26f57`:
+-
+-- Audit found Direct Ads managed campaigns/brands/creatives but slots were hardcoded constants with only a read-only Slots & Rules block. AdSpot[] now lives in DirectAdsState.spots (normalizeAdSpots re-seeds the 3 system placements, clamps locked height 40-240px, dedupes valid ids). Serving (selectAdForSlot, SponsorBanner locked heights, server /ads/serve + /ads/events) requires an active spot with a mounted surface; new spots are manageable immediately and appear in campaign/creative pickers. New AD Spot Manage tab + /admin/ad-spots sub-view: create/edit/enable/pause/reorder, delete non-system spots unused by campaigns, show campaign/creative/impression/click bindings. Vietnamese-first bilingual copy, flat 0px, zero shadows, CLS=0.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 41 | 0 |
+-| M | `coding.md` | 886 | 0 |
+-| M | `public/changelog.md` | 41 | 0 |
+-| M | `server.ts` | 10 | 12 |
+-| M | `src/App.tsx` | 1 | 0 |
+-| M | `src/components/AdminZoneView.tsx` | 29 | 2 |
+-| M | `src/components/admin/AdminDirectAdsTab.tsx` | 537 | 13 |
+-
+-## [v2026.12.10.27+61.bf5cef8] — 2 commits lên production
+-<!-- deploy-entry sha=bf5cef83f7499eb612c27432444a2774c01c89eb version=v2026.12.10.27+61.bf5cef8 run=48440081177 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 07:29:20 GMT+7 (2026-12-10T00:29:20.859Z)
+-- **Commit deploy:** `bf5cef83f7499eb612c27432444a2774c01c89eb` (ordinal 61)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48440081177 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 15 file thay đổi · +1083 / −32 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `bf5cef8` (ads) complete dynamic AdSpot registry and fix TypeScript types
+-
+-**docs**
+-
+-- `6092fb4` (changelog) record successful Cloudflare deploy bf04a3e [skip ci]
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.gitignore` | 2 | 0 |
+-| M | `changelog.md` | 34 | 0 |
+-| M | `coding.md` | 683 | 0 |
+-| M | `public/changelog.md` | 34 | 0 |
+-| M | `server.ts` | 5 | 0 |
+-| M | `src/App.tsx` | 1 | 1 |
+-| M | `src/components/SponsorBanner.tsx` | 11 | 5 |
+-| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 2 |
+-| M | `src/lib/adEngine.ts` | 10 | 7 |
+-| M | `src/lib/adEntitlement.ts` | 84 | 2 |
+-| M | `src/lib/directAdsClient.ts` | 1 | 1 |
+-| M | `src/types/ads.ts` | 32 | 8 |
+-| A | `worker/index.ts` | 93 | 0 |
+-| A | `worker/schema.sql` | 69 | 0 |
+-| M | `wrangler.jsonc` | 22 | 6 |
+-
+-## [v2026.12.10.26+59.bf04a3e] — 2 commits lên production
+-<!-- deploy-entry sha=bf04a3e5b7adcecb5aba61d2cd9e0014edf42a4c version=v2026.12.10.26+59.bf04a3e run=48438568933 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 07:19:03 GMT+7 (2026-12-10T00:19:03.869Z)
+-- **Commit deploy:** `bf04a3e5b7adcecb5aba61d2cd9e0014edf42a4c` (ordinal 59)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48438568933 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 4 file thay đổi · +98 / −9 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**fix**
+-
+-- `bf04a3e` (auth) allow pinnote-5qb.pages.dev in app-level sign-in guard
+-
+-**docs**
+-
+-- `b1f5f8a` (changelog) record successful Cloudflare deploy 5a70baf [skip ci]
+-
+-Chi tiết từ body commit `bf04a3e`:
+-
+-- The 'preview domain not authorized' toast on the Cloudflare Pages hostname came from our own app-level guard (isGoogleSignInDomainAuthorized) firing before Firebase — pinnote-5qb.pages.dev was in Firebase authorizedDomains (added via Admin API) but not in CONFIGURED_APP_HOSTS. Add that exact host (no *.pages.dev wildcard); foreign pages.dev hosts stay blocked. Unauthorized-domain message is now bilingual VI·EN.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 41 | 0 |
+-| M | `public/changelog.md` | 41 | 0 |
+-| M | `src/lib/appOriginPolicy.ts` | 7 | 2 |
+-| M | `src/lib/googleAuth.ts` | 9 | 7 |
+-
+-## [v2026.12.10.25+57.5a70baf] — 2 commits lên production
+-<!-- deploy-entry sha=5a70bafc5a9972759cb09c45141ec349e6135818 version=v2026.12.10.25+57.5a70baf run=48437223840 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 07:10:18 GMT+7 (2026-12-10T00:10:18.432Z)
+-- **Commit deploy:** `5a70bafc5a9972759cb09c45141ec349e6135818` (ordinal 57)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48437223840 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 11 file thay đổi · +6916 / −173 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `5a70baf` (ads) brand campaign report filters + demographics by Google sub; auto-update coding.md rule
+-
+-**docs**
+-
+-- `7473339` (changelog) record successful Cloudflare deploy f5bc6a5 [skip ci]
+-
+-Chi tiết từ body commit `5a70baf`:
+-
+-- BrandAdReportView: Brand/Campaign + dd-mm-yyyy range + Placement/Surface/CTA filters, period-over-period comparison, Copy summary (+demographics) / CSV / JSON / Print export, fixed-height KPI and bucket bars (flat 0px, CLS=0). Demographics deduped by Google Sub ID with Unspecified fallback and <5-user privacy suppression; retention + destination route engagement. adEngine: filterDailyMetrics, parse/format dd-mm-yyyy, comparison builder, localized CSV. demographics: buildBrandDemographicReport + unique-sub counting. Server: /ads/report/:token accepts from/to (dd-mm-yyyy)/slot/surface/cta and returns comparison (notes stripped; demographics never sent to public share-token holders). App wires real locale + admin user directory. Workflow: standing AGENTS.md rule + scripts/update-coding.mjs (npm run coding:update) to auto-record every task diff into coding.md before commit; markers inserted and first entry recorded for this task.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `AGENTS.md` | 55 | 0 |
+-| M | `changelog.md` | 69 | 0 |
+-| M | `coding.md` | 5408 | 0 |
+-| M | `package.json` | 1 | 0 |
+-| M | `public/changelog.md` | 69 | 0 |
+-| A | `scripts/update-coding.mjs` | 188 | 0 |
+-| M | `server.ts` | 39 | 3 |
+-| M | `src/App.tsx` | 2 | 0 |
+-| M | `src/components/BrandAdReportView.tsx` | 854 | 151 |
+-| M | `src/lib/adEngine.ts` | 112 | 19 |
+-| M | `src/lib/demographics.ts` | 119 | 0 |
+-
+-## [v2026.12.10.24+55.f5bc6a5] — 6 commits lên production
+-<!-- deploy-entry sha=f5bc6a5c7d6a54992216e7a48240384c6296d6cd version=v2026.12.10.24+55.f5bc6a5 run=48436558553 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 07:06:05 GMT+7 (2026-12-10T00:06:05.454Z)
+-- **Commit deploy:** `f5bc6a5c7d6a54992216e7a48240384c6296d6cd` (ordinal 55)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48436558553 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 6 commit · 20 file thay đổi · +38748 / −245 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `8d906b9` (deploy) migrate frontend hosting GitHub Pages -> Cloudflare Pages
+-- `26ce1c9` (routes) dedicated sub-routes for every tab + copy-current-link
+-- `31fa37c` (tracking) trk_api route codes, visit recording, Admin API Hub analytics
+-
+-**docs**
+-
+-- `ffd0ab7` (changelog) record successful deploy 449cc3d [skip ci]
+-- `6350356` dump verbatim session code into coding.md
+-
+-**ci**
+-
+-- `f5bc6a5` (cloudflare) auto-create pinnote Pages project before deploy
+-
+-Chi tiết từ body commit `8d906b9`:
+-
+-- Add wrangler.jsonc (pinnote Pages project, dist output) and public/_redirects SPA fallback; replace the GitHub Pages workflow with cloudflare-pages.yml (Wrangler deploy, gracefully skipped with a warning until CLOUDFLARE_API_TOKEN/ACCOUNT_ID secrets exist so CI stays green); replace build-github-pages.mjs with build-cloudflare-pages.mjs (no CNAME/.nojekyll/404.html, keeps sitemap/robots validation); vite default base now '/'; README documents one-time activation (create Pages project, add secrets, attach custom domain, remove old github.io CNAME). GitHub is now source + CI trigger only.
+-
+-Chi tiết từ body commit `26ce1c9`:
+-
+-- Clean canonical paths: /game (+/mini-game alias, /game/labubu deep link selects Labubu mode), /focus, /themes, /backup (settings alias kept). Every Admin pillar/sub-view pushes its own /admin/<slug> URL and deep links resolve to the exact sub-view. Pane-1 Focus entry now goes through the router. Smart Breadcrumb gains a fixed-size copy-link button copying the exact current sub-route URL with bilingual confirmation (Đã sao chép link · Copied). Roundtrip-tested 12/12 parse/build pairs.
+-
+-Chi tiết từ body commit `31fa37c`:
+-
+-- Deterministic trk_api_<slug>_<hash> codes bound to every canonical route/menu (registry incl. guide roles and published blog posts). Visits recorded on each distinct navigation with session dedupe guard (2s), stored locally and best-effort POSTed to the Node backend when present; server persists deduped events to data/route-tracking.json with admin-only read/clear. Admin gains API Hub parent (/admin/api) and Route Tracking child (/admin/api/route-tracking) with per-code visits/sessions/users, last-visited GMT+7, copy code/link, search, reset. Nested admin slugs now round-trip (/admin/api/seo-insights etc.).
+-
+-Chi tiết từ body commit `6350356`:
+-
+-- Full unedited contents of every file created or changed in this terminal session (124 files since e685286), binary image assets listed by name. Generated after the route-tracking task per user request.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| A | `.github/workflows/cloudflare-pages.yml` | 103 | 0 |
+-| D | `.github/workflows/deploy.yml` | 0 | 82 |
+-| M | `.gitignore` | 1 | 0 |
+-| M | `README.md` | 5 | 1 |
+-| M | `changelog.md` | 47 | 0 |
+-| A | `coding.md` | 37414 | 0 |
+-| M | `package.json` | 2 | 2 |
+-| A | `public/_redirects` | 3 | 0 |
+-| M | `public/changelog.md` | 47 | 0 |
+-| A | `scripts/build-cloudflare-pages.mjs` | 117 | 0 |
+-| D | `scripts/build-github-pages.mjs` | 0 | 117 |
+-| M | `server.ts` | 100 | 0 |
+-| M | `src/App.tsx` | 71 | 10 |
+-| M | `src/components/AdminZoneView.tsx` | 132 | 22 |
+-| M | `src/components/SmartBreadcrumb.tsx` | 21 | 1 |
+-| A | `src/components/admin/AdminRouteTrackingTab.tsx` | 297 | 0 |
+-| A | `src/lib/routeTracking.ts` | 326 | 0 |
+-| M | `src/lib/seoEngine.ts` | 47 | 6 |
+-| M | `vite.config.ts` | 4 | 4 |
+-| A | `wrangler.jsonc` | 11 | 0 |
+-
+-## [v2026.12.10.23+49.449cc3d] — 2 commits lên production
+-<!-- deploy-entry sha=449cc3d21163e65366b69a6a135b8729535a5caa version=v2026.12.10.23+49.449cc3d run=48433857520 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:48:23 GMT+7 (2026-12-09T23:48:23.602Z)
+-- **Commit deploy:** `449cc3d21163e65366b69a6a135b8729535a5caa` (ordinal 49)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433857520 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 17 file thay đổi · +537 / −2 dòng · 6 binary
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `449cc3d` (blog) automated OG image pipeline (1200x630) for every post
+-
+-**docs**
+-
+-- `4bd2326` (changelog) record successful deploy 6ff97a0 [skip ci]
+-
+-Chi tiết từ body commit `449cc3d`:
+-
+-- Python/PIL generator scans src/content posts, detects missing covers, renders deterministic 1200x630 images (workspace scene, coral->violet gradient band with PN brand block + tagline, white editorial footer with auto-fit VI headline) into public/og/<slug>.png + blog index image, and writes src/assets/og-manifest.ts. npm run og:generate / og:check. Wires og:image/width/height/alt + twitter:image per post (BlogPosting JSON-LD unchanged), cover images with reserved 1200/630 aspect in list and article (CLS=0), optional cover URL field in the Admin blog composer, and static og:image defaults in index.html.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 40 | 0 |
+-| M | `package.json` | 3 | 1 |
+-| M | `public/changelog.md` | 40 | 0 |
+-| A | `public/og/app-ghi-chu-cho-iphone-duo.png` | binary | binary |
+-| A | `public/og/app-thich-hop-voi-iphone-duo.png` | binary | binary |
+-| A | `public/og/blog.png` | binary | binary |
+-| A | `public/og/dang-ky-polar-sh-o-viet-nam.png` | binary | binary |
+-| A | `public/og/google-sign-in-unauthorized-domain-production.png` | binary | binary |
+-| A | `public/og/ung-dung-note-cho-duo-iphone.png` | binary | binary |
+-| A | `scripts/generate_og_images.py` | 318 | 0 |
+-| M | `src/App.tsx` | 1 | 0 |
+-| A | `src/assets/og-manifest.ts` | 9 | 0 |
+-| M | `src/components/BlogView.tsx` | 30 | 0 |
+-| M | `src/components/admin/AdminTechBlogTab.tsx` | 24 | 1 |
+-| A | `src/lib/ogImages.ts` | 22 | 0 |
+-| M | `src/lib/seoEngine.ts` | 48 | 0 |
+-| M | `src/types/admin.ts` | 2 | 0 |
+-
+-## [v2026.12.10.22+47.6ff97a0] — 2 commits lên production
+-<!-- deploy-entry sha=6ff97a02054fee3bfad6aee51f71458c3f1339ff version=v2026.12.10.22+47.6ff97a0 run=48433313773 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:44:51 GMT+7 (2026-12-09T23:44:51.838Z)
+-- **Commit deploy:** `6ff97a02054fee3bfad6aee51f71458c3f1339ff` (ordinal 47)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48433313773 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 10 file thay đổi · +1204 / −2 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `6ff97a0` (promo) daily limit plan (31-day window) + Admin promo code generator
+-
+-**docs**
+-
+-- `507e477` (changelog) record successful deploy fc68593 [skip ci]
+-
+-Chi tiết từ body commit `6ff97a0`:
+-
+-- New daily limit tier ( = 27,000 VND fixed) available only inside 2026-12-10 06:32 -> 2027-01-10 06:32 GMT+7 with live window countdown and closed-card disabling. Promo-code-only redemption gated on verified Google SSO: fully-covering codes activate instantly (Approved order + promo license source + audit), partial codes file a pending order for the remainder via QR. Admin Promo codes sub-menu: duration presets/custom, percent-vs-fixed discount with live VND conversion, code prefix + randomize, locked daily-limit target, target user type, per-user/global limits, GMT+7 window fields, note; stats list below with extend (+1d/+7d/+30d) and two-step revoke.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 36 | 0 |
+-| M | `public/changelog.md` | 36 | 0 |
+-| M | `src/App.tsx` | 204 | 0 |
+-| M | `src/components/AdminZoneView.tsx` | 35 | 1 |
+-| M | `src/components/ProUpgradeView.tsx` | 156 | 0 |
+-| A | `src/components/admin/AdminPromoCodesTab.tsx` | 447 | 0 |
+-| M | `src/lib/adminStore.ts` | 6 | 0 |
+-| A | `src/lib/promoCodes.ts` | 248 | 0 |
+-| M | `src/types/admin.ts` | 34 | 0 |
+-| M | `src/types/notes.ts` | 2 | 1 |
+-
+-## [v2026.12.10.21+45.fc68593] — 2 commits lên production
+-<!-- deploy-entry sha=fc6859310d73009660d3e6be3ab4eb9bf948e41f version=v2026.12.10.21+45.fc68593 run=48432802363 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:41:41 GMT+7 (2026-12-09T23:41:41.569Z)
+-- **Commit deploy:** `fc6859310d73009660d3e6be3ab4eb9bf948e41f` (ordinal 45)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432802363 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +371 / −0 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `fc68593` (blog) Polar.sh registration from Vietnam — step-by-step illustrated guide
+-
+-**docs**
+-
+-- `21ee1c4` (changelog) record successful deploy 377d548 [skip ci]
+-
+-Chi tiết từ body commit `fc68593`:
+-
+-- New published post 'Đăng Ký Polar.sh Từ Việt Nam' (VI-first body + full EN translation): account/organization setup, Stripe Connect Express payout account with a Vietnamese VND bank (Vietnam is a supported payout country), review checklist, product creation, money-flow fees/settlement, API key + webhook wiring for this app's env vars, sandbox-to-production go-live checklist — with ASCII screen illustrations at each step. Added to sitemap.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 38 | 0 |
+-| M | `public/changelog.md` | 38 | 0 |
+-| M | `public/sitemap.xml` | 6 | 0 |
+-| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.en.md` | 134 | 0 |
+-| A | `src/content/blog-dang-ky-polar-sh-o-viet-nam.md` | 134 | 0 |
+-| M | `src/lib/adminStore.ts` | 21 | 0 |
+-
+-## [v2026.12.10.20+43.377d548] — 2 commits lên production
+-<!-- deploy-entry sha=377d5489e723d864e016d5c3a5cfe49b7f119977 version=v2026.12.10.20+43.377d548 run=48432542166 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:39:57 GMT+7 (2026-12-09T23:39:57.352Z)
+-- **Commit deploy:** `377d5489e723d864e016d5c3a5cfe49b7f119977` (ordinal 43)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48432542166 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +896 / −2 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `377d548` (payments) Polar.sh card checkout + verified idempotent webhook (env-gated)
+-
+-**docs**
+-
+-- `b113a2c` (changelog) record successful deploy 2d6c657 [skip ci]
+-
+-Chi tiết từ body commit `377d548`:
+-
+-- Central polarConfig readiness (enabled/missing/products, sandbox vs production, no throws when unconfigured). Server checkout creation with sub/email/metadata/success_url, Standard-Webhooks HMAC verification with 5-min tolerance + timing-safe compare, durable idempotent payment records (data/polar-payments.json) granting entitlements on the account mirror preserved across sync writes. /pricing gains a QR/Card method selector: unconfigured Polar shows a clear pending state and QR keeps working untouched. VI-first copy with full EN pass.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.env.example` | 14 | 0 |
+-| M | `README.md` | 6 | 0 |
+-| M | `changelog.md` | 51 | 0 |
+-| M | `public/changelog.md` | 51 | 0 |
+-| M | `server.ts` | 429 | 2 |
+-| M | `src/components/ProUpgradeView.tsx` | 165 | 0 |
+-| A | `src/lib/polarClient.ts` | 71 | 0 |
+-| A | `src/lib/polarConfig.ts` | 109 | 0 |
+-
+-## [v2026.12.10.19+41.2d6c657] — 2 commits lên production
+-<!-- deploy-entry sha=2d6c657ecfe590c6626fe622a9a7ba612337db55 version=v2026.12.10.19+41.2d6c657 run=48430669880 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:28:06 GMT+7 (2026-12-09T23:28:06.811Z)
+-- **Commit deploy:** `2d6c657ecfe590c6626fe622a9a7ba612337db55` (ordinal 41)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48430669880 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 21 file thay đổi · +1572 / −20 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `2d6c657` (seo) iPhone Duo keyword optimization, 3 blog posts, SEO insights + demographics
+-
+-**docs**
+-
+-- `4c67ec2` (changelog) record successful deploy 303cb9c [skip ci]
+-
+-Chi tiết từ body commit `2d6c657`:
+-
+-- SEO: home/blog meta, OG/Twitter, SoftwareApplication keywords and per-post BlogPosting JSON-LD targeting 'App Thích Hợp Với iPhone Duo', 'app ghi chú cho iphone DUO', 'ứng dụng note cho DUO iphone'; three new VI-first blog articles with full EN translations, keyword intro block and Workspace/Duo CTAs on /blog; sitemap updated. Admin SEO insights sub-page: live keyword coverage, per-route meta/schema/index health with internal-link indegree, per-post optimization scores with visits, and menu visit-frequency ranking with dwell from real in-app navigation tracking on this device. Demographics: optional self-declared age/gender/location (Google profile carries none) stored per Google sub with consent, merged/deduped by sub in Admin Analytics with Chưa cập nhật · Unspecified buckets and coverage rates.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 42 | 0 |
+-| M | `index.html` | 10 | 9 |
+-| M | `public/changelog.md` | 42 | 0 |
+-| M | `public/sitemap.xml` | 18 | 0 |
+-| M | `src/App.tsx` | 52 | 2 |
+-| M | `src/components/AdminZoneView.tsx` | 31 | 1 |
+-| M | `src/components/AuthView.tsx` | 84 | 1 |
+-| M | `src/components/BlogView.tsx` | 41 | 1 |
+-| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 86 | 0 |
+-| A | `src/components/admin/AdminSeoInsightsTab.tsx` | 311 | 0 |
+-| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 31 | 0 |
+-| A | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 31 | 0 |
+-| A | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 33 | 0 |
+-| A | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 33 | 0 |
+-| A | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 32 | 0 |
+-| A | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 32 | 0 |
+-| M | `src/lib/adminStore.ts` | 75 | 0 |
+-| A | `src/lib/demographics.ts` | 226 | 0 |
+-| M | `src/lib/seoEngine.ts` | 51 | 6 |
+-| A | `src/lib/seoInsights.ts` | 307 | 0 |
+-| M | `src/types/admin.ts` | 4 | 0 |
+-
+-## [v2026.12.10.18+39.303cb9c] — 3 commits lên production
+-<!-- deploy-entry sha=303cb9c7163ae36d3296de3590144e1726e404ad version=v2026.12.10.18+39.303cb9c run=48429813884 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:22:44 GMT+7 (2026-12-09T23:22:44.728Z)
+-- **Commit deploy:** `303cb9c7163ae36d3296de3590144e1726e404ad` (ordinal 39)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48429813884 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 3 commit · 7 file thay đổi · +122 / −12 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `303cb9c` (theme) Admin crown icons -> glowing lightbulb
+-
+-**docs**
+-
+-- `bfb7ef0` (changelog) record successful deploy 9b4d755 [skip ci]
+-- `6cf541b` (agents) add 'pp' shortcut for live-status report
+-
+-Chi tiết từ body commit `6cf541b`:
+-
+-- Define the pp trigger in both project and global AGENTS.md: typing pp alone runs the live check (git status, unpushed commits, deploy runs, production verification) and reports in the standard ASCII Vietnamese table. Report-only — never commits/pushes changes by itself.
+-
+-Chi tiết từ body commit `303cb9c`:
+-
+-- Replace every Admin-related Crown with lucide Lightbulb (built-in emission rays, amber translucent fill) keeping forest-green stroke and amber count badge: bottom-nav Admin tab, header Admin button, account-menu Admin Zone entry, /auth Open Admin Zone button (now bilingual label), Admin Zone masthead, sandbox /admin button. Crown remains only where it means Pro/premium (Pro nav, upgrade prompts, watermark removal). Icon-only swap at identical sizes — CLS unchanged.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `AGENTS.md` | 30 | 0 |
+-| M | `changelog.md` | 38 | 0 |
+-| M | `public/changelog.md` | 38 | 0 |
+-| M | `src/App.tsx` | 6 | 5 |
+-| M | `src/components/AdminZoneView.tsx` | 2 | 2 |
+-| M | `src/components/AuthView.tsx` | 6 | 3 |
+-| M | `src/components/SandboxRoleSwitcher.tsx` | 2 | 2 |
+-
+-## [v2026.12.10.17+36.9b4d755] — 2 commits lên production
+-<!-- deploy-entry sha=9b4d755c47b07e2d6a61d0be9835f67eacdfabea version=v2026.12.10.17+36.9b4d755 run=48428600459 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:15:25 GMT+7 (2026-12-09T23:15:25.525Z)
+-- **Commit deploy:** `9b4d755c47b07e2d6a61d0be9835f67eacdfabea` (ordinal 36)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48428600459 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +1091 / −3 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `9b4d755` (nav) global smart breadcrumb + Admin ASCII sitemap sub-page
+-
+-**docs**
+-
+-- `25a7e7c` (changelog) record successful deploy 04a9773 [skip ci]
+-
+-Chi tiết từ body commit `9b4d755`:
+-
+-- SmartBreadcrumb renders a fixed 40px CLS-safe trail on every route/role: context-aware segments (workspace folders with sibling jump menu, note title, templates, guide roles, mini-game modes, blog posts, admin pillar/sub-view reported from AdminZoneView), back-to-parent button, ellipsis collapse of middle segments under 640px with interactive popover, VI primary over smaller EN on every label. Admin adds Sitemap sub-view at /admin/sitemap: fetches live sitemap.xml (static fallback manifest offline), groups routes Public/Workspace/Guides/Admin+Internal, elastic ASCII tree via ResizeObserver (badges drop and paths middle-truncate on narrow widths, branches collapse, search/filter, click-to-open routes, Copy ASCII Sitemap). VI-first copy with complete EN pass.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 44 | 0 |
+-| M | `public/changelog.md` | 44 | 0 |
+-| M | `src/App.tsx` | 30 | 0 |
+-| M | `src/components/AdminZoneView.tsx` | 79 | 1 |
+-| A | `src/components/SmartBreadcrumb.tsx` | 416 | 0 |
+-| A | `src/components/admin/AdminSitemapTab.tsx` | 295 | 0 |
+-| M | `src/lib/seoEngine.ts` | 5 | 2 |
+-| A | `src/lib/sitemapTree.ts` | 178 | 0 |
+-
+-## [v2026.12.10.16+34.04a9773] — 2 commits lên production
+-<!-- deploy-entry sha=04a9773cc09712470184678a1a57583aac2d79fd version=v2026.12.10.16+34.04a9773 run=48427822908 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 06:10:50 GMT+7 (2026-12-09T23:10:50.452Z)
+-- **Commit deploy:** `04a9773cc09712470184678a1a57583aac2d79fd` (ordinal 34)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48427822908 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 14 file thay đổi · +1837 / −4 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `04a9773` (blog) Admin tech-blog composer + public /blog with seeded techblog1
+-
+-**docs**
+-
+-- `795e896` (changelog) record successful deploy 63efedc [skip ci]
+-
+-Chi tiết từ body commit `04a9773`:
+-
+-- Admin composer inherits Content Studio/Note editor traits: Write/Split/Preview with MarkdownSlashEditor (slash menu + ghost text), metrics footer with COMMANDS, autosaved drafts, draft/published/scheduled + featured pin + visibility badges, publish toggles, two-step delete, bottom save bar, list search. Public /blog index + article pages (VI primary, EN paired below, EN body section when translated), /blog routing + SEO + sitemap/robots, desktop-bar and footer entry points. Seed post imports techblog1 as canonical src/content copy (public .md URL kept). MarkdownRenderer gains pipe-table rendering.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 38 | 0 |
+-| M | `public/changelog.md` | 38 | 0 |
+-| M | `public/robots.txt` | 2 | 0 |
+-| M | `public/sitemap.xml` | 12 | 0 |
+-| M | `src/App.tsx` | 103 | 0 |
+-| M | `src/components/AdminZoneView.tsx` | 42 | 1 |
+-| A | `src/components/BlogView.tsx` | 248 | 0 |
+-| M | `src/components/MarkdownRenderer.tsx` | 63 | 1 |
+-| A | `src/components/admin/AdminTechBlogTab.tsx` | 672 | 0 |
+-| A | `src/content/techblog1.md` | 516 | 0 |
+-| M | `src/lib/adminStore.ts` | 43 | 0 |
+-| M | `src/lib/seoEngine.ts` | 33 | 0 |
+-| M | `src/types/admin.ts` | 25 | 1 |
+-| M | `src/types/notes.ts` | 2 | 1 |
+-
+-## [v2026.12.10.15+32.63efedc] — 2 commits lên production
+-<!-- deploy-entry sha=63efedc8c359377a861ece814a9d25416373c6ef version=v2026.12.10.15+32.63efedc run=48425581361 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:57:35 GMT+7 (2026-12-09T22:57:35.497Z)
+-- **Commit deploy:** `63efedc8c359377a861ece814a9d25416373c6ef` (ordinal 32)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48425581361 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 8 file thay đổi · +406 / −7 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `63efedc` (game) persisted Word Break lifetime points boost Blind Box rare rates
+-
+-**docs**
+-
+-- `7b74c01` (changelog) record successful deploy b56ed46 [skip ci]
+-
+-Chi tiết từ body commit `63efedc`:
+-
+-- New per-account Word Break score system (localStorage keyed by Google sub / guest device, chrome.storage mirror, one-time migration from legacy global score): every earned word/bonus point accumulates and persists. Lifetime points grant Blind Box rare-drop boost tiers (+4% at 500pts up to +40% at 50k, shifted from COMMON into RARE/SECRET/MYTHIC) stacked on membership base rates (Guest/Free 38% > Pro 60% > Lifetime 82% rare+). Word Break score strip shows lifetime points + current boost; Labubu blind section shows your effective rare chance. VI-first copy with EN pass throughout.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `README.md` | 6 | 0 |
+-| M | `changelog.md` | 57 | 0 |
+-| M | `public/changelog.md` | 57 | 0 |
+-| M | `src/App.tsx` | 16 | 1 |
+-| M | `src/components/LabubuPetCuddle.tsx` | 19 | 3 |
+-| M | `src/components/WordBreakGame.tsx` | 43 | 1 |
+-| M | `src/lib/labubuGame.ts` | 35 | 2 |
+-| A | `src/lib/wordBreakScore.ts` | 173 | 0 |
+-
+-## [v2026.12.10.14+30.b56ed46] — 2 commits lên production
+-<!-- deploy-entry sha=b56ed46a792e873d24d1478b51ced8e86ae485cb version=v2026.12.10.14+30.b56ed46 run=48424848548 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:53:15 GMT+7 (2026-12-09T22:53:15.905Z)
+-- **Commit deploy:** `b56ed46a792e873d24d1478b51ced8e86ae485cb` (ordinal 30)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48424848548 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 27 file thay đổi · +412 / −26 dòng · 22 binary
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `b56ed46` (game) Rare-Night roster + blind box for all tiers with tiered drop rates
+-
+-**docs**
+-
+-- `2e49f1c` (changelog) record successful deploy 81e1b83 [skip ci]
+-
+-Chi tiết từ body commit `b56ed46`:
+-
+-- Convert 20 Rare-Night Labubu SVGs to lossless WebP in src/assets/labubu; official art replaces generated Cyber/Diamond/Obsidian. Roster grows to 32 (10 retention + 22 blind-only: 4 Rare, 6 Secret, 12 Mythic incl. Sakura Mochi & Taro Cloud). Blind Box now open to every tier during golden windows with weighted drop rates — Guest/Free 38% rare+, Pro 60%, Lifetime 82% (Mythic 4/9/18%) — duplicates convert to rarity-scaled bonus minutes. Guest/Free rips stay ephemeral; paid accounts persist.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 54 | 0 |
+-| M | `public/changelog.md` | 54 | 0 |
+-| M | `src/App.tsx` | 7 | 1 |
+-| A | `src/assets/labubu/labubu-amber-fossil.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-celestial-angel.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-coral-mermaid.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-crystal-aurora.webp` | binary | binary |
+-| D | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-cyber-neon.webp` | binary | binary |
+-| D | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-emerald-dragon.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-espresso-barista.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-jade-lotus.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-lunar-eclipse.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-moss-guardian.webp` | binary | binary |
+-| M | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-phantom-opera.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-phoenix-ember.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-porcelain-ming.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-prism-diamond.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-samurai-shogun.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-starlight-alchemist.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-steampunk-clock.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-thunder-kirin.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-velvet-vampire.webp` | binary | binary |
+-| M | `src/components/LabubuPetCuddle.tsx` | 20 | 11 |
+-| M | `src/lib/labubuGame.ts` | 277 | 14 |
+-
+-## [v2026.12.10.13+28.81e1b83] — 2 commits lên production
+-<!-- deploy-entry sha=81e1b835649f841c0d665ee8e7eb68b0842f9e6e version=v2026.12.10.13+28.81e1b83 run=48423104417 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:43:03 GMT+7 (2026-12-09T22:43:03.094Z)
+-- **Commit deploy:** `81e1b835649f841c0d665ee8e7eb68b0842f9e6e` (ordinal 28)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48423104417 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 24 file thay đổi · +1544 / −9 dòng · 15 binary
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `81e1b83` (game) Labubu Pet Cuddle — animated WebP companions, retention exchange, gift & blind boxes
+-
+-**docs**
+-
+-- `424a749` (changelog) record successful deploy f194799 [skip ci]
+-
+-Chi tiết từ body commit `81e1b83`:
+-
+-- Convert uploaded /labubu pixel-art SVGs to lossless WebP (720px) in src/assets/labubu, plus generated Cyber/Diamond/Obsidian art through the same pipeline. Labubu render as images with transform-only idle bounce + cuddle jump + floating pixel hearts (CLS=0, reduced-motion respected). Retention earned only from visible active time (hidden/suspended ticks excluded); characters unlock by spending retention minutes in the Exchange Hub — never bought. Guest/Free play is ephemeral in-memory only with a clear not-saved banner; logged-in paid accounts persist sanctuary, Pro activation grants one guaranteed Rare/Secret Gift Box, Lifetime-only Blind Box rips during admin golden windows for Mythics. Entry via Word Break/Labubu selector on phone tab and Duo pane, behind labubuPetCuddle flag.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.gitignore` | 2 | 0 |
+-| M | `changelog.md` | 37 | 0 |
+-| M | `public/changelog.md` | 37 | 0 |
+-| M | `src/App.tsx` | 73 | 9 |
+-| A | `src/assets/labubu/labubu-arctic-snow.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-berry-secret.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-cyber-glitch.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-diamond-prism.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-galaxy-astro.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-gold-imperial.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-happy.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-honey-bee.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-macaron.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-matcha-zen.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-obsidian-king.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-panda-bamboo.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-pumpkin-boo.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-sakura-mochi.webp` | binary | binary |
+-| A | `src/assets/labubu/labubu-taro-cloud.webp` | binary | binary |
+-| A | `src/components/LabubuPetCuddle.tsx` | 715 | 0 |
+-| A | `src/components/LabubuSprite.tsx` | 70 | 0 |
+-| A | `src/hooks/useActiveRetention.ts` | 47 | 0 |
+-| M | `src/index.css` | 44 | 0 |
+-| A | `src/lib/labubuGame.ts` | 519 | 0 |
+-
+-## [v2026.12.10.12+26.f194799] — 2 commits lên production
+-<!-- deploy-entry sha=f194799c6166e32a64c0e816f4c1ddcdd61f6d0f version=v2026.12.10.12+26.f194799 run=48421273887 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:32:39 GMT+7 (2026-12-09T22:32:39.145Z)
+-- **Commit deploy:** `f194799c6166e32a64c0e816f4c1ddcdd61f6d0f` (ordinal 26)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48421273887 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 7 file thay đổi · +311 / −33 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**fix**
+-
+-- `f194799` (sync) detect static hosting, stop 405 retry loop, local-first fallback
+-
+-**docs**
+-
+-- `1fa1343` (changelog) record successful deploy 53005c9 [skip ci]
+-
+-Chi tiết từ body commit `f194799`:
+-
+-- Probe /api/v1/health once (cached): non-JSON/404/405 (GitHub Pages) marks backend unavailable and sync becomes device-local (localStorage + per-sub vault + JSON export) with no POST spam. 405/404/501 or non-JSON responses also flip to local mode. Exponential auto-sync backoff (30s-5min) with suppressed state shown as Queued, never Retry-loop. Retry button settles into local mode when backend is absent. Manual sync falls back locally (quota consumed locally). Split deployment: VITE_SYNC_API_BASE_URL + server CORS for /api/v1/sync/* and /health under GUIDE_API_ALLOWED_ORIGINS.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.env.example` | 6 | 0 |
+-| M | `README.md` | 6 | 0 |
+-| M | `changelog.md` | 26 | 0 |
+-| M | `public/changelog.md` | 26 | 0 |
+-| M | `server.ts` | 5 | 1 |
+-| M | `src/App.tsx` | 43 | 12 |
+-| M | `src/lib/googleSyncClient.ts` | 199 | 20 |
+-
+-## [v2026.12.10.11+24.53005c9] — 2 commits lên production
+-<!-- deploy-entry sha=53005c9af92ace425629cc7b862c33756c444765 version=v2026.12.10.11+24.53005c9 run=48420897525 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:30:42 GMT+7 (2026-12-09T22:30:42.571Z)
+-- **Commit deploy:** `53005c9af92ace425629cc7b862c33756c444765` (ordinal 24)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420897525 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 3 file thay đổi · +155 / −0 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**docs**
+-
+-- `bd9a735` (changelog) record successful deploy c07cf6b [skip ci]
+-- `53005c9` (workflow) Vietnamese-first bilingual gate + standing auto-push on green CI
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| A | `AGENTS.md` | 83 | 0 |
+-| M | `changelog.md` | 36 | 0 |
+-| M | `public/changelog.md` | 36 | 0 |
+-
+-## [v2026.12.10.10+22.c07cf6b] — 2 commits lên production
+-<!-- deploy-entry sha=c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1 version=v2026.12.10.10+22.c07cf6b run=48420438582 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:28:02 GMT+7 (2026-12-09T22:28:02.614Z)
+-- **Commit deploy:** `c07cf6bdbe26a1faab518f80bcdb8acd5d3596e1` (ordinal 22)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48420438582 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 6 file thay đổi · +157 / −21 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `c07cf6b` (i18n) Vietnamese default locale, stronger EN guide lines
+-
+-**docs**
+-
+-- `4a91fe8` (changelog) record successful deploy e0742c6 [skip ci]
+-
+-Chi tiết từ body commit `c07cf6b`:
+-
+-- loadInitialLocale now falls back to vi (explicit ?lang= or saved preference still wins); toggle persists to localStorage + chrome.storage.local with cross-surface adoption in the extension; <html lang> syncs on toggle and static index/manifest declare vi. /user-guide: EN lines darkened #5F6368 -> #444746, last truncate removed, download-button EN sub-lines no longer faded.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 43 | 0 |
+-| M | `index.html` | 1 | 1 |
+-| M | `public/changelog.md` | 43 | 0 |
+-| M | `public/manifest.json` | 1 | 1 |
+-| M | `src/App.tsx` | 58 | 8 |
+-| M | `src/components/UserGuideView.tsx` | 11 | 11 |
+-
+-## [v2026.12.10.9+20.e0742c6] — 2 commits lên production
+-<!-- deploy-entry sha=e0742c63caceb6832da13cc71c4f8a93a2f9f170 version=v2026.12.10.9+20.e0742c6 run=48419631893 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:23:46 GMT+7 (2026-12-09T22:23:46.607Z)
+-- **Commit deploy:** `e0742c63caceb6832da13cc71c4f8a93a2f9f170` (ordinal 20)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48419631893 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 13 file thay đổi · +117 / −50 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `e0742c6` (theme) calm color semantics — emerald admin, positive free states
+-
+-**docs**
+-
+-- `74c639e` (changelog) record successful deploy ee6282b [skip ci]
+-
+-Chi tiết từ body commit `e0742c6`:
+-
+-- Replace alarmist red Admin badge/icon (ShieldAlert) with forest emerald #137333 + Crown across header, bottom-nav, account menu, auth, admin masthead/gate and sandbox. FREE/GUEST indicators move from punitive grey to soft emerald tint; Pro nav badge '!' becomes amber spark; guide lock gate and upsell notes move red -> warm amber; sign-out/deactivate lose solid red. Quota-at-limit bars red -> amber. Red reserved for genuine errors/destructive actions. Color-only changes, identical dimensions (CLS unchanged).
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 34 | 0 |
+-| M | `public/changelog.md` | 34 | 0 |
+-| M | `src/App.tsx` | 14 | 15 |
+-| M | `src/components/AdminZoneView.tsx` | 9 | 9 |
+-| M | `src/components/AuthView.tsx` | 6 | 6 |
+-| M | `src/components/BrandIdentityView.tsx` | 2 | 2 |
+-| M | `src/components/DeveloperApiView.tsx` | 4 | 4 |
+-| M | `src/components/ProUpgradeView.tsx` | 3 | 3 |
+-| M | `src/components/SandboxRoleSwitcher.tsx` | 3 | 3 |
+-| M | `src/components/SyncStatusModal.tsx` | 1 | 1 |
+-| M | `src/components/UserGuideView.tsx` | 2 | 2 |
+-| M | `src/components/admin/AdminApiOpsTab.tsx` | 3 | 3 |
+-| M | `src/components/admin/AdminChangelogTechOps.tsx` | 2 | 2 |
+-
+-## [v2026.12.10.8+18.ee6282b] — 2 commits lên production
+-<!-- deploy-entry sha=ee6282b44ef85335911e8a59579f939e9b4a3be8 version=v2026.12.10.8+18.ee6282b run=48418485892 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:17:17 GMT+7 (2026-12-09T22:17:17.840Z)
+-- **Commit deploy:** `ee6282b44ef85335911e8a59579f939e9b4a3be8` (ordinal 18)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48418485892 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 4 file thay đổi · +199 / −12 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `ee6282b` (print) clean A4 modal bar, PinNote+version / black IP footer
+-
+-**docs**
+-
+-- `5e49903` (changelog) record successful deploy fbf1b91 [skip ci]
+-
+-Chi tiết từ body commit `ee6282b`:
+-
+-- Remove 'A4 Markdown Export · <title>' label from top bar (badge + controls remain). Footer left: bold black PinNote beside running APP_VERSION (new src/lib/appVersion.ts, v2.4.0) in both Clean and Verified branches. Footer right: black semibold IP, '|' separator, date/time; stacks under 560px on narrow screens, single row on A4 print.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `changelog.md` | 86 | 0 |
+-| M | `public/changelog.md` | 86 | 0 |
+-| M | `src/components/NotePrintModal.tsx` | 18 | 12 |
+-| A | `src/lib/appVersion.ts` | 9 | 0 |
+-
+-## [v2026.12.10.7+16.fbf1b91] — 7 commits lên production
+-<!-- deploy-entry sha=fbf1b91978451b3cfa85e841bb14140208a31061 version=v2026.12.10.7+16.fbf1b91 run=48416042654 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 05:04:00 GMT+7 (2026-12-09T22:04:00.434Z)
+-- **Commit deploy:** `fbf1b91978451b3cfa85e841bb14140208a31061` (ordinal 16)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48416042654 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 7 commit · 31 file thay đổi · +1162 / −627 dòng
+-- **Tác giả commit:** github-actions[bot], duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `c0b4b7c` (admin) prominent studio lanes, visibility badges, safe deletes
+-- `51d3ab8` (guide) bilingual user guide (VI primary, EN below) + SEO routes
+-- `156978a` (telemetry) durable guide-download persistence, sample exclusion
+-- `b2c1373` (print) device IP left of date in A4 export footer
+-- `4f3089c` (responsive) mobile-first header, editor, print and bilingual guide
+-- `fbf1b91` (ads) durable direct-ads store, event eligibility, report sanitization
+-
+-**docs**
+-
+-- `e685286` (changelog) record successful deploy 96a678e [skip ci]
+-
+-Chi tiết từ body commit `c0b4b7c`:
+-
+-- Compact 3-lane Notices/Press/Brand segmented bar, nowrap quick-edit strip, no nested scroll trap, LIVE/SCHEDULED/DRAFT badges via isNoticePubliclyVisible(), two-step deletes, bottom Brand Save bar. Consume-once initialSection deep link (removes stale remount key). Delete orphaned AdminNoticesTab (dead code, never imported).
+-
+-Chi tiết từ body commit `51d3ab8`:
+-
+-- Strict stacked VI/EN pairing on all headings, steps, callouts and download buttons for Admin/Paid/Free/Guest guides. Desktop /user-guide utility button. Allow /user-guide* in robots.txt and add guide URLs to sitemap.xml.
+-
+-Chi tiết từ body commit `156978a`:
+-
+-- Persist real download events to data/guide-downloads.json (atomic rename, cap 500, GUIDE_DOWNLOADS_FILE override; root-anchored /data/ in gitignore). Seed rows flagged origin=seed/isSample and excluded from all metrics server+client; Admin dashboard badges SAMPLE/LOCAL. Unique [A-Z0-9]{8} letter+digit codes enforced server-side. Optional split deployment: VITE_GUIDE_API_BASE_URL (client) + GUIDE_API_ALLOWED_ORIGINS (server CORS, guide routes only); defaults unchanged so static GitHub Pages local fallback (origin=local) still works. Deployment matrix documented in README.
+-
+-Chi tiết từ body commit `b2c1373`:
+-
+-- Footer renders IP: <device-ip> · <date/time> (single-line, nowrap tabular-nums) in both Clean A4 and Verified Export branches. Resolution: optional VITE_GUIDE_API_BASE_URL backend /api/client-ip -> same-origin /api/client-ip -> api.ipify.org -> stale cache -> IP: N/A; 30-min cache (memory+localStorage), per-request timeouts, never blocks print. Server echo uses first X-Forwarded-For hop or socket IP, Cache-Control: no-store.
+-
+-Chi tiết từ body commit `4f3089c`:
+-
+-- Global overflow-x clip guard, iOS focus-zoom prevention, safe-area x padding. Header reclaimed for ticker on narrow phones (badge/game hidden <sm/420px, 44px targets). NoteCard 44px toolbar, 3-column only on desktop bucket, slash menu clamped to viewport. A4 print action bar wraps, document meta no longer squeezes title. /user-guide role tabs wrap labels with gap-px hairlines, EN lines smaller/calmer, 44px copy action. Admin studio/API/auth controls raised to 44px touch targets.
+-
+-Chi tiết từ body commit `fbf1b91`:
+-
+-- Persist DirectAdsState to data/direct-ads.json (DIRECT_ADS_FILE override, atomic rename) so admin edits and recorded events survive restarts. Server re-validates every impression/click (active creative/campaign/advertiser, flight window, booked slot+surface, total/daily impression caps) before counting. Public partner reports strip internal booking notes. Fair rotation among equal-priority campaigns by session impressions; 44px ad CTAs and report actions. Documented deployment/entitlement matrix in README.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.env.example` | 15 | 0 |
+-| M | `.gitignore` | 3 | 0 |
+-| M | `README.md` | 18 | 0 |
+-| M | `changelog.md` | 38 | 1 |
+-| M | `public/changelog.md` | 38 | 1 |
+-| M | `public/robots.txt` | 2 | 0 |
+-| M | `public/sitemap.xml` | 30 | 0 |
+-| M | `server.ts` | 268 | 11 |
+-| M | `src/App.tsx` | 51 | 37 |
+-| M | `src/components/AdminZoneView.tsx` | 48 | 22 |
+-| M | `src/components/AuthView.tsx` | 5 | 5 |
+-| M | `src/components/BrandAdReportView.tsx` | 7 | 7 |
+-| M | `src/components/BrandIdentityView.tsx` | 2 | 1 |
+-| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
+-| M | `src/components/GoogleSignInButton.tsx` | 1 | 1 |
+-| M | `src/components/HeaderNoticeTicker.tsx` | 5 | 4 |
+-| M | `src/components/MarkdownSlashEditor.tsx` | 6 | 3 |
+-| M | `src/components/NoteCard.tsx` | 16 | 12 |
+-| M | `src/components/NotePrintModal.tsx` | 21 | 11 |
+-| M | `src/components/SponsorBanner.tsx` | 13 | 7 |
+-| M | `src/components/UserGuideView.tsx` | 53 | 33 |
+-| M | `src/components/admin/AdminApiOpsTab.tsx` | 38 | 11 |
+-| M | `src/components/admin/AdminContentStudioTab.tsx` | 174 | 84 |
+-| D | `src/components/admin/AdminNoticesTab.tsx` | 0 | 371 |
+-| M | `src/data/bilingualUserGuides.ts` | 13 | 1 |
+-| A | `src/hooks/useDeviceIp.ts` | 24 | 0 |
+-| M | `src/index.css` | 43 | 0 |
+-| M | `src/lib/adminStore.ts` | 20 | 0 |
+-| A | `src/lib/deviceIp.ts` | 159 | 0 |
+-| M | `src/lib/guideDownloadClient.ts` | 41 | 3 |
+-| M | `src/types/userGuide.ts` | 9 | 0 |
+-
+-## [v2026.12.10.6+9.96a678e] — 2 commits lên production
+-<!-- deploy-entry sha=96a678e4c209e754e4806b0313b864131334ccf4 version=v2026.12.10.6+9.96a678e run=48375862272 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm ghi nhận:** 2026-12-10 01:37:20 GMT+7 (2026-12-09T18:37:20.568Z)
+-- **Commit deploy:** `96a678e4c209e754e4806b0313b864131334ccf4` (ordinal 9)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48375862272 — attempt 2 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** http://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit · 5 file thay đổi · +879 / −1 dòng
+-- **Tác giả commit:** duykhang68
+-
+-### Commit trong phiên
+-
+-**docs**
+-
+-- `f69dfb9` (changelog) add deploy changelog with auto-versioning system
+-
+-**chore**
+-
+-- `96a678e` (ci) trigger GitHub Pages deploy for changelog system
+-
+-Chi tiết từ body commit `f69dfb9`:
+-
+-- - changelog.md + public/changelog.md: deploy log backfilled from 5 verified successful GitHub Pages sessions (v2026.12.10.1..5) plus pre-CI appendix; served at https://pinnote.shday.app/changelog.md
+-- - scripts/update-changelog.mjs: appends one entry per successful deploy; auto version v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha> (GMT+7 CalVer, N = deploy ordinal within day, ordinal = git rev-list --count) unless --version/CHANGELOG_VERSION is given; idempotent via deploy-entry markers
+-- - deploy.yml: fetch-depth 0, contents: write, and a post-success step records the deploy and commits changelog back with [skip ci]; package.json gains npm run changelog
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.github/workflows/deploy.yml` | 25 | 1 |
+-| A | `changelog.md` | 283 | 0 |
+-| M | `package.json` | 1 | 0 |
+-| A | `public/changelog.md` | 283 | 0 |
+-| A | `scripts/update-changelog.mjs` | 287 | 0 |
+-` (mục mới nhất lên trên cùng).
+-3. Workflow commit ngược `changelog.md` + `public/changelog.md` về `main`
+-   với thông điệp `docs(changelog): record successful deploy <sha> [skip ci]`
+-   — `[skip ci]` (kèm cơ chế mặc định của GitHub: push bằng `GITHUB_TOKEN`
+-   không kích hoạt workflow) ngăn vòng lặp deploy vô tận. Hệ quả cần biết:
+-   mục của phiên hiện tại có mặt trong repo ngay sau deploy, nhưng file
+-   `changelog.md` trên production phản ánh nó từ phiên deploy **kế tiếp**.
+-4. Chống trùng: mỗi mục có marker
+-   `<!-- deploy-entry sha=<40 ký tự> version=<...> run=<run-id> -->`.
+-   Chạy lại cùng một (commit + run id) không tạo mục trùng; chạy tay local
+-   (không có run id) thì chống trùng theo commit.
+-
+-**Chạy tay khi cần** (sau một phiên deploy thành công):
+-
+-```bash
+-npm run changelog                                   # ghi mục cho HEAD hiện tại
+-node scripts/update-changelog.mjs --dry-run         # xem trước mục sẽ sinh, không ghi file
+-node scripts/update-changelog.mjs --version=v3.0.0  # đặt phiên bản thủ công
+-```
+-
+-### Schema của mỗi mục (đủ dữ liệu để dựng trang changelog sau này)
+-
+-Heading `## [<version>] — <tiêu đề>` + marker HTML (chứa SHA đầy đủ và run id),
+-rồi: trạng thái ✅ SUCCESS, thời điểm ghi nhận (GMT+7 + ISO UTC), commit deploy
+-kèm ordinal, URL phiên GitHub Actions + trigger + người kích hoạt, URL
+-production, quy mô phiên (số commit/file/dòng thêm-xoá/binary), tác giả, danh
+-sách commit nhóm theo loại, chi tiết từ body commit, và bảng file thay đổi
+-(kèm +/− từng file; phiên quá lớn thì tổng hợp theo thư mục).
+-
+-<!-- ENTRIES:START -->
+-## [v2026.12.10.5+7.e7b063e] — docs(copy): changelog notice reflects automatic viewport adaptation (no manual toggle)
+-<!-- deploy-entry sha=e7b063e282b5f7a10a8c530ee8ff6fe731cad562 version=v2026.12.10.5+7.e7b063e run=48373468692 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:24:42 GMT+7 (2026-12-09T18:24:42Z)
+-- **Commit deploy:** `e7b063e282b5f7a10a8c530ee8ff6fe731cad562` (ordinal 7)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373468692 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 1 commit · 1 file thay đổi · +1 / −1 dòng
+-- **Tác giả commit:** duykhang68
+-
+-### Commit trong phiên
+-
+-**docs**
+-
+-- `e7b063e` (copy) changelog notice reflects automatic viewport adaptation (no manual toggle)
+-
+-### Thay đổi chi tiết
+-
+-- `src/lib/adminStore.ts`: sửa nội dung thông báo `ntc-duo-arch` ("Dual-Screen iPhone Duo & 60s Word Break Now Live in Pane 2") cho khớp tính năng viewport tự động đã lên ở phiên `.4` — bỏ câu nói người dùng "toggle seamlessly between Single Phone (390px) and iPhone Duo (780px) modes", thay bằng mô tả layout tự thích ứng theo chiều rộng màn hình thật, không còn thao tác chọn thủ công.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `src/lib/adminStore.ts` | 1 | 1 |
+-
+-## [v2026.12.10.4+6.cc12bec] — 2 commits lên production (gồm cả commit chưa từng có phiên riêng)
+-<!-- deploy-entry sha=cc12beccef1d6f4da83542b1bd6a056e5a46e134 version=v2026.12.10.4+6.cc12bec run=48373188630 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 01:23:19 GMT+7 (2026-12-09T18:23:19Z)
+-- **Commit deploy:** `cc12beccef1d6f4da83542b1bd6a056e5a46e134` (ordinal 6)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48373188630 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 2 commit (`6a14190`, `cc12bec`) · 15 file thay đổi (net diff từ `b11ff4b`) · +1404 / −126 dòng
+-- **Tác giả commit:** duykhang68
+-- **Ghi chú trung thực về lịch sử:** commit `6a14190` (fix auth) được push lúc 01:23:08 GMT+7, chỉ 4 giây trước `cc12bec` (01:23:12) — GitHub Actions không tạo run riêng cho `6a14190`, toàn bộ thay đổi của nó lên production trong phiên này (headSha = `cc12bec`). Vì vậy mục này bao gồm cả 2 commit và không tồn tại một phiên deploy riêng cho `6a14190`.
+-
+-### Commit trong phiên
+-
+-**fix**
+-
+-- `6a14190` (auth) allow *.shday.app origins, robust Google SSO flows, fix ID-token helper
+-
+-**feat**
+-
+-- `cc12bec` (ui) automatic viewport adaptation, remove simulator switcher; publish techblog1
+-
+-Chi tiết từ body commit `6a14190`:
+-
+-- Thêm `src/lib/appOriginPolicy.ts`: giữ host đã cấu hình, cho phép mọi subdomain `https://*.shday.app` với khớp biên dấu chấm an toàn; áp dụng làm tiền kiểm Google Sign-In và mỏ neo CORS theo API key.
+-- Extension manifest: thêm match `https://*.shday.app/*` cho content script.
+-- `googleAuth`: popup-blocked → tự fallback sang redirect flow, mobile Safari dùng redirect + tiêu thụ `getRedirectResult`, hướng dẫn riêng cho in-app browser, ánh xạ mã lỗi auth chi tiết hơn. CLS không đổi (dùng lại vùng toast/lỗi sẵn có).
+-- `guideDownloadClient`: gọi đúng `getFirebaseIdToken` (trước đó gọi hàm không tồn tại `getGoogleAuthIdToken`); `tsc` về 0 lỗi.
+-
+-Chi tiết từ body commit `cc12bec`:
+-
+-- Gỡ toggle mô phỏng thủ công Single Phone (390px) / iPhone Duo (780px) và nhãn debug khỏi thanh trên cùng của desktop và thư viện brand.
+-- Layout theo thiết bị thật: CSS media queries + `useViewportBucket` (`matchMedia`, chỉ bắn khi qua breakpoint); `simMode` bị gỡ khỏi state lưu trữ; vỏ `lg` dạng fluid `max-w-1100px`.
+-- `App.tsx` xử lý thêm kết quả Google Sign-In khởi phát từ redirect.
+-- Xuất bản `techblog1.md` (root + `public/`) mô tả chẩn đoán và xử lý `auth/unauthorized-domain` đầu-cuối — bài này đọc trực tiếp tại <https://pinnote.shday.app/techblog1.md>.
+-
+-### File thay đổi (net diff `b11ff4b..cc12bec`)
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `.env.example` | 8 | 0 |
+-| M | `extension-manifest.json` | 1 | 0 |
+-| M | `public/extension-manifest.json` | 1 | 0 |
+-| A | `public/techblog1.md` | 516 | 0 |
+-| M | `server.ts` | 3 | 2 |
+-| M | `src/App.tsx` | 33 | 65 |
+-| M | `src/components/BrandIdentityView.tsx` | 5 | 30 |
+-| A | `src/hooks/useViewportBucket.ts` | 46 | 0 |
+-| M | `src/index.css` | 4 | 13 |
+-| A | `src/lib/appOriginPolicy.ts` | 140 | 0 |
+-| M | `src/lib/googleAuth.ts` | 129 | 6 |
+-| M | `src/lib/guideDownloadClient.ts` | 2 | 2 |
+-| M | `src/lib/storageAdapter.ts` | 0 | 5 |
+-| M | `src/types/notes.ts` | 0 | 3 |
+-| A | `techblog1.md` | 516 | 0 |
+-
+-## [v2026.12.10.3+4.b11ff4b] — fix(seo): sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
+-<!-- deploy-entry sha=b11ff4bad5d9437cc1073765b83659f8eee2c61d version=v2026.12.10.3+4.b11ff4b run=48367139855 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:53:29 GMT+7 (2026-12-09T17:53:29Z)
+-- **Commit deploy:** `b11ff4bad5d9437cc1073765b83659f8eee2c61d` (ordinal 4)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48367139855 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 1 commit · 6 file thay đổi · +82 / −53 dòng
+-- **Tác giả commit:** duykhang68
+-
+-### Commit trong phiên
+-
+-**fix**
+-
+-- `b11ff4b` (seo) sitemap dung origin pinnote.shday.app + robots toi uu + validate trong build Pages
+-
+-### Thay đổi chi tiết
+-
+-- Đổi toàn bộ origin cũ `https://pinnote.app` sang origin production `https://pinnote.shday.app`: `homepage_url` và host match trong cả hai bản extension manifest, URL mở tab chào mừng trong `public/extension-background.js`, dòng `Sitemap:` trong `robots.txt`, và mọi `<loc>` trong `sitemap.xml` (kèm `lastmod` 2026-12-10, bỏ namespace/xhtml alternate cũ).
+-- `robots.txt` viết lại theo hướng tối ưu: phân tách rõ trang public được index và vùng private (workspace/ghi chú, cài đặt, auth, admin) bị chặn (`Disallow: /orangev3`...), khai báo `Sitemap: https://pinnote.shday.app/sitemap.xml`.
+-- `scripts/build-github-pages.mjs` (+31 dòng): bổ sung bước validate trong lúc build Pages — kiểm tra `dist/sitemap.xml` là file thật ở gốc `dist/` với XML declaration chuẩn, urlset sitemap 0.9 đóng mở đúng, không còn origin cũ, không `<loc>` lệch origin/chứa query; `robots.txt` phải chứa dòng `Sitemap:` đúng origin. Sai lệch → build fail thay vì deploy hỏng âm thầm.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| M | `extension-manifest.json` | 2 | 2 |
+-| M | `public/extension-background.js` | 1 | 1 |
+-| M | `public/extension-manifest.json` | 2 | 2 |
+-| M | `public/robots.txt` | 7 | 5 |
+-| M | `public/sitemap.xml` | 39 | 43 |
+-| M | `scripts/build-github-pages.mjs` | 31 | 0 |
+-
+-## [v2026.12.10.2+3.8ab680f] — Redeploy thủ công cùng commit của phiên .1 (không đổi code)
+-<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.2+3.8ab680f run=48365682798 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công
+-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:46:15 GMT+7 (2026-12-09T17:46:15Z)
+-- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3) — trùng commit với phiên `.1`
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48365682798 · trigger: `workflow_dispatch` (chạy tay) · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+-- **Quy mô phiên:** 0 commit mới kể từ phiên `.1` (chạy lại cùng headSha `8ab680f`) · 0 file thay đổi so với phiên trước
+-- **Tác giả commit:** duykhang68
+-
+-### Thay đổi chi tiết
+-
+-- Không có thay đổi code: đây là phiên redeploy thủ công (`workflow_dispatch`) của đúng commit `8ab680f` đã deploy ở phiên `.1`, cách phiên trước 9 phút 33 giây. Phiên bản vẫn tăng `N` (`.1` → `.2`) theo quy tắc "mỗi phiên deploy thành công một mục", trong khi cụm `+3.8ab680f` giữ nguyên để chứng minh mã nguồn không đổi. Nội dung đã lên production ở phiên này chính là nội dung mô tả tại phiên `.1`.
+-
+-## [v2026.12.10.1+3.8ab680f] — feat(pages): GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
+-<!-- deploy-entry sha=8ab680fac7179871f3d0934f032c3e478e8725bd version=v2026.12.10.1+3.8ab680f run=48363745573 -->
+-
+-- **Trạng thái:** ✅ SUCCESS — deploy thành công (phiên GitHub Pages đầu tiên trong lịch sử repo)
+-- **Thời điểm bắt đầu phiên (GitHub Actions `createdAt`):** 2026-12-10 00:36:42 GMT+7 (2026-12-09T17:36:42Z)
+-- **Commit deploy:** `8ab680fac7179871f3d0934f032c3e478e8725bd` (ordinal 3)
+-- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48363745573 · trigger: `push` · kích hoạt bởi: duykhang68
+-- **Production:** https://pinnote.shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`; build type của Pages là `workflow`)
+-- **Quy mô phiên:** 1 commit · 9 file thay đổi · +195 / −17 dòng
+-- **Tác giả commit:** duykhang68
+-
+-### Commit trong phiên
+-
+-**feat**
+-
+-- `8ab680f` (pages) GitHub Pages base + 404 fallback, custom domain pinnote.shday.app
+-
+-### Thay đổi chi tiết
+-
+-- Thêm `.github/workflows/deploy.yml`: workflow `Deploy to GitHub Pages` chạy trên push nhánh `main` và `workflow_dispatch`; quyền tối thiểu cho Pages (`contents: read`, `pages: write`, `id-token: write`), chống chạy chồng bằng concurrency group `github-pages`; các bước checkout → cài Bun → cài Node 24 → `bun install --frozen-lockfile` → build bằng `scripts/build-github-pages.mjs` với `VITE_BASE=/` và `CUSTOM_DOMAIN=pinnote.shday.app` → cấu hình Pages → upload artifact `dist/` → `actions/deploy-pages@v4`.
+-- Thêm `scripts/build-github-pages.mjs`: chạy `vite build`, chép `dist/index.html` thành `dist/404.html` (SPA fallback cho deep link), ghi `.nojekyll`, ghi `CNAME` khi có custom domain, tự suy base từ env (mặc định `/pinnote/` cho bản github.io, workflow production dùng `/` + `CUSTOM_DOMAIN`).
+-- `vite.config.ts`, `src/main.tsx`, `src/App.tsx`, `index.html`, `public/sw.js`: căn chỉnh base/scope theo `VITE_BASE` để một codebase phục vụ cả custom domain gốc lẫn sub-path `duykhang68.github.io/pinnote/`.
+-- `src/lib/seoEngine.ts`: chuẩn hoá canonical/origin theo domain production.
+-- `package.json`: thêm script `build:github-pages`.
+-
+-### File thay đổi
+-
+-| Trạng thái | File | + | − |
+-|---|---|---:|---:|
+-| A | `.github/workflows/deploy.yml` | 58 | 0 |
+-| M | `index.html` | 2 | 2 |
+-| M | `package.json` | 1 | 0 |
+-| M | `public/sw.js` | 7 | 11 |
+-| A | `scripts/build-github-pages.mjs` | 86 | 0 |
+-| M | `src/App.tsx` | 5 | 1 |
+-| M | `src/lib/seoEngine.ts` | 25 | 1 |
+-| M | `src/main.tsx` | 4 | 2 |
+-| A | `vite.config.ts` | 7 | 0 |
+-
+-<!-- ENTRIES:END -->
+-
+----
+-
+-## Phụ lục: lịch sử tiền CI (chưa có phiên deploy GitHub Pages nào được ghi nhận)
+-
+-Hai commit đầu của repo tồn tại trước khi workflow GitHub Pages ra đời (phiên
+-`.1` ở trên), và GitHub Actions không có run nào cho chúng — nên chúng không
+-phải là "phiên deploy thành công" theo định nghĩa của file này. Chúng được liệt
+-kê ở đây để lịch sử liền mạch khi tra cứu, và cố ý **không** cấp số phiên bản
+-deploy.
+-
+-| Ordinal | Commit | Thời điểm (GMT+7) | Tác giả | Nội dung |
+-|---:|---|---|---|---|
+-| 1 | `87ec3db` | 2026-12-10 00:16:46 | Harry | Initial commit — thêm `README.md` (11 dòng). 1 file, +11 |
+-| 2 | `c6ce073` | 2026-12-10 00:17:10 | Harry | `feat: add Chrome Extension MV3 manifest and core PWA configuration` — khởi tạo toàn bộ ứng dụng: 87 file, +37180 / −6 (gồm `bun.lock` 814 dòng). Phân theo thư mục: `src/components/` 25 file (+7 file trong `src/components/admin/`), `src/lib/` 16 file, `public/` 15 file (manifest, service worker, icons, robots, sitemap), `src/types/` 5 file, `src/data/` 3 file, còn lại là `server.ts`, `index.html`, cấu hình Vite/TypeScript, `package.json` và manifest MV3 cho Chrome/Edge/Brave/Cốc Cốc. |
+diff --git a/scripts/update-changelog.mjs b/scripts/update-changelog.mjs
+index 103264e..0be3352 100644
+--- a/scripts/update-changelog.mjs
++++ b/scripts/update-changelog.mjs
+@@ -2,9 +2,10 @@
+ /**
+  * update-changelog.mjs — ghi nhận MỖI phiên deploy thành công vào changelog.md.
+  *
+- * Nguồn sự thật: <root>/changelog.md (bản sao phục vụ web: <root>/public/changelog.md
+- * -> https://pinnote.shday.app/changelog.md). File này là deploy-log kỹ thuật,
+- * tách biệt với product changelog trong app (src/lib/adminStore.ts, version v2.x).
++ * Nguồn sự thật: <root>/changelog.md — deploy-log kỹ thuật NỘI BỘ, chỉ nằm ở
++ * repo gốc (KHÔNG copy ra public/ nữa). Hai mặt hiển thị sinh từ file này bằng
++ * scripts/generate-changelog-data.mjs: public /changelog (chỉ feat/fix/perf)
++ * và internal /admin/internal-changelog trong Admin Zone (toàn bộ, để rollback).
+  *
+  * CÔNG THỨC PHIÊN BẢN (khi không có --version / CHANGELOG_VERSION thủ công):
+  *   v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>          (CalVer + build metadata)
+@@ -24,17 +25,18 @@
+  * Chạy lại cùng (commit + run id) không tạo mục trùng; chạy local (không có run id)
+  * thì trùng theo commit. Mục mới nhất luôn nằm ngay dưới <!-- ENTRIES:START -->.
+  *
+- * Dùng trong CI: workflow "Deploy to GitHub Pages" gọi script này SAU bước deploy
+- * thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn), rồi commit ngược
+- * changelog.md + public/changelog.md với đuôi "[skip ci]" để không kích hoạt
+- * vòng deploy mới.
++ * Dùng trong CI: workflow "Deploy to Cloudflare Pages" gọi script này SAU bước
++ * deploy thành công (env GITHUB_SHA/GITHUB_RUN_ID/... có sẵn); script tự gọi
++ * generate-changelog-data.mjs để sinh dữ liệu public /changelog + internal
++ * /admin/internal-changelog, rồi workflow commit ngược changelog.md + file
++ * đã sinh với đuôi "[skip ci]" để không kích hoạt vòng deploy mới.
+  *
+  * Chạy tay: `npm run changelog` (sau khi một phiên deploy đã thành công),
+  *   node scripts/update-changelog.mjs --dry-run        # xem trước, không ghi file
+  *   node scripts/update-changelog.mjs --version=v3.0.0 # đặt phiên bản thủ công
+  */
+ import { execFileSync } from 'node:child_process';
+-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
++import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+ 
+@@ -51,7 +53,8 @@ const dryRun = has('--dry-run');
+ const allowFailed = has('--allow-failed');
+ const status = (opt('--status', process.env.CHANGELOG_STATUS || 'SUCCESS')).toUpperCase();
+ const changelogPath = path.join(root, 'changelog.md');
+-const publicCopyPath = path.join(root, 'public', 'changelog.md');
++// Nội bộ: changelog.md KHÔNG còn được copy ra public/ (tránh lộ /changelog.md).
++// Internal only: changelog.md is no longer copied to public/ (no exposed /changelog.md).
+ const TZ = 'Asia/Ho_Chi_Minh';
+ 
+ function fail(msg) {
+@@ -79,15 +82,16 @@ function vnParts(date) {
+ const pad2 = (n) => String(n).padStart(2, '0');
+ 
+ function bootstrapHeader() {
+-  return `# PinNote — Deploy Changelog
++  return `# PinNote — Deploy Changelog (NỘI BỘ · INTERNAL)
+ 
+-> Deploy-log kỹ thuật: mỗi mục là MỘT phiên deploy thành công lên production
+-> (GitHub Pages, https://pinnote.shday.app/). File này là nguồn dữ liệu để sau
+-> này dựng trang changelog riêng — đừng sửa tay các mục do hệ thống sinh.
+-> File tách biệt với product changelog trong app (\`src/lib/adminStore.ts\`, v2.x).
++> Deploy-log kỹ thuật nội bộ: mỗi mục là MỘT phiên deploy thành công lên production.
++> File này KHÔNG được phục vụ public (/changelog.md đã gỡ); nó sinh dữ liệu cho
++> public /changelog (chỉ tính năng) và Admin Zone /admin/internal-changelog
++> (toàn bộ để rollback) qua scripts/generate-changelog-data.mjs.
++> Đừng sửa tay các mục do hệ thống sinh.
+ >
+ > **Tự động:** GitHub Actions gọi \`scripts/update-changelog.mjs\` sau mỗi phiên
+-> deploy thành công rồi commit ngược file này ([skip ci]).
++> deploy thành công rồi commit ngược file này + dữ liệu đã sinh ([skip ci]).
+ > **Chạy tay:** \`npm run changelog\` · \`node scripts/update-changelog.mjs --dry-run\`
+ >
+ > **Công thức phiên bản tự sinh:** \`v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>\`
+@@ -130,13 +134,19 @@ const already = markers.find((m) => m.sha === headSha && (runId ? m.run === runI
+ if (already) {
+   console.log(`[changelog] commit ${shortSha} (run=${runId || 'local'}) đã có mục ${already.version} — không tạo trùng.`);
+   if (!dryRun) {
+-    mkdirSync(path.dirname(publicCopyPath), { recursive: true });
+-    writeFileSync(publicCopyPath, existing.endsWith('\n') ? existing : `${existing}\n`);
+-    console.log(`[changelog] đã đồng bộ ${path.relative(root, publicCopyPath)}`);
++    writeFileSync(changelogPath, existing.endsWith('\n') ? existing : `${existing}\n`);
++    regenerateChangelogData();
+   }
+   process.exit(0);
+ }
+ 
++/** Sinh lại dữ liệu public + internal từ changelog.md (trừ khi --no-generate-data). */
++function regenerateChangelogData() {
++  if (has('--no-generate-data')) return;
++  const genScript = path.join(scriptDir, 'generate-changelog-data.mjs');
++  execFileSync(process.execPath, [genScript, `--root=${root}`], { cwd: root, stdio: 'inherit' });
++}
++
+ // --- Commit thuộc phiên này ------------------------------------------------
+ const lastSha = markers[0]?.sha && markers[0].sha !== headSha ? markers[0].sha : '';
+ let lastIsAncestor = false;
+@@ -281,7 +291,6 @@ if (dryRun) {
+ 
+ const insertAt = existing.indexOf('<!-- ENTRIES:START -->') + '<!-- ENTRIES:START -->'.length;
+ const updated = `${existing.slice(0, insertAt)}\n${entry}${existing.slice(insertAt).replace(/^\n+/, '\n')}`;
+-mkdirSync(path.dirname(publicCopyPath), { recursive: true });
+ writeFileSync(changelogPath, updated.endsWith('\n') ? updated : `${updated}\n`);
+-writeFileSync(publicCopyPath, updated.endsWith('\n') ? updated : `${updated}\n`);
+-console.log(`[changelog] đã ghi ${version} vào changelog.md + public/changelog.md (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);
++regenerateChangelogData();
++console.log(`[changelog] đã ghi ${version} vào changelog.md (nội bộ) + sinh dữ liệu public/internal (${commits.length} commit, ${fileRows.length} file, +${totalAdds}/−${totalDels}).`);
+diff --git a/src/App.tsx b/src/App.tsx
+index 30e2f65..40b738a 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4531,6 +4531,7 @@ export default function App() {
+             <ChangelogView
+               entries={adminState.changelogs}
+               onBackToWorkspace={() => navigateToTab('notes')}
++              locale={locale}
+             />
+           )}
+ 
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index add6eb7..08744dc 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -7,6 +7,7 @@ import {
+   LayoutGrid,
+   Feather,
+   FileCode2,
++  History,
+   KeyRound,
+   Link2,
+   ListChecks,
+@@ -45,8 +46,8 @@ import { AdminAnalyticsPanel } from './admin/AdminAnalyticsPanel';
+ import {
+   AdminChangelogTab,
+   AdminOpsTab,
+-  AdminTechNotesTab,
+ } from './admin/AdminChangelogTechOps';
++import { AdminInternalChangelogTab } from './admin/AdminInternalChangelogTab';
+ import {
+   AdminContentStudioTab,
+   type ContentStudioSection,
+@@ -67,7 +68,7 @@ import type { DirectAdsState } from '../types/ads';
+ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+-type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
++type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+ type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+@@ -285,9 +286,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('content-studio');
+         setContentView('changelog');
+         break;
++      case 'internal-changelog':
++      case 'internal':
+       case 'tech-notes':
+         setActivePillar('content-studio');
+-        setContentView('tech-notes');
++        setContentView('internal-changelog');
+         break;
+       case 'studio':
+       case 'content-studio':
+@@ -369,7 +372,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     const subLabels: Record<string, { vi: string; en: string }> = {
+       studio: { vi: 'Studio', en: 'Studio' },
+       changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
+-      'tech-notes': { vi: 'Ghi chú kỹ thuật', en: 'Tech Notes' },
++      'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
++      'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
+       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
+       'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
+@@ -689,16 +693,21 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             </button>
+             <button
+               type="button"
+-              onClick={() => { setContentView('tech-notes'); pushAdminSlug('tech-notes'); }}
+-              aria-pressed={contentView === 'tech-notes'}
++              onClick={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
++              aria-pressed={contentView === 'internal-changelog'}
+               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+-                contentView === 'tech-notes'
+-                  ? 'bg-[#34A853] text-white border-[#34A853]'
++                contentView === 'internal-changelog'
++                  ? 'bg-[#137333] text-white border-[#137333]'
+                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+               }`}
+             >
+-              <FileCode2 className="w-3.5 h-3.5" />
+-              <span>Tech Notes</span>
++              <History className="w-3.5 h-3.5" />
++              <span>
++                {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
++                <span className="block text-[9px] font-medium opacity-80">
++                  {locale === 'vi' ? 'Internal Changelog · rollback' : 'Nhật ký kỹ thuật nội bộ · rollback'}
++                </span>
++              </span>
+             </button>
+             <button
+               type="button"
+@@ -937,14 +946,16 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             onUnpublishEntry={onUnpublishChangelog}
+             onDeleteEntry={onDeleteChangelog}
+             onOpenPublicChangelog={onOpenPublicChangelog}
++            onOpenInternalChangelog={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
+           />
+         )}
+ 
+-        {activePillar === 'content-studio' && contentView === 'tech-notes' && (
+-          <AdminTechNotesTab
++        {activePillar === 'content-studio' && contentView === 'internal-changelog' && (
++          <AdminInternalChangelogTab
+             notes={adminState.techNotes}
+             onAddTechNote={onAddTechNote}
+             onToast={onToast}
++            locale={locale}
+           />
+         )}
+ 
+diff --git a/src/components/ChangelogView.tsx b/src/components/ChangelogView.tsx
+index 01729cb..736d51e 100644
+--- a/src/components/ChangelogView.tsx
++++ b/src/components/ChangelogView.tsx
+@@ -1,20 +1,70 @@
+-import React from 'react';
++import React, { useMemo } from 'react';
+ import { ArrowLeft, Calendar, CheckCircle2, Sparkles } from 'lucide-react';
+ import type { ChangelogEntry } from '../types/admin';
++import { PUBLIC_CHANGELOG_ENTRIES } from '../lib/changelogData.generated';
+ 
+ interface ChangelogViewProps {
+   entries: ChangelogEntry[];
+   onBackToWorkspace: () => void;
++  locale?: 'vi' | 'en';
+ }
+ 
++interface PublicItem {
++  id: string;
++  version: string;
++  releaseDate: string;
++  title: string;
++  titleSecondary?: string;
++  changes: string[];
++  auto: boolean;
++}
++
++/**
++ * Public /changelog — "version mấy, đổi tính năng gì" cho người dùng cuối.
++ * Tự động: mục auto sinh từ deploy-log (feat/fix/perf) qua
++ * scripts/generate-changelog-data.mjs; mục admin đã duyệt (adminState) được
++ * hợp nhất và thắng khi trùng version/sourceSha. Không lộ SHA/file/kỹ thuật.
++ * Auto entries are generated from the deploy log (user-facing commits only);
++ * admin-approved entries merge in and win on version/sourceSha collisions.
++ */
+ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+   entries,
+   onBackToWorkspace,
++  locale = 'vi',
+ }) => {
+-  // Public /changelog strictly displays ONLY admin-approved published entries
+-  const publishedEntries = entries
+-    .filter((entry) => entry.status === 'published')
+-    .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
++  const items = useMemo<PublicItem[]>(() => {
++    const isVi = locale === 'vi';
++    const adminPublished = entries
++      .filter((e) => e.status === 'published')
++      .map<PublicItem>((e) => ({
++        id: e.id,
++        version: e.version,
++        releaseDate: e.releaseDate,
++        title: isVi ? (e.titleVi ?? e.title) : (e.titleEn ?? e.title),
++        titleSecondary: isVi ? (e.titleEn ?? e.title) : (e.titleVi ?? e.title),
++        changes: isVi ? (e.changesVi ?? e.changes) : (e.changesEn ?? e.changes),
++        auto: e.source === 'auto',
++      }));
++    const adminVersions = new Set(adminPublished.map((i) => i.version));
++    const adminSourceShas = new Set(
++      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string)
++    );
++    const autoItems: PublicItem[] = PUBLIC_CHANGELOG_ENTRIES.filter(
++      (e) => !adminVersions.has(e.version) && !adminSourceShas.has(e.sourceSha)
++    ).map((e) => ({
++      id: e.id,
++      version: e.version,
++      releaseDate: e.releaseDate,
++      title: isVi ? e.titleVi : e.titleEn,
++      titleSecondary: isVi ? e.titleEn : e.titleVi,
++      changes: isVi ? e.changesVi : e.changesEn,
++      auto: true,
++    }));
++    return [...adminPublished, ...autoItems]
++      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || b.version.localeCompare(a.version));
++  }, [entries, locale]);
++
++  const isVi = locale === 'vi';
+ 
+   return (
+     <div className="space-y-4">
+@@ -26,15 +76,20 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+               /changelog
+             </span>
+             <span className="font-mono-num text-[11px] text-[#5F6368]">
+-              {publishedEntries.length} APPROVED RELEASES
++              {items.length} {isVi ? 'PHIÊN BẢN CÔNG KHAI' : 'PUBLIC RELEASES'}
+             </span>
+           </div>
+           <h1 className="text-lg font-bold tracking-tight text-[#202124]">
+-            What&apos;s New in PinNote
++            {isVi ? 'Có gì mới trong PinNote' : "What's New in PinNote"}
+           </h1>
+           <p className="text-xs text-[#5F6368]">
+-            Every release note published here has been reviewed and approved for end users.
++            {isVi
++              ? 'Phiên bản nào đổi tính năng gì — tự động từ mỗi lần triển khai, chỉ gồm thay đổi bạn dùng được.'
++              : 'Which version changed what — generated automatically from each deploy, user-visible changes only.'}
+           </p>
++          {isVi && (
++            <p className="text-[11px] text-[#5F6368]">What&apos;s New in PinNote — auto-generated per release.</p>
++          )}
+         </div>
+ 
+         <button
+@@ -43,22 +98,24 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+           className="min-h-[38px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+         >
+           <ArrowLeft className="w-3.5 h-3.5" />
+-          <span>Back to Notes</span>
++          <span>{isVi ? 'Về ghi chú' : 'Back to Notes'}</span>
+         </button>
+       </div>
+ 
+       {/* Vertical Timeline */}
+-      {publishedEntries.length === 0 ? (
++      {items.length === 0 ? (
+         <div className="bg-white border border-[#DADCE0] p-6 text-center space-y-2">
+           <Sparkles className="w-5 h-5 text-[#5F6368] mx-auto" />
+-          <p className="text-xs font-semibold text-[#202124]">No published releases yet.</p>
++          <p className="text-xs font-semibold text-[#202124]">
++            {isVi ? 'Chưa có bản phát hành công khai.' : 'No published releases yet.'}
++          </p>
+           <p className="text-[11px] text-[#5F6368]">
+-            Check back soon for approved PinNote updates.
++            {isVi ? 'Các tính năng mới sẽ xuất hiện tại đây sau lần triển khai kế tiếp.' : 'New features will appear here after the next deploy.'}
+           </p>
+         </div>
+       ) : (
+         <div className="relative pl-4 border-l-2 border-[#DADCE0] space-y-4 ml-2">
+-          {publishedEntries.map((entry, idx) => {
++          {items.map((entry, idx) => {
+             const isLatest = idx === 0;
+             return (
+               <article
+@@ -82,7 +139,12 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+                     </span>
+                     {isLatest && (
+                       <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
+-                        LATEST
++                        {isVi ? 'MỚI NHẤT' : 'LATEST'}
++                      </span>
++                    )}
++                    {entry.auto && (
++                      <span className="px-1.5 py-0.5 bg-[#F8F9FA] border border-[#DADCE0] font-mono-num text-[10px] font-bold text-[#5F6368]">
++                        AUTO
+                       </span>
+                     )}
+                     <h2 className="text-sm font-bold text-[#202124]">{entry.title}</h2>
+@@ -94,6 +156,10 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+                   </span>
+                 </div>
+ 
++                {entry.titleSecondary && entry.titleSecondary !== entry.title && (
++                  <p className="text-[11px] text-[#5F6368]">{entry.titleSecondary}</p>
++                )}
++
+                 <ul className="space-y-2">
+                   {entry.changes.map((line, i) => (
+                     <li
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 3d6cd91..70f7d5a 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -38,6 +38,8 @@ interface AdminChangelogTabProps {
+   onUnpublishEntry: (id: string) => void;
+   onDeleteEntry: (id: string) => void;
+   onOpenPublicChangelog: () => void;
++  /** Mở nhật ký kỹ thuật nội bộ tự động trong Admin Zone. · Open auto internal changelog. */
++  onOpenInternalChangelog?: () => void;
+ }
+ 
+ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+@@ -48,6 +50,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+   onUnpublishEntry,
+   onDeleteEntry,
+   onOpenPublicChangelog,
++  onOpenInternalChangelog,
+ }) => {
+   const [editingId, setEditingId] = useState<string | null>(null);
+   const [editVersion, setEditVersion] = useState('');
+@@ -91,6 +94,9 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+           <div className="font-mono-num text-[10px] text-[#5F6368]">
+             {draftCount} DRAFTS PENDING · {publishedCount} LIVE ON /changelog
+           </div>
++          <p className="text-[11px] text-[#5F6368] leading-relaxed">
++            Tự động: mỗi deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè. · Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.
++          </p>
+         </div>
+         <div className="flex flex-wrap items-center gap-1.5">
+           <button
+@@ -109,6 +115,16 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+             <ExternalLink className="w-3.5 h-3.5" />
+             <span>View /changelog</span>
+           </button>
++          {onOpenInternalChangelog && (
++            <button
++              type="button"
++              onClick={onOpenInternalChangelog}
++              className="min-h-[34px] px-2.5 bg-[#137333] hover:bg-[#0F6130] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
++            >
++              <FileText className="w-3.5 h-3.5" />
++              <span>Nhật ký nội bộ · Internal</span>
++            </button>
++          )}
+         </div>
+       </div>
+ 
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index cd775de..0698bf2 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -92,6 +92,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/admin/promo-codes', tab: 'admin', labelVi: 'Mã Promo', labelEn: 'Promo Codes', group: 'admin' },
+   { path: '/admin/sitemap', tab: 'admin', labelVi: 'Sơ đồ trang', labelEn: 'Sitemap', group: 'admin' },
+   { path: '/admin/tech-blog', tab: 'admin', labelVi: 'Tech Blog (soạn bài)', labelEn: 'Tech Blog (composer)', group: 'admin' },
++  { path: '/admin/internal-changelog', tab: 'admin', labelVi: 'Nhật ký kỹ thuật nội bộ', labelEn: 'Internal Changelog', group: 'admin' },
+ ] as const;
+ 
+ const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index a61e5a0..bc629e6 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -105,6 +105,7 @@ export function groupSitemapEntries(entries: readonly SitemapEntry[]): SitemapTr
+ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
+   { loc: '/admin', path: '/admin', priority: '0.3', internal: true },
+   { loc: '/admin/sitemap', path: '/admin/sitemap', priority: '0.3', internal: true },
++  { loc: '/admin/internal-changelog', path: '/admin/internal-changelog', priority: '0.3', internal: true },
+   { loc: '/auth', path: '/auth', priority: '0.2', internal: true },
+ ] as const;
+ 
+diff --git a/src/types/admin.ts b/src/types/admin.ts
+index aa4151b..2f1c5f9 100644
+--- a/src/types/admin.ts
++++ b/src/types/admin.ts
+@@ -111,6 +111,15 @@ export interface ChangelogEntry {
+   releaseDate: string; // YYYY-MM-DD
+   title: string;
+   changes: string[];
++  /** Tiêu đề song ngữ tùy chọn (VI trước) cho mục public tự sinh/đã duyệt. · Optional bilingual title (VI first). */
++  titleVi?: string;
++  titleEn?: string;
++  changesVi?: string[];
++  changesEn?: string[];
++  /** Nguồn: 'admin' = soạn/duyệt tay trong Admin Zone · 'auto' = tự sinh từ deploy. · Source. */
++  source?: 'admin' | 'auto';
++  /** SHA phiên deploy nguồn (khớp với PUBLIC_CHANGELOG_ENTRIES). · Source deploy SHA. */
++  sourceSha?: string;
+   status: 'draft' | 'published';
+   createdAt: string;
+   publishedAt?: string;
+`````
+
 ## [pinnotedb-d1-r2-backend] Backend trên Cloudflare: D1 pinnotedb + R2 pinnote-media (Pages _worker.js)
 <!-- coding-task id=pinnotedb-d1-r2-backend -->
 

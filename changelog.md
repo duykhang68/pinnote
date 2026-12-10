@@ -6,17 +6,18 @@
 > riêng: trang đó chỉ cần đọc các heading `## [v...]` và marker HTML bên dưới
 > mỗi heading, không cần sửa file này bằng tay.
 >
-> **Hai bản của cùng một file:**
+> **Hai mặt hiển thị sinh từ file này** (bằng `scripts/generate-changelog-data.mjs` →
+> `src/lib/changelogData.generated.ts`, tự chạy sau mỗi deploy thành công):
 >
-> | Bản | Đường dẫn | Vai trò |
+> | Mặt | URL | Nội dung |
 > |---|---|---|
-> | Gốc (source of truth) | `changelog.md` ở root repo | Nơi hệ thống ghi mục mới; xem trên GitHub tại <https://github.com/duykhang68/pinnote/blob/main/changelog.md> |
-> | Bản phục vụ web | `public/changelog.md` | Vite chép vào `dist/` khi build — đọc trực tiếp tại <https://pinnote.shday.app/changelog.md> |
+> | Public | <https://shday.app/changelog> | Chỉ commit `feat`/`fix`/`perf`: version mấy, đổi tính năng gì — không SHA, không file, không kỹ thuật |
+> | Internal (Admin Zone) | <https://shday.app/admin/internal-changelog> (đăng nhập Admin SSO) | Toàn bộ: SHA, ordinal, phiên CI, commit + body, bảng file +/−, lệnh rollback copy-1-chạm |
 >
-> **Phân biệt quan trọng:** file này là *deploy log kỹ thuật* (mỗi phiên deploy
-> GitHub Pages). Nó **khác** với product changelog hiển thị trong app
-> (`src/lib/adminStore.ts`, các mục `v2.1.0`–`v2.4.0` ở route `/changelog`) —
-> hai hệ thống phiên bản độc lập, không dùng chung số hiệu.
+> File này là *deploy log kỹ thuật nội bộ* ở root repo — **không còn** được copy
+> ra `public/`; URL cũ `https://shday.app/changelog.md` redirect 301 về `/changelog`.
+> Mục soạn tay trong Admin Zone (`adminState.changelogs`) vẫn hợp nhất vào public
+> và thắng khi trùng version — đó là đường ghi đè/bổ sung thủ công, không phải nguồn chính.
 >
 > **Chỉ ghi phiên THÀNH CÔNG.** Mục chỉ được tạo sau khi bước
 > `Deploy to GitHub Pages` của workflow kết thúc thành công; phiên thất bại

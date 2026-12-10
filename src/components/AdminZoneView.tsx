@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Feather,
   FileCode2,
+  History,
   KeyRound,
   Link2,
   ListChecks,
@@ -45,8 +46,8 @@ import { AdminAnalyticsPanel } from './admin/AdminAnalyticsPanel';
 import {
   AdminChangelogTab,
   AdminOpsTab,
-  AdminTechNotesTab,
 } from './admin/AdminChangelogTechOps';
+import { AdminInternalChangelogTab } from './admin/AdminInternalChangelogTab';
 import {
   AdminContentStudioTab,
   type ContentStudioSection,
@@ -67,7 +68,7 @@ import type { DirectAdsState } from '../types/ads';
 import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
-type ContentSubView = 'studio' | 'changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
 type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
@@ -285,9 +286,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setActivePillar('content-studio');
         setContentView('changelog');
         break;
+      case 'internal-changelog':
+      case 'internal':
       case 'tech-notes':
         setActivePillar('content-studio');
-        setContentView('tech-notes');
+        setContentView('internal-changelog');
         break;
       case 'studio':
       case 'content-studio':
@@ -369,7 +372,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     const subLabels: Record<string, { vi: string; en: string }> = {
       studio: { vi: 'Studio', en: 'Studio' },
       changelog: { vi: 'Nhật ký thay đổi', en: 'Changelog' },
-      'tech-notes': { vi: 'Ghi chú kỹ thuật', en: 'Tech Notes' },
+      'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+      'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
       'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
       'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
@@ -689,16 +693,21 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => { setContentView('tech-notes'); pushAdminSlug('tech-notes'); }}
-              aria-pressed={contentView === 'tech-notes'}
+              onClick={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
+              aria-pressed={contentView === 'internal-changelog'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'tech-notes'
-                  ? 'bg-[#34A853] text-white border-[#34A853]'
+                contentView === 'internal-changelog'
+                  ? 'bg-[#137333] text-white border-[#137333]'
                   : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
               }`}
             >
-              <FileCode2 className="w-3.5 h-3.5" />
-              <span>Tech Notes</span>
+              <History className="w-3.5 h-3.5" />
+              <span>
+                {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
+                <span className="block text-[9px] font-medium opacity-80">
+                  {locale === 'vi' ? 'Internal Changelog · rollback' : 'Nhật ký kỹ thuật nội bộ · rollback'}
+                </span>
+              </span>
             </button>
             <button
               type="button"
@@ -937,14 +946,16 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onUnpublishEntry={onUnpublishChangelog}
             onDeleteEntry={onDeleteChangelog}
             onOpenPublicChangelog={onOpenPublicChangelog}
+            onOpenInternalChangelog={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
           />
         )}
 
-        {activePillar === 'content-studio' && contentView === 'tech-notes' && (
-          <AdminTechNotesTab
+        {activePillar === 'content-studio' && contentView === 'internal-changelog' && (
+          <AdminInternalChangelogTab
             notes={adminState.techNotes}
             onAddTechNote={onAddTechNote}
             onToast={onToast}
+            locale={locale}
           />
         )}
 

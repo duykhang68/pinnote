@@ -105,12 +105,12 @@ jobs:
           DEPLOY_URL: https://shday.app
         run: |
           node scripts/update-changelog.mjs
-          if git diff --quiet -- changelog.md public/changelog.md; then
-            echo "changelog.md không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
+          if git diff --quiet -- changelog.md src/lib/changelogData.generated.ts; then
+            echo "changelog.md + dữ liệu changelog không đổi (phiên đã được ghi trước) — bỏ qua commit ngược."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898272+github-actions[bot]@users.noreply.github.com"
-          git add changelog.md public/changelog.md
+          git add changelog.md src/lib/changelogData.generated.ts
           git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
           git push origin HEAD:main

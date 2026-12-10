@@ -111,6 +111,15 @@ export interface ChangelogEntry {
   releaseDate: string; // YYYY-MM-DD
   title: string;
   changes: string[];
+  /** Tiêu đề song ngữ tùy chọn (VI trước) cho mục public tự sinh/đã duyệt. · Optional bilingual title (VI first). */
+  titleVi?: string;
+  titleEn?: string;
+  changesVi?: string[];
+  changesEn?: string[];
+  /** Nguồn: 'admin' = soạn/duyệt tay trong Admin Zone · 'auto' = tự sinh từ deploy. · Source. */
+  source?: 'admin' | 'auto';
+  /** SHA phiên deploy nguồn (khớp với PUBLIC_CHANGELOG_ENTRIES). · Source deploy SHA. */
+  sourceSha?: string;
   status: 'draft' | 'published';
   createdAt: string;
   publishedAt?: string;

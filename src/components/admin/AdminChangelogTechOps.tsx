@@ -38,6 +38,8 @@ interface AdminChangelogTabProps {
   onUnpublishEntry: (id: string) => void;
   onDeleteEntry: (id: string) => void;
   onOpenPublicChangelog: () => void;
+  /** Mở nhật ký kỹ thuật nội bộ tự động trong Admin Zone. · Open auto internal changelog. */
+  onOpenInternalChangelog?: () => void;
 }
 
 export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
@@ -48,6 +50,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
   onUnpublishEntry,
   onDeleteEntry,
   onOpenPublicChangelog,
+  onOpenInternalChangelog,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editVersion, setEditVersion] = useState('');
@@ -91,6 +94,9 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
           <div className="font-mono-num text-[10px] text-[#5F6368]">
             {draftCount} DRAFTS PENDING · {publishedCount} LIVE ON /changelog
           </div>
+          <p className="text-[11px] text-[#5F6368] leading-relaxed">
+            Tự động: mỗi deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè. · Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -109,6 +115,16 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
             <ExternalLink className="w-3.5 h-3.5" />
             <span>View /changelog</span>
           </button>
+          {onOpenInternalChangelog && (
+            <button
+              type="button"
+              onClick={onOpenInternalChangelog}
+              className="min-h-[34px] px-2.5 bg-[#137333] hover:bg-[#0F6130] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Nhật ký nội bộ · Internal</span>
+            </button>
+          )}
         </div>
       </div>
 

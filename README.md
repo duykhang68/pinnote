@@ -62,5 +62,18 @@ On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` o
 
 Word Break points are **accumulated and persisted per account** (keyed by Google `sub` when signed in, device-local `guest` otherwise; mirrored to `chrome.storage.local` in the extension, with one-time migration from the legacy global score). The higher the lifetime points, the higher the Labubu Blind Box rare-drop chance in tiers (+4% at 500 pts … capped +40% at 50,000 pts), stacked on top of the membership base rates (Guest/Free 38% · Pro 60% · Lifetime 82% rare).
 
+### Hai changelog tự động / Twin auto changelogs
+
+**Nguồn sự thật duy nhất:** `changelog.md` ở root repo (deploy-log kỹ thuật nội bộ — không còn được copy ra `public/`; URL cũ `/changelog.md` redirect 301 về `/changelog`). Sau mỗi phiên deploy thành công, CI chạy `scripts/update-changelog.mjs` (ghi mục mới) rồi `scripts/generate-changelog-data.mjs` sinh `src/lib/changelogData.generated.ts` và commit ngược cả hai file (`[skip ci]`); chạy tay bằng `npm run changelog:data`.
+
+**Single source of truth:** root `changelog.md` (internal technical deploy log — no longer copied to `public/`; the old `/changelog.md` URL 301-redirects to `/changelog`). After every successful deploy, CI runs `scripts/update-changelog.mjs` (appends the entry) then `scripts/generate-changelog-data.mjs` to regenerate `src/lib/changelogData.generated.ts`, committing both back (`[skip ci]`); run manually with `npm run changelog:data`.
+
+- **Public — <https://shday.app/changelog>:** chỉ commit `feat`/`fix`/`perf`, version rút gọn không metadata (`v2026.12.10.33`), bullet song ngữ VI/EN theo tính năng người dùng thấy. Mục tay đã duyệt trong Admin Zone hợp nhất vào và thắng khi trùng version.
+- **Public:** only `feat`/`fix`/`perf` commits, short version without build metadata, bilingual VI/EN user-facing bullets. Admin-approved manual entries merge in and win on version collisions.
+- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): toàn bộ phiên deploy — SHA đầy đủ, ordinal, phiên CI, commit + body, bảng file +/−, nút copy `git revert --no-commit <prev>..<sha>` theo phiên. Ghi chú rollback viết tay giữ nguyên cuối trang (route cũ `/admin/tech-notes` vẫn mở đúng mục này).
+- **Internal — <https://shday.app/admin/internal-changelog>** (Admin Zone, Admin SSO): every deploy session — full SHA, ordinal, CI run, commits + bodies, file +/− table, one-click copy of the per-session `git revert --no-commit <prev>..<sha>`. Hand-written rollback notes remain at the bottom (the legacy `/admin/tech-notes` route opens the same view).
+
+Lưu ý: dữ liệu tự sinh được bundle tĩnh vào JS và chỉ *hiển thị* sau cổng Admin SSO của app — tuyệt đối không ghi secret/token vào commit message hay changelog. · Note: generated data is statically bundled and only *rendered* behind the app's Admin SSO gate — never write secrets/tokens into commit messages or the changelog.
+
 ## Demo Pro Key
 - Enter `PRO-2026-UNLOCK` inside the **Pro** tab to unlock Ad-Free mode, Focus Mode, all 6 themes, and AES-256-GCM encrypted backup snapshots immediately.

@@ -92,6 +92,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
   { path: '/admin/promo-codes', tab: 'admin', labelVi: 'Mã Promo', labelEn: 'Promo Codes', group: 'admin' },
   { path: '/admin/sitemap', tab: 'admin', labelVi: 'Sơ đồ trang', labelEn: 'Sitemap', group: 'admin' },
   { path: '/admin/tech-blog', tab: 'admin', labelVi: 'Tech Blog (soạn bài)', labelEn: 'Tech Blog (composer)', group: 'admin' },
+  { path: '/admin/internal-changelog', tab: 'admin', labelVi: 'Nhật ký kỹ thuật nội bộ', labelEn: 'Internal Changelog', group: 'admin' },
 ] as const;
 
 const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
