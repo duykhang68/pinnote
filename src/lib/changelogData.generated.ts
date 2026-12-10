@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:50:31.402Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:53:43.981Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-a5e572e",
+  "version": "v2026.12.11.27+177.a5e572e",
+  "publicVersion": "v2026.12.11.27",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:53:43 GMT+7",
+  "recordedAtIso": "2026-12-10T21:53:43.953Z",
+  "sha": "a5e572ee0beaad885e1af6d043db4781df95ef0f",
+  "shortSha": "a5e572e",
+  "ordinal": 177,
+  "runId": "48656354999",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48656354999",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 708,
+  "deletions": 45,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "a5e572e",
+    "type": "fix",
+    "scope": "home",
+    "label": "wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]",
+    "body": ""
+   },
+   {
+    "shortSha": "09bfb1f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 15eb27f [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 358,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/sw.js",
+    "additions": 53,
+    "deletions": 27
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 29,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 114,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/main.tsx",
+    "additions": 119,
+    "deletions": 12
+   }
+  ],
+  "previousSha": "15eb27f1b73569ad2e9f3aeac0041f8d15ff820b"
+ },
  {
   "id": "deploy-15eb27f",
   "version": "v2026.12.11.26+175.15eb27f",
@@ -7760,6 +7840,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-a5e572e",
+  "version": "v2026.12.11.27",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Home — wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]",
+  "titleEn": "Home — wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]",
+  "changesVi": [
+   "Home — wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]"
+  ],
+  "changesEn": [
+   "Home — wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]"
+  ],
+  "sourceSha": "a5e572ee0beaad885e1af6d043db4781df95ef0f",
+  "sourceShortSha": "a5e572e"
+ },
  {
   "id": "auto-15eb27f",
   "version": "v2026.12.11.26",

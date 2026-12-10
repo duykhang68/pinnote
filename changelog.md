@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.27+177.a5e572e] — 2 commits lên production
+<!-- deploy-entry sha=a5e572ee0beaad885e1af6d043db4781df95ef0f version=v2026.12.11.27+177.a5e572e run=48656354999 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:53:43 GMT+7 (2026-12-10T21:53:43.953Z)
+- **Commit deploy:** `a5e572ee0beaad885e1af6d043db4781df95ef0f` (ordinal 177)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48656354999 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +708 / −45 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `a5e572e` (home) wire EN-first landing locale; integrate AI Studio SW v2 + error boundary [PRM-150]
+
+**docs**
+
+- `09bfb1f` (changelog) record successful Cloudflare deploy 15eb27f [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `coding.md` | 358 | 0 |
+| M | `public/sw.js` | 53 | 27 |
+| M | `src/App.tsx` | 29 | 5 |
+| M | `src/lib/changelogData.generated.ts` | 114 | 1 |
+| M | `src/main.tsx` | 119 | 12 |
+
 ## [v2026.12.11.26+175.15eb27f] — 2 commits lên production
 <!-- deploy-entry sha=15eb27f1b73569ad2e9f3aeac0041f8d15ff820b version=v2026.12.11.26+175.15eb27f run=48655740730 -->
 
