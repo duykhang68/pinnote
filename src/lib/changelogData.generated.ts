@@ -6,9 +6,281 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T13:20:48.998Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:14:34.754Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-da3f0af",
+  "version": "v2026.12.10.34+80.da3f0af",
+  "publicVersion": "v2026.12.10.34",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:14:34 GMT+7",
+  "recordedAtIso": "2026-12-10T14:14:34.726Z",
+  "sha": "da3f0af3a068cb7f90b8c164a0ab137c790bd32c",
+  "shortSha": "da3f0af",
+  "ordinal": 80,
+  "runId": "48565305921",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48565305921",
+  "trigger": "workflow_dispatch",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 7,
+  "fileCount": 32,
+  "additions": 12996,
+  "deletions": 2736,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "Harry",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "6f2e93a",
+    "type": "feat",
+    "scope": null,
+    "label": "Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)",
+    "body": ""
+   },
+   {
+    "shortSha": "5f94bff",
+    "type": "feat",
+    "scope": "changelog",
+    "label": "twin auto changelogs — public /changelog + internal /admin/internal-changelog",
+    "body": "Public /changelog is now auto-generated from changelog.md (feat/fix/perf only, short CalVer without build metadata, bilingual VI/EN, merged with admin-approved entries). Internal technical log lives in Admin Zone at /admin/internal-changelog: every deploy session with full SHA, ordinal, CI run, commits+bodies, file +/− table, search/type filters, and one-click per-session git revert copy; legacy manual tech notes kept at the bottom (/admin/tech-notes alias retained). New scripts/generate-changelog-data.mjs runs automatically via update-changelog.mjs after each successful deploy; CI commits ch…"
+   },
+   {
+    "shortSha": "d926dc4",
+    "type": "feat",
+    "scope": "beta",
+    "label": "remove all demo/fallback data, source /changelog from real deploy log",
+    "body": "- Empty seeded users/orders/changelogs/notices/tech notes/audit/search metrics\n- Purge legacy AI-Studio seeds on load (admin, guide downloads, paid API, ads)\n- computeSmartInsights derives from real orders/users (no fake baselines/floors)\n- /changelog fetches and parses changelog.md deploy entries, bilingual + CLS=0\n- Remove demo license key PRO-2026-UNLOCK and ?demo=1 trigger"
+   },
+   {
+    "shortSha": "da3f0af",
+    "type": "feat",
+    "scope": "pricing",
+    "label": "audit Pro entitlements + bilingual benefits comparison table",
+    "body": "- Add Full Benefits & Entitlements Comparison Table (Free/Daily Limit/\nMonthly/Student/Yearly/3-Devices/Lifetime) inside Choose a Plan:\nVI-first + EN pairs driven by the active UI locale, flat 0px corners,\nzero shadows, CLS=0 static table, mobile horizontal scroll with\nsticky first column.\n- Audit-verified rows: slash/Ghost Text, unlimited 3-note folders,\ndual/single layouts, Word-Break and TXT/JSON export are free for all;\nFocus Mode+Split, 6 themes, AES-256 snapshots, ad-free and Paid API\nquotas are the real Pro gates; clean watermark-free A4 PDF is\nLifetime-only; no Pomodoro timer exists i…"
+   },
+   {
+    "shortSha": "a4c18b1",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 08896c6 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "62fb78c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "checkpoint domain swap shday.app -> Pinnote [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "9e25600",
+    "type": "ci",
+    "scope": null,
+    "label": "use wrangler 4 (reads wrangler.jsonc D1/R2 bindings)",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 16,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "README.md",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 85,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 7122,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/schema.sql => migrations/0001_init.sql",
+    "additions": 26,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_redirects",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "D",
+    "path": "public/changelog.md",
+    "additions": 0,
+    "deletions": 1408
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/generate-changelog-data.mjs",
+    "additions": 242,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/update-changelog.mjs",
+    "additions": 30,
+    "deletions": 21
+   },
+   {
+    "status": "M",
+    "path": "server.ts",
+    "additions": 6,
+    "deletions": 79
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 5,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 23,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/components/ChangelogView.tsx",
+    "additions": 80,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 318,
+    "deletions": 21
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 45,
+    "deletions": 27
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminApiOpsTab.tsx",
+    "additions": 1,
+    "deletions": 17
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 16,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/admin/AdminInternalChangelogTab.tsx",
+    "additions": 290,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adEngine.ts",
+    "additions": 42,
+    "deletions": 298
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 187,
+    "deletions": 513
+   },
+   {
+    "status": "A",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 3967,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/deployChangelog.ts",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/guideDownloadClient.ts",
+    "additions": 7,
+    "deletions": 74
+   },
+   {
+    "status": "M",
+    "path": "src/lib/paidApiClient.ts",
+    "additions": 51,
+    "deletions": 152
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/admin.ts",
+    "additions": 9,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/types/changelog.ts",
+    "additions": 69,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 220,
+    "deletions": 62
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 15,
+    "deletions": 16
+   }
+  ],
+  "previousSha": "08896c69b88c229f62f04a74defa108af244fed5"
+ },
  {
   "id": "deploy-08896c6",
   "version": "v2026.12.10.33+73.08896c6",
@@ -3543,6 +3815,27 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-da3f0af",
+  "version": "v2026.12.10.34",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Tính năng mới — Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)",
+  "titleEn": "Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)",
+  "changesVi": [
+   "Tính năng mới — Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)",
+   "Changelog — twin auto changelogs — public /changelog + internal /admin/internal-changelog",
+   "Beta — remove all demo/fallback data, source /changelog from real deploy log",
+   "Pricing — audit Pro entitlements + bilingual benefits comparison table"
+  ],
+  "changesEn": [
+   "Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)",
+   "Changelog — twin auto changelogs — public /changelog + internal /admin/internal-changelog",
+   "Beta — remove all demo/fallback data, source /changelog from real deploy log",
+   "Pricing — audit Pro entitlements + bilingual benefits comparison table"
+  ],
+  "sourceSha": "da3f0af3a068cb7f90b8c164a0ab137c790bd32c",
+  "sourceShortSha": "da3f0af"
+ },
  {
   "id": "auto-08896c6",
   "version": "v2026.12.10.33",

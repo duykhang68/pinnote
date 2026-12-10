@@ -99,6 +99,99 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.34+80.da3f0af] — 7 commits lên production
+<!-- deploy-entry sha=da3f0af3a068cb7f90b8c164a0ab137c790bd32c version=v2026.12.10.34+80.da3f0af run=48565305921 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:14:34 GMT+7 (2026-12-10T14:14:34.726Z)
+- **Commit deploy:** `da3f0af3a068cb7f90b8c164a0ab137c790bd32c` (ordinal 80)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48565305921 — attempt 1 · trigger: `workflow_dispatch` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 7 commit · 32 file thay đổi · +12996 / −2736 dòng
+- **Tác giả commit:** github-actions[bot], Harry, duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `6f2e93a` Cloudflare backend on D1 pinnotedb + R2 pinnote-media (Pages _worker.js, CI migrations)
+- `5f94bff` (changelog) twin auto changelogs — public /changelog + internal /admin/internal-changelog
+- `d926dc4` (beta) remove all demo/fallback data, source /changelog from real deploy log
+- `da3f0af` (pricing) audit Pro entitlements + bilingual benefits comparison table
+
+**docs**
+
+- `a4c18b1` (changelog) record successful Cloudflare deploy 08896c6 [skip ci]
+- `62fb78c` (changelog) checkpoint domain swap shday.app -> Pinnote [skip ci]
+
+**ci**
+
+- `9e25600` use wrangler 4 (reads wrangler.jsonc D1/R2 bindings)
+
+Chi tiết từ body commit `5f94bff`:
+
+- Public /changelog is now auto-generated from changelog.md (feat/fix/perf only, short CalVer without build metadata, bilingual VI/EN, merged with admin-approved entries). Internal technical log lives in Admin Zone at /admin/internal-changelog: every deploy session with full SHA, ordinal, CI run, commits+bodies, file +/− table, search/type filters, and one-click per-session git revert copy; legacy manual tech notes kept at the bottom (/admin/tech-notes alias retained). New scripts/generate-changelog-data.mjs runs automatically via update-changelog.mjs after each successful deploy; CI commits changelog.md + generated data back [skip ci]. Removed public/changelog.md (old URL 301s to /changelog) so the technical log is no longer exposed publicly. Verified in isolated worktree: tsc --noEmit green, Cloudflare build green, dist has no changelog.md, bundle contains new routes.
+
+Chi tiết từ body commit `d926dc4`:
+
+- - Empty seeded users/orders/changelogs/notices/tech notes/audit/search metrics
+- - Purge legacy AI-Studio seeds on load (admin, guide downloads, paid API, ads)
+- - computeSmartInsights derives from real orders/users (no fake baselines/floors)
+- - /changelog fetches and parses changelog.md deploy entries, bilingual + CLS=0
+- - Remove demo license key PRO-2026-UNLOCK and ?demo=1 trigger
+
+Chi tiết từ body commit `da3f0af`:
+
+- - Add Full Benefits & Entitlements Comparison Table (Free/Daily Limit/
+- Monthly/Student/Yearly/3-Devices/Lifetime) inside Choose a Plan:
+- VI-first + EN pairs driven by the active UI locale, flat 0px corners,
+- zero shadows, CLS=0 static table, mobile horizontal scroll with
+- sticky first column.
+- - Audit-verified rows: slash/Ghost Text, unlimited 3-note folders,
+- dual/single layouts, Word-Break and TXT/JSON export are free for all;
+- Focus Mode+Split, 6 themes, AES-256 snapshots, ad-free and Paid API
+- quotas are the real Pro gates; clean watermark-free A4 PDF is
+- Lifetime-only; no Pomodoro timer exists in the current build.
+- - Capitalize Daily Limit card title; payment note Stripe -> Polar.
+- - Align all 6 Polar product descriptions with coded reality via MCP.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 16 | 3 |
+| M | `README.md` | 13 | 0 |
+| M | `changelog.md` | 85 | 8 |
+| M | `coding.md` | 7122 | 0 |
+| M | `worker/schema.sql => migrations/0001_init.sql` | 26 | 9 |
+| M | `package.json` | 1 | 0 |
+| M | `public/_redirects` | 4 | 0 |
+| D | `public/changelog.md` | 0 | 1408 |
+| M | `scripts/build-cloudflare-pages.mjs` | 29 | 0 |
+| A | `scripts/generate-changelog-data.mjs` | 242 | 0 |
+| M | `scripts/update-changelog.mjs` | 30 | 21 |
+| M | `server.ts` | 6 | 79 |
+| M | `src/App.tsx` | 5 | 2 |
+| M | `src/components/AdminZoneView.tsx` | 23 | 12 |
+| M | `src/components/ChangelogView.tsx` | 80 | 14 |
+| M | `src/components/ProUpgradeView.tsx` | 318 | 21 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 45 | 27 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 17 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 16 | 0 |
+| A | `src/components/admin/AdminInternalChangelogTab.tsx` | 290 | 0 |
+| M | `src/lib/adEngine.ts` | 42 | 298 |
+| M | `src/lib/adminStore.ts` | 187 | 513 |
+| A | `src/lib/changelogData.generated.ts` | 3967 | 0 |
+| A | `src/lib/deployChangelog.ts` | 75 | 0 |
+| M | `src/lib/guideDownloadClient.ts` | 7 | 74 |
+| M | `src/lib/paidApiClient.ts` | 51 | 152 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `src/types/admin.ts` | 9 | 0 |
+| A | `src/types/changelog.ts` | 69 | 0 |
+| M | `worker/index.ts` | 220 | 62 |
+| M | `wrangler.jsonc` | 15 | 16 |
+
 ## [v2026.12.10.33+73.08896c6] — 2 commits lên production
 <!-- deploy-entry sha=08896c69b88c229f62f04a74defa108af244fed5 version=v2026.12.10.33+73.08896c6 run=48480812128 -->
 
