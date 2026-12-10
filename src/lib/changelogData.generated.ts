@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:30:16.440Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:31:49.279Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ab1f85e",
+  "version": "v2026.12.11.14+149.ab1f85e",
+  "publicVersion": "v2026.12.11.14",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:31:49 GMT+7",
+  "recordedAtIso": "2026-12-10T20:31:49.242Z",
+  "sha": "ab1f85e7157a54005793e032bb8a6da1bd04061c",
+  "shortSha": "ab1f85e",
+  "ordinal": 149,
+  "runId": "48640900979",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48640900979",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 279,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "875094f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 74962cf [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ab1f85e",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish journal post #4 — silent role pre-check [PRM-145]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0004-silent-role-precheck.md",
+    "additions": 89,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0004-terminal-excerpt.txt",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "74962cf195384af039a9dca40ef4b79d105c8898"
+ },
  {
   "id": "deploy-74962cf",
   "version": "v2026.12.11.13+147.74962cf",

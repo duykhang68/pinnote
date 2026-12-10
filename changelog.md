@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.14+149.ab1f85e] — 2 commits lên production
+<!-- deploy-entry sha=ab1f85e7157a54005793e032bb8a6da1bd04061c version=v2026.12.11.14+149.ab1f85e run=48640900979 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:31:49 GMT+7 (2026-12-10T20:31:49.242Z)
+- **Commit deploy:** `ab1f85e7157a54005793e032bb8a6da1bd04061c` (ordinal 149)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48640900979 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +279 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `875094f` (changelog) record successful Cloudflare deploy 74962cf [skip ci]
+- `ab1f85e` (techblog) publish journal post #4 — silent role pre-check [PRM-145]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 26 | 0 |
+| A | `content/internal-techblog/0004-silent-role-precheck.md` | 89 | 0 |
+| A | `content/internal-techblog/0004-terminal-excerpt.txt` | 29 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 102 | 1 |
+
 ## [v2026.12.11.13+147.74962cf] — 2 commits lên production
 <!-- deploy-entry sha=74962cf195384af039a9dca40ef4b79d105c8898 version=v2026.12.11.13+147.74962cf run=48640550521 -->
 
