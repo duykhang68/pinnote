@@ -99,6 +99,100 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.51+122.103b2a0] — 9 commits lên production
+<!-- deploy-entry sha=103b2a0e2d0ad14554d603a3718e055f9988e255 version=v2026.12.10.51+122.103b2a0 run=48591921465 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 23:23:29 GMT+7 (2026-12-10T16:23:29.840Z)
+- **Commit deploy:** `103b2a0e2d0ad14554d603a3718e055f9988e255` (ordinal 122)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48591921465 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 9 commit · 29 file thay đổi · +6358 / −649 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `6567e7e` (i18n) Batch 4c — Admin Analytics single-language by locale
+- `fbad59a` (commerce) full /pricing page + dedicated /checkout (VietQR + Polar)
+- `4a89043` (i18n) Batch 4d — Admin Promo/SEO/Sitemap single-language
+- `950aa37` (i18n) Batch 4e — Admin Users/Payments single-language
+- `3cf2cf0` (i18n) Batch 4f — Admin API Ops single-language
+- `62a110f` (i18n) Batch 4g — Internal Changelog labels single-language
+
+**fix**
+
+- `a0e021a` (ci) regenerate bun.lock for qrcode deps
+- `103b2a0` (ci) drop package-lock.json (bun.lock is canonical)
+
+**docs**
+
+- `8a97fd4` (changelog) record successful Cloudflare deploy f4ae9c0 [skip ci]
+
+Chi tiết từ body commit `fbad59a`:
+
+- - /pricing: segmented All/Subscription/One-Time&Promo switch, real
+- entitlement bullets, CTAs to /checkout?plan=<slug>, Student callout,
+- live MarkdownSlashEditor preview, default-collapsed comparison
+- matrix, FAQ accordion; data extracted to pricingCatalog.ts
+- - /checkout: two-column layout, ?plan= switcher preserving promo,
+- Google SSO binding card, plan-aware promo validation, USD+VND
+- breakdown, VietQR tab with real EMVCo QR (memo SHDAY <PLAN> <ID>,
+- receiver via VIETQR_* env through status endpoint), Polar tab with
+- guide-to-VietQR banner while not live, ?status=success receipt
+- - worker: Polar success_url to /checkout, *.edu gate for Student,
+- vietqr public config in status response
+- - routing/SEO: /products alias, /checkout tab + noindex meta,
+- route tracking; fix pre-existing tsc error in AdminRouteTrackingTab
+- - deps: qrcode (+types) for client-side VietQR rendering
+- Bilingual VI-first/EN strings throughout; tsc + vite build green.
+
+Chi tiết từ body commit `a0e021a`:
+
+- CI runs bun install --frozen-lockfile; lockfile update for
+- qrcode + @types/qrcode (lockfile-only fix, no code change).
+
+Chi tiết từ body commit `103b2a0`:
+
+- The committed npm lockfile broke the workflow's wrangler install
+- step with strict peer resolution; bun.lock already carries the
+- qrcode deps.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `bun.lock` | 47 | 5 |
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 4214 | 0 |
+| M | `package.json` | 4 | 2 |
+| M | `scripts/audit-locale.mjs` | 1 | 1 |
+| M | `src/App.tsx` | 37 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 8 | 2 |
+| A | `src/components/CheckoutView.tsx` | 774 | 0 |
+| A | `src/components/PricingLivePreview.tsx` | 75 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 273 | 293 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 70 | 78 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 62 | 60 |
+| M | `src/components/admin/AdminInternalChangelogTab.tsx` | 10 | 8 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 42 | 41 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 39 | 55 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 28 | 32 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 65 | 59 |
+| M | `src/lib/changelogData.generated.ts` | 111 | 1 |
+| M | `src/lib/polarClient.ts` | 10 | 0 |
+| A | `src/lib/pricingCatalog.ts` | 298 | 0 |
+| M | `src/lib/promoCodes.ts` | 14 | 3 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/seoEngine.ts` | 14 | 1 |
+| M | `src/lib/sitemapTree.ts` | 5 | 4 |
+| A | `src/lib/vietQR.ts` | 95 | 0 |
+| M | `src/types/notes.ts` | 1 | 0 |
+| M | `worker/index.ts` | 20 | 2 |
+| M | `wrangler.jsonc` | 5 | 1 |
+
 ## [v2026.12.10.50+113.f4ae9c0] — 3 commits lên production
 <!-- deploy-entry sha=f4ae9c0e42efd45a7a7979f2ee567785e3302df5 version=v2026.12.10.50+113.f4ae9c0 run=48584959218 -->
 

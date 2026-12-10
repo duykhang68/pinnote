@@ -6,9 +6,276 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:50:41.089Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T16:23:29.873Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-103b2a0",
+  "version": "v2026.12.10.51+122.103b2a0",
+  "publicVersion": "v2026.12.10.51",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 23:23:29 GMT+7",
+  "recordedAtIso": "2026-12-10T16:23:29.840Z",
+  "sha": "103b2a0e2d0ad14554d603a3718e055f9988e255",
+  "shortSha": "103b2a0",
+  "ordinal": 122,
+  "runId": "48591921465",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48591921465",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 9,
+  "fileCount": 29,
+  "additions": 6358,
+  "deletions": 649,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "6567e7e",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4c — Admin Analytics single-language by locale",
+    "body": ""
+   },
+   {
+    "shortSha": "fbad59a",
+    "type": "feat",
+    "scope": "commerce",
+    "label": "full /pricing page + dedicated /checkout (VietQR + Polar)",
+    "body": "- /pricing: segmented All/Subscription/One-Time&Promo switch, real\nentitlement bullets, CTAs to /checkout?plan=<slug>, Student callout,\nlive MarkdownSlashEditor preview, default-collapsed comparison\nmatrix, FAQ accordion; data extracted to pricingCatalog.ts\n- /checkout: two-column layout, ?plan= switcher preserving promo,\nGoogle SSO binding card, plan-aware promo validation, USD+VND\nbreakdown, VietQR tab with real EMVCo QR (memo SHDAY <PLAN> <ID>,\nreceiver via VIETQR_* env through status endpoint), Polar tab with\nguide-to-VietQR banner while not live, ?status=success receipt\n- worker: Polar s…"
+   },
+   {
+    "shortSha": "4a89043",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4d — Admin Promo/SEO/Sitemap single-language",
+    "body": ""
+   },
+   {
+    "shortSha": "950aa37",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4e — Admin Users/Payments single-language",
+    "body": ""
+   },
+   {
+    "shortSha": "3cf2cf0",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4f — Admin API Ops single-language",
+    "body": ""
+   },
+   {
+    "shortSha": "62a110f",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4g — Internal Changelog labels single-language",
+    "body": ""
+   },
+   {
+    "shortSha": "a0e021a",
+    "type": "fix",
+    "scope": "ci",
+    "label": "regenerate bun.lock for qrcode deps",
+    "body": "CI runs bun install --frozen-lockfile; lockfile update for\nqrcode + @types/qrcode (lockfile-only fix, no code change)."
+   },
+   {
+    "shortSha": "103b2a0",
+    "type": "fix",
+    "scope": "ci",
+    "label": "drop package-lock.json (bun.lock is canonical)",
+    "body": "The committed npm lockfile broke the workflow's wrangler install\nstep with strict peer resolution; bun.lock already carries the\nqrcode deps."
+   },
+   {
+    "shortSha": "8a97fd4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f4ae9c0 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "bun.lock",
+    "additions": 47,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 4214,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 4,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 8,
+    "deletions": 2
+   },
+   {
+    "status": "A",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 774,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/PricingLivePreview.tsx",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 273,
+    "deletions": 293
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 70,
+    "deletions": 78
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminApiOpsTab.tsx",
+    "additions": 62,
+    "deletions": 60
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminInternalChangelogTab.tsx",
+    "additions": 10,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminPromoCodesTab.tsx",
+    "additions": 42,
+    "deletions": 41
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminRouteTrackingTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 39,
+    "deletions": 55
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSitemapTab.tsx",
+    "additions": 28,
+    "deletions": 32
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminUsersPayments.tsx",
+    "additions": 65,
+    "deletions": 59
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 111,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarClient.ts",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/pricingCatalog.ts",
+    "additions": 298,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/promoCodes.ts",
+    "additions": 14,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 14,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 5,
+    "deletions": 4
+   },
+   {
+    "status": "A",
+    "path": "src/lib/vietQR.ts",
+    "additions": 95,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 20,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 5,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f4ae9c0e42efd45a7a7979f2ee567785e3302df5"
+ },
  {
   "id": "deploy-f4ae9c0",
   "version": "v2026.12.10.50+113.f4ae9c0",
@@ -5257,6 +5524,35 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-103b2a0",
+  "version": "v2026.12.10.51",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 4c — Admin Analytics single-language by locale",
+  "titleEn": "I18n — Batch 4c — Admin Analytics single-language by locale",
+  "changesVi": [
+   "Ngôn ngữ — Batch 4c — Admin Analytics single-language by locale",
+   "Commerce — full /pricing page + dedicated /checkout (VietQR + Polar)",
+   "Ngôn ngữ — Batch 4d — Admin Promo/SEO/Sitemap single-language",
+   "Ngôn ngữ — Batch 4e — Admin Users/Payments single-language",
+   "Ngôn ngữ — Batch 4f — Admin API Ops single-language",
+   "Ngôn ngữ — Batch 4g — Internal Changelog labels single-language",
+   "CI — regenerate bun.lock for qrcode deps",
+   "CI — drop package-lock.json (bun.lock is canonical)"
+  ],
+  "changesEn": [
+   "I18n — Batch 4c — Admin Analytics single-language by locale",
+   "Commerce — full /pricing page + dedicated /checkout (VietQR + Polar)",
+   "I18n — Batch 4d — Admin Promo/SEO/Sitemap single-language",
+   "I18n — Batch 4e — Admin Users/Payments single-language",
+   "I18n — Batch 4f — Admin API Ops single-language",
+   "I18n — Batch 4g — Internal Changelog labels single-language",
+   "Ci — regenerate bun.lock for qrcode deps",
+   "Ci — drop package-lock.json (bun.lock is canonical)"
+  ],
+  "sourceSha": "103b2a0e2d0ad14554d603a3718e055f9988e255",
+  "sourceShortSha": "103b2a0"
+ },
  {
   "id": "auto-f4ae9c0",
   "version": "v2026.12.10.50",
