@@ -6,9 +6,294 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:20:42.751Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:34:07.514Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ff6fac1",
+  "version": "v2026.12.11.32+189.ff6fac1",
+  "publicVersion": "v2026.12.11.32",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:34:07 GMT+7",
+  "recordedAtIso": "2026-12-10T22:34:07.471Z",
+  "sha": "ff6fac15d398dcc24f012093850dd6e749316d51",
+  "shortSha": "ff6fac1",
+  "ordinal": 189,
+  "runId": "",
+  "runUrl": "local",
+  "trigger": "local (npm run changelog)",
+  "actor": "",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 39,
+  "additions": 7878,
+  "deletions": 1031,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "8d1e2df",
+    "type": "feat",
+    "scope": "commerce",
+    "label": "Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]",
+    "body": ""
+   },
+   {
+    "shortSha": "f9a6dae",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c4cb523 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ff6fac1",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #11 Polar entitlement + Cloud Sync retrospective [PRM-153] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 6243,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0011-polar-entitlement-sync-prm153.md",
+    "additions": 82,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0007_polar_entitlement_lifecycle.sql",
+    "additions": 50,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 140,
+    "deletions": 38
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 17,
+    "deletions": 16
+   },
+   {
+    "status": "M",
+    "path": "src/components/BackupView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandD1Dashboard.tsx",
+    "additions": 15,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 17,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandScreenPreviews.tsx",
+    "additions": 19,
+    "deletions": 16
+   },
+   {
+    "status": "M",
+    "path": "src/components/ChangelogView.tsx",
+    "additions": 0,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 73,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/components/ExtensionWelcomeView.tsx",
+    "additions": 67,
+    "deletions": 29
+   },
+   {
+    "status": "M",
+    "path": "src/components/LabubuPetCuddle.tsx",
+    "additions": 73,
+    "deletions": 87
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownSlashEditor.tsx",
+    "additions": 5,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/NotePrintModal.tsx",
+    "additions": 5,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 121,
+    "deletions": 315
+   },
+   {
+    "status": "M",
+    "path": "src/components/PublicDiscoveryView.tsx",
+    "additions": 48,
+    "deletions": 23
+   },
+   {
+    "status": "M",
+    "path": "src/components/ReceiptModal.tsx",
+    "additions": 7,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/components/RetentionHud.tsx",
+    "additions": 11,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/SandboxRoleSwitcher.tsx",
+    "additions": 15,
+    "deletions": 11
+   },
+   {
+    "status": "M",
+    "path": "src/components/SponsorBanner.tsx",
+    "additions": 13,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "src/components/ThemesView.tsx",
+    "additions": 26,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/UserGuideView.tsx",
+    "additions": 46,
+    "deletions": 63
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 84,
+    "deletions": 75
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminContentStudioTab.tsx",
+    "additions": 169,
+    "deletions": 118
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminDirectAdsTab.tsx",
+    "additions": 32,
+    "deletions": 31
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminInternalChangelogTab.tsx",
+    "additions": 3,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminPromoCodesTab.tsx",
+    "additions": 7,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminTechBlogTab.tsx",
+    "additions": 47,
+    "deletions": 53
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 23,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/authRole.ts",
+    "additions": 16,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleSyncClient.ts",
+    "additions": 6,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/lib/promoCodes.ts",
+    "additions": 8,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/smartJump.ts",
+    "additions": 15,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 270,
+    "deletions": 60
+   }
+  ],
+  "previousSha": "c4cb523bfeeebcf650019df8b31980865a0404d5"
+ },
  {
   "id": "deploy-c4cb523",
   "version": "v2026.12.11.31+186.c4cb523",
@@ -8215,6 +8500,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ff6fac1",
+  "version": "v2026.12.11.32",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Commerce — Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]",
+  "titleEn": "Commerce — Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]",
+  "changesVi": [
+   "Commerce — Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]"
+  ],
+  "changesEn": [
+   "Commerce — Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]"
+  ],
+  "sourceSha": "ff6fac15d398dcc24f012093850dd6e749316d51",
+  "sourceShortSha": "ff6fac1"
+ },
  {
   "id": "auto-7f27bb3",
   "version": "v2026.12.11.29",

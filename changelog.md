@@ -99,6 +99,72 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.32+189.ff6fac1] — 3 commits lên production
+<!-- deploy-entry sha=ff6fac15d398dcc24f012093850dd6e749316d51 version=v2026.12.11.32+189.ff6fac1 run= -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:34:07 GMT+7 (2026-12-10T22:34:07.471Z)
+- **Commit deploy:** `ff6fac15d398dcc24f012093850dd6e749316d51` (ordinal 189)
+- **Phiên GitHub Actions:** local (chạy tay sau phiên deploy thành công, không có run URL) · trigger: `local (npm run changelog)`
+- **Production:** https://shday.app/ (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 39 file thay đổi · +7878 / −1031 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `8d1e2df` (commerce) Polar D1 entitlement lifecycle, real Cloud Sync, CLS=0 and single-language UI [PRM-153]
+
+**docs**
+
+- `f9a6dae` (changelog) record successful Cloudflare deploy c4cb523 [skip ci]
+- `ff6fac1` (techblog) post #11 Polar entitlement + Cloud Sync retrospective [PRM-153] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 3 | 3 |
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 6243 | 0 |
+| A | `content/internal-techblog/0011-polar-entitlement-sync-prm153.md` | 82 | 0 |
+| A | `migrations/0007_polar_entitlement_lifecycle.sql` | 50 | 0 |
+| M | `src/App.tsx` | 140 | 38 |
+| M | `src/components/AdminZoneView.tsx` | 17 | 16 |
+| M | `src/components/BackupView.tsx` | 1 | 1 |
+| M | `src/components/BrandD1Dashboard.tsx` | 15 | 5 |
+| M | `src/components/BrandIdentityView.tsx` | 17 | 12 |
+| M | `src/components/BrandScreenPreviews.tsx` | 19 | 16 |
+| M | `src/components/ChangelogView.tsx` | 0 | 6 |
+| M | `src/components/CheckoutView.tsx` | 73 | 14 |
+| M | `src/components/ExtensionWelcomeView.tsx` | 67 | 29 |
+| M | `src/components/LabubuPetCuddle.tsx` | 73 | 87 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 5 | 2 |
+| M | `src/components/NotePrintModal.tsx` | 5 | 2 |
+| M | `src/components/ProUpgradeView.tsx` | 121 | 315 |
+| M | `src/components/PublicDiscoveryView.tsx` | 48 | 23 |
+| M | `src/components/ReceiptModal.tsx` | 7 | 5 |
+| M | `src/components/RetentionHud.tsx` | 11 | 1 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 15 | 11 |
+| M | `src/components/SponsorBanner.tsx` | 13 | 9 |
+| M | `src/components/ThemesView.tsx` | 26 | 2 |
+| M | `src/components/UserGuideView.tsx` | 46 | 63 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 84 | 75 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 169 | 118 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 32 | 31 |
+| M | `src/components/admin/AdminInternalChangelogTab.tsx` | 3 | 2 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 7 | 7 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 47 | 53 |
+| M | `src/index.css` | 23 | 2 |
+| M | `src/lib/adminStore.ts` | 5 | 3 |
+| M | `src/lib/authRole.ts` | 16 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+| M | `src/lib/googleSyncClient.ts` | 6 | 6 |
+| M | `src/lib/promoCodes.ts` | 8 | 8 |
+| M | `src/lib/smartJump.ts` | 15 | 4 |
+| M | `worker/index.ts` | 270 | 60 |
+
 ## [v2026.12.11.31+186.c4cb523] — 2 commits lên production
 <!-- deploy-entry sha=c4cb523bfeeebcf650019df8b31980865a0404d5 version=v2026.12.11.31+186.c4cb523 run=48661257237 -->
 
