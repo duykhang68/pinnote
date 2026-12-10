@@ -6,6 +6,8 @@ export interface PolarStatusResponse {
   env: 'sandbox' | 'production';
   products: Record<PolarPlanId, boolean>;
   missing: string[];
+  /** Direct Polar checkout-link URLs per plan (fallback when session checkout is unavailable). */
+  checkoutLinks?: Partial<Record<PolarPlanId, string>>;
 }
 
 const POLAR_STATUS_FALLBACK: PolarStatusResponse = {

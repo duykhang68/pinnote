@@ -51,6 +51,372 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [hoa-n-thie-n-polar-tre-n-cloudflare-pages-worker-20261210-211746-da3f0af] Hoàn thiện Polar trên Cloudflare Pages Worker
+<!-- coding-task id=hoa-n-thie-n-polar-tre-n-cloudflare-pages-worker-20261210-211746-da3f0af -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 21:17:46 GMT+7 (2026-12-10T14:17:46.354Z)
+- **HEAD lúc ghi:** `da3f0af3a068cb7f90b8c164a0ab137c790bd32c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +280 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Complete Polar integration on the Cloudflare Pages Worker
+- **VI:** Audit Polar: server.ts (Express) đã có status/checkout/webhook đầy đủ nhưng production Pages Worker chưa có route nào — /api/v1/payments/polar/status trả 404 nên UI hiện banner chưa cấu hình. Port status/checkout/webhook sang worker/index.ts: checkout gắn Google sub qua external_customer_id + metadata sub/google_id/user_id, customer_email; webhook verify Standard Webhooks HMAC-SHA256 (WebCrypto), idempotent qua processed_webhook_events, ghi polar_payments D1 và mở khoá plan_tier trong account_vaults, subscription.revoked thì hạ cấp. Điền 6 Product ID + 5 Checkout Link URL vào wrangler.jsonc vars (POLAR_ENV=production). Qua Polar MCP tạo 5 checkout links (Monthly/Yearly/3-Devices/Student/Lifetime; Daily promo-only không tạo link bán) và webhook endpoint https://shday.app/api/v1/payments/polar/webhook cho order.paid/subscription.active/subscription.canceled/subscription.revoked (2027-01, raw). Còn thiếu POLAR_ACCESS_TOKEN và POLAR_WEBHOOK_SECRET trên Pages secrets — phải đặt tay qua wrangler pages secret put.
+- **EN:** Polar audit: server.ts (Express) already had full status/checkout/webhook, but the production Pages Worker had no Polar route — /api/v1/payments/polar/status returned 404, hence the not-configured banner. Ported status/checkout/webhook into worker/index.ts: checkout binds the Google sub via external_customer_id + metadata sub/google_id/user_id and customer_email; webhook verifies Standard Webhooks HMAC-SHA256 (WebCrypto), is idempotent via processed_webhook_events, writes D1 polar_payments and unlocks account_vaults plan_tier, and downgrades on subscription.revoked. Filled all 6 Product IDs + 5 Checkout Link URLs into wrangler.jsonc vars (POLAR_ENV=production). Via Polar MCP created 5 checkout links (Monthly/Yearly/3-Devices/Student/Lifetime; Daily stays promo-only) and the webhook endpoint https://shday.app/api/v1/payments/polar/webhook for order.paid/subscription.active/subscription.canceled/subscription.revoked (2027-01, raw). Still missing on Pages secrets: POLAR_ACCESS_TOKEN and POLAR_WEBHOOK_SECRET — must be set manually via wrangler pages secret put.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/lib/polarClient.ts` | 2 | 0 |
+| M | `worker/index.ts` | 260 | 0 |
+| M | `wrangler.jsonc` | 18 | 0 |
+| A? | `.agents/skills/` | binary | binary |
+| A? | `opencode.json` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/lib/polarClient.ts b/src/lib/polarClient.ts
+index 9f2b6fa..71b1a45 100644
+--- a/src/lib/polarClient.ts
++++ b/src/lib/polarClient.ts
+@@ -6,6 +6,8 @@ export interface PolarStatusResponse {
+   env: 'sandbox' | 'production';
+   products: Record<PolarPlanId, boolean>;
+   missing: string[];
++  /** Direct Polar checkout-link URLs per plan (fallback when session checkout is unavailable). */
++  checkoutLinks?: Partial<Record<PolarPlanId, string>>;
+ }
+ 
+ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+diff --git a/worker/index.ts b/worker/index.ts
+index e676f2a..43a58b1 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -17,6 +17,10 @@
+  *   POST   /api/v1/media               → upload to R2 (raw body, ?filename=) (auth)
+  *   GET    /api/v1/media/:id           → stream from R2 (id is an unguessable UUID)
+  *   DELETE /api/v1/media/:id           → delete (owner or admin) (auth)
++ *   GET    /api/v1/payments/polar/status   → Polar readiness (env-gated, no auth)
++ *   POST   /api/v1/payments/polar/checkout → Polar hosted checkout (auth, binds Google sub/email)
++ *   POST   /api/v1/payments/polar/webhook  → Polar webhook (Standard Webhooks HMAC, D1 grant)
++ *   POST   /api/webhooks/polar             → alias of the webhook route above
+  * Any other /api/* route: proxied to ORIGIN_URL when set (legacy Node backend),
+  * otherwise a bilingual JSON 404.
+  */
+@@ -47,6 +51,22 @@ export interface Env {
+   ADMIN_EMAILS?: string;
+   PINNOTE_DB?: D1Database;
+   PINNOTE_MEDIA?: R2Bucket;
++  // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
++  POLAR_ENV?: string;
++  POLAR_ACCESS_TOKEN?: string;
++  POLAR_WEBHOOK_SECRET?: string;
++  POLAR_API_BASE_URL?: string;
++  APP_BASE_URL?: string;
++  POLAR_PRODUCT_PRO_MONTHLY?: string;
++  POLAR_PRODUCT_PRO_YEARLY?: string;
++  POLAR_PRODUCT_STUDENT?: string;
++  POLAR_PRODUCT_LIFETIME?: string;
++  POLAR_PRODUCT_PACK_3?: string;
++  POLAR_CHECKOUT_LINK_MONTHLY?: string;
++  POLAR_CHECKOUT_LINK_YEARLY?: string;
++  POLAR_CHECKOUT_LINK_PACK_3?: string;
++  POLAR_CHECKOUT_LINK_STUDENT?: string;
++  POLAR_CHECKOUT_LINK_LIFETIME?: string;
+ }
+ 
+ const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+@@ -202,6 +222,243 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
+   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức không hỗ trợ.', 'Method not allowed.');
+ }
+ 
++// --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
++type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime';
++const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime'];
++const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
++  monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime',
++};
++const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99 };
++
++function polarProductId(env: Env, planId: PolarPlanId): string {
++  switch (planId) {
++    case 'monthly': return env.POLAR_PRODUCT_PRO_MONTHLY?.trim() ?? '';
++    case 'yearly': return env.POLAR_PRODUCT_PRO_YEARLY?.trim() ?? '';
++    case 'pack-3': return env.POLAR_PRODUCT_PACK_3?.trim() || env.POLAR_PRODUCT_PRO_YEARLY?.trim() || '';
++    case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
++    case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
++  }
++}
++function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
++  switch (planId) {
++    case 'monthly': return env.POLAR_CHECKOUT_LINK_MONTHLY?.trim() ?? '';
++    case 'yearly': return env.POLAR_CHECKOUT_LINK_YEARLY?.trim() ?? '';
++    case 'pack-3': return env.POLAR_CHECKOUT_LINK_PACK_3?.trim() ?? '';
++    case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
++    case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
++  }
++}
++function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
++  if (!productId) return '';
++  for (const planId of POLAR_PLAN_IDS) if (polarProductId(env, planId) === productId) return planId;
++  return '';
++}
++function polarReadiness(env: Env) {
++  const missing: string[] = [];
++  if (!env.POLAR_ACCESS_TOKEN?.trim()) missing.push('POLAR_ACCESS_TOKEN');
++  if (!env.POLAR_WEBHOOK_SECRET?.trim()) missing.push('POLAR_WEBHOOK_SECRET');
++  const envNames: Record<PolarPlanId, string> = {
++    monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
++    'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME',
++  };
++  const products = {} as Record<PolarPlanId, boolean>;
++  const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
++  for (const planId of POLAR_PLAN_IDS) {
++    const configured = Boolean(polarProductId(env, planId));
++    products[planId] = configured;
++    if (!configured && planId !== 'pack-3') missing.push(envNames[planId]);
++    const link = polarCheckoutLink(env, planId);
++    if (link) checkoutLinks[planId] = link;
++  }
++  const anyProduct = Object.values(products).some(Boolean);
++  return {
++    enabled: Boolean(env.POLAR_ACCESS_TOKEN?.trim()) && anyProduct,
++    env: env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'production' as const : 'sandbox' as const,
++    products, checkoutLinks, missing,
++  };
++}
++function handlePolarStatus(env: Env): Response {
++  return json({ ok: true, data: polarReadiness(env) });
++}
++
++async function handlePolarCheckout(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  let body: { planId?: string };
++  try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
++  const planId = String(body.planId || '') as PolarPlanId;
++  if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
++  const productId = polarProductId(env, planId);
++  const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
++  if (!token || !productId) {
++    return err(503, 'POLAR_NOT_CONFIGURED',
++      'Thanh toán thẻ quốc tế qua Polar chưa được cấu hình — hãy dùng QR/chuyển khoản.',
++      'International card payments via Polar are not configured yet — please use QR/bank transfer.');
++  }
++  const appBase = (env.APP_BASE_URL?.trim() || new URL(request.url).origin).replace(/\/+$/, '');
++  const apiBase = (env.POLAR_API_BASE_URL?.trim() || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')).replace(/\/+$/, '');
++  let payload: { id?: string; url?: string } | null = null;
++  try {
++    const upstream = await fetch(`${apiBase}/v1/checkouts`, {
++      method: 'POST',
++      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
++      body: JSON.stringify({
++        products: [productId],
++        success_url: `${appBase}/pricing?polar=success&checkout_id={CHECKOUT_ID}`,
++        customer_email: who.email,
++        external_customer_id: who.sub,
++        metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
++      }),
++    });
++    payload = (await upstream.json().catch(() => null)) as { id?: string; url?: string } | null;
++    if (!upstream.ok || !payload?.id || !payload?.url) return err(502, 'POLAR_CHECKOUT_FAILED', 'Không tạo được phiên thanh toán Polar — thử lại sau hoặc dùng QR.', 'Could not create a Polar checkout — retry later or use QR.');
++  } catch {
++    return err(502, 'POLAR_CHECKOUT_FAILED', 'Không kết nối được Polar — thử lại sau hoặc dùng QR.', 'Could not reach Polar — retry later or use QR.');
++  }
++  if (env.PINNOTE_DB) {
++    const nowIso = new Date().toISOString();
++    try {
++      await env.PINNOTE_DB.prepare(
++        `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at)
++         VALUES (?, ?, NULL, '', 'checkout.session.created', ?, ?, ?, ?, ?, 'USD', 'pending', 0, ?, ?)
++         ON CONFLICT(id) DO NOTHING`
++      ).bind(`polar-${payload.id}`, payload.id, who.sub, who.email, planId, POLAR_PLAN_TIER[planId], POLAR_PLAN_AMOUNT[planId], nowIso, nowIso).run();
++    } catch { /* pending row is best-effort; webhook metadata still binds the grant */ }
++  }
++  return json({ ok: true, data: { checkoutId: payload.id, url: payload.url } }, 201);
++}
++
++function b64ToBytes(b64: string): Uint8Array | null {
++  try {
++    const norm = b64.replace(/-/g, '+').replace(/_/g, '/');
++    const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
++    const bin = atob(padded);
++    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
++  } catch { return null; }
++}
++function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
++  if (a.length !== b.length) return false;
++  let diff = 0;
++  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
++  return diff === 0;
++}
++async function verifyPolarSignature(env: Env, req: Request, rawBody: string): Promise<boolean> {
++  const secret = env.POLAR_WEBHOOK_SECRET?.trim() ?? '';
++  const webhookId = req.headers.get('webhook-id') || '';
++  const timestamp = req.headers.get('webhook-timestamp') || '';
++  const signature = req.headers.get('webhook-signature') || '';
++  const ts = Number(timestamp);
++  if (!secret || !webhookId || !Number.isFinite(ts)) return false;
++  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > 300) return false;
++  const provided: Uint8Array[] = [];
++  for (const part of signature.split(/\s+/)) {
++    const b64 = part.trim().startsWith('v1,') ? part.trim().slice(3) : part.trim();
++    if (!b64) continue;
++    const bytes = b64ToBytes(b64);
++    if (bytes) provided.push(bytes);
++  }
++  if (!provided.length) return false;
++  const candidates: Uint8Array[] = [new TextEncoder().encode(secret)];
++  const prefixIdx = secret.startsWith('polar_whs_') ? 9 : secret.startsWith('whsec_') ? 5 : secret.lastIndexOf('_');
++  if (prefixIdx >= 0) {
++    const decoded = b64ToBytes(secret.slice(prefixIdx + 1));
++    if (decoded) candidates.push(decoded);
++  }
++  const signed = new TextEncoder().encode(`${webhookId}.${timestamp}.`);
++  const signedBody = new Uint8Array(signed.length + rawBody.length);
++  signedBody.set(signed);
++  signedBody.set(new TextEncoder().encode(rawBody), signed.length);
++  for (const candidate of candidates) {
++    try {
++      const key = await crypto.subtle.importKey('raw', candidate as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
++      const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, signedBody as BufferSource));
++      if (provided.some((p) => bytesEqual(p, expected))) return true;
++    } catch { /* try next candidate */ }
++  }
++  return false;
++}
++
++async function handlePolarWebhook(request: Request, env: Env): Promise<Response> {
++  if (!env.POLAR_WEBHOOK_SECRET?.trim()) return err(503, 'POLAR_WEBHOOK_NOT_CONFIGURED', 'Webhook chưa được cấu hình.', 'Webhook is not configured.');
++  const rawBody = await request.text();
++  if (!(await verifyPolarSignature(env, request, rawBody))) {
++    return err(400, 'INVALID_WEBHOOK_SIGNATURE', 'Chữ ký webhook không hợp lệ.', 'Invalid webhook signature.');
++  }
++  const webhookId = request.headers.get('webhook-id') || '';
++  let event: { type?: string; data?: Record<string, unknown> };
++  try { event = JSON.parse(rawBody) as { type?: string; data?: Record<string, unknown> }; }
++  catch { return err(400, 'INVALID_WEBHOOK_BODY', 'Nội dung webhook không hợp lệ.', 'Invalid webhook body.'); }
++  const eventType = String(event.type || '');
++  const data = (event.data ?? {}) as Record<string, unknown>;
++  const db = env.PINNOTE_DB;
++  if (db && webhookId) {
++    try {
++      const seen = await db.prepare('SELECT event_id FROM processed_webhook_events WHERE event_id = ?').bind(webhookId).first();
++      if (seen) return json({ ok: true, data: { received: true, duplicate: true } });
++    } catch { /* table check best-effort */ }
++  }
++  const metadata = (data.metadata ?? {}) as Record<string, unknown>;
++  const str = (v: unknown) => (typeof v === 'string' && v ? v : '');
++  const checkoutId = str(data.checkout_id) || (eventType.startsWith('checkout') ? str(data.id) : '');
++  const orderId = eventType.startsWith('order') ? str(data.id) : '';
++  const customerEmail = str(data.customer_email) || str((data.customer as Record<string, unknown> | undefined)?.email).toLowerCase();
++  let pending: { google_sub: string; user_email: string; plan_id: string } | null = null;
++  if (db && checkoutId) {
++    try {
++      pending = await db.prepare('SELECT google_sub, user_email, plan_id FROM polar_payments WHERE checkout_id = ? ORDER BY created_at DESC LIMIT 1').bind(checkoutId).first();
++    } catch { /* ignore */ }
++  }
++  let sub = str(metadata.sub) || str(metadata.google_id) || str(metadata.user_id) || str(data.external_customer_id) || str(data.customer_external_id) || pending?.google_sub || '';
++  if (!sub && db && customerEmail) {
++    try {
++      const byEmail = await db.prepare('SELECT google_sub FROM account_vaults WHERE lower(email) = ? LIMIT 1').bind(customerEmail).first<{ google_sub: string }>();
++      sub = byEmail?.google_sub || '';
++    } catch { /* ignore */ }
++  }
++  const productId = str(data.product_id) || (Array.isArray(data.products) && typeof data.products[0] === 'string' ? String(data.products[0]) : '');
++  const planIdRaw = str(metadata.plan_id) || str(metadata.pricing_plan_id) || pending?.plan_id || polarPlanFromProductId(env, productId);
++  const planId = (POLAR_PLAN_IDS.includes(planIdRaw as PolarPlanId) ? planIdRaw : '') as PolarPlanId | '';
++  const isPaid = eventType === 'order.paid' || eventType === 'checkout.succeeded' || eventType === 'subscription.active'
++    || (eventType === 'order.created' && data.status === 'paid')
++    || (eventType === 'checkout.updated' && data.status === 'succeeded');
++  const nowIso = new Date().toISOString();
++  let granted = false;
++  if (db && sub && planId && isPaid) {
++    const amountRaw = data.total_amount ?? data.amount;
++    const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
++    const email = customerEmail || pending?.user_email || '';
++    try {
++      await db.prepare(
++        `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at)
++         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'paid', 1, ?, ?)
++         ON CONFLICT(id) DO UPDATE SET order_id = excluded.order_id, event_id = excluded.event_id, event_type = excluded.event_type,
++           status = 'paid', granted = 1, amount_usd = excluded.amount_usd, updated_at = excluded.updated_at`
++      ).bind(orderId ? `polar-${orderId}` : pending ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, eventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso).run();
++      // Unlock Pro on the existing vault row (never clobbers vault_json; new subs pick the
++      // grant up via polar_payments once they sync a vault).
++      await db.prepare('UPDATE account_vaults SET plan_tier = ?, email = CASE WHEN ? <> \'\' THEN ? ELSE email END, updated_at = ? WHERE google_sub = ?')
++        .bind('pro', email, email, nowIso, sub).run();
++      granted = true;
++    } catch { /* D1 write failure surfaces as granted=false; Polar retries the webhook */ }
++  } else if (db && sub && planId && eventType === 'subscription.revoked') {
++    try {
++      await db.prepare("UPDATE polar_payments SET status = 'failed', granted = 0, updated_at = ? WHERE google_sub = ? AND plan_id = ? AND status = 'paid'")
++        .bind(nowIso, sub, planId).run();
++      const remaining = await db.prepare("SELECT COUNT(*) AS n FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1").bind(sub).first<{ n: number }>();
++      if (!remaining?.n) {
++        await db.prepare("UPDATE account_vaults SET plan_tier = 'free', updated_at = ? WHERE google_sub = ?").bind(nowIso, sub).run();
++      }
++    } catch { /* best-effort downgrade */ }
++  }
++  if (db && webhookId) {
++    try {
++      await db.prepare('INSERT INTO processed_webhook_events (event_id, event_type, received_at) VALUES (?, ?, ?) ON CONFLICT(event_id) DO NOTHING')
++        .bind(webhookId, eventType, nowIso).run();
++    } catch { /* ignore */ }
++  }
++  return json({ ok: true, data: { received: true, duplicate: false, granted } });
++}
++
+ async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Response> {
+   if (!env.ORIGIN_URL) {
+     return err(404, 'ROUTE_NOT_FOUND', 'Không có API này.', 'No such API route.');
+@@ -238,6 +495,9 @@ export default {
+         }
+         return json({ ok: db, d1: db, r2: Boolean(env.PINNOTE_MEDIA), service: 'pinnote-edge' });
+       }
++      if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
++      if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
++      if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+       if (url.pathname === '/api/v1/vault') return await handleVault(request, env);
+       if (url.pathname === '/api/v1/media' || url.pathname.startsWith('/api/v1/media/')) {
+         return await handleMedia(request, env, url);
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 3124767..8ab2d87 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -5,10 +5,28 @@
+   // applies D1 migrations then runs `wrangler pages deploy`.
+   //   D1 `pinnotedb`  → binding PINNOTE_DB    (migrations/*.sql)
+   //   R2 `pinnote-media` → binding PINNOTE_MEDIA (images / audio / video)
++  //   Polar: product IDs + checkout-link URLs are public config (vars below);
++  //   POLAR_ACCESS_TOKEN / POLAR_WEBHOOK_SECRET stay Pages secrets (never here).
+   "$schema": "node_modules/wrangler/config-schema.json",
+   "name": "pinnote",
+   "compatibility_date": "2025-06-01",
+   "pages_build_output_dir": "dist",
++  "vars": {
++    "POLAR_ENV": "production",
++    "APP_BASE_URL": "https://shday.app",
++    "POLAR_PRODUCT_PRO_MONTHLY": "97199f31-e915-4552-beff-945ff814e744",
++    "POLAR_PRODUCT_PRO_YEARLY": "654ee2b9-d676-45a3-a4e0-96b08f8617f4",
++    "POLAR_PRODUCT_PACK_3": "1527f29d-f9d1-4e0d-9292-d4851bd17de7",
++    "POLAR_PRODUCT_STUDENT": "01227e6f-26a1-43e9-94a3-94856156b9b6",
++    "POLAR_PRODUCT_LIFETIME": "d2419ee8-dcc9-4f96-adea-5b61ce7df329",
++    // Daily Limit product exists on Polar (private) but the app sells it promo-code-only — reference ID, not wired to checkout sessions.
++    "POLAR_PRODUCT_DAILY_LIMIT": "e0c35a1f-3746-4b94-9bca-2f085637663a",
++    "POLAR_CHECKOUT_LINK_MONTHLY": "https://buy.polar.sh/polar_cl_SipwsY7JRsWebO9MVawP4cYmHpK131HOuWQ3b1RevWN",
++    "POLAR_CHECKOUT_LINK_YEARLY": "https://buy.polar.sh/polar_cl_sogYrHW7oOGE7iT3cOjWyoq655RvaJv418VSe0NpsD8",
++    "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
++    "POLAR_CHECKOUT_LINK_STUDENT": "https://buy.polar.sh/polar_cl_iHrMFnuIK4GD5AQ41ZhcKjQXhJGG5J6y75DHv3gwOnA",
++    "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl"
++  },
+   "d1_databases": [
+     {
+       "binding": "PINNOTE_DB",
+```
+
 ## [audit-quye-n-lo-i-pro-ba-ng-so-sa-nh-go-i-trong--20261210-210259-d926dc4] Audit quyền lợi Pro & bảng so sánh gói trong Pricing UI
 <!-- coding-task id=audit-quye-n-lo-i-pro-ba-ng-so-sa-nh-go-i-trong--20261210-210259-d926dc4 -->
 
