@@ -1,5 +1,34 @@
 # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
 
+## Phạm vi dự án mới — không bề mặt nào được miễn trừ / New project scope — no protected surfaces (11/12/2026)
+
+Rule cũ của dự án Inner Peace — *"giữ nguyên `/focus` tuyệt đối, không đụng
+`/focus`"* — **đã bị bãi bỏ hoàn toàn** (chỉ còn là chứng tích lịch sử trong
+`coding.md`/Internal Techblog, không sửa hồi tố và không áp dụng lại). Từ
+nay **không route, trang hay component nào bị cấm sửa theo mặc định**: agent
+được sửa bất kỳ bề mặt nào nằm trong **scope của prompt/task hiện tại**.
+Ranh giới duy nhất của một task là scope mà prompt đó tự khai báo — bề mặt
+*ngoài* scope thì không đụng vì lý do scope, không phải vì được bảo vệ.
+Riêng **ngôn ngữ bề mặt người dùng**: US English là ngôn ngữ sản phẩm chính
+thức (mặc định `en`), ghi đè các khóa VI-mặc định và VI-first ở các mục dưới
+cho bề mặt user-facing; quy trình VI-first/song ngữ chỉ còn áp dụng cho
+**bản ghi nội bộ** (tóm tắt `coding.md`, Internal Techblog, Google Sheet,
+báo cáo với người dùng), vốn giữ nguyên tiếng Việt/song ngữ như trước.
+
+The former Inner Peace rule — *"keep `/focus` absolutely untouched"* — is
+**fully retired** (it survives only as history in `coding.md`/Internal
+Techblog, never rewritten retroactively and never re-applied). From now on
+**no route, page, or component is exempt from editing by default**: agents
+may modify any surface inside the **current prompt's scope**. The only
+boundary of a task is the scope its own prompt declares — surfaces *outside*
+that scope are left alone because they are out of scope, not because they
+are protected. For **user-facing language**: US English is the official
+product language (default `en`), superseding the Vietnamese-default and
+Vietnamese-first locks below for end-user surfaces; the Vietnamese-first /
+bilingual workflow now applies only to **internal records** (`coding.md`
+entries, Internal Techblog, Google Sheet, reports to the user), which stay
+Vietnamese/bilingual as before.
+
 ## Phạm vi dự án commerce mới / New commerce project scope (10/12/2026)
 
 Dự án **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page

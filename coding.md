@@ -51,6 +51,69 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [ba-i-bo-rule-ba-o-ve-focus-cu-a-du-a-n-inner-pea-20261211-065835-51cff47] Bãi bỏ rule bảo vệ /focus của dự án Inner Peace cũ, dự án mới sửa tự do theo scope prompt, EN là ngôn ngữ sản phẩm chính thức
+<!-- coding-task id=ba-i-bo-rule-ba-o-ve-focus-cu-a-du-a-n-inner-pea-20261211-065835-51cff47 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:58:35 GMT+7 (2026-12-10T23:58:35.547Z)
+- **HEAD lúc ghi:** `51cff47c35bedd9bc0127f5c6af7c44b8b5cfcc1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +29 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Retire the legacy Inner Peace /focus protection rule; new project edits freely per prompt scope, English is the official product language
+- **VI:** Thêm mục ghi đè đầu AGENTS.md: bãi bỏ hoàn toàn rule giữ nguyên /focus tuyệt đối của dự án Inner Peace cũ (chỉ còn chứng tích lịch sử trong coding.md/techblog, không sửa hồi tố); không route/trang/component nào miễn trừ mặc định, ranh giới duy nhất là scope prompt tự khai báo. Đồng thời chốt US English là ngôn ngữ sản phẩm mặc định cho bề mặt user-facing, ghi đè khóa VI-mặc định/VI-first cho bề mặt người dùng; bản ghi nội bộ (coding.md, techblog, Sheet, báo cáo) giữ tiếng Việt/song ngữ.
+- **EN:** Add a superseding section at the top of AGENTS.md: fully retire the old Inner Peace keep-/focus-untouched rule (history in coding.md/techblog only, never rewritten); no route/page/component is exempt by default, the only boundary is the current prompt scope. US English becomes the default product language for user-facing surfaces, superseding the Vietnamese-default/Vietnamese-first locks there; internal records keep Vietnamese/bilingual as before.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 29 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 20558ab..f61973d 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,5 +1,34 @@
+ # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
+ 
++## Phạm vi dự án mới — không bề mặt nào được miễn trừ / New project scope — no protected surfaces (11/12/2026)
++
++Rule cũ của dự án Inner Peace — *"giữ nguyên `/focus` tuyệt đối, không đụng
++`/focus`"* — **đã bị bãi bỏ hoàn toàn** (chỉ còn là chứng tích lịch sử trong
++`coding.md`/Internal Techblog, không sửa hồi tố và không áp dụng lại). Từ
++nay **không route, trang hay component nào bị cấm sửa theo mặc định**: agent
++được sửa bất kỳ bề mặt nào nằm trong **scope của prompt/task hiện tại**.
++Ranh giới duy nhất của một task là scope mà prompt đó tự khai báo — bề mặt
++*ngoài* scope thì không đụng vì lý do scope, không phải vì được bảo vệ.
++Riêng **ngôn ngữ bề mặt người dùng**: US English là ngôn ngữ sản phẩm chính
++thức (mặc định `en`), ghi đè các khóa VI-mặc định và VI-first ở các mục dưới
++cho bề mặt user-facing; quy trình VI-first/song ngữ chỉ còn áp dụng cho
++**bản ghi nội bộ** (tóm tắt `coding.md`, Internal Techblog, Google Sheet,
++báo cáo với người dùng), vốn giữ nguyên tiếng Việt/song ngữ như trước.
++
++The former Inner Peace rule — *"keep `/focus` absolutely untouched"* — is
++**fully retired** (it survives only as history in `coding.md`/Internal
++Techblog, never rewritten retroactively and never re-applied). From now on
++**no route, page, or component is exempt from editing by default**: agents
++may modify any surface inside the **current prompt's scope**. The only
++boundary of a task is the scope its own prompt declares — surfaces *outside*
++that scope are left alone because they are out of scope, not because they
++are protected. For **user-facing language**: US English is the official
++product language (default `en`), superseding the Vietnamese-default and
++Vietnamese-first locks below for end-user surfaces; the Vietnamese-first /
++bilingual workflow now applies only to **internal records** (`coding.md`
++entries, Internal Techblog, Google Sheet, reports to the user), which stay
++Vietnamese/bilingual as before.
++
+ ## Phạm vi dự án commerce mới / New commerce project scope (10/12/2026)
+ 
+ Dự án **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page
+```
+
 ## [kha-n-ca-p-kho-i-phu-c-google-sign-in-bo-sung-po-20261211-064508-40a193c] Khẩn cấp: khôi phục Google Sign-In — bổ sung popupRedirectResolver bị thiếu [PRM-159] [PRM-167]
 <!-- coding-task id=kha-n-ca-p-kho-i-phu-c-google-sign-in-bo-sung-po-20261211-064508-40a193c -->
 
