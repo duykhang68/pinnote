@@ -51,6 +51,296 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [tri-ch-kie-n-tru-c-bo-cu-c-pet-club-tha-nh-he-la-20261211-061411-3252e03] Trích kiến trúc bố cục Pet Club thành hệ layout dùng chung, tài liệu trên Branding [PRM-158]
+<!-- coding-task id=tri-ch-kie-n-tru-c-bo-cu-c-pet-club-tha-nh-he-la-20261211-061411-3252e03 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:14:11 GMT+7 (2026-12-10T23:14:11.969Z)
+- **HEAD lúc ghi:** `3252e036cb6d9122318ea52a684103ce2075c6ed` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +136 / −14 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Extract Pet Club layout architecture into shared primitives, documented on Branding [PRM-158]
+- **VI:** Audit không gian /pet-club (chỉ cấu trúc): cadence space-y-5, hero strip 3px + p-4/5, eyebrow mono + tiêu đề + subtitle 62ch, stat trio min-h 64px, split lg 2 cột gap-5, panel kẻ tóc 1px padding 16/20. Codify thành SITE_LAYOUT_TOKENS (src/lib/layoutArchitecture.ts, kèm danh sách màu Pet Club bị loại trừ khỏi hệ dùng chung) và primitives thuần cấu trúc trong src/components/layout/SiteLayout.tsx (SiteShell, ZoneStack, PageHero, SectionPanel, SplitGrid, StatTrio/StatCell, ActionRail) dùng biến --ws-* thừa hưởng của bề mặt — file primitives không chứa mã màu hex nào, mọi palette giữ nguyên 100%. Áp dụng thực tế: landing thay 6 container max-w-[1100px] trùng lặp bằng SiteShell (không đổi pixel), Branding thêm mục Kiến trúc Bố cục Toàn Dự án gồm bảng spec đọc từ tokens, wireframe phân vùng cao cố định 320px bằng div thuần, nguyên tắc tách Layout khỏi Màu và trạng thái áp dụng từng trang (pricing/checkout/blog/user-guide/word-break chuyển tiếp theo đợt qua primitives). Thêm alias /shday-branding (canonical vẫn /branding-identity). PetClubView và FocusCanvas untouched; tsc/build/audit-locale xanh.
+- **EN:** Audited the /pet-club spatial system (structure only): space-y-5 cadence, 3px hero strip + p-4/5 padding, mono eyebrow + title + 62ch subtitle, min-h-64px stat trio, lg 2-column gap-5 split, 1px hairline panels at 16/20px padding. Codified as SITE_LAYOUT_TOKENS (src/lib/layoutArchitecture.ts, with the excluded Pet Club palette list as an audit receipt) and pure-structure primitives in src/components/layout/SiteLayout.tsx (SiteShell, ZoneStack, PageHero, SectionPanel, SplitGrid, StatTrio/StatCell, ActionRail) inheriting each surface's --ws-* variables — the primitives file contains zero hex colors, every palette stays 100% intact. Adopted in practice: landing replaces its 6 duplicated max-w-[1100px] containers with SiteShell (zero pixel change), Branding gains an Overall Project Layout Architecture section with a token-driven spec grid, a fixed 320px zoning wireframe built from plain divs, the Layout-vs-Color separation principle, and per-page adoption status (pricing/checkout/blog/user-guide/word-break migrating via primitives in batches). Added the /shday-branding alias (canonical stays /branding-identity). PetClubView and FocusCanvas untouched; tsc/build/audit-locale green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BrandIdentityView.tsx` | 120 | 0 |
+| M | `src/components/HomeLandingView.tsx` | 13 | 12 |
+| M | `src/lib/seoEngine.ts` | 3 | 2 |
+| A? | `src/components/layout/` | binary | binary |
+| A? | `src/lib/layoutArchitecture.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index 6afead0..8a9a435 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -23,6 +23,8 @@ import { useViewportBucket } from '../hooks/useViewportBucket';
+ import type { BrandingKitContent, NoticeEntry } from '../types/admin';
+ import { isNoticePubliclyVisible } from '../lib/adminStore';
+ import { smartJumpToElement } from '../lib/smartJump';
++import { SectionPanel } from './layout/SiteLayout';
++import { SITE_LAYOUT_TOKENS } from '../lib/layoutArchitecture';
+ 
+ interface BrandIdentityViewProps {
+   locale?: 'vi' | 'en';
+@@ -863,6 +865,124 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+         </div>
+       </section>
+ 
++      {/* SECTION L — Overall Project Layout Architecture (PRM-158) */}
++      <SectionPanel
++        eyebrow={pick('KIẾN TRÚC BỐ CỤC · /layout-architecture', 'LAYOUT ARCHITECTURE · /layout-architecture')}
++        eyebrowTone="accent"
++        title={pick('Kiến trúc Bố cục Toàn Dự án', 'Overall Project Layout Architecture')}
++        titleId="branding-layout-title"
++        className="border-[#202124]"
++      >
++        <div className="space-y-4">
++          <p className="text-xs leading-relaxed text-[var(--ws-muted)] max-w-[72ch]">
++            {pick(
++              'Một ngữ pháp không gian dùng chung cho mọi bề mặt shday.app, trích từ hệ bố cục của /pet-club: khung chứa thống nhất, nhịp khoảng cách 20px giữa các vùng, đường kẻ tóc 1px, chiều cao đặt chỗ cố định để CLS bằng 0. Màu sắc không thuộc hệ này — mỗi trang giữ nguyên bảng màu, biến giao diện và màu trạng thái riêng của mình.',
++              'One shared spatial grammar for every shday.app surface, extracted from the /pet-club layout system: a unified container, a 20px cadence between zones, 1px hairline rules, and fixed reserved heights for CLS = 0. Color is not part of this system — every page keeps its own palette, theme variables, and status colors.',
++            )}
++          </p>
++
++          {/* Spatial spec — values read live from SITE_LAYOUT_TOKENS (no drift) */}
++          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
++            {[
++              {
++                label: pick('Khung chứa thống nhất', 'Unified container'),
++                value: `${SITE_LAYOUT_TOKENS.containerMaxPx}px`,
++                note: pick('Căn giữa, tràn đủ chiều rộng dưới mức này', 'Centered, full-width below this cap'),
++              },
++              {
++                label: pick('Lề trang ngang', 'Horizontal gutters'),
++                value: `${SITE_LAYOUT_TOKENS.gutterMobilePx}px → ${SITE_LAYOUT_TOKENS.gutterDesktopPx}px`,
++                note: pick('Điện thoại đơn → màn hình rộng', 'Single phone → wide screens'),
++              },
++              {
++                label: pick('Nhịp vùng dọc', 'Vertical zone cadence'),
++                value: `${SITE_LAYOUT_TOKENS.sectionGapPx}px`,
++                note: pick('Khoảng cách chuẩn giữa các vùng trang', 'Standard gap between page zones'),
++              },
++              {
++                label: pick('Điểm ngắt hiển thị', 'Responsive breakpoints'),
++                value: `${SITE_LAYOUT_TOKENS.breakpointsPx.singlePhone}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.iphoneDuo}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.desktop}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.wideDesktop}px`,
++                note: pick('Đơn · Duo tách đôi · Desktop · Rộng', 'Single · Duo split · Desktop · Wide'),
++              },
++              {
++                label: pick('Đường kẻ và bo góc', 'Hairlines and corners'),
++                value: `${SITE_LAYOUT_TOKENS.hairlinePx}px · 0px · none`,
++                note: pick('Kẻ tóc 1px, bo góc 0px, không đổ bóng', '1px hairline, 0px corners, no shadow'),
++              },
++              {
++                label: pick('Chiều cao đặt chỗ CLS', 'Reserved CLS heights'),
++                value: `${SITE_LAYOUT_TOKENS.heroActionMinHeightPx}px · ${SITE_LAYOUT_TOKENS.statCellMinHeightPx}px · ${SITE_LAYOUT_TOKENS.passActionMinHeightPx}px`,
++                note: pick('Hành động hero · ô thống kê · hàng hành động', 'Hero action · stat cell · action rail'),
++              },
++            ].map((row) => (
++              <div key={row.label} className="border border-[var(--ws-border)] bg-[var(--ws-canvas)] px-3 py-2.5 min-h-[64px]">
++                <span className="block text-[10px] font-semibold text-[var(--ws-muted)]">{row.label}</span>
++                <strong className="block text-sm font-bold text-[var(--ws-ink)] font-mono-num">{row.value}</strong>
++                <span className="block text-[11px] text-[var(--ws-muted)]">{row.note}</span>
++              </div>
++            ))}
++          </div>
++
++          {/* Zoning wireframe — fixed-height grid of bordered zones, zero images */}
++          <div>
++            <p className="text-[10px] font-bold tracking-wide uppercase text-[var(--ws-muted)]">
++              {pick('Sơ đồ phân vùng trang', 'Page zoning diagram')}
++            </p>
++            <div
++              className="mt-2 h-[320px] border border-[var(--ws-ink)] bg-[var(--ws-canvas)] p-3 grid grid-rows-[36px_56px_1fr_40px_40px_28px] gap-[6px]"
++              role="img"
++              aria-label={pick('Sơ đồ phân vùng: thanh đầu, vùng chính, lưới hai cột, bảng mở rộng, hàng hành động và chân trang', 'Zoning diagram: header bar, hero zone, two-column grid, disclosure panel, action rail, and footer')}
++            >
++              <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                {pick('Thanh đầu trang cố định', 'Fixed header bar')}
++              </div>
++              <div className="border border-[var(--ws-ink)] bg-[var(--ws-surface)] flex items-center justify-between gap-2 px-2">
++                <span className="font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">{pick('Vùng chính', 'Hero zone')}</span>
++                <span className="font-mono-num text-[10px] text-[var(--ws-muted)]">62ch</span>
++              </div>
++              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[6px] min-h-0">
++                <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                  {pick('Cột chính', 'Primary rail')}
++                </div>
++                <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] hidden sm:flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                  {pick('Cột phụ', 'Secondary rail')}
++                </div>
++              </div>
++              <div className="border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                {pick('Bảng mở rộng dần', 'Progressive disclosure')}
++              </div>
++              <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                {pick('Hàng hành động', 'Action rail')}
++              </div>
++              <div className="border border-[var(--ws-border)] bg-[var(--ws-canvas)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
++                {pick('Chân trang', 'Footer')}
++              </div>
++            </div>
++          </div>
++
++          <p className="text-xs leading-relaxed text-[var(--ws-muted)] max-w-[72ch]">
++            {pick(
++              'Nguyên tắc tách Layout khỏi Màu: hệ thống bố cục chỉ sở hữu kích thước, khoảng cách, lưới và chiều cao đặt chỗ; màu sắc luôn thuộc về bề mặt. Nhờ vậy /pet-club, /pricing, /checkout, /blog, /user-guide, /word-break và trang chủ dùng chung một nhịp không gian mà không trang nào bị nhuộm màu của trang khác.',
++              'The Layout vs Color separation principle: the layout system owns only dimensions, spacing, grids, and reserved heights; color always belongs to the surface. That is why /pet-club, /pricing, /checkout, /blog, /user-guide, /word-break, and the home page share one spatial rhythm without any page being repainted by another.',
++            )}
++          </p>
++
++          <ul className="divide-y divide-[var(--ws-border)] border border-[var(--ws-border)]">
++            {[
++              { route: '/pet-club', status: pick('Nguồn kiến trúc', 'Layout source') },
++              { route: '/', status: pick('Đã áp dụng khung chứa', 'Container adopted') },
++              { route: '/branding-identity', status: pick('Đã áp dụng + tài liệu này', 'Adopted + this documentation') },
++              { route: '/pricing · /checkout · /blog · /user-guide · /word-break', status: pick('Chuyển tiếp từng đợt qua primitives', 'Migrating in batches via primitives') },
++            ].map((row) => (
++              <li key={row.route} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
++                <span className="font-mono-num text-[11px] font-bold text-[var(--ws-ink)]">{row.route}</span>
++                <span className="text-[11px] font-semibold text-[var(--ws-muted)]">{row.status}</span>
++              </li>
++            ))}
++          </ul>
++        </div>
++      </SectionPanel>
++
+       {/* SECTION E — Editable Brand Story & Visual Guidelines Posts (Managed in Admin Studio) */}
+       {publishedBrandPosts.length > 0 && (
+         <section aria-label="Brand Story and Guidelines" className="space-y-3">
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index b17354f..cb0e6fa 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -12,6 +12,7 @@ import {
+ } from 'lucide-react';
+ import type { NavTab } from '../types/notes';
+ import type { SupportedLocale } from '../data/seoContent';
++import { SiteShell } from './layout/SiteLayout';
+ 
+ /**
+  * PRM-150 — Dedicated public landing page for `/` (https://shday.app/).
+@@ -252,7 +253,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+       <main>
+         {/* Hero — reserved min-height keeps the first paint shift-free */}
+         <section className="border-b border-[#DADCE0] bg-white px-4 py-12 sm:px-6 sm:py-16">
+-          <div className="mx-auto w-full max-w-[1100px]">
++          <SiteShell>
+             <p className="mb-4 inline-flex items-center gap-2 border border-[#202124] bg-[#E6F4EA] px-2 py-1 font-mono-num text-[10px] font-bold uppercase text-[#137333]">
+               {c.heroBadge}
+             </p>
+@@ -283,12 +284,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+               </button>
+             </div>
+             <p className="mt-3 font-mono-num text-[11px] text-[#5F6368]">{c.heroMicro}</p>
+-          </div>
++          </SiteShell>
+         </section>
+ 
+         {/* Pro CTA banner — the loudest block on the page */}
+         <section aria-label={c.proEyebrow} className="border-b-2 border-[#202124] bg-[#FBBC05] px-4 py-6 sm:px-6">
+-          <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-4">
++          <SiteShell className="flex flex-wrap items-center justify-between gap-4">
+             <div className="min-w-0 max-w-[720px]">
+               <p className="m-0 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#202124]">
+                 <Crown className="h-4 w-4 shrink-0" />
+@@ -309,12 +310,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+               {proCta}
+               <ArrowRight className="h-4 w-4 shrink-0" />
+             </button>
+-          </div>
++          </SiteShell>
+         </section>
+ 
+         {/* Core features */}
+         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
+-          <div className="mx-auto w-full max-w-[1100px]">
++          <SiteShell>
+             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.featuresEyebrow}</p>
+             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.featuresTitle}</h2>
+             <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+@@ -333,12 +334,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                 );
+               })}
+             </div>
+-          </div>
++          </SiteShell>
+         </section>
+ 
+         {/* Layouts / workflows */}
+         <section className="border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12">
+-          <div className="mx-auto w-full max-w-[1100px]">
++          <SiteShell>
+             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.layoutsEyebrow}</p>
+             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.layoutsTitle}</h2>
+             <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-3">
+@@ -368,12 +369,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                 </article>
+               ))}
+             </div>
+-          </div>
++          </SiteShell>
+         </section>
+ 
+         {/* Ecosystem */}
+         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
+-          <div className="mx-auto w-full max-w-[1100px]">
++          <SiteShell>
+             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.ecosystemEyebrow}</p>
+             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.ecosystemTitle}</h2>
+             <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+@@ -393,12 +394,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                 </button>
+               ))}
+             </div>
+-          </div>
++          </SiteShell>
+         </section>
+ 
+         {/* Final CTA */}
+         <section className="bg-[#202124] px-4 py-12 text-white sm:px-6">
+-          <div className="mx-auto w-full max-w-[1100px]">
++          <SiteShell>
+             <h2 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">{c.finalTitle}</h2>
+             <p className="m-0 mt-2 max-w-[560px] text-sm leading-relaxed text-[#E8EAED]">{c.finalBody}</p>
+             <div className="mt-5 flex flex-wrap items-center gap-2">
+@@ -421,7 +422,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                 {c.finalCtaPro}
+               </button>
+             </div>
+-          </div>
++          </SiteShell>
+         </section>
+       </main>
+ 
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 4115b98..900b5b4 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -265,11 +265,12 @@ export function parseLocationRoute(
+     };
+   }
+ 
+-  if (normalized === '/branding-identity') {
++  // PRM-158: /shday-branding is a readable alias; canonical stays /branding-identity.
++  if (normalized === '/branding-identity' || normalized === '/shday-branding') {
+     return {
+       tab: 'branding',
+       slug: null,
+-      pathname: normalized,
++      pathname: '/branding-identity',
+       isPrivateWorkspacePath: false,
+     };
+   }
+```
+
 ## [su-a-bo-e-m-changelog-hie-n-0-tha-nh-to-ng-tha-t-20261211-061113-10c3950] Sửa bộ đếm Changelog hiện 0 thành tổng thật [PRM-157]
 <!-- coding-task id=su-a-bo-e-m-changelog-hie-n-0-tha-nh-to-ng-tha-t-20261211-061113-10c3950 -->
 

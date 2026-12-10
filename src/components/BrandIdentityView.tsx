@@ -23,6 +23,8 @@ import { useViewportBucket } from '../hooks/useViewportBucket';
 import type { BrandingKitContent, NoticeEntry } from '../types/admin';
 import { isNoticePubliclyVisible } from '../lib/adminStore';
 import { smartJumpToElement } from '../lib/smartJump';
+import { SectionPanel } from './layout/SiteLayout';
+import { SITE_LAYOUT_TOKENS } from '../lib/layoutArchitecture';
 
 interface BrandIdentityViewProps {
   locale?: 'vi' | 'en';
@@ -862,6 +864,124 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
           </div>
         </div>
       </section>
+
+      {/* SECTION L — Overall Project Layout Architecture (PRM-158) */}
+      <SectionPanel
+        eyebrow={pick('KIẾN TRÚC BỐ CỤC · /layout-architecture', 'LAYOUT ARCHITECTURE · /layout-architecture')}
+        eyebrowTone="accent"
+        title={pick('Kiến trúc Bố cục Toàn Dự án', 'Overall Project Layout Architecture')}
+        titleId="branding-layout-title"
+        className="border-[#202124]"
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-[var(--ws-muted)] max-w-[72ch]">
+            {pick(
+              'Một ngữ pháp không gian dùng chung cho mọi bề mặt shday.app, trích từ hệ bố cục của /pet-club: khung chứa thống nhất, nhịp khoảng cách 20px giữa các vùng, đường kẻ tóc 1px, chiều cao đặt chỗ cố định để CLS bằng 0. Màu sắc không thuộc hệ này — mỗi trang giữ nguyên bảng màu, biến giao diện và màu trạng thái riêng của mình.',
+              'One shared spatial grammar for every shday.app surface, extracted from the /pet-club layout system: a unified container, a 20px cadence between zones, 1px hairline rules, and fixed reserved heights for CLS = 0. Color is not part of this system — every page keeps its own palette, theme variables, and status colors.',
+            )}
+          </p>
+
+          {/* Spatial spec — values read live from SITE_LAYOUT_TOKENS (no drift) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {[
+              {
+                label: pick('Khung chứa thống nhất', 'Unified container'),
+                value: `${SITE_LAYOUT_TOKENS.containerMaxPx}px`,
+                note: pick('Căn giữa, tràn đủ chiều rộng dưới mức này', 'Centered, full-width below this cap'),
+              },
+              {
+                label: pick('Lề trang ngang', 'Horizontal gutters'),
+                value: `${SITE_LAYOUT_TOKENS.gutterMobilePx}px → ${SITE_LAYOUT_TOKENS.gutterDesktopPx}px`,
+                note: pick('Điện thoại đơn → màn hình rộng', 'Single phone → wide screens'),
+              },
+              {
+                label: pick('Nhịp vùng dọc', 'Vertical zone cadence'),
+                value: `${SITE_LAYOUT_TOKENS.sectionGapPx}px`,
+                note: pick('Khoảng cách chuẩn giữa các vùng trang', 'Standard gap between page zones'),
+              },
+              {
+                label: pick('Điểm ngắt hiển thị', 'Responsive breakpoints'),
+                value: `${SITE_LAYOUT_TOKENS.breakpointsPx.singlePhone}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.iphoneDuo}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.desktop}px · ${SITE_LAYOUT_TOKENS.breakpointsPx.wideDesktop}px`,
+                note: pick('Đơn · Duo tách đôi · Desktop · Rộng', 'Single · Duo split · Desktop · Wide'),
+              },
+              {
+                label: pick('Đường kẻ và bo góc', 'Hairlines and corners'),
+                value: `${SITE_LAYOUT_TOKENS.hairlinePx}px · 0px · none`,
+                note: pick('Kẻ tóc 1px, bo góc 0px, không đổ bóng', '1px hairline, 0px corners, no shadow'),
+              },
+              {
+                label: pick('Chiều cao đặt chỗ CLS', 'Reserved CLS heights'),
+                value: `${SITE_LAYOUT_TOKENS.heroActionMinHeightPx}px · ${SITE_LAYOUT_TOKENS.statCellMinHeightPx}px · ${SITE_LAYOUT_TOKENS.passActionMinHeightPx}px`,
+                note: pick('Hành động hero · ô thống kê · hàng hành động', 'Hero action · stat cell · action rail'),
+              },
+            ].map((row) => (
+              <div key={row.label} className="border border-[var(--ws-border)] bg-[var(--ws-canvas)] px-3 py-2.5 min-h-[64px]">
+                <span className="block text-[10px] font-semibold text-[var(--ws-muted)]">{row.label}</span>
+                <strong className="block text-sm font-bold text-[var(--ws-ink)] font-mono-num">{row.value}</strong>
+                <span className="block text-[11px] text-[var(--ws-muted)]">{row.note}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Zoning wireframe — fixed-height grid of bordered zones, zero images */}
+          <div>
+            <p className="text-[10px] font-bold tracking-wide uppercase text-[var(--ws-muted)]">
+              {pick('Sơ đồ phân vùng trang', 'Page zoning diagram')}
+            </p>
+            <div
+              className="mt-2 h-[320px] border border-[var(--ws-ink)] bg-[var(--ws-canvas)] p-3 grid grid-rows-[36px_56px_1fr_40px_40px_28px] gap-[6px]"
+              role="img"
+              aria-label={pick('Sơ đồ phân vùng: thanh đầu, vùng chính, lưới hai cột, bảng mở rộng, hàng hành động và chân trang', 'Zoning diagram: header bar, hero zone, two-column grid, disclosure panel, action rail, and footer')}
+            >
+              <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                {pick('Thanh đầu trang cố định', 'Fixed header bar')}
+              </div>
+              <div className="border border-[var(--ws-ink)] bg-[var(--ws-surface)] flex items-center justify-between gap-2 px-2">
+                <span className="font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">{pick('Vùng chính', 'Hero zone')}</span>
+                <span className="font-mono-num text-[10px] text-[var(--ws-muted)]">62ch</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[6px] min-h-0">
+                <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                  {pick('Cột chính', 'Primary rail')}
+                </div>
+                <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] hidden sm:flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                  {pick('Cột phụ', 'Secondary rail')}
+                </div>
+              </div>
+              <div className="border border-dashed border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                {pick('Bảng mở rộng dần', 'Progressive disclosure')}
+              </div>
+              <div className="border border-[var(--ws-border)] bg-[var(--ws-surface)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                {pick('Hàng hành động', 'Action rail')}
+              </div>
+              <div className="border border-[var(--ws-border)] bg-[var(--ws-canvas)] flex items-center px-2 font-mono-num text-[10px] font-bold uppercase text-[var(--ws-muted)]">
+                {pick('Chân trang', 'Footer')}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs leading-relaxed text-[var(--ws-muted)] max-w-[72ch]">
+            {pick(
+              'Nguyên tắc tách Layout khỏi Màu: hệ thống bố cục chỉ sở hữu kích thước, khoảng cách, lưới và chiều cao đặt chỗ; màu sắc luôn thuộc về bề mặt. Nhờ vậy /pet-club, /pricing, /checkout, /blog, /user-guide, /word-break và trang chủ dùng chung một nhịp không gian mà không trang nào bị nhuộm màu của trang khác.',
+              'The Layout vs Color separation principle: the layout system owns only dimensions, spacing, grids, and reserved heights; color always belongs to the surface. That is why /pet-club, /pricing, /checkout, /blog, /user-guide, /word-break, and the home page share one spatial rhythm without any page being repainted by another.',
+            )}
+          </p>
+
+          <ul className="divide-y divide-[var(--ws-border)] border border-[var(--ws-border)]">
+            {[
+              { route: '/pet-club', status: pick('Nguồn kiến trúc', 'Layout source') },
+              { route: '/', status: pick('Đã áp dụng khung chứa', 'Container adopted') },
+              { route: '/branding-identity', status: pick('Đã áp dụng + tài liệu này', 'Adopted + this documentation') },
+              { route: '/pricing · /checkout · /blog · /user-guide · /word-break', status: pick('Chuyển tiếp từng đợt qua primitives', 'Migrating in batches via primitives') },
+            ].map((row) => (
+              <li key={row.route} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="font-mono-num text-[11px] font-bold text-[var(--ws-ink)]">{row.route}</span>
+                <span className="text-[11px] font-semibold text-[var(--ws-muted)]">{row.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </SectionPanel>
 
       {/* SECTION E — Editable Brand Story & Visual Guidelines Posts (Managed in Admin Studio) */}
       {publishedBrandPosts.length > 0 && (

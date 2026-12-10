@@ -265,11 +265,12 @@ export function parseLocationRoute(
     };
   }
 
-  if (normalized === '/branding-identity') {
+  // PRM-158: /shday-branding is a readable alias; canonical stays /branding-identity.
+  if (normalized === '/branding-identity' || normalized === '/shday-branding') {
     return {
       tab: 'branding',
       slug: null,
-      pathname: normalized,
+      pathname: '/branding-identity',
       isPrivateWorkspacePath: false,
     };
   }

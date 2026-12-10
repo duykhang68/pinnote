@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { NavTab } from '../types/notes';
 import type { SupportedLocale } from '../data/seoContent';
+import { SiteShell } from './layout/SiteLayout';
 
 /**
  * PRM-150 — Dedicated public landing page for `/` (https://shday.app/).
@@ -252,7 +253,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
       <main>
         {/* Hero — reserved min-height keeps the first paint shift-free */}
         <section className="border-b border-[#DADCE0] bg-white px-4 py-12 sm:px-6 sm:py-16">
-          <div className="mx-auto w-full max-w-[1100px]">
+          <SiteShell>
             <p className="mb-4 inline-flex items-center gap-2 border border-[#202124] bg-[#E6F4EA] px-2 py-1 font-mono-num text-[10px] font-bold uppercase text-[#137333]">
               {c.heroBadge}
             </p>
@@ -283,12 +284,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               </button>
             </div>
             <p className="mt-3 font-mono-num text-[11px] text-[#5F6368]">{c.heroMicro}</p>
-          </div>
+          </SiteShell>
         </section>
 
         {/* Pro CTA banner — the loudest block on the page */}
         <section aria-label={c.proEyebrow} className="border-b-2 border-[#202124] bg-[#FBBC05] px-4 py-6 sm:px-6">
-          <div className="mx-auto flex w-full max-w-[1100px] flex-wrap items-center justify-between gap-4">
+          <SiteShell className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 max-w-[720px]">
               <p className="m-0 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#202124]">
                 <Crown className="h-4 w-4 shrink-0" />
@@ -309,12 +310,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               {proCta}
               <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
-          </div>
+          </SiteShell>
         </section>
 
         {/* Core features */}
         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
-          <div className="mx-auto w-full max-w-[1100px]">
+          <SiteShell>
             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.featuresEyebrow}</p>
             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.featuresTitle}</h2>
             <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -333,12 +334,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 );
               })}
             </div>
-          </div>
+          </SiteShell>
         </section>
 
         {/* Layouts / workflows */}
         <section className="border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12">
-          <div className="mx-auto w-full max-w-[1100px]">
+          <SiteShell>
             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.layoutsEyebrow}</p>
             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.layoutsTitle}</h2>
             <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-3">
@@ -368,12 +369,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 </article>
               ))}
             </div>
-          </div>
+          </SiteShell>
         </section>
 
         {/* Ecosystem */}
         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
-          <div className="mx-auto w-full max-w-[1100px]">
+          <SiteShell>
             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.ecosystemEyebrow}</p>
             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.ecosystemTitle}</h2>
             <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -393,12 +394,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          </SiteShell>
         </section>
 
         {/* Final CTA */}
         <section className="bg-[#202124] px-4 py-12 text-white sm:px-6">
-          <div className="mx-auto w-full max-w-[1100px]">
+          <SiteShell>
             <h2 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">{c.finalTitle}</h2>
             <p className="m-0 mt-2 max-w-[560px] text-sm leading-relaxed text-[#E8EAED]">{c.finalBody}</p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -421,7 +422,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                 {c.finalCtaPro}
               </button>
             </div>
-          </div>
+          </SiteShell>
         </section>
       </main>
 
