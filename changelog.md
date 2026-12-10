@@ -99,6 +99,55 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.38+87.b546888] — 2 commits lên production
+<!-- deploy-entry sha=b546888b1656dea28827cae76337dae1324dfd7f version=v2026.12.10.38+87.b546888 run=48570086634 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:38:07 GMT+7 (2026-12-10T14:38:07.562Z)
+- **Commit deploy:** `b546888b1656dea28827cae76337dae1324dfd7f` (ordinal 87)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48570086634 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 13 file thay đổi · +1613 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `b546888` (analytics) first-party route tracking + demographics dashboards on D1
+
+**docs**
+
+- `7e5f3a0` (changelog) record successful Cloudflare deploy eefb82f [skip ci]
+
+Chi tiết từ body commit `b546888`:
+
+- - Migration 0002: route_pageviews, user_demographics, ad_spot_events + indexes
+- - Worker: POST /api/track (UA + webdriver bot classification, daily
+- visitor hash, cf geo, demographics upsert), admin-only
+- GET /api/analytics/routes + /api/analytics/brand (bot-filtered)
+- - Frontend: sendBeacon route+dwell tracking, ad-event beacons
+- - /developers gains Smart Traffic dashboard; brand report gains D1
+- demographics dashboard with CSV/print export (VI/EN, 0px, CLS=0)
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 47 | 0 |
+| M | `coding.md` | 514 | 0 |
+| A | `migrations/0002_analytics_and_demographics.sql` | 58 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/BrandAdReportView.tsx` | 3 | 0 |
+| A | `src/components/BrandD1Dashboard.tsx` | 225 | 0 |
+| M | `src/components/DeveloperApiView.tsx` | 7 | 0 |
+| A | `src/components/SmartTrafficDashboard.tsx` | 196 | 0 |
+| A | `src/lib/analyticsClient.ts` | 77 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 126 | 1 |
+| M | `src/lib/directAdsClient.ts` | 15 | 0 |
+| M | `src/lib/routeTracking.ts` | 85 | 0 |
+| M | `worker/index.ts` | 259 | 0 |
+
 ## [v2026.12.10.37+85.eefb82f] — 2 commits lên production
 <!-- deploy-entry sha=eefb82f1564d15bc2786df23bb00a23333fead67 version=v2026.12.10.37+85.eefb82f run=48568286313 -->
 

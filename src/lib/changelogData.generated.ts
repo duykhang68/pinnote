@@ -6,9 +6,131 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:29:24.709Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:38:07.589Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-b546888",
+  "version": "v2026.12.10.38+87.b546888",
+  "publicVersion": "v2026.12.10.38",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:38:07 GMT+7",
+  "recordedAtIso": "2026-12-10T14:38:07.562Z",
+  "sha": "b546888b1656dea28827cae76337dae1324dfd7f",
+  "shortSha": "b546888",
+  "ordinal": 87,
+  "runId": "48570086634",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48570086634",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 13,
+  "additions": 1613,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "b546888",
+    "type": "feat",
+    "scope": "analytics",
+    "label": "first-party route tracking + demographics dashboards on D1",
+    "body": "- Migration 0002: route_pageviews, user_demographics, ad_spot_events + indexes\n- Worker: POST /api/track (UA + webdriver bot classification, daily\nvisitor hash, cf geo, demographics upsert), admin-only\nGET /api/analytics/routes + /api/analytics/brand (bot-filtered)\n- Frontend: sendBeacon route+dwell tracking, ad-event beacons\n- /developers gains Smart Traffic dashboard; brand report gains D1\ndemographics dashboard with CSV/print export (VI/EN, 0px, CLS=0)"
+   },
+   {
+    "shortSha": "7e5f3a0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy eefb82f [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 514,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0002_analytics_and_demographics.sql",
+    "additions": 58,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandAdReportView.tsx",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/BrandD1Dashboard.tsx",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/DeveloperApiView.tsx",
+    "additions": 7,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/SmartTrafficDashboard.tsx",
+    "additions": 196,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/analyticsClient.ts",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 126,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/directAdsClient.ts",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 85,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 259,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "eefb82f1564d15bc2786df23bb00a23333fead67"
+ },
  {
   "id": "deploy-eefb82f",
   "version": "v2026.12.10.37+85.eefb82f",
@@ -4053,6 +4175,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-b546888",
+  "version": "v2026.12.10.38",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Analytics — first-party route tracking + demographics dashboards on D1",
+  "titleEn": "Analytics — first-party route tracking + demographics dashboards on D1",
+  "changesVi": [
+   "Analytics — first-party route tracking + demographics dashboards on D1"
+  ],
+  "changesEn": [
+   "Analytics — first-party route tracking + demographics dashboards on D1"
+  ],
+  "sourceSha": "b546888b1656dea28827cae76337dae1324dfd7f",
+  "sourceShortSha": "b546888"
+ },
  {
   "id": "auto-eefb82f",
   "version": "v2026.12.10.37",
