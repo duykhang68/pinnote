@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.23+169.47a99df] — 2 commits lên production
+<!-- deploy-entry sha=47a99df7164d1155e8552ed81f43eda6316ce6da version=v2026.12.11.23+169.47a99df run=48649325541 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:16:09 GMT+7 (2026-12-10T21:16:09.614Z)
+- **Commit deploy:** `47a99df7164d1155e8552ed81f43eda6316ce6da` (ordinal 169)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48649325541 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +326 / −45 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `47a99df` (aiblog) restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]
+
+**docs**
+
+- `0dc1421` (changelog) record successful Cloudflare deploy 58d4451 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `aiblog/README.md` | 12 | 27 |
+| M | `aiblog/lib/config.mjs` | 4 | 3 |
+| M | `aiblog/lib/templates.mjs` | 2 | 2 |
+| M | `aiblog/worker.mjs` | 8 | 3 |
+| M | `aiblog/wrangler.jsonc` | 9 | 9 |
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 195 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.11.22+167.58d4451] — 2 commits lên production
 <!-- deploy-entry sha=58d4451502f7fafe75693602764e5c600dba7ebf version=v2026.12.11.22+167.58d4451 run=48647682041 -->
 

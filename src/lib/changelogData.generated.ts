@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T21:07:33.155Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:16:09.647Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-47a99df",
+  "version": "v2026.12.11.23+169.47a99df",
+  "publicVersion": "v2026.12.11.23",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:16:09 GMT+7",
+  "recordedAtIso": "2026-12-10T21:16:09.614Z",
+  "sha": "47a99df7164d1155e8552ed81f43eda6316ce6da",
+  "shortSha": "47a99df",
+  "ordinal": 169,
+  "runId": "48649325541",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48649325541",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 326,
+  "deletions": 45,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "47a99df",
+    "type": "fix",
+    "scope": "aiblog",
+    "label": "restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]",
+    "body": ""
+   },
+   {
+    "shortSha": "0dc1421",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 58d4451 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "aiblog/README.md",
+    "additions": 12,
+    "deletions": 27
+   },
+   {
+    "status": "M",
+    "path": "aiblog/lib/config.mjs",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "aiblog/lib/templates.mjs",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "aiblog/worker.mjs",
+    "additions": 8,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "aiblog/wrangler.jsonc",
+    "additions": 9,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 195,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "58d4451502f7fafe75693602764e5c600dba7ebf"
+ },
  {
   "id": "deploy-58d4451",
   "version": "v2026.12.11.22+167.58d4451",
@@ -7392,6 +7484,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-47a99df",
+  "version": "v2026.12.11.23",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Aiblog — restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]",
+  "titleEn": "Aiblog — restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]",
+  "changesVi": [
+   "Aiblog — restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]"
+  ],
+  "changesEn": [
+   "Aiblog — restore aiblog.shday.app to Still Here, isolate techblog to workers.dev preview [PRM-148]"
+  ],
+  "sourceSha": "47a99df7164d1155e8552ed81f43eda6316ce6da",
+  "sourceShortSha": "47a99df"
+ },
  {
   "id": "auto-4abe3b0",
   "version": "v2026.12.11.21",
