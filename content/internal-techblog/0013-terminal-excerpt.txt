@@ -1,0 +1,25 @@
+$ curl -sI https://aiblog.shday.app/focus
+HTTP/2 503 — trang bảo trì Focus Garden (nguồn stillhere, không nằm trong repo pinnote)
+
+$ wc -l ~/Desktop/stillhere/src/ui/pages/focus.ts public/assets/timer.js src/focus/*.ts src/svg.ts
+972 / 1042 / 323 / 116
+
+$ npx tsx test-inner-peace.ts   (lần 1)
+16 passed, 4 failed — FAIL rhythm completes / history actual 240 / tree stage 4
+(nguyên nhân: advanceSession cộng deadline từ `now` khi tab ngủ qua nhiều nhịp)
+
+$ sửa: phaseEndsAtMs = deadline gốc + break/planned (không dùng nowMs)
+$ npx tsx test-inner-peace.ts   (lần 2)
+20 passed, 0 failed
+
+$ node scripts/audit-locale.mjs <12 file đã chạm>
+0 hard-coded JSX sentence(s)
+
+$ npx tsc --noEmit && npm run build && npm run build:cloudflare
+xanh — dist/_worker.js + _routes.json
+
+$ vite preview deep-link: inner-peace:200 pet-club:200 focus:200 home:200
+
+$ git push origin main
+4f40b66ffc7688568cbff50f1d4d8cf1245b2b47 feat(inner-peace): port Focus Garden [PRM-155]
+Actions run 48665858767
