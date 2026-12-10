@@ -51,6 +51,1568 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-4-pha-n-1-chua-n-hoa-ngo-n-ngu-developer-a-20261210-224802-f604133] Batch 4 (phần 1): Chuẩn hoá ngôn ngữ Developer API
+<!-- coding-task id=batch-4-pha-n-1-chua-n-hoa-ngo-n-ngu-developer-a-20261210-224802-f604133 -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 22:48:02 GMT+7 (2026-12-10T15:48:02.493Z)
+- **HEAD lúc ghi:** `f604133626b8c6ee547ca8ef6a58f1776d3fe20d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +429 / −408 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 4 (part 1): Single-language Developer API
+- **VI:** DeveloperApiView chuyển toàn bộ sang pick theo locale: tab, KPI, ma trận quyền API, gói mở rộng, form tạo khoá, playground, webhook và tài liệu endpoint; dữ liệu catalog từ apiTierPolicy được map bản Việt ngay tại tầng hiển thị (nhãn tier API, tên/tagline gói mở rộng, mô tả scope). Audit-locale trên file: 0 vi phạm.
+- **EN:** DeveloperApiView fully converted to locale pick() rendering: tabs, KPIs, tier-API matrix, add-on packs, key generation form, playground, webhooks and endpoint docs; catalog copy from apiTierPolicy is localized via display maps for tier labels, pack names/taglines and scope descriptions. audit-locale on the file: 0 violations.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `package.json` | 4 | 2 |
+| M | `scripts/audit-locale.mjs` | 2 | 1 |
+| M | `src/components/DeveloperApiView.tsx` | 150 | 112 |
+| M | `src/components/ProUpgradeView.tsx` | 273 | 293 |
+| A? | `package-lock.json` | binary | binary |
+| A? | `src/components/PricingLivePreview.tsx` | binary | binary |
+| A? | `src/lib/pricingCatalog.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/package.json b/package.json
+index 8b2ffb4..a9a1dd6 100644
+--- a/package.json
++++ b/package.json
+@@ -26,19 +26,21 @@
+     "firebase": "^13.4.0",
+     "lucide-react": "^0.546.0",
+     "motion": "^12.23.24",
++    "qrcode": "^1.5.4",
+     "react": "^19.0.1",
+     "react-dom": "^19.0.1",
+     "vite": "^8.3.0"
+   },
+   "devDependencies": {
++    "@types/express": "^4.17.21",
+     "@types/node": "^22.14.0",
++    "@types/qrcode": "^1.5.6",
+     "@types/react": "^19.3.0",
+     "@types/react-dom": "^19.3.0",
+     "autoprefixer": "^10.4.21",
+     "esbuild": "^0.25.0",
+     "tailwindcss": "^4.3.3",
+     "tsx": "^4.21.0",
+-    "typescript": "^7.0.2",
+-    "@types/express": "^4.17.21"
++    "typescript": "^7.0.2"
+   }
+ }
+diff --git a/scripts/audit-locale.mjs b/scripts/audit-locale.mjs
+index b1b602d..771a779 100644
+--- a/scripts/audit-locale.mjs
++++ b/scripts/audit-locale.mjs
+@@ -29,7 +29,8 @@ for (const file of files) {
+       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
+       if (/^(VI|EN)$/.test(text)) continue;
+       // Proper names / code identifiers identical in both locales.
+-      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
++      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|API Tier|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
++      if (/^\d+(\s*\/\s*\d+)+$/.test(text)) continue; // HTTP status code lists
+       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
+       violations++;
+     }
+diff --git a/src/components/DeveloperApiView.tsx b/src/components/DeveloperApiView.tsx
+index f43a57e..3def177 100644
+--- a/src/components/DeveloperApiView.tsx
++++ b/src/components/DeveloperApiView.tsx
+@@ -138,6 +138,44 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+   onActivateAddOn,
+   onRefreshState,
+ }) => {
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  // Vietnamese renderings for lib-sourced catalog copy (apiTierPolicy stays
++  // the English canonical source; these maps localize display only).
++  const TIER_API_LABEL_VI: Record<string, string> = {
++    Free: 'Chỉ tài liệu & Playground (đủ điều kiện add-on)',
++    'Pro Monthly': 'API Starter cho lập trình viên',
++    'Pro Yearly': 'API Đồng bộ hai chiều Pro',
++    Lifetime: 'API Cá nhân Founder',
++  };
++  const PACK_TEXT_VI: Record<string, { name: string; tagline: string; targetUseCase: string }> = {
++    'personal-site-feed-pass': {
++      name: 'Gói Personal Site Feed',
++      tagline: 'Đưa ghi chú đã ghim thẳng lên Astro, Next.js, Hugo hoặc khu vườn số của bạn',
++      targetUseCase: 'Người sáng tạo gói Miễn phí muốn API chỉ-đọc cho trang cá nhân mà không cần Pro đầy đủ',
++    },
++    'credits-100k': {
++      name: 'Gói tín dụng 100K API',
++      tagline: 'Gói yêu cầu không hết hạn, lũy tiến cho đợt truy cập cao hoặc đồng bộ nhiều thiết bị',
++      targetUseCase: 'Thêm dung lượng linh hoạt phía trên hạn mức gói tháng',
++    },
++    'credits-500k': {
++      name: 'Gói Builder 500K tín dụng',
++      tagline: '500.000 yêu cầu lũy tiến + 5 khoá theo phạm vi cho scripts đa thiết bị',
++      targetUseCase: 'Người dùng nâng cao vận hành automation cá nhân, CLI sync và nhiều trang',
++    },
++    'webhook-relay-pack': {
++      name: 'Gói Webhook & Tự động hoá Relay',
++      tagline: '+10 webhook ký HMAC cho Vercel/Cloudflare rebuilds, Raycast & Phím tắt iOS',
++      targetUseCase: 'Rebuild trang tĩnh tức thì khi ghi chú được ghim hoặc cập nhật',
++    },
++  };
++  const SCOPE_DESC_VI: Record<string, string> = {
++    'notes:read': 'Đọc thư mục, ghi chú, mục đã ghim và thẻ cho trang cá nhân hoặc script.',
++    'notes:sync': 'Đồng bộ tăng dần bằng con trỏ (GET/POST /api/v1/notes/sync?since=…) đa thiết bị.',
++    'notes:write': 'Đẩy sửa ghi chú, chụp nhanh, ghim và thẻ từ thiết bị cá nhân hoặc công cụ CLI.',
++    'export:read': 'Lấy JSON, Markdown hoặc feed sẵn sàng RSS cho blog tĩnh (Astro, Next.js, Hugo).',
++    'webhooks:manage': 'Kích hoạt & quản lý webhook HTTPS đã ký trên sự kiện ghim/cập nhật/đồng bộ ghi chú.',
++  };
+   const [subTab, setSubTab] = useState<DevSubTab>('overview');
+   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+   const [copiedId, setCopiedId] = useState<string | null>(null);
+@@ -204,12 +242,12 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+     e.preventDefault();
+     setFeedback(null);
+     if (!googleProfile) {
+-      setFeedback({ type: 'err', text: 'Sign in with Google SSO first to bind API keys to your Google ID.' });
++      setFeedback({ type: 'err', text: pick({ vi: 'Hãy đăng nhập Google SSO trước để gắn API key với Google ID của bạn.', en: 'Sign in with Google SSO first to bind API keys to your Google ID.' }) });
+       return;
+     }
+     const effectiveScopes = selectedScopes.filter((s) => entitlement.allowedScopes.includes(s));
+     if (effectiveScopes.length === 0) {
+-      setFeedback({ type: 'err', text: 'Select at least one enabled scope.' });
++      setFeedback({ type: 'err', text: pick({ vi: 'Chọn ít nhất một phạm vi đang bật.', en: 'Select at least one enabled scope.' }) });
+       return;
+     }
+     setCreatingKey(true);
+@@ -256,9 +294,9 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+     setFeedback(null);
+     const res = await onRevokeKey(keyId);
+     if (res.ok) {
+-      setFeedback({ type: 'ok', text: 'API key revoked immediately.' });
++      setFeedback({ type: 'ok', text: pick({ vi: 'Đã thu hồi API key ngay lập tức.', en: 'API key revoked immediately.' }) });
+     } else {
+-      setFeedback({ type: 'err', text: res.error || 'Could not revoke key.' });
++      setFeedback({ type: 'err', text: res.error || pick({ vi: 'Không thu hồi được khoá.', en: 'Could not revoke key.' }) });
+     }
+   };
+ 
+@@ -282,7 +320,7 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+     e.preventDefault();
+     setFeedback(null);
+     if (!googleProfile) {
+-      setFeedback({ type: 'err', text: 'Sign in with Google SSO to configure webhooks.' });
++      setFeedback({ type: 'err', text: pick({ vi: 'Đăng nhập Google SSO để cấu hình webhook.', en: 'Sign in with Google SSO to configure webhooks.' }) });
+       return;
+     }
+     setCreatingWh(true);
+@@ -291,7 +329,7 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+       if (res.ok) {
+         setOneTimeWhSecret(res.signingSecret);
+         setWhUrl('');
+-        setFeedback({ type: 'ok', text: 'HTTPS webhook registered with HMAC-SHA256 signing secret.' });
++        setFeedback({ type: 'ok', text: pick({ vi: 'Đã đăng ký webhook HTTPS với secret ký HMAC-SHA256.', en: 'HTTPS webhook registered with HMAC-SHA256 signing secret.' }) });
+       } else {
+         setFeedback({ type: 'err', text: res.error });
+       }
+@@ -309,7 +347,7 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+         signatureHeader: res.signatureHeader,
+         payload: res.payload,
+       });
+-      setFeedback({ type: 'ok', text: 'Signed HMAC-SHA256 webhook dry-run payload generated.' });
++      setFeedback({ type: 'ok', text: pick({ vi: 'Đã tạo payload dry-run webhook ký HMAC-SHA256.', en: 'Signed HMAC-SHA256 webhook dry-run payload generated.' }) });
+     } else {
+       setFeedback({ type: 'err', text: res.error });
+     }
+@@ -325,9 +363,9 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+     try {
+       const res = await onActivateAddOn(packId);
+       if (res.ok) {
+-        setFeedback({ type: 'ok', text: 'Add-on pack applied to your Google ID API entitlement.' });
++        setFeedback({ type: 'ok', text: pick({ vi: 'Đã áp gói mở rộng vào quyền API theo Google ID của bạn.', en: 'Add-on pack applied to your Google ID API entitlement.' }) });
+       } else {
+-        setFeedback({ type: 'err', text: res.error || 'Could not activate add-on pack.' });
++        setFeedback({ type: 'err', text: res.error || pick({ vi: 'Không kích hoạt được gói mở rộng.', en: 'Could not activate add-on pack.' }) });
+       }
+     } finally {
+       setActivatingPackId(null);
+@@ -359,11 +397,11 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+   -d '{"items":[{"id":"device-n1","folderId":"quick","title":"Field Note","content":"# Synced","pinned":true,"tags":["cli"],"updatedAt":1746900000000}]}'`;
+ 
+   const subTabs: Array<{ id: DevSubTab; label: string; icon: React.ReactNode }> = [
+-    { id: 'overview', label: 'Plans & Quota', icon: <Zap className="w-3.5 h-3.5" /> },
+-    { id: 'keys', label: `API Keys (${activeKeys.length})`, icon: <KeyRound className="w-3.5 h-3.5" /> },
++    { id: 'overview', label: pick({ vi: 'Gói & Hạn mức', en: 'Plans & Quota' }), icon: <Zap className="w-3.5 h-3.5" /> },
++    { id: 'keys', label: pick({ vi: `API Keys (${activeKeys.length})`, en: `API Keys (${activeKeys.length})` }), icon: <KeyRound className="w-3.5 h-3.5" /> },
+     { id: 'playground', label: 'Playground', icon: <Play className="w-3.5 h-3.5" /> },
+     { id: 'webhooks', label: `Webhooks (${webhooks.length})`, icon: <Webhook className="w-3.5 h-3.5" /> },
+-    { id: 'docs', label: 'Quickstart Docs', icon: <Code2 className="w-3.5 h-3.5" /> },
++    { id: 'docs', label: pick({ vi: 'Tài liệu bắt đầu nhanh', en: 'Quickstart Docs' }), icon: <Code2 className="w-3.5 h-3.5" /> },
+   ];
+ 
+   return (
+@@ -384,14 +422,14 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               <div className="flex items-center gap-1.5 flex-wrap">
+                 <Terminal className="w-4 h-4 text-[#4285F4] shrink-0" />
+                 <h1 className="text-sm font-bold text-[#202124] truncate">
+-                  PinNote Paid Sync API
++                  {pick({ vi: 'API Đồng bộ trả phí PinNote', en: 'PinNote Paid Sync API' })}
+                 </h1>
+                 <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[#E8F0FE] text-[#4285F4] border border-[#4285F4]/30 font-mono">
+                   v1
+                 </span>
+               </div>
+               <p className="text-[11px] text-[#5F6368] truncate">
+-                Sync notes to personal sites, static blogs & devices via Google ID entitlements
++                {pick({ vi: 'Đồng bộ ghi chú tới trang cá nhân, blog tĩnh & thiết bị qua quyền Google ID', en: 'Sync notes to personal sites, static blogs & devices via Google ID entitlements' })}
+               </p>
+             </div>
+           </div>
+@@ -415,7 +453,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <button
+               type="button"
+               onClick={onRefreshState}
+-              title="Refresh API telemetry"
++              title={pick({ vi: 'Làm mới thống kê API', en: 'Refresh API telemetry' })}
+               className="h-[28px] w-[28px] border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#5F6368] inline-flex items-center justify-center cursor-pointer"
+             >
+               <RefreshCw className="w-3.5 h-3.5" />
+@@ -436,7 +474,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   </span>
+                 </div>
+                 <div className="text-[11px] text-[#5F6368]">
+-                  Plan: <strong className="text-[#202124]">{planTier}</strong> • Endpoint Mode:{' '}
++                  {pick({ vi: 'Gói:', en: 'Plan:' })} <strong className="text-[#202124]">{planTier}</strong> • {pick({ vi: 'Chế độ endpoint:', en: 'Endpoint Mode:' })}{' '}
+                   <span className="font-mono">{apiSource === 'server' ? 'Live /api/v1' : 'Local-First'}</span>
+                 </div>
+               </div>
+@@ -445,7 +483,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="flex items-center gap-2 min-w-0">
+               <Sparkles className="w-4 h-4 text-[#B06000] shrink-0" />
+               <span className="text-[#5F6368]">
+-                Guest preview mode. Sign in with Google SSO to bind API keys & credit packs to your account.
++                {pick({ vi: 'Chế độ xem trước của khách. Đăng nhập Google SSO để gắn API key & gói tín dụng với tài khoản của bạn.', en: 'Guest preview mode. Sign in with Google SSO to bind API keys & credit packs to your account.' })}
+               </span>
+             </div>
+           )}
+@@ -465,7 +503,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               onClick={onOpenPricing}
+               className="h-[28px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-semibold cursor-pointer"
+             >
+-              View Pricing Plans
++              {pick({ vi: 'Xem các gói giá', en: 'View Pricing Plans' })}
+             </button>
+           </div>
+         </div>
+@@ -509,7 +547,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               onClick={() => setFeedback(null)}
+               className="text-[11px] font-bold underline cursor-pointer shrink-0"
+             >
+-              Dismiss
++              {pick({ vi: 'Đóng', en: 'Dismiss' })}
+             </button>
+           </div>
+         )}
+@@ -521,7 +559,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+               <div className="bg-white border border-[#DADCE0] p-2.5">
+                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+-                  Monthly Quota
++                  {pick({ vi: 'Hạn mức tháng', en: 'Monthly Quota' })}
+                 </div>
+                 <div className="text-base font-bold font-mono tabular-nums text-[#202124] mt-0.5">
+                   {usage.requestsThisMonth.toLocaleString()} /{' '}
+@@ -537,37 +575,37 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+ 
+               <div className="bg-white border border-[#DADCE0] p-2.5">
+                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+-                  Rate Limit
++                  {pick({ vi: 'Giới hạn tốc độ', en: 'Rate Limit' })}
+                 </div>
+                 <div className="text-base font-bold font-mono tabular-nums text-[#202124] mt-0.5">
+                   {entitlement.rateLimitPerMinute} req/min
+                 </div>
+                 <div className="text-[10px] text-[#5F6368] mt-1">
+-                  Max payload {entitlement.maxPayloadKb} KB • Sync ≥ {entitlement.minSyncIntervalSec}s
++                  {pick({ vi: 'Payload tối đa', en: 'Max payload' })} {entitlement.maxPayloadKb} KB • {pick({ vi: 'Đồng bộ ≥', en: 'Sync ≥' })} {entitlement.minSyncIntervalSec}s
+                 </div>
+               </div>
+ 
+               <div className="bg-white border border-[#DADCE0] p-2.5">
+                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+-                  Active API Keys
++                  {pick({ vi: 'API Key đang hoạt động', en: 'Active API Keys' })}
+                 </div>
+                 <div className="text-base font-bold font-mono tabular-nums text-[#202124] mt-0.5">
+                   {activeKeys.length} / {entitlement.maxActiveKeys}
+                 </div>
+                 <div className="text-[10px] text-[#5F6368] mt-1">
+-                  Rollover credits: +{entitlement.bonusCredits.toLocaleString()}
++                  {pick({ vi: 'Tín dụng lũy tiến:', en: 'Rollover credits:' })} +{entitlement.bonusCredits.toLocaleString()}
+                 </div>
+               </div>
+ 
+               <div className="bg-white border border-[#DADCE0] p-2.5">
+                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#5F6368]">
+-                  Signed Webhooks
++                  {pick({ vi: 'Webhook đã ký', en: 'Signed Webhooks' })}
+                 </div>
+                 <div className="text-base font-bold font-mono tabular-nums text-[#202124] mt-0.5">
+                   {webhooks.length} / {entitlement.maxWebhooks}
+                 </div>
+                 <div className="text-[10px] text-[#5F6368] mt-1">
+-                  Exports: {entitlement.exportFormats.length > 0 ? entitlement.exportFormats.join(', ').toUpperCase() : 'None'}
++                  {pick({ vi: 'Xuất dữ liệu:', en: 'Exports:' })} {entitlement.exportFormats.length > 0 ? entitlement.exportFormats.join(', ').toUpperCase() : pick({ vi: 'Không có', en: 'None' })}
+                 </div>
+               </div>
+             </div>
+@@ -577,10 +615,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               <div className="px-3 py-2 border-b border-[#DADCE0] flex items-center justify-between gap-2 bg-[#F8F9FA]">
+                 <div>
+                   <h2 className="text-xs font-bold text-[#202124] uppercase tracking-wider">
+-                    Tier-to-API Entitlement Matrix
++                    {pick({ vi: 'Ma trận quyền API theo gói', en: 'Tier-to-API Entitlement Matrix' })}
+                   </h2>
+                   <p className="text-[11px] text-[#5F6368]">
+-                    Existing PinNote pricing tiers stay unchanged — Paid API unlocks automatically by plan.
++                    {pick({ vi: 'Các gói giá PinNote hiện tại giữ nguyên — Paid API tự mở theo gói.', en: 'Existing PinNote pricing tiers stay unchanged — Paid API unlocks automatically by plan.' })}
+                   </p>
+                 </div>
+                 <button
+@@ -588,7 +626,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   onClick={onOpenPricing}
+                   className="text-[11px] font-semibold text-[#4285F4] hover:underline cursor-pointer shrink-0"
+                 >
+-                  Upgrade Plan →
++                  {pick({ vi: 'Nâng cấp gói →', en: 'Upgrade Plan →' })}
+                 </button>
+               </div>
+ 
+@@ -596,12 +634,12 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                 <table className="w-full text-left border-collapse text-[11px]">
+                   <thead>
+                     <tr className="border-b border-[#DADCE0] bg-[#F8F9FA] text-[#5F6368] uppercase text-[10px]">
+-                      <th className="py-2 px-2.5 font-bold">Existing Plan</th>
++                      <th className="py-2 px-2.5 font-bold">{pick({ vi: 'Gói hiện tại', en: 'Existing Plan' })}</th>
+                       <th className="py-2 px-2.5 font-bold">API Tier</th>
+-                      <th className="py-2 px-2.5 font-bold font-mono">Quota / mo</th>
+-                      <th className="py-2 px-2.5 font-bold font-mono">Rate</th>
+-                      <th className="py-2 px-2.5 font-bold font-mono">Keys / Hooks</th>
+-                      <th className="py-2 px-2.5 font-bold">Capabilities</th>
++                      <th className="py-2 px-2.5 font-bold font-mono">{pick({ vi: 'Hạn mức/tháng', en: 'Quota / mo' })}</th>
++                      <th className="py-2 px-2.5 font-bold font-mono">{pick({ vi: 'Tốc độ', en: 'Rate' })}</th>
++                      <th className="py-2 px-2.5 font-bold font-mono">{pick({ vi: 'Khoá / Hook', en: 'Keys / Hooks' })}</th>
++                      <th className="py-2 px-2.5 font-bold">{pick({ vi: 'Khả năng', en: 'Capabilities' })}</th>
+                     </tr>
+                   </thead>
+                   <tbody>
+@@ -619,11 +657,11 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                             {tier}
+                             {isCurrent && (
+                               <span className="ml-1.5 px-1 py-0.5 text-[9px] font-bold uppercase bg-[#4285F4] text-white">
+-                                Yours
++                                {pick({ vi: 'Của bạn', en: 'Yours' })}
+                               </span>
+                             )}
+                           </td>
+-                          <td className="py-2 px-2.5 text-[#202124] font-medium">{p.apiLabel}</td>
++                          <td className="py-2 px-2.5 text-[#202124] font-medium">{locale === 'vi' ? (TIER_API_LABEL_VI[tier] ?? p.apiLabel) : p.apiLabel}</td>
+                           <td className="py-2 px-2.5 font-mono tabular-nums text-[#202124]">
+                             {p.monthlyRequestQuota > 0
+                               ? p.monthlyRequestQuota.toLocaleString()
+@@ -638,7 +676,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                           <td className="py-2 px-2.5 text-[#5F6368]">
+                             {p.allowedScopes.length > 0
+                               ? p.allowedScopes.join(', ')
+-                              : 'Docs & Playground only ($9/yr Pass unlocks Read API)'}
++                              : pick({ vi: 'Chỉ tài liệu & Playground (gói $9/năm mở Read API)', en: 'Docs & Playground only ($9/yr Pass unlocks Read API)' })}
+                           </td>
+                         </tr>
+                       );
+@@ -652,10 +690,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA]">
+                 <h2 className="text-xs font-bold text-[#202124] uppercase tracking-wider">
+-                  API Monetization Add-On Packs
++                  {pick({ vi: 'Gói mở rộng API', en: 'API Monetization Add-On Packs' })}
+                 </h2>
+                 <p className="text-[11px] text-[#5F6368]">
+-                  Optional passes & rollover credit packs for personal websites, static blogs, and high-frequency device sync.
++                  {pick({ vi: 'Gói mở rộng & tín dụng lũy tiến tuỳ chọn cho trang cá nhân, blog tĩnh và đồng bộ thiết bị tần suất cao.', en: 'Optional passes & rollover credit packs for personal websites, static blogs, and high-frequency device sync.' })}
+                 </p>
+               </div>
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3">
+@@ -671,13 +709,13 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     >
+                       <div>
+                         <div className="flex items-start justify-between gap-2">
+-                          <h3 className="text-xs font-bold text-[#202124]">{pack.name}</h3>
++                          <h3 className="text-xs font-bold text-[#202124]">{locale === 'vi' ? (PACK_TEXT_VI[pack.id]?.name ?? pack.name) : pack.name}</h3>
+                           <span className="px-1.5 py-0.5 text-[11px] font-bold font-mono bg-[#F8F9FA] border border-[#DADCE0] text-[#202124] shrink-0">
+                             {pack.priceLabel}
+                           </span>
+                         </div>
+-                        <p className="text-[11px] text-[#202124] mt-1">{pack.tagline}</p>
+-                        <p className="text-[10px] text-[#5F6368] mt-1">{pack.targetUseCase}</p>
++                        <p className="text-[11px] text-[#202124] mt-1">{locale === 'vi' ? (PACK_TEXT_VI[pack.id]?.tagline ?? pack.tagline) : pack.tagline}</p>
++                        <p className="text-[10px] text-[#5F6368] mt-1">{locale === 'vi' ? (PACK_TEXT_VI[pack.id]?.targetUseCase ?? pack.targetUseCase) : pack.targetUseCase}</p>
+                         <div className="flex flex-wrap gap-1 mt-2">
+                           <span className="px-1.5 py-0.5 text-[10px] font-mono bg-[#E8F0FE] text-[#4285F4]">
+                             +{pack.grantsCredits.toLocaleString()} reqs
+@@ -698,7 +736,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                       <div className="pt-1 flex items-center justify-between gap-2">
+                         {isOwned && !isRepeatable ? (
+                           <span className="text-[11px] font-semibold text-[#34A853] inline-flex items-center gap-1">
+-                            <Check className="w-3.5 h-3.5" /> Active on Google ID
++                            <Check className="w-3.5 h-3.5" /> {pick({ vi: 'Đang mở trên Google ID', en: 'Active on Google ID' })}
+                           </span>
+                         ) : (
+                           <button
+@@ -708,10 +746,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                             className="h-[30px] px-3 bg-[#202124] hover:bg-[#4285F4] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                           >
+                             {activatingPackId === pack.id
+-                              ? 'Applying…'
++                              ? pick({ vi: 'Đang áp dụng…', en: 'Applying…' })
+                               : isOwned && isRepeatable
+-                                ? `Add Another (${pack.priceLabel})`
+-                                : `Activate ${pack.priceLabel}`}
++                                ? pick({ vi: `Thêm gói nữa (${pack.priceLabel})`, en: `Add Another (${pack.priceLabel})` })
++                                : pick({ vi: `Kích hoạt ${pack.priceLabel}`, en: `Activate ${pack.priceLabel}` })}
+                           </button>
+                         )}
+                       </div>
+@@ -731,14 +769,14 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               <div className="bg-[#FEF7E0] border-2 border-[#FBBC05] p-3 space-y-2">
+                 <div className="flex items-center justify-between gap-2">
+                   <span className="text-xs font-bold text-[#202124]">
+-                    Copy Your API Key Now (Shown Once Only)
++                    {pick({ vi: 'Sao chép API Key ngay bây giờ (chỉ hiện một lần)', en: 'Copy Your API Key Now (Shown Once Only)' })}
+                   </span>
+                   <button
+                     type="button"
+                     onClick={() => setOneTimeSecretKey(null)}
+                     className="text-[11px] font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+                   >
+-                    Hide Secret
++                    {pick({ vi: 'Ẩn khoá bí mật', en: 'Hide Secret' })}
+                   </button>
+                 </div>
+                 <div className="flex items-center gap-1.5">
+@@ -752,17 +790,17 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   >
+                     {copiedId === 'one-time-key' ? (
+                       <>
+-                        <Check className="w-3.5 h-3.5" /> Copied
++                        <Check className="w-3.5 h-3.5" /> {pick({ vi: 'Đã chép', en: 'Copied' })}
+                       </>
+                     ) : (
+                       <>
+-                        <Copy className="w-3.5 h-3.5" /> Copy
++                        <Copy className="w-3.5 h-3.5" /> {pick({ vi: 'Chép', en: 'Copy' })}
+                       </>
+                     )}
+                   </button>
+                 </div>
+                 <div className="flex items-center justify-between gap-2 text-[11px] text-[#5F6368]">
+-                  <span>Stored as SHA-256 hash only. Plaintext is never persisted.</span>
++                  <span>{pick({ vi: 'Chỉ lưu dạng hash SHA-256. Bản rõ không bao giờ được lưu.', en: 'Stored as SHA-256 hash only. Plaintext is never persisted.' })}</span>
+                   <button
+                     type="button"
+                     onClick={() => {
+@@ -771,7 +809,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     }}
+                     className="text-[#4285F4] font-semibold hover:underline cursor-pointer shrink-0"
+                   >
+-                    Test in Playground →
++                    {pick({ vi: 'Thử trong Playground →', en: 'Test in Playground →' })}
+                   </button>
+                 </div>
+               </div>
+@@ -781,10 +819,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <form onSubmit={handleGenerateKeySubmit} className="bg-white border border-[#DADCE0] p-3 space-y-3">
+               <div className="flex items-center justify-between gap-2">
+                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                  Generate Scoped API Key
++                  {pick({ vi: 'Tạo API Key theo phạm vi', en: 'Generate Scoped API Key' })}
+                 </h2>
+                 <span className="text-[11px] font-mono text-[#5F6368]">
+-                  {activeKeys.length}/{entitlement.maxActiveKeys} active
++                  {activeKeys.length}/{entitlement.maxActiveKeys} {pick({ vi: 'đang mở', en: 'active' })}
+                 </span>
+               </div>
+ 
+@@ -792,8 +830,8 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                 <div className="bg-[#F8F9FA] border border-[#DADCE0] p-3 text-xs text-[#5F6368] flex flex-wrap items-center justify-between gap-2">
+                   <span>
+                     {entitlement.apiSuspended
+-                      ? 'Your API access is currently suspended by an administrator.'
+-                      : 'Free tier does not include API keys yet. Upgrade to Pro/Lifetime or activate the $9/yr Personal Site Feed Pass.'}
++                      ? pick({ vi: 'Quyền API của bạn đang bị quản trị tạm khoá.', en: 'Your API access is currently suspended by an administrator.' })
++                      : pick({ vi: 'Gói Miễn phí chưa gồm API key. Nâng cấp Pro/Trọn đời hoặc kích hoạt Gói Personal Site Feed $9/năm.', en: 'Free tier does not include API keys yet. Upgrade to Pro/Lifetime or activate the $9/yr Personal Site Feed Pass.' })}
+                   </span>
+                   {!entitlement.apiSuspended && (
+                     <button
+@@ -801,7 +839,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                       onClick={() => setSubTab('overview')}
+                       className="h-[28px] px-2.5 bg-[#4285F4] text-white text-[11px] font-semibold cursor-pointer"
+                     >
+-                      Unlock API Access
++                      {pick({ vi: 'Mở khoá API', en: 'Unlock API Access' })}
+                     </button>
+                   )}
+                 </div>
+@@ -810,37 +848,37 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                     <div className="sm:col-span-2">
+                       <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                        Key Label
++                        {pick({ vi: 'Nhãn khoá', en: 'Key Label' })}
+                       </label>
+                       <input
+                         type="text"
+                         value={keyLabel}
+                         onChange={(e) => setKeyLabel(e.target.value)}
+-                        placeholder="e.g., Astro Personal Blog, iPhone Shortcuts"
++                        placeholder={pick({ vi: 'Ví dụ: Blog cá nhân Astro, Phím tắt iPhone', en: 'e.g., Astro Personal Blog, iPhone Shortcuts' })}
+                         maxLength={48}
+                         className="w-full h-[34px] px-2.5 border border-[#DADCE0] text-xs text-[#202124] focus:outline-none focus:border-[#4285F4]"
+                       />
+                     </div>
+                     <div>
+                       <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                        Expiration
++                        {pick({ vi: 'Hạn dùng', en: 'Expiration' })}
+                       </label>
+                       <select
+                         value={expiresInDays}
+                         onChange={(e) => setExpiresInDays(Number(e.target.value))}
+                         className="w-full h-[34px] px-2 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#4285F4]"
+                       >
+-                        <option value={30}>30 days</option>
+-                        <option value={90}>90 days</option>
+-                        <option value={365}>1 year</option>
+-                        <option value={0}>No expiration</option>
++                        <option value={30}>{pick({ vi: '30 ngày', en: '30 days' })}</option>
++                        <option value={90}>{pick({ vi: '90 ngày', en: '90 days' })}</option>
++                        <option value={365}>{pick({ vi: '1 năm', en: '1 year' })}</option>
++                        <option value={0}>{pick({ vi: 'Không hết hạn', en: 'No expiration' })}</option>
+                       </select>
+                     </div>
+                   </div>
+ 
+                   <div>
+                     <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                      Least-Privilege Scopes
++                      {pick({ vi: 'Phạm vi quyền tối thiểu', en: 'Least-Privilege Scopes' })}
+                     </label>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                       {ALL_API_SCOPES.map((s) => {
+@@ -866,9 +904,9 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                             />
+                             <div className="min-w-0">
+                               <div className="font-mono font-bold text-[#202124]">
+-                                {s.label} {!permitted && <span className="text-[9px] font-semibold text-[#B06000]">(Pro Yearly+)</span>}
++                                {s.label} {!permitted && <span className="text-[9px] font-semibold text-[#B06000]">({pick({ vi: 'Pro Theo năm+', en: 'Pro Yearly+' })})</span>}
+                               </div>
+-                              <div className="text-[10px] text-[#5F6368]">{s.description}</div>
++                              <div className="text-[10px] text-[#5F6368]">{locale === 'vi' ? (SCOPE_DESC_VI[s.id] ?? s.description) : s.description}</div>
+                             </div>
+                           </label>
+                         );
+@@ -878,7 +916,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+ 
+                   <div>
+                     <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                      Allowed Browser CORS Origins (Optional — comma-separated HTTPS origins)
++                      {pick({ vi: 'Origin CORS trình duyệt được phép (tuỳ chọn — các origin HTTPS cách nhau bằng dấu phẩy)', en: 'Allowed Browser CORS Origins (Optional — comma-separated HTTPS origins)' })}
+                     </label>
+                     <input
+                       type="text"
+@@ -895,7 +933,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     className="h-[34px] px-4 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                   >
+                     <Plus className="w-3.5 h-3.5" />
+-                    {creatingKey ? 'Generating…' : 'Generate API Key'}
++                    {creatingKey ? pick({ vi: 'Đang tạo…', en: 'Generating…' }) : pick({ vi: 'Tạo API Key', en: 'Generate API Key' })}
+                   </button>
+                 </>
+               )}
+@@ -904,11 +942,11 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {/* Active Keys Table */}
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                Active Keys ({activeKeys.length})
++                {pick({ vi: 'API Key đang hoạt động', en: 'Active Keys' })} ({activeKeys.length})
+               </div>
+               {activeKeys.length === 0 ? (
+                 <div className="p-4 text-xs text-[#5F6368]">
+-                  No active API keys yet. Generate your first scoped key above.
++                  {pick({ vi: 'Chưa có API key nào đang mở. Tạo key theo phạm vi đầu tiên ở trên.', en: 'No active API keys yet. Generate your first scoped key above.' })}
+                 </div>
+               ) : (
+                 <div className="divide-y divide-[#DADCE0]">
+@@ -921,7 +959,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                             {k.keyPrefix}
+                           </code>
+                           <span className="text-[10px] font-mono text-[#34A853] font-bold uppercase">
+-                            Active
++                            {pick({ vi: 'Đang mở', en: 'Active' })}
+                           </span>
+                         </div>
+                         <div className="flex flex-wrap items-center gap-1">
+@@ -940,9 +978,9 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                           )}
+                         </div>
+                         <div className="text-[10px] text-[#5F6368] font-mono">
+-                          Requests: {k.requestCount.toLocaleString()} • Created:{' '}
+-                          {k.createdAt.slice(0, 10)} • Expires:{' '}
+-                          {k.expiresAt ? k.expiresAt.slice(0, 10) : 'Never'}
++                          {pick({ vi: 'Lượt gọi:', en: 'Requests:' })} {k.requestCount.toLocaleString()} • {pick({ vi: 'Tạo:', en: 'Created:' })}{' '}
++                          {k.createdAt.slice(0, 10)} • {pick({ vi: 'Hết hạn:', en: 'Expires:' })}{' '}
++                          {k.expiresAt ? k.expiresAt.slice(0, 10) : pick({ vi: 'Không bao giờ', en: 'Never' })}
+                         </div>
+                       </div>
+ 
+@@ -952,14 +990,14 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                           onClick={() => handleRotate(k.id)}
+                           className="h-[28px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                         >
+-                          <RefreshCw className="w-3 h-3" /> Rotate
++                          <RefreshCw className="w-3 h-3" /> {pick({ vi: 'Luân phiên', en: 'Rotate' })}
+                         </button>
+                         <button
+                           type="button"
+                           onClick={() => handleRevoke(k.id)}
+                           className="h-[28px] px-2.5 border border-[#EA4335] bg-white hover:bg-[#FCE8E6] text-[#EA4335] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                         >
+-                          <Trash2 className="w-3 h-3" /> Revoke
++                          <Trash2 className="w-3 h-3" /> {pick({ vi: 'Thu hồi', en: 'Revoke' })}
+                         </button>
+                       </div>
+                     </div>
+@@ -971,7 +1009,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {inactiveKeys.length > 0 && (
+               <div className="bg-white border border-[#DADCE0]">
+                 <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] text-[11px] font-bold uppercase tracking-wider text-[#5F6368]">
+-                  Revoked / Expired Keys ({inactiveKeys.length})
++                  {pick({ vi: 'Khoá đã thu hồi / hết hạn', en: 'Revoked / Expired Keys' })} ({inactiveKeys.length})
+                 </div>
+                 <div className="divide-y divide-[#DADCE0]">
+                   {inactiveKeys.slice(0, 8).map((k) => (
+@@ -1000,10 +1038,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+               <div className="flex items-center justify-between gap-2">
+                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                  Live Paid API Playground
++                  {pick({ vi: 'Sân chơi API trả phí trực tiếp', en: 'Live Paid API Playground' })}
+                 </h2>
+                 <span className="text-[10px] font-mono text-[#5F6368]">
+-                  Executes real HTTP calls against /api/v1/*
++                  {pick({ vi: 'Gọi HTTP thật tới /api/v1/*', en: 'Executes real HTTP calls against /api/v1/*' })}
+                 </span>
+               </div>
+ 
+@@ -1052,14 +1090,14 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   className="h-[34px] px-4 bg-[#34A853] hover:bg-[#2B8A44] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                 >
+                   <Play className="w-3.5 h-3.5" />
+-                  {pgLoading ? 'Sending…' : 'Send Request'}
++                  {pgLoading ? pick({ vi: 'Đang gửi…', en: 'Sending…' }) : pick({ vi: 'Gửi yêu cầu', en: 'Send Request' })}
+                 </button>
+               </div>
+ 
+               {/* Bearer API Key */}
+               <div>
+                 <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                  Authorization: Bearer API Key (generate in API Keys tab first — not required for /health)
++                  {pick({ vi: 'Uỷ quyền: Bearer API Key (tạo ở tab API Keys trước — không cần cho /health)', en: 'Authorization: Bearer API Key (generate in API Keys tab first — not required for /health)' })}
+                 </label>
+                 <input
+                   type="password"
+@@ -1073,7 +1111,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               {pgMethod === 'POST' && (
+                 <div>
+                   <label className="block text-[10px] font-bold uppercase text-[#5F6368] mb-1">
+-                    JSON Request Body
++                    {pick({ vi: 'Body yêu cầu JSON', en: 'JSON Request Body' })}
+                   </label>
+                   <textarea
+                     rows={7}
+@@ -1107,7 +1145,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     className="text-[11px] font-semibold text-[#4285F4] inline-flex items-center gap-1 cursor-pointer"
+                   >
+                     {copiedId === 'pg-resp' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+-                    {copiedId === 'pg-resp' ? 'Copied' : 'Copy Body'}
++                    {copiedId === 'pg-resp' ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép body', en: 'Copy Body' })}
+                   </button>
+                 </div>
+ 
+@@ -1131,7 +1169,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {recentLogs.length > 0 && (
+               <div className="bg-white border border-[#DADCE0]">
+                 <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] text-[11px] font-bold uppercase tracking-wider text-[#202124]">
+-                  Recent Account API Calls
++                  {pick({ vi: 'Các lần gọi API gần đây của tài khoản', en: 'Recent Account API Calls' })}
+                 </div>
+                 <div className="divide-y divide-[#DADCE0] max-h-[200px] overflow-y-auto">
+                   {recentLogs.slice(0, 10).map((log) => (
+@@ -1169,13 +1207,13 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {oneTimeWhSecret && (
+               <div className="bg-[#FEF7E0] border-2 border-[#FBBC05] p-3 space-y-1.5">
+                 <div className="flex items-center justify-between text-xs font-bold text-[#202124]">
+-                  <span>Webhook HMAC-SHA256 Signing Secret (Shown Once)</span>
++                  <span>{pick({ vi: 'Secret ký HMAC-SHA256 của Webhook (chỉ hiện một lần)', en: 'Webhook HMAC-SHA256 Signing Secret (Shown Once)' })}</span>
+                   <button
+                     type="button"
+                     onClick={() => setOneTimeWhSecret(null)}
+                     className="text-[11px] font-normal underline cursor-pointer"
+                   >
+-                    Hide
++                    {pick({ vi: 'Ẩn', en: 'Hide' })}
+                   </button>
+                 </div>
+                 <div className="flex items-center gap-1.5">
+@@ -1187,7 +1225,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     onClick={() => handleCopy('wh-sec', oneTimeWhSecret)}
+                     className="h-[32px] px-3 bg-[#4285F4] text-white text-xs font-semibold cursor-pointer"
+                   >
+-                    {copiedId === 'wh-sec' ? 'Copied' : 'Copy'}
++                    {copiedId === 'wh-sec' ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép', en: 'Copy' })}
+                   </button>
+                 </div>
+               </div>
+@@ -1196,7 +1234,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <form onSubmit={handleCreateWebhookSubmit} className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+               <div className="flex items-center justify-between gap-2">
+                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                  Register HTTPS Webhook (Vercel / Cloudflare / Personal Server)
++                  {pick({ vi: 'Đăng ký Webhook HTTPS (Vercel / Cloudflare / Máy chủ cá nhân)', en: 'Register HTTPS Webhook (Vercel / Cloudflare / Personal Server)' })}
+                 </h2>
+                 <span className="text-[11px] font-mono text-[#5F6368]">
+                   {webhooks.length}/{entitlement.maxWebhooks}
+@@ -1240,17 +1278,17 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                 disabled={creatingWh || !entitlement.apiEnabled || entitlement.maxWebhooks <= 0}
+                 className="h-[32px] px-3.5 bg-[#4285F4] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+               >
+-                {creatingWh ? 'Registering…' : 'Add Signed Webhook'}
++                {creatingWh ? pick({ vi: 'Đang đăng ký…', en: 'Registering…' }) : pick({ vi: 'Thêm Webhook đã ký', en: 'Add Signed Webhook' })}
+               </button>
+             </form>
+ 
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                Configured Webhooks
++                {pick({ vi: 'Webhook đã cấu hình', en: 'Configured Webhooks' })}
+               </div>
+               {webhooks.length === 0 ? (
+                 <div className="p-4 text-xs text-[#5F6368]">
+-                  No webhooks configured yet. Add a rebuild hook to auto-publish pinned notes to your personal blog.
++                  {pick({ vi: 'Chưa cấu hình webhook nào. Thêm hook rebuild để tự xuất bản ghi chú đã ghim lên blog cá nhân.', en: 'No webhooks configured yet. Add a rebuild hook to auto-publish pinned notes to your personal blog.' })}
+                 </div>
+               ) : (
+                 <div className="divide-y divide-[#DADCE0]">
+@@ -1261,8 +1299,8 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                           {w.url}
+                         </div>
+                         <div className="text-[10px] font-mono text-[#5F6368]">
+-                          Secret: {w.secretPreview} • Events: {w.events.join(', ')}
+-                          {w.lastStatusCode ? ` • Last test: HTTP ${w.lastStatusCode}` : ''}
++                          Secret: {w.secretPreview} • {pick({ vi: 'Sự kiện:', en: 'Events:' })} {w.events.join(', ')}
++                          {w.lastStatusCode ? ` • ${pick({ vi: 'Test gần nhất: HTTP', en: 'Last test: HTTP' })} ${w.lastStatusCode}` : ''}
+                         </div>
+                       </div>
+                       <div className="flex items-center gap-1.5 shrink-0">
+@@ -1271,14 +1309,14 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                           onClick={() => handleTestWebhook(w.id)}
+                           className="h-[28px] px-2.5 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[11px] font-semibold cursor-pointer"
+                         >
+-                          Dry-Run Sign
++                          {pick({ vi: 'Ký dry-run', en: 'Dry-Run Sign' })}
+                         </button>
+                         <button
+                           type="button"
+                           onClick={() => onDeleteWebhook(w.id)}
+                           className="h-[28px] px-2.5 border border-[#EA4335] text-[#EA4335] hover:bg-[#FCE8E6] text-[11px] font-semibold cursor-pointer"
+                         >
+-                          Remove
++                          {pick({ vi: 'Xoá', en: 'Remove' })}
+                         </button>
+                       </div>
+                     </div>
+@@ -1290,7 +1328,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {whTestResult && (
+               <div className="bg-white border border-[#34A853] p-3 space-y-1.5">
+                 <div className="text-xs font-bold text-[#137333]">
+-                  Signed Webhook Dry-Run Preview
++                  {pick({ vi: 'Xem trước dry-run Webhook đã ký', en: 'Signed Webhook Dry-Run Preview' })}
+                 </div>
+                 <div className="text-[11px] font-mono text-[#202124] break-all">
+                   <strong>X-PinNote-Signature:</strong> {whTestResult.signatureHeader}
+@@ -1309,7 +1347,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {/* Endpoints Reference */}
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                Note Sync API Endpoints (Base: {originBase}/api/v1)
++                {pick({ vi: 'Endpoint API Đồng bộ Ghi chú (Base:', en: 'Note Sync API Endpoints (Base:' })} {originBase}/api/v1)
+               </div>
+               <div className="divide-y divide-[#DADCE0] text-xs">
+                 {[
+@@ -1317,25 +1355,25 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                     method: 'GET',
+                     path: '/api/v1/notes?folder=&pinned=true&tag=&limit=50',
+                     scope: 'notes:read',
+-                    desc: 'Read filtered notes, pinned cards, and tags for personal websites & widgets.',
++                    desc: pick({ vi: 'Đọc ghi chú đã lọc, thẻ ghim và tag cho trang cá nhân & widget.', en: 'Read filtered notes, pinned cards, and tags for personal websites & widgets.' }),
+                   },
+                   {
+                     method: 'GET',
+                     path: '/api/v1/notes/sync?since=<epochMs>',
+                     scope: 'notes:sync',
+-                    desc: 'Incremental pull sync returning modified items, tombstoned deletedIds, and nextCursor.',
++                    desc: pick({ vi: 'Đồng bộ kéo tăng dần, trả các mục đã sửa, deletedIds đã xoá và nextCursor.', en: 'Incremental pull sync returning modified items, tombstoned deletedIds, and nextCursor.' }),
+                   },
+                   {
+                     method: 'POST',
+                     path: '/api/v1/notes/sync',
+                     scope: 'notes:write + notes:sync',
+-                    desc: 'Bi-directional device push with timestamp conflict detection (acceptedIds / conflictedIds).',
++                    desc: pick({ vi: 'Đẩy hai chiều từ thiết bị với phát hiện xung đột theo dấu thời gian (acceptedIds / conflictedIds).', en: 'Bi-directional device push with timestamp conflict detection (acceptedIds / conflictedIds).' }),
+                   },
+                   {
+                     method: 'GET',
+                     path: '/api/v1/export?format=json|markdown|rss',
+                     scope: 'export:read',
+-                    desc: 'Static-blog-ready Markdown frontmatter, structured JSON, or RSS 2.0 feed.',
++                    desc: pick({ vi: 'Frontmatter Markdown sẵn cho blog tĩnh, JSON cấu trúc hoặc feed RSS 2.0.', en: 'Static-blog-ready Markdown frontmatter, structured JSON, or RSS 2.0 feed.' }),
+                   },
+                 ].map((ep) => (
+                   <div key={ep.path} className="p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+@@ -1366,7 +1404,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] flex items-center justify-between">
+                 <span className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                  Personal Website & Static Blog (Astro / Next.js)
++                  {pick({ vi: 'Trang cá nhân & Blog tĩnh (Astro / Next.js)', en: 'Personal Website & Static Blog (Astro / Next.js)' })}
+                 </span>
+                 <button
+                   type="button"
+@@ -1374,7 +1412,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   className="text-[11px] font-semibold text-[#4285F4] inline-flex items-center gap-1 cursor-pointer"
+                 >
+                   {copiedId === 'astro-doc' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+-                  {copiedId === 'astro-doc' ? 'Copied' : 'Copy'}
++                  {copiedId === 'astro-doc' ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép', en: 'Copy' })}
+                 </button>
+               </div>
+               <pre className="p-3 text-[11px] font-mono text-[#202124] overflow-x-auto bg-[#F8F9FA]/40">
+@@ -1386,7 +1424,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             <div className="bg-white border border-[#DADCE0]">
+               <div className="px-3 py-2 border-b border-[#DADCE0] bg-[#F8F9FA] flex items-center justify-between">
+                 <span className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                  Personal Devices & CLI Incremental Sync (curl)
++                  {pick({ vi: 'Thiết bị cá nhân & Đồng bộ tăng dần qua CLI (curl)', en: 'Personal Devices & CLI Incremental Sync (curl)' })}
+                 </span>
+                 <button
+                   type="button"
+@@ -1394,7 +1432,7 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+                   className="text-[11px] font-semibold text-[#4285F4] inline-flex items-center gap-1 cursor-pointer"
+                 >
+                   {copiedId === 'curl-doc' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+-                  {copiedId === 'curl-doc' ? 'Copied' : 'Copy'}
++                  {copiedId === 'curl-doc' ? pick({ vi: 'Đã chép', en: 'Copied' }) : pick({ vi: 'Chép', en: 'Copy' })}
+                 </button>
+               </div>
+               <pre className="p-3 text-[11px] font-mono text-[#202124] overflow-x-auto bg-[#F8F9FA]/40">
+@@ -1405,10 +1443,10 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+             {/* Error & Rate Limit Headers Table */}
+             <div className="bg-white border border-[#DADCE0] p-3 space-y-2">
+               <h3 className="text-xs font-bold uppercase tracking-wider text-[#202124]">
+-                Rate-Limit Headers & Predictable Error Codes
++                {pick({ vi: 'Header giới hạn tốc độ & Mã lỗi dự đoán được', en: 'Rate-Limit Headers & Predictable Error Codes' })}
+               </h3>
+               <p className="text-[11px] text-[#5F6368]">
+-                Every authenticated response includes{' '}
++                {pick({ vi: 'Mọi phản hồi đã xác thực đều gồm', en: 'Every authenticated response includes' })}{' '}
+                 <code className="font-mono text-[#202124]">X-RateLimit-Limit</code>,{' '}
+                 <code className="font-mono text-[#202124]">X-RateLimit-Remaining</code>,{' '}
+                 <code className="font-mono text-[#202124]">X-Quota-Limit</code>, and{' '}
+@@ -1416,17 +1454,17 @@ curl -s -X POST "${originBase}/api/v1/notes/sync" \\
+               </p>
+               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono">
+                 <div className="p-2 border border-[#DADCE0]">
+-                  <strong className="text-[#EA4335]">401</strong> — Missing, revoked, or expired{' '}
++                  <strong className="text-[#EA4335]">401</strong> — {pick({ vi: 'Thiếu, đã thu hồi hoặc hết hạn', en: 'Missing, revoked, or expired' })}{' '}
+                   <code>pn_live_*</code> key
+                 </div>
+                 <div className="p-2 border border-[#DADCE0]">
+-                  <strong className="text-[#EA4335]">403</strong> — Insufficient scope, plan tier locked, or suspended
++                  <strong className="text-[#EA4335]">403</strong> — {pick({ vi: 'Thiếu phạm vi quyền, gói bị khoá hoặc tạm đình chỉ', en: 'Insufficient scope, plan tier locked, or suspended' })}
+                 </div>
+                 <div className="p-2 border border-[#DADCE0]">
+-                  <strong className="text-[#B06000]">429</strong> — Minute rate limit or monthly quota exceeded
++                  <strong className="text-[#B06000]">429</strong> — {pick({ vi: 'Vượt giới hạn tốc độ theo phút hoặc hạn mức tháng', en: 'Minute rate limit or monthly quota exceeded' })}
+                 </div>
+                 <div className="p-2 border border-[#DADCE0]">
+-                  <strong className="text-[#5F6368]">404 / 413 / 500</strong> — Unknown route, oversized payload, or server fault
++                  <strong className="text-[#5F6368]">404 / 413 / 500</strong> — {pick({ vi: 'Route không tồn tại, payload quá cỡ hoặc lỗi máy chủ', en: 'Unknown route, oversized payload, or server fault' })}
+                 </div>
+               </div>
+             </div>
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 0fe7d81..38d9d2b 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -28,273 +28,9 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import { COMPARISON_COLUMNS, COMPARISON_ROWS, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
++import { PricingLivePreview } from './PricingLivePreview';
+ 
+-interface PricingTier {
+-  id: PricingPlanId;
+-  name: BilingualText;
+-  price: string;
+-  period: BilingualText;
+-  billingNote: BilingualText;
+-  amountUsd: number;
+-  mappedAdminTier: Exclude<PlanTier, 'Free'>;
+-  tag?: { text: string; bg: string; color: string };
+-}
+-
+-const PRICING_TIERS: PricingTier[] = [
+-  {
+-    id: 'yearly',
+-    name: { vi: 'Theo năm', en: 'Yearly' },
+-    price: '$4',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: '$48 thanh toán theo năm · Tiết kiệm 20%', en: '$48 billed yearly · Save 20%' },
+-    amountUsd: 48,
+-    mappedAdminTier: 'Pro Yearly',
+-    tag: { text: 'BEST VALUE', bg: '#34A853', color: '#FFFFFF' },
+-  },
+-  {
+-    id: 'monthly',
+-    name: { vi: 'Hằng tháng', en: 'Monthly' },
+-    price: '$5',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: 'Thanh toán hằng tháng · Huỷ bất cứ lúc nào', en: 'Billed monthly · Cancel anytime' },
+-    amountUsd: 5,
+-    mappedAdminTier: 'Pro Monthly',
+-  },
+-  {
+-    id: 'pack-3',
+-    name: { vi: '3 thiết bị / hồ sơ', en: '3-Devices / Profiles' },
+-    price: '$5',
+-    period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: '$60 thanh toán theo năm · 3 hồ sơ', en: '$60 billed yearly · 3 profiles' },
+-    amountUsd: 60,
+-    mappedAdminTier: 'Pro Yearly',
+-    tag: { text: 'MULTI', bg: '#4285F4', color: '#FFFFFF' },
+-  },
+-  {
+-    id: 'student',
+-    name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' },
+-    price: '$18',
+-    period: { vi: '/năm', en: '/yr' },
+-    billingNote: { vi: 'Xác thực email học thuật', en: 'Academic email verification' },
+-    amountUsd: 18,
+-    mappedAdminTier: 'Pro Yearly',
+-  },
+-  {
+-    id: 'daily-limit',
+-    name: { vi: 'Daily Limit', en: 'Daily Limit' },
+-    price: '$1',
+-    period: { vi: '/flash', en: '/flash' },
+-    billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
+-    amountUsd: 1,
+-    mappedAdminTier: 'Pro Monthly',
+-    tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+-  },
+-  {
+-    id: 'lifetime',
+-    name: { vi: 'Trọn đời', en: 'Lifetime License' },
+-    price: '$99',
+-    period: { vi: 'một lần', en: 'once' },
+-    billingNote: { vi: 'Thanh toán một lần · Pro vĩnh viễn', en: 'One-time · Permanent Pro' },
+-    amountUsd: 99,
+-    mappedAdminTier: 'Lifetime',
+-    tag: { text: 'FOREVER', bg: '#FBBC05', color: '#202124' },
+-  },
+-];
+-
+-/** Bilingual cell text — Vietnamese first, English paired (dual-language gate). */
+-interface BilingualText {
+-  vi: string;
+-  en: string;
+-}
+-
+-const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
+-  { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
+-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
+-  { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
+-  { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
+-  { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
+-  { id: 'pack-3', name: { vi: '3-Devices / Profiles', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
+-  { id: 'lifetime', name: { vi: 'Lifetime License', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
+-];
+-
+-/**
+- * Entitlements comparison matrix — audited against the real codebase:
+- * slash commands + Ghost Text, unlimited local 3-note folders, dual/single
+- * workspaces, Word-Break and direct TXT/JSON export are free for everyone;
+- * Focus Mode + Split Preview, 6 themes, AES-256 snapshots, ad-free and the
+- * Paid Sync API are the real Pro gates; clean (watermark-free) A4 PDF is
+- * Lifetime-only; there is no Pomodoro timer in the current build.
+- */
+-const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, BilingualText> }> = [
+-  {
+-    feature: { vi: 'Thời hạn & chu kỳ thanh toán', en: 'Access duration & billing cycle' },
+-    cells: {
+-      free: { vi: 'Miễn phí mãi mãi', en: 'Free forever' },
+-      'daily-limit': { vi: 'Flash đến 23:59 11/12/2026', en: 'Flash until 23:59 11 Dec 2026' },
+-      monthly: { vi: 'Hàng tháng · huỷ bất cứ lúc nào', en: 'Monthly · cancel anytime' },
+-      student: { vi: 'Hàng năm', en: 'Yearly' },
+-      yearly: { vi: 'Hàng năm', en: 'Yearly' },
+-      'pack-3': { vi: 'Hàng năm', en: 'Yearly' },
+-      lifetime: { vi: 'Một lần · vĩnh viễn', en: 'One-time · permanent' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Ghi chú & không gian làm việc', en: 'Notes & workspace' },
+-    cells: {
+-      free: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      'daily-limit': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      monthly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      student: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      yearly: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      'pack-3': { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-      lifetime: { vi: 'Thư mục không giới hạn · 3 ghi chú/thư mục', en: 'Unlimited folders · 3 notes/folder' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Markdown & lệnh “/” + Ghost Text', en: 'Markdown & “/” slash commands + Ghost Text' },
+-    cells: {
+-      free: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      'daily-limit': { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      monthly: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      student: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      yearly: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      'pack-3': { vi: '✓ Đầy đủ', en: '✓ Included' },
+-      lifetime: { vi: '✓ Đầy đủ', en: '✓ Included' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Bố cục 2 màn hình & 1 màn hình', en: 'Dual-screen & single-screen layouts' },
+-    cells: {
+-      free: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      'daily-limit': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      monthly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      student: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      yearly: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      'pack-3': { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-      lifetime: { vi: '✓ Theo chiều rộng thiết bị', en: '✓ By device width' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
+-    cells: {
+-      free: { vi: '— Khoá Pro', en: '— Pro locked' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Pomodoro Focus Timer', en: 'Pomodoro Focus Timer' },
+-    cells: {
+-      free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      monthly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      student: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      yearly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'pack-3': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      lifetime: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Word-Break (trò chơi nghỉ giữa giờ)', en: 'Word-Break (break game)' },
+-    cells: {
+-      free: { vi: '✓', en: '✓' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Themes không gian làm việc', en: 'Workspace themes' },
+-    cells: {
+-      free: { vi: '1 (Google Flat)', en: '1 (Google Flat)' },
+-      'daily-limit': { vi: '6/6', en: '6/6' },
+-      monthly: { vi: '6/6', en: '6/6' },
+-      student: { vi: '6/6', en: '6/6' },
+-      yearly: { vi: '6/6', en: '6/6' },
+-      'pack-3': { vi: '6/6', en: '6/6' },
+-      lifetime: { vi: '6/6', en: '6/6' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Snapshot mã hoá AES-256', en: 'AES-256 encrypted snapshots' },
+-    cells: {
+-      free: { vi: '— (xuất .txt/.json trực tiếp vẫn miễn phí)', en: '— (direct .txt/.json export stays free)' },
+-      'daily-limit': { vi: '✓', en: '✓' },
+-      monthly: { vi: '✓', en: '✓' },
+-      student: { vi: '✓', en: '✓' },
+-      yearly: { vi: '✓', en: '✓' },
+-      'pack-3': { vi: '✓', en: '✓' },
+-      lifetime: { vi: '✓', en: '✓' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Xuất PDF A4', en: 'A4 PDF export' },
+-    cells: {
+-      free: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      'daily-limit': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      monthly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      student: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      yearly: { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      'pack-3': { vi: 'Có footer xác thực (watermark)', en: 'Verification footer (watermarked)' },
+-      lifetime: { vi: '✓ Sạch — không watermark', en: '✓ Clean — no watermark' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Quảng cáo tài trợ', en: 'Sponsorship ads' },
+-    cells: {
+-      free: { vi: 'Tối đa 1 vị trí cố định', en: 'At most 1 fixed slot' },
+-      'daily-limit': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      monthly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      student: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      yearly: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      'pack-3': { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-      lifetime: { vi: '✓ Không quảng cáo', en: '✓ Ad-free' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Paid Sync API', en: 'Paid Sync API' },
+-    cells: {
+-      free: { vi: '— (add-on Feed Pass $9/năm)', en: '— (Feed Pass add-on $9/yr)' },
+-      'daily-limit': { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
+-      monthly: { vi: '10K req/tháng · đọc/sync', en: '10K req/mo · read/sync' },
+-      student: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      yearly: { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      'pack-3': { vi: '50K req/tháng · đọc+ghi+webhook', en: '50K req/mo · read+write+webhooks' },
+-      lifetime: { vi: '150K req/tháng · đầy đủ', en: '150K req/mo · full' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Thiết bị / hồ sơ được cấp phép', en: 'Licensed devices / profiles' },
+-    cells: {
+-      free: { vi: '1 hồ sơ', en: '1 profile' },
+-      'daily-limit': { vi: '1 hồ sơ', en: '1 profile' },
+-      monthly: { vi: '1 hồ sơ', en: '1 profile' },
+-      student: { vi: '1 hồ sơ', en: '1 profile' },
+-      yearly: { vi: '1 hồ sơ', en: '1 profile' },
+-      'pack-3': { vi: '3 hồ sơ', en: '3 profiles' },
+-      lifetime: { vi: '1 hồ sơ', en: '1 profile' },
+-    },
+-  },
+-  {
+-    feature: { vi: 'Cập nhật & hỗ trợ', en: 'Updates & support' },
+-    cells: {
+-      free: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      'daily-limit': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      monthly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      student: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      yearly: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      'pack-3': { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-      lifetime: { vi: 'Cập nhật đồng đều mọi gói', en: 'Same updates on every plan' },
+-    },
+-  },
+-];
+ 
+ interface ProUpgradeViewProps {
+   license: ProLicense;
+@@ -311,6 +47,8 @@ interface ProUpgradeViewProps {
+   onActivateLicense: (license: ProLicense) => void;
+   onDeactivateLicense: () => void;
+   onOpenDeveloperApi?: () => void;
++  /** Navigate to the dedicated /checkout page for a plan (SPA pushState via App). */
++  onGoCheckout?: (planId: PricingPlanId) => void;
+   onRedeemDailyLimitPromo?: (code: string) => {
+     ok: boolean;
+     messageVi: string;
+@@ -332,6 +70,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   onActivateLicense,
+   onDeactivateLicense,
+   onOpenDeveloperApi,
++  onGoCheckout,
+   onRedeemDailyLimitPromo,
+   onToast,
+   locale = 'vi',
+@@ -350,6 +89,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const [polarError, setPolarError] = useState('');
+   const [promoCodeInput, setPromoCodeInput] = useState('');
+   const [promoResult, setPromoResult] = useState<{ ok: boolean; vi: string; en: string } | null>(null);
++  const [pricingView, setPricingView] = useState<'all' | 'subscription' | 'one-time-promo'>('all');
++  const [comparisonExpanded, setComparisonExpanded] = useState(false);
++  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+   const [nowTick, setNowTick] = useState(() => new Date());
+ 
+   useEffect(() => {
+@@ -400,6 +142,56 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   const dailyLimitWindow = getDailyLimitWindowState(nowTick);
+   const dailyLimitClosed = dailyLimitWindow.status === 'closed';
+ 
++  const visibleTiers = PRICING_TIERS.filter((t) => pricingView === 'all' || t.category === pricingView);
++  const isCurrentPlan = (tierId: PricingPlanId) =>
++    entitlement.planTier === 'Lifetime'
++      ? tierId === 'lifetime'
++      : entitlement.planTier === 'Pro Yearly'
++        ? tierId === 'yearly'
++        : entitlement.planTier === 'Pro Monthly'
++          ? tierId === 'monthly'
++          : false;
++  const tierBullets = (tierId: PricingPlanId): BilingualText[] =>
++    tierId === 'lifetime'
++      ? [
++          { vi: 'Toàn bộ quyền lợi Pro mãi mãi', en: 'Every Pro benefit forever' },
++          { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF, no watermark' },
++          { vi: 'Paid Sync API 150K req/tháng', en: 'Paid Sync API 150K req/mo' },
++        ]
++      : tierId === 'daily-limit'
++        ? [
++            { vi: 'Flash $1 — thẻ Polar hoặc mã promo', en: '$1 flash — Polar card or promo code' },
++            { vi: 'Mở khoá Pro trong cửa sổ flash', en: 'Unlocks Pro inside the flash window' },
++            { vi: 'Không quảng cáo · Focus Mode · 6 themes', en: 'Ad-free · Focus Mode · 6 themes' },
++          ]
++        : tierId === 'pack-3'
++          ? [
++              { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
++              { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++              { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++            ]
++          : tierId === 'student'
++            ? [
++                { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
++                { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
++                { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++              ]
++            : tierId === 'monthly'
++              ? [
++                  { vi: 'Huỷ bất cứ lúc nào', en: 'Cancel anytime' },
++                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
++                  { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
++                ]
++              : [
++                  { vi: 'Tiết kiệm 20% so với Monthly', en: 'Save 20% vs Monthly' },
++                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
++                  { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++                ];
++  const goCheckout = (planId: PricingPlanId) => {
++    if (onGoCheckout) onGoCheckout(planId);
++    else window.location.assign(`/checkout?plan=${planId}`);
++  };
++
+   const handleActivateKey = (e: React.FormEvent) => {
+     e.preventDefault();
+     setErrorMessage('');
+@@ -694,20 +486,55 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           </span>
+         </div>
+ 
++        {/* Segmented billing-mode switch — 0px, fixed heights (CLS = 0) */}
++        <div
++          role="group"
++          aria-label={pick({ vi: 'Lọc nhóm gói', en: 'Filter plan groups' })}
++          className="flex flex-col sm:flex-row border border-[#DADCE0] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DADCE0]"
++        >
++          {(
++            [
++              { id: 'all', label: { vi: 'Tất cả gói', en: 'All Plans' } },
++              { id: 'subscription', label: { vi: 'Định kỳ', en: 'Subscription' } },
++              { id: 'one-time-promo', label: { vi: 'Mua 1 lần & Ưu đãi', en: 'One-Time & Promo' } },
++            ] as const
++          ).map((opt) => (
++            <button
++              key={opt.id}
++              type="button"
++              aria-pressed={pricingView === opt.id}
++              onClick={() => setPricingView(opt.id)}
++              className={`flex-1 min-h-[44px] px-3 text-xs font-bold cursor-pointer ${pricingView === opt.id ? 'bg-[#4285F4] text-white' : 'bg-white text-[#5F6368] hover:text-[#4285F4]'}`}
++            >
++              {pick(opt.label)}
++            </button>
++          ))}
++        </div>
++
+         <div className="duo-plans-grid">
+-          {PRICING_TIERS.map((tier) => {
++          {visibleTiers.map((tier) => {
+             const selected = selectedPlan === tier.id;
++            const current = isCurrentPlan(tier.id);
++            const closed = tier.id === 'daily-limit' && dailyLimitClosed;
+             return (
+-              <button
++              <div
+                 key={tier.id}
+-                type="button"
+-                disabled={tier.id === 'daily-limit' && dailyLimitClosed}
++                role="button"
++                tabIndex={closed ? -1 : 0}
++                aria-pressed={selected}
++                aria-disabled={closed}
+                 onClick={() => {
++                  if (closed) return;
+                   setSelectedPlan(tier.id);
+-                  onToast(pick({ vi: `Đã chọn ${pick(tier.name)} (${tier.price}${pick(tier.period)}).`, en: `Selected ${pick(tier.name)} (${tier.price}${pick(tier.period)}).` }));
+                 }}
+-                aria-pressed={selected}
+-                className="text-left bg-[var(--ws-surface)] border flex flex-col justify-between transition-colors cursor-pointer"
++                onKeyDown={(e) => {
++                  if (closed) return;
++                  if (e.key === 'Enter' || e.key === ' ') {
++                    e.preventDefault();
++                    setSelectedPlan(tier.id);
++                  }
++                }}
++                className={`text-left bg-[var(--ws-surface)] border flex flex-col justify-between ${closed ? 'opacity-50' : 'cursor-pointer'}`}
+                 style={{
+                   borderColor: selected ? '#4285F4' : 'var(--ws-border)',
+                 }}
+@@ -716,45 +543,111 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   className="h-[3px] w-full"
+                   style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }}
+                 />
+-                <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
++                <div className="p-3.5 space-y-2.5 flex-1 flex flex-col">
+                   <div>
+                     <div className="flex items-center justify-between gap-2">
+                       <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+-                      {tier.tag && (
+-                        <span
+-                          className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+-                          style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
+-                        >
+-                          {tier.tag.text}
+-                        </span>
+-                      )}
++                      <span className="flex items-center gap-1 shrink-0">
++                        {current && (
++                          <span className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num bg-[#34A853] text-white">
++                            {pick({ vi: 'GÓI HIỆN TẠI', en: 'CURRENT PLAN' })}
++                          </span>
++                        )}
++                        {tier.tag && (
++                          <span
++                            className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
++                            style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
++                          >
++                            {tier.tag.text}
++                          </span>
++                        )}
++                      </span>
+                     </div>
+                     <div className="mt-2 flex items-baseline gap-1">
+-                      <span className="text-xl font-bold font-mono-num text-[var(--ws-ink)]">
++                      <span className="text-xl font-bold font-mono-num tabular-nums text-[var(--ws-ink)]">
+                         {tier.price}
+                       </span>
+-                      <span className="text-xs font-mono-num text-[var(--ws-muted)]">
++                      <span className="text-xs font-mono-num tabular-nums text-[var(--ws-muted)]">
+                         {pick(tier.period)}
+                       </span>
+                     </div>
+                   </div>
+-                  <p className="text-[11px] text-[var(--ws-muted)] leading-snug">
++                  <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
+                     {pick(tier.billingNote)}
+                   </p>
++                  <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
++                    {tierBullets(tier.id).map((b) => (
++                      <li key={b.en} className="flex items-start gap-1.5">
++                        <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
++                        <span>{pick(b)}</span>
++                      </li>
++                    ))}
++                  </ul>
++                  <button
++                    type="button"
++                    disabled={closed}
++                    onClick={(e) => {
++                      e.stopPropagation();
++                      goCheckout(tier.id);
++                    }}
++                    className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
++                  >
++                    {closed
++                      ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
++                      : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
++                  </button>
+                 </div>
+-              </button>
++              </div>
+             );
+           })}
+         </div>
+ 
+-        {/* Full Benefits & Entitlements Comparison Table — flat 0px, zero shadows, CLS = 0 (static render) */}
++        {/* Student / Educator discount callout — full-width 1px editorial banner */}
++        <div className="border border-[#4285F4] border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center gap-2.5 justify-between">
++          <div className="space-y-0.5 min-w-0">
++            <div className="text-xs font-bold text-[var(--ws-ink)]">
++              {pick({ vi: 'Ưu đãi Học sinh / Giáo viên — $18/năm', en: 'Student / Educator discount — $18/yr' })}
++            </div>
++            <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
++              {pick({
++                vi: 'Giá Pro Yearly giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
++                en: 'A deep Pro Yearly discount for academic emails (*.edu / *.edu.vn) — verified right at checkout and bound directly to your Google account.',
++              })}
++            </p>
++          </div>
++          <button
++            type="button"
++            onClick={() => goCheckout('student')}
++            className="min-h-[42px] px-4 bg-white hover:bg-[#4285F4] hover:text-white text-[#4285F4] border border-[#4285F4] text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
++          >
++            {pick({ vi: 'Nhận ưu đãi $18/năm →', en: 'Claim $18/yr →' })}
++          </button>
++        </div>
++
++        <PricingLivePreview locale={locale} onToast={onToast} />
++
++        {/* Full Benefits & Entitlements Comparison Table — collapsed by default, flat 0px, zero shadows */}
+         <div className="mt-4 space-y-2">
+-          <h4 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
+-            {pick({
+-              vi: 'Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói',
+-              en: 'Full Benefits & Entitlements Comparison Table',
+-            })}
+-          </h4>
++          <button
++            type="button"
++            aria-expanded={comparisonExpanded}
++            onClick={() => setComparisonExpanded((v) => !v)}
++            className="w-full min-h-[46px] px-3.5 flex items-center justify-between gap-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-left cursor-pointer"
++          >
++            <span className="text-xs font-bold text-[var(--ws-ink)]">
++              {pick({
++                vi: 'Bảng So Sánh Quyền Lợi Chi Tiết Từng Gói',
++                en: 'Full Benefits & Entitlements Comparison Table',
++              })}
++            </span>
++            <span className="font-mono-num text-[11px] font-bold text-[#4285F4] whitespace-nowrap">
++              {comparisonExpanded
++                ? pick({ vi: 'Thu gọn ▴', en: 'Collapse ▴' })
++                : pick({ vi: 'Xem bảng so sánh đầy đủ ▾', en: 'View full comparison ▾' })}
++            </span>
++          </button>
++          {comparisonExpanded && (
++            <>
+           <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
+             {pick({
+               vi: 'Đối chiếu từng tính năng thật trong ứng dụng với mọi gói trước khi chọn — kéo ngang để xem đầy đủ trên điện thoại.',
+@@ -855,6 +748,93 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               })}
+             </li>
+           </ul>
++            </>
++          )}
++        </div>
++      </section>
++
++      {/* FAQ accordion & trust guarantees — 0px, zero fake testimonials */}
++      <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)]" aria-label={pick({ vi: 'Câu hỏi thường gặp', en: 'Frequently asked questions' })}>
++        <div className="h-[3px] w-full bg-[#34A853]" />
++        <div className="p-3.5 space-y-2.5">
++          <h3 className="m-0 text-xs font-bold text-[var(--ws-ink)]">
++            {pick({ vi: 'Câu hỏi trước khi mua', en: 'Questions before you buy' })}
++          </h3>
++          {(
++            [
++              {
++                q: { vi: 'Bản quyền gắn với tài khoản Google như thế nào?', en: 'How is my license bound to my Google account?' },
++                a: {
++                  vi: 'Mọi gói trả phí đều gắn với Google sub/email đã đăng nhập và đồng bộ sang PWA + Chrome Extension — đăng nhập lại trên thiết bị khác là quyền lợi theo bạn, không cần nhập khoá thủ công.',
++                  en: 'Every paid plan binds to your signed-in Google sub/email and syncs to the PWA + Chrome Extension — sign in on another device and your entitlement follows you, no manual key entry.',
++                },
++              },
++              {
++                q: { vi: 'VietQR kích hoạt nhanh thế nào so với thẻ Polar?', en: 'How fast is VietQR activation vs Polar card?' },
++                a: {
++                  vi: 'Chuyển khoản VietQR: gửi mã tham chiếu ở /checkout, admin duyệt thủ công rồi quyền lợi mở trên mọi bề mặt. Thẻ quốc tế qua Polar: thanh toán xong webhook tự kích hoạt, không cần chờ duyệt.',
++                  en: 'VietQR transfer: submit your reference at /checkout and an admin approves it manually, then entitlement unlocks everywhere. International card via Polar: the webhook activates automatically after payment — no waiting.',
++                },
++              },
++              {
++                q: { vi: 'Gói 3 thiết bị / hồ sơ dùng được mấy nơi?', en: 'How many devices/profiles does the 3-device plan cover?' },
++                a: {
++                  vi: 'Gói này cấp phép 3 hồ sơ gắn với tài khoản Google của bạn (đồng bộ PWA + Extension). Bản hiện tại chưa chặn kỹ thuật số thiết bị — quyền lợi đi theo tài khoản đã đăng nhập.',
++                  en: 'This plan licenses 3 profiles tied to your Google account (PWA + Extension sync). The current build does not technically block device count — entitlement follows your signed-in account.',
++                },
++              },
++              {
++                q: { vi: 'Ưu đãi Student/Educator $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
++                a: {
++                  vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán thẻ Polar lẫn gửi yêu cầu VietQR.',
++                  en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked at both Polar card checkout and the VietQR request step.',
++                },
++              },
++              {
++                q: { vi: 'Lifetime $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
++                a: {
++                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ riêng Lifetime.',
++                  en: 'Yes — one payment, permanent Pro, and the same update stream as every other plan, plus clean watermark-free A4 PDF export exclusive to Lifetime.',
++                },
++              },
++              {
++                q: { vi: 'Có đánh giá mẫu hay số liệu quảng cáo bịa không?', en: 'Are there fake reviews or inflated marketing numbers?' },
++                a: {
++                  vi: 'Không. Trang này không dùng testimonial giả hay con số thổi phồng — mọi quyền lợi nêu trên đều đối chiếu được với bảng so sánh và tính năng thật trong ứng dụng.',
++                  en: 'No. This page uses no fake testimonials or inflated numbers — every benefit above maps to the comparison table and real in-app features.',
++                },
++              },
++            ] as Array<{ q: BilingualText; a: BilingualText }>
++          ).map((item, idx) => {
++            const open = openFaqIndex === idx;
++            return (
++              <div key={item.q.en} className="border border-[#DADCE0]">
++                <button
++                  type="button"
++                  aria-expanded={open}
++                  onClick={() => setOpenFaqIndex(open ? null : idx)}
++                  className="w-full min-h-[44px] px-3 flex items-center justify-between gap-2 bg-white hover:bg-[#F8F9FA] text-left cursor-pointer"
++                >
++                  <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(item.q)}</span>
++                  <span className="font-mono-num text-[11px] font-bold text-[#4285F4] shrink-0">{open ? '▴' : '▾'}</span>
++                </button>
++                {open && (
++                  <p className="m-0 px-3 py-2.5 text-[11px] leading-relaxed text-[var(--ws-muted)] border-t border-[#DADCE0] bg-[#F8F9FA]">
++                    {pick(item.a)}
++                  </p>
++                )}
++              </div>
++            );
++          })}
++          <p className="m-0 flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--ws-muted)]">
++            <ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0 text-[#137333]" />
++            <span>
++              {pick({
++                vi: 'Bảo mật & minh bạch: thanh toán thẻ chạy trên cổng Polar, webhook ký HMAC chống giả mạo và chống phát lại; chuyển khoản VietQR chỉ xử lý qua hàng đợi duyệt của admin. Không lưu số thẻ trên máy chủ PinNote.',
++                en: 'Security & transparency: card payments run on Polar, whose webhooks are HMAC-signed and replay-protected; VietQR transfers go through the admin approval queue. Card numbers are never stored on PinNote servers.',
++              })}
++            </span>
++          </p>
+         </div>
+       </section>
+```
+
 ## [batch-3-pha-n-2-word-break-sync-modal-o-n-ngo-n--20261210-224602-9146ee1] Batch 3 (phần 2): Word-Break & Sync modal đơn ngôn ngữ
 <!-- coding-task id=batch-3-pha-n-2-word-break-sync-modal-o-n-ngo-n--20261210-224602-9146ee1 -->
 
