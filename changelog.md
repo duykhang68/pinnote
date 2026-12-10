@@ -99,6 +99,87 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.37+200.fba95ca] — 2 commits lên production
+<!-- deploy-entry sha=fba95ca8420df84271d505bd1e4ff9d396f51fac version=v2026.12.11.37+200.fba95ca run=48667448104 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:56:56 GMT+7 (2026-12-10T22:56:56.960Z)
+- **Commit deploy:** `fba95ca8420df84271d505bd1e4ff9d396f51fac` (ordinal 200)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48667448104 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 55 file thay đổi · +2908 / −263 dòng · 38 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `fba95ca` (og) upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump fix [PRM-156]
+
+**docs**
+
+- `301e291` (changelog) record successful Cloudflare deploy e381893 [PRM-155] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 46 | 0 |
+| M | `coding.md` | 1417 | 0 |
+| A | `content/internal-techblog/0014-og-image-v2-smart-jump-prm156.md` | 30 | 0 |
+| M | `index.html` | 10 | 4 |
+| M | `public/og/app-ghi-chu-cho-iphone-duo.png` | binary | binary |
+| M | `public/og/app-thich-hop-voi-iphone-duo.png` | binary | binary |
+| M | `public/og/blog.png` | binary | binary |
+| A | `public/og/branding-identity.png` | binary | binary |
+| A | `public/og/changelog.png` | binary | binary |
+| A | `public/og/checkout.png` | binary | binary |
+| A | `public/og/chrome-extension.png` | binary | binary |
+| M | `public/og/dang-ky-polar-sh-o-viet-nam.png` | binary | binary |
+| A | `public/og/developers.png` | binary | binary |
+| A | `public/og/features.png` | binary | binary |
+| M | `public/og/google-sign-in-unauthorized-domain-production.png` | binary | binary |
+| A | `public/og/guides-chrome-extension-quick-capture-workflow.png` | binary | binary |
+| A | `public/og/guides-install-pinnote-pwa-iphone-ipad.png` | binary | binary |
+| A | `public/og/guides-lightweight-alternative-to-heavy-note-apps.png` | binary | binary |
+| A | `public/og/guides-remote-expat-productivity-ho-chi-minh-city.png` | binary | binary |
+| A | `public/og/guides.png` | binary | binary |
+| A | `public/og/home.png` | binary | binary |
+| A | `public/og/nang-cap-og-image-1200x630-cho-pinnote.png` | binary | binary |
+| A | `public/og/pet-club.png` | binary | binary |
+| A | `public/og/pricing.png` | binary | binary |
+| A | `public/og/templates-chrome-research-web-clipper.png` | binary | binary |
+| A | `public/og/templates-daily-pinned-priorities.png` | binary | binary |
+| A | `public/og/templates-hcmc-expat-arrival-checklist.png` | binary | binary |
+| A | `public/og/templates-ipad-iphone-duo-comparison.png` | binary | binary |
+| A | `public/og/templates-lightweight-notion-alternative-inbox.png` | binary | binary |
+| A | `public/og/templates-sprint-meeting-scratchpad.png` | binary | binary |
+| A | `public/og/templates.png` | binary | binary |
+| M | `public/og/ung-dung-note-cho-duo-iphone.png` | binary | binary |
+| A | `public/og/user-guide-admin.png` | binary | binary |
+| A | `public/og/user-guide-free.png` | binary | binary |
+| A | `public/og/user-guide-guest.png` | binary | binary |
+| A | `public/og/user-guide-paid.png` | binary | binary |
+| A | `public/og/user-guide.png` | binary | binary |
+| A | `public/og/word-break.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 67 | 1 |
+| A | `scripts/fonts/BeVietnamPro-Bold.ttf` | binary | binary |
+| A | `scripts/fonts/BeVietnamPro-Medium.ttf` | binary | binary |
+| A | `scripts/fonts/BeVietnamPro-SemiBold.ttf` | binary | binary |
+| A | `scripts/fonts/JetBrainsMono-Medium.ttf` | binary | binary |
+| M | `scripts/generate_og_images.py` | 538 | 218 |
+| A | `scripts/og-routes.json` | 342 | 0 |
+| M | `src/assets/og-manifest.ts` | 28 | 0 |
+| M | `src/components/HomeLandingView.tsx` | 1 | 1 |
+| A | `src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md` | 50 | 0 |
+| A | `src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.md` | 50 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 181 | 1 |
+| M | `src/lib/ogImages.ts` | 37 | 1 |
+| M | `src/lib/seoEngine.ts` | 28 | 8 |
+| M | `src/lib/smartJump.ts` | 56 | 29 |
+
 ## [v2026.12.11.36+198.e381893] — 3 commits lên production
 <!-- deploy-entry sha=e381893df52cd733ec32d7d03abab593ede988aa version=v2026.12.11.36+198.e381893 run=48665946769 -->
 

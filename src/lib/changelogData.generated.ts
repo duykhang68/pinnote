@@ -6,9 +6,383 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:47:57.295Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:56:57.000Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-fba95ca",
+  "version": "v2026.12.11.37+200.fba95ca",
+  "publicVersion": "v2026.12.11.37",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:56:56 GMT+7",
+  "recordedAtIso": "2026-12-10T22:56:56.960Z",
+  "sha": "fba95ca8420df84271d505bd1e4ff9d396f51fac",
+  "shortSha": "fba95ca",
+  "ordinal": 200,
+  "runId": "48667448104",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48667448104",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 55,
+  "additions": 2908,
+  "deletions": 263,
+  "binaryCount": 38,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "fba95ca",
+    "type": "feat",
+    "scope": "og",
+    "label": "upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump fix [PRM-156]",
+    "body": ""
+   },
+   {
+    "shortSha": "301e291",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e381893 [PRM-155] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 46,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1417,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0014-og-image-v2-smart-jump-prm156.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "index.html",
+    "additions": 10,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "public/og/app-ghi-chu-cho-iphone-duo.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/og/app-thich-hop-voi-iphone-duo.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/og/blog.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/branding-identity.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/changelog.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/checkout.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/chrome-extension.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/og/dang-ky-polar-sh-o-viet-nam.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/developers.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/features.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/og/google-sign-in-unauthorized-domain-production.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/guides-chrome-extension-quick-capture-workflow.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/guides-install-pinnote-pwa-iphone-ipad.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/guides-lightweight-alternative-to-heavy-note-apps.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/guides-remote-expat-productivity-ho-chi-minh-city.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/guides.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/home.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/nang-cap-og-image-1200x630-cho-pinnote.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/pet-club.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/pricing.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-chrome-research-web-clipper.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-daily-pinned-priorities.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-hcmc-expat-arrival-checklist.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-ipad-iphone-duo-comparison.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-lightweight-notion-alternative-inbox.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates-sprint-meeting-scratchpad.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/templates.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/og/ung-dung-note-cho-duo-iphone.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/user-guide-admin.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/user-guide-free.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/user-guide-guest.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/user-guide-paid.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/user-guide.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "public/og/word-break.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 67,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "scripts/fonts/BeVietnamPro-Bold.ttf",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "scripts/fonts/BeVietnamPro-Medium.ttf",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "scripts/fonts/BeVietnamPro-SemiBold.ttf",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "A",
+    "path": "scripts/fonts/JetBrainsMono-Medium.ttf",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "scripts/generate_og_images.py",
+    "additions": 538,
+    "deletions": 218
+   },
+   {
+    "status": "A",
+    "path": "scripts/og-routes.json",
+    "additions": 342,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md",
+    "additions": 50,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-nang-cap-og-image-1200x630-cho-pinnote.md",
+    "additions": 50,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 21,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 181,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/ogImages.ts",
+    "additions": 37,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 28,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/smartJump.ts",
+    "additions": 56,
+    "deletions": 29
+   }
+  ],
+  "previousSha": "e381893df52cd733ec32d7d03abab593ede988aa"
+ },
  {
   "id": "deploy-e381893",
   "version": "v2026.12.11.36+198.e381893",
@@ -8916,6 +9290,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-fba95ca",
+  "version": "v2026.12.11.37",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Og — upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump f…",
+  "titleEn": "Og — upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump f…",
+  "changesVi": [
+   "Og — upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump fix [PRM-156]"
+  ],
+  "changesEn": [
+   "Og — upgrade OG image system v2 (34 covers, WCAG AAA, static per-route stubs), public blog post, smart-jump fix [PRM-156]"
+  ],
+  "sourceSha": "fba95ca8420df84271d505bd1e4ff9d396f51fac",
+  "sourceShortSha": "fba95ca"
+ },
  {
   "id": "auto-e381893",
   "version": "v2026.12.11.36",
