@@ -51,6 +51,1794 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de] Inner Peace: port Focus Garden từ aiblog sang shday.app/inner-peace, đổi toàn bộ concept sang khoảng lặng
+<!-- coding-task id=inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 05:46:46 GMT+7 (2026-12-10T22:46:46.102Z)
+- **HEAD lúc ghi:** `975b3de6c5aa9a99167d71e1f98b1e20a8a98d6d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 15 file · +1589 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Inner Peace: port Focus Garden from aiblog to shday.app/inner-peace, full rebrand to quiet sessions
+- **VI:** Route public /inner-peace (index SEO + JSON-LD WebApplication/Breadcrumb, sitemap/robots/routeTracking/breadcrumb) render InnerPeaceView độc lập cạnh pet-club, giữ nguyên /focus Markdown cũ. Engine thuần port từ timer.js/focus.ts/insights.ts: nhịp đều (25/5×4) và lặng liền mạch, preset 5/15/25/45/60 + custom 1–120 phút, chuyển pha cộng dồn từ deadline gốc (sửa lỗi tab ngủ qua nhiều nhịp), cây lớn dần 4 giai đoạn theo % (Hạt→Mầm→Non→Trưởng thành), insights 7 ngày GMT+7. Storage localStorage pinnote_inner_peace_v1 thay D1: phiên theo timestamp sống sót qua reload, pause/resume/dừng sớm có xác nhận/reset, trồng cây khi đạt ≥60s, lịch sử + vườn 6 ô hôm nay. treeArt chép nguyên treeShape Flat Geometric Block từ stillhere svg.ts. Toàn bộ text đổi sang Inner Peace (không còn chữ Focus trên bề mặt), VI trước EN sau qua IP_COPY, một tab điều khiển qua leader-election localStorage, chuông nhẹ khi trọn phiên. Bỏ SHcoin/auth/D1/challenge/lights-out/nhạc nền theo phạm vi MVP đã duyệt. Test tsx engine+storage 20/20, tsc/build/build:cloudflare xanh, audit-locale 0 vi phạm, vite preview deep-link /inner-peace /pet-club /focus đều 200.
+- **EN:** Public /inner-peace route (SEO-indexable + WebApplication/Breadcrumb JSON-LD, sitemap/robots/routeTracking/breadcrumb) rendering InnerPeaceView beside pet-club, the legacy Markdown /focus untouched. Pure engine ported from timer.js/focus.ts/insights.ts: gentle rhythm (25/5×4) and one still stretch, presets 5/15/25/45/60 + custom 1–120 min, phase transitions chained from original deadlines (fixes sleeping through multiple phases), tree growing through 4 stages by percent (Seed→Sprout→Young→Grown), 7-day GMT+7 insights. localStorage pinnote_inner_peace_v1 replaces D1: timestamp-based sessions survive reload, pause/resume/confirmed early-end/reset, tree planted at ≥60s, history + 6-slot today garden. treeArt copies the Flat Geometric Block treeShape from stillhere svg.ts verbatim. All surface copy rebranded to Inner Peace (no Focus wording), VI first EN second via IP_COPY, single-controller tab via localStorage leader election, soft chime on completion. SHcoin/auth/D1/challenge/lights-out/music dropped per approved MVP scope. tsx engine+storage test 20/20, tsc/build/build:cloudflare green, audit-locale 0 violations, vite preview deep links /inner-peace /pet-club /focus all 200.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 224 | 0 |
+| M | `public/robots.txt` | 1 | 0 |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `src/App.tsx` | 9 | 0 |
+| A | `src/components/InnerPeaceView.tsx` | 640 | 0 |
+| M | `src/components/SmartBreadcrumb.tsx` | 2 | 0 |
+| A | `src/lib/innerPeace/copy.ts` | 103 | 0 |
+| A | `src/lib/innerPeace/engine.ts` | 254 | 0 |
+| A | `src/lib/innerPeace/storage.ts` | 250 | 0 |
+| A | `src/lib/innerPeace/treeArt.ts` | 48 | 0 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/seoEngine.ts` | 48 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `src/lib/storageAdapter.ts` | 1 | 0 |
+| M | `src/types/notes.ts` | 1 | 0 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index c107b57..2abc919 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,230 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de] Inner Peace: port Focus Garden từ aiblog sang shday.app/inner-peace, đổi toàn bộ concept sang khoảng lặng
++<!-- coding-task id=inner-peace-port-focus-garden-tu-aiblog-sang-shd-20261211-054638-975b3de -->
++
++- **Thời điểm ghi nhận:** 2026-12-11 05:46:38 GMT+7 (2026-12-10T22:46:38.455Z)
++- **HEAD lúc ghi:** `975b3de6c5aa9a99167d71e1f98b1e20a8a98d6d` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 11 file · +70 / −0 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Inner Peace: port Focus Garden from aiblog to shday.app/inner-peace, full rebrand to quiet sessions
++- **VI:** Route public /inner-peace (index SEO + JSON-LD WebApplication/Breadcrumb, sitemap/robots/routeTracking/breadcrumb) render InnerPeaceView độc lập cạnh pet-club, giữ nguyên /focus Markdown cũ. Engine thuần port từ timer.js/focus.ts/insights.ts: nhịp đều (25/5×4) và lặng liền mạch, preset 5/15/25/45/60 + custom 1–120 phút, chuyển pha cộng dồn từ deadline gốc (sửa lỗi tab ngủ qua nhiều nhịp), cây lớn dần 4 giai đoạn theo % (Hạt→Mầm→Non→Trưởng thành), insights 7 ngày GMT+7. Storage localStorage pinnote_inner_peace_v1 thay D1: phiên theo timestamp sống sót qua reload, pause/resume/dừng sớm có xác nhận/reset, trồng cây khi đạt ≥60s, lịch sử + vườn 6 ô hôm nay. treeArt chép nguyên treeShape Flat Geometric Block từ stillhere svg.ts. Toàn bộ text đổi sang Inner Peace (không còn chữ Focus trên bề mặt), VI trước EN sau qua IP_COPY, một tab điều khiển qua leader-election localStorage, chuông nhẹ khi trọn phiên. Bỏ SHcoin/auth/D1/challenge/lights-out/nhạc nền theo phạm vi MVP đã duyệt. Test tsx engine+storage 20/20, tsc/build/build:cloudflare xanh, audit-locale 0 vi phạm, vite preview deep-link /inner-peace /pet-club /focus đều 200.
++- **EN:** Public /inner-peace route (SEO-indexable + WebApplication/Breadcrumb JSON-LD, sitemap/robots/routeTracking/breadcrumb) rendering InnerPeaceView beside pet-club, the legacy Markdown /focus untouched. Pure engine ported from timer.js/focus.ts/insights.ts: gentle rhythm (25/5×4) and one still stretch, presets 5/15/25/45/60 + custom 1–120 min, phase transitions chained from original deadlines (fixes sleeping through multiple phases), tree growing through 4 stages by percent (Seed→Sprout→Young→Grown), 7-day GMT+7 insights. localStorage pinnote_inner_peace_v1 replaces D1: timestamp-based sessions survive reload, pause/resume/confirmed early-end/reset, tree planted at ≥60s, history + 6-slot today garden. treeArt copies the Flat Geometric Block treeShape from stillhere svg.ts verbatim. All surface copy rebranded to Inner Peace (no Focus wording), VI first EN second via IP_COPY, single-controller tab via localStorage leader election, soft chime on completion. SHcoin/auth/D1/challenge/lights-out/music dropped per approved MVP scope. tsx engine+storage test 20/20, tsc/build/build:cloudflare green, audit-locale 0 violations, vite preview deep links /inner-peace /pet-club /focus all 200.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `public/robots.txt` | 1 | 0 |
++| M | `public/sitemap.xml` | 6 | 0 |
++| M | `src/App.tsx` | 9 | 0 |
++| M | `src/components/SmartBreadcrumb.tsx` | 2 | 0 |
++| M | `src/lib/routeTracking.ts` | 1 | 0 |
++| M | `src/lib/seoEngine.ts` | 48 | 0 |
++| M | `src/lib/sitemapTree.ts` | 1 | 0 |
++| M | `src/lib/storageAdapter.ts` | 1 | 0 |
++| M | `src/types/notes.ts` | 1 | 0 |
++| A? | `src/components/InnerPeaceView.tsx` | binary | binary |
++| A? | `src/lib/innerPeace/` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++```diff
++diff --git a/public/robots.txt b/public/robots.txt
++index 95d5c61..6477af7 100644
++--- a/public/robots.txt
+++++ b/public/robots.txt
++@@ -15,6 +15,7 @@ Allow: /developers
++ Allow: /changelog
++ Allow: /branding-identity
++ Allow: /pet-club
+++Allow: /inner-peace
++ Allow: /user-guide
++ Allow: /user-guide/
++ Allow: /blog
++diff --git a/public/sitemap.xml b/public/sitemap.xml
++index 0206de0..719c822 100644
++--- a/public/sitemap.xml
+++++ b/public/sitemap.xml
++@@ -120,6 +120,12 @@
++     <changefreq>daily</changefreq>
++     <priority>0.8</priority>
++   </url>
+++  <url>
+++    <loc>https://shday.app/inner-peace</loc>
+++    <lastmod>2026-12-11</lastmod>
+++    <changefreq>daily</changefreq>
+++    <priority>0.8</priority>
+++  </url>
++   <url>
++     <loc>https://shday.app/user-guide</loc>
++     <lastmod>2026-12-10</lastmod>
++diff --git a/src/App.tsx b/src/App.tsx
++index ab33366..3b96d92 100644
++--- a/src/App.tsx
+++++ b/src/App.tsx
++@@ -82,6 +82,7 @@ import { ProUpgradeView } from './components/ProUpgradeView';
++ import { CheckoutView } from './components/CheckoutView';
++ import { BrandIdentityView } from './components/BrandIdentityView';
++ import { PetClubView } from './components/PetClubView';
+++import { InnerPeaceView } from './components/InnerPeaceView';
++ import { SponsorBanner } from './components/SponsorBanner';
++ import { WordBreakGame } from './components/WordBreakGame';
++ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
++@@ -4894,6 +4895,14 @@ export default function App() {
++             />
++           )}
++ 
+++          {state.activeTab === 'inner-peace' && (
+++            <InnerPeaceView
+++              locale={locale}
+++              onBackToWorkspace={() => navigateToTab('notes')}
+++              onToast={(msg) => showToast(msg)}
+++            />
+++          )}
+++
++           {state.activeTab === 'user-guide' && (
++             <UserGuideView
++               initialRole={routeSlug}
++diff --git a/src/components/SmartBreadcrumb.tsx b/src/components/SmartBreadcrumb.tsx
++index f90f1d5..b83b40e 100644
++--- a/src/components/SmartBreadcrumb.tsx
+++++ b/src/components/SmartBreadcrumb.tsx
++@@ -168,6 +168,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
++         return [home, seg('branding', 'Nhận diện thương hiệu', 'Brand Identity')];
++       case 'pet-club':
++         return [home, seg('pet-club', 'Labubu & Pikachu Club', 'Labubu & Pikachu Club')];
+++      case 'inner-peace':
+++        return [home, seg('inner-peace', 'Inner Peace', 'Inner Peace')];
++       case 'changelog':
++         return [home, seg('changelog', 'Nhật ký thay đổi', 'Changelog')];
++       case 'api':
++diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
++index 4a88c77..61e0142 100644
++--- a/src/lib/routeTracking.ts
+++++ b/src/lib/routeTracking.ts
++@@ -85,6 +85,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
++   { path: '/changelog', tab: 'changelog', labelVi: 'Nhật ký thay đổi', labelEn: 'Changelog', group: 'tabs' },
++   { path: '/branding-identity', tab: 'branding', labelVi: 'Nhận diện thương hiệu', labelEn: 'Brand Identity', group: 'tabs' },
++   { path: '/pet-club', tab: 'pet-club', labelVi: 'Labubu & Pikachu Club', labelEn: 'Labubu & Pikachu Club', group: 'tabs' },
+++  { path: '/inner-peace', tab: 'inner-peace', labelVi: 'Inner Peace', labelEn: 'Inner Peace', group: 'tabs' },
++   { path: '/developers', tab: 'api', labelVi: 'Developer API', labelEn: 'Developer API', group: 'workspace' },
++   { path: '/auth', tab: 'auth', labelVi: 'Đăng nhập', labelEn: 'Sign In', group: 'tabs' },
++   { path: '/partner-report', tab: 'partner-report', labelVi: 'Báo cáo đối tác', labelEn: 'Partner Report', group: 'admin' },
++diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
++index fa8bc1d..2a6edf5 100644
++--- a/src/lib/seoEngine.ts
+++++ b/src/lib/seoEngine.ts
++@@ -273,6 +273,17 @@ export function parseLocationRoute(
++     };
++   }
++ 
+++  // Inner Peace (PRM-155): public quiet-session garden ported from the
+++  // former aiblog Focus Garden, rebranded — canonical `/inner-peace`.
+++  if (normalized === '/inner-peace') {
+++    return {
+++      tab: 'inner-peace',
+++      slug: null,
+++      pathname: '/inner-peace',
+++      isPrivateWorkspacePath: false,
+++    };
+++  }
+++
++   // Public Pet Club pilot ([PRM-152]): canonical `/pet-club`, legacy alias
++   // `/labubu-pikachu` resolves to the same public camp.
++   if (normalized === '/pet-club' || normalized === '/labubu-pikachu') {
++@@ -386,6 +397,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
++       return '/branding-identity';
++     case 'pet-club':
++       return '/pet-club';
+++    case 'inner-peace':
+++      return '/inner-peace';
++     case 'changelog':
++       return '/changelog';
++     case 'admin':
++@@ -653,6 +666,41 @@ export function resolveRouteSeoMeta(
++     };
++   }
++ 
+++  if (tab === 'inner-peace') {
+++    const innerPeaceUrl = `${origin}/inner-peace`;
+++    return {
+++      title: 'Inner Peace – Ngồi yên 25 phút, gieo một khoảng lặng | PinNote',
+++      description:
+++        'Inner Peace là đồng hồ thiền online trên shday.app: ngồi yên 5–60 phút, nhịp đều Pomodoro được làm mềm hoặc một phiên lặng liền mạch, cây bình yên lớn dần theo thời gian. Free online meditation timer with a growing peace tree.',
+++      canonicalPath: '/inner-peace',
+++      indexable: true,
+++      ogType: 'website',
+++      jsonLdGraph: [
+++        baseApp,
+++        {
+++          '@type': 'WebApplication',
+++          '@id': `${innerPeaceUrl}#app`,
+++          name: 'Inner Peace — Thiền online & khoảng lặng có nhịp',
+++          url: innerPeaceUrl,
+++          applicationCategory: 'HealthApplication',
+++          operatingSystem: 'Any',
+++          inLanguage: ['vi', 'en'],
+++          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+++          description:
+++            'Ứng dụng thiền online miễn phí: phiên lặng 5–60 phút với cây bình yên lớn dần theo tiến độ trên shday.app.',
+++        },
+++        {
+++          '@type': 'BreadcrumbList',
+++          '@id': `${innerPeaceUrl}#breadcrumb`,
+++          itemListElement: [
+++            { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: `${origin}/` },
+++            { '@type': 'ListItem', position: 2, name: 'Inner Peace' },
+++          ],
+++        },
+++      ],
+++    };
+++  }
+++
++   if (tab === 'pet-club') {
++     const petClubUrl = `${origin}/pet-club`;
++     return {
++diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
++index 59d4f44..02c154e 100644
++--- a/src/lib/sitemapTree.ts
+++++ b/src/lib/sitemapTree.ts
++@@ -125,6 +125,7 @@ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
++   { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
++   { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++   { loc: 'https://shday.app/pet-club', path: '/pet-club', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
+++  { loc: 'https://shday.app/inner-peace', path: '/inner-peace', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
++   { loc: 'https://shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++   { loc: 'https://shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++   { loc: 'https://shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
++index a709e70..0b9bb7a 100644
++--- a/src/lib/storageAdapter.ts
+++++ b/src/lib/storageAdapter.ts
++@@ -224,6 +224,7 @@ const VALID_TABS: NavTab[] = [
++   'auth',
++   'api',
++   'pet-club',
+++  'inner-peace',
++ ];
++ const VALID_RIGHT_MODES: DuoRightMode[] = ['folder', 'focus', 'break', 'snapshots', 'quick-tools'];
++ 
++diff --git a/src/types/notes.ts b/src/types/notes.ts
++index b769e48..571adb9 100644
++--- a/src/types/notes.ts
+++++ b/src/types/notes.ts
++@@ -50,6 +50,7 @@ export type NavTab =
++   | 'partner-report'
++   | 'user-guide'
++   | 'pet-club'
+++  | 'inner-peace'
++   | 'blog';
++ 
++ export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
++```
++
+ ## [pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe] Pet Club: tích hợp thanh toán Polar thật qua seam storage.ts, gói Free chơi mỗi ngày + VIP Care Pass $14/$24
+ <!-- coding-task id=pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe -->
+ 
+diff --git a/public/robots.txt b/public/robots.txt
+index 95d5c61..6477af7 100644
+--- a/public/robots.txt
++++ b/public/robots.txt
+@@ -15,6 +15,7 @@ Allow: /developers
+ Allow: /changelog
+ Allow: /branding-identity
+ Allow: /pet-club
++Allow: /inner-peace
+ Allow: /user-guide
+ Allow: /user-guide/
+ Allow: /blog
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index 0206de0..719c822 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -120,6 +120,12 @@
+     <changefreq>daily</changefreq>
+     <priority>0.8</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/inner-peace</loc>
++    <lastmod>2026-12-11</lastmod>
++    <changefreq>daily</changefreq>
++    <priority>0.8</priority>
++  </url>
+   <url>
+     <loc>https://shday.app/user-guide</loc>
+     <lastmod>2026-12-10</lastmod>
+diff --git a/src/App.tsx b/src/App.tsx
+index ab33366..3b96d92 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -82,6 +82,7 @@ import { ProUpgradeView } from './components/ProUpgradeView';
+ import { CheckoutView } from './components/CheckoutView';
+ import { BrandIdentityView } from './components/BrandIdentityView';
+ import { PetClubView } from './components/PetClubView';
++import { InnerPeaceView } from './components/InnerPeaceView';
+ import { SponsorBanner } from './components/SponsorBanner';
+ import { WordBreakGame } from './components/WordBreakGame';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+@@ -4894,6 +4895,14 @@ export default function App() {
+             />
+           )}
+ 
++          {state.activeTab === 'inner-peace' && (
++            <InnerPeaceView
++              locale={locale}
++              onBackToWorkspace={() => navigateToTab('notes')}
++              onToast={(msg) => showToast(msg)}
++            />
++          )}
++
+           {state.activeTab === 'user-guide' && (
+             <UserGuideView
+               initialRole={routeSlug}
+diff --git a/src/components/InnerPeaceView.tsx b/src/components/InnerPeaceView.tsx
+new file mode 100644
+index 0000000..4b5a9be
+--- /dev/null
++++ b/src/components/InnerPeaceView.tsx
+@@ -0,0 +1,640 @@
++import React, { useEffect, useMemo, useRef, useState } from 'react';
++import { ArrowLeft, Pause, Play, RotateCcw, Sparkles, Square } from 'lucide-react';
++import type { SupportedLocale } from '../data/seoContent';
++import {
++  CUSTOM_MAX_MINUTES,
++  CUSTOM_MIN_MINUTES,
++  PRESET_SECONDS,
++  TODAY_SLOTS,
++  dayKeyVN,
++  deriveSession,
++  formatClock,
++  insightsFromHistory,
++  speciesForIndex,
++  stageForProgress,
++  type InnerPeaceMode,
++} from '../lib/innerPeace/engine';
++import { IP_COPY } from '../lib/innerPeace/copy';
++import { treeShape } from '../lib/innerPeace/treeArt';
++import {
++  discardSession,
++  finishSession,
++  loadInnerPeaceState,
++  pauseSession,
++  resumeSession,
++  skipBreak,
++  startSession,
++  tickSession,
++  treesForDay,
++  type StoredState,
++} from '../lib/innerPeace/storage';
++
++export interface InnerPeaceViewProps {
++  locale: SupportedLocale;
++  onBackToWorkspace: () => void;
++  onToast: (message: string) => void;
++}
++
++const RING_CIRCUMFERENCE = 2 * Math.PI * 90;
++const LEADER_KEY = 'pinnote_inner_peace_leader_v1';
++
++function formatVnDateTime(ms: number): string {
++  const d = new Date(ms + 7 * 3600 * 1000);
++  const p = (n: number) => String(n).padStart(2, '0');
++  return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
++}
++
++function playChime(): void {
++  try {
++    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
++    if (!Ctor) return;
++    const ctx = new Ctor();
++    const osc = ctx.createOscillator();
++    const gain = ctx.createGain();
++    osc.type = 'sine';
++    osc.frequency.setValueAtTime(659.25, ctx.currentTime);
++    osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.7);
++    gain.gain.setValueAtTime(0.12, ctx.currentTime);
++    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.9);
++    osc.connect(gain).connect(ctx.destination);
++    osc.start();
++    osc.stop(ctx.currentTime + 0.95);
++  } catch {
++    /* audio is a garnish, never a blocker */
++  }
++}
++
++export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackToWorkspace, onToast }) => {
++  const t = (key: string): string => {
++    const entry = IP_COPY[key];
++    if (!entry) return key;
++    return locale === 'vi' ? entry.vi : entry.en;
++  };
++  const [stored, setStored] = useState<StoredState>(() => loadInnerPeaceState());
++  const [nowTick, setNowTick] = useState(() => Date.now());
++  const [selMode, setSelMode] = useState<InnerPeaceMode>(() => loadInnerPeaceState().prefs.mode);
++  const [selPlannedSec, setSelPlannedSec] = useState<number>(() => {
++    if (typeof window !== 'undefined') {
++      const q = Number.parseInt(new URLSearchParams(window.location.search).get('minutes') ?? '', 10);
++      const inRange = q >= CUSTOM_MIN_MINUTES
++        && q <= CUSTOM_MAX_MINUTES;
++      if (Number.isFinite(q) && inRange) {
++        return q * 60;
++      }
++    }
++    return loadInnerPeaceState().prefs.plannedSec;
++  });
++  const [customText, setCustomText] = useState('');
++  const [intent, setIntent] = useState('');
++  const [confirmStop, setConfirmStop] = useState(false);
++  const [isLeader, setIsLeader] = useState(true);
++  const tabIdRef = useRef(`tab_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`);
++
++  const active = stored.active;
++  const derived = useMemo(() => (active ? deriveSession(active, nowTick) : null), [active, nowTick]);
++  const todayKey = dayKeyVN(nowTick);
++  const todayTrees = useMemo(() => treesForDay(stored, todayKey), [stored, todayKey]);
++  const todaySeconds = useMemo(
++    () => stored.history.filter((h) => h.dayKey === todayKey).reduce((sum, h) => sum + h.actualSec, 0),
++    [stored, todayKey],
++  );
++  const insights = useMemo(() => insightsFromHistory(stored.history, nowTick), [stored.history, nowTick]);
++
++  /* Tick: wall-clock derived from timestamps, so reload/sleep stays correct. */
++  useEffect(() => {
++    const id = window.setInterval(() => {
++      const now = Date.now();
++      setNowTick(now);
++      const current = loadInnerPeaceState();
++      if (current.active?.status === 'running') {
++        const { state, events } = tickSession(now);
++        setStored(state);
++        if (events.includes('session-completed')) {
++          playChime();
++          onToast(t('doneToast'));
++        } else if (events.includes('break-started')) {
++          onToast(t('breakToast'));
++        } else if (events.includes('focus-started')) {
++          onToast(t('focusAgainToast'));
++        }
++      } else {
++        setStored(current);
++      }
++    }, 250);
++    return () => window.clearInterval(id);
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
++  /* Single-controller tab: one tab drives the session, others are view-only. */
++  useEffect(() => {
++    const tabId = tabIdRef.current;
++    const beat = () => {
++      try {
++        const raw = window.localStorage.getItem(LEADER_KEY);
++        const parsed = raw ? (JSON.parse(raw) as { id?: string; ts?: number }) : null;
++        const stale = !parsed || typeof parsed.ts !== 'number' || Date.now() - parsed.ts > 4000;
++        if (parsed?.id === tabId || stale) {
++          window.localStorage.setItem(LEADER_KEY, JSON.stringify({ id: tabId, ts: Date.now() }));
++          setIsLeader(true);
++        } else {
++          setIsLeader(false);
++        }
++      } catch {
++        setIsLeader(true);
++      }
++    };
++    beat();
++    const id = window.setInterval(beat, 1000);
++    return () => {
++      window.clearInterval(id);
++      try {
++        const raw = window.localStorage.getItem(LEADER_KEY);
++        const parsed = raw ? (JSON.parse(raw) as { id?: string }) : null;
++        if (parsed?.id === tabId) window.localStorage.removeItem(LEADER_KEY);
++      } catch {
++        /* ignore */
++      }
++    };
++  }, []);
++
++  const controlsDisabled = !isLeader;
++  const phase: 'ready' | 'focus' | 'break' = !active ? 'ready' : derived?.phase === 'break' ? 'break' : 'focus';
++  const displaySec = active && derived
++    ? derived.remainingSec
++    : selPlannedSec;
++  const progressPct = !active
++    ? 0
++    : phase === 'break' && derived
++      ? Math.min(100, Math.max(0, 100 - (derived.remainingSec / Math.max(1, active.breakSec)) * 100))
++      : (derived?.progressPct ?? 0);
++  const stage = phase === 'break' ? 4 : stageForProgress(progressPct);
++  const dialSpecies = active ? speciesForIndex(todayTrees.length) : 'bang';
++  const statusText = !derived
++    ? t('panelReady')
++    : derived.phase === 'break'
++      ? t('statusBreak')
++      : derived.status === 'paused'
++        ? t('statusPaused')
++        : t('statusRunning');
++
++  const handleStart = () => {
++    setStored(startSession({ mode: selMode, plannedSec: selPlannedSec, intent }, Date.now()));
++    setConfirmStop(false);
++  };
++  const handlePause = () => setStored(pauseSession(Date.now()));
++  const handleResume = () => setStored(resumeSession(Date.now()));
++  const handleSkipBreak = () => setStored(skipBreak(Date.now()));
++  const handleReset = () => {
++    setStored(discardSession());
++    setConfirmStop(false);
++  };
++  const handleFinish = () => {
++    setStored(finishSession(Date.now(), false));
++    setConfirmStop(false);
++    onToast(t('endedToast'));
++  };
++  const applyCustom = () => {
++    const mins = Number.parseInt(customText, 10);
++    if (!Number.isFinite(mins)) return;
++    const clamped = Math.min(CUSTOM_MAX_MINUTES, Math.max(CUSTOM_MIN_MINUTES, mins));
++    setSelPlannedSec(clamped * 60);
++    setCustomText(String(clamped));
++  };
++
++  const insightsMax = Math.max(60, ...insights.recent.map((d) => d.seconds));
++
++  return (
++    <div className="space-y-5" data-inner-peace>
++      <div>
++        <button
++          type="button"
++          onClick={onBackToWorkspace}
++          className="inline-flex items-center gap-1.5 min-h-[32px] px-2 text-xs font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
++        >
++          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
++          {locale === 'vi' ? 'Workspace' : 'Workspace'}
++        </button>
++        <p className="text-[11px] font-bold tracking-wide text-[#137333]">{t('kicker')}</p>
++        <h1 className="text-2xl font-bold text-[#202124] mt-0.5">{t('h1')}</h1>
++        <p className="text-sm leading-relaxed text-[#5F6368] mt-1 max-w-[72ch]">{t('intro')}</p>
++      </div>
++
++      {!isLeader && (
++        <p className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2 text-xs text-[#5F6368]" role="status">
++          {t('otherTabNotice')}
++        </p>
++      )}
++
++      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
++        {/* Dial + controls */}
++        <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" aria-labelledby="ip-panel-title">
++          <div className="flex items-center justify-between gap-2">
++            <h2 id="ip-panel-title" className="text-base font-bold text-[#202124]">
++              {active?.intent ? active.intent : phase === 'break' ? t('statusBreak') : t('panelReady')}
++            </h2>
++            <span
++              className={`px-2 py-1 text-[11px] font-bold ${
++                derived?.status === 'paused'
++                  ? 'bg-[#FEF7E0] text-[#7A4E0D]'
++                  : derived
++                    ? 'bg-[#E6F4EA] text-[#137333]'
++                    : 'bg-[#F1F3F4] text-[#5F6368]'
++              }`}
++              role="status"
++            >
++              {statusText}
++            </span>
++          </div>
++
++          <div className="relative h-[272px] mt-2 flex items-center justify-center">
++            <svg className="absolute inset-0 m-auto w-[252px] h-[252px]" viewBox="0 0 200 200" aria-hidden="true">
++              <circle cx="100" cy="100" r="90" fill="none" stroke="#E8EAED" strokeWidth="8" />
++              <circle
++                cx="100"
++                cy="100"
++                r="90"
++                fill="none"
++                stroke={phase === 'break' ? '#4285F4' : '#34A853'}
++                strokeWidth="8"
++                strokeDasharray={RING_CIRCUMFERENCE}
++                strokeDashoffset={RING_CIRCUMFERENCE * (1 - progressPct / 100)}
++                transform="rotate(-90 100 100)"
++              />
++            </svg>
++            <div className="relative flex flex-col items-center">
++              <svg
++                viewBox="0 0 120 136"
++                className="w-[92px] h-[104px]"
++                shapeRendering="crispEdges"
++                role="img"
++                aria-label={`${t('stageLabel')}: ${t(`stage${stage}`)}`}
++                dangerouslySetInnerHTML={{ __html: treeShape(stage) }}
++              />
++              <p className="text-3xl font-bold tabular-nums text-[#202124] leading-none mt-1" aria-live="off">
++                {formatClock(displaySec)}
++              </p>
++              <p className="text-[11px] font-semibold text-[#5F6368] mt-1">
++                {active && active.mode === 'rhythm'
++                  ? `${t('roundLabel')} ${Math.min(active.round, active.rounds)}/${active.rounds}`
++                  : `${t('stageLabel')}: ${t(`stage${stage}`)}`}
++              </p>
++            </div>
++          </div>
++
++          {!active && (
++            <div className="space-y-3">
++              <div>
++                <label className="block text-xs font-bold text-[#202124] mb-1.5" htmlFor="ip-intent">
++                  {t('intentLabel')}
++                </label>
++                <input
++                  id="ip-intent"
++                  value={intent}
++                  onChange={(e) => setIntent(e.target.value)}
++                  placeholder={t('intentPlaceholder')}
++                  maxLength={120}
++                  className="w-full h-[40px] px-3 border border-[#DADCE0] bg-white text-sm text-[#202124] placeholder:text-[#5F6368] focus:outline-none focus:border-[#4285F4]"
++                />
++              </div>
++              <div>
++                <p className="text-xs font-bold text-[#202124] mb-1.5">{t('durationLabel')}</p>
++                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('durationLabel')}>
++                  {PRESET_SECONDS.map((sec) => (
++                    <button
++                      key={sec}
++                      type="button"
++                      disabled={controlsDisabled}
++                      onClick={() => setSelPlannedSec(sec)}
++                      aria-pressed={selPlannedSec === sec}
++                      className={`min-h-[36px] px-3 text-xs font-bold tabular-nums cursor-pointer disabled:opacity-40 ${
++                        selPlannedSec === sec
++                          ? 'bg-[#202124] text-white'
++                          : 'bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4]'
++                      }`}
++                    >
++                      {formatClock(sec).startsWith('1:') && sec >= 3600
++                        ? `${sec / 3600}h`
++                        : locale === 'vi'
++                          ? `${sec / 60} phút`
++                          : `${sec / 60} min`}
++                    </button>
++                  ))}
++                </div>
++                <div className="flex gap-1.5 mt-2">
++                  <input
++                    value={customText}
++                    onChange={(e) => setCustomText(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))}
++                    inputMode="numeric"
++                    placeholder={t('customPlaceholder')}
++                    aria-label={t('customLabel')}
++                    className="h-[36px] w-[120px] px-2 border border-[#DADCE0] bg-white text-sm tabular-nums focus:outline-none focus:border-[#4285F4]"
++                  />
++                  <button
++                    type="button"
++                    onClick={applyCustom}
++                    className="min-h-[36px] px-3 bg-white text-[#202124] border border-[#DADCE0] text-xs font-bold cursor-pointer hover:border-[#4285F4]"
++                  >
++                    {t('customApply')}
++                  </button>
++                </div>
++              </div>
++              <div>
++                <div className="flex gap-1.5" role="group" aria-label={t('panelReady')}>
++                  <button
++                    type="button"
++                    disabled={controlsDisabled}
++                    onClick={() => setSelMode('rhythm')}
++                    aria-pressed={selMode === 'rhythm'}
++                    className={`min-h-[36px] px-3 text-xs font-bold cursor-pointer disabled:opacity-40 ${
++                      selMode === 'rhythm' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4]'
++                    }`}
++                  >
++                    {t('modeRhythm')}
++                  </button>
++                  <button
++                    type="button"
++                    disabled={controlsDisabled}
++                    onClick={() => setSelMode('still')}
++                    aria-pressed={selMode === 'still'}
++                    className={`min-h-[36px] px-3 text-xs font-bold cursor-pointer disabled:opacity-40 ${
++                      selMode === 'still' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4]'
++                    }`}
++                  >
++                    {t('modeStill')}
++                  </button>
++                </div>
++                <p className="text-[11px] leading-relaxed text-[#5F6368] mt-1.5">
++                  {selMode === 'rhythm' ? t('modeHintRhythm') : t('modeHintStill')}
++                </p>
++              </div>
++            </div>
++          )}
++
++          <div className="mt-4">
++            {confirmStop ? (
++              <div className="border border-[#DADCE0] bg-[#F8F9FA] p-3">
++                <p className="text-xs leading-relaxed text-[#3C4043]" role="alert">
++                  {t('confirmText')}
++                </p>
++                <div className="flex gap-2 mt-2.5">
++                  <button
++                    type="button"
++                    disabled={controlsDisabled}
++                    onClick={handleFinish}
++                    className="min-h-[40px] px-3 bg-[#202124] text-white text-xs font-bold cursor-pointer disabled:opacity-40"
++                  >
++                    {t('confirmStop')}
++                  </button>
++                  <button
++                    type="button"
++                    onClick={() => setConfirmStop(false)}
++                    className="min-h-[40px] px-3 bg-white text-[#202124] border border-[#DADCE0] text-xs font-bold cursor-pointer hover:border-[#4285F4]"
++                  >
++                    {t('confirmContinue')}
++                  </button>
++                </div>
++              </div>
++            ) : !active ? (
++              <button
++                type="button"
++                disabled={controlsDisabled}
++                onClick={handleStart}
++                className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0d5c27] text-white text-sm font-bold cursor-pointer disabled:opacity-40"
++              >
++                <span className="inline-flex items-center gap-2">
++                  <Play className="w-4 h-4" aria-hidden="true" />
++                  {t('btnStart')}
++                </span>
++              </button>
++            ) : (
++              <div className="space-y-2">
++                <div className="flex flex-wrap gap-2">
++                  {derived?.status === 'running' ? (
++                    <button
++                      type="button"
++                      disabled={controlsDisabled}
++                      onClick={handlePause}
++                      className="flex-1 min-w-[140px] min-h-[48px] px-4 bg-[#202124] text-white text-sm font-bold cursor-pointer disabled:opacity-40"
++                    >
++                      <span className="inline-flex items-center gap-2">
++                        <Pause className="w-4 h-4" aria-hidden="true" />
++                        {t('btnPause')}
++                      </span>
++                    </button>
++                  ) : (
++                    <button
++                      type="button"
++                      disabled={controlsDisabled}
++                      onClick={handleResume}
++                      className="flex-1 min-w-[140px] min-h-[48px] px-4 bg-[#137333] hover:bg-[#0d5c27] text-white text-sm font-bold cursor-pointer disabled:opacity-40"
++                    >
++                      <span className="inline-flex items-center gap-2">
++                        <Play className="w-4 h-4" aria-hidden="true" />
++                        {t('btnResume')}
++                      </span>
++                    </button>
++                  )}
++                  {phase === 'break' && (
++                    <button
++                      type="button"
++                      disabled={controlsDisabled}
++                      onClick={handleSkipBreak}
++                      className="min-h-[48px] px-4 bg-white text-[#202124] border border-[#DADCE0] text-sm font-bold cursor-pointer disabled:opacity-40"
++                    >
++                      {t('btnSkipBreak')}
++                    </button>
++                  )}
++                </div>
++                <div className="flex items-center gap-3">
++                  <button
++                    type="button"
++                    disabled={controlsDisabled}
++                    onClick={() => setConfirmStop(true)}
++                    className="inline-flex items-center gap-1.5 min-h-[36px] px-2 text-xs font-semibold text-[#5F6368] hover:text-[#EA4335] cursor-pointer disabled:opacity-40"
++                  >
++                    <Square className="w-3.5 h-3.5" aria-hidden="true" />
++                    {t('btnFinish')}
++                  </button>
++                  <button
++                    type="button"
++                    disabled={controlsDisabled}
++                    onClick={handleReset}
++                    className="inline-flex items-center gap-1.5 min-h-[36px] px-2 text-xs font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer disabled:opacity-40"
++                  >
++                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
++                    {t('btnReset')}
++                  </button>
++                </div>
++              </div>
++            )}
++          </div>
++
++          {/* Growth steps */}
++          <ol className="grid grid-cols-4 gap-1 mt-4" aria-label={t('stepsLabel')}>
++            {[1, 2, 3, 4].map((s) => (
++              <li
++                key={s}
++                className={`min-h-[36px] flex items-center justify-center px-1 text-center text-[10px] font-bold leading-tight ${
++                  stage >= s ? 'bg-[#E6F4EA] text-[#137333]' : 'bg-[#F8F9FA] text-[#80868B] border border-[#DADCE0]'
++                }`}
++              >
++                {t(`stage${s}`)}
++              </li>
++            ))}
++          </ol>
++        </section>
++
++        {/* Garden + today */}
++        <aside className="bg-white border border-[#DADCE0] p-4 sm:p-5 h-fit" aria-labelledby="ip-garden-title">
++          <p className="text-[10px] font-bold tracking-wide text-[#137333]">{t('gardenTitle')}</p>
++          <div className="flex items-baseline gap-2 mt-1">
++            <h2 id="ip-garden-title" className="text-base font-bold text-[#202124]">
++              {t('todayLabel')}
++            </h2>
++            <strong className="tabular-nums text-sm text-[#202124]">
++              {todayTrees.length} {t('treesUnit')}
++            </strong>
++            <span className="text-[#DADCE0]" aria-hidden="true">|</span>
++            <strong className="tabular-nums text-sm text-[#202124]">
++              {Math.round(todaySeconds / 60)} {t('minutesUnit')}
++            </strong>
++          </div>
++          <h3 className="text-xs font-bold text-[#202124] mt-4">{t('collectionTitle')}</h3>
++          <ul className="grid grid-cols-3 gap-2 mt-2" aria-label={t('collectionTitle')}>
++            {Array.from({ length: TODAY_SLOTS }, (_, i) => {
++              const tree = todayTrees[i];
++              return (
++                <li
++                  key={tree ? tree.id : `empty-${i}`}
++                  className="h-[76px] border border-[#DADCE0] bg-[#F8F9FA] flex flex-col items-center justify-center gap-0.5 px-1"
++                >
++                  {tree ? (
++                    <>
++                      <svg
++                        viewBox="0 0 120 136"
++                        className="w-[30px] h-[34px]"
++                        shapeRendering="crispEdges"
++                        aria-hidden="true"
++                        dangerouslySetInnerHTML={{ __html: treeShape(Math.max(2, tree.stage)) }}
++                      />
++                      <span className="text-[9px] font-semibold text-[#5F6368] truncate max-w-full">
++                        {t(`species${tree.species.charAt(0).toUpperCase()}${tree.species.slice(1)}`)}
++                      </span>
++                    </>
++                  ) : (
++                    <span className="text-[9px] font-semibold text-[#80868B]">{t('emptySlot')}</span>
++                  )}
++                </li>
++              );
++            })}
++          </ul>
++          <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[#5F6368] mt-3">
++            <Sparkles className="w-3.5 h-3.5 mt-px shrink-0 text-[#137333]" aria-hidden="true" />
++            {locale === 'vi'
++              ? 'Mỗi phiên lặng trọn vẹn gieo một cây vào vườn hôm nay — cây lớn dần theo phút bạn hiện diện.'
++              : 'Each complete quiet session plants one tree in today’s garden — it grows with every minute you stay present.'}
++          </p>
++        </aside>
++      </div>
++
++      {/* History + insights */}
++      <div className="grid gap-5 lg:grid-cols-2">
++        <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" aria-labelledby="ip-history-title">
++          <h2 id="ip-history-title" className="text-base font-bold text-[#202124]">
++            {t('historyTitle')}
++          </h2>
++          {stored.history.length === 0 ? (
++            <p className="text-xs leading-relaxed text-[#5F6368] mt-2">{t('historyEmpty')}</p>
++          ) : (
++            <ol className="divide-y divide-[#F1F3F4] mt-2">
++              {stored.history.slice(0, 8).map((item) => (
++                <li key={item.id} className="py-2.5 flex items-center justify-between gap-2">
++                  <div className="min-w-0">
++                    <p className="text-xs font-bold text-[#202124] tabular-nums">
++                      {formatVnDateTime(item.startedAtMs)}
++                    </p>
++                    <p className="text-[11px] text-[#5F6368] tabular-nums truncate">
++                      {item.mode === 'rhythm' ? t('modeRhythm') : t('modeStill')} · {Math.round(item.actualSec / 60)}{' '}
++                      {t('minutesUnit')} / {Math.round(item.plannedSec / 60)} {t('minutesUnit')}
++                    </p>
++                  </div>
++                  <span
++                    className={`px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${
++                      item.status === 'completed' ? 'bg-[#E6F4EA] text-[#137333]' : 'bg-[#F1F3F4] text-[#5F6368]'
++                    }`}
++                  >
++                    {item.status === 'completed' ? t('statusCompleted') : t('statusEnded')}
++                  </span>
++                </li>
++              ))}
++            </ol>
++          )}
++        </section>
++
++        <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" aria-labelledby="ip-insights-title">
++          <h2 id="ip-insights-title" className="text-base font-bold text-[#202124]">
++            {t('insightsTitle')}
++          </h2>
++          {stored.history.length === 0 ? (
++            <p className="text-xs leading-relaxed text-[#5F6368] mt-2">{t('insightsEmpty')}</p>
++          ) : (
++            <>
++              <dl className="grid grid-cols-3 gap-2 mt-3">
++                <div className="border border-[#DADCE0] bg-[#F8F9FA] px-2 py-2 h-[64px]">
++                  <dt className="text-[10px] font-semibold text-[#5F6368] leading-tight">{t('statTotal')}</dt>
++                  <dd className="text-sm font-bold tabular-nums text-[#202124] mt-1">
++                    {Math.round(insights.totalSeconds / 60)} {t('minutesUnit')}
++                  </dd>
++                </div>
++                <div className="border border-[#DADCE0] bg-[#F8F9FA] px-2 py-2 h-[64px]">
++                  <dt className="text-[10px] font-semibold text-[#5F6368] leading-tight">{t('statSessions')}</dt>
++                  <dd className="text-sm font-bold tabular-nums text-[#202124] mt-1">
++                    {insights.sessionCount} · {insights.completedCount} {t('statCompleted').toLowerCase()}
++                  </dd>
++                </div>
++                <div className="border border-[#DADCE0] bg-[#F8F9FA] px-2 py-2 h-[64px]">
++                  <dt className="text-[10px] font-semibold text-[#5F6368] leading-tight">{t('statPeakHour')}</dt>
++                  <dd className="text-sm font-bold tabular-nums text-[#202124] mt-1">{insights.peakLabel ?? '—'}</dd>
++                </div>
++              </dl>
++              <div className="mt-4">
++                <div className="flex items-baseline justify-between gap-2">
++                  <h3 className="text-xs font-bold text-[#202124]">{t('last7Title')}</h3>
++                  {insights.deltaPercent !== null && (
++                    <span className={`text-[11px] font-bold tabular-nums ${insights.deltaPercent >= 0 ? 'text-[#137333]' : 'text-[#5F6368]'}`}>
++                      {insights.deltaPercent >= 0 ? '+' : ''}
++                      {insights.deltaPercent}% {t('deltaVsPrev')}
++                    </span>
++                  )}
++                </div>
++                <div className="flex items-end gap-1.5 h-[96px] mt-2 border-b border-[#DADCE0]" role="img" aria-label={t('last7Title')}>
++                  {insights.recent.map((day) => (
++                    <div key={day.dayKey} className="flex-1 flex flex-col items-center justify-end h-full">
++                      <div
++                        className={`w-full ${day.seconds > 0 ? 'bg-[#34A853]' : 'bg-[#F1F3F4]'}`}
++                        style={{ height: `${Math.max(2, Math.round((day.seconds / insightsMax) * 64))}px` }}
++                      />
++                    </div>
++                  ))}
++                </div>
++                <div className="flex gap-1.5 mt-1">
++                  {insights.recent.map((day) => (
++                    <p key={day.dayKey} className="flex-1 text-center text-[9px] tabular-nums text-[#80868B]">
++                      {day.dayKey.slice(5)}
++                    </p>
++                  ))}
++                </div>
++                {insights.bestDay && (
++                  <p className="text-[11px] text-[#5F6368] mt-2 tabular-nums">
++                    {t('statBestDay')}: <strong className="text-[#202124]">{insights.bestDay.dayKey}</strong> ·{' '}
++                    {Math.round(insights.bestDay.seconds / 60)} {t('minutesUnit')}
++                  </p>
++                )}
++              </div>
++            </>
++          )}
++        </section>
++      </div>
++    </div>
++  );
++};
+diff --git a/src/components/SmartBreadcrumb.tsx b/src/components/SmartBreadcrumb.tsx
+index f90f1d5..b83b40e 100644
+--- a/src/components/SmartBreadcrumb.tsx
++++ b/src/components/SmartBreadcrumb.tsx
+@@ -168,6 +168,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+         return [home, seg('branding', 'Nhận diện thương hiệu', 'Brand Identity')];
+       case 'pet-club':
+         return [home, seg('pet-club', 'Labubu & Pikachu Club', 'Labubu & Pikachu Club')];
++      case 'inner-peace':
++        return [home, seg('inner-peace', 'Inner Peace', 'Inner Peace')];
+       case 'changelog':
+         return [home, seg('changelog', 'Nhật ký thay đổi', 'Changelog')];
+       case 'api':
+diff --git a/src/lib/innerPeace/copy.ts b/src/lib/innerPeace/copy.ts
+new file mode 100644
+index 0000000..2c68757
+--- /dev/null
++++ b/src/lib/innerPeace/copy.ts
+@@ -0,0 +1,103 @@
++/**
++ * Inner Peace bilingual copy — authored in Vietnamese first, English second.
++ * The view picks exactly one language per render via locale (no stacking).
++ */
++export interface BilingualText {
++  vi: string;
++  en: string;
++}
++
++export const IP_COPY: Record<string, BilingualText> = {
++  kicker: { vi: 'SHDAY · KHOẢNG LẶNG CÓ NHỊP', en: 'SHDAY · STILLNESS WITH A RHYTHM' },
++  h1: { vi: 'Inner Peace', en: 'Inner Peace' },
++  intro: {
++    vi: 'Ngồi yên một phiên, gieo một khoảng lặng. Chọn nhịp và thời lượng, viết xuống một ý định nhỏ — rồi cứ ở lại đó. Một chiếc cây bình yên lớn dần theo từng phút bạn hiện diện, và dừng lại đúng lúc bạn sẵn sàng.',
++    en: 'Sit still for one session, plant a moment of quiet. Pick a rhythm and a duration, write down one small intention — then simply stay. A little peace-tree grows minute by minute while you are present, and rests whenever you are ready.',
++  },
++  panelReady: { vi: 'Sẵn sàng lắng lại', en: 'Ready to settle' },
++  statusRunning: { vi: 'Đang lắng lại', en: 'Settling in' },
++  statusPaused: { vi: 'Đang nghỉ giữa chừng', en: 'Paused mid-session' },
++  statusBreak: { vi: 'Nghỉ ngắn — thở ra', en: 'Short break — breathe out' },
++  statusDone: { vi: 'Một khoảng lặng trọn vẹn', en: 'A complete moment of quiet' },
++  modeRhythm: { vi: 'Nhịp đều', en: 'Gentle rhythm' },
++  modeStill: { vi: 'Lặng liền mạch', en: 'One still stretch' },
++  modeHintRhythm: {
++    vi: '25 phút lắng · 5 phút nghỉ · 4 vòng — nhịp Pomodoro được làm mềm lại cho hơi thở.',
++    en: '25 minutes of stillness · 5 minutes rest · 4 rounds — the Pomodoro cadence, softened for breathing.',
++  },
++  modeHintStill: {
++    vi: 'Một phiên dài liền mạch, không ngắt nghỉ — hợp cho thiền sâu hoặc làm việc yên tĩnh.',
++    en: 'One long unbroken stretch, no pauses — for deep meditation or quiet work.',
++  },
++  durationLabel: { vi: 'Chọn thời lượng', en: 'Choose a duration' },
++  customLabel: { vi: 'Tự đặt phút', en: 'Custom minutes' },
++  customApply: { vi: 'Áp dụng', en: 'Apply' },
++  customPlaceholder: { vi: '1–120 phút', en: '1–120 min' },
++  intentLabel: { vi: 'Ý định cho phiên này', en: 'Intention for this session' },
++  intentPlaceholder: {
++    vi: 'Viết một ý nhỏ — thở chậm, đọc vài trang, làm một việc…',
++    en: 'Write one small intention — breathe slowly, read a few pages, finish one thing…',
++  },
++  btnStart: { vi: 'Bắt đầu lắng lại', en: 'Begin settling' },
++  btnPause: { vi: 'Tạm dừng', en: 'Pause' },
++  btnResume: { vi: 'Tiếp tục', en: 'Resume' },
++  btnReset: { vi: 'Bắt đầu lại', en: 'Start over' },
++  btnFinish: { vi: 'Dừng phiên', en: 'End session' },
++  btnSkipBreak: { vi: 'Bỏ qua nghỉ', en: 'Skip break' },
++  confirmText: {
++    vi: 'Cây bình yên sẽ dừng lớn ở mức hiện tại. Bạn chắc chứ?',
++    en: 'Your peace-tree will stop growing at its current size. Are you sure?',
++  },
++  confirmStop: { vi: 'Dừng ở đây', en: 'End here' },
++  confirmContinue: { vi: 'Tiếp tục ngồi yên', en: 'Keep sitting' },
++  roundLabel: { vi: 'Vòng', en: 'Round' },
++  gardenTitle: { vi: 'Khu vườn bình yên', en: 'The peace garden' },
++  todayLabel: { vi: 'Hôm nay', en: 'Today' },
++  treesUnit: { vi: 'cây', en: 'trees' },
++  minutesUnit: { vi: 'phút', en: 'min' },
++  stageLabel: { vi: 'Giai đoạn', en: 'Stage' },
++  stage1: { vi: 'Hạt giống', en: 'Seed' },
++  stage2: { vi: 'Mầm xanh', en: 'Sprout' },
++  stage3: { vi: 'Cây non', en: 'Young tree' },
++  stage4: { vi: 'Trưởng thành', en: 'Grown tree' },
++  stepsLabel: { vi: 'Bốn giai đoạn lớn của cây', en: 'The four growth stages' },
++  collectionTitle: { vi: 'Cây bình yên hôm nay', en: 'Peace trees today' },
++  emptySlot: { vi: 'Chưa gieo', en: 'Not planted yet' },
++  historyTitle: { vi: 'Nhịp lặng đã qua', en: 'Past quiet sessions' },
++  historyEmpty: {
++    vi: 'Chưa có phiên nào. Phiên đầu tiên của bạn sẽ xuất hiện ở đây.',
++    en: 'No sessions yet. Your first session will appear here.',
++  },
++  statusCompleted: { vi: 'Trọn vẹn', en: 'Completed' },
++  statusEnded: { vi: 'Dừng sớm', en: 'Ended early' },
++  insightsTitle: { vi: 'Nhịp lặng của bạn', en: 'Your rhythm of quiet' },
++  insightsEmpty: {
++    vi: 'Ngồi yên đủ một phiên, biểu đồ nhịp của bạn sẽ hiện ra ở đây.',
++    en: 'Sit through one full session and your rhythm chart will appear here.',
++  },
++  statTotal: { vi: 'Tổng thời gian lặng', en: 'Total quiet time' },
++  statSessions: { vi: 'Số phiên', en: 'Sessions' },
++  statCompleted: { vi: 'Phiên trọn vẹn', en: 'Completed' },
++  statBestDay: { vi: 'Ngày lặng nhất', en: 'Quietest day' },
++  statPeakHour: { vi: 'Khung giờ yên nhất', en: 'Quietest hour' },
++  last7Title: { vi: '7 ngày gần nhất', en: 'Last 7 days' },
++  deltaVsPrev: { vi: 'so với 7 ngày trước', en: 'vs previous 7 days' },
++  otherTabNotice: {
++    vi: 'Phiên đang chạy ở một tab khác — tab này chỉ xem, không điều khiển.',
++    en: 'This session is running in another tab — this tab is view-only.',
++  },
++  doneToast: {
++    vi: 'Một khoảng lặng trọn vẹn. Cây bình yên của bạn đã nở vào vườn hôm nay.',
++    en: 'A complete moment of quiet. Your peace-tree joined today’s garden.',
++  },
++  breakToast: { vi: 'Hết một vòng — nghỉ ngắn, thở ra nhé.', en: 'Round complete — take a short breathing break.' },
++  focusAgainToast: { vi: 'Nghỉ xong, ta lắng lại vòng tiếp theo.', en: 'Break over — settling into the next round.' },
++  endedToast: {
++    vi: 'Đã dừng phiên. Cây bình yên dừng lớn ở mức hiện tại.',
++    en: 'Session ended. Your peace-tree rests at its current size.',
++  },
++  speciesBang: { vi: 'Bàng', en: 'Bang tree' },
++  speciesSao: { vi: 'Sao', en: 'Sao tree' },
++  speciesDao: { vi: 'Đào', en: 'Peach tree' },
++  speciesTram: { vi: 'Tràm', en: 'Melaleuca' },
++};
+diff --git a/src/lib/innerPeace/engine.ts b/src/lib/innerPeace/engine.ts
+new file mode 100644
+index 0000000..a84eeb9
+--- /dev/null
++++ b/src/lib/innerPeace/engine.ts
+@@ -0,0 +1,254 @@
++/**
++ * Inner Peace engine — pure timing/growth/insights rules ported from the
++ * Focus Garden source (stillhere `timer.js` rhythm + `focus.ts` stages +
++ * `src/focus/insights.ts` aggregation), re-keyed to GMT+7 day boundaries.
++ * No storage, no DOM: storage.ts owns persistence, the view owns rendering.
++ */
++
++export type InnerPeaceMode = 'rhythm' | 'still';
++export type SessionPhase = 'focus' | 'break';
++export type SessionStatus = 'running' | 'paused';
++
++export const PRESET_SECONDS: readonly number[] = [300, 900, 1500, 2700, 3600];
++export const CUSTOM_MIN_MINUTES = 1;
++export const CUSTOM_MAX_MINUTES = 120;
++export const BREAK_SECONDS = 300;
++export const RHYTHM_ROUNDS = 4;
++export const TODAY_SLOTS = 6;
++/** Free species rotation from the source garden (shape is shared flat-geometric art). */
++export const TREE_SPECIES: readonly string[] = ['bang', 'sao', 'dao', 'tram'];
++
++export interface InnerPeaceSession {
++  id: string;
++  mode: InnerPeaceMode;
++  plannedSec: number;
++  breakSec: number;
++  rounds: number;
++  round: number;
++  phase: SessionPhase;
++  status: SessionStatus;
++  /** Epoch ms when the current phase ends (running only). */
++  phaseEndsAtMs: number | null;
++  /** Seconds left in the current phase (paused only). */
++  remainingWhenPausedSec: number;
++  /** Whole focus seconds already banked from completed rounds. */
++  completedFocusSec: number;
++  intent: string;
++  startedAtMs: number;
++  dayKey: string;
++}
++
++export interface HistoryItem {
++  id: string;
++  startedAtMs: number;
++  endedAtMs: number;
++  plannedSec: number;
++  actualSec: number;
++  status: 'completed' | 'ended';
++  mode: InnerPeaceMode;
++  dayKey: string;
++}
++
++export interface PlantedTree {
++  id: string;
++  species: string;
++  stage: number;
++  focusSec: number;
++  dayKey: string;
++  plantedAtMs: number;
++}
++
++/** GMT+7 calendar helpers (mirrors the source vietnamHour/shiftDay rules). */
++export function dayKeyVN(ms: number): string {
++  const d = new Date(ms + 7 * 3600 * 1000);
++  const y = d.getUTCFullYear();
++  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
++  const day = String(d.getUTCDate()).padStart(2, '0');
++  return `${y}-${m}-${day}`;
++}
++
++export function vietnamHour(ms: number): number {
++  return new Date(ms + 7 * 3600 * 1000).getUTCHours();
++}
++
++export function shiftDayKey(dayKey: string, deltaDays: number): string {
++  const [y, m, d] = dayKey.split('-').map(Number);
++  const base = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1) + deltaDays * 86_400_000);
++  const mm = String(base.getUTCMonth() + 1).padStart(2, '0');
++  const dd = String(base.getUTCDate()).padStart(2, '0');
++  return `${base.getUTCFullYear()}-${mm}-${dd}`;
++}
++
++export function lastDaysVN(count: number, nowMs: number): string[] {
++  const today = dayKeyVN(nowMs);
++  const out: string[] = [];
++  for (let i = count - 1; i >= 0; i -= 1) out.push(shiftDayKey(today, -i));
++  return out;
++}
++
++/** Growth stages from the source garden: pct → stage 1..4. */
++export function stageForProgress(pct: number): number {
++  if (pct >= 60) return 4;
++  if (pct >= 25) return 3;
++  if (pct > 0) return 2;
++  return 1;
++}
++
++export function formatClock(totalSec: number): string {
++  const s = Math.max(0, Math.floor(totalSec));
++  const h = Math.floor(s / 3600);
++  const m = Math.floor((s % 3600) / 60);
++  const r = s % 60;
++  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
++  return h > 0 ? `${h}:${mm}:${String(r).padStart(2, '0')}` : `${mm}:${String(r).padStart(2, '0')}`;
++}
++
++export interface DerivedSession {
++  phase: SessionPhase;
++  status: SessionStatus;
++  remainingSec: number;
++  /** Focus progress of the current round, 0..100. */
++  progressPct: number;
++  /** Focus seconds elapsed in the whole session (for history/tree). */
++  focusElapsedSec: number;
++  phaseOver: boolean;
++}
++
++export function deriveSession(session: InnerPeaceSession, nowMs: number): DerivedSession {
++  let remainingSec: number;
++  let phaseOver = false;
++  if (session.status === 'paused') {
++    remainingSec = Math.max(0, session.remainingWhenPausedSec);
++  } else if (session.phaseEndsAtMs !== null) {
++    const leftMs = session.phaseEndsAtMs - nowMs;
++    if (leftMs <= 0) {
++      phaseOver = true;
++      remainingSec = 0;
++    } else {
++      remainingSec = Math.ceil(leftMs / 1000);
++    }
++  } else {
++    remainingSec = session.phase === 'focus' ? session.plannedSec : session.breakSec;
++  }
++  const phaseLen = session.phase === 'focus' ? session.plannedSec : session.breakSec;
++  const phaseElapsed = Math.min(phaseLen, Math.max(0, phaseLen - remainingSec));
++  const progressPct = session.phase === 'focus' && phaseLen > 0
++    ? Math.min(100, Math.round((phaseElapsed / phaseLen) * 100))
++    : 100;
++  const focusElapsedSec = session.completedFocusSec + (session.phase === 'focus' ? phaseElapsed : session.plannedSec);
++  return { phase: session.phase, status: session.status, remainingSec, progressPct, focusElapsedSec, phaseOver };
++}
++
++export type AdvanceEvent = 'break-started' | 'focus-started' | 'session-completed';
++
++export interface AdvanceResult {
++  session: InnerPeaceSession | null;
++  events: AdvanceEvent[];
++}
++
++/**
++ * Applies every phase transition whose deadline has passed (tab may have
++ * slept through several). Returns null session when the whole rhythm done.
++ */
++export function advanceSession(session: InnerPeaceSession, nowMs: number): AdvanceResult {
++  const events: AdvanceEvent[] = [];
++  let current: InnerPeaceSession = session;
++  for (let guard = 0; guard < 64; guard += 1) {
++    const derived = deriveSession(current, nowMs);
++    if (current.status !== 'running' || !derived.phaseOver) {
++      return { session: current, events };
++    }
++    if (current.phase === 'focus') {
++      const banked = current.completedFocusSec + current.plannedSec;
++      if (current.mode === 'still' || current.round >= current.rounds) {
++        return { session: null, events: [...events, 'session-completed'] };
++      }
++      current = {
++        ...current,
++        phase: 'break',
++        completedFocusSec: banked,
++        // Chain from the scheduled deadline, not `now`: a tab that slept
++        // through the break must still land in the correct later phase.
++        phaseEndsAtMs: (current.phaseEndsAtMs ?? nowMs) + current.breakSec * 1000,
++      };
++      events.push('break-started');
++    } else {
++      current = {
++        ...current,
++        phase: 'focus',
++        round: current.round + 1,
++        phaseEndsAtMs: (current.phaseEndsAtMs ?? nowMs) + current.plannedSec * 1000,
++        remainingWhenPausedSec: current.plannedSec,
++      };
++      events.push('focus-started');
++    }
++  }
++  return { session: current, events };
++}
++
++export interface InnerPeaceInsights {
++  totalSeconds: number;
++  sessionCount: number;
++  completedCount: number;
++  peakHour: number | null;
++  peakLabel: string | null;
++  recent: { dayKey: string; seconds: number }[];
++  previousSeconds: number;
++  deltaPercent: number | null;
++  bestDay: { dayKey: string; seconds: number } | null;
++}
++
++/** Same aggregation semantics as the source loadFocusInsights, over local history. */
++export function insightsFromHistory(history: readonly HistoryItem[], nowMs: number): InnerPeaceInsights {
++  let totalSeconds = 0;
++  let completedCount = 0;
++  const byDay = new Map<string, number>();
++  const byHour = new Map<number, number>();
++  for (const item of history) {
++    const seconds = Math.max(0, item.actualSec);
++    totalSeconds += seconds;
++    if (item.status === 'completed') completedCount += 1;
++    if (seconds === 0) continue;
++    byDay.set(item.dayKey, (byDay.get(item.dayKey) ?? 0) + seconds);
++    const hour = vietnamHour(item.startedAtMs);
++    byHour.set(hour, (byHour.get(hour) ?? 0) + seconds);
++  }
++  const days = lastDaysVN(7, nowMs);
++  const previousDays = days.map((key) => shiftDayKey(key, -7));
++  const recent = days.map((dayKey) => ({ dayKey, seconds: byDay.get(dayKey) ?? 0 }));
++  const previousSeconds = previousDays.reduce((sum, key) => sum + (byDay.get(key) ?? 0), 0);
++  const currentSeconds = recent.reduce((sum, item) => sum + item.seconds, 0);
++  const deltaPercent = previousSeconds > 0
++    ? Math.round(((currentSeconds - previousSeconds) / previousSeconds) * 100)
++    : null;
++  let peakHour: number | null = null;
++  let peakSeconds = 0;
++  for (const [hour, seconds] of byHour) {
++    if (seconds > peakSeconds) {
++      peakHour = hour;
++      peakSeconds = seconds;
++    }
++  }
++  let bestDay: { dayKey: string; seconds: number } | null = null;
++  for (const [dayKey, seconds] of byDay) {
++    if (!bestDay || seconds > bestDay.seconds) bestDay = { dayKey, seconds };
++  }
++  return {
++    totalSeconds,
++    sessionCount: history.length,
++    completedCount,
++    peakHour,
++    peakLabel: peakHour === null
++      ? null
++      : `${String(peakHour).padStart(2, '0')}:00–${String((peakHour + 1) % 24).padStart(2, '0')}:00`,
++    recent,
++    previousSeconds,
++    deltaPercent,
++    bestDay,
++  };
++}
++
++export function speciesForIndex(index: number): string {
++  const safe = Math.max(0, Math.floor(index));
++  return TREE_SPECIES[safe % TREE_SPECIES.length] ?? 'bang';
++}
+diff --git a/src/lib/innerPeace/storage.ts b/src/lib/innerPeace/storage.ts
+new file mode 100644
+index 0000000..b871a1b
+--- /dev/null
++++ b/src/lib/innerPeace/storage.ts
+@@ -0,0 +1,250 @@
++/**
++ * Inner Peace local storage — replaces the source D1 session store.
++ * One browser-local state (`pinnote_inner_peace_v1`): preferences, the live
++ * session (timestamp-based, so a reload mid-session resumes correctly),
++ * finished history, and planted trees. No account, no server.
++ */
++import {
++  BREAK_SECONDS,
++  RHYTHM_ROUNDS,
++  advanceSession,
++  dayKeyVN,
++  deriveSession,
++  speciesForIndex,
++  stageForProgress,
++  type AdvanceEvent,
++  type HistoryItem,
++  type InnerPeaceMode,
++  type InnerPeaceSession,
++  type PlantedTree,
++} from './engine';
++
++export const INNER_PEACE_STORAGE_KEY = 'pinnote_inner_peace_v1';
++
++export interface InnerPeacePrefs {
++  mode: InnerPeaceMode;
++  plannedSec: number;
++}
++
++export interface StoredState {
++  v: 1;
++  prefs: InnerPeacePrefs;
++  active: InnerPeaceSession | null;
++  history: HistoryItem[];
++  trees: PlantedTree[];
++}
++
++const DEFAULT_STATE: StoredState = {
++  v: 1,
++  prefs: { mode: 'rhythm', plannedSec: 1500 },
++  active: null,
++  history: [],
++  trees: [],
++};
++
++function isRecord(x: unknown): x is Record<string, unknown> {
++  return typeof x === 'object' && x !== null;
++}
++
++export function loadInnerPeaceState(): StoredState {
++  try {
++    if (typeof window === 'undefined') return structuredClone(DEFAULT_STATE);
++    const raw = window.localStorage.getItem(INNER_PEACE_STORAGE_KEY);
++    if (!raw) return structuredClone(DEFAULT_STATE);
++    const parsed = JSON.parse(raw) as unknown;
++    if (!isRecord(parsed) || parsed.v !== 1) return structuredClone(DEFAULT_STATE);
++    const prefsRaw = isRecord(parsed.prefs) ? parsed.prefs : {};
++    const planned = Number(prefsRaw.plannedSec);
++    return {
++      v: 1,
++      prefs: {
++        mode: prefsRaw.mode === 'still' ? 'still' : 'rhythm',
++        plannedSec: Number.isFinite(planned) && planned >= 60 ? Math.round(planned) : 1500,
++      },
++      active: isRecord(parsed.active) ? (parsed.active as unknown as InnerPeaceSession) : null,
++      history: Array.isArray(parsed.history) ? (parsed.history as HistoryItem[]) : [],
++      trees: Array.isArray(parsed.trees) ? (parsed.trees as PlantedTree[]) : [],
++    };
++  } catch {
++    return structuredClone(DEFAULT_STATE);
++  }
++}
++
++export function saveInnerPeaceState(state: StoredState): void {
++  try {
++    if (typeof window === 'undefined') return;
++    window.localStorage.setItem(INNER_PEACE_STORAGE_KEY, JSON.stringify(state));
++  } catch {
++    /* storage blocked/full — in-memory state still serves this tab */
++  }
++}
++
++function newId(prefix: string, nowMs: number): string {
++  return `${prefix}_${nowMs.toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`;
++}
++
++export function startSession(
++  prefs: { mode: InnerPeaceMode; plannedSec: number; intent?: string },
++  nowMs = Date.now(),
++): StoredState {
++  const state = loadInnerPeaceState();
++  const plannedSec = Math.max(60, Math.round(prefs.plannedSec));
++  const session: InnerPeaceSession = {
++    id: newId('ip', nowMs),
++    mode: prefs.mode,
++    plannedSec,
++    breakSec: BREAK_SECONDS,
++    rounds: prefs.mode === 'rhythm' ? RHYTHM_ROUNDS : 1,
++    round: 1,
++    phase: 'focus',
++    status: 'running',
++    phaseEndsAtMs: nowMs + plannedSec * 1000,
++    remainingWhenPausedSec: plannedSec,
++    completedFocusSec: 0,
++    intent: (prefs.intent ?? '').trim().slice(0, 120),
++    startedAtMs: nowMs,
++    dayKey: dayKeyVN(nowMs),
++  };
++  const next: StoredState = {
++    ...state,
++    prefs: { mode: prefs.mode, plannedSec },
++    active: session,
++  };
++  saveInnerPeaceState(next);
++  return next;
++}
++
++export function pauseSession(nowMs = Date.now()): StoredState {
++  const state = loadInnerPeaceState();
++  if (!state.active || state.active.status !== 'running') return state;
++  const derived = deriveSession(state.active, nowMs);
++  const next: StoredState = {
++    ...state,
++    active: {
++      ...state.active,
++      status: 'paused',
++      phaseEndsAtMs: null,
++      remainingWhenPausedSec: derived.remainingSec,
++    },
++  };
++  saveInnerPeaceState(next);
++  return next;
++}
++
++export function resumeSession(nowMs = Date.now()): StoredState {
++  const state = loadInnerPeaceState();
++  if (!state.active || state.active.status !== 'paused') return state;
++  const next: StoredState = {
++    ...state,
++    active: {
++      ...state.active,
++      status: 'running',
++      phaseEndsAtMs: nowMs + state.active.remainingWhenPausedSec * 1000,
++    },
++  };
++  saveInnerPeaceState(next);
++  return next;
++}
++
++export function skipBreak(nowMs = Date.now()): StoredState {
++  const state = loadInnerPeaceState();
++  const active = state.active;
++  if (!active || active.phase !== 'break') return state;
++  const nextSession: InnerPeaceSession = {
++    ...active,
++    phase: 'focus',
++    round: active.round + 1,
++    phaseEndsAtMs: active.status === 'running' ? nowMs + active.plannedSec * 1000 : null,
++    remainingWhenPausedSec: active.plannedSec,
++  };
++  const next: StoredState = { ...state, active: nextSession };
++  saveInnerPeaceState(next);
++  return next;
++}
++
++function finalizeSession(
++  state: StoredState,
++  session: InnerPeaceSession,
++  nowMs: number,
++  completed: boolean,
++): StoredState {
++  const derived = deriveSession(session, nowMs);
++  // Completed rhythm: every round ran in full (planned × rounds). Ended early:
++  // whatever focus time actually elapsed, including banked rounds.
++  const actualSec = completed ? session.plannedSec * session.rounds : derived.focusElapsedSec;
++  const safeActual = Math.max(0, Math.round(actualSec));
++  const item: HistoryItem = {
++    id: session.id,
++    startedAtMs: session.startedAtMs,
++    endedAtMs: nowMs,
++    plannedSec: session.plannedSec,
++    actualSec: safeActual,
++    status: completed ? 'completed' : 'ended',
++    mode: session.mode,
++    dayKey: session.dayKey,
++  };
++  const trees = safeActual >= 60
++    ? [
++        ...state.trees,
++        {
++          id: newId('iptree', nowMs),
++          species: speciesForIndex(state.trees.length),
++          stage: stageForProgress(completed ? 100 : Math.min(100, Math.round((safeActual / Math.max(1, session.plannedSec)) * 100))),
++          focusSec: safeActual,
++          dayKey: session.dayKey,
++          plantedAtMs: nowMs,
++        } satisfies PlantedTree,
++      ]
++    : state.trees;
++  return {
++    ...state,
++    active: null,
++    history: [item, ...state.history].slice(0, 500),
++    trees: trees.slice(-1000),
++  };
++}
++
++/** Drops the live session without writing history (source Reset behaviour). */
++export function discardSession(): StoredState {
++  const state = loadInnerPeaceState();
++  if (!state.active) return state;
++  const next: StoredState = { ...state, active: null };
++  saveInnerPeaceState(next);
++  return next;
++}
++
++export function finishSession(nowMs = Date.now(), completed = false): StoredState {
++  const state = loadInnerPeaceState();
++  if (!state.active) return state;
++  const next = finalizeSession(state, state.active, nowMs, completed);
++  saveInnerPeaceState(next);
++  return next;
++}
++
++export interface TickResult {
++  state: StoredState;
++  events: AdvanceEvent[];
++}
++
++/** Advances the live session past any due phase boundaries; finalizes when done. */
++export function tickSession(nowMs = Date.now()): TickResult {
++  const state = loadInnerPeaceState();
++  const active = state.active;
++  if (!active || active.status !== 'running') return { state, events: [] };
++  const advanced = advanceSession(active, nowMs);
++  if (advanced.session === null) {
++    const finalized = finalizeSession(state, active, nowMs, true);
++    saveInnerPeaceState(finalized);
++    return { state: finalized, events: advanced.events };
++  }
++  if (advanced.session !== active || advanced.events.length > 0) {
++    const next: StoredState = { ...state, active: advanced.session };
++    saveInnerPeaceState(next);
++    return { state: next, events: advanced.events };
++  }
++  return { state, events: advanced.events };
++}
++
++export function treesForDay(state: StoredState, dayKey: string): PlantedTree[] {
++  return state.trees.filter((t) => t.dayKey === dayKey);
++}
+diff --git a/src/lib/innerPeace/treeArt.ts b/src/lib/innerPeace/treeArt.ts
+new file mode 100644
+index 0000000..00fac32
+--- /dev/null
++++ b/src/lib/innerPeace/treeArt.ts
+@@ -0,0 +1,48 @@
++/**
++ * Flat Geometric Block tree art ported verbatim from the Focus Garden source
++ * (stillhere `src/svg.ts` treeShape): sharp rectangles only, 4 growth stages.
++ * Species is accepted for API compatibility with the source garden.
++ */
++
++const BLOCK_TREE = {
++  ground: '#D7CCC8',
++  trunk: '#795548',
++  deep: '#1B5E20',
++  mid: '#0F9D58',
++  primary: '#34A853',
++  light: '#81C784',
++  accent: '#FBBC05',
++} as const;
++
++function treeParticles(yLight: number, yAccent: number): string {
++  return `<rect class="tree-spark tree-spark-a" x="20" y="${yLight}" width="6" height="6" fill="${BLOCK_TREE.light}"/>
++    <rect class="tree-spark tree-spark-b" x="92" y="${yAccent}" width="5" height="5" fill="${BLOCK_TREE.accent}"/>`;
++}
++
++/** Inner SVG markup (no outer <svg>) for stages 1..4, copied from the source. */
++export function treeShape(stage: number): string {
++  const { ground, trunk, deep, mid, primary, light, accent } = BLOCK_TREE;
++  if (stage <= 1) {
++    return `<rect class="tree-ground" x="16" y="118" width="88" height="6" fill="${ground}"/>
++      <g class="tree-stem"><rect x="52" y="106" width="16" height="12" fill="${trunk}"/></g>
++      <g class="tree-canopy"><rect x="58" y="98" width="4" height="8" fill="${mid}"/><rect x="62" y="94" width="9" height="6" fill="${light}"/></g>
++      ${treeParticles(94, 106)}`;
++  }
++  if (stage === 2) {
++    return `<rect class="tree-ground" x="14" y="118" width="92" height="6" fill="${ground}"/>
++      <g class="tree-stem"><rect x="56" y="92" width="8" height="26" fill="${trunk}"/><rect x="46" y="106" width="10" height="4" fill="${trunk}"/><rect x="64" y="100" width="10" height="4" fill="${trunk}"/></g>
++      <g class="tree-canopy"><rect x="44" y="84" width="32" height="10" fill="${deep}"/><rect x="36" y="74" width="16" height="12" fill="${mid}"/><rect x="66" y="72" width="18" height="12" fill="${primary}"/><rect x="52" y="62" width="16" height="12" fill="${light}"/><rect x="42" y="66" width="8" height="8" fill="${primary}"/></g>
++      ${treeParticles(72, 82)}`;
++  }
++  if (stage === 3) {
++    return `<rect class="tree-ground" x="12" y="118" width="96" height="6" fill="${ground}"/>
++      <g class="tree-stem"><rect x="54" y="72" width="12" height="46" fill="${trunk}"/><rect x="40" y="94" width="14" height="6" fill="${trunk}"/><rect x="66" y="84" width="14" height="6" fill="${trunk}"/></g>
++      <g class="tree-canopy"><rect x="24" y="58" width="72" height="16" fill="${deep}"/><rect x="16" y="48" width="14" height="16" fill="${mid}"/><rect x="90" y="44" width="14" height="16" fill="${primary}"/><rect x="32" y="46" width="56" height="14" fill="${mid}"/><rect x="40" y="34" width="40" height="14" fill="${primary}"/><rect x="48" y="22" width="24" height="14" fill="${light}"/><rect x="28" y="62" width="10" height="6" fill="${mid}"/><rect x="82" y="58" width="10" height="6" fill="${primary}"/></g>
++      ${treeParticles(28, 36)}`;
++  }
++  return `<rect class="tree-ground" x="10" y="118" width="100" height="6" fill="${ground}"/>
++    <g class="tree-stem"><rect x="54" y="70" width="12" height="48" fill="${trunk}"/><rect x="36" y="98" width="18" height="6" fill="${trunk}"/><rect x="66" y="88" width="18" height="6" fill="${trunk}"/></g>
++    <g class="tree-canopy"><rect x="18" y="56" width="84" height="18" fill="${deep}"/><rect x="8" y="46" width="16" height="18" fill="${mid}"/><rect x="96" y="42" width="16" height="18" fill="${primary}"/><rect x="18" y="34" width="12" height="12" fill="${mid}"/><rect x="90" y="30" width="12" height="12" fill="${primary}"/><rect x="26" y="42" width="68" height="16" fill="${mid}"/><rect x="34" y="28" width="52" height="16" fill="${primary}"/><rect x="42" y="16" width="36" height="12" fill="${light}"/><rect x="30" y="60" width="10" height="6" fill="${mid}"/><rect x="80" y="58" width="10" height="6" fill="${primary}"/></g>
++    <rect class="tree-sun" x="96" y="8" width="12" height="12" fill="${accent}"/>
++    ${treeParticles(28, 22)}`;
++}
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index 4a88c77..61e0142 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -85,6 +85,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/changelog', tab: 'changelog', labelVi: 'Nhật ký thay đổi', labelEn: 'Changelog', group: 'tabs' },
+   { path: '/branding-identity', tab: 'branding', labelVi: 'Nhận diện thương hiệu', labelEn: 'Brand Identity', group: 'tabs' },
+   { path: '/pet-club', tab: 'pet-club', labelVi: 'Labubu & Pikachu Club', labelEn: 'Labubu & Pikachu Club', group: 'tabs' },
++  { path: '/inner-peace', tab: 'inner-peace', labelVi: 'Inner Peace', labelEn: 'Inner Peace', group: 'tabs' },
+   { path: '/developers', tab: 'api', labelVi: 'Developer API', labelEn: 'Developer API', group: 'workspace' },
+   { path: '/auth', tab: 'auth', labelVi: 'Đăng nhập', labelEn: 'Sign In', group: 'tabs' },
+   { path: '/partner-report', tab: 'partner-report', labelVi: 'Báo cáo đối tác', labelEn: 'Partner Report', group: 'admin' },
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index fa8bc1d..2a6edf5 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -273,6 +273,17 @@ export function parseLocationRoute(
+     };
+   }
+ 
++  // Inner Peace (PRM-155): public quiet-session garden ported from the
++  // former aiblog Focus Garden, rebranded — canonical `/inner-peace`.
++  if (normalized === '/inner-peace') {
++    return {
++      tab: 'inner-peace',
++      slug: null,
++      pathname: '/inner-peace',
++      isPrivateWorkspacePath: false,
++    };
++  }
++
+   // Public Pet Club pilot ([PRM-152]): canonical `/pet-club`, legacy alias
+   // `/labubu-pikachu` resolves to the same public camp.
+   if (normalized === '/pet-club' || normalized === '/labubu-pikachu') {
+@@ -386,6 +397,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+       return '/branding-identity';
+     case 'pet-club':
+       return '/pet-club';
++    case 'inner-peace':
++      return '/inner-peace';
+     case 'changelog':
+       return '/changelog';
+     case 'admin':
+@@ -653,6 +666,41 @@ export function resolveRouteSeoMeta(
+     };
+   }
+ 
++  if (tab === 'inner-peace') {
++    const innerPeaceUrl = `${origin}/inner-peace`;
++    return {
++      title: 'Inner Peace – Ngồi yên 25 phút, gieo một khoảng lặng | PinNote',
++      description:
++        'Inner Peace là đồng hồ thiền online trên shday.app: ngồi yên 5–60 phút, nhịp đều Pomodoro được làm mềm hoặc một phiên lặng liền mạch, cây bình yên lớn dần theo thời gian. Free online meditation timer with a growing peace tree.',
++      canonicalPath: '/inner-peace',
++      indexable: true,
++      ogType: 'website',
++      jsonLdGraph: [
++        baseApp,
++        {
++          '@type': 'WebApplication',
++          '@id': `${innerPeaceUrl}#app`,
++          name: 'Inner Peace — Thiền online & khoảng lặng có nhịp',
++          url: innerPeaceUrl,
++          applicationCategory: 'HealthApplication',
++          operatingSystem: 'Any',
++          inLanguage: ['vi', 'en'],
++          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
++          description:
++            'Ứng dụng thiền online miễn phí: phiên lặng 5–60 phút với cây bình yên lớn dần theo tiến độ trên shday.app.',
++        },
++        {
++          '@type': 'BreadcrumbList',
++          '@id': `${innerPeaceUrl}#breadcrumb`,
++          itemListElement: [
++            { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: `${origin}/` },
++            { '@type': 'ListItem', position: 2, name: 'Inner Peace' },
++          ],
++        },
++      ],
++    };
++  }
++
+   if (tab === 'pet-club') {
+     const petClubUrl = `${origin}/pet-club`;
+     return {
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index 59d4f44..02c154e 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -125,6 +125,7 @@ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
+   { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
+   { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/pet-club', path: '/pet-club', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
++  { loc: 'https://shday.app/inner-peace', path: '/inner-peace', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
+   { loc: 'https://shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
+index a709e70..0b9bb7a 100644
+--- a/src/lib/storageAdapter.ts
++++ b/src/lib/storageAdapter.ts
+@@ -224,6 +224,7 @@ const VALID_TABS: NavTab[] = [
+   'auth',
+   'api',
+   'pet-club',
++  'inner-peace',
+ ];
+ const VALID_RIGHT_MODES: DuoRightMode[] = ['folder', 'focus', 'break', 'snapshots', 'quick-tools'];
+ 
+diff --git a/src/types/notes.ts b/src/types/notes.ts
+index b769e48..571adb9 100644
+--- a/src/types/notes.ts
++++ b/src/types/notes.ts
+@@ -50,6 +50,7 @@ export type NavTab =
+   | 'partner-report'
+   | 'user-guide'
+   | 'pet-club'
++  | 'inner-peace'
+   | 'blog';
+ 
+ export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
+````
+
 ## [pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe] Pet Club: tích hợp thanh toán Polar thật qua seam storage.ts, gói Free chơi mỗi ngày + VIP Care Pass $14/$24
 <!-- coding-task id=pet-club-ti-ch-ho-p-thanh-toa-n-polar-tha-t-qua--20261211-054231-541cbfe -->
 

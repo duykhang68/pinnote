@@ -168,6 +168,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
         return [home, seg('branding', 'Nhận diện thương hiệu', 'Brand Identity')];
       case 'pet-club':
         return [home, seg('pet-club', 'Labubu & Pikachu Club', 'Labubu & Pikachu Club')];
+      case 'inner-peace':
+        return [home, seg('inner-peace', 'Inner Peace', 'Inner Peace')];
       case 'changelog':
         return [home, seg('changelog', 'Nhật ký thay đổi', 'Changelog')];
       case 'api':

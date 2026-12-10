@@ -15,6 +15,7 @@ Allow: /developers
 Allow: /changelog
 Allow: /branding-identity
 Allow: /pet-club
+Allow: /inner-peace
 Allow: /user-guide
 Allow: /user-guide/
 Allow: /blog

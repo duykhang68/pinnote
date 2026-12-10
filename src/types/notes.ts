@@ -50,6 +50,7 @@ export type NavTab =
   | 'partner-report'
   | 'user-guide'
   | 'pet-club'
+  | 'inner-peace'
   | 'blog';
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';

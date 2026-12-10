@@ -273,6 +273,17 @@ export function parseLocationRoute(
     };
   }
 
+  // Inner Peace (PRM-155): public quiet-session garden ported from the
+  // former aiblog Focus Garden, rebranded — canonical `/inner-peace`.
+  if (normalized === '/inner-peace') {
+    return {
+      tab: 'inner-peace',
+      slug: null,
+      pathname: '/inner-peace',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
   // Public Pet Club pilot ([PRM-152]): canonical `/pet-club`, legacy alias
   // `/labubu-pikachu` resolves to the same public camp.
   if (normalized === '/pet-club' || normalized === '/labubu-pikachu') {
@@ -386,6 +397,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return '/branding-identity';
     case 'pet-club':
       return '/pet-club';
+    case 'inner-peace':
+      return '/inner-peace';
     case 'changelog':
       return '/changelog';
     case 'admin':
@@ -650,6 +663,41 @@ export function resolveRouteSeoMeta(
       indexable: true,
       ogType: 'website',
       jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'inner-peace') {
+    const innerPeaceUrl = `${origin}/inner-peace`;
+    return {
+      title: 'Inner Peace – Ngồi yên 25 phút, gieo một khoảng lặng | PinNote',
+      description:
+        'Inner Peace là đồng hồ thiền online trên shday.app: ngồi yên 5–60 phút, nhịp đều Pomodoro được làm mềm hoặc một phiên lặng liền mạch, cây bình yên lớn dần theo thời gian. Free online meditation timer with a growing peace tree.',
+      canonicalPath: '/inner-peace',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [
+        baseApp,
+        {
+          '@type': 'WebApplication',
+          '@id': `${innerPeaceUrl}#app`,
+          name: 'Inner Peace — Thiền online & khoảng lặng có nhịp',
+          url: innerPeaceUrl,
+          applicationCategory: 'HealthApplication',
+          operatingSystem: 'Any',
+          inLanguage: ['vi', 'en'],
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          description:
+            'Ứng dụng thiền online miễn phí: phiên lặng 5–60 phút với cây bình yên lớn dần theo tiến độ trên shday.app.',
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${innerPeaceUrl}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Inner Peace' },
+          ],
+        },
+      ],
     };
   }
 

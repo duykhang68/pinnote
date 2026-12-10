@@ -82,6 +82,7 @@ import { ProUpgradeView } from './components/ProUpgradeView';
 import { CheckoutView } from './components/CheckoutView';
 import { BrandIdentityView } from './components/BrandIdentityView';
 import { PetClubView } from './components/PetClubView';
+import { InnerPeaceView } from './components/InnerPeaceView';
 import { SponsorBanner } from './components/SponsorBanner';
 import { WordBreakGame } from './components/WordBreakGame';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
@@ -4891,6 +4892,14 @@ export default function App() {
               isSignedIn={Boolean(googleProfile)}
               onSignInGoogle={handleGoogleSignIn}
               onRefreshPetPass={refreshRoleHydration}
+            />
+          )}
+
+          {state.activeTab === 'inner-peace' && (
+            <InnerPeaceView
+              locale={locale}
+              onBackToWorkspace={() => navigateToTab('notes')}
+              onToast={(msg) => showToast(msg)}
             />
           )}
 
