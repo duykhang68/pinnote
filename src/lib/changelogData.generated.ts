@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:35:58.956Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:41:24.243Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-fab9fbf",
+  "version": "v2026.12.11.48+224.fab9fbf",
+  "publicVersion": "v2026.12.11.48",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:41:24 GMT+7",
+  "recordedAtIso": "2026-12-10T23:41:24.215Z",
+  "sha": "fab9fbf926688638a6534e5999c954d13f0e20e9",
+  "shortSha": "fab9fbf",
+  "ordinal": 224,
+  "runId": "48674689325",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48674689325",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 324,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "fab9fbf",
+    "type": "refactor",
+    "scope": "shell",
+    "label": "remove second desktop utility bar outside /focus, sync icon in main header [PRM-166]",
+    "body": ""
+   },
+   {
+    "shortSha": "74f10e6",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3ff9a38 [PRM-164] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 96,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 40,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 148,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3ff9a38434503dcb8f4dee3f68cd0672ca12002f"
+ },
  {
   "id": "deploy-3ff9a38",
   "version": "v2026.12.11.47+222.3ff9a38",

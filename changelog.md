@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.48+224.fab9fbf] — 2 commits lên production
+<!-- deploy-entry sha=fab9fbf926688638a6534e5999c954d13f0e20e9 version=v2026.12.11.48+224.fab9fbf run=48674689325 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:41:24 GMT+7 (2026-12-10T23:41:24.215Z)
+- **Commit deploy:** `fab9fbf926688638a6534e5999c954d13f0e20e9` (ordinal 224)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48674689325 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +324 / −6 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**refactor**
+
+- `fab9fbf` (shell) remove second desktop utility bar outside /focus, sync icon in main header [PRM-166]
+
+**docs**
+
+- `74f10e6` (changelog) record successful Cloudflare deploy 3ff9a38 [PRM-164] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| M | `coding.md` | 96 | 0 |
+| M | `src/App.tsx` | 40 | 5 |
+| M | `src/lib/changelogData.generated.ts` | 148 | 1 |
+
 ## [v2026.12.11.47+222.3ff9a38] — 4 commits lên production
 <!-- deploy-entry sha=3ff9a38434503dcb8f4dee3f68cd0672ca12002f version=v2026.12.11.47+222.3ff9a38 run=48673780531 -->
 
