@@ -148,6 +148,52 @@ standing auto-push authorization above.
    script-generated entries; fix the script instead and re-run with the
    same `--id`.
 
+## Bắt buộc: Tự ghi prompt vào Google Sheet sau mỗi task code /
+## Mandatory: Auto-log prompts to Google Sheet after every coding task
+
+Sau **mỗi** task code thành công (người dùng đặt 10/12/2026), agent **tự động**
+thêm một dòng vào Google Sheet **Claude-Prompt Collection** — không chờ nhắc,
+không hỏi lại. Spreadsheet ID: `1txb146BV5gaTOQsrtG6PEvSDLZ1m_s3zTu22LB4sdxA`
+(quyền editor, truy cập bằng CLI `gsheets` của plugin Google Sheets).
+
+After **every** successful coding task (set by the user on 2026-12-10), the
+agent **automatically** appends one row to the **Claude-Prompt Collection**
+Google Sheet — never wait to be reminded, never ask again. Spreadsheet ID:
+`1txb146BV5gaTOQsrtG6PEvSDLZ1m_s3zTu22LB4sdxA` (editor access via the Google
+Sheets plugin's `gsheets` CLI).
+
+1. **Nội dung dòng** — đúng 8 cột như `Prompt_Archive`: Mã Prompt (`PRM-xxx`
+   tăng dần), Ngày Tạo (`YYYY-MM-DD`), Nhóm Phân Loại, Hạng Mục Cụ Thể,
+   Route / Phạm Vi Áp Dụng, Tóm Tắt Nội Dung Chính, Trạng Thái, Nội Dung
+   Prompt Đầy Đủ. Cột cuối gồm: (a) tóm tắt yêu cầu gốc của người dùng,
+   (b) prompt copy-paste để AI khác làm lại task thành công, (c) kết quả đã
+   làm (file, commit).
+
+   **Row content** — the same 8 columns as `Prompt_Archive`; the last column
+   holds (a) a summary of the user's original request, (b) a copy-paste
+   prompt another AI can use to redo the task successfully, and (c) what was
+   done (files, commit).
+
+2. **Cách ghi** — dùng `gsheets mutate batch <id> -f req.json` với
+   `{"op":"append","range":"Claude-Prompt Collection!A1","data":[[...]]}`
+   (giữ nguyên xuống dòng/dấu phẩy). Chỉ **append**: không xoá/ghi đè dòng cũ,
+   không ghi secret/token. Đọc dòng `PRM-` cuối để đánh số tiếp. Nếu
+   `gsheets auth status` chưa đăng nhập thì báo người dùng kết nối plugin.
+
+   **How to write** — use `gsheets mutate batch` with an `append` op
+   (preserves newlines/commas). **Append only**: never delete/overwrite
+   existing rows, never write secrets/tokens. Read the last `PRM-` row to
+   continue numbering. If `gsheets auth status` is not logged in, tell the
+   user to connect the plugin.
+
+3. **Vị trí trong quy trình** — chạy cùng bước `npm run coding:update`
+   (sau cổng song ngữ + `tsc`/build xanh, trước `git commit`/`git push`),
+   đúng một lần mỗi task code (không ghi cho commit docs-only).
+
+   **Position in the workflow** — runs alongside `npm run coding:update`
+   (after the bilingual gate + green `tsc`/build, before `git commit`/`git
+   push`), exactly once per code task (not for docs-only commits).
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
