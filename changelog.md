@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.46+218.6409cf8] — 2 commits lên production
+<!-- deploy-entry sha=6409cf8b1e56266bcbe31b02eff7c03b14362db6 version=v2026.12.11.46+218.6409cf8 run=48673426087 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:33:25 GMT+7 (2026-12-10T23:33:25.953Z)
+- **Commit deploy:** `6409cf8b1e56266bcbe31b02eff7c03b14362db6` (ordinal 218)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48673426087 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +139 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `ed2cfbc` (changelog) record successful Cloudflare deploy 97962f3 [PRM-163] [skip ci]
+- `6409cf8` (techblog) diary source for security/SSO/perf audit [PRM-163]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| A | `content/internal-techblog/0018-audit-security-sso-perf-prm163.md` | 19 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 87 | 1 |
+
 ## [v2026.12.11.45+216.97962f3] — 2 commits lên production
 <!-- deploy-entry sha=97962f30abc48459c6a6743413ff785f0a05b7e2 version=v2026.12.11.45+216.97962f3 run=48673289885 -->
 

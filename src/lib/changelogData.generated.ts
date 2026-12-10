@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:32:32.693Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:33:26.012Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6409cf8",
+  "version": "v2026.12.11.46+218.6409cf8",
+  "publicVersion": "v2026.12.11.46",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:33:25 GMT+7",
+  "recordedAtIso": "2026-12-10T23:33:25.953Z",
+  "sha": "6409cf8b1e56266bcbe31b02eff7c03b14362db6",
+  "shortSha": "6409cf8",
+  "ordinal": 218,
+  "runId": "48673426087",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48673426087",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 139,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ed2cfbc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 97962f3 [PRM-163] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6409cf8",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for security/SSO/perf audit [PRM-163]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0018-audit-security-sso-perf-prm163.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 87,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "97962f30abc48459c6a6743413ff785f0a05b7e2"
+ },
  {
   "id": "deploy-97962f3",
   "version": "v2026.12.11.45+216.97962f3",
