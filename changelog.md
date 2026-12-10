@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.12+145.3dd8447] — 2 commits lên production
+<!-- deploy-entry sha=3dd84472e610c74c3c686c3e7dba374d0ce1d481 version=v2026.12.11.12+145.3dd8447 run=48639099080 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:22:39 GMT+7 (2026-12-10T20:22:39.280Z)
+- **Commit deploy:** `3dd84472e610c74c3c686c3e7dba374d0ce1d481` (ordinal 145)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48639099080 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +306 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `ce95243` (changelog) record successful Cloudflare deploy c14286c [skip ci]
+- `3dd8447` (techblog) publish journal post #3 — Batch 1 single-language Pricing
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| M | `coding.md` | 26 | 0 |
+| A | `content/internal-techblog/0003-batch1-pricing-mot-ngon-ngu.md` | 85 | 0 |
+| A | `content/internal-techblog/0003-terminal-excerpt.txt` | 32 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 126 | 1 |
+
 ## [v2026.12.11.11+143.c14286c] — 2 commits lên production
 <!-- deploy-entry sha=c14286cd5b71f0549b8e8e681417c963adfac38a version=v2026.12.11.11+143.c14286c run=48638755802 -->
 

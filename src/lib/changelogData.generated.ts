@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:20:50.373Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:22:39.306Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3dd8447",
+  "version": "v2026.12.11.12+145.3dd8447",
+  "publicVersion": "v2026.12.11.12",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:22:39 GMT+7",
+  "recordedAtIso": "2026-12-10T20:22:39.280Z",
+  "sha": "3dd84472e610c74c3c686c3e7dba374d0ce1d481",
+  "shortSha": "3dd8447",
+  "ordinal": 145,
+  "runId": "48639099080",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48639099080",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 306,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ce95243",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c14286c [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3dd8447",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish journal post #3 — Batch 1 single-language Pricing",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0003-batch1-pricing-mot-ngon-ngu.md",
+    "additions": 85,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0003-terminal-excerpt.txt",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 126,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "c14286cd5b71f0549b8e8e681417c963adfac38a"
+ },
  {
   "id": "deploy-c14286c",
   "version": "v2026.12.11.11+143.c14286c",
