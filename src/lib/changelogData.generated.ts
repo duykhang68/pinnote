@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:49:24.872Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:51:19.866Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-339dd27",
+  "version": "v2026.12.11.18+159.339dd27",
+  "publicVersion": "v2026.12.11.18",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:51:19 GMT+7",
+  "recordedAtIso": "2026-12-10T20:51:19.827Z",
+  "sha": "339dd27d85ee4a7d8e160be5b5956239a4328d32",
+  "shortSha": "339dd27",
+  "ordinal": 159,
+  "runId": "48644596488",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48644596488",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 257,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "0417100",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 841b1de [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "339dd27",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish journal post #6 — retention HUD + exchange [PRM-147]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0006-retention-hud-exchange.md",
+    "additions": 42,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0006-terminal-excerpt.txt",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 126,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "841b1de14e44fe73032a8069847d08535a95d09b"
+ },
  {
   "id": "deploy-841b1de",
   "version": "v2026.12.11.17+157.841b1de",

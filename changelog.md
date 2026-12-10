@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.18+159.339dd27] — 2 commits lên production
+<!-- deploy-entry sha=339dd27d85ee4a7d8e160be5b5956239a4328d32 version=v2026.12.11.18+159.339dd27 run=48644596488 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:51:19 GMT+7 (2026-12-10T20:51:19.827Z)
+- **Commit deploy:** `339dd27d85ee4a7d8e160be5b5956239a4328d32` (ordinal 159)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48644596488 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +257 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `0417100` (changelog) record successful Cloudflare deploy 841b1de [skip ci]
+- `339dd27` (techblog) publish journal post #6 — retention HUD + exchange [PRM-147]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| M | `coding.md` | 26 | 0 |
+| A | `content/internal-techblog/0006-retention-hud-exchange.md` | 42 | 0 |
+| A | `content/internal-techblog/0006-terminal-excerpt.txt` | 26 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 126 | 1 |
+
 ## [v2026.12.11.17+157.841b1de] — 2 commits lên production
 <!-- deploy-entry sha=841b1de14e44fe73032a8069847d08535a95d09b version=v2026.12.11.17+157.841b1de run=48644239615 -->
 
