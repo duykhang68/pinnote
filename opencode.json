@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "polar-sandbox": {
+        "type": "remote",
+        "url": "https://mcp.polar.sh/mcp/polar-sandbox"
+      },
+      "polar": {
+        "type": "remote",
+        "url": "https://mcp.polar.sh/mcp/polar-mcp"
+      }
+    }
+  }
+}
