@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:08:01.003Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:20:03.173Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-1eba905",
+  "version": "v2026.12.11.30+184.1eba905",
+  "publicVersion": "v2026.12.11.30",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:20:03 GMT+7",
+  "recordedAtIso": "2026-12-10T22:20:03.144Z",
+  "sha": "1eba905021263e0a3319b21434d4a6ad2e84dd97",
+  "shortSha": "1eba905",
+  "ordinal": 184,
+  "runId": "48661038276",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48661038276",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 248,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "a9ef004",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7f27bb3 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "1eba905",
+    "type": "chore",
+    "scope": "opencode",
+    "label": "remove polar-sandbox MCP server",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 49,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "opencode.json",
+    "additions": 0,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 199,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "7f27bb3ce79aab61e6907201f1ad0d90720a379f"
+ },
  {
   "id": "deploy-7f27bb3",
   "version": "v2026.12.11.29+182.7f27bb3",

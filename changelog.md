@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.30+184.1eba905] — 2 commits lên production
+<!-- deploy-entry sha=1eba905021263e0a3319b21434d4a6ad2e84dd97 version=v2026.12.11.30+184.1eba905 run=48661038276 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:20:03 GMT+7 (2026-12-10T22:20:03.144Z)
+- **Commit deploy:** `1eba905021263e0a3319b21434d4a6ad2e84dd97` (ordinal 184)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48661038276 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +248 / −5 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `a9ef004` (changelog) record successful Cloudflare deploy 7f27bb3 [skip ci]
+
+**chore**
+
+- `1eba905` (opencode) remove polar-sandbox MCP server
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 49 | 0 |
+| M | `opencode.json` | 0 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 199 | 1 |
+
 ## [v2026.12.11.29+182.7f27bb3] — 3 commits lên production
 <!-- deploy-entry sha=7f27bb3ce79aab61e6907201f1ad0d90720a379f version=v2026.12.11.29+182.7f27bb3 run=48658943191 -->
 
