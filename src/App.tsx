@@ -293,6 +293,13 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => {
     const hydrated = storageAdapter.loadSync();
     if (
+      initialRoute.tab === 'game' &&
+      typeof window !== 'undefined' &&
+      window.innerWidth >= VIEWPORT_DUO_MIN_PX
+    ) {
+      return { ...hydrated, activeTab: 'notes', duoRightMode: 'break' };
+    }
+    if (
       initialRoute.pathname !== '/' ||
       initialRoute.tab !== 'notes'
     ) {
@@ -459,7 +466,7 @@ export default function App() {
   }, [state.activeTab]);
 
   // Mini-game mode selection stays in sync with the /game[/labubu] sub-route
-  // whenever the full-page Game tab is active (duo-pane switching is internal).
+  // whenever the full-page Game tab is active (duo-pane URL is synced by the duo effect).
   const handleSelectMiniGame = useCallback(
     (mode: 'wordbreak' | 'labubu') => {
       setMiniGameMode(mode);
@@ -472,7 +479,7 @@ export default function App() {
     [state.activeTab]
   );
 
-  // Deep links: /game/labubu lands directly in Labubu Pet Cuddle.
+  // Deep links: /word-break/labubu lands directly in Labubu Pet Cuddle.
   useEffect(() => {
     if (state.activeTab !== 'game') return;
     if (routeSlug === 'labubu') setMiniGameMode('labubu');
@@ -659,7 +666,20 @@ export default function App() {
       const parsed = parseLocationRoute(window.location.pathname, window.location.search);
       setRouteSlug(parsed.slug);
       setCurrentPathname(parsed.pathname);
-      setState((prev) => ({ ...prev, activeTab: parsed.tab }));
+      const duo = window.innerWidth >= VIEWPORT_DUO_MIN_PX;
+      setState((prev) => {
+        // Duo layout hosts Word Break inside Pane 2 (tab stays `notes`).
+        if (duo && parsed.tab === 'game') {
+          if (prev.duoRightMode !== 'break') previousRightModeRef.current = prev.duoRightMode;
+          return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
+        }
+        if (duo && parsed.tab === 'notes' && prev.duoRightMode === 'break') {
+          const restore: DuoRightMode =
+            previousRightModeRef.current === 'break' ? 'folder' : previousRightModeRef.current;
+          return { ...prev, activeTab: 'notes', duoRightMode: restore };
+        }
+        return { ...prev, activeTab: parsed.tab };
+      });
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -1174,7 +1194,7 @@ export default function App() {
   const handleOpenWordBreak = useCallback(() => {
     setBreakSuggestion(null);
     if (isDuoSplitViewport()) {
-      syncBrowserPath('notes');
+      // URL (/word-break) is synced by the duo-game URL effect below.
       setRouteSlug(null);
       updateState((prev) => {
         if (prev.duoRightMode !== 'break') {
@@ -1211,6 +1231,32 @@ export default function App() {
       }
     });
   }, [updateState]);
+
+  // Keep the URL in sync when Word Break runs inside the duo Pane 2 (tab stays
+  // `notes`): /word-break while the Game pane is open, back to / when it closes.
+  const duoUrlFirstRunRef = useRef(true);
+  useEffect(() => {
+    const first = duoUrlFirstRunRef.current;
+    duoUrlFirstRunRef.current = false;
+    if (typeof window === 'undefined' || state.activeTab !== 'notes') return;
+    if (window.location.protocol === 'chrome-extension:') return;
+    const onGamePath = /^\/(word-break|game|mini-game)(\/|$)/.test(window.location.pathname);
+    const duoGame = state.duoRightMode === 'break' && isDuoSplitViewport();
+    let target: string | null = null;
+    if (duoGame) target = buildPathForTab('game', miniGameMode === 'labubu' ? 'labubu' : null);
+    else if (onGamePath) target = buildPathForTab('notes');
+    if (!target) return;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current === target) return;
+    try {
+      if (first) window.history.replaceState({ tab: 'notes' }, '', target);
+      else window.history.pushState({ tab: 'notes' }, '', target);
+    } catch {
+      return;
+    }
+    setCurrentPathname(target.split('?')[0] || '/');
+    trackAnalyticsEvent('page_view', { page_path: target.split('?')[0] || '/' });
+  }, [state.activeTab, state.duoRightMode, miniGameMode, isDuoSplitViewport]);
 
   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
   const flushEditAutoSync = useCallback(

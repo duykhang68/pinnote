@@ -51,6 +51,221 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [word-break-route] Route riêng /word-break cho Game
+<!-- coding-task id=word-break-route -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 11:55:06 GMT+7 (2026-12-10T04:55:06.543Z)
+- **HEAD lúc ghi:** `46915cb2d547cf250dc0443fd7092a2076c5f1de` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +72 / −28 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Dedicated /word-break route for Game
+- **VI:** Game (Word Break) có URL riêng https://pinnote.shday.app/word-break (và /word-break/labubu); /game, /mini-game vẫn là alias. Pane 2 'Game' ở chế độ duo đồng bộ URL, nút Back/Forward và tải trực tiếp hoạt động.
+- **EN:** Game (Word Break) now has its own URL https://pinnote.shday.app/word-break (and /word-break/labubu); /game and /mini-game remain aliases. The duo Pane 2 'Game' tab syncs the URL, and Back/Forward plus direct loads work.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 50 | 4 |
+| M | `src/lib/routeTracking.ts` | 3 | 3 |
+| M | `src/lib/seoEngine.ts` | 19 | 21 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 99f83f4..13ab8b0 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -292,6 +292,13 @@ export default function App() {
+   // Zero-latency synchronous hydration from localStorage (<5ms, zero spinner)
+   const [state, setState] = useState<AppState>(() => {
+     const hydrated = storageAdapter.loadSync();
++    if (
++      initialRoute.tab === 'game' &&
++      typeof window !== 'undefined' &&
++      window.innerWidth >= VIEWPORT_DUO_MIN_PX
++    ) {
++      return { ...hydrated, activeTab: 'notes', duoRightMode: 'break' };
++    }
+     if (
+       initialRoute.pathname !== '/' ||
+       initialRoute.tab !== 'notes'
+@@ -459,7 +466,7 @@ export default function App() {
+   }, [state.activeTab]);
+ 
+   // Mini-game mode selection stays in sync with the /game[/labubu] sub-route
+-  // whenever the full-page Game tab is active (duo-pane switching is internal).
++  // whenever the full-page Game tab is active (duo-pane URL is synced by the duo effect).
+   const handleSelectMiniGame = useCallback(
+     (mode: 'wordbreak' | 'labubu') => {
+       setMiniGameMode(mode);
+@@ -472,7 +479,7 @@ export default function App() {
+     [state.activeTab]
+   );
+ 
+-  // Deep links: /game/labubu lands directly in Labubu Pet Cuddle.
++  // Deep links: /word-break/labubu lands directly in Labubu Pet Cuddle.
+   useEffect(() => {
+     if (state.activeTab !== 'game') return;
+     if (routeSlug === 'labubu') setMiniGameMode('labubu');
+@@ -659,7 +666,20 @@ export default function App() {
+       const parsed = parseLocationRoute(window.location.pathname, window.location.search);
+       setRouteSlug(parsed.slug);
+       setCurrentPathname(parsed.pathname);
+-      setState((prev) => ({ ...prev, activeTab: parsed.tab }));
++      const duo = window.innerWidth >= VIEWPORT_DUO_MIN_PX;
++      setState((prev) => {
++        // Duo layout hosts Word Break inside Pane 2 (tab stays `notes`).
++        if (duo && parsed.tab === 'game') {
++          if (prev.duoRightMode !== 'break') previousRightModeRef.current = prev.duoRightMode;
++          return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
++        }
++        if (duo && parsed.tab === 'notes' && prev.duoRightMode === 'break') {
++          const restore: DuoRightMode =
++            previousRightModeRef.current === 'break' ? 'folder' : previousRightModeRef.current;
++          return { ...prev, activeTab: 'notes', duoRightMode: restore };
++        }
++        return { ...prev, activeTab: parsed.tab };
++      });
+     };
+     window.addEventListener('popstate', onPopState);
+     return () => window.removeEventListener('popstate', onPopState);
+@@ -1174,7 +1194,7 @@ export default function App() {
+   const handleOpenWordBreak = useCallback(() => {
+     setBreakSuggestion(null);
+     if (isDuoSplitViewport()) {
+-      syncBrowserPath('notes');
++      // URL (/word-break) is synced by the duo-game URL effect below.
+       setRouteSlug(null);
+       updateState((prev) => {
+         if (prev.duoRightMode !== 'break') {
+@@ -1212,6 +1232,32 @@ export default function App() {
+     });
+   }, [updateState]);
+ 
++  // Keep the URL in sync when Word Break runs inside the duo Pane 2 (tab stays
++  // `notes`): /word-break while the Game pane is open, back to / when it closes.
++  const duoUrlFirstRunRef = useRef(true);
++  useEffect(() => {
++    const first = duoUrlFirstRunRef.current;
++    duoUrlFirstRunRef.current = false;
++    if (typeof window === 'undefined' || state.activeTab !== 'notes') return;
++    if (window.location.protocol === 'chrome-extension:') return;
++    const onGamePath = /^\/(word-break|game|mini-game)(\/|$)/.test(window.location.pathname);
++    const duoGame = state.duoRightMode === 'break' && isDuoSplitViewport();
++    let target: string | null = null;
++    if (duoGame) target = buildPathForTab('game', miniGameMode === 'labubu' ? 'labubu' : null);
++    else if (onGamePath) target = buildPathForTab('notes');
++    if (!target) return;
++    const current = `${window.location.pathname}${window.location.search}`;
++    if (current === target) return;
++    try {
++      if (first) window.history.replaceState({ tab: 'notes' }, '', target);
++      else window.history.pushState({ tab: 'notes' }, '', target);
++    } catch {
++      return;
++    }
++    setCurrentPathname(target.split('?')[0] || '/');
++    trackAnalyticsEvent('page_view', { page_path: target.split('?')[0] || '/' });
++  }, [state.activeTab, state.duoRightMode, miniGameMode, isDuoSplitViewport]);
++
+   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
+   const flushEditAutoSync = useCallback(
+     (foldersToSync: Folder[]) => {
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index ccb2f74..cd775de 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -20,7 +20,7 @@ import { probeSyncBackend } from './googleSyncClient';
+  */
+ 
+ export interface RouteTrackingDef {
+-  /** Canonical sub-route path, e.g. `/game/labubu`. */
++  /** Canonical sub-route path, e.g. `/word-break/labubu`. */
+   path: string;
+   tab: NavTab;
+   labelVi: string;
+@@ -66,8 +66,8 @@ export function trackingCodeForPath(path: string): string {
+ 
+ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
+-  { path: '/game', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
+-  { path: '/game/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
++  { path: '/word-break', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
++  { path: '/word-break/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
+   { path: '/focus', tab: 'focus', labelVi: 'Tập trung', labelEn: 'Focus Mode', group: 'workspace' },
+   { path: '/themes', tab: 'themes', labelVi: 'Giao diện', labelEn: 'Themes', group: 'workspace' },
+   { path: '/backup', tab: 'backup', labelVi: 'Sao lưu', labelEn: 'Backup', group: 'workspace' },
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index df79942..baeaf03 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -98,33 +98,31 @@ export function parseLocationRoute(
+     };
+   }
+ 
+-  if (normalized === '/game' || normalized === '/mini-game') {
++  // Canonical Game URL is /word-break (+ /word-break/labubu); /game and
++  // /mini-game stay as legacy aliases that resolve to the same tab.
++  if (
++    normalized === '/word-break' ||
++    normalized === '/game' ||
++    normalized === '/mini-game'
++  ) {
+     return {
+       tab: 'game',
+       slug: null,
+-      pathname: '/game',
+-      isPrivateWorkspacePath: false,
+-    };
+-  }
+-
+-  if (normalized.startsWith('/game/')) {
+-    const slug = decodeURIComponent(normalized.slice('/game/'.length)).trim().split('/')[0] || null;
+-    return {
+-      tab: 'game',
+-      slug,
+-      pathname: normalized,
++      pathname: '/word-break',
+       isPrivateWorkspacePath: false,
+     };
+   }
+ 
+-  if (normalized.startsWith('/mini-game/')) {
+-    const slug = decodeURIComponent(normalized.slice('/mini-game/'.length)).trim().split('/')[0] || null;
+-    return {
+-      tab: 'game',
+-      slug,
+-      pathname: normalized,
+-      isPrivateWorkspacePath: false,
+-    };
++  for (const prefix of ['/word-break/', '/game/', '/mini-game/']) {
++    if (normalized.startsWith(prefix)) {
++      const slug = decodeURIComponent(normalized.slice(prefix.length)).trim().split('/')[0] || null;
++      return {
++        tab: 'game',
++        slug,
++        pathname: slug ? `/word-break/${slug}` : '/word-break',
++        isPrivateWorkspacePath: false,
++      };
++    }
+   }
+ 
+   if (normalized === '/focus') {
+@@ -357,7 +355,7 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+     case 'backup':
+       return '/backup';
+     case 'game':
+-      return slug === 'labubu' ? '/game/labubu' : '/game';
++      return slug === 'labubu' ? '/word-break/labubu' : '/word-break';
+     case 'notes':
+     default:
+       return '/';
+```
+
 ## [ad-spot-manage-20261210] Quản lý vị trí quảng cáo (AD Spot Manage) trong Admin Zone
 <!-- coding-task id=ad-spot-manage-20261210 -->
 

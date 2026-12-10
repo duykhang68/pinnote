@@ -20,7 +20,7 @@ import { probeSyncBackend } from './googleSyncClient';
  */
 
 export interface RouteTrackingDef {
-  /** Canonical sub-route path, e.g. `/game/labubu`. */
+  /** Canonical sub-route path, e.g. `/word-break/labubu`. */
   path: string;
   tab: NavTab;
   labelVi: string;
@@ -66,8 +66,8 @@ export function trackingCodeForPath(path: string): string {
 
 const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
   { path: '/', tab: 'notes', labelVi: 'Workspace', labelEn: 'Workspace', group: 'tabs' },
-  { path: '/game', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
-  { path: '/game/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
+  { path: '/word-break', tab: 'game', labelVi: 'Mini-games', labelEn: 'Mini-Games', group: 'tabs' },
+  { path: '/word-break/labubu', tab: 'game', labelVi: 'Labubu Pet Cuddle', labelEn: 'Labubu Pet Cuddle', group: 'tabs' },
   { path: '/focus', tab: 'focus', labelVi: 'Tập trung', labelEn: 'Focus Mode', group: 'workspace' },
   { path: '/themes', tab: 'themes', labelVi: 'Giao diện', labelEn: 'Themes', group: 'workspace' },
   { path: '/backup', tab: 'backup', labelVi: 'Sao lưu', labelEn: 'Backup', group: 'workspace' },

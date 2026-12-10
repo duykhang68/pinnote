@@ -98,33 +98,31 @@ export function parseLocationRoute(
     };
   }
 
-  if (normalized === '/game' || normalized === '/mini-game') {
+  // Canonical Game URL is /word-break (+ /word-break/labubu); /game and
+  // /mini-game stay as legacy aliases that resolve to the same tab.
+  if (
+    normalized === '/word-break' ||
+    normalized === '/game' ||
+    normalized === '/mini-game'
+  ) {
     return {
       tab: 'game',
       slug: null,
-      pathname: '/game',
+      pathname: '/word-break',
       isPrivateWorkspacePath: false,
     };
   }
 
-  if (normalized.startsWith('/game/')) {
-    const slug = decodeURIComponent(normalized.slice('/game/'.length)).trim().split('/')[0] || null;
-    return {
-      tab: 'game',
-      slug,
-      pathname: normalized,
-      isPrivateWorkspacePath: false,
-    };
-  }
-
-  if (normalized.startsWith('/mini-game/')) {
-    const slug = decodeURIComponent(normalized.slice('/mini-game/'.length)).trim().split('/')[0] || null;
-    return {
-      tab: 'game',
-      slug,
-      pathname: normalized,
-      isPrivateWorkspacePath: false,
-    };
+  for (const prefix of ['/word-break/', '/game/', '/mini-game/']) {
+    if (normalized.startsWith(prefix)) {
+      const slug = decodeURIComponent(normalized.slice(prefix.length)).trim().split('/')[0] || null;
+      return {
+        tab: 'game',
+        slug,
+        pathname: slug ? `/word-break/${slug}` : '/word-break',
+        isPrivateWorkspacePath: false,
+      };
+    }
   }
 
   if (normalized === '/focus') {
@@ -357,7 +355,7 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
     case 'backup':
       return '/backup';
     case 'game':
-      return slug === 'labubu' ? '/game/labubu' : '/game';
+      return slug === 'labubu' ? '/word-break/labubu' : '/word-break';
     case 'notes':
     default:
       return '/';
