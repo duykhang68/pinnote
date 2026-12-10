@@ -1,0 +1,29 @@
+$ grep -n "Strict RBAC guard" -A 3 src/components/AdminZoneView.tsx   # truoc khi sua
+if (!googleProfile || !googleProfile.isAdmin || role !== 'admin') {
+  return (/* the 403 AUTHORIZED ADMIN GOOGLE SSO REQUIRED */);
+}
+# googleProfile khoi tao null -> moi lan mount som deu ve the 403 roi moi thay bang admin UI
+
+$ grep -n "CREATE TABLE" migrations/0001_init.sql | head
+CREATE TABLE IF NOT EXISTS polar_payments (google_sub, user_email, plan_tier, status, granted, ...)
+
+$ npx tsc --noEmit
+src/components/AdminZoneView.tsx(617,18): error TS18047: 'googleProfile' is possibly 'null'.
+worker/index.ts(124,44): error TS2339: Property 'displayName' does not exist ...   # sua ca hai -> exit 0
+
+$ npm run build && npm run build:cloudflare
+✓ built | dist/_worker.js 38.8kb | [cloudflare-pages] OK — base=/
+
+$ curl -s https://shday.app/api/auth/me
+{"ok":false,"error":{"code":"AUTH_REQUIRED","message":"Cần đăng nhập Google SSO. · Sign in with Google SSO."}}  # HTTP 401
+$ curl -s -o /dev/null -w "%{http_code}" https://shday.app/api/admin/internal-techblog   # 401
+$ curl -s -o /dev/null -w "%{http_code}" https://shday.app                               # 200
+
+$ node .tmp-sheets-prm145.mjs        # truoc khi push
+PRM-145 already exists at row 2: Status=not yet Result= RunCount= LastRun=
+
+$ gh run view 48640550521 --json status,conclusion
+completed success    # commit 74962cf mang [PRM-145]
+
+$ node .tmp-sheets-verify145.mjs     # sau khi CI xong
+PRM-145 row=2 Status(I)=ran Result(J)=SUCCESS RunCount(K)=1 LastRunInfo(L)=2026-12-11 03:30:19 | GitHub Actions | 74962cf

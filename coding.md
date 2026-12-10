@@ -51,6 +51,32 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post4-role-precheck] Blog #4: Silent role pre-check, hết flash kiểm tra quyền [PRM-145]
+<!-- coding-task id=internal-techblog-post4-role-precheck -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:31:10 GMT+7 (2026-12-10T20:31:10.180Z)
+- **HEAD lúc ghi:** `74962cf195384af039a9dca40ef4b79d105c8898` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Journal post #4: silent role pre-check, no permission flash [PRM-145]
+- **VI:** Viết và publish Bài #4 của Internal Techblog ghi lại phiên PRM-145: nguyên nhân flash là guard gộp trạng thái chưa-biết với bị-từ-chối trong lúc Firebase phân giải profile; giải pháp /api/auth/me có thẩm quyền (admin allowlist + pro từ polar_payments), global role store cache sessionStorage theo user + stale-while-revalidate, guard ba trạng thái pending/allowed/denied với khung im lặng cố định và thẻ từ chối dịch đủ VI/EN; kiểm chứng tsc/build xanh, /api/auth/me và /api/admin/* chưa đăng nhập trả 401 trên production, dòng PRM-145 trong Prompt_Archive chuyển not yet -> ran/SUCCESS/RunCount=1 qua tracker. Bài kèm footer link Production/Nội bộ/API/GitHub theo rule mới.
+- **EN:** Write and publish Internal Techblog Post #4 documenting the PRM-145 session: the flash root cause was a guard merging unknown and denied states while Firebase resolves the profile; the fix is an authoritative /api/auth/me (admin allowlist + pro from polar_payments), a global role store with per-user sessionStorage cache and silent stale-while-revalidate, and a three-state pending/allowed/denied guard with a fixed silent shell and a fully localized denial card; verified with green tsc/build, production 401s on /api/auth/me and /api/admin/*, and the PRM-145 Prompt_Archive row moving not-yet -> ran/SUCCESS/RunCount=1 via the tracker. The post carries the new Production/Internal/API/GitHub links footer.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `content/internal-techblog/0004-silent-role-precheck.md` | binary | binary |
+| A? | `content/internal-techblog/0004-terminal-excerpt.txt` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [silent-role-precheck-prm145] Silent role pre-check: /api/auth/me + global store, hết flash kiểm tra quyền [PRM-145]
 <!-- coding-task id=silent-role-precheck-prm145 -->
 
