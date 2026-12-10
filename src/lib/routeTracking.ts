@@ -84,6 +84,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
   { path: '/blog', tab: 'blog', labelVi: 'Tech Blog', labelEn: 'Tech Blog', group: 'blog' },
   { path: '/changelog', tab: 'changelog', labelVi: 'Nhật ký thay đổi', labelEn: 'Changelog', group: 'tabs' },
   { path: '/branding-identity', tab: 'branding', labelVi: 'Nhận diện thương hiệu', labelEn: 'Brand Identity', group: 'tabs' },
+  { path: '/pet-club', tab: 'pet-club', labelVi: 'Labubu & Pikachu Club', labelEn: 'Labubu & Pikachu Club', group: 'tabs' },
   { path: '/developers', tab: 'api', labelVi: 'Developer API', labelEn: 'Developer API', group: 'workspace' },
   { path: '/auth', tab: 'auth', labelVi: 'Đăng nhập', labelEn: 'Sign In', group: 'tabs' },
   { path: '/partner-report', tab: 'partner-report', labelVi: 'Báo cáo đối tác', labelEn: 'Partner Report', group: 'admin' },

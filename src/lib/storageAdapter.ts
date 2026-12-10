@@ -223,6 +223,7 @@ const VALID_TABS: NavTab[] = [
   'extension-welcome',
   'auth',
   'api',
+  'pet-club',
 ];
 const VALID_RIGHT_MODES: DuoRightMode[] = ['folder', 'focus', 'break', 'snapshots', 'quick-tools'];
 

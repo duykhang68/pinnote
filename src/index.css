@@ -110,6 +110,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Pet Club stage mood faces: only the group matching data-mood is visible. */
+.pc-pet-stage .lb-face {
+  display: none;
+}
+.pc-pet-stage[data-mood="calm"] .lb-face-calm,
+.pc-pet-stage[data-mood="happy"] .lb-face-happy,
+.pc-pet-stage[data-mood="shy"] .lb-face-shy,
+.pc-pet-stage[data-mood="heart"] .lb-face-heart,
+.pc-pet-stage[data-mood="music"] .lb-face-music {
+  display: block;
+}
+
 /* Prevent iOS Safari focus auto-zoom (font-size < 16px) which shifts layout
    on every field focus. Unlayered on purpose: beats Tailwind text-xs utilities. */
 @media (max-width: 639px) {

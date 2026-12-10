@@ -81,6 +81,7 @@ import { BackupView } from './components/BackupView';
 import { ProUpgradeView } from './components/ProUpgradeView';
 import { CheckoutView } from './components/CheckoutView';
 import { BrandIdentityView } from './components/BrandIdentityView';
+import { PetClubView } from './components/PetClubView';
 import { SponsorBanner } from './components/SponsorBanner';
 import { WordBreakGame } from './components/WordBreakGame';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
@@ -4782,6 +4783,14 @@ export default function App() {
                 navigateToTab('admin');
               }}
               onOpenUserGuide={() => navigateToTab('user-guide')}
+              onBackToWorkspace={() => navigateToTab('notes')}
+              onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'pet-club' && (
+            <PetClubView
+              locale={locale}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
             />

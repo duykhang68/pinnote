@@ -273,6 +273,17 @@ export function parseLocationRoute(
     };
   }
 
+  // Public Pet Club pilot ([PRM-152]): canonical `/pet-club`, legacy alias
+  // `/labubu-pikachu` resolves to the same public camp.
+  if (normalized === '/pet-club' || normalized === '/labubu-pikachu') {
+    return {
+      tab: 'pet-club',
+      slug: null,
+      pathname: '/pet-club',
+      isPrivateWorkspacePath: false,
+    };
+  }
+
   if (normalized === '/changelog') {
     return {
       tab: 'changelog',
@@ -373,6 +384,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return '/checkout';
     case 'branding':
       return '/branding-identity';
+    case 'pet-club':
+      return '/pet-club';
     case 'changelog':
       return '/changelog';
     case 'admin':
@@ -637,6 +650,40 @@ export function resolveRouteSeoMeta(
       indexable: true,
       ogType: 'website',
       jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'pet-club') {
+    const petClubUrl = `${origin}/pet-club`;
+    return {
+      title: 'Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote',
+      description:
+        'Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm. Free online Labubu blind-bag pet camp on shday.app.',
+      canonicalPath: '/pet-club',
+      indexable: true,
+      ogType: 'website',
+      jsonLdGraph: [
+        baseApp,
+        {
+          '@type': 'WebApplication',
+          '@id': `${petClubUrl}#app`,
+          name: 'Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí',
+          url: petClubUrl,
+          applicationCategory: 'GameApplication',
+          operatingSystem: 'Any',
+          inLanguage: ['vi', 'en'],
+          description:
+            'Trại nuôi thú ảo và xé túi mù nhân vật pixel art Labubu & Pikachu hiếm theo 3 khung giờ vàng UTC+7 trên shday.app.',
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${petClubUrl}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Labubu & Pikachu Club' },
+          ],
+        },
+      ],
     };
   }
 

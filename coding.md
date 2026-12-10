@@ -51,6 +51,4707 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm152-pet-club-pilot] Pet Club pilot: port Labubu & Pikachu Club lên /pet-club public, bỏ SHcoin/thanh toán cũ
+<!-- coding-task id=prm152-pet-club-pilot -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 05:05:43 GMT+7 (2026-12-10T22:05:43.848Z)
+- **HEAD lúc ghi:** `7dd255d5c4037e6222b85da13d5e1dcdebac8f7f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 18 file · +4472 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Pet Club pilot: port Labubu & Pikachu Club to public /pet-club, dropping SHcoin and the legacy payment stack
+- **VI:** Chép nguyên catalog 38 nhân vật + engine (3 khung giờ vàng UTC+7, pity 100 mảnh, streak 3/7/14, care/decay/heartbeat) và SVG pixel từ stillhere sang src/lib/petClub/; storage.ts chạy lại toàn bộ rule cũ trên localStorage không cần đăng nhập; PetClubView giữ đúng logic hiển thị cũ với da token V2 (0px, không bóng, Be Vietnam Pro + JetBrains Mono, CLS=0), VI/EN một ngôn ngữ tại mỗi thời điểm; route /pet-club index SEO với từ khóa xé túi mù labubu online miễn phí (seoEngine, sitemapTree, sitemap.xml, robots.txt, routeTracking, breadcrumb); không chạm /focus, aiblog hay repo nguồn; điểm nối Polar đặt ở storage.ts cho task sau.
+- **EN:** Copied the 38-character catalog, engine (3 UTC+7 golden hours, 100-shard pity, 3/7/14 streaks, care/decay/heartbeat) and pixel SVGs verbatim from stillhere into src/lib/petClub/; storage.ts re-runs every legacy rule on localStorage with no sign-in; PetClubView keeps the exact legacy display logic reskinned with V2 tokens (0px, no shadows, Be Vietnam Pro + JetBrains Mono, CLS=0), single-locale VI/EN; /pet-club is SEO-indexed for 'xé túi mù labubu online miễn phí' (seoEngine, sitemapTree, sitemap.xml, robots.txt, routeTracking, breadcrumb); /focus, aiblog and the source repo untouched; Polar seam left in storage.ts for a later task.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `opencode.json` | 0 | 4 |
+| M | `public/robots.txt` | 1 | 0 |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `src/App.tsx` | 9 | 0 |
+| A | `src/components/PetClubView.tsx` | 963 | 0 |
+| M | `src/components/SmartBreadcrumb.tsx` | 2 | 0 |
+| M | `src/index.css` | 12 | 0 |
+| A | `src/lib/petClub/catalog.ts` | 284 | 0 |
+| A | `src/lib/petClub/copy.ts` | 88 | 0 |
+| A | `src/lib/petClub/engine.ts` | 417 | 0 |
+| A | `src/lib/petClub/labubuArt.ts` | 248 | 0 |
+| A | `src/lib/petClub/rareCharacters.ts` | 1686 | 0 |
+| A | `src/lib/petClub/storage.ts` | 705 | 0 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/seoEngine.ts` | 47 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `src/lib/storageAdapter.ts` | 1 | 0 |
+| M | `src/types/notes.ts` | 1 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/opencode.json b/opencode.json
+index 680cec7..2afc181 100644
+--- a/opencode.json
++++ b/opencode.json
+@@ -1,10 +1,6 @@
+ {
+   "mcp": {
+     "servers": {
+-      "polar-sandbox": {
+-        "type": "remote",
+-        "url": "https://mcp.polar.sh/mcp/polar-sandbox"
+-      },
+       "polar": {
+         "type": "remote",
+         "url": "https://mcp.polar.sh/mcp/polar-mcp"
+diff --git a/public/robots.txt b/public/robots.txt
+index b1b1c22..95d5c61 100644
+--- a/public/robots.txt
++++ b/public/robots.txt
+@@ -14,6 +14,7 @@ Allow: /pricing
+ Allow: /developers
+ Allow: /changelog
+ Allow: /branding-identity
++Allow: /pet-club
+ Allow: /user-guide
+ Allow: /user-guide/
+ Allow: /blog
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index c543bb2..0206de0 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -114,6 +114,12 @@
+     <changefreq>monthly</changefreq>
+     <priority>0.5</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/pet-club</loc>
++    <lastmod>2026-12-11</lastmod>
++    <changefreq>daily</changefreq>
++    <priority>0.8</priority>
++  </url>
+   <url>
+     <loc>https://shday.app/user-guide</loc>
+     <lastmod>2026-12-10</lastmod>
+diff --git a/src/App.tsx b/src/App.tsx
+index a930925..9351b7c 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -81,6 +81,7 @@ import { BackupView } from './components/BackupView';
+ import { ProUpgradeView } from './components/ProUpgradeView';
+ import { CheckoutView } from './components/CheckoutView';
+ import { BrandIdentityView } from './components/BrandIdentityView';
++import { PetClubView } from './components/PetClubView';
+ import { SponsorBanner } from './components/SponsorBanner';
+ import { WordBreakGame } from './components/WordBreakGame';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+@@ -4787,6 +4788,14 @@ export default function App() {
+             />
+           )}
+ 
++          {state.activeTab === 'pet-club' && (
++            <PetClubView
++              locale={locale}
++              onBackToWorkspace={() => navigateToTab('notes')}
++              onToast={(msg) => showToast(msg)}
++            />
++          )}
++
+           {state.activeTab === 'user-guide' && (
+             <UserGuideView
+               initialRole={routeSlug}
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+new file mode 100644
+index 0000000..5cadb03
+--- /dev/null
++++ b/src/components/PetClubView.tsx
+@@ -0,0 +1,963 @@
++import React, { useEffect, useMemo, useRef, useState } from 'react';
++import { Clock3, Crown, Flame, Gift, Heart, Sparkles } from 'lucide-react';
++import type { SupportedLocale } from '../data/seoContent';
++import {
++  PET_CLUB_CHARACTERS,
++  PET_CLUB_PASS_PLANS,
++  RARITY_TIERS,
++  characterDropRates,
++  findPetCharacter,
++  renderPetStageSvg,
++  type PetCharacterEntry,
++  type PetRarityTier,
++} from '../lib/petClub/catalog';
++import {
++  CARE_ACTIONS,
++  GOLDEN_WINDOWS,
++  SHARDS_FOR_GUARANTEED_NEW,
++  STREAK_MILESTONES,
++  formatCountdownHms,
++  getVietnamWindowState,
++  type CareActionType,
++} from '../lib/petClub/engine';
++import {
++  AFFECTION_TITLE_EN,
++  CARE_LABEL_EN,
++  CARE_REACTION_EN,
++  CHARACTER_DESC_EN,
++  GOLDEN_WINDOW_EN,
++  PASS_PLAN_EN,
++} from '../lib/petClub/copy';
++import {
++  getPetClubView,
++  openBlindBox,
++  performCareAction,
++  recordHeartbeat,
++  selectActivePet,
++  type BlindBoxResult,
++  type PetClubViewState,
++} from '../lib/petClub/storage';
++
++export interface PetClubViewProps {
++  locale: SupportedLocale;
++  onBackToWorkspace: () => void;
++  onToast: (message: string) => void;
++}
++
++type CabinetFilter = 'all' | PetRarityTier | 'labubu' | 'pikachu';
++
++function formatDurationMmSs(totalSec: number): string {
++  const s = Math.max(0, Math.floor(totalSec));
++  const min = Math.floor(s / 60);
++  const rem = s % 60;
++  return `${String(min).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
++}
++
++function formatVnDateTime(iso: string): string {
++  const ms = Date.parse(iso);
++  if (!Number.isFinite(ms)) return '—';
++  const dt = new Date(ms + 7 * 3600 * 1000);
++  const d = String(dt.getUTCDate()).padStart(2, '0');
++  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
++  const y = dt.getUTCFullYear();
++  const h = String(dt.getUTCHours()).padStart(2, '0');
++  const min = String(dt.getUTCMinutes()).padStart(2, '0');
++  return `${d}/${m}/${y} ${h}:${min} (UTC+7)`;
++}
++
++/** Pixel crate artwork for the blind-bag theater (copied from the source stage art). */
++const CRATE_SVG = `<svg viewBox="0 0 120 120" width="112" height="112" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
++  <rect x="14" y="102" width="92" height="8" fill="#DADCE0"/>
++  <g><rect x="16" y="20" width="88" height="20" fill="#4285F4"/><rect x="16" y="20" width="88" height="5" fill="#669DF6"/><rect x="52" y="20" width="16" height="20" fill="#FBBC05"/><rect x="42" y="12" width="12" height="8" fill="#FBBC05"/><rect x="66" y="12" width="12" height="8" fill="#FBBC05"/><rect x="54" y="14" width="12" height="6" fill="#F9AB00"/></g>
++  <g><rect x="20" y="42" width="80" height="60" fill="#137333"/><rect x="24" y="46" width="72" height="52" fill="#34A853"/><rect x="52" y="42" width="16" height="60" fill="#FBBC05"/><rect x="20" y="66" width="80" height="12" fill="#FBBC05"/><rect x="46" y="58" width="28" height="28" fill="#FFFFFF"/><rect x="50" y="62" width="20" height="20" fill="#202124"/><rect x="55" y="65" width="10" height="3" fill="#4285F4"/><rect x="62" y="68" width="3" height="4" fill="#4285F4"/><rect x="58" y="71" width="5" height="3" fill="#4285F4"/><rect x="58" y="76" width="4" height="4" fill="#4285F4"/></g>
++</svg>`;
++
++export const PetClubView: React.FC<PetClubViewProps> = ({ locale, onBackToWorkspace, onToast }) => {
++  const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
++  const [nowTick, setNowTick] = useState(() => Date.now());
++  const [mood, setMood] = useState<string | null>(null);
++  const [bubble, setBubble] = useState<string | null>(null);
++  const [reveal, setReveal] = useState<Extract<BlindBoxResult, { ok: true }> | null>(null);
++  const [filter, setFilter] = useState<CabinetFilter>('all');
++  const presenceSecondsRef = useRef(0);
++  const bubbleTimerRef = useRef<number | null>(null);
++  const moodTimerRef = useRef<number | null>(null);
++
++  const windowState = useMemo(() => getVietnamWindowState(nowTick), [nowTick]);
++  const ownedMap = useMemo(
++    () => new Map(view.ownedPets.map((o) => [o.slug, o])),
++    [view.ownedPets],
++  );
++  const stagePet: PetCharacterEntry =
++    (view.profile.activePetSlug ? findPetCharacter(view.profile.activePetSlug) : undefined) ??
++    PET_CLUB_CHARACTERS[0];
++  const activeMood = mood ?? stagePet.defaultMood;
++  const totalChars = view.totalCharacters;
++  const allOwned = view.ownedPets.length >= totalChars;
++  const activeWindow = windowState.activeWindow;
++  const activeWindowClaimed = activeWindow ? view.todayClaimedWindows.includes(activeWindow.id) : false;
++  const canOpenWindowNow = Boolean(activeWindow && !activeWindowClaimed && view.cycle.ready);
++  const canOpenShardsPity = Boolean(!allOwned && view.profile.mysteryShards >= SHARDS_FOR_GUARANTEED_NEW);
++  const canOpenStreakPity = Boolean(!allOwned && view.profile.unclaimedStreakMilestones.length > 0);
++  const presencePct = Math.min(
++    100,
++    Math.round((view.profile.cyclePresenceSeconds / Math.max(1, view.cycle.presenceSeconds)) * 100),
++  );
++  const carePct = Math.min(
++    100,
++    Math.round((view.profile.cycleCarePoints / Math.max(1, view.cycle.carePoints)) * 100),
++  );
++  const shardsPct = Math.min(100, Math.round((view.profile.mysteryShards / SHARDS_FOR_GUARANTEED_NEW) * 100));
++  const countdownSec =
++    activeWindow && !activeWindowClaimed ? windowState.activeWindowRemainingSec : windowState.nextWindowInSec;
++
++  const windowName = (id: string): string => {
++    if (id === 'pity_shards') return t('Bảo hiểm 100 mảnh', '100-shard guarantee');
++    if (id === 'pity_streak') return t('Thưởng chuỗi streak', 'Streak reward');
++    const en = GOLDEN_WINDOW_EN[id];
++    const spec = GOLDEN_WINDOWS.find((w) => w.id === id);
++    if (locale === 'en' && en && spec) return `${en.name} (${spec.timeRangeLabel})`;
++    return spec ? `${spec.name} (${spec.timeRangeLabel})` : id;
++  };
++
++  const showBubble = (text: string, nextMood: string) => {
++    setBubble(text);
++    setMood(nextMood);
++    if (bubbleTimerRef.current) window.clearTimeout(bubbleTimerRef.current);
++    if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
++    bubbleTimerRef.current = window.setTimeout(() => setBubble(null), 2800);
++    moodTimerRef.current = window.setTimeout(() => setMood(null), 2600);
++  };
++
++  useEffect(() => {
++    const id = window.setInterval(() => {
++      const now = Date.now();
++      setNowTick(now);
++      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
++        presenceSecondsRef.current += 1;
++        if (presenceSecondsRef.current >= 60) {
++          presenceSecondsRef.current = 0;
++          const res = recordHeartbeat({ nowMs: now });
++          if (res.ok) setView(res.state);
++        }
++      }
++    }, 1000);
++    return () => window.clearInterval(id);
++  }, []);
++
++  useEffect(
++    () => () => {
++      if (bubbleTimerRef.current) window.clearTimeout(bubbleTimerRef.current);
++      if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
++    },
++    [],
++  );
++
++  const describe = (entry: PetCharacterEntry): string =>
++    locale === 'en' ? CHARACTER_DESC_EN[entry.slug] ?? entry.description : entry.description;
++
++  const handleCare = (action: CareActionType) => {
++    const res = performCareAction(action);
++    if (!res.ok) {
++      if (res.code === 'COOLDOWN') {
++        onToast(
++          t(
++            `Bé vừa được chăm, đợi ${res.retryAfterSec ?? 0} giây nữa nhé.`,
++            `Just cared for — wait ${res.retryAfterSec ?? 0} more seconds.`,
++          ),
++        );
++      } else if (res.code === 'NO_PET') {
++        onToast(t('Chuồng chưa có bé nào để chăm sóc.', 'No pet in the camp to care for yet.'));
++      } else {
++        onToast(t('Hành động chăm sóc không hợp lệ.', 'Invalid care action.'));
++      }
++      return;
++    }
++    setView(res.state);
++    const rule = CARE_ACTIONS[action];
++    const reactions =
++      locale === 'en'
++        ? CARE_REACTION_EN[`${action}:${stagePet.species}`] ?? rule.reactionsLabubu
++        : stagePet.species === 'pikachu'
++          ? rule.reactionsPikachu
++          : rule.reactionsLabubu;
++    showBubble(reactions[res.reactionIndex] ?? reactions[0], res.mood);
++  };
++
++  const handleSelect = (slug: string) => {
++    const res = selectActivePet(slug);
++    if (!res.ok) {
++      onToast(t('Bạn chưa sở hữu nhân vật này.', 'You do not own this character yet.'));
++      return;
++    }
++    setView(res.state);
++    setMood(null);
++    const entry = findPetCharacter(slug);
++    onToast(
++      entry
++        ? t(`${entry.fullName} đã ra chuồng chính.`, `${entry.fullName} is now in the camp.`)
++        : t('Đã đổi bé trong chuồng.', 'Camp pet updated.'),
++    );
++  };
++
++  const handleBlindBox = (mode: 'window' | 'pity_shards' | 'pity_streak') => {
++    const res = openBlindBox(mode);
++    if (!res.ok) {
++      switch (res.code) {
++        case 'WINDOW_CLOSED':
++          onToast(
++            t(
++              `Chưa tới khung giờ vàng. Khung kế tiếp: ${windowName(windowState.nextWindow.id)}.`,
++              `Golden hour is closed. Next window: ${windowName(windowState.nextWindow.id)}.`,
++            ),
++          );
++          break;
++        case 'WINDOW_ALREADY_CLAIMED':
++          onToast(
++            t(
++              `Khung này hôm nay đã xé rồi. Hẹn khung kế tiếp: ${windowName(windowState.nextWindow.id)}.`,
++              `This window was already opened today. Next: ${windowName(windowState.nextWindow.id)}.`,
++            ),
++          );
++          break;
++        case 'CYCLE_NOT_READY':
++          onToast(
++            t(
++              `Chưa đủ chu kỳ: còn thiếu ${formatDurationMmSs(res.missingPresenceSec ?? 0)} hiện diện và ${res.missingCarePoints ?? 0} điểm chăm sóc.`,
++              `Cycle incomplete: missing ${formatDurationMmSs(res.missingPresenceSec ?? 0)} presence and ${res.missingCarePoints ?? 0} care points.`,
++            ),
++          );
++          break;
++        case 'SHARDS_NOT_ENOUGH':
++          onToast(
++            t(
++              `Cần đủ ${SHARDS_FOR_GUARANTEED_NEW} mảnh bảo hiểm (hiện có ${view.profile.mysteryShards}).`,
++              `You need ${SHARDS_FOR_GUARANTEED_NEW} guarantee shards (you have ${view.profile.mysteryShards}).`,
++            ),
++          );
++          break;
++        case 'NO_STREAK_TICKET':
++          onToast(
++            t(
++              'Chưa có vé thưởng chuỗi (đạt 3 / 7 / 14 ngày liên tiếp để mở).',
++              'No streak ticket yet (reach 3 / 7 / 14 straight days to earn one).',
++            ),
++          );
++          break;
++        case 'ALL_OWNED':
++          onToast(t('Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!', 'You collected every Labubu & Pikachu character!'));
++          break;
++        default:
++          onToast(t('Chế độ xé túi mù không hợp lệ.', 'Invalid blind-bag mode.'));
++      }
++      return;
++    }
++    setView(res.state);
++    setReveal(res);
++    setMood('happy');
++    onToast(
++      res.isNew
++        ? t(`Mở khóa bé mới: ${res.character.fullName}!`, `New pet unlocked: ${res.character.fullName}!`)
++        : t(`Trùng bé ${res.character.fullName} · +${res.shardsAwarded} mảnh bảo hiểm.`, `Duplicate ${res.character.fullName} · +${res.shardsAwarded} guarantee shards.`),
++    );
++  };
++
++  const careMeta = (action: CareActionType): string => {
++    const rule = CARE_ACTIONS[action];
++    if (action === 'feed') return `+${rule.energyDelta} ${t('Năng lượng', 'Energy')} · +${rule.carePoints} ${t('ĐCS', 'care pts')}`;
++    if (action === 'drink') return `+${rule.hydrationDelta} ${t('Sức sống', 'Vitality')} · +${rule.carePoints} ${t('ĐCS', 'care pts')}`;
++    return `+${rule.happinessDelta} ${t('Hạnh phúc', 'Happy')} · +${rule.carePoints} ${t('ĐCS', 'care pts')}`;
++  };
++
++  const filteredCharacters = PET_CLUB_CHARACTERS.filter((entry) => {
++    if (filter === 'all') return true;
++    if (filter === 'labubu' || filter === 'pikachu') return entry.species === filter;
++    return entry.tier === filter;
++  });
++  const countBy = (pred: (e: PetCharacterEntry) => boolean) => PET_CLUB_CHARACTERS.filter(pred).length;
++  const filters: Array<{ id: CabinetFilter; label: string }> = [
++    { id: 'all', label: t(`Tất cả (${totalChars})`, `All (${totalChars})`) },
++    { id: 'common', label: t(`Common / Uncommon (${countBy((e) => e.tier === 'common')})`, `Common / Uncommon (${countBy((e) => e.tier === 'common')})`) },
++    { id: 'rare', label: t(`Rare / Epic (${countBy((e) => e.tier === 'rare')})`, `Rare / Epic (${countBy((e) => e.tier === 'rare')})`) },
++    { id: 'secret', label: t(`Ultra Rare / Secret (${countBy((e) => e.tier === 'secret')})`, `Ultra Rare / Secret (${countBy((e) => e.tier === 'secret')})`) },
++    { id: 'labubu', label: t(`Labubu (${countBy((e) => e.species === 'labubu')})`, `Labubu (${countBy((e) => e.species === 'labubu')})`) },
++    { id: 'pikachu', label: t(`Pikachu (${countBy((e) => e.species === 'pikachu')})`, `Pikachu (${countBy((e) => e.species === 'pikachu')})`) },
++  ];
++
++  const revealEntry = reveal ? findPetCharacter(reveal.character.slug) : undefined;
++  const coupleBar = 'h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA] overflow-hidden';
++  const barFill = (pct: number, color: string) =>
++    ({ width: `${Math.max(0, Math.min(100, pct))}%`, background: color, height: '100%' }) as React.CSSProperties;
++
++  return (
++    <div className="pc-app space-y-5" data-pet-club>
++      {/* HERO — same display logic as the source page, brand V2 shell */}
++      <header className="bg-white border border-[#202124]" aria-labelledby="pc-page-title">
++        <div className="h-[3px] w-full grid grid-cols-4" aria-hidden="true">
++          <span className="bg-[#4285F4]" />
++          <span className="bg-[#34A853]" />
++          <span className="bg-[#FBBC05]" />
++          <span className="bg-[#EA4335]" />
++        </div>
++        <div className="p-4 sm:p-5 space-y-4">
++          <div className="flex flex-wrap items-start justify-between gap-3">
++            <div className="space-y-1 min-w-0">
++              <p className="font-mono-num text-[10px] font-bold tracking-wide text-[#5F6368]">
++                {t('TRẠI NUÔI & XÉ TÚI MÙ ẢO · NHÂN VẬT PIXEL', 'VIRTUAL PET CAMP & BLIND BAGS · PIXEL CHARACTERS')}
++              </p>
++              <h1 id="pc-page-title" className="text-xl font-bold tracking-tight text-[#202124]">
++                {t('Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí', 'Labubu & Pikachu Club — Free online Labubu blind bags')}
++              </h1>
++              <p className="text-xs leading-relaxed text-[#5F6368] max-w-[62ch]">
++                {t(
++                  `Nuôi bé trong chuồng, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 mỗi ngày để tự tay xé túi mù săn ${totalChars} mẫu Labubu & Pikachu hiếm.`,
++                  `Raise your pet in the camp, build affection, and catch the 3 daily UTC+7 golden hours to open blind bags hunting all ${totalChars} rare Labubu & Pikachu characters.`,
++                )}
++              </p>
++            </div>
++            <button
++              type="button"
++              onClick={onBackToWorkspace}
++              className="min-h-[38px] px-3 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold whitespace-nowrap cursor-pointer"
++            >
++              {t('Về workspace', 'Back to workspace')}
++            </button>
++          </div>
++
++          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
++            <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 min-h-[64px]">
++              <span className="block text-[10px] font-semibold text-[#5F6368]">{t('Trạng thái trại nuôi', 'Camp status')}</span>
++              <strong className="block text-sm font-bold text-[#137333]">
++                {t('MỞ TOÀN BỘ · PILOT MIỄN PHÍ', 'FULLY OPEN · FREE PILOT')}
++              </strong>
++              <span className="block text-[11px] text-[#5F6368]">
++                {t('Ai cũng vào chơi được, không cần đăng nhập', 'Open to everyone, no sign-in needed')}
++              </span>
++            </div>
++            <div className="border border-[#DADCE0] px-3 py-2.5 min-h-[64px]">
++              <span className="block text-[10px] font-semibold text-[#5F6368]">{t('Bộ sưu tập đã mở', 'Collection unlocked')}</span>
++              <strong className="block text-sm font-bold text-[#202124] tabular-nums">
++                {view.ownedPets.length} / {totalChars}
++              </strong>
++              <span className="block text-[11px] text-[#5F6368] tabular-nums">
++                {t(
++                  `Chuỗi ${view.profile.careStreak} ngày · Kỷ lục ${view.profile.bestStreak}`,
++                  `Streak ${view.profile.careStreak} days · Best ${view.profile.bestStreak}`,
++                )}
++              </span>
++            </div>
++            <div className="border border-[#DADCE0] px-3 py-2.5 min-h-[64px]">
++              <span className="flex items-center gap-1 text-[10px] font-semibold text-[#5F6368]">
++                <Clock3 className="w-3 h-3" aria-hidden="true" />
++                {t('Giờ Việt Nam (UTC+7)', 'Vietnam time (UTC+7)')}
++              </span>
++              <strong className="block text-sm font-bold text-[#202124] tabular-nums">VN {windowState.vnTimeLabel}</strong>
++              <span className="block text-[11px] text-[#5F6368]">
++                {t(
++                  `Khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel})`,
++                  `Next window: ${GOLDEN_WINDOW_EN[windowState.nextWindow.id]?.name ?? windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel})`,
++                )}
++              </span>
++            </div>
++          </div>
++        </div>
++      </header>
++
++      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
++        {/* LEFT — interactive camp */}
++        <section className="bg-white border border-[#DADCE0]" aria-labelledby="pc-coop-heading">
++          <div className="flex items-start justify-between gap-2 px-4 pt-4">
++            <div>
++              <p className="text-[10px] font-bold tracking-wide text-[#137333]">
++                {t('CHUỒNG NUÔI TRỰC TUYẾN', 'LIVE PET CAMP')}
++              </p>
++              <h2 id="pc-coop-heading" className="text-base font-bold text-[#202124]">
++                {stagePet.fullName}
++              </h2>
++            </div>
++            <div className="flex items-center gap-1.5 shrink-0">
++              <span
++                className="px-1.5 py-0.5 text-[10px] font-bold border"
++                style={{
++                  background: RARITY_TIERS[stagePet.tier].badgeBg,
++                  color: RARITY_TIERS[stagePet.tier].badgeText,
++                  borderColor: RARITY_TIERS[stagePet.tier].badgeBorder,
++                }}
++              >
++                {RARITY_TIERS[stagePet.tier].shortLabel}
++              </span>
++              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#34A853] text-white tabular-nums">
++                {t('Đang tính giờ ở chuồng', 'Counting camp time')}
++              </span>
++            </div>
++          </div>
++
++          <div className="m-4 mt-3 border" style={{ background: stagePet.accentBg, borderColor: stagePet.accentColor }}>
++            <div className="flex items-center justify-between px-3 py-2 border-b border-[#DADCE0] bg-white/70">
++              <span className="text-[11px] font-bold text-[#202124]">
++                {stagePet.species === 'pikachu' ? t('Pikachu Pixel', 'Pixel Pikachu') : t('Labubu Pixel', 'Pixel Labubu')}
++              </span>
++              <span className="text-[11px] text-[#5F6368] tabular-nums">
++                {t(
++                  `Tổng ở chuồng: ${formatDurationMmSs(view.profile.presenceSecondsTotal)}`,
++                  `Total camp time: ${formatDurationMmSs(view.profile.presenceSecondsTotal)}`,
++                )}
++              </span>
++            </div>
++            <div className="relative h-[232px] flex items-center justify-center overflow-hidden">
++              {bubble && (
++                <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 px-2 py-1 bg-white border border-[#202124] text-[11px] font-semibold text-[#202124] whitespace-nowrap max-w-[92%] overflow-hidden text-ellipsis">
++                  {bubble}
++                </div>
++              )}
++              <button
++                type="button"
++                data-mood={activeMood}
++                onClick={() => handleCare('pet')}
++                aria-label={t(`Nựng ${stagePet.name}`, `Cuddle ${stagePet.name}`)}
++                className="pc-pet-stage h-[210px] w-[186px] flex items-end justify-center cursor-pointer bg-transparent"
++              >
++                <span
++                  className="block h-[200px] w-[176px] [&>svg]:h-full [&>svg]:w-full"
++                  dangerouslySetInnerHTML={{ __html: renderPetStageSvg(stagePet) }}
++                />
++              </button>
++            </div>
++            <p className="px-3 pb-3 text-[11px] leading-relaxed text-[#3C4043]">{describe(stagePet)}</p>
++          </div>
++
++          <div className="px-4 space-y-2.5" aria-label={t('Chỉ số của bé', 'Pet stats')}>
++            {(
++              [
++                { label: t('Năng lượng', 'Energy'), value: view.profile.energy, color: '#4285F4' },
++                { label: t('Sức sống', 'Vitality'), value: view.profile.hydration, color: '#34A853' },
++                { label: t('Hạnh phúc', 'Happiness'), value: view.profile.happiness, color: '#FBBC05' },
++              ] as const
++            ).map((row) => (
++              <div key={row.label}>
++                <div className="flex items-center justify-between text-[11px]">
++                  <span className="font-semibold text-[#202124]">{row.label}</span>
++                  <strong className="tabular-nums text-[#202124]">{row.value}%</strong>
++                </div>
++                <div className={coupleBar}>
++                  <div style={barFill(row.value, row.color)} />
++                </div>
++              </div>
++            ))}
++          </div>
++
++          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-4" role="group" aria-label={t('Tương tác chăm sóc bé', 'Care interactions')}>
++            {(['feed', 'drink', 'pet'] as const).map((action) => {
++              const cd = view.profile.cooldowns[action];
++              return (
++                <button
++                  key={action}
++                  type="button"
++                  disabled={cd > 0}
++                  onClick={() => handleCare(action)}
++                  className="min-h-[56px] px-2 py-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
++                >
++                  <span className="flex items-center gap-1 text-xs font-bold text-[#202124]">
++                    <Heart className="w-3.5 h-3.5 text-[#EA4335]" aria-hidden="true" />
++                    {locale === 'en' ? CARE_LABEL_EN[action] : CARE_ACTIONS[action].label}
++                  </span>
++                  <span className="block text-[10px] text-[#5F6368] tabular-nums mt-0.5">
++                    {cd > 0 ? t(`Đợi ${cd}s`, `Wait ${cd}s`) : careMeta(action)}
++                  </span>
++                </button>
++              );
++            })}
++          </div>
++
++          <div className="mx-4 mb-4 border border-[#DADCE0] bg-[#F8F9FA] p-3">
++            <div className="flex items-center justify-between text-[11px]">
++              <span className="font-semibold text-[#202124]">
++                {t('Độ thân thiết', 'Affection')} · {t('Cấp', 'Lv')} {view.profile.affectionLevel.level} (
++                {locale === 'en'
++                  ? AFFECTION_TITLE_EN[view.profile.affectionLevel.level - 1] ?? ''
++                  : view.profile.affectionLevel.title}
++                )
++              </span>
++              <strong className="tabular-nums text-[#202124]">
++                {view.profile.affectionLevel.currentInLevel} / {view.profile.affectionLevel.nextThreshold}
++              </strong>
++            </div>
++            <div className={`${coupleBar} mt-1.5`}>
++              <div style={barFill(view.profile.affectionLevel.progressPct, '#EA4335')} />
++            </div>
++            <p className="text-[10px] text-[#5F6368] mt-1.5 leading-relaxed">
++              {t(
++                'Ở lại trong chuồng mỗi 60 giây khi tab đang mở tự cộng +60s hiện diện và +2 độ thân thiết.',
++                'Staying in the camp with the tab open adds +60s presence and +2 affection every 60 seconds.',
++              )}
++            </p>
++          </div>
++        </section>
++
++        {/* RIGHT — golden hours & pity */}
++        <section className="bg-white border border-[#DADCE0]" aria-labelledby="pc-bb-heading">
++          <div className="flex items-start justify-between gap-2 px-4 pt-4">
++            <div>
++              <p className="text-[10px] font-bold tracking-wide text-[#137333]">
++                {t('XÉ TÚI MÙ HẰNG NGÀY (UTC+7)', 'DAILY BLIND BAGS (UTC+7)')}
++              </p>
++              <h2 id="pc-bb-heading" className="text-base font-bold text-[#202124]">
++                {t('3 Khung Giờ Vàng Săn Bé Mới', '3 Golden Hours for New Pets')}
++              </h2>
++            </div>
++            <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white tabular-nums shrink-0">
++              VN {windowState.vnTimeLabel}
++            </span>
++          </div>
++
++          <div
++            className={`mx-4 mt-3 px-3 py-2 flex items-center justify-between gap-2 border ${
++              activeWindow && !activeWindowClaimed ? 'border-[#34A853] bg-[#E6F4EA]' : 'border-[#DADCE0] bg-[#F8F9FA]'
++            }`}
++          >
++            <span className="text-[11px] font-semibold text-[#202124]">
++              {activeWindow
++                ? activeWindowClaimed
++                  ? t(
++                      `Đã xé ${windowName(activeWindow.id)} hôm nay · Khung kế tiếp sau`,
++                      `${windowName(activeWindow.id)} already opened today · Next window in`,
++                    )
++                  : t(`ĐANG MỞ: ${windowName(activeWindow.id)} · Còn lại`, `OPEN: ${windowName(activeWindow.id)} · Remaining`)
++                : t(
++                    `Khung kế tiếp: ${windowName(windowState.nextWindow.id)} · Sau`,
++                    `Next window: ${windowName(windowState.nextWindow.id)} · In`,
++                  )}
++            </span>
++            <strong className="text-sm font-bold tabular-nums text-[#202124]">{formatCountdownHms(countdownSec)}</strong>
++          </div>
++
++          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-4 pb-0" role="list" aria-label={t('3 khung giờ vàng mỗi ngày', '3 daily golden hours')}>
++            {GOLDEN_WINDOWS.map((win) => {
++              const isNow = activeWindow?.id === win.id;
++              const isClaimed = view.todayClaimedWindows.includes(win.id);
++              const statusText = isClaimed
++                ? t('Đã xé hôm nay', 'Opened today')
++                : isNow
++                  ? t('ĐANG MỞ', 'OPEN NOW')
++                  : t('Chờ giờ vàng', 'Waiting');
++              return (
++                <div
++                  key={win.id}
++                  role="listitem"
++                  className={`border p-2.5 min-h-[92px] ${isNow ? 'border-[#34A853] bg-[#E6F4EA]' : 'border-[#DADCE0] bg-white'} ${
++                    win.secretBoost ? 'border-t-[3px] border-t-[#FBBC05]' : ''
++                  }`}
++                >
++                  <div className="flex items-center justify-between gap-1">
++                    <strong className="text-[11px] tabular-nums text-[#202124]">{win.timeRangeLabel}</strong>
++                    <span
++                      className={`px-1 py-px text-[9px] font-bold ${
++                        isClaimed ? 'bg-[#E8EAED] text-[#5F6368]' : isNow ? 'bg-[#137333] text-white' : 'border border-[#DADCE0] text-[#5F6368]'
++                      }`}
++                    >
++                      {statusText}
++                    </span>
++                  </div>
++                  <p className="text-xs font-bold text-[#202124] mt-1 leading-snug">
++                    {locale === 'en' ? GOLDEN_WINDOW_EN[win.id]?.name ?? win.name : win.name}
++                  </p>
++                  <p className="text-[10px] text-[#5F6368] leading-snug mt-0.5">
++                    {locale === 'en' ? GOLDEN_WINDOW_EN[win.id]?.note ?? win.highlightNote : win.highlightNote}
++                  </p>
++                </div>
++              );
++            })}
++          </div>
++
++          <div className="mx-4 mt-3 border border-[#DADCE0] p-3">
++            <div className="flex items-center justify-between gap-2">
++              <strong className="text-[11px] text-[#202124]">
++                {t(`Điều kiện chu kỳ #${view.cycle.cycleNumber} (Mở khóa tuần tự)`, `Cycle #${view.cycle.cycleNumber} requirements (sequential unlock)`)}
++              </strong>
++              <span
++                className={`px-1.5 py-0.5 text-[9px] font-bold shrink-0 ${
++                  view.cycle.ready ? 'bg-[#137333] text-white' : 'border border-[#DADCE0] text-[#5F6368]'
++                }`}
++              >
++                {view.cycle.ready ? t('Đủ điều kiện xé túi', 'Ready to open') : t('Đang tích lũy', 'Building up')}
++              </span>
++            </div>
++            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2.5">
++              <div>
++                <div className="flex items-center justify-between text-[11px]">
++                  <span className="text-[#3C4043]">{t('Thời gian vào chuồng', 'Camp time')}</span>
++                  <strong className="tabular-nums text-[#202124]">
++                    {formatDurationMmSs(view.profile.cyclePresenceSeconds)} / {formatDurationMmSs(view.cycle.presenceSeconds)}
++                  </strong>
++                </div>
++                <div className={coupleBar}>
++                  <div style={barFill(presencePct, '#4285F4')} />
++                </div>
++              </div>
++              <div>
++                <div className="flex items-center justify-between text-[11px]">
++                  <span className="text-[#3C4043]">{t('Điểm chăm sóc chu kỳ', 'Cycle care points')}</span>
++                  <strong className="tabular-nums text-[#202124]">
++                    {view.profile.cycleCarePoints} / {view.cycle.carePoints}
++                  </strong>
++                </div>
++                <div className={coupleBar}>
++                  <div style={barFill(carePct, '#34A853')} />
++                </div>
++              </div>
++            </div>
++          </div>
++
++          <div className="m-4 border border-[#DADCE0] bg-[#F8F9FA]">
++            <div className="h-[132px] flex items-center justify-center border-b border-[#DADCE0] bg-white">
++              {reveal && revealEntry ? (
++                <div className="flex items-center gap-3 px-3">
++                  <span
++                    className="block h-[104px] w-[92px] shrink-0 [&>svg]:h-full [&>svg]:w-full"
++                    dangerouslySetInnerHTML={{ __html: renderPetStageSvg(revealEntry) }}
++                  />
++                  <div className="min-w-0">
++                    <p className="text-[10px] font-bold text-[#137333]">
++                      {reveal.isNew ? t('MỞ KHÓA BÉ MỚI!', 'NEW PET UNLOCKED!') : t('BÉ TRÙNG LẶP', 'DUPLICATE PET')}
++                    </p>
++                    <p className="text-sm font-bold text-[#202124] leading-tight">{reveal.character.fullName}</p>
++                    <p className="text-[11px] text-[#5F6368] leading-snug">
++                      {reveal.isNew
++                        ? t('Đã vào tủ trưng bày của bạn.', 'Added to your cabinet.')
++                        : t(`Tự đổi thành +${reveal.shardsAwarded} mảnh bảo hiểm.`, `Converted to +${reveal.shardsAwarded} guarantee shards.`)}
++                    </p>
++                  </div>
++                </div>
++              ) : (
++                <span className="block h-[112px] w-[112px]" dangerouslySetInnerHTML={{ __html: CRATE_SVG }} />
++              )}
++            </div>
++            <div className="p-3 space-y-2">
++              <button
++                type="button"
++                onClick={() => handleBlindBox('window')}
++                className="w-full min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-sm font-bold cursor-pointer"
++              >
++                <Gift className="w-4 h-4" aria-hidden="true" />
++                {t('Xé Túi Mù Khung Giờ Vàng', 'Open Golden-Hour Blind Bag')}
++              </button>
++              <p className="text-[11px] leading-relaxed text-[#5F6368]">
++                {activeWindow && !activeWindowClaimed
++                  ? view.cycle.ready
++                    ? t(
++                        `Khung ${windowName(activeWindow.id)} đang mở và bạn đã đủ điều kiện — bấm Xé Túi Mù ngay!`,
++                        `${windowName(activeWindow.id)} is open and your cycle is ready — open it now!`,
++                      )
++                    : t(
++                        'Hãy ở lại chuồng và bấm Cho ăn / Cho uống / Nựng để hoàn thành thanh chu kỳ.',
++                        'Stay in the camp and tap Feed / Water / Cuddle to fill the cycle bars.',
++                      )
++                  : t(
++                      'Canh đúng 07:00, 12:00 hoặc 00:00 (2× Secret) theo giờ Việt Nam để xé túi mù. Trùng bé tự đổi thành Mảnh Hộp Bí Ẩn.',
++                      'Catch 07:00, 12:00 or 00:00 (2× Secret) Vietnam time to open. Duplicates convert to Mystery Shards.',
++                    )}
++              </p>
++            </div>
++          </div>
++
++          <div className="mx-4 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
++            <div className="border border-[#DADCE0] p-3">
++              <div className="flex items-center justify-between text-[11px]">
++                <span className="font-semibold text-[#202124] flex items-center gap-1">
++                  <Sparkles className="w-3.5 h-3.5 text-[#F9AB00]" aria-hidden="true" />
++                  {t('Mảnh Hộp Bí Ẩn (Bảo hiểm chống trùng)', 'Mystery Shards (anti-duplicate guarantee)')}
++                </span>
++                <strong className="tabular-nums text-[#202124] shrink-0">
++                  {view.profile.mysteryShards} / {SHARDS_FOR_GUARANTEED_NEW}
++                </strong>
++              </div>
++              <div className={`${coupleBar} mt-1.5`}>
++                <div style={barFill(shardsPct, '#FBBC05')} />
++              </div>
++              <button
++                type="button"
++                disabled={!canOpenShardsPity}
++                onClick={() => handleBlindBox('pity_shards')}
++                className="w-full min-h-[40px] mt-2.5 px-2 bg-[#FBBC05] hover:bg-[#F9AB00] text-[#202124] border border-[#FBBC05] text-[11px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
++              >
++                {t(`Xé Túi Chắc Chắn Ra Bé Mới (${SHARDS_FOR_GUARANTEED_NEW} mảnh)`, `Guaranteed New-Pet Bag (${SHARDS_FOR_GUARANTEED_NEW} shards)`)}
++              </button>
++            </div>
++            <div className="border border-[#DADCE0] p-3">
++              <div className="flex items-center justify-between text-[11px]">
++                <span className="font-semibold text-[#202124] flex items-center gap-1">
++                  <Flame className="w-3.5 h-3.5 text-[#EA4335]" aria-hidden="true" />
++                  {t('Chuỗi chăm sóc liên tiếp (Streak)', 'Care streak')}
++                </span>
++                <strong className="tabular-nums text-[#202124] shrink-0">
++                  {t(`${view.profile.careStreak} ngày (Kỷ lục ${view.profile.bestStreak})`, `${view.profile.careStreak} days (Best ${view.profile.bestStreak})`)}
++                </strong>
++              </div>
++              <div className="flex flex-wrap gap-1 mt-2">
++                {STREAK_MILESTONES.map((m) => {
++                  const claimed = view.profile.claimedStreakMilestones.includes(m);
++                  const ready = view.profile.unclaimedStreakMilestones.includes(m);
++                  return (
++                    <span
++                      key={m}
++                      className={`px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
++                        claimed
++                          ? 'bg-[#E8EAED] text-[#5F6368]'
++                          : ready
++                            ? 'bg-[#34A853] text-white'
++                            : 'border border-[#DADCE0] text-[#5F6368]'
++                      }`}
++                    >
++                      {claimed
++                        ? t(`${m} ngày · Đã nhận`, `${m} days · Claimed`)
++                        : ready
++                          ? t(`${m} ngày · Có vé!`, `${m} days · Ticket ready!`)
++                          : t(`${m} ngày`, `${m} days`)}
++                    </span>
++                  );
++                })}
++              </div>
++              <button
++                type="button"
++                disabled={!canOpenStreakPity}
++                onClick={() => handleBlindBox('pity_streak')}
++                className="w-full min-h-[40px] mt-2.5 px-2 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
++              >
++                {t('Nhận Túi Chắc Chắn Ra Bé Mới (Thưởng Streak)', 'Claim Guaranteed New-Pet Bag (Streak reward)')}
++              </button>
++            </div>
++          </div>
++        </section>
++      </div>
++
++      {/* PASS PLANS — display kept, price & purchase removed (Polar later) */}
++      <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-passes" aria-labelledby="pc-passes-title">
++        <p className="text-[10px] font-bold tracking-wide text-[#137333]">
++          {t('THẺ HỘI VIÊN TRẠI NUÔI', 'CAMP MEMBER PASSES')}
++        </p>
++        <h2 id="pc-passes-title" className="text-base font-bold text-[#202124] mt-0.5">
++          {t('2 gói VIP Care Pass — Thanh toán sẽ mở sau pilot', '2 VIP Care Pass packs — payment opens after the pilot')}
++        </h2>
++        <p className="text-xs leading-relaxed text-[#5F6368] mt-1 max-w-[72ch]">
++          {t(
++            'Bản pilot này mở toàn bộ chuồng nuôi cho mọi người chơi: tặng ngay 01 bé khởi đầu nhóm Common, chăm sóc không giới hạn và mở lượt Xé Túi Mù 3 khung giờ vàng mỗi ngày. Khi payment & pricing (Polar) sẵn sàng, hai gói dưới đây sẽ là lựa chọn gia hạn chính thức.',
++            'This pilot opens the whole camp to every player: a free starter Common pet, unlimited care, and daily blind bags in all 3 golden hours. When payment & pricing (Polar) is ready, the two packs below become the official renewal options.',
++          )}
++        </p>
++        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
++          {PET_CLUB_PASS_PLANS.map((plan) => {
++            const en = PASS_PLAN_EN[plan.id];
++            return (
++              <article
++                key={plan.id}
++                className={`border p-3 flex flex-col ${plan.recommended ? 'border-[#202124] border-t-[3px] border-t-[#34A853]' : 'border-[#DADCE0] bg-[#F8F9FA]'}`}
++              >
++                <div className="flex items-center justify-between gap-1">
++                  <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#202124] text-white">
++                    {locale === 'en' ? en?.badge ?? plan.badge : plan.badge}
++                  </span>
++                  {plan.recommended && (
++                    <span className="flex items-center gap-1 text-[10px] font-bold text-[#137333]">
++                      <Crown className="w-3.5 h-3.5" aria-hidden="true" />
++                      {t('Khuyên dùng', 'Recommended')}
++                    </span>
++                  )}
++                </div>
++                <h3 className="text-base font-bold text-[#202124] mt-1.5">
++                  {locale === 'en' ? en?.name ?? plan.name : plan.name}
++                </h3>
++                <p className="text-[11px] text-[#5F6368] leading-snug">
++                  {locale === 'en' ? en?.subtitle ?? plan.subtitle : plan.subtitle}
++                </p>
++                <ul className="text-[11px] leading-relaxed text-[#3C4043] mt-2 space-y-1 flex-1">
++                  <li>{t('Tặng ngay 01 bé khởi đầu Common ngẫu nhiên (nếu chưa có bé)', 'Instant random starter Common pet (if you have none)')}</li>
++                  <li>{t('Cho ăn, cho uống, nựng bé & tích lũy độ thân thiết không giới hạn', 'Feed, water, cuddle & build affection without limits')}</li>
++                  <li>{t('Tham gia Xé Túi Mù 07:00 · 12:00 · 00:00 (2× Secret) mỗi ngày', 'Join blind bags at 07:00 · 12:00 · 00:00 (2× Secret) daily')}</li>
++                  <li>{t('Tích Mảnh Hộp Bí Ẩn & vé Streak 3/7/14 ngày chắc chắn ra bé mới', 'Earn Mystery Shards & 3/7/14-day streak tickets for guaranteed new pets')}</li>
++                </ul>
++              </article>
++            );
++          })}
++        </div>
++      </section>
++
++      {/* CABINET */}
++      <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-cabinet" aria-labelledby="pc-cabinet-title">
++        <div className="flex flex-wrap items-start justify-between gap-2">
++          <div>
++            <p className="text-[10px] font-bold tracking-wide text-[#137333]">
++              {t('TỦ TRƯNG BÀY BỘ SƯU TẬP PIXEL ART', 'PIXEL ART COLLECTION CABINET')}
++            </p>
++            <h2 id="pc-cabinet-title" className="text-base font-bold text-[#202124] mt-0.5">
++              {t(
++                `Trọn bộ ${totalChars} nhân vật Labubu (${countBy((e) => e.species === 'labubu')}) & Pikachu (${countBy((e) => e.species === 'pikachu')})`,
++                `All ${totalChars} Labubu (${countBy((e) => e.species === 'labubu')}) & Pikachu (${countBy((e) => e.species === 'pikachu')}) characters`,
++              )}
++            </h2>
++          </div>
++          <div className="flex flex-wrap gap-1" aria-label={t('Bảng tỷ lệ phân cấp độ hiếm', 'Rarity rate table')}>
++            {(['common', 'rare', 'secret'] as const).map((tier) => {
++              const meta = RARITY_TIERS[tier];
++              return (
++                <span
++                  key={tier}
++                  className="px-1.5 py-0.5 text-[10px] font-bold border tabular-nums"
++                  style={{ background: meta.badgeBg, color: meta.badgeText, borderColor: meta.badgeBorder }}
++                >
++                  {t(
++                    `${meta.shortLabel} (${countBy((e) => e.tier === tier)}): ${meta.normalRatePct}% · Đêm ${meta.midnightRatePct}%`,
++                    `${meta.shortLabel} (${countBy((e) => e.tier === tier)}): ${meta.normalRatePct}% · Night ${meta.midnightRatePct}%`,
++                  )}
++                </span>
++              );
++            })}
++          </div>
++        </div>
++
++        <div className="flex flex-wrap gap-1.5 mt-3" role="tablist" aria-label={t('Lọc tủ trưng bày', 'Filter cabinet')}>
++          {filters.map((f) => (
++            <button
++              key={f.id}
++              type="button"
++              role="tab"
++              aria-selected={filter === f.id}
++              onClick={() => setFilter(f.id)}
++              className={`min-h-[34px] px-2.5 text-[11px] font-bold cursor-pointer border ${
++                filter === f.id
++                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
++                  : 'bg-white text-[#202124] border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4]'
++              }`}
++            >
++              {f.label}
++            </button>
++          ))}
++        </div>
++
++        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 mt-3">
++          {filteredCharacters.map((entry) => {
++            const owned = ownedMap.get(entry.slug);
++            const isOwned = Boolean(owned);
++            const isActive = isOwned && view.profile.activePetSlug === entry.slug;
++            const rates = characterDropRates(entry);
++            return (
++              <article
++                key={entry.slug}
++                className={`border flex flex-col ${isActive ? 'border-[#202124]' : 'border-[#DADCE0]'} ${isOwned ? '' : 'opacity-90'}`}
++              >
++                <div className="h-[4px] w-full" style={{ background: isOwned ? entry.accentColor : '#DADCE0' }} aria-hidden="true" />
++                <div className="flex items-center justify-between gap-1 px-2 pt-2">
++                  <span
++                    className="px-1 py-px text-[9px] font-bold border"
++                    style={{
++                      background: RARITY_TIERS[entry.tier].badgeBg,
++                      color: RARITY_TIERS[entry.tier].badgeText,
++                      borderColor: RARITY_TIERS[entry.tier].badgeBorder,
++                    }}
++                  >
++                    {RARITY_TIERS[entry.tier].shortLabel}
++                  </span>
++                  <span className="flex items-center gap-1">
++                    {entry.nightBadge && (
++                      <span className="px-1 py-px text-[9px] font-bold bg-[#202124] text-white">{t('Ban đêm', 'Night')}</span>
++                    )}
++                    <span className="text-[9px] font-semibold text-[#5F6368]">
++                      {entry.species === 'pikachu' ? 'Pikachu' : 'Labubu'}
++                    </span>
++                  </span>
++                </div>
++                <div
++                  className="relative h-[104px] mx-2 mt-1.5 flex items-end justify-center border border-[#DADCE0]"
++                  style={{ background: isOwned ? entry.accentBg : '#F8F9FA' }}
++                >
++                  <span
++                    className={`block h-[96px] w-[84px] [&>svg]:h-full [&>svg]:w-full ${isOwned ? '' : 'opacity-45 grayscale'}`}
++                    dangerouslySetInnerHTML={{ __html: renderPetStageSvg(entry) }}
++                  />
++                  {isOwned && owned && owned.copies > 1 && (
++                    <span className="absolute top-1 right-1 px-1 text-[10px] font-bold bg-[#202124] text-white tabular-nums">
++                      ×{owned.copies}
++                    </span>
++                  )}
++                </div>
++                <div className="px-2 pt-1.5">
++                  <h3 className="text-xs font-bold text-[#202124] leading-tight truncate">{entry.fullName}</h3>
++                  <p className="text-[10px] text-[#5F6368] tabular-nums">
++                    {t(
++                      `Thường ${rates.normalPct}% · Đêm ${rates.midnightPct}%`,
++                      `Normal ${rates.normalPct}% · Night ${rates.midnightPct}%`,
++                    )}
++                  </p>
++                </div>
++                <div className="px-2 pb-2 pt-1 mt-auto">
++                  {isOwned ? (
++                    isActive ? (
++                      <span className="block text-center px-2 py-1.5 text-[10px] font-bold bg-[#E6F4EA] text-[#137333] border border-[#34A853]">
++                        {t('Đang trong chuồng', 'In the camp')}
++                      </span>
++                    ) : (
++                      <button
++                        type="button"
++                        onClick={() => handleSelect(entry.slug)}
++                        className="w-full min-h-[32px] px-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-bold text-[#202124] cursor-pointer"
++                      >
++                        {t('Chọn ra chuồng', 'Bring to camp')}
++                      </button>
++                    )
++                  ) : (
++                    <span className="block text-center px-2 py-1.5 text-[10px] font-semibold text-[#5F6368] border border-[#DADCE0] bg-[#F8F9FA]">
++                      {t('Chưa sở hữu', 'Not owned yet')}
++                    </span>
++                  )}
++                </div>
++              </article>
++            );
++          })}
++        </div>
++      </section>
++
++      {/* HISTORY */}
++      <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" aria-labelledby="pc-history-title">
++        <p className="text-[10px] font-bold tracking-wide text-[#137333]">{t('NHẬT KÝ SĂN BÉ', 'PET HUNT LOG')}</p>
++        <h2 id="pc-history-title" className="text-base font-bold text-[#202124] mt-0.5">
++          {t('Lịch sử Xé Túi Mù gần đây', 'Recent blind-bag openings')}
++        </h2>
++        <div className="mt-3">
++          {view.recentDraws.length === 0 ? (
++            <p className="text-xs text-[#5F6368] border border-[#DADCE0] bg-[#F8F9FA] p-3">
++              {t(
++                'Chưa có lượt xé túi mù nào. Hãy vào chuồng chăm bé và canh khung giờ vàng UTC+7!',
++                'No blind bags opened yet. Care for your pet and catch the UTC+7 golden hours!',
++              )}
++            </p>
++          ) : (
++            <ul className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
++              {view.recentDraws.map((d) => (
++                <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-[11px]">
++                  <span className="tabular-nums text-[#5F6368] shrink-0">{formatVnDateTime(d.createdAt)}</span>
++                  <span className="font-semibold text-[#3C4043]">{windowName(d.windowId)}</span>
++                  <strong className="text-[#202124]">{d.petName}</strong>
++                  <span
++                    className="px-1 py-px text-[9px] font-bold border"
++                    style={{
++                      background: RARITY_TIERS[d.rarityTier].badgeBg,
++                      color: RARITY_TIERS[d.rarityTier].badgeText,
++                      borderColor: RARITY_TIERS[d.rarityTier].badgeBorder,
++                    }}
++                  >
++                    {RARITY_TIERS[d.rarityTier].shortLabel}
++                  </span>
++                  <span className={d.isNew ? 'font-bold text-[#137333]' : 'text-[#5F6368] tabular-nums'}>
++                    {d.isNew
++                      ? t('Mở khóa bé mới', 'New pet unlocked')
++                      : t(`Trùng · +${d.shardsAwarded} mảnh`, `Duplicate · +${d.shardsAwarded} shards`)}
++                  </span>
++                </li>
++              ))}
++            </ul>
++          )}
++        </div>
++      </section>
++    </div>
++  );
++};
+diff --git a/src/components/SmartBreadcrumb.tsx b/src/components/SmartBreadcrumb.tsx
+index 33186c3..f90f1d5 100644
+--- a/src/components/SmartBreadcrumb.tsx
++++ b/src/components/SmartBreadcrumb.tsx
+@@ -166,6 +166,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+         return [home, seg('pricing', 'Bảng giá', 'Pricing')];
+       case 'branding':
+         return [home, seg('branding', 'Nhận diện thương hiệu', 'Brand Identity')];
++      case 'pet-club':
++        return [home, seg('pet-club', 'Labubu & Pikachu Club', 'Labubu & Pikachu Club')];
+       case 'changelog':
+         return [home, seg('changelog', 'Nhật ký thay đổi', 'Changelog')];
+       case 'api':
+diff --git a/src/index.css b/src/index.css
+index 6464521..6dfc331 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -110,6 +110,18 @@
+   font-variant-numeric: tabular-nums;
+ }
+ 
++/* Pet Club stage mood faces: only the group matching data-mood is visible. */
++.pc-pet-stage .lb-face {
++  display: none;
++}
++.pc-pet-stage[data-mood="calm"] .lb-face-calm,
++.pc-pet-stage[data-mood="happy"] .lb-face-happy,
++.pc-pet-stage[data-mood="shy"] .lb-face-shy,
++.pc-pet-stage[data-mood="heart"] .lb-face-heart,
++.pc-pet-stage[data-mood="music"] .lb-face-music {
++  display: block;
++}
++
+ /* Prevent iOS Safari focus auto-zoom (font-size < 16px) which shifts layout
+    on every field focus. Unlayered on purpose: beats Tailwind text-xs utilities. */
+ @media (max-width: 639px) {
+diff --git a/src/lib/petClub/catalog.ts b/src/lib/petClub/catalog.ts
+new file mode 100644
+index 0000000..061be62
+--- /dev/null
++++ b/src/lib/petClub/catalog.ts
+@@ -0,0 +1,284 @@
++/**
++ * Danh mục nhân vật pixel art (33 Labubu + 5 Pikachu = 38 bé) và 2 gói VIP Care Pass cho /pet-club.
++ * Đồ họa chép nguyên trạng từ `labubuArt.ts` và `rareCharacters.ts` kèm theo module này.
++ */
++
++import { LABUBU_PALETTES, labubuSvg } from "./labubuArt";
++import {
++  RARE_LABUBUS,
++  RARE_PIKACHUS,
++  renderCharacterBlockSvg,
++  type CharacterMood,
++  type CharacterSpecies,
++  type RareCharacterSpec,
++} from "./rareCharacters";
++
++export type PetRarityTier = "common" | "rare" | "secret";
++
++export interface PetTierMeta {
++  id: PetRarityTier;
++  label: string;
++  shortLabel: string;
++  normalRatePct: number;
++  midnightRatePct: number;
++  duplicateShards: number;
++  badgeBg: string;
++  badgeText: string;
++  badgeBorder: string;
++}
++
++export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
++  common: {
++    id: "common",
++    label: "Common / Uncommon",
++    shortLabel: "Common",
++    normalRatePct: 66,
++    midnightRatePct: 58,
++    duplicateShards: 20,
++    badgeBg: "#EEF6EE",
++    badgeText: "#166534",
++    badgeBorder: "#8FB39A",
++  },
++  rare: {
++    id: "rare",
++    label: "Rare / Epic",
++    shortLabel: "Rare · Epic",
++    normalRatePct: 28,
++    midnightRatePct: 30,
++    duplicateShards: 35,
++    badgeBg: "#EFF6FF",
++    badgeText: "#1D4ED8",
++    badgeBorder: "#93C5FD",
++  },
++  secret: {
++    id: "secret",
++    label: "Ultra Rare / Secret",
++    shortLabel: "Secret",
++    normalRatePct: 6,
++    midnightRatePct: 12,
++    duplicateShards: 60,
++    badgeBg: "#FFF3D6",
++    badgeText: "#7A4E0D",
++    badgeBorder: "#F59E0B",
++  },
++};
++
++export type PetPassPlanId = "half_year" | "full_year";
++
++export interface PetPassPlan {
++  id: PetPassPlanId;
++  name: string;
++  subtitle: string;
++  durationDays: number;
++  recommended: boolean;
++  badge: string;
++}
++
++/**
++ * Đúng 2 gói VIP Care Pass (không mở sẵn toàn bộ nhân vật).
++ * Pilot trên shday.app mở khóa toàn bộ — giá/thanh toán (Polar) nối sau qua `id`.
++ */
++export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
++  {
++    id: "half_year",
++    name: "Gói Nửa Năm",
++    subtitle: "180 ngày vào trại nuôi & xé túi mù hằng ngày",
++    durationDays: 180,
++    recommended: false,
++    badge: "180 ngày",
++  },
++  {
++    id: "full_year",
++    name: "Gói 1 Năm",
++    subtitle: "365 ngày chăm bé, giữ chuỗi streak & săn Secret",
++    durationDays: 365,
++    recommended: true,
++    badge: "365 ngày · Trọn năm",
++  },
++] as const;
++
++export function findPassPlan(planId: string): PetPassPlan | undefined {
++  return PET_CLUB_PASS_PLANS.find((p) => p.id === planId);
++}
++
++export interface PetCharacterEntry {
++  slug: string;
++  species: CharacterSpecies;
++  name: string;
++  fullName: string;
++  description: string;
++  tier: PetRarityTier;
++  staticSvgUrl: string;
++  defaultMood: CharacterMood;
++  accentColor: string;
++  accentBg: string;
++  accentShade: string;
++  classicVariant?: "moss" | "cream" | "rose";
++  rareSpec?: RareCharacterSpec;
++  nightBadge?: boolean;
++}
++
++const RARE_MAP = new Map<string, RareCharacterSpec>(
++  [...RARE_LABUBUS, ...RARE_PIKACHUS].map((spec) => [spec.slug, spec]),
++);
++
++function requireRareSpec(slug: string): RareCharacterSpec {
++  const spec = RARE_MAP.get(slug);
++  if (!spec) {
++    throw new Error(`Thiếu dữ liệu nhân vật hiếm trong src/rare-characters.ts: ${slug}`);
++  }
++  return spec;
++}
++
++function fromRare(slug: string, tier: PetRarityTier, displayName?: string): PetCharacterEntry {
++  const spec = requireRareSpec(slug);
++  return {
++    slug: spec.slug,
++    species: spec.species,
++    name: displayName ?? spec.shortLabel,
++    fullName: spec.name,
++    description: spec.description,
++    tier,
++    staticSvgUrl: `/static/${spec.slug}.svg`,
++    defaultMood: spec.defaultMood,
++    accentColor: spec.palette.fur,
++    accentBg: spec.palette.bg,
++    accentShade: spec.palette.furShade,
++    rareSpec: spec,
++    nightBadge: Boolean(spec.nightBadge),
++  };
++}
++
++/**
++ * Toàn bộ 38 nhân vật (33 Labubu + 5 Pikachu):
++ * - Common / Uncommon (7): Macaron Rêu, Kem Sữa, Hồng Đất, Matcha Zen, Taro Cloud, Pikachu Tia Chớp, Pikachu Lướt Sóng
++ * - Rare / Epic (7): Pumpkin Boo, Arctic Snow, Sakura Mochi, Honey Bee, Panda Bamboo, Pikachu Thám Tử, Pikachu Ninja
++ * - Ultra Rare / Secret (24): 4 bé chaser gốc + 20 bé Mythic/Night phía dưới
++ */
++export const PET_CLUB_CHARACTERS: readonly PetCharacterEntry[] = [
++  // Common / Uncommon (7)
++  {
++    slug: "labubu-macaron",
++    species: "labubu",
++    name: "Macaron Rêu",
++    fullName: "Labubu Macaron Rêu",
++    description: "Labubu rêu rừng cổ điển, tính cách điềm tĩnh và rất thích được vuốt tai.",
++    tier: "common",
++    staticSvgUrl: "/static/labubu-macaron.svg",
++    defaultMood: "calm",
++    accentColor: LABUBU_PALETTES.moss.fur,
++    accentBg: "#EFF7F0",
++    accentShade: LABUBU_PALETTES.moss.furShade,
++    classicVariant: "moss",
++  },
++  {
++    slug: "labubu-seat",
++    species: "labubu",
++    name: "Kem Sữa",
++    fullName: "Labubu Kem Sữa",
++    description: "Labubu tông kem sữa ngọt dịu, luôn cười tươi mỗi khi được cho ăn đúng bữa.",
++    tier: "common",
++    staticSvgUrl: "/static/labubu-seat.svg",
++    defaultMood: "happy",
++    accentColor: "#B08968",
++    accentBg: "#FFFDF7",
++    accentShade: "#7F5539",
++    classicVariant: "cream",
++  },
++  {
++    slug: "labubu-happy",
++    species: "labubu",
++    name: "Hồng Đất",
++    fullName: "Labubu Hồng Đất",
++    description: "Labubu hồng đất ấm áp, hay ngại ngùng nhưng bám chủ cực kỳ nhanh.",
++    tier: "common",
++    staticSvgUrl: "/static/labubu-happy.svg",
++    defaultMood: "shy",
++    accentColor: LABUBU_PALETTES.rose.furShade,
++    accentBg: "#FFF5F6",
++    accentShade: "#9D4B50",
++    classicVariant: "rose",
++  },
++  fromRare("labubu-matcha-zen", "common", "Matcha Zen"),
++  fromRare("labubu-taro-cloud", "common", "Taro Cloud"),
++  fromRare("pikachu-classic-spark", "common", "Pikachu Tia Chớp"),
++  fromRare("pikachu-surf-wave", "common", "Pikachu Lướt Sóng"),
++
++  // Rare / Epic (7)
++  fromRare("labubu-pumpkin-boo", "rare", "Pumpkin Boo"),
++  fromRare("labubu-arctic-snow", "rare", "Arctic Snow"),
++  fromRare("labubu-sakura-mochi", "rare", "Sakura Mochi"),
++  fromRare("labubu-honey-bee", "rare", "Honey Bee"),
++  fromRare("labubu-panda-bamboo", "rare", "Panda Bamboo"),
++  fromRare("pikachu-detective-hat", "rare", "Pikachu Thám Tử"),
++  fromRare("pikachu-forest-ninja", "rare", "Pikachu Ninja"),
++
++  // Ultra Rare / Secret (4 — Chaser Items)
++  fromRare("labubu-berry-secret", "secret", "Berry Secret"),
++  fromRare("labubu-gold-imperial", "secret", "Golden Emperor"),
++  fromRare("labubu-galaxy-astro", "secret", "Astro Galaxy"),
++  fromRare("pikachu-royal-shiny", "secret", "Pikachu Shiny"),
++
++  // Mythic / Night (Ultra-Rare · Chaser Items, xuất hiện ban đêm, gắn badge Night)
++  fromRare("labubu-emerald-dragon", "secret", "Emerald Dragon"),
++  fromRare("labubu-cyber-neon", "secret", "Cyber Neon"),
++  fromRare("labubu-obsidian-king", "secret", "Obsidian King"),
++  fromRare("labubu-crystal-aurora", "secret", "Crystal Aurora"),
++  fromRare("labubu-jade-lotus", "secret", "Jade Lotus"),
++  fromRare("labubu-phoenix-ember", "secret", "Phoenix Ember"),
++  fromRare("labubu-lunar-eclipse", "secret", "Lunar Eclipse"),
++  fromRare("labubu-steampunk-clock", "secret", "Steampunk Clock"),
++  fromRare("labubu-coral-mermaid", "secret", "Coral Mermaid"),
++  fromRare("labubu-phantom-opera", "secret", "Phantom Opera"),
++  fromRare("labubu-velvet-vampire", "secret", "Velvet Vampire"),
++  fromRare("labubu-samurai-shogun", "secret", "Samurai Shogun"),
++  fromRare("labubu-porcelain-ming", "secret", "Porcelain Ming"),
++  fromRare("labubu-amber-fossil", "secret", "Amber Fossil"),
++  fromRare("labubu-prism-diamond", "secret", "Prism Diamond"),
++  fromRare("labubu-celestial-angel", "secret", "Celestial Angel"),
++  fromRare("labubu-espresso-barista", "secret", "Espresso Barista"),
++  fromRare("labubu-moss-guardian", "secret", "Moss Guardian"),
++  fromRare("labubu-thunder-kirin", "secret", "Thunder Kirin"),
++  fromRare("labubu-starlight-alchemist", "secret", "Starlight Alchemist"),
++] as const;
++
++export const FEATURED_BANNER_SLUGS = [
++  "labubu-gold-imperial",
++  "labubu-berry-secret",
++  "labubu-galaxy-astro",
++  "pikachu-royal-shiny",
++] as const;
++
++const CHARACTER_BY_SLUG = new Map<string, PetCharacterEntry>(
++  PET_CLUB_CHARACTERS.map((entry) => [entry.slug, entry]),
++);
++
++export function findPetCharacter(slug: string): PetCharacterEntry | undefined {
++  return CHARACTER_BY_SLUG.get(slug);
++}
++
++export function charactersByTier(tier: PetRarityTier): PetCharacterEntry[] {
++  return PET_CLUB_CHARACTERS.filter((c) => c.tier === tier);
++}
++
++/** Tỷ lệ rơi từng bé cụ thể (%) cho khung giờ thường và khung Nửa Đêm 00:00–01:00. */
++export function characterDropRates(entry: PetCharacterEntry): { normalPct: number; midnightPct: number } {
++  const meta = RARITY_TIERS[entry.tier];
++  const count = charactersByTier(entry.tier).length;
++  return {
++    normalPct: Number((meta.normalRatePct / count).toFixed(2)),
++    midnightPct: Number((meta.midnightRatePct / count).toFixed(2)),
++  };
++}
++
++/** Render inline SVG pixel art sắc cạnh 0px để hiển thị sống động trong chuồng nuôi. */
++export function renderPetStageSvg(entry: PetCharacterEntry): string {
++  if (entry.rareSpec) {
++    return renderCharacterBlockSvg(entry.rareSpec, {
++      canvas: "stage",
++      withBackdrop: false,
++      className: "labubu-svg pc-pet-svg",
++    });
++  }
++  return labubuSvg(4, entry.classicVariant ?? "moss");
++}
+diff --git a/src/lib/petClub/copy.ts b/src/lib/petClub/copy.ts
+new file mode 100644
+index 0000000..be91a8a
+--- /dev/null
++++ b/src/lib/petClub/copy.ts
+@@ -0,0 +1,88 @@
++/**
++ * English copy for Pet Club — paired with the Vietnamese source data in
++ * `catalog.ts` / `engine.ts` (Vietnamese first, English second). The view
++ * picks exactly one language by `locale`; nothing stacks VI + EN.
++ */
++
++export const CHARACTER_DESC_EN: Readonly<Record<string, string>> = {
++  "labubu-macaron": "Classic moss-green Labubu with a calm temper that loves having its ears stroked.",
++  "labubu-seat": "Sweet cream Labubu that always smiles when fed right on schedule.",
++  "labubu-happy": "Warm dusty-rose Labubu, a little shy but bonds with its owner very fast.",
++  "labubu-matcha-zen": "Serene matcha Labubu with a young tea sprout on its head.",
++  "labubu-taro-cloud": "Pastel purple taro Labubu with a white cloud hairclip and a yellow star.",
++  "labubu-berry-secret": "Raspberry Labubu wearing a forest mulberry-leaf hat dotted with sparkles.",
++  "pikachu-classic-spark": "Blocky yellow Pikachu with a lightning tail and a blue spark.",
++  "labubu-pumpkin-boo": "Bright orange pumpkin Labubu feeling playful in a pixel witch hat.",
++  "labubu-arctic-snow": "Warm grey arctic Labubu bundled in a blue scarf.",
++  "labubu-sakura-mochi": "Pastel pink sakura Labubu with a spring blossom hairclip.",
++  "labubu-gold-imperial": "Ultra-rare golden Labubu crowned with a jewel-studded crown.",
++  "labubu-galaxy-astro": "Night-blue cosmic Labubu with glowing pixel goggles.",
++  "labubu-honey-bee": "Honey-bee Labubu with yellow-black stripes and white pixel wings.",
++  "labubu-panda-bamboo": "Rare black-and-white panda Labubu holding a green bamboo sprig.",
++  "pikachu-detective-hat": "Pikachu in a chestnut detective hat with a pixel magnifying glass.",
++  "pikachu-surf-wave": "Pikachu rocking cool sunglasses and an aqua surf-bandana.",
++  "pikachu-forest-ninja": "Pikachu wearing a forest-green ninja headband with a pixel shuriken.",
++  "pikachu-royal-shiny": "Rare orange-gold Shiny Pikachu wearing a ruby-studded crown.",
++  "labubu-emerald-dragon": "Extremely rare emerald Labubu dragon that only appears at night, wearing a Night badge.",
++  "labubu-cyber-neon": "Neon-bright cyberpunk Labubu of the night, wearing a Night badge.",
++  "labubu-obsidian-king": "Pitch-black obsidian Labubu dominating the night, wearing a Night badge.",
++  "labubu-crystal-aurora": "Sparkling aurora-crystal Labubu under the night sky, wearing a Night badge.",
++  "labubu-jade-lotus": "Quiet jade-lotus Labubu under the night moon, wearing a Night badge.",
++  "labubu-phoenix-ember": "Gently embering phoenix Labubu of the night, wearing a Night badge.",
++  "labubu-lunar-eclipse": "Moon-veiled Labubu of the night, wearing a Night badge.",
++  "labubu-steampunk-clock": "Antique steampunk-clock Labubu of the night, wearing a Night badge.",
++  "labubu-coral-mermaid": "Coral-rock mermaid Labubu under the night sea, wearing a Night badge.",
++  "labubu-phantom-opera": "Beautiful phantom-opera Labubu of the night, wearing a Night badge.",
++  "labubu-velvet-vampire": "Velvet pink-purple vampire Labubu of the night, wearing a Night badge.",
++  "labubu-samurai-shogun": "Shogun Labubu in a night hat, wearing a Night badge.",
++  "labubu-porcelain-ming": "Delicate white Ming-porcelain Labubu of the night, wearing a Night badge.",
++  "labubu-amber-fossil": "Amber-fossil Labubu of the night, wearing a Night badge.",
++  "labubu-prism-diamond": "Starlit prism-diamond Labubu of the night, wearing a Night badge.",
++  "labubu-celestial-angel": "Celestial-angel Labubu of the night, wearing a Night badge.",
++  "labubu-espresso-barista": "Espresso-barista Labubu of the night, wearing a Night badge.",
++  "labubu-moss-guardian": "Forest-moss guardian Labubu of the night, wearing a Night badge.",
++  "labubu-thunder-kirin": "Thunder-kirin Labubu of the night, wearing a Night badge.",
++  "labubu-starlight-alchemist": "Starlight-alchemist Labubu sealed in the night, wearing a Night badge.",
++};
++
++export const PASS_PLAN_EN: Readonly<Record<string, { name: string; subtitle: string; badge: string }>> = {
++  half_year: {
++    name: "Half-Year Pack",
++    subtitle: "180 days of pet camp and daily blind-bag openings",
++    badge: "180 days",
++  },
++  full_year: {
++    name: "Full-Year Pack",
++    subtitle: "365 days of care, streaks, and Secret hunting",
++    badge: "365 days · Full year",
++  },
++};
++
++export const GOLDEN_WINDOW_EN: Readonly<Record<string, { name: string; note: string }>> = {
++  dawn: { name: "Dawn Blind Bag", note: "Start the day · unlocks the morning cycle" },
++  noon: { name: "Noon Blind Bag", note: "Lunch break · earn mystery shards" },
++  midnight: { name: "Midnight Blind Bag · 2× Secret", note: "Doubles the Secret rate (6% → 12%)" },
++};
++
++export const AFFECTION_TITLE_EN: readonly string[] = [
++  "New acquaintance",
++  "Campmate",
++  "Close friend",
++  "Pixel soulmate",
++  "Absolute bond",
++];
++
++export const CARE_LABEL_EN: Readonly<Record<string, string>> = {
++  feed: "Feed",
++  drink: "Give water",
++  pet: "Cuddle & stroke",
++};
++
++export const CARE_REACTION_EN: Readonly<Record<string, readonly string[]>> = {
++  "feed:labubu": ["Yum! Chomp chomp!", "Full belly, thank you!", "So crispy and delicious!"],
++  "feed:pikachu": ["Pika! Those berries are tasty!", "Charged up with spark energy!", "Pika-pi~ just a little more!"],
++  "drink:labubu": ["So refreshing!", "Wide awake after that drink!", "Sweet forest honey water!"],
++  "drink:pikachu": ["Pika~ ice cold!", "Vitality surging up!", "Sparks flying everywhere!"],
++  "pet:labubu": ["Heehee, keep stroking!", "Blushing already~", "Affection skyrocketing!"],
++  "pet:pikachu": ["Pika-chuuu~ so warm!", "Happy lightning tail wag!", "Too happy, eyes sparkling!"],
++};
+diff --git a/src/lib/petClub/engine.ts b/src/lib/petClub/engine.ts
+new file mode 100644
+index 0000000..6233ca5
+--- /dev/null
++++ b/src/lib/petClub/engine.ts
+@@ -0,0 +1,417 @@
++/**
++ * Engine toán học thuần cho /pet-club:
++ * - Khung giờ vàng xé túi mù theo giờ Việt Nam UTC+7 (07:00–08:00, 12:00–13:00, 00:00–01:00).
++ * - Chu kỳ tích lũy thời gian trong chuồng + điểm chăm sóc để mở khóa tuần tự.
++ * - Xác suất biến thiên (Variable Ratio) + cơ chế Mảnh Hộp Bí Ẩn (Pity) & Chuỗi Streak 3/7/14 ngày.
++ */
++
++import {
++  PET_CLUB_CHARACTERS,
++  RARITY_TIERS,
++  charactersByTier,
++  type PetCharacterEntry,
++  type PetRarityTier,
++} from "./catalog";
++
++export const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
++
++export type GoldenWindowId = "midnight" | "dawn" | "noon";
++
++export interface GoldenWindowSpec {
++  id: GoldenWindowId;
++  name: string;
++  shortLabel: string;
++  startHour: number;
++  endHour: number;
++  timeRangeLabel: string;
++  secretBoost: boolean;
++  highlightNote: string;
++}
++
++/** 3 khung giờ vàng mỗi ngày (UTC+7). */
++export const GOLDEN_WINDOWS: readonly GoldenWindowSpec[] = [
++  {
++    id: "dawn",
++    name: "Túi mù Bình Minh",
++    shortLabel: "Bình Minh",
++    startHour: 7,
++    endHour: 8,
++    timeRangeLabel: "07:00 – 08:00",
++    secretBoost: false,
++    highlightNote: "Khởi động ngày mới · mở khóa chu kỳ sáng",
++  },
++  {
++    id: "noon",
++    name: "Túi mù Giữa Trưa",
++    shortLabel: "Giữa Trưa",
++    startHour: 12,
++    endHour: 13,
++    timeRangeLabel: "12:00 – 13:00",
++    secretBoost: false,
++    highlightNote: "Giờ nghỉ trưa · tích lũy mảnh hộp",
++  },
++  {
++    id: "midnight",
++    name: "Túi mù Nửa Đêm",
++    shortLabel: "Nửa Đêm · 2× Secret",
++    startHour: 0,
++    endHour: 1,
++    timeRangeLabel: "00:00 – 01:00",
++    secretBoost: true,
++    highlightNote: "Tăng gấp đôi xác suất Secret (6% → 12%)",
++  },
++] as const;
++
++export interface VietnamWindowState {
++  vnDate: string;
++  vnTimeLabel: string;
++  hour: number;
++  minute: number;
++  second: number;
++  activeWindow: GoldenWindowSpec | null;
++  activeWindowRemainingSec: number;
++  nextWindow: GoldenWindowSpec;
++  nextWindowInSec: number;
++  nextWindowAtIso: string;
++}
++
++function pad2(n: number): string {
++  return String(n).padStart(2, "0");
++}
++
++/** Chuyển mốc Unix ms sang ngày/giờ Việt Nam UTC+7 và tính khung giờ vàng hiện tại / kế tiếp. */
++export function getVietnamWindowState(nowMs: number): VietnamWindowState {
++  const shifted = new Date(nowMs + VN_OFFSET_MS);
++  const year = shifted.getUTCFullYear();
++  const month = shifted.getUTCMonth() + 1;
++  const day = shifted.getUTCDate();
++  const hour = shifted.getUTCHours();
++  const minute = shifted.getUTCMinutes();
++  const second = shifted.getUTCSeconds();
++
++  const vnDate = `${year}-${pad2(month)}-${pad2(day)}`;
++  const vnTimeLabel = `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
++  const secOfDay = hour * 3600 + minute * 60 + second;
++
++  const sortedByHour: GoldenWindowSpec[] = [
++    GOLDEN_WINDOWS[2], // 00:00
++    GOLDEN_WINDOWS[0], // 07:00
++    GOLDEN_WINDOWS[1], // 12:00
++  ];
++
++  let activeWindow: GoldenWindowSpec | null = null;
++  let activeWindowRemainingSec = 0;
++
++  for (const win of sortedByHour) {
++    const startSec = win.startHour * 3600;
++    const endSec = win.endHour * 3600;
++    const inWindow =
++      secOfDay >= startSec &&
++      secOfDay < endSec;
++    if (inWindow) {
++      activeWindow = win;
++      activeWindowRemainingSec = Math.max(1, endSec - secOfDay);
++      break;
++    }
++  }
++
++  let nextWindow: GoldenWindowSpec = sortedByHour[0];
++  let nextWindowInSec = 86400 - secOfDay;
++  for (const win of sortedByHour) {
++    const startSec = win.startHour * 3600;
++    if (startSec > secOfDay) {
++      nextWindow = win;
++      nextWindowInSec = startSec - secOfDay;
++      break;
++    }
++  }
++
++  const nextWindowAtIso = new Date(nowMs + nextWindowInSec * 1000).toISOString();
++
++  return {
++    vnDate,
++    vnTimeLabel,
++    hour,
++    minute,
++    second,
++    activeWindow,
++    activeWindowRemainingSec,
++    nextWindow,
++    nextWindowInSec,
++    nextWindowAtIso,
++  };
++}
++
++export function previousVnDate(vnDate: string): string {
++  const [y, m, d] = vnDate.split("-").map(Number);
++  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1) - 86400_000);
++  return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
++}
++
++export const STREAK_MILESTONES = [3, 7, 14] as const;
++export const SHARDS_FOR_GUARANTEED_NEW = 100;
++export const HEARTBEAT_STEP_SECONDS = 60;
++export const HEARTBEAT_MIN_INTERVAL_SECONDS = 50;
++
++export type CareActionType = "feed" | "drink" | "pet";
++
++export interface CareActionRule {
++  id: CareActionType;
++  label: string;
++  statLabel: string;
++  cooldownSec: number;
++  energyDelta: number;
++  hydrationDelta: number;
++  happinessDelta: number;
++  carePoints: number;
++  affectionGain: number;
++  mood: "happy" | "heart" | "shy" | "music";
++  reactionsLabubu: readonly string[];
++  reactionsPikachu: readonly string[];
++}
++
++export const CARE_ACTIONS: Record<CareActionType, CareActionRule> = {
++  feed: {
++    id: "feed",
++    label: "Cho ăn",
++    statLabel: "Năng lượng",
++    cooldownSec: 30,
++    energyDelta: 18,
++    hydrationDelta: 2,
++    happinessDelta: 4,
++    carePoints: 10,
++    affectionGain: 6,
++    mood: "happy",
++    reactionsLabubu: ["Ngon quá! Chomp chomp!", "No bụng rồi, cảm ơn bạn!", "Bánh giòn tan luôn!"],
++    reactionsPikachu: ["Pika! Quả mọng ngon quá!", "Đầy năng lượng sét rồi!", "Pika-pi~ thêm chút nữa!"],
++  },
++  drink: {
++    id: "drink",
++    label: "Cho uống",
++    statLabel: "Sức sống",
++    cooldownSec: 30,
++    energyDelta: 2,
++    hydrationDelta: 20,
++    happinessDelta: 4,
++    carePoints: 10,
++    affectionGain: 6,
++    mood: "music",
++    reactionsLabubu: ["Mát lành quá đi!", "Uống xong tỉnh táo liền!", "Nước mật rừng thơm quá!"],
++    reactionsPikachu: ["Pika~ mát lạnh sảng khoái!", "Sức sống dâng tràn rồi!", "Tia điện sáng bừng luôn!"],
++  },
++  pet: {
++    id: "pet",
++    label: "Nựng / Vuốt ve",
++    statLabel: "Hạnh phúc",
++    cooldownSec: 15,
++    energyDelta: 0,
++    hydrationDelta: 0,
++    happinessDelta: 16,
++    carePoints: 8,
++    affectionGain: 8,
++    mood: "heart",
++    reactionsLabubu: ["Hihi thích quá, vuốt nữa đi!", "Đỏ mặt rồi nè~", "Cảm giác thân thiết tăng vọt!"],
++    reactionsPikachu: ["Pika-chuuu~ ấm áp quá!", "Vẫy đuôi tia chớp mừng rỡ!", "Tím mắt vì quá vui luôn!"],
++  },
++};
++
++export interface CycleRequirement {
++  presenceSeconds: number;
++  carePoints: number;
++  cycleNumber: number;
++}
++
++/**
++ * Điều kiện mở khóa tuần tự cho lượt xé túi mù kế tiếp:
++ * tăng dần nhẹ theo số bé đã sở hữu, đảm bảo user thực sự ở lại chuồng và chăm bé.
++ */
++export function cycleRequirementsForOwnedCount(ownedCount: number): CycleRequirement {
++  const safeOwned = Math.max(0, Math.min(PET_CLUB_CHARACTERS.length, Math.floor(ownedCount)));
++  const tierStep = Math.floor(Math.max(0, safeOwned - 1) / 2);
++  const presenceSeconds = Math.min(600, 180 + tierStep * 60); // 3 phút → tối đa 10 phút
++  const carePoints = Math.min(90, 30 + tierStep * 10); // 30 → tối đa 90 điểm chăm sóc
++  return {
++    presenceSeconds,
++    carePoints,
++    cycleNumber: safeOwned + 1,
++  };
++}
++
++export interface PetVitals {
++  energy: number;
++  hydration: number;
++  happiness: number;
++}
++
++/** Suy giảm tự nhiên nhẹ theo giờ (không tụt dưới 15 để giữ cảm giác dễ thương, khuyến khích quay lại). */
++export function applyStatDecay(vitals: PetVitals, lastDecayAtSec: number, nowSec: number): PetVitals {
++  if (!lastDecayAtSec || nowSec <= lastDecayAtSec) {
++    return {
++      energy: clampStat(vitals.energy),
++      hydration: clampStat(vitals.hydration),
++      happiness: clampStat(vitals.happiness),
++    };
++  }
++  const elapsedHours = Math.floor((nowSec - lastDecayAtSec) / 3600);
++  if (elapsedHours <= 0) {
++    return {
++      energy: clampStat(vitals.energy),
++      hydration: clampStat(vitals.hydration),
++      happiness: clampStat(vitals.happiness),
++    };
++  }
++  return {
++    energy: Math.max(15, clampStat(vitals.energy) - elapsedHours * 2),
++    hydration: Math.max(15, clampStat(vitals.hydration) - elapsedHours * 2),
++    happiness: Math.max(15, clampStat(vitals.happiness) - elapsedHours),
++  };
++}
++
++export function clampStat(v: number): number {
++  return Math.max(0, Math.min(100, Math.round(v)));
++}
++
++export interface AffectionLevelInfo {
++  level: number;
++  title: string;
++  currentInLevel: number;
++  nextThreshold: number;
++  progressPct: number;
++}
++
++const AFFECTION_TITLES = [
++  "Mới làm quen",
++  "Bạn cùng chuồng",
++  "Thân thiết",
++  "Tri kỷ pixel",
++  "Gắn kết tuyệt đối",
++] as const;
++
++export function affectionLevelInfo(affection: number): AffectionLevelInfo {
++  const safe = Math.max(0, Math.floor(affection));
++  const step = 120;
++  const level = Math.floor(safe / step) + 1;
++  const currentInLevel = safe % step;
++  const titleIndex = Math.min(AFFECTION_TITLES.length - 1, level - 1);
++  return {
++    level,
++    title: AFFECTION_TITLES[titleIndex],
++    currentInLevel,
++    nextThreshold: step,
++    progressPct: Math.min(100, Math.round((currentInLevel / step) * 100)),
++  };
++}
++
++export function computeUpdatedStreak(
++  lastCareVnDate: string | null,
++  currentStreak: number,
++  bestStreak: number,
++  todayVnDate: string,
++): { careStreak: number; bestStreak: number; lastCareVnDate: string } {
++  if (lastCareVnDate === todayVnDate) {
++    const safeStreak = Math.max(1, currentStreak);
++    return {
++      careStreak: safeStreak,
++      bestStreak: Math.max(bestStreak, safeStreak),
++      lastCareVnDate: todayVnDate,
++    };
++  }
++  const yesterday = previousVnDate(todayVnDate);
++  const nextStreak = lastCareVnDate === yesterday ? Math.max(1, currentStreak) + 1 : 1;
++  return {
++    careStreak: nextStreak,
++    bestStreak: Math.max(bestStreak, nextStreak),
++    lastCareVnDate: todayVnDate,
++  };
++}
++
++/** Danh sách mốc streak (3 / 7 / 14 ngày) đã đạt nhưng chưa nhận vé Xé Túi Chắc Chắn Ra Bé Mới. */
++export function unclaimedStreakMilestones(
++  bestStreak: number,
++  claimed: readonly number[],
++): number[] {
++  const claimedSet = new Set(claimed);
++  return STREAK_MILESTONES.filter((m) => bestStreak >= m && !claimedSet.has(m));
++}
++
++/** RNG an toàn bằng Web Crypto của trình duyệt. */
++export function secureRandomUnit(): number {
++  const buf = new Uint32Array(1);
++  crypto.getRandomValues(buf);
++  return buf[0] / 4294967296;
++}
++
++/** Chọn ngẫu nhiên 01 bé khởi đầu thuộc nhóm Common khi vừa mua gói VIP Care Pass. */
++export function pickStarterCharacter(rng: () => number = secureRandomUnit): PetCharacterEntry {
++  const commons = charactersByTier("common");
++  const idx = Math.min(commons.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * commons.length));
++  return commons[idx];
++}
++
++/** Quay túi mù theo tỷ lệ toán học; khung `midnight` (00:00–01:00) tăng gấp đôi xác suất Secret. */
++export function rollBlindBoxCharacter(
++  windowId: GoldenWindowId,
++  rng: () => number = secureRandomUnit,
++): PetCharacterEntry {
++  const isMidnight = windowId === "midnight";
++  const secretCutoff = isMidnight ? RARITY_TIERS.secret.midnightRatePct : RARITY_TIERS.secret.normalRatePct;
++  const rareCutoff = secretCutoff + (isMidnight ? RARITY_TIERS.rare.midnightRatePct : RARITY_TIERS.rare.normalRatePct);
++
++  const rollPct = Math.max(0, Math.min(0.999999, rng())) * 100;
++  let tier: PetRarityTier = "common";
++  if (rollPct < secretCutoff) tier = "secret";
++  else if (rollPct < rareCutoff) tier = "rare";
++
++  const pool = charactersByTier(tier);
++  const subRoll = Math.max(0, Math.min(0.999999, rng()));
++  const idx = Math.min(pool.length - 1, Math.floor(subRoll * pool.length));
++  return pool[idx];
++}
++
++/**
++ * Xé Túi Mù Chắc Chắn Ra Bé Mới (Pity Mảnh Hộp hoặc Mốc Streak 3/7/14 ngày):
++ * ưu tiên theo bậc độ hiếm còn thiếu (Common → Rare → Secret theo trọng số ưu tiên cao hơn khi càng về cuối),
++ * đảm bảo 100% không trùng nếu user chưa đủ 18 bé.
++ */
++export function rollGuaranteedNewCharacter(
++  ownedSlugs: ReadonlySet<string>,
++  rng: () => number = secureRandomUnit,
++): PetCharacterEntry | null {
++  const unowned = PET_CLUB_CHARACTERS.filter((c) => !ownedSlugs.has(c.slug));
++  if (unowned.length === 0) return null;
++
++  // Ưu tiên phân bổ theo bậc độ hiếm: Secret được trọng số cao nhất trong lượt bảo hiểm, kế đến Rare, rồi Common.
++  const tierWeight: Record<PetRarityTier, number> = {
++    secret: 45,
++    rare: 35,
++    common: 20,
++  };
++
++  const availableTiers = (["secret", "rare", "common"] as const).filter((tier) =>
++    unowned.some((c) => c.tier === tier),
++  );
++  const totalWeight = availableTiers.reduce((sum, tier) => sum + tierWeight[tier], 0);
++  const pickWeight = Math.max(0, Math.min(0.999999, rng())) * totalWeight;
++
++  let chosenTier: PetRarityTier = availableTiers[0];
++  let acc = 0;
++  for (const tier of availableTiers) {
++    acc += tierWeight[tier];
++    if (pickWeight < acc) {
++      chosenTier = tier;
++      break;
++    }
++  }
++
++  const pool = unowned.filter((c) => c.tier === chosenTier);
++  const idx = Math.min(pool.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * pool.length));
++  return pool[idx];
++}
++
++export function formatCountdownHms(totalSeconds: number): string {
++  const safe = Math.max(0, Math.floor(totalSeconds));
++  const h = Math.floor(safe / 3600);
++  const m = Math.floor((safe % 3600) / 60);
++  const s = safe % 60;
++  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
++}
+diff --git a/src/lib/petClub/labubuArt.ts b/src/lib/petClub/labubuArt.ts
+new file mode 100644
+index 0000000..bc15a4b
+--- /dev/null
++++ b/src/lib/petClub/labubuArt.ts
+@@ -0,0 +1,248 @@
++/**
++ * Labubu inline SVG cho Pet Club (`/pet-club`).
++ * Phong cách Flat Geometric Block (Minecraft tối giản): 100% <rect> sắc cạnh 0px,
++ * màu phẳng, không đường cong/gradient/viền đen.
++ * Biểu cảm được đổi bằng data-mood trên nút chứa SVG.
++ */
++
++export const LABUBU_STAGE_NAMES = [
++  "Trứng mới",
++  "Mầm nhỏ",
++  "Bạn đồng hành",
++  "Rất vui vẻ",
++  "Labubu trưởng thành",
++] as const;
++
++export function labubuStageName(stage: number): string {
++  const index = Math.max(0, Math.min(LABUBU_STAGE_NAMES.length - 1, Math.floor(stage)));
++  return LABUBU_STAGE_NAMES[index];
++}
++
++export interface LabubuBlockPalette {
++  fur: string;
++  furShade: string;
++  furLight: string;
++  face: string;
++  earInner: string;
++  cheek: string;
++  cheekHot: string;
++  nose: string;
++  ground: string;
++  particleA: string;
++  particleB: string;
++  accent: string;
++}
++
++export const LABUBU_PALETTES = {
++  chestnut: {
++    fur: "#795548",
++    furShade: "#5D4037",
++    furLight: "#8D6E63",
++    face: "#F5EFE6",
++    earInner: "#F48FB1",
++    cheek: "#F48FB1",
++    cheekHot: "#FF4D6D",
++    nose: "#E5989B",
++    ground: "#D7CCC8",
++    particleA: "#FBBC05",
++    particleB: "#81C784",
++    accent: "#4A7C59",
++  },
++  cream: {
++    fur: "#F5EFE6",
++    furShade: "#DDD1C1",
++    furLight: "#FFFDF9",
++    face: "#FFF9F2",
++    earInner: "#E5989B",
++    cheek: "#FF8A80",
++    cheekHot: "#FF4D6D",
++    nose: "#C97B7F",
++    ground: "#D7CCC8",
++    particleA: "#FBBC05",
++    particleB: "#F48FB1",
++    accent: "#795548",
++  },
++  rose: {
++    fur: "#E5989B",
++    furShade: "#C97B7F",
++    furLight: "#F2B5B8",
++    face: "#F5EFE6",
++    earInner: "#FDE2E4",
++    cheek: "#F48FB1",
++    cheekHot: "#FF4D6D",
++    nose: "#795548",
++    ground: "#D7CCC8",
++    particleA: "#FBBC05",
++    particleB: "#FF8A80",
++    accent: "#795548",
++  },
++  moss: {
++    fur: "#4A7C59",
++    furShade: "#355E42",
++    furLight: "#6B9E78",
++    face: "#F5EFE6",
++    earInner: "#F48FB1",
++    cheek: "#FF8A80",
++    cheekHot: "#FF4D6D",
++    nose: "#E5989B",
++    ground: "#D7CCC8",
++    particleA: "#FBBC05",
++    particleB: "#81C784",
++    accent: "#FBBC05",
++  },
++} as const satisfies Record<string, LabubuBlockPalette>;
++
++function pixelTeeth(yTop: number, count: 3 | 5, mouthHeight: number): string {
++  const startX = count === 5 ? 46 : 51;
++  const cols = Array.from({ length: count }, (_, i) => startX + i * 6);
++  const mouthW = count === 5 ? 32 : 22;
++  const mouthX = count === 5 ? 44 : 49;
++  const corners = count === 5
++    ? `<rect x="41" y="${yTop - 2}" width="3" height="4" fill="#141413"/><rect x="76" y="${yTop - 2}" width="3" height="4" fill="#141413"/>`
++    : "";
++  const teeth = cols
++    .map(
++      (x) => `<rect x="${x}" y="${yTop}" width="4" height="3" fill="#FFFFFF"/><rect x="${x + 1}" y="${yTop + 3}" width="2" height="2" fill="#FFFFFF"/>`,
++    )
++    .join("");
++  return `${corners}<rect x="${mouthX}" y="${yTop}" width="${mouthW}" height="${mouthHeight}" fill="#141413"/>${teeth}`;
++}
++
++function labubuFaces(p: LabubuBlockPalette): string {
++  const rectEyes = `<g class="lb-eye lb-eye-l"><rect x="44" y="49" width="6" height="10" fill="#141413"/><rect x="45" y="50" width="2" height="3" fill="#FFFFFF"/></g><g class="lb-eye lb-eye-r"><rect x="70" y="49" width="6" height="10" fill="#141413"/><rect x="71" y="50" width="2" height="3" fill="#FFFFFF"/></g>`;
++  return `<g class="lb-face lb-face-calm">
++      ${rectEyes}
++      ${pixelTeeth(66, 5, 5)}
++    </g>
++    <g class="lb-face lb-face-happy">
++      <rect x="43" y="49" width="4" height="3" fill="#141413"/><rect x="47" y="52" width="4" height="3" fill="#141413"/><rect x="43" y="55" width="4" height="3" fill="#141413"/>
++      <rect x="73" y="49" width="4" height="3" fill="#141413"/><rect x="69" y="52" width="4" height="3" fill="#141413"/><rect x="73" y="55" width="4" height="3" fill="#141413"/>
++      <rect x="35" y="59" width="7" height="6" fill="${p.cheekHot}"/><rect x="78" y="59" width="7" height="6" fill="${p.cheekHot}"/>
++      ${pixelTeeth(65, 5, 7)}
++      <rect x="56" y="71" width="8" height="2" fill="#FF8A80"/>
++    </g>
++    <g class="lb-face lb-face-shy">
++      <rect x="42" y="53" width="3" height="3" fill="#141413"/><rect x="45" y="50" width="4" height="3" fill="#141413"/><rect x="49" y="53" width="3" height="3" fill="#141413"/>
++      <rect x="68" y="53" width="3" height="3" fill="#141413"/><rect x="71" y="50" width="4" height="3" fill="#141413"/><rect x="75" y="53" width="3" height="3" fill="#141413"/>
++      <rect x="35" y="59" width="8" height="6" fill="#FF8A80"/><rect x="77" y="59" width="8" height="6" fill="#FF8A80"/>
++      ${pixelTeeth(66, 3, 4)}
++    </g>
++    <g class="lb-face lb-face-heart">
++      <rect x="42" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="48" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="42" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="45" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="68" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="74" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="68" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="71" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="35" y="59" width="7" height="6" fill="#FF4D6D"/><rect x="78" y="59" width="7" height="6" fill="#FF4D6D"/>
++      ${pixelTeeth(65, 5, 6)}
++    </g>
++    <g class="lb-face lb-face-music">
++      <rect x="44" y="49" width="6" height="10" fill="#141413"/><rect x="45" y="50" width="2" height="3" fill="#FFFFFF"/><rect x="48" y="55" width="2" height="2" fill="#FBBC05"/>
++      <rect x="70" y="49" width="6" height="10" fill="#141413"/><rect x="71" y="50" width="2" height="3" fill="#FFFFFF"/><rect x="74" y="55" width="2" height="2" fill="#FBBC05"/>
++      ${pixelTeeth(66, 5, 5)}
++      <rect x="101" y="18" width="3" height="14" fill="#4A7C59"/><rect x="104" y="18" width="6" height="4" fill="#4A7C59"/><rect x="97" y="29" width="7" height="5" fill="#4A7C59"/>
++    </g>`;
++}
++
++function eggStageSvg(): string {
++  const p = LABUBU_PALETTES.chestnut;
++  return `<svg class="labubu-svg" viewBox="0 0 120 136" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
++  <rect class="lb-ground" x="16" y="118" width="88" height="6" fill="${p.ground}"/>
++  <g class="lb-body">
++    <g class="lb-head">
++      <rect x="44" y="50" width="32" height="10" fill="#F5EFE6"/>
++      <rect x="36" y="60" width="48" height="58" fill="#F5EFE6"/>
++      <rect x="36" y="108" width="48" height="10" fill="#DDD1C1"/>
++      <rect x="78" y="60" width="6" height="58" fill="#DDD1C1"/>
++      <rect x="40" y="76" width="10" height="4" fill="#795548"/>
++      <rect x="50" y="80" width="10" height="4" fill="#795548"/>
++      <rect x="60" y="76" width="10" height="4" fill="#795548"/>
++      <rect x="70" y="80" width="10" height="4" fill="#795548"/>
++      <rect x="52" y="44" width="16" height="6" fill="#E5989B"/>
++      <g class="lb-face lb-face-calm">
++        <g class="lb-eye lb-eye-l"><rect x="48" y="90" width="5" height="6" fill="#141413"/><rect x="49" y="91" width="2" height="2" fill="#FFFFFF"/></g>
++        <g class="lb-eye lb-eye-r"><rect x="67" y="90" width="5" height="6" fill="#141413"/><rect x="68" y="91" width="2" height="2" fill="#FFFFFF"/></g>
++      </g>
++      <g class="lb-face lb-face-happy"><rect x="48" y="91" width="5" height="3" fill="#141413"/><rect x="67" y="91" width="5" height="3" fill="#141413"/></g>
++      <g class="lb-face lb-face-shy"><rect x="48" y="91" width="5" height="3" fill="#141413"/><rect x="67" y="91" width="5" height="3" fill="#141413"/></g>
++      <g class="lb-face lb-face-heart"><rect x="48" y="90" width="5" height="5" fill="#FF4D6D"/><rect x="67" y="90" width="5" height="5" fill="#FF4D6D"/></g>
++      <g class="lb-face lb-face-music"><rect x="48" y="90" width="5" height="6" fill="#141413"/><rect x="67" y="90" width="5" height="6" fill="#141413"/></g>
++    </g>
++  </g>
++  <rect class="lb-spark lb-spark-a" x="18" y="54" width="6" height="6" fill="#FBBC05"/>
++  <rect class="lb-spark lb-spark-b" x="96" y="46" width="5" height="5" fill="#81C784"/>
++</svg>`;
++}
++
++/**
++ * Render nhân vật Labubu theo Flat Geometric Block (<rect> 0px).
++ * Tầng phát triển 1..4 giữ cùng tỷ lệ và đế đất #D7CCC8 với treeShape().
++ */
++export function labubuSvg(stage: number, variant: keyof typeof LABUBU_PALETTES = "chestnut"): string {
++  const s = Math.max(0, Math.min(4, Math.floor(stage)));
++  if (s <= 0) return eggStageSvg();
++
++  const p = LABUBU_PALETTES[variant];
++  const earOffset = s === 1 ? 6 : 0;
++  const collar = s >= 3
++    ? `<rect x="40" y="78" width="40" height="6" fill="${p.accent}"/><rect x="56" y="84" width="8" height="4" fill="#81C784"/>`
++    : "";
++  const headAccessory = s === 3
++    ? `<rect x="58" y="24" width="4" height="10" fill="#4A7C59"/><rect x="62" y="20" width="8" height="6" fill="#81C784"/>`
++    : s >= 4
++      ? `<rect x="51" y="29" width="18" height="5" fill="#FBBC05"/><rect x="51" y="24" width="4" height="5" fill="#FBBC05"/><rect x="58" y="23" width="4" height="6" fill="#FBBC05"/><rect x="65" y="24" width="4" height="5" fill="#FBBC05"/><rect x="59" y="30" width="2" height="2" fill="#4A7C59"/>`
++      : "";
++  const extraSpark = s >= 3
++    ? `<rect class="lb-spark lb-spark-c" x="16" y="74" width="4" height="4" fill="#F48FB1"/>`
++    : "";
++
++  return `<svg class="labubu-svg" viewBox="0 0 120 136" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
++  <rect class="lb-ground" x="16" y="118" width="88" height="6" fill="${p.ground}"/>
++  <g class="lb-body">
++    <rect x="41" y="106" width="14" height="8" fill="${p.furShade}"/>
++    <rect x="39" y="112" width="16" height="6" fill="${p.face}"/>
++    <rect x="65" y="106" width="14" height="8" fill="${p.furShade}"/>
++    <rect x="65" y="112" width="16" height="6" fill="${p.face}"/>
++    <g class="lb-arm lb-arm-l">
++      <rect x="24" y="82" width="12" height="14" fill="${p.fur}"/>
++      <rect x="24" y="94" width="10" height="6" fill="${p.face}"/>
++    </g>
++    <g class="lb-arm lb-arm-r">
++      <rect x="84" y="82" width="12" height="14" fill="${p.fur}"/>
++      <rect x="86" y="94" width="10" height="6" fill="${p.face}"/>
++    </g>
++    <rect x="36" y="78" width="48" height="30" fill="${p.fur}"/>
++    <rect x="36" y="102" width="48" height="6" fill="${p.furShade}"/>
++    <rect x="46" y="84" width="28" height="20" fill="${p.face}"/>
++    ${collar}
++    <g class="lb-head">
++      <g class="lb-ear lb-ear-l">
++        <rect x="34" y="${12 + earOffset}" width="16" height="${28 - earOffset}" fill="${p.fur}"/>
++        <rect x="38" y="${8 + earOffset}" width="8" height="4" fill="${p.furLight}"/>
++        <rect x="38" y="${16 + earOffset}" width="8" height="${18 - earOffset}" fill="${p.earInner}"/>
++      </g>
++      <g class="lb-ear lb-ear-r">
++        <rect x="70" y="${12 + earOffset}" width="16" height="${28 - earOffset}" fill="${p.fur}"/>
++        <rect x="74" y="${8 + earOffset}" width="8" height="4" fill="${p.furLight}"/>
++        <rect x="74" y="${16 + earOffset}" width="8" height="${18 - earOffset}" fill="${p.earInner}"/>
++      </g>
++      ${headAccessory}
++      <rect x="34" y="34" width="52" height="4" fill="${p.furLight}"/>
++      <rect x="26" y="38" width="68" height="42" fill="${p.fur}"/>
++      <rect x="22" y="46" width="4" height="22" fill="${p.furShade}"/>
++      <rect x="94" y="46" width="4" height="22" fill="${p.furShade}"/>
++      <rect x="30" y="76" width="60" height="4" fill="${p.furShade}"/>
++      <rect x="38" y="42" width="44" height="4" fill="${p.face}"/>
++      <rect x="34" y="46" width="52" height="30" fill="${p.face}"/>
++      <rect x="58" y="59" width="4" height="3" fill="${p.nose}"/>
++      <g class="lb-cheeks">
++        <rect class="lb-cheek" x="36" y="60" width="6" height="5" fill="${p.cheek}"/>
++        <rect class="lb-cheek" x="78" y="60" width="6" height="5" fill="${p.cheek}"/>
++        <rect class="lb-cheek-hot" x="36" y="60" width="6" height="5" fill="${p.cheekHot}"/>
++        <rect class="lb-cheek-hot" x="78" y="60" width="6" height="5" fill="${p.cheekHot}"/>
++      </g>
++      ${labubuFaces(p)}
++    </g>
++  </g>
++  <rect class="lb-spark lb-spark-a" x="14" y="30" width="6" height="6" fill="${p.particleA}"/>
++  <rect class="lb-spark lb-spark-b" x="100" y="24" width="5" height="5" fill="${p.particleB}"/>
++  ${extraSpark}
++</svg>`;
++}
+diff --git a/src/lib/petClub/rareCharacters.ts b/src/lib/petClub/rareCharacters.ts
+new file mode 100644
+index 0000000..8ecbd50
+--- /dev/null
++++ b/src/lib/petClub/rareCharacters.ts
+@@ -0,0 +1,1686 @@
++/**
++ * Bộ sưu tập nhân vật hiếm Flat Geometric Block (<rect> 0px) cho Pet Club (`/pet-club`):
++ * Labubu hiếm + Pikachu hiếm, chép nguyên trạng từ bản nguồn kèm theo module này.
++ */
++
++function escapeHtml(value: string): string {
++  return value
++    .replace(/&/g, "&amp;")
++    .replace(/</g, "&lt;")
++    .replace(/>/g, "&gt;")
++    .replace(/"/g, "&quot;")
++    .replace(/'/g, "&#39;");
++}
++
++export type CharacterSpecies = "labubu" | "pikachu";
++export type CharacterPlanId = "grove" | "keeper" | "admin";
++export type CharacterVipLevel = "standard" | "high" | "ultra";
++export type CharacterMood = "calm" | "happy" | "shy" | "heart" | "music";
++
++export interface CharacterPalette {
++  bg: string;
++  fur: string;
++  furShade: string;
++  furLight: string;
++  face: string;
++  earInner: string;
++  earTip?: string;
++  cheek: string;
++  cheekHot: string;
++  nose: string;
++  ground: string;
++  particleA: string;
++  particleB: string;
++  accent: string;
++  accentAlt?: string;
++}
++
++export type CharacterAccessory =
++  | "berry-cap"
++  | "matcha-leaf"
++  | "taro-cloud"
++  | "pumpkin-hat"
++  | "arctic-scarf"
++  | "sakura-clip"
++  | "gold-emperor"
++  | "galaxy-astro"
++  | "honey-bee"
++  | "panda-bamboo"
++  | "pika-classic"
++  | "pika-detective"
++  | "pika-surf"
++  | "pika-ninja"
++  | "pika-shiny"
++  | "emerald-dragon"
++  | "cyber-neon"
++  | "obsidian-king"
++  | "crystal-aurora"
++  | "jade-lotus"
++  | "phoenix-ember"
++  | "lunar-eclipse"
++  | "steampunk-clock"
++  | "coral-mermaid"
++  | "phantom-opera"
++  | "velvet-vampire"
++  | "samurai-shogun"
++  | "porcelain-ming"
++  | "amber-fossil"
++  | "prism-diamond"
++  | "celestial-angel"
++  | "espresso-barista"
++  | "moss-guardian"
++  | "thunder-kirin"
++  | "starlight-alchemist";
++
++export interface RareCharacterSpec {
++  slug: string;
++  species: CharacterSpecies;
++  name: string;
++  shortLabel: string;
++  description: string;
++  rarityLabel: string;
++  planId: CharacterPlanId;
++  vipLevel: CharacterVipLevel;
++  quantity: number;
++  sortOrder: number;
++  defaultMood: CharacterMood;
++  accessory: CharacterAccessory;
++  palette: CharacterPalette;
++  nightBadge?: boolean;
++}
++
++export const RARE_LABUBUS: readonly RareCharacterSpec[] = [
++  {
++    slug: "labubu-berry-secret",
++    species: "labubu",
++    name: "Berry Secret (Dâu Rừng Hiếm)",
++    shortLabel: "Berry Secret",
++    description: "Labubu phúc bồn tử đội mũ lá dâu rừng và hạt lấp lánh.",
++    rarityLabel: "Secret · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 11,
++    defaultMood: "heart",
++    accessory: "berry-cap",
++    palette: {
++      bg: "#FDF2F6",
++      fur: "#AD1457",
++      furShade: "#880E4F",
++      furLight: "#D81B60",
++      face: "#F5EFE6",
++      earInner: "#F48FB1",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#795548",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#FF4D6D",
++      accent: "#2E7D32",
++      accentAlt: "#81C784",
++    },
++  },
++  {
++    slug: "labubu-matcha-zen",
++    species: "labubu",
++    name: "Matcha Zen (Trà Xanh Lá Dứa)",
++    shortLabel: "Matcha Zen",
++    description: "Labubu matcha tĩnh tâm với chồi trà non trên đỉnh đầu.",
++    rarityLabel: "Rare · 1/24",
++    planId: "grove",
++    vipLevel: "standard",
++    quantity: 1,
++    sortOrder: 12,
++    defaultMood: "calm",
++    accessory: "matcha-leaf",
++    palette: {
++      bg: "#EFF7F0",
++      fur: "#2E7D32",
++      furShade: "#1B5E20",
++      furLight: "#66BB6A",
++      face: "#F5EFE6",
++      earInner: "#F48FB1",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#795548",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#81C784",
++      accent: "#F5EFE6",
++      accentAlt: "#34A853",
++    },
++  },
++  {
++    slug: "labubu-taro-cloud",
++    species: "labubu",
++    name: "Taro Cloud (Khoai Môn Mây Tím)",
++    shortLabel: "Taro Cloud",
++    description: "Labubu khoai môn tím pastel cài mây trắng và sao vàng.",
++    rarityLabel: "Secret · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 13,
++    defaultMood: "music",
++    accessory: "taro-cloud",
++    palette: {
++      bg: "#F4F1FB",
++      fur: "#7E57C2",
++      furShade: "#5E35B1",
++      furLight: "#B39DDB",
++      face: "#F5EFE6",
++      earInner: "#F48FB1",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#5E35B1",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#B39DDB",
++      accent: "#FFFFFF",
++      accentAlt: "#FBBC05",
++    },
++  },
++  {
++    slug: "labubu-pumpkin-boo",
++    species: "labubu",
++    name: "Pumpkin Boo (Bí Ngô Phù Thủy)",
++    shortLabel: "Pumpkin Boo",
++    description: "Labubu bí ngô cam rực tinh nghịch với mũ phù thủy pixel.",
++    rarityLabel: "Limited Edition · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 14,
++    defaultMood: "happy",
++    accessory: "pumpkin-hat",
++    palette: {
++      bg: "#FFF5EC",
++      fur: "#EF6C00",
++      furShade: "#BF360C",
++      furLight: "#FF9800",
++      face: "#FFF3E0",
++      earInner: "#FFCC80",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#5D4037",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#FF7043",
++      accent: "#37474F",
++      accentAlt: "#FBBC05",
++    },
++  },
++  {
++    slug: "labubu-arctic-snow",
++    species: "labubu",
++    name: "Arctic Snow (Bông Tuyết Bắc Cực)",
++    shortLabel: "Arctic Snow",
++    description: "Labubu tuyết xám băng ấm áp với khăn quàng xanh dương.",
++    rarityLabel: "Rare · 1/24",
++    planId: "grove",
++    vipLevel: "standard",
++    quantity: 1,
++    sortOrder: 15,
++    defaultMood: "calm",
++    accessory: "arctic-scarf",
++    palette: {
++      bg: "#F0F7FA",
++      fur: "#90A4AE",
++      furShade: "#607D8B",
++      furLight: "#CFD8DC",
++      face: "#FFFFFF",
++      earInner: "#81D4FA",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#455A64",
++      ground: "#D7CCC8",
++      particleA: "#38BDF8",
++      particleB: "#FBBC05",
++      accent: "#0288D1",
++      accentAlt: "#BAE6FD",
++    },
++  },
++  {
++    slug: "labubu-sakura-mochi",
++    species: "labubu",
++    name: "Sakura Mochi (Anh Đào Ngọt)",
++    shortLabel: "Sakura Mochi",
++    description: "Labubu hoa anh đào hồng pastel cài hoa nở mùa xuân.",
++    rarityLabel: "Secret · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 16,
++    defaultMood: "shy",
++    accessory: "sakura-clip",
++    palette: {
++      bg: "#FFF3F7",
++      fur: "#F06292",
++      furShade: "#C2185B",
++      furLight: "#F8BBD0",
++      face: "#FFF5F7",
++      earInner: "#FFFFFF",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#AD1457",
++      ground: "#D7CCC8",
++      particleA: "#FF4D6D",
++      particleB: "#FBBC05",
++      accent: "#4A7C59",
++      accentAlt: "#FBBC05",
++    },
++  },
++  {
++    slug: "labubu-gold-imperial",
++    species: "labubu",
++    name: "Golden Emperor (Hoàng Kim Đế Vương)",
++    shortLabel: "Golden Emperor",
++    description: "Labubu hoàng kim siêu hiếm đội vương miện đính ngọc bích.",
++    rarityLabel: "Super Secret · 1/144",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 3,
++    sortOrder: 17,
++    defaultMood: "happy",
++    accessory: "gold-emperor",
++    palette: {
++      bg: "#FFFBEB",
++      fur: "#D97706",
++      furShade: "#92400E",
++      furLight: "#FBBF24",
++      face: "#FFF8E1",
++      earInner: "#FDE68A",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#795548",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#0F9D58",
++      accent: "#FBBC05",
++      accentAlt: "#0F9D58",
++    },
++  },
++  {
++    slug: "labubu-galaxy-astro",
++    species: "labubu",
++    name: "Astro Galaxy (Phi Hành Gia Vũ Trụ)",
++    shortLabel: "Astro Galaxy",
++    description: "Labubu vũ trụ xanh đêm với kính bảo hộ pixel phát sáng.",
++    rarityLabel: "Super Secret · 1/144",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 3,
++    sortOrder: 18,
++    defaultMood: "calm",
++    accessory: "galaxy-astro",
++    palette: {
++      bg: "#EFF4FF",
++      fur: "#1E3A8A",
++      furShade: "#172554",
++      furLight: "#3B82F6",
++      face: "#EFF6FF",
++      earInner: "#93C5FD",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#1E40AF",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#38BDF8",
++      accent: "#38BDF8",
++      accentAlt: "#BAE6FD",
++    },
++  },
++  {
++    slug: "labubu-honey-bee",
++    species: "labubu",
++    name: "Honey Bee (Ong Mật Năng Động)",
++    shortLabel: "Honey Bee",
++    description: "Labubu ong mật sọc vàng đen cùng đôi cánh pixel trắng.",
++    rarityLabel: "Rare · 1/24",
++    planId: "grove",
++    vipLevel: "standard",
++    quantity: 1,
++    sortOrder: 19,
++    defaultMood: "happy",
++    accessory: "honey-bee",
++    palette: {
++      bg: "#FEFCE8",
++      fur: "#F59E0B",
++      furShade: "#B45309",
++      furLight: "#FDE047",
++      face: "#FFF8E1",
++      earInner: "#FDE68A",
++      cheek: "#FF8A80",
++      cheekHot: "#FF4D6D",
++      nose: "#263238",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#81C784",
++      accent: "#263238",
++      accentAlt: "#E0F2FE",
++    },
++  },
++  {
++    slug: "labubu-panda-bamboo",
++    species: "labubu",
++    name: "Panda Bamboo (Gấu Trúc Lá Trúc)",
++    shortLabel: "Panda Bamboo",
++    description: "Labubu gấu trúc đen trắng hiếm cầm cành trúc xanh.",
++    rarityLabel: "Limited Edition · 1/144",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 3,
++    sortOrder: 20,
++    defaultMood: "calm",
++    accessory: "panda-bamboo",
++    palette: {
++      bg: "#F4F8F4",
++      fur: "#F5EFE6",
++      furShade: "#212121",
++      furLight: "#FFFFFF",
++      face: "#FFFFFF",
++      earInner: "#424242",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#212121",
++      ground: "#D7CCC8",
++      particleA: "#34A853",
++      particleB: "#FBBC05",
++      accent: "#34A853",
++      accentAlt: "#81C784",
++    },
++  },
++  {
++    slug: "labubu-emerald-dragon",
++    species: "labubu",
++    name: "Emerald Dragon (Rồng Ngọc Xanh Đêm)",
++    shortLabel: "Emerald Dragon",
++    description: "Labubu rồng ngọc xanh cực hiếm, xuất hiện chỉ ban đêm, mang badge Night để phân biệt.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 21,
++    defaultMood: "heart",
++    accessory: "emerald-dragon",
++    palette: {
++      bg: "#064E3B",
++      fur: "#0F766E",
++      furShade: "#065F46",
++      furLight: "#34D399",
++      face: "#F5EFE6",
++      earInner: "#34D399",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#065F46",
++      ground: "#D7CCC8",
++      particleA: "#34D399",
++      particleB: "#10B981",
++      accent: "#10B981",
++      accentAlt: "#34D399",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-cyber-neon",
++    species: "labubu",
++    name: "Cyber Neon (Neon Không Gian Đêm)",
++    shortLabel: "Cyber Neon",
++    description: "Labubu cyberpunk ánh neon rực rỡ ban đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 22,
++    defaultMood: "calm",
++    accessory: "cyber-neon",
++    palette: {
++      bg: "#020617",
++      fur: "#0F172A",
++      furShade: "#1E293B",
++      furLight: "#22D3EE",
++      face: "#E2E8F0",
++      earInner: "#22D3EE",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#1E293B",
++      ground: "#D7CCC8",
++      particleA: "#22D3EE",
++      particleB: "#06B6D4",
++      accent: "#22D3EE",
++      accentAlt: "#06B6D4",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-obsidian-king",
++    species: "labubu",
++    name: "Obsidian King (Vua Obsidian Đêm)",
++    shortLabel: "Obsidian King",
++    description: "Labubu đá obsidian đen tuyền dominance đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 23,
++    defaultMood: "happy",
++    accessory: "obsidian-king",
++    palette: {
++      bg: "#09090B",
++      fur: "#171717",
++      furShade: "#000000",
++      furLight: "#F5F5F4",
++      face: "#F5F5F4",
++      earInner: "#F59E0B",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#000000",
++      ground: "#D7CCC8",
++      particleA: "#F59E0B",
++      particleB: "#D97706",
++      accent: "#F59E0B",
++      accentAlt: "#D97706",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-crystal-aurora",
++    species: "labubu",
++    name: "Crystal Aurora (Tinh Thạch Bắc Cực Đêm)",
++    shortLabel: "Crystal Aurora",
++    description: "Labubu tinh thạch aurora lấp lánh trên bầu trời đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 24,
++    defaultMood: "music",
++    accessory: "crystal-aurora",
++    palette: {
++      bg: "#0B0C10",
++      fur: "#6D28D9",
++      furShade: "#4C1D95",
++      furLight: "#8B5CF6",
++      face: "#F3E8FF",
++      earInner: "#A78BFA",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#4C1D95",
++      ground: "#D7CCC8",
++      particleA: "#8B5CF6",
++      particleB: "#A78BFA",
++      accent: "#8B5CF6",
++      accentAlt: "#A78BFA",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-jade-lotus",
++    species: "labubu",
++    name: "Jade Lotus (Sen Ngọc Đêm)",
++    shortLabel: "Jade Lotus",
++    description: "Labubu sen ngọc kín đáo dưới ánh trăng đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 25,
++    defaultMood: "shy",
++    accessory: "jade-lotus",
++    palette: {
++      bg: "#F0FDF4",
++      fur: "#0F766E",
++      furShade: "#065F46",
++      furLight: "#34D399",
++      face: "#ECFDF5",
++      earInner: "#6EE7B7",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#065F46",
++      ground: "#D7CCC8",
++      particleA: "#34D399",
++      particleB: "#10B981",
++      accent: "#34D399",
++      accentAlt: "#10B981",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-phoenix-ember",
++    species: "labubu",
++    name: "Phoenix Ember (Phượng Hoàng Than Đêm)",
++    shortLabel: "Phoenix Ember",
++    description: "Labubu phượng hoàng than cháy nhẹ ban đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 26,
++    defaultMood: "heart",
++    accessory: "phoenix-ember",
++    palette: {
++      bg: "#18181B",
++      fur: "#7F1D1D",
++      furShade: "#450A0A",
++      furLight: "#EF4444",
++      face: "#FFF1F2",
++      earInner: "#EF4444",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#450A0A",
++      ground: "#D7CCC8",
++      particleA: "#EF4444",
++      particleB: "#F97316",
++      accent: "#EF4444",
++      accentAlt: "#F97316",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-lunar-eclipse",
++    species: "labubu",
++    name: "Lunar Eclipse (Mặt Trăng Đêm)",
++    shortLabel: "Lunar Eclipse",
++    description: "Labubu mặt trăng kín ánh trăng đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 27,
++    defaultMood: "calm",
++    accessory: "lunar-eclipse",
++    palette: {
++      bg: "#09090B",
++      fur: "#3F3F46",
++      furShade: "#27272A",
++      furLight: "#F59E0B",
++      face: "#FAFAF9",
++      earInner: "#F59E0B",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#27272A",
++      ground: "#D7CCC8",
++      particleA: "#F59E0B",
++      particleB: "#D97706",
++      accent: "#F59E0B",
++      accentAlt: "#D97706",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-steampunk-clock",
++    species: "labubu",
++    name: "Steampunk Clock (Đồng Hồ Hơi Nước Đêm)",
++    shortLabel: "Steampunk Clock",
++    description: "Labubu đồng hồ hơi nước kim loại tối cổ ban đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 28,
++    defaultMood: "happy",
++    accessory: "steampunk-clock",
++    palette: {
++      bg: "#18181B",
++      fur: "#403A3A",
++      furShade: "#292524",
++      furLight: "#D97706",
++      face: "#F5F5F4",
++      earInner: "#D97706",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#292524",
++      ground: "#D7CCC8",
++      particleA: "#D97706",
++      particleB: "#B45309",
++      accent: "#D97706",
++      accentAlt: "#B45309",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-coral-mermaid",
++    species: "labubu",
++    name: "Coral Mermaid (Ngư Nữ Sông Đá Đêm)",
++    shortLabel: "Coral Mermaid",
++    description: "Labubu ngư nữ đá san hô dưới biển đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 29,
++    defaultMood: "music",
++    accessory: "coral-mermaid",
++    palette: {
++      bg: "#030712",
++      fur: "#0F5257",
++      furShade: "#0E7490",
++      furLight: "#22D3EE",
++      face: "#F0FDFA",
++      earInner: "#22D3EE",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#0E7490",
++      ground: "#D7CCC8",
++      particleA: "#22D3EE",
++      particleB: "#06B6D4",
++      accent: "#22D3EE",
++      accentAlt: "#06B6D4",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-phantom-opera",
++    species: "labubu",
++    name: "Phantom Opera (Ma Quái Tuồng Đêm)",
++    shortLabel: "Phantom Opera",
++    description: "Labubu ma quái tuồng aria đêm tuyệt mỹ, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 30,
++    defaultMood: "heart",
++    accessory: "phantom-opera",
++    palette: {
++      bg: "#09090B",
++      fur: "#1C1917",
++      furShade: "#0F0D0C",
++      furLight: "#7F1D1D",
++      face: "#FFF1F2",
++      earInner: "#7F1D1D",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#0F0D0C",
++      ground: "#D7CCC8",
++      particleA: "#7F1D1D",
++      particleB: "#D97706",
++      accent: "#7F1D1D",
++      accentAlt: "#D97706",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-velvet-vampire",
++    species: "labubu",
++    name: "Velvet Vampire (Ma cà rồng Sam Đêm)",
++    shortLabel: "Velvet Vampire",
++    description: "Labubu ma cà rồng vải tuýp hồng tím đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 31,
++    defaultMood: "shy",
++    accessory: "velvet-vampire",
++    palette: {
++      bg: "#0F0013",
++      fur: "#581C87",
++      furShade: "#3B0764",
++      furLight: "#BE185D",
++      face: "#FDF4FF",
++      earInner: "#BE185D",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#3B0764",
++      ground: "#D7CCC8",
++      particleA: "#BE185D",
++      particleB: "#D97706",
++      accent: "#BE185D",
++      accentAlt: "#D97706",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-samurai-shogun",
++    species: "labubu",
++    name: "Samurai Shogun (Võ Sĩ Shōgun Đêm)",
++    shortLabel: "Samurai Shogun",
++    description: "Labubu võ sĩ shogun đeo nón הצבא đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 32,
++    defaultMood: "calm",
++    accessory: "samurai-shogun",
++    palette: {
++      bg: "#09090B",
++      fur: "#222222",
++      furShade: "#0B0B0B",
++      furLight: "#B45309",
++      face: "#F5F5F4",
++      earInner: "#B45309",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#0B0B0B",
++      ground: "#D7CCC8",
++      particleA: "#B45309",
++      particleB: "#7F3D1C",
++      accent: "#B45309",
++      accentAlt: "#7F3D1C",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-porcelain-ming",
++    species: "labubu",
++    name: "Porcelain Ming (Thổ Ceram Minh Đêm)",
++    shortLabel: "Porcelain Ming",
++    description: "Labubu thổ ceram nhà Minh trắng tinh tế đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 33,
++    defaultMood: "music",
++    accessory: "porcelain-ming",
++    palette: {
++      bg: "#0B1024",
++      fur: "#1E3A8A",
++      furShade: "#172554",
++      furLight: "#FBBF24",
++      face: "#F8FAFC",
++      earInner: "#FBBF24",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#172554",
++      ground: "#D7CCC8",
++      particleA: "#FBBF24",
++      particleB: "#1E3A8A",
++      accent: "#FBBF24",
++      accentAlt: "#1E3A8A",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-amber-fossil",
++    species: "labubu",
++    name: "Amber Fossil (Hóa Sil Máy Đêm)",
++    shortLabel: "Amber Fossil",
++    description: "Labubu hóa sil trong nhựa vàng ma sơn đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 34,
++    defaultMood: "heart",
++    accessory: "amber-fossil",
++    palette: {
++      bg: "#18181B",
++      fur: "#78350F",
++      furShade: "#451A03",
++      furLight: "#D97706",
++      face: "#FFFBEB",
++      earInner: "#FBBF24",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#451A03",
++      ground: "#D7CCC8",
++      particleA: "#D97706",
++      particleB: "#B45309",
++      accent: "#D97706",
++      accentAlt: "#B45309",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-prism-diamond",
++    species: "labubu",
++    name: "Prism Diamond (Kim Cương Thạch Đêm)",
++    shortLabel: "Prism Diamond",
++    description: "Labubu kim cương thạch phân tích ánh sao đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 35,
++    defaultMood: "calm",
++    accessory: "prism-diamond",
++    palette: {
++      bg: "#020617",
++      fur: "#1E293B",
++      furShade: "#0F172A",
++      furLight: "#8B5CF6",
++      face: "#F8FAFC",
++      earInner: "#8B5CF6",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#0F172A",
++      ground: "#D7CCC8",
++      particleA: "#8B5CF6",
++      particleB: "#C026D3",
++      accent: "#8B5CF6",
++      accentAlt: "#C026D3",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-celestial-angel",
++    species: "labubu",
++    name: "Celestial Angel (Thiên Sinh Thiên Thần Đêm)",
++    shortLabel: "Celestial Angel",
++    description: "Labubu thiên thần thiên văn trên bầu trời đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 36,
++    defaultMood: "heart",
++    accessory: "celestial-angel",
++    palette: {
++      bg: "#0B0C10",
++      fur: "#5B21B6",
++      furShade: "#4C1D95",
++      furLight: "#FBBF24",
++      face: "#F3E8FF",
++      earInner: "#A78BFA",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#4C1D95",
++      ground: "#D7CCC8",
++      particleA: "#FBBF24",
++      particleB: "#8B5CF6",
++      accent: "#FBBF24",
++      accentAlt: "#8B5CF6",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-espresso-barista",
++    species: "labubu",
++    name: "Espresso Barista (Phê Espresso Đêm)",
++    shortLabel: "Espresso Barista",
++    description: "Labubu barista phê espresso đen trong đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 37,
++    defaultMood: "music",
++    accessory: "espresso-barista",
++    palette: {
++      bg: "#18181B",
++      fur: "#451A03",
++      furShade: "#291304",
++      furLight: "#D97706",
++      face: "#FEF3C7",
++      earInner: "#D97706",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#291304",
++      ground: "#D7CCC8",
++      particleA: "#D97706",
++      particleB: "#B45309",
++      accent: "#D97706",
++      accentAlt: "#B45309",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-moss-guardian",
++    species: "labubu",
++    name: "Moss Guardian (Bảo Vệ Rêu Đêm)",
++    shortLabel: "Moss Guardian",
++    description: "Labubu bảo vệ rêu rừng đêm trinh trắc, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 38,
++    defaultMood: "calm",
++    accessory: "moss-guardian",
++    palette: {
++      bg: "#064E3B",
++      fur: "#14532D",
++      furShade: "#0F4D2C",
++      furLight: "#34D399",
++      face: "#F5F5F4",
++      earInner: "#34D399",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#0F4D2C",
++      ground: "#D7CCC8",
++      particleA: "#34D399",
++      particleB: "#10B981",
++      accent: "#34D399",
++      accentAlt: "#10B981",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-thunder-kirin",
++    species: "labubu",
++    name: "Thunder Kirin (Kilin Sét Đêm)",
++    shortLabel: "Thunder Kirin",
++    description: "Labubu kilin sét chớp ngút đêm, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 39,
++    defaultMood: "calm",
++    accessory: "thunder-kirin",
++    palette: {
++      bg: "#020617",
++      fur: "#0F172A",
++      furShade: "#020617",
++      furLight: "#F59E0B",
++      face: "#E2E8F0",
++      earInner: "#F59E0B",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#020617",
++      ground: "#D7CCC8",
++      particleA: "#F59E0B",
++      particleB: "#D97706",
++      accent: "#F59E0B",
++      accentAlt: "#D97706",
++    },
++    nightBadge: true,
++  },
++  {
++    slug: "labubu-starlight-alchemist",
++    species: "labubu",
++    name: "Starlight Alchemist (Hóa Học Sao Đêm)",
++    shortLabel: "Starlight Alchemist",
++    description: "Labubu hóa học sao giữa đêm kín, mang badge Night.",
++    rarityLabel: "Mythic · 1/512",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 5,
++    sortOrder: 40,
++    defaultMood: "calm",
++    accessory: "starlight-alchemist",
++    palette: {
++      bg: "#0A0A12",
++      fur: "#1E1B4B",
++      furShade: "#16152A",
++      furLight: "#FBBF24",
++      face: "#EFF6FF",
++      earInner: "#FBBF24",
++      cheek: "#F48FB1",
++      cheekHot: "#FF4D6D",
++      nose: "#16152A",
++      ground: "#D7CCC8",
++      particleA: "#FBBF24",
++      particleB: "#C026D3",
++      accent: "#FBBF24",
++      accentAlt: "#C026D3",
++    },
++    nightBadge: true,
++  },
++];
++
++export const RARE_PIKACHUS: readonly RareCharacterSpec[] = [
++  {
++    slug: "pikachu-classic-spark",
++    species: "pikachu",
++    name: "Pikachu Tia Chớp (Classic Spark)",
++    shortLabel: "Pikachu Tia Chớp",
++    description: "Pikachu vàng khối vuông với đuôi tia chớp và tia sét xanh.",
++    rarityLabel: "Pikachu Rare · 1/24",
++    planId: "grove",
++    vipLevel: "standard",
++    quantity: 1,
++    sortOrder: 21,
++    defaultMood: "calm",
++    accessory: "pika-classic",
++    palette: {
++      bg: "#FEFCE8",
++      fur: "#FBBC05",
++      furShade: "#D97706",
++      furLight: "#FDE047",
++      face: "#FBBC05",
++      earInner: "#F59E0B",
++      earTip: "#141413",
++      cheek: "#FF4D6D",
++      cheekHot: "#EF4444",
++      nose: "#141413",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#38BDF8",
++      accent: "#795548",
++      accentAlt: "#38BDF8",
++    },
++  },
++  {
++    slug: "pikachu-detective-hat",
++    species: "pikachu",
++    name: "Pikachu Thám Tử (Detective Cap)",
++    shortLabel: "Pikachu Thám Tử",
++    description: "Pikachu đội mũ thám tử nâu hạt dẻ cùng kính lúp pixel.",
++    rarityLabel: "Pikachu Secret · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 22,
++    defaultMood: "happy",
++    accessory: "pika-detective",
++    palette: {
++      bg: "#FBF6EE",
++      fur: "#FBBC05",
++      furShade: "#D97706",
++      furLight: "#FDE047",
++      face: "#FBBC05",
++      earInner: "#F59E0B",
++      earTip: "#141413",
++      cheek: "#FF4D6D",
++      cheekHot: "#EF4444",
++      nose: "#141413",
++      ground: "#D7CCC8",
++      particleA: "#38BDF8",
++      particleB: "#FBBC05",
++      accent: "#795548",
++      accentAlt: "#38BDF8",
++    },
++  },
++  {
++    slug: "pikachu-surf-wave",
++    species: "pikachu",
++    name: "Pikachu Lướt Sóng (Surfing Wave)",
++    shortLabel: "Pikachu Lướt Sóng",
++    description: "Pikachu đeo kính râm ngầu cùng khăn sóng biển xanh ngọc.",
++    rarityLabel: "Pikachu Limited · 1/72",
++    planId: "keeper",
++    vipLevel: "high",
++    quantity: 2,
++    sortOrder: 23,
++    defaultMood: "calm",
++    accessory: "pika-surf",
++    palette: {
++      bg: "#F0F9FF",
++      fur: "#FBC02D",
++      furShade: "#D97706",
++      furLight: "#FEF08A",
++      face: "#FBC02D",
++      earInner: "#F59E0B",
++      earTip: "#141413",
++      cheek: "#FF4D6D",
++      cheekHot: "#EF4444",
++      nose: "#141413",
++      ground: "#D7CCC8",
++      particleA: "#0288D1",
++      particleB: "#FBBC05",
++      accent: "#0288D1",
++      accentAlt: "#BAE6FD",
++    },
++  },
++  {
++    slug: "pikachu-forest-ninja",
++    species: "pikachu",
++    name: "Pikachu Ninja Rừng (Forest Ninja)",
++    shortLabel: "Pikachu Ninja",
++    description: "Pikachu đeo băng trán xanh rừng và phi tiêu shuriken pixel.",
++    rarityLabel: "Pikachu Secret · 1/144",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 3,
++    sortOrder: 24,
++    defaultMood: "shy",
++    accessory: "pika-ninja",
++    palette: {
++      bg: "#F4F8F4",
++      fur: "#FBBC05",
++      furShade: "#D97706",
++      furLight: "#FDE047",
++      face: "#FBBC05",
++      earInner: "#F59E0B",
++      earTip: "#141413",
++      cheek: "#FF4D6D",
++      cheekHot: "#EF4444",
++      nose: "#141413",
++      ground: "#D7CCC8",
++      particleA: "#34A853",
++      particleB: "#FBBC05",
++      accent: "#166534",
++      accentAlt: "#90A4AE",
++    },
++  },
++  {
++    slug: "pikachu-royal-shiny",
++    species: "pikachu",
++    name: "Pikachu Hoàng Kim Shiny (Shiny Crown)",
++    shortLabel: "Pikachu Shiny",
++    description: "Pikachu Shiny sắc cam vàng hiếm đội vương miện đính hồng ngọc.",
++    rarityLabel: "Super Secret · 1/144",
++    planId: "admin",
++    vipLevel: "ultra",
++    quantity: 3,
++    sortOrder: 25,
++    defaultMood: "heart",
++    accessory: "pika-shiny",
++    palette: {
++      bg: "#FFF7ED",
++      fur: "#F59E0B",
++      furShade: "#B45309",
++      furLight: "#FCD34D",
++      face: "#F59E0B",
++      earInner: "#D97706",
++      earTip: "#141413",
++      cheek: "#FF4D6D",
++      cheekHot: "#E11D48",
++      nose: "#141413",
++      ground: "#D7CCC8",
++      particleA: "#FBBC05",
++      particleB: "#38BDF8",
++      accent: "#FBBC05",
++      accentAlt: "#FF4D6D",
++    },
++  },
++];
++
++export const ALL_RARE_CHARACTERS: readonly RareCharacterSpec[] = [...RARE_LABUBUS, ...RARE_PIKACHUS];
++
++const BY_SLUG = new Map(ALL_RARE_CHARACTERS.map((c) => [c.slug, c]));
++
++export function findRareCharacterBySlug(slug: string): RareCharacterSpec | undefined {
++  return BY_SLUG.get(slug);
++}
++
++export function findRareCharacterByItemName(name: string): RareCharacterSpec | undefined {
++  const lower = name.toLowerCase();
++  return ALL_RARE_CHARACTERS.find((c) => c.name.toLowerCase() === lower || lower.includes(c.shortLabel.toLowerCase()));
++}
++
++function pixelTeeth(yTop: number, count: 3 | 5, mouthHeight: number): string {
++  const startX = count === 5 ? 46 : 51;
++  const cols = Array.from({ length: count }, (_, i) => startX + i * 6);
++  const mouthW = count === 5 ? 32 : 22;
++  const mouthX = count === 5 ? 44 : 49;
++  const corners = count === 5
++    ? `<rect x="41" y="${yTop - 2}" width="3" height="4" fill="#141413"/><rect x="76" y="${yTop - 2}" width="3" height="4" fill="#141413"/>`
++    : "";
++  const teeth = cols
++    .map(
++      (x) => `<rect x="${x}" y="${yTop}" width="4" height="3" fill="#FFFFFF"/><rect x="${x + 1}" y="${yTop + 3}" width="2" height="2" fill="#FFFFFF"/>`,
++    )
++    .join("");
++  return `${corners}<rect x="${mouthX}" y="${yTop}" width="${mouthW}" height="${mouthHeight}" fill="#141413"/>${teeth}`;
++}
++
++function pikaMouth(yTop: number, openSmile: boolean): string {
++  if (openSmile) {
++    return `<rect x="52" y="${yTop}" width="16" height="3" fill="#141413"/>
++      <rect x="54" y="${yTop + 3}" width="12" height="5" fill="#B91C1C"/>
++      <rect x="56" y="${yTop + 5}" width="8" height="3" fill="#FF8A80"/>`;
++  }
++  return `<rect x="50" y="${yTop}" width="4" height="3" fill="#141413"/>
++    <rect x="54" y="${yTop + 2}" width="4" height="3" fill="#141413"/>
++    <rect x="58" y="${yTop}" width="4" height="3" fill="#141413"/>
++    <rect x="62" y="${yTop + 2}" width="4" height="3" fill="#141413"/>
++    <rect x="66" y="${yTop}" width="4" height="3" fill="#141413"/>`;
++}
++
++function labubuFaces(p: CharacterPalette, accessory: CharacterAccessory): string {
++  const pandaPatches = accessory === "panda-bamboo"
++    ? `<rect x="41" y="47" width="11" height="13" fill="#212121"/><rect x="68" y="47" width="11" height="13" fill="#212121"/>`
++    : "";
++  const eyeColor = accessory === "panda-bamboo" ? "#FFFFFF" : "#141413";
++  const shineColor = accessory === "panda-bamboo" ? "#212121" : "#FFFFFF";
++  const visor = accessory === "galaxy-astro"
++    ? `<rect x="38" y="46" width="44" height="14" fill="#38BDF8"/><rect x="42" y="48" width="12" height="4" fill="#BAE6FD"/><rect x="66" y="48" width="12" height="4" fill="#BAE6FD"/>`
++    : "";
++
++  const calmEyes = `<g class="lb-eye lb-eye-l"><rect x="44" y="49" width="6" height="10" fill="${eyeColor}"/><rect x="45" y="50" width="2" height="3" fill="${shineColor}"/></g><g class="lb-eye lb-eye-r"><rect x="70" y="49" width="6" height="10" fill="${eyeColor}"/><rect x="71" y="50" width="2" height="3" fill="${shineColor}"/></g>`;
++
++  return `${pandaPatches}
++    <g class="lb-face lb-face-calm">${calmEyes}${visor}${pixelTeeth(66, 5, 5)}</g>
++    <g class="lb-face lb-face-happy">
++      <rect x="43" y="49" width="4" height="3" fill="${eyeColor}"/><rect x="47" y="52" width="4" height="3" fill="${eyeColor}"/><rect x="43" y="55" width="4" height="3" fill="${eyeColor}"/>
++      <rect x="73" y="49" width="4" height="3" fill="${eyeColor}"/><rect x="69" y="52" width="4" height="3" fill="${eyeColor}"/><rect x="73" y="55" width="4" height="3" fill="${eyeColor}"/>
++      <rect x="35" y="59" width="7" height="6" fill="${p.cheekHot}"/><rect x="78" y="59" width="7" height="6" fill="${p.cheekHot}"/>
++      ${pixelTeeth(65, 5, 7)}
++      <rect x="56" y="71" width="8" height="2" fill="#FF8A80"/>
++    </g>
++    <g class="lb-face lb-face-shy">
++      <rect x="42" y="53" width="3" height="3" fill="${eyeColor}"/><rect x="45" y="50" width="4" height="3" fill="${eyeColor}"/><rect x="49" y="53" width="3" height="3" fill="${eyeColor}"/>
++      <rect x="68" y="53" width="3" height="3" fill="${eyeColor}"/><rect x="71" y="50" width="4" height="3" fill="${eyeColor}"/><rect x="75" y="53" width="3" height="3" fill="${eyeColor}"/>
++      <rect x="35" y="59" width="8" height="6" fill="#FF8A80"/><rect x="77" y="59" width="8" height="6" fill="#FF8A80"/>
++      ${pixelTeeth(66, 3, 4)}
++    </g>
++    <g class="lb-face lb-face-heart">
++      <rect x="42" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="48" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="42" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="45" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="68" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="74" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="68" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="71" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="35" y="59" width="7" height="6" fill="#FF4D6D"/><rect x="78" y="59" width="7" height="6" fill="#FF4D6D"/>
++      ${pixelTeeth(65, 5, 6)}
++    </g>
++    <g class="lb-face lb-face-music">
++      <rect x="44" y="49" width="6" height="10" fill="${eyeColor}"/><rect x="45" y="50" width="2" height="3" fill="${shineColor}"/><rect x="48" y="55" width="2" height="2" fill="#FBBC05"/>
++      <rect x="70" y="49" width="6" height="10" fill="${eyeColor}"/><rect x="71" y="50" width="2" height="3" fill="${shineColor}"/><rect x="74" y="55" width="2" height="2" fill="#FBBC05"/>
++      ${pixelTeeth(66, 5, 5)}
++      <rect x="101" y="18" width="3" height="14" fill="#4A7C59"/><rect x="104" y="18" width="6" height="4" fill="#4A7C59"/><rect x="97" y="29" width="7" height="5" fill="#4A7C59"/>
++    </g>`;
++}
++
++function pikachuFaces(p: CharacterPalette, accessory: CharacterAccessory): string {
++  const shades = accessory === "pika-surf"
++    ? `<rect x="36" y="49" width="18" height="9" fill="#141413"/><rect x="66" y="49" width="18" height="9" fill="#141413"/><rect x="54" y="51" width="12" height="3" fill="#141413"/><rect x="39" y="51" width="5" height="3" fill="#BAE6FD"/><rect x="69" y="51" width="5" height="3" fill="#BAE6FD"/>`
++    : "";
++
++  const calmEyes = `<g class="lb-eye lb-eye-l"><rect x="42" y="49" width="7" height="9" fill="#141413"/><rect x="43" y="50" width="3" height="3" fill="#FFFFFF"/></g>
++    <g class="lb-eye lb-eye-r"><rect x="71" y="49" width="7" height="9" fill="#141413"/><rect x="72" y="50" width="3" height="3" fill="#FFFFFF"/></g>${shades}`;
++
++  return `<g class="lb-face lb-face-calm">${calmEyes}${pikaMouth(65, false)}</g>
++    <g class="lb-face lb-face-happy">
++      <rect x="42" y="49" width="4" height="3" fill="#141413"/><rect x="46" y="52" width="4" height="3" fill="#141413"/><rect x="42" y="55" width="4" height="3" fill="#141413"/>
++      <rect x="74" y="49" width="4" height="3" fill="#141413"/><rect x="70" y="52" width="4" height="3" fill="#141413"/><rect x="74" y="55" width="4" height="3" fill="#141413"/>
++      <rect x="33" y="60" width="9" height="8" fill="${p.cheekHot}"/><rect x="78" y="60" width="9" height="8" fill="${p.cheekHot}"/>
++      ${pikaMouth(65, true)}
++    </g>
++    <g class="lb-face lb-face-shy">
++      <rect x="41" y="53" width="3" height="3" fill="#141413"/><rect x="44" y="50" width="4" height="3" fill="#141413"/><rect x="48" y="53" width="3" height="3" fill="#141413"/>
++      <rect x="69" y="53" width="3" height="3" fill="#141413"/><rect x="72" y="50" width="4" height="3" fill="#141413"/><rect x="76" y="53" width="3" height="3" fill="#141413"/>
++      <rect x="33" y="60" width="9" height="8" fill="${p.cheekHot}"/><rect x="78" y="60" width="9" height="8" fill="${p.cheekHot}"/>
++      ${pikaMouth(65, false)}
++    </g>
++    <g class="lb-face lb-face-heart">
++      <rect x="41" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="47" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="41" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="44" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="69" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="75" y="49" width="4" height="4" fill="#FF4D6D"/><rect x="69" y="52" width="10" height="4" fill="#FF4D6D"/><rect x="72" y="56" width="4" height="3" fill="#FF4D6D"/>
++      <rect x="33" y="60" width="9" height="8" fill="${p.cheekHot}"/><rect x="78" y="60" width="9" height="8" fill="${p.cheekHot}"/>
++      ${pikaMouth(65, true)}
++    </g>
++    <g class="lb-face lb-face-music">
++      <rect x="42" y="49" width="7" height="9" fill="#141413"/><rect x="43" y="50" width="3" height="3" fill="#FFFFFF"/><rect x="47" y="54" width="2" height="2" fill="#38BDF8"/>
++      <rect x="71" y="49" width="7" height="9" fill="#141413"/><rect x="72" y="50" width="3" height="3" fill="#FFFFFF"/><rect x="76" y="54" width="2" height="2" fill="#38BDF8"/>
++      ${pikaMouth(65, true)}
++      <rect x="103" y="18" width="3" height="14" fill="#0288D1"/><rect x="106" y="18" width="6" height="4" fill="#0288D1"/><rect x="99" y="29" width="7" height="5" fill="#0288D1"/>
++    </g>`;
++}
++
++function labubuAccessoryParts(spec: RareCharacterSpec): { bodyExtra: string; headExtra: string; sideExtra: string } {
++  const p = spec.palette;
++  switch (spec.accessory) {
++    case "berry-cap":
++      return {
++        bodyExtra: `<rect x="52" y="88" width="4" height="4" fill="#AD1457"/><rect x="64" y="92" width="4" height="4" fill="#AD1457"/><rect x="58" y="96" width="4" height="4" fill="#FF4D6D"/>`,
++        headExtra: `<rect x="50" y="28" width="20" height="6" fill="${p.accent}"/><rect x="54" y="22" width="12" height="6" fill="${p.accentAlt ?? "#81C784"}"/><rect x="44" y="38" width="3" height="3" fill="#FFF5F6"/><rect x="73" y="38" width="3" height="3" fill="#FFF5F6"/>`,
++        sideExtra: "",
++      };
++    case "matcha-leaf":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="${p.accent}"/><rect x="56" y="84" width="8" height="4" fill="#81C784"/>`,
++        headExtra: `<rect x="58" y="24" width="4" height="10" fill="#1B5E20"/><rect x="62" y="20" width="10" height="6" fill="#81C784"/><rect x="50" y="22" width="8" height="5" fill="#66BB6A"/>`,
++        sideExtra: "",
++      };
++    case "taro-cloud":
++      return {
++        bodyExtra: `<rect x="54" y="88" width="12" height="10" fill="#FBBC05"/><rect x="57" y="91" width="6" height="4" fill="#FFF8E1"/>`,
++        headExtra: `<rect x="48" y="28" width="24" height="6" fill="#FFFFFF"/><rect x="52" y="23" width="16" height="5" fill="#FFFFFF"/><rect x="57" y="25" width="6" height="5" fill="#FBBC05"/>`,
++        sideExtra: "",
++      };
++    case "pumpkin-hat":
++      return {
++        bodyExtra: `<rect x="52" y="80" width="16" height="5" fill="${p.accent}"/><rect x="57" y="80" width="6" height="5" fill="#FBBC05"/>`,
++        headExtra: `<rect x="44" y="30" width="32" height="4" fill="${p.accent}"/><rect x="50" y="22" width="20" height="8" fill="${p.accent}"/><rect x="54" y="15" width="12" height="7" fill="#263238"/><rect x="50" y="27" width="20" height="3" fill="#FBBC05"/>`,
++        sideExtra: "",
++      };
++    case "arctic-scarf":
++      return {
++        bodyExtra: `<rect x="38" y="78" width="44" height="7" fill="${p.accent}"/><rect x="44" y="85" width="10" height="10" fill="${p.accent}"/><rect x="46" y="92" width="6" height="3" fill="#BAE6FD"/>`,
++        headExtra: `<rect x="52" y="28" width="16" height="6" fill="#0288D1"/><rect x="56" y="22" width="8" height="6" fill="#BAE6FD"/>`,
++        sideExtra: "",
++      };
++    case "sakura-clip":
++      return {
++        bodyExtra: `<rect x="54" y="88" width="12" height="10" fill="#F48FB1"/><rect x="58" y="91" width="4" height="4" fill="#FBBC05"/>`,
++        headExtra: `<rect x="64" y="30" width="10" height="6" fill="#FF4D6D"/><rect x="67" y="32" width="4" height="3" fill="#FBBC05"/><rect x="58" y="31" width="6" height="4" fill="#4A7C59"/>`,
++        sideExtra: "",
++      };
++    case "gold-emperor":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#0F9D58"/><rect x="56" y="84" width="8" height="14" fill="#0F9D58"/><rect x="58" y="88" width="4" height="4" fill="#FBBC05"/>`,
++        headExtra: `<rect x="51" y="28" width="18" height="6" fill="#FBBC05"/><rect x="51" y="22" width="4" height="6" fill="#FBBC05"/><rect x="58" y="20" width="4" height="8" fill="#FBBC05"/><rect x="65" y="22" width="4" height="6" fill="#FBBC05"/><rect x="59" y="29" width="2" height="3" fill="#0F9D58"/>`,
++        sideExtra: "",
++      };
++    case "galaxy-astro":
++      return {
++        bodyExtra: `<rect x="42" y="78" width="36" height="6" fill="#93C5FD"/><rect x="52" y="87" width="16" height="10" fill="#38BDF8"/><rect x="56" y="90" width="8" height="4" fill="#FBBC05"/>`,
++        headExtra: `<rect x="58" y="22" width="4" height="12" fill="#93C5FD"/><rect x="56" y="18" width="8" height="5" fill="#FBBC05"/>`,
++        sideExtra: "",
++      };
++    case "honey-bee":
++      return {
++        bodyExtra: `<rect x="36" y="85" width="48" height="5" fill="#263238"/><rect x="36" y="95" width="48" height="5" fill="#263238"/>`,
++        headExtra: `<rect x="52" y="24" width="4" height="10" fill="#263238"/><rect x="64" y="24" width="4" height="10" fill="#263238"/><rect x="50" y="20" width="6" height="4" fill="#FBBC05"/><rect x="64" y="20" width="6" height="4" fill="#FBBC05"/>`,
++        sideExtra: `<rect x="14" y="72" width="10" height="12" fill="#E0F2FE"/><rect x="96" y="72" width="10" height="12" fill="#E0F2FE"/>`,
++      };
++    case "panda-bamboo":
++      return {
++        bodyExtra: `<rect x="36" y="78" width="48" height="8" fill="#212121"/>`,
++        headExtra: `<rect x="56" y="26" width="8" height="6" fill="#34A853"/><rect x="60" y="22" width="8" height="4" fill="#81C784"/>`,
++        sideExtra: `<rect x="98" y="64" width="5" height="48" fill="#34A853"/><rect x="103" y="72" width="6" height="5" fill="#81C784"/><rect x="92" y="84" width="6" height="5" fill="#81C784"/>`,
++      };
++    case "emerald-dragon":
++      return {
++        bodyExtra: `<rect x="52" y="88" width="16" height="4" fill="#34D399"/><rect x="52" y="92" width="16" height="4" fill="#0F766E"/>`,
++        headExtra: `<rect x="46" y="6" width="28" height="6" fill="#0F766E"/><rect x="32" y="6" width="4" height="10" fill="#065F46"/><rect x="84" y="6" width="4" height="10" fill="#065F46"/>`,
++        sideExtra: "",
++      };
++    case "cyber-neon":
++      return {
++        bodyExtra: `<rect x="44" y="88" width="32" height="3" fill="#22D3EE"/><rect x="44" y="92" width="32" height="3" fill="#0F172A"/>`,
++        headExtra: `<rect x="40" y="4" width="40" height="7" fill="#1E293B"/><rect x="34" y="4" width="4" height="10" fill="#1E293B"/><rect x="82" y="4" width="4" height="10" fill="#1E293B"/>`,
++        sideExtra: "",
++      };
++    case "obsidian-king":
++      return {
++        bodyExtra: `<rect x="50" y="88" width="20" height="6" fill="#A1A1AA"/>`,
++        headExtra: `<rect x="44" y="6" width="32" height="7" fill="#F59E0B"/><rect x="32" y="6" width="4" height="10" fill="#000000"/><rect x="84" y="6" width="4" height="10" fill="#000000"/>`,
++        sideExtra: "",
++      };
++    case "crystal-aurora":
++      return {
++        bodyExtra: `<rect x="50" y="88" width="20" height="6" fill="#8B5CF6"/><rect x="52" y="94" width="16" height="3" fill="#8B5CF6"/>`,
++        headExtra: `<rect x="42" y="6" width="36" height="7" fill="#4C1D95"/><rect x="32" y="6" width="4" height="10" fill="#4C1D95"/><rect x="84" y="6" width="4" height="10" fill="#4C1D95"/>`,
++        sideExtra: "",
++      };
++    case "jade-lotus":
++      return {
++        bodyExtra: `<rect x="48" y="88" width="24" height="5" fill="#34D399"/><rect x="52" y="93" width="16" height="4" fill="#34D399"/>`,
++        headExtra: `<rect x="48" y="20" width="24" height="8" fill="#34D399"/><rect x="54" y="16" width="12" height="4" fill="#34D399"/>`,
++        sideExtra: "",
++      };
++    case "phoenix-ember":
++      return {
++        bodyExtra: `<rect x="52" y="88" width="16" height="4" fill="#EF4444"/><rect x="52" y="92" width="16" height="4" fill="#991B1B"/>`,
++        headExtra: `<rect x="46" y="4" width="28" height="7" fill="#991B1B"/><rect x="32" y="4" width="4" height="10" fill="#450A0A"/><rect x="84" y="4" width="4" height="10" fill="#450A0A"/>`,
++        sideExtra: "",
++      };
++    case "lunar-eclipse":
++      return {
++        bodyExtra: `<rect x="52" y="88" width="16" height="4" fill="#F59E0B"/><rect x="52" y="92" width="16" height="4" fill="#D97706"/>`,
++        headExtra: `<rect x="44" y="4" width="32" height="9" fill="#27272A"/><rect x="52" y="8" width="16" height="5" fill="#F5F5F4"/><rect x="32" y="6" width="4" height="10" fill="#27272A"/><rect x="84" y="6" width="4" height="10" fill="#27272A"/>`,
++        sideExtra: "",
++      };
++    case "steampunk-clock":
++      return {
++        bodyExtra: `<rect x="48" y="88" width="24" height="6" fill="#D97706"/><rect x="54" y="94" width="12" height="3" fill="#D97706"/><rect x="52" y="97" width="16" height="3" fill="#B45309"/>`,
++        headExtra: `<rect x="48" y="16" width="24" height="10" fill="#292524"/><rect x="54" y="14" width="12" height="3" fill="#D97706"/><rect x="56" y="10" width="8" height="4" fill="#F5F5F4"/>`,
++        sideExtra: "",
++      };
++    case "coral-mermaid":
++      return {
++        bodyExtra: `<rect x="40" y="104" width="14" height="8" fill="#22D3EE"/><rect x="66" y="104" width="14" height="8" fill="#22D3EE"/>`,
++        headExtra: `<rect x="42" y="6" width="36" height="7" fill="#0E7490"/>`,
++        sideExtra: "",
++      };
++    case "phantom-opera":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#7F1D1D"/><rect x="40" y="84" width="40" height="4" fill="#7F1D1D"/>`,
++        headExtra: `<rect x="44" y="16" width="32" height="7" fill="#0F0D0C"/><rect x="52" y="10" width="16" height="6" fill="#FFF1F2"/>`,
++        sideExtra: "",
++      };
++    case "velvet-vampire":
++      return {
++        bodyExtra: `<rect x="36" y="78" width="48" height="6" fill="#7F1D1D"/><rect x="40" y="84" width="40" height="4" fill="#BE185D"/>`,
++        headExtra: `<rect x="46" y="4" width="28" height="7" fill="#9D174D"/>`,
++        sideExtra: "",
++      };
++    case "samurai-shogun":
++      return {
++        bodyExtra: `<rect x="38" y="78" width="44" height="7" fill="#5B21B6"/><rect x="50" y="84" width="20" height="4" fill="#B45309"/>`,
++        headExtra: `<rect x="42" y="4" width="36" height="10" fill="#0B0B0B"/><rect x="52" y="8" width="16" height="6" fill="#F5F5F4"/><rect x="32" y="6" width="4" height="10" fill="#0B0B0B"/><rect x="84" y="6" width="4" height="10" fill="#0B0B0B"/>`,
++        sideExtra: "",
++      };
++    case "porcelain-ming":
++      return {
++        bodyExtra: `<rect x="48" y="88" width="24" height="4" fill="#1E3A8A"/><rect x="52" y="92" width="16" height="4" fill="#FBBF24"/>`,
++        headExtra: `<rect x="46" y="6" width="28" height="7" fill="#172554"/>`,
++        sideExtra: "",
++      };
++    case "amber-fossil":
++      return {
++        bodyExtra: `<rect x="52" y="88" width="16" height="4" fill="#D97706"/><rect x="52" y="92" width="16" height="4" fill="#B45309"/>`,
++        headExtra: `<rect x="46" y="4" width="28" height="7" fill="#92400E"/><rect x="32" y="6" width="4" height="10" fill="#451A03"/><rect x="84" y="6" width="4" height="10" fill="#451A03"/>`,
++        sideExtra: "",
++      };
++    case "prism-diamond":
++      return {
++        bodyExtra: `<rect x="48" y="88" width="24" height="6" fill="#8B5CF6"/><rect x="54" y="94" width="12" height="3" fill="#8B5CF6"/><rect x="52" y="97" width="16" height="3" fill="#C026D3"/>`,
++        headExtra: `<rect x="44" y="4" width="32" height="8" fill="#0F172A"/><rect x="52" y="6" width="16" height="4" fill="#F8FAFC"/>`,
++        sideExtra: "",
++      };
++    case "celestial-angel":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#8B5CF6"/><rect x="52" y="84" width="16" height="4" fill="#FBBF24"/>`,
++        headExtra: `<rect x="48" y="2" width="24" height="9" fill="#0B0C10"/><rect x="56" y="6" width="8" height="4" fill="#FBBF24"/>`,
++        sideExtra: "",
++      };
++    case "espresso-barista":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#78350F"/><rect x="52" y="84" width="16" height="4" fill="#D97706"/>`,
++        headExtra: `<rect x="44" y="4" width="32" height="8" fill="#0F172A"/><rect x="54" y="6" width="12" height="4" fill="#FEF3C7"/>`,
++        sideExtra: "",
++      };
++    case "moss-guardian":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#065F46"/><rect x="52" y="84" width="16" height="4" fill="#34D399"/>`,
++        headExtra: `<rect x="46" y="4" width="28" height="7" fill="#0F4D2C"/>`,
++        sideExtra: "",
++      };
++    case "thunder-kirin":
++      return {
++        bodyExtra: `<rect x="50" y="88" width="20" height="4" fill="#F59E0B"/><rect x="52" y="92" width="16" height="4" fill="#D97706"/>`,
++        headExtra: `<rect x="44" y="4" width="32" height="8" fill="#020617"/><rect x="52" y="6" width="16" height="4" fill="#F59E0B"/><rect x="32" y="4" width="4" height="10" fill="#020617"/><rect x="84" y="4" width="4" height="10" fill="#020617"/>`,
++        sideExtra: "",
++      };
++    case "starlight-alchemist":
++      return {
++        bodyExtra: `<rect x="48" y="88" width="24" height="6" fill="#FBBF24"/><rect x="54" y="94" width="12" height="3" fill="#FBBF24"/><rect x="52" y="97" width="16" height="3" fill="#C026D3"/>`,
++        headExtra: `<rect x="42" y="4" width="36" height="8" fill="#0A0A12"/><rect x="54" y="6" width="12" height="4" fill="#FBBF24"/>`,
++        sideExtra: "",
++      };
++    default:
++      return { bodyExtra: "", headExtra: "", sideExtra: "" };
++  }
++}
++
++function pikachuAccessoryParts(spec: RareCharacterSpec): { bodyExtra: string; headExtra: string; sideExtra: string } {
++  const p = spec.palette;
++  switch (spec.accessory) {
++    case "pika-detective":
++      return {
++        bodyExtra: `<rect x="44" y="80" width="32" height="5" fill="#795548"/><rect x="56" y="85" width="8" height="4" fill="#5D4037"/>`,
++        headExtra: `<rect x="40" y="30" width="40" height="5" fill="#5D4037"/><rect x="45" y="20" width="30" height="10" fill="#795548"/><rect x="45" y="27" width="30" height="3" fill="#5D4037"/>`,
++        sideExtra: `<rect x="14" y="76" width="8" height="8" fill="#38BDF8"/><rect x="16" y="78" width="4" height="4" fill="#E0F2FE"/><rect x="16" y="84" width="4" height="10" fill="#795548"/>`,
++      };
++    case "pika-surf":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="${p.accent}"/><rect x="46" y="84" width="10" height="10" fill="#80DEEA"/>`,
++        headExtra: "",
++        sideExtra: `<rect x="12" y="66" width="10" height="46" fill="#0288D1"/><rect x="15" y="72" width="4" height="34" fill="#BAE6FD"/>`,
++      };
++    case "pika-ninja":
++      return {
++        bodyExtra: `<rect x="38" y="78" width="44" height="7" fill="${p.accent}"/><rect x="44" y="85" width="10" height="12" fill="#4A7C59"/>`,
++        headExtra: `<rect x="32" y="35" width="56" height="7" fill="${p.accent}"/><rect x="50" y="36" width="20" height="5" fill="#C8DEC9"/><rect x="57" y="37" width="6" height="3" fill="#166534"/>`,
++        sideExtra: `<rect x="12" y="42" width="10" height="4" fill="#90A4AE"/><rect x="15" y="39" width="4" height="10" fill="#90A4AE"/>`,
++      };
++    case "pika-shiny":
++      return {
++        bodyExtra: `<rect x="40" y="78" width="40" height="6" fill="#B45309"/><rect x="56" y="84" width="8" height="10" fill="#FBBC05"/>`,
++        headExtra: `<rect x="49" y="28" width="22" height="6" fill="#FBBC05"/><rect x="49" y="21" width="5" height="7" fill="#FBBC05"/><rect x="57" y="19" width="6" height="9" fill="#FBBC05"/><rect x="66" y="21" width="5" height="7" fill="#FBBC05"/><rect x="58" y="29" width="4" height="3" fill="#FF4D6D"/>`,
++        sideExtra: "",
++      };
++    case "pika-classic":
++    default:
++      return {
++        bodyExtra: `<rect x="42" y="82" width="36" height="4" fill="#F59E0B"/><rect x="46" y="92" width="28" height="4" fill="#F59E0B"/>`,
++        headExtra: "",
++        sideExtra: "",
++      };
++  }
++}
++
++export interface CharacterRenderOptions {
++  /** Kích thước khung: 120x136 cho sân nựng & file static; 120x120 cho ô bộ sưu tập /forest. */
++  canvas?: "stage" | "card";
++  /** Hiện nền phẳng bên trong SVG (dùng cho file static và thẻ /forest). */
++  withBackdrop?: boolean;
++  /** Biểu cảm mặc định khi render tĩnh. */
++  staticMood?: CharacterMood;
++  className?: string;
++}
++
++function renderLabubuInner(spec: RareCharacterSpec, staticMood?: CharacterMood): string {
++  const p = spec.palette;
++  const { bodyExtra, headExtra, sideExtra } = labubuAccessoryParts(spec);
++  const earFur = spec.accessory === "panda-bamboo" ? "#212121" : p.fur;
++  const earLight = spec.accessory === "panda-bamboo" ? "#424242" : p.furLight;
++  const pawColor = spec.accessory === "panda-bamboo" ? "#212121" : p.face;
++  const faces = labubuFaces(p, spec.accessory);
++  const faceMarkup = staticMood ? isolateStaticMood(faces, staticMood) : faces;
++
++  return `<rect class="lb-ground" x="16" y="118" width="88" height="6" fill="${p.ground}"/>
++  ${sideExtra}
++  <g class="lb-body">
++    <rect x="41" y="106" width="14" height="8" fill="${p.furShade}"/>
++    <rect x="39" y="112" width="16" height="6" fill="${pawColor}"/>
++    <rect x="65" y="106" width="14" height="8" fill="${p.furShade}"/>
++    <rect x="65" y="112" width="16" height="6" fill="${pawColor}"/>
++    <g class="lb-arm lb-arm-l">
++      <rect x="24" y="82" width="12" height="14" fill="${earFur}"/>
++      <rect x="24" y="94" width="10" height="6" fill="${pawColor}"/>
++    </g>
++    <g class="lb-arm lb-arm-r">
++      <rect x="84" y="82" width="12" height="14" fill="${earFur}"/>
++      <rect x="86" y="94" width="10" height="6" fill="${pawColor}"/>
++    </g>
++    <rect x="36" y="78" width="48" height="30" fill="${p.fur}"/>
++    <rect x="36" y="102" width="48" height="6" fill="${p.furShade}"/>
++    <rect x="46" y="84" width="28" height="20" fill="${p.face}"/>
++    ${bodyExtra}
++    <g class="lb-head">
++      <g class="lb-ear lb-ear-l">
++        <rect x="34" y="12" width="16" height="28" fill="${earFur}"/>
++        <rect x="38" y="8" width="8" height="4" fill="${earLight}"/>
++        <rect x="38" y="16" width="8" height="18" fill="${p.earInner}"/>
++      </g>
++      <g class="lb-ear lb-ear-r">
++        <rect x="70" y="12" width="16" height="28" fill="${earFur}"/>
++        <rect x="74" y="8" width="8" height="4" fill="${earLight}"/>
++        <rect x="74" y="16" width="8" height="18" fill="${p.earInner}"/>
++      </g>
++      ${headExtra}
++      <rect x="34" y="34" width="52" height="4" fill="${p.furLight}"/>
++      <rect x="26" y="38" width="68" height="42" fill="${p.fur}"/>
++      <rect x="22" y="46" width="4" height="22" fill="${p.furShade}"/>
++      <rect x="94" y="46" width="4" height="22" fill="${p.furShade}"/>
++      <rect x="30" y="76" width="60" height="4" fill="${p.furShade}"/>
++      <rect x="38" y="42" width="44" height="4" fill="${p.face}"/>
++      <rect x="34" y="46" width="52" height="30" fill="${p.face}"/>
++      <rect x="58" y="59" width="4" height="3" fill="${p.nose}"/>
++      <g class="lb-cheeks">
++        <rect class="lb-cheek" x="36" y="60" width="6" height="5" fill="${p.cheek}"/>
++        <rect class="lb-cheek" x="78" y="60" width="6" height="5" fill="${p.cheek}"/>
++        <rect class="lb-cheek-hot" x="36" y="60" width="6" height="5" fill="${p.cheekHot}"/>
++        <rect class="lb-cheek-hot" x="78" y="60" width="6" height="5" fill="${p.cheekHot}"/>
++      </g>
++      ${faceMarkup}
++    </g>
++  </g>
++  <rect class="lb-spark lb-spark-a" x="14" y="28" width="6" height="6" fill="${p.particleA}"/>
++  <rect class="lb-spark lb-spark-b" x="100" y="22" width="5" height="5" fill="${p.particleB}"/>
++  <rect class="lb-spark lb-spark-c" x="18" y="72" width="4" height="4" fill="${p.particleB}"/>`;
++}
++
++function renderPikachuInner(spec: RareCharacterSpec, staticMood?: CharacterMood): string {
++  const p = spec.palette;
++  const { bodyExtra, headExtra, sideExtra } = pikachuAccessoryParts(spec);
++  const faces = pikachuFaces(p, spec.accessory);
++  const faceMarkup = staticMood ? isolateStaticMood(faces, staticMood) : faces;
++  const tip = p.earTip ?? "#141413";
++  const tailBase = spec.accessory === "pika-surf" ? "#0288D1" : "#795548";
++
++  return `<rect class="lb-ground" x="16" y="118" width="88" height="6" fill="${p.ground}"/>
++  ${sideExtra}
++  <g class="lb-body">
++    <g class="lb-tail">
++      <rect x="82" y="96" width="8" height="6" fill="${tailBase}"/>
++      <rect x="88" y="88" width="8" height="10" fill="${p.furShade}"/>
++      <rect x="92" y="76" width="12" height="12" fill="${p.fur}"/>
++      <rect x="96" y="60" width="14" height="16" fill="${p.furLight}"/>
++    </g>
++    <rect x="41" y="108" width="12" height="6" fill="${p.furShade}"/>
++    <rect x="38" y="112" width="15" height="6" fill="${p.furLight}"/>
++    <rect x="67" y="108" width="12" height="6" fill="${p.furShade}"/>
++    <rect x="67" y="112" width="15" height="6" fill="${p.furLight}"/>
++    <g class="lb-arm lb-arm-l">
++      <rect x="26" y="84" width="10" height="14" fill="${p.fur}"/>
++      <rect x="26" y="94" width="8" height="5" fill="${p.furLight}"/>
++    </g>
++    <g class="lb-arm lb-arm-r">
++      <rect x="84" y="84" width="10" height="14" fill="${p.fur}"/>
++      <rect x="86" y="94" width="8" height="5" fill="${p.furLight}"/>
++    </g>
++    <rect x="36" y="78" width="48" height="32" fill="${p.fur}"/>
++    <rect x="36" y="104" width="48" height="6" fill="${p.furShade}"/>
++    <rect x="46" y="84" width="28" height="18" fill="${p.furLight}"/>
++    ${bodyExtra}
++    <g class="lb-head">
++      <g class="lb-ear lb-ear-l">
++        <rect x="34" y="24" width="12" height="18" fill="${p.fur}"/>
++        <rect x="28" y="16" width="12" height="12" fill="${p.fur}"/>
++        <rect x="24" y="10" width="10" height="8" fill="${tip}"/>
++      </g>
++      <g class="lb-ear lb-ear-r">
++        <rect x="74" y="24" width="12" height="18" fill="${p.fur}"/>
++        <rect x="80" y="16" width="12" height="12" fill="${p.fur}"/>
++        <rect x="86" y="10" width="10" height="8" fill="${tip}"/>
++      </g>
++      ${headExtra}
++      <rect x="36" y="34" width="48" height="4" fill="${p.furLight}"/>
++      <rect x="30" y="38" width="60" height="40" fill="${p.fur}"/>
++      <rect x="26" y="48" width="4" height="22" fill="${p.fur}"/>
++      <rect x="90" y="48" width="4" height="22" fill="${p.fur}"/>
++      <rect x="34" y="74" width="52" height="4" fill="${p.furShade}"/>
++      <rect x="58" y="59" width="4" height="3" fill="${p.nose}"/>
++      <g class="lb-cheeks">
++        <rect class="lb-cheek" x="33" y="60" width="8" height="7" fill="${p.cheek}"/>
++        <rect class="lb-cheek" x="79" y="60" width="8" height="7" fill="${p.cheek}"/>
++        <rect class="lb-cheek-hot" x="33" y="60" width="8" height="7" fill="${p.cheekHot}"/>
++        <rect class="lb-cheek-hot" x="79" y="60" width="8" height="7" fill="${p.cheekHot}"/>
++      </g>
++      ${faceMarkup}
++    </g>
++  </g>
++  <rect class="lb-spark lb-spark-a" x="14" y="28" width="6" height="6" fill="${p.particleA}"/>
++  <rect class="lb-spark lb-spark-b" x="102" y="24" width="5" height="5" fill="${p.particleB}"/>
++  <rect class="lb-spark lb-spark-c" x="16" y="54" width="4" height="4" fill="${p.particleB}"/>`;
++}
++
++/** Chỉ giữ lại duy nhất group biểu cảm cần render cho SVG tĩnh hoặc thẻ /forest. */
++function isolateStaticMood(faces: string, mood: CharacterMood): string {
++  const re = new RegExp(`<g class="lb-face lb-face-${mood}">([\\s\\S]*?)</g>\\s*(?=<g class="lb-face|$)`);
++  const m = re.exec(faces);
++  return m ? `<g class="lb-face lb-face-${mood}">${m[1]}</g>` : "";
++}
++
++export function renderCharacterBlockSvg(spec: RareCharacterSpec, options: CharacterRenderOptions = {}): string {
++  const canvas = options.canvas ?? "stage";
++  const viewBox = canvas === "card" ? "0 0 120 120" : "0 0 120 136";
++  const backdrop = options.withBackdrop
++    ? `<rect width="120" height="${canvas === "card" ? 120 : 136}" fill="${spec.palette.bg}"/>`
++    : "";
++  const inner = spec.species === "pikachu"
++    ? renderPikachuInner(spec, options.staticMood)
++    : renderLabubuInner(spec, options.staticMood);
++  const body = canvas === "card" ? `<g transform="translate(0 -9)">${inner}</g>` : inner;
++  const cls = options.className ?? "labubu-svg";
++  const aria = options.withBackdrop
++    ? ` role="img" aria-label="${escapeHtml(spec.name)}"`
++    : ` aria-hidden="true" focusable="false"`;
++
++  return `<svg class="${escapeHtml(cls)}" viewBox="${viewBox}" shape-rendering="crispEdges"${aria}>${backdrop}${body}</svg>`;
++}
++
++export function renderStaticCharacterFileSvg(spec: RareCharacterSpec): string {
++  const inner = spec.species === "pikachu"
++    ? renderPikachuInner(spec, spec.defaultMood)
++    : renderLabubuInner(spec, spec.defaultMood);
++  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 136" shape-rendering="crispEdges" role="img" aria-label="${escapeHtml(spec.name)}">
++  <rect width="120" height="136" fill="${spec.palette.bg}"/>
++  ${inner}
++</svg>\n`;
++}
+diff --git a/src/lib/petClub/storage.ts b/src/lib/petClub/storage.ts
+new file mode 100644
+index 0000000..2647e77
+--- /dev/null
++++ b/src/lib/petClub/storage.ts
+@@ -0,0 +1,705 @@
++/**
++ * Pet Club local storage — the public pilot state layer for `/pet-club`.
++ *
++ * Runs the exact same rules as the source store (care/cooldowns, decay,
++ * heartbeat presence, streaks, mystery-shard & streak pity, golden-hour
++ * windows, cycle requirements) on top of `engine.ts`, persisted per-browser
++ * in localStorage. No account or payment gate: the public pilot
++ * grants the starter pet on first visit and unlocks every interaction.
++ *
++ * Future seam: when Polar arrives, swap `StoredState` persistence and the
++ * `passActive` constant here — `engine.ts` and the view stay untouched.
++ */
++import {
++  PET_CLUB_CHARACTERS,
++  RARITY_TIERS,
++  findPetCharacter,
++  type PetCharacterEntry,
++  type PetRarityTier,
++} from './catalog';
++import {
++  CARE_ACTIONS,
++  HEARTBEAT_MIN_INTERVAL_SECONDS,
++  HEARTBEAT_STEP_SECONDS,
++  SHARDS_FOR_GUARANTEED_NEW,
++  affectionLevelInfo,
++  applyStatDecay,
++  clampStat,
++  computeUpdatedStreak,
++  cycleRequirementsForOwnedCount,
++  getVietnamWindowState,
++  pickStarterCharacter,
++  rollBlindBoxCharacter,
++  rollGuaranteedNewCharacter,
++  secureRandomUnit,
++  unclaimedStreakMilestones,
++  type AffectionLevelInfo,
++  type CareActionType,
++  type CycleRequirement,
++  type GoldenWindowId,
++  type VietnamWindowState,
++} from './engine';
++
++export const PET_CLUB_STORAGE_KEY = 'pinnote_pet_club_v1';
++
++/** Pilot entitlement: the whole camp is open to every public visitor. */
++export const PET_CLUB_PILOT_OPEN = true;
++
++export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
++
++export interface OwnedPet {
++  slug: string;
++  obtainedVia: ObtainedVia;
++  copies: number;
++  affection: number;
++  unlockedAt: string;
++  lastInteractedAt: string;
++}
++
++export interface DrawRecord {
++  id: string;
++  vnDate: string;
++  windowId: GoldenWindowId | 'pity_shards' | 'pity_streak';
++  petSlug: string;
++  rarityTier: PetRarityTier;
++  isNew: boolean;
++  shardsAwarded: number;
++  createdAt: string;
++}
++
++export interface StoredProfile {
++  activePetSlug: string | null;
++  energy: number;
++  hydration: number;
++  happiness: number;
++  affection: number;
++  presenceSecondsTotal: number;
++  cyclePresenceSeconds: number;
++  cycleCarePoints: number;
++  carePointsTotal: number;
++  mysteryShards: number;
++  pityCounter: number;
++  careStreak: number;
++  bestStreak: number;
++  lastCareVnDate: string | null;
++  claimedStreakMilestones: number[];
++  lastFeedAt: number;
++  lastDrinkAt: number;
++  lastPetAt: number;
++  lastHeartbeatAt: number;
++  lastDecayAt: number;
++  createdAt: string;
++  updatedAt: string;
++}
++
++export interface StoredState {
++  profile: StoredProfile;
++  owned: OwnedPet[];
++  draws: DrawRecord[];
++}
++
++export interface PetClubProfileView {
++  activePetSlug: string | null;
++  energy: number;
++  hydration: number;
++  happiness: number;
++  affection: number;
++  affectionLevel: AffectionLevelInfo;
++  presenceSecondsTotal: number;
++  cyclePresenceSeconds: number;
++  cycleCarePoints: number;
++  carePointsTotal: number;
++  mysteryShards: number;
++  shardsForGuaranteed: number;
++  pityCounter: number;
++  careStreak: number;
++  bestStreak: number;
++  lastCareVnDate: string | null;
++  claimedStreakMilestones: number[];
++  unclaimedStreakMilestones: number[];
++  cooldowns: { feed: number; drink: number; pet: number };
++  nextHeartbeatInSec: number;
++}
++
++export interface PetClubViewState {
++  window: VietnamWindowState;
++  todayClaimedWindows: GoldenWindowId[];
++  profile: PetClubProfileView;
++  cycle: CycleRequirement & { presenceReady: boolean; careReady: boolean; ready: boolean };
++  ownedPets: OwnedPet[];
++  totalCharacters: number;
++  recentDraws: Array<DrawRecord & { petName: string }>;
++  serverNowMs: number;
++}
++
++function nowIso(ms: number): string {
++  return new Date(ms).toISOString();
++}
++
++function defaultProfile(nowMs: number): StoredProfile {
++  const nowSec = Math.floor(nowMs / 1000);
++  return {
++    activePetSlug: null,
++    energy: 80,
++    hydration: 80,
++    happiness: 80,
++    affection: 0,
++    presenceSecondsTotal: 0,
++    cyclePresenceSeconds: 0,
++    cycleCarePoints: 0,
++    carePointsTotal: 0,
++    mysteryShards: 0,
++    pityCounter: 0,
++    careStreak: 0,
++    bestStreak: 0,
++    lastCareVnDate: null,
++    claimedStreakMilestones: [],
++    lastFeedAt: 0,
++    lastDrinkAt: 0,
++    lastPetAt: 0,
++    lastHeartbeatAt: 0,
++    lastDecayAt: nowSec,
++    createdAt: nowIso(nowMs),
++    updatedAt: nowIso(nowMs),
++  };
++}
++
++function grantStarter(state: StoredState, nowMs: number, rng: () => number): StoredState {
++  if (state.owned.length > 0) return state;
++  const starter = pickStarterCharacter(rng);
++  const iso = nowIso(nowMs);
++  return {
++    ...state,
++    profile: { ...state.profile, activePetSlug: starter.slug, updatedAt: iso },
++    owned: [
++      {
++        slug: starter.slug,
++        obtainedVia: 'starter',
++        copies: 1,
++        affection: 0,
++        unlockedAt: iso,
++        lastInteractedAt: iso,
++      },
++    ],
++  };
++}
++
++function readStored(): StoredState | null {
++  try {
++    if (typeof window === 'undefined' || !window.localStorage) return null;
++    const raw = window.localStorage.getItem(PET_CLUB_STORAGE_KEY);
++    if (!raw) return null;
++    const parsed = JSON.parse(raw) as StoredState;
++    if (!parsed || typeof parsed !== 'object' || !parsed.profile || !Array.isArray(parsed.owned)) return null;
++    return {
++      profile: { ...defaultProfile(Date.now()), ...parsed.profile },
++      owned: parsed.owned.filter((o) => o && typeof o.slug === 'string'),
++      draws: Array.isArray(parsed.draws) ? parsed.draws : [],
++    };
++  } catch {
++    return null;
++  }
++}
++
++function writeStored(state: StoredState): void {
++  try {
++    if (typeof window === 'undefined' || !window.localStorage) return;
++    window.localStorage.setItem(PET_CLUB_STORAGE_KEY, JSON.stringify(state));
++  } catch {
++    // Private-mode/quota errors: state simply stays in-memory for the visit.
++  }
++}
++
++/** Load (creating + granting the starter on first visit) and persist. */
++export function loadPetClubState(nowMs = Date.now(), rng: () => number = secureRandomUnit): StoredState {
++  const existing = readStored();
++  if (existing) {
++    const granted = grantStarter(existing, nowMs, rng);
++    if (granted !== existing) writeStored(granted);
++    return granted;
++  }
++  const created = grantStarter(
++    { profile: defaultProfile(nowMs), owned: [], draws: [] },
++    nowMs,
++    rng,
++  );
++  writeStored(created);
++  return created;
++}
++
++/** Test/seed hook: replace the whole stored state (used by smoke tests). */
++export function savePetClubState(state: StoredState): void {
++  writeStored(state);
++}
++
++export function buildView(state: StoredState, nowMs = Date.now()): PetClubViewState {
++  const windowState = getVietnamWindowState(nowMs);
++  const nowSec = Math.floor(nowMs / 1000);
++  const p = state.profile;
++  const decayed = applyStatDecay(
++    { energy: p.energy, hydration: p.hydration, happiness: p.happiness },
++    p.lastDecayAt,
++    nowSec,
++  );
++  const activeSlug =
++    p.activePetSlug && state.owned.some((o) => o.slug === p.activePetSlug)
++      ? p.activePetSlug
++      : (state.owned[0]?.slug ?? null);
++  const profile: PetClubProfileView = {
++    activePetSlug: activeSlug,
++    energy: decayed.energy,
++    hydration: decayed.hydration,
++    happiness: decayed.happiness,
++    affection: p.affection,
++    affectionLevel: affectionLevelInfo(p.affection),
++    presenceSecondsTotal: p.presenceSecondsTotal,
++    cyclePresenceSeconds: p.cyclePresenceSeconds,
++    cycleCarePoints: p.cycleCarePoints,
++    carePointsTotal: p.carePointsTotal,
++    mysteryShards: p.mysteryShards,
++    shardsForGuaranteed: SHARDS_FOR_GUARANTEED_NEW,
++    pityCounter: p.pityCounter,
++    careStreak: p.careStreak,
++    bestStreak: p.bestStreak,
++    lastCareVnDate: p.lastCareVnDate,
++    claimedStreakMilestones: p.claimedStreakMilestones,
++    unclaimedStreakMilestones: unclaimedStreakMilestones(p.bestStreak, p.claimedStreakMilestones),
++    cooldowns: {
++      feed: Math.max(0, p.lastFeedAt + CARE_ACTIONS.feed.cooldownSec - nowSec),
++      drink: Math.max(0, p.lastDrinkAt + CARE_ACTIONS.drink.cooldownSec - nowSec),
++      pet: Math.max(0, p.lastPetAt + CARE_ACTIONS.pet.cooldownSec - nowSec),
++    },
++    nextHeartbeatInSec:
++      p.lastHeartbeatAt > 0
++        ? Math.max(0, p.lastHeartbeatAt + HEARTBEAT_MIN_INTERVAL_SECONDS - nowSec)
++        : 0,
++  };
++  const cycleReq = cycleRequirementsForOwnedCount(state.owned.length);
++  const presenceReady = profile.cyclePresenceSeconds >= cycleReq.presenceSeconds;
++  const careReady = profile.cycleCarePoints >= cycleReq.carePoints;
++  const todayClaimedWindows = state.draws
++    .filter(
++      (d) =>
++        d.vnDate === windowState.vnDate &&
++        (d.windowId === 'dawn' || d.windowId === 'noon' || d.windowId === 'midnight'),
++    )
++    .map((d) => d.windowId as GoldenWindowId);
++  return {
++    window: windowState,
++    todayClaimedWindows,
++    profile,
++    cycle: { ...cycleReq, presenceReady, careReady, ready: presenceReady && careReady },
++    ownedPets: state.owned,
++    totalCharacters: PET_CLUB_CHARACTERS.length,
++    recentDraws: [...state.draws]
++      .slice(-12)
++      .reverse()
++      .map((d) => ({ ...d, petName: findPetCharacter(d.petSlug)?.name ?? d.petSlug })),
++    serverNowMs: nowMs,
++  };
++}
++
++export function getPetClubView(nowMs = Date.now()): PetClubViewState {
++  return buildView(loadPetClubState(nowMs), nowMs);
++}
++
++export type CareResult =
++  | {
++      ok: true;
++      action: CareActionType;
++      mood: 'happy' | 'heart' | 'shy' | 'music';
++      reactionIndex: number;
++      carePointsGained: number;
++      affectionGained: number;
++      state: PetClubViewState;
++    }
++  | { ok: false; code: 'INVALID_ACTION' | 'COOLDOWN' | 'NO_PET'; error: string; retryAfterSec?: number };
++
++export function performCareAction(
++  actionRaw: string,
++  options: { nowMs?: number; rng?: () => number } = {},
++): CareResult {
++  const nowMs = options.nowMs ?? Date.now();
++  const nowSec = Math.floor(nowMs / 1000);
++  const rng = options.rng ?? secureRandomUnit;
++  if (actionRaw !== 'feed' && actionRaw !== 'drink' && actionRaw !== 'pet') {
++    return { ok: false, code: 'INVALID_ACTION', error: 'Hành động chăm sóc không hợp lệ.' };
++  }
++  const action: CareActionType = actionRaw;
++  const rule = CARE_ACTIONS[action];
++  let state = loadPetClubState(nowMs, rng);
++  const p = state.profile;
++  if (state.owned.length === 0) {
++    return { ok: false, code: 'NO_PET', error: 'Chuồng chưa có bé nào để chăm sóc.' };
++  }
++  const lastAt = action === 'feed' ? p.lastFeedAt : action === 'drink' ? p.lastDrinkAt : p.lastPetAt;
++  const remainingCooldown = lastAt + rule.cooldownSec - nowSec;
++  if (remainingCooldown > 0) {
++    return {
++      ok: false,
++      code: 'COOLDOWN',
++      error: `Bé vừa được ${rule.label.toLowerCase()}, đợi ${remainingCooldown} giây nữa nhé.`,
++      retryAfterSec: remainingCooldown,
++    };
++  }
++  const activeSlug =
++    p.activePetSlug && state.owned.some((o) => o.slug === p.activePetSlug)
++      ? p.activePetSlug
++      : state.owned[0].slug;
++  const activeChar = findPetCharacter(activeSlug) ?? PET_CLUB_CHARACTERS[0];
++  const decayed = applyStatDecay(
++    { energy: p.energy, hydration: p.hydration, happiness: p.happiness },
++    p.lastDecayAt,
++    nowSec,
++  );
++  const vnState = getVietnamWindowState(nowMs);
++  const streak = computeUpdatedStreak(p.lastCareVnDate, p.careStreak, p.bestStreak, vnState.vnDate);
++  const iso = nowIso(nowMs);
++  const nextProfile: StoredProfile = {
++    ...p,
++    activePetSlug: activeSlug,
++    energy: clampStat(decayed.energy + rule.energyDelta),
++    hydration: clampStat(decayed.hydration + rule.hydrationDelta),
++    happiness: clampStat(decayed.happiness + rule.happinessDelta),
++    affection: p.affection + rule.affectionGain,
++    cycleCarePoints: p.cycleCarePoints + rule.carePoints,
++    carePointsTotal: p.carePointsTotal + rule.carePoints,
++    careStreak: streak.careStreak,
++    bestStreak: streak.bestStreak,
++    lastCareVnDate: streak.lastCareVnDate,
++    lastFeedAt: action === 'feed' ? nowSec : p.lastFeedAt,
++    lastDrinkAt: action === 'drink' ? nowSec : p.lastDrinkAt,
++    lastPetAt: action === 'pet' ? nowSec : p.lastPetAt,
++    lastDecayAt: nowSec,
++    updatedAt: iso,
++  };
++  state = {
++    ...state,
++    profile: nextProfile,
++    owned: state.owned.map((o) =>
++      o.slug === activeSlug ? { ...o, affection: o.affection + rule.affectionGain, lastInteractedAt: iso } : o,
++    ),
++  };
++  writeStored(state);
++  const reactions = activeChar.species === 'pikachu' ? rule.reactionsPikachu : rule.reactionsLabubu;
++  const reactionIndex = Math.floor(Math.max(0, Math.min(0.999999, rng())) * reactions.length);
++  return {
++    ok: true,
++    action,
++    mood: rule.mood,
++    reactionIndex,
++    carePointsGained: rule.carePoints,
++    affectionGained: rule.affectionGain,
++    state: buildView(state, nowMs),
++  };
++}
++
++export type HeartbeatResult =
++  | { ok: true; accepted: boolean; addedSeconds: number; nextHeartbeatInSec: number; state: PetClubViewState };
++
++export function recordHeartbeat(options: { nowMs?: number } = {}): HeartbeatResult {
++  const nowMs = options.nowMs ?? Date.now();
++  const nowSec = Math.floor(nowMs / 1000);
++  let stored = loadPetClubState(nowMs);
++  const p = stored.profile;
++  const tooSoon =
++    p.lastHeartbeatAt > 0 &&
++    nowSec - p.lastHeartbeatAt < HEARTBEAT_MIN_INTERVAL_SECONDS;
++  if (tooSoon) {
++    const wait = p.lastHeartbeatAt + HEARTBEAT_MIN_INTERVAL_SECONDS - nowSec;
++    return { ok: true, accepted: false, addedSeconds: 0, nextHeartbeatInSec: wait, state: buildView(stored, nowMs) };
++  }
++  stored = {
++    ...stored,
++    profile: {
++      ...p,
++      presenceSecondsTotal: p.presenceSecondsTotal + HEARTBEAT_STEP_SECONDS,
++      cyclePresenceSeconds: p.cyclePresenceSeconds + HEARTBEAT_STEP_SECONDS,
++      affection: p.affection + 2,
++      lastHeartbeatAt: nowSec,
++      updatedAt: nowIso(nowMs),
++    },
++  };
++  writeStored(stored);
++  return {
++    ok: true,
++    accepted: true,
++    addedSeconds: HEARTBEAT_STEP_SECONDS,
++    nextHeartbeatInSec: HEARTBEAT_MIN_INTERVAL_SECONDS,
++    state: buildView(stored, nowMs),
++  };
++}
++
++export type SelectPetResult =
++  | { ok: true; activePetSlug: string; state: PetClubViewState }
++  | { ok: false; code: 'NOT_OWNED'; error: string };
++
++export function selectActivePet(petSlug: string, nowMs = Date.now()): SelectPetResult {
++  const cleanSlug = String(petSlug ?? '').trim();
++  let stored = loadPetClubState(nowMs);
++  if (!stored.owned.some((o) => o.slug === cleanSlug)) {
++    return { ok: false, code: 'NOT_OWNED', error: 'Bạn chưa sở hữu nhân vật này.' };
++  }
++  stored = {
++    ...stored,
++    profile: { ...stored.profile, activePetSlug: cleanSlug, updatedAt: nowIso(nowMs) },
++  };
++  writeStored(stored);
++  return { ok: true, activePetSlug: cleanSlug, state: buildView(stored, nowMs) };
++}
++
++export type BlindBoxMode = 'window' | 'pity_shards' | 'pity_streak';
++
++export interface BlindBoxCharacterPayload {
++  slug: string;
++  name: string;
++  fullName: string;
++  species: 'labubu' | 'pikachu';
++  tier: PetRarityTier;
++  tierLabel: string;
++  accentColor: string;
++  accentBg: string;
++}
++
++export type BlindBoxResult =
++  | {
++      ok: true;
++      mode: BlindBoxMode;
++      windowId: GoldenWindowId | 'pity_shards' | 'pity_streak';
++      character: BlindBoxCharacterPayload;
++      isNew: boolean;
++      shardsAwarded: number;
++      streakMilestoneUsed: number | null;
++      state: PetClubViewState;
++    }
++  | {
++      ok: false;
++      code:
++        | 'INVALID_MODE'
++        | 'WINDOW_CLOSED'
++        | 'WINDOW_ALREADY_CLAIMED'
++        | 'CYCLE_NOT_READY'
++        | 'SHARDS_NOT_ENOUGH'
++        | 'NO_STREAK_TICKET'
++        | 'ALL_OWNED';
++      error: string;
++      missingPresenceSec?: number;
++      missingCarePoints?: number;
++      nextWindowInSec?: number;
++      nextWindowName?: string;
++    };
++
++function toCharacterPayload(entry: PetCharacterEntry): BlindBoxCharacterPayload {
++  return {
++    slug: entry.slug,
++    name: entry.name,
++    fullName: entry.fullName,
++    species: entry.species,
++    tier: entry.tier,
++    tierLabel: RARITY_TIERS[entry.tier].label,
++    accentColor: entry.accentColor,
++    accentBg: entry.accentBg,
++  };
++}
++
++function newDrawId(): string {
++  return `pcdraw_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`;
++}
++
++export function openBlindBox(
++  modeRaw: string,
++  options: { nowMs?: number; rng?: () => number } = {},
++): BlindBoxResult {
++  const nowMs = options.nowMs ?? Date.now();
++  const iso = nowIso(nowMs);
++  const rng = options.rng ?? secureRandomUnit;
++  if (modeRaw !== 'window' && modeRaw !== 'pity_shards' && modeRaw !== 'pity_streak') {
++    return { ok: false, code: 'INVALID_MODE', error: 'Chế độ xé túi mù không hợp lệ.' };
++  }
++  const mode: BlindBoxMode = modeRaw;
++  let stored = loadPetClubState(nowMs, rng);
++  const p = stored.profile;
++  const ownedSet = new Set(stored.owned.map((o) => o.slug));
++  const windowState = getVietnamWindowState(nowMs);
++  const drawId = newDrawId();
++
++  if (mode === 'pity_shards') {
++    if (p.mysteryShards < SHARDS_FOR_GUARANTEED_NEW) {
++      return {
++        ok: false,
++        code: 'SHARDS_NOT_ENOUGH',
++        error: `Cần đủ ${SHARDS_FOR_GUARANTEED_NEW} Mảnh Hộp Bí Ẩn (hiện có ${p.mysteryShards}).`,
++      };
++    }
++    const picked = rollGuaranteedNewCharacter(ownedSet, rng);
++    if (!picked) {
++      return { ok: false, code: 'ALL_OWNED', error: 'Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!' };
++    }
++    stored = {
++      profile: { ...p, mysteryShards: p.mysteryShards - SHARDS_FOR_GUARANTEED_NEW, pityCounter: 0, updatedAt: iso },
++      owned: [
++        ...stored.owned,
++        { slug: picked.slug, obtainedVia: 'pity_shards', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
++      ],
++      draws: [
++        ...stored.draws,
++        {
++          id: drawId,
++          vnDate: windowState.vnDate,
++          windowId: 'pity_shards',
++          petSlug: picked.slug,
++          rarityTier: picked.tier,
++          isNew: true,
++          shardsAwarded: 0,
++          createdAt: iso,
++        },
++      ],
++    };
++    writeStored(stored);
++    return {
++      ok: true,
++      mode,
++      windowId: 'pity_shards',
++      character: toCharacterPayload(picked),
++      isNew: true,
++      shardsAwarded: 0,
++      streakMilestoneUsed: null,
++      state: buildView(stored, nowMs),
++    };
++  }
++
++  if (mode === 'pity_streak') {
++    const available = unclaimedStreakMilestones(p.bestStreak, p.claimedStreakMilestones);
++    if (available.length === 0) {
++      return {
++        ok: false,
++        code: 'NO_STREAK_TICKET',
++        error: 'Chưa có vé thưởng chuỗi chăm sóc (đạt 3 / 7 / 14 ngày liên tiếp để mở).',
++      };
++    }
++    const picked = rollGuaranteedNewCharacter(ownedSet, rng);
++    if (!picked) {
++      return { ok: false, code: 'ALL_OWNED', error: 'Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!' };
++    }
++    const milestoneUsed = available[0];
++    stored = {
++      profile: {
++        ...p,
++        claimedStreakMilestones: [...p.claimedStreakMilestones, milestoneUsed].sort((a, b) => a - b),
++        pityCounter: 0,
++        updatedAt: iso,
++      },
++      owned: [
++        ...stored.owned,
++        { slug: picked.slug, obtainedVia: 'pity_streak', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
++      ],
++      draws: [
++        ...stored.draws,
++        {
++          id: drawId,
++          vnDate: windowState.vnDate,
++          windowId: 'pity_streak',
++          petSlug: picked.slug,
++          rarityTier: picked.tier,
++          isNew: true,
++          shardsAwarded: 0,
++          createdAt: iso,
++        },
++      ],
++    };
++    writeStored(stored);
++    return {
++      ok: true,
++      mode,
++      windowId: 'pity_streak',
++      character: toCharacterPayload(picked),
++      isNew: true,
++      shardsAwarded: 0,
++      streakMilestoneUsed: milestoneUsed,
++      state: buildView(stored, nowMs),
++    };
++  }
++
++  if (!windowState.activeWindow) {
++    return {
++      ok: false,
++      code: 'WINDOW_CLOSED',
++      error: `Chưa tới khung giờ vàng. Khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel} giờ VN).`,
++      nextWindowInSec: windowState.nextWindowInSec,
++      nextWindowName: windowState.nextWindow.name,
++    };
++  }
++  const activeWin = windowState.activeWindow;
++  const viewBefore = buildView(stored, nowMs);
++  if (viewBefore.todayClaimedWindows.includes(activeWin.id)) {
++    return {
++      ok: false,
++      code: 'WINDOW_ALREADY_CLAIMED',
++      error: `Bạn đã xé ${activeWin.name} hôm nay rồi. Hẹn khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel}).`,
++      nextWindowInSec: windowState.nextWindowInSec,
++      nextWindowName: windowState.nextWindow.name,
++    };
++  }
++  const cycleReq = cycleRequirementsForOwnedCount(stored.owned.length);
++  const missingPresenceSec = Math.max(0, cycleReq.presenceSeconds - p.cyclePresenceSeconds);
++  const missingCarePoints = Math.max(0, cycleReq.carePoints - p.cycleCarePoints);
++  if (missingPresenceSec > 0 || missingCarePoints > 0) {
++    return {
++      ok: false,
++      code: 'CYCLE_NOT_READY',
++      error: 'Chưa đủ điều kiện chu kỳ chuồng nuôi để xé túi mù khung giờ này.',
++      missingPresenceSec,
++      missingCarePoints,
++    };
++  }
++
++  const rolled = rollBlindBoxCharacter(activeWin.id, rng);
++  const isNew = !ownedSet.has(rolled.slug);
++  const shardsAwarded = isNew ? 0 : RARITY_TIERS[rolled.tier].duplicateShards;
++  const draw: DrawRecord = {
++    id: drawId,
++    vnDate: windowState.vnDate,
++    windowId: activeWin.id,
++    petSlug: rolled.slug,
++    rarityTier: rolled.tier,
++    isNew,
++    shardsAwarded,
++    createdAt: iso,
++  };
++  if (isNew) {
++    stored = {
++      profile: { ...p, cyclePresenceSeconds: 0, cycleCarePoints: 0, pityCounter: 0, updatedAt: iso },
++      owned: [
++        ...stored.owned,
++        { slug: rolled.slug, obtainedVia: 'blindbox', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
++      ],
++      draws: [...stored.draws, draw],
++    };
++  } else {
++    stored = {
++      profile: {
++        ...p,
++        cyclePresenceSeconds: 0,
++        cycleCarePoints: 0,
++        mysteryShards: p.mysteryShards + shardsAwarded,
++        pityCounter: p.pityCounter + 1,
++        updatedAt: iso,
++      },
++      owned: stored.owned.map((o) =>
++        o.slug === rolled.slug ? { ...o, copies: o.copies + 1, lastInteractedAt: iso } : o,
++      ),
++      draws: [...stored.draws, draw],
++    };
++  }
++  writeStored(stored);
++  return {
++    ok: true,
++    mode,
++    windowId: activeWin.id,
++    character: toCharacterPayload(rolled),
++    isNew,
++    shardsAwarded,
++    streakMilestoneUsed: null,
++    state: buildView(stored, nowMs),
++  };
++}
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index 809af6e..4a88c77 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -84,6 +84,7 @@ const STATIC_ROUTE_DEFS: readonly Omit<RouteTrackingDef, 'code'>[] = [
+   { path: '/blog', tab: 'blog', labelVi: 'Tech Blog', labelEn: 'Tech Blog', group: 'blog' },
+   { path: '/changelog', tab: 'changelog', labelVi: 'Nhật ký thay đổi', labelEn: 'Changelog', group: 'tabs' },
+   { path: '/branding-identity', tab: 'branding', labelVi: 'Nhận diện thương hiệu', labelEn: 'Brand Identity', group: 'tabs' },
++  { path: '/pet-club', tab: 'pet-club', labelVi: 'Labubu & Pikachu Club', labelEn: 'Labubu & Pikachu Club', group: 'tabs' },
+   { path: '/developers', tab: 'api', labelVi: 'Developer API', labelEn: 'Developer API', group: 'workspace' },
+   { path: '/auth', tab: 'auth', labelVi: 'Đăng nhập', labelEn: 'Sign In', group: 'tabs' },
+   { path: '/partner-report', tab: 'partner-report', labelVi: 'Báo cáo đối tác', labelEn: 'Partner Report', group: 'admin' },
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 3bcee78..fa8bc1d 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -273,6 +273,17 @@ export function parseLocationRoute(
+     };
+   }
+ 
++  // Public Pet Club pilot ([PRM-152]): canonical `/pet-club`, legacy alias
++  // `/labubu-pikachu` resolves to the same public camp.
++  if (normalized === '/pet-club' || normalized === '/labubu-pikachu') {
++    return {
++      tab: 'pet-club',
++      slug: null,
++      pathname: '/pet-club',
++      isPrivateWorkspacePath: false,
++    };
++  }
++
+   if (normalized === '/changelog') {
+     return {
+       tab: 'changelog',
+@@ -373,6 +384,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+       return '/checkout';
+     case 'branding':
+       return '/branding-identity';
++    case 'pet-club':
++      return '/pet-club';
+     case 'changelog':
+       return '/changelog';
+     case 'admin':
+@@ -640,6 +653,40 @@ export function resolveRouteSeoMeta(
+     };
+   }
+ 
++  if (tab === 'pet-club') {
++    const petClubUrl = `${origin}/pet-club`;
++    return {
++      title: 'Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote',
++      description:
++        'Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm. Free online Labubu blind-bag pet camp on shday.app.',
++      canonicalPath: '/pet-club',
++      indexable: true,
++      ogType: 'website',
++      jsonLdGraph: [
++        baseApp,
++        {
++          '@type': 'WebApplication',
++          '@id': `${petClubUrl}#app`,
++          name: 'Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí',
++          url: petClubUrl,
++          applicationCategory: 'GameApplication',
++          operatingSystem: 'Any',
++          inLanguage: ['vi', 'en'],
++          description:
++            'Trại nuôi thú ảo và xé túi mù nhân vật pixel art Labubu & Pikachu hiếm theo 3 khung giờ vàng UTC+7 trên shday.app.',
++        },
++        {
++          '@type': 'BreadcrumbList',
++          '@id': `${petClubUrl}#breadcrumb`,
++          itemListElement: [
++            { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: `${origin}/` },
++            { '@type': 'ListItem', position: 2, name: 'Labubu & Pikachu Club' },
++          ],
++        },
++      ],
++    };
++  }
++
+   if (tab === 'blog') {
+     if (slug && blogPost) {
+       const blogPosting = {
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index 3be36c4..59d4f44 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -124,6 +124,7 @@ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
+   { loc: 'https://shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
+   { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/pet-club', path: '/pet-club', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
+   { loc: 'https://shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
+index 6f2fd3c..a709e70 100644
+--- a/src/lib/storageAdapter.ts
++++ b/src/lib/storageAdapter.ts
+@@ -223,6 +223,7 @@ const VALID_TABS: NavTab[] = [
+   'extension-welcome',
+   'auth',
+   'api',
++  'pet-club',
+ ];
+ const VALID_RIGHT_MODES: DuoRightMode[] = ['folder', 'focus', 'break', 'snapshots', 'quick-tools'];
+ 
+diff --git a/src/types/notes.ts b/src/types/notes.ts
+index 6852da1..b769e48 100644
+--- a/src/types/notes.ts
++++ b/src/types/notes.ts
+@@ -49,6 +49,7 @@ export type NavTab =
+   | 'api'
+   | 'partner-report'
+   | 'user-guide'
++  | 'pet-club'
+   | 'blog';
+ 
+ export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
+```
+
 ## [su-a-locale-landing-en-first-ti-ch-ho-p-ai-studi-20261211-045306-15eb27f] Sửa locale landing EN-first + tích hợp AI Studio SW v2/ErrorBoundary
 <!-- coding-task id=su-a-locale-landing-en-first-ti-ch-ho-p-ai-studi-20261211-045306-15eb27f -->
 

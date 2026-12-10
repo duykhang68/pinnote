@@ -49,6 +49,7 @@ export type NavTab =
   | 'api'
   | 'partner-report'
   | 'user-guide'
+  | 'pet-club'
   | 'blog';
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';

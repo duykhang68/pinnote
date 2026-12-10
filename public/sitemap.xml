@@ -115,6 +115,12 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://shday.app/pet-club</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://shday.app/user-guide</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
