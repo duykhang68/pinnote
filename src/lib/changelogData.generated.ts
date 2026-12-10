@@ -6,9 +6,131 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T19:54:53.861Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:03:58.565Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f1d7569",
+  "version": "v2026.12.11.5+131.f1d7569",
+  "publicVersion": "v2026.12.11.5",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:03:58 GMT+7",
+  "recordedAtIso": "2026-12-10T20:03:58.534Z",
+  "sha": "f1d7569dfdc0174aeb99fb1be9471c2fee74aa37",
+  "shortSha": "f1d7569",
+  "ordinal": 131,
+  "runId": "48635342558",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48635342558",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 13,
+  "additions": 1815,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f1d7569",
+    "type": "feat",
+    "scope": "admin",
+    "label": "add internal techblog journal and publish first post [PRM-144]",
+    "body": ""
+   },
+   {
+    "shortSha": "ea6fd6b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4a2a87f [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 44,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 569,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md",
+    "additions": 170,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0001-terminal-excerpt.txt",
+    "additions": 66,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0005_internal_techblog_posts.sql",
+    "additions": 20,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/publish-internal-techblog.mjs",
+    "additions": 129,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 38,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/components/admin/AdminInternalTechblogTab.tsx",
+    "additions": 502,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 108,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 133,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "4a2a87f6c8bef2be13e8327d5159c4061d6c8242"
+ },
  {
   "id": "deploy-4a2a87f",
   "version": "v2026.12.11.4+129.4a2a87f",
@@ -5926,6 +6048,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f1d7569",
+  "version": "v2026.12.11.5",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Admin — add internal techblog journal and publish first post [PRM-144]",
+  "titleEn": "Admin — add internal techblog journal and publish first post [PRM-144]",
+  "changesVi": [
+   "Admin — add internal techblog journal and publish first post [PRM-144]"
+  ],
+  "changesEn": [
+   "Admin — add internal techblog journal and publish first post [PRM-144]"
+  ],
+  "sourceSha": "f1d7569dfdc0174aeb99fb1be9471c2fee74aa37",
+  "sourceShortSha": "f1d7569"
+ },
  {
   "id": "auto-4a2a87f",
   "version": "v2026.12.11.4",

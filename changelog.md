@@ -99,6 +99,45 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.5+131.f1d7569] — 2 commits lên production
+<!-- deploy-entry sha=f1d7569dfdc0174aeb99fb1be9471c2fee74aa37 version=v2026.12.11.5+131.f1d7569 run=48635342558 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:03:58 GMT+7 (2026-12-10T20:03:58.534Z)
+- **Commit deploy:** `f1d7569dfdc0174aeb99fb1be9471c2fee74aa37` (ordinal 131)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48635342558 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 13 file thay đổi · +1815 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `f1d7569` (admin) add internal techblog journal and publish first post [PRM-144]
+
+**docs**
+
+- `ea6fd6b` (changelog) record successful Cloudflare deploy 4a2a87f [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 44 | 0 |
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 569 | 0 |
+| A | `content/internal-techblog/0001-prm143-prompt-tracker-va-internal-techblog.md` | 170 | 0 |
+| A | `content/internal-techblog/0001-terminal-excerpt.txt` | 66 | 0 |
+| A | `migrations/0005_internal_techblog_posts.sql` | 20 | 0 |
+| A | `scripts/publish-internal-techblog.mjs` | 129 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 38 | 1 |
+| A | `src/components/admin/AdminInternalTechblogTab.tsx` | 502 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 108 | 1 |
+| M | `src/lib/routeTracking.ts` | 1 | 0 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| M | `worker/index.ts` | 133 | 0 |
+
 ## [v2026.12.11.4+129.4a2a87f] — 2 commits lên production
 <!-- deploy-entry sha=4a2a87f6c8bef2be13e8327d5159c4061d6c8242 version=v2026.12.11.4+129.4a2a87f run=48633661509 -->
 
