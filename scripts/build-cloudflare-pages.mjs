@@ -53,6 +53,35 @@ if (existsSync(path.join(dist, 'CNAME'))) {
   process.exit(1);
 }
 
+// Backend: bundle worker/index.ts into dist/_worker.js (Pages advanced mode) and
+// route ONLY /api/* through it, so static pages never invoke the Worker.
+// Backend: đóng gói worker/index.ts thành dist/_worker.js, chỉ /api/* chạy qua Worker.
+const esbuildBin = path.join(root, 'node_modules', '.bin', 'esbuild');
+if (!existsSync(esbuildBin)) {
+  console.error('[cloudflare-pages] thiếu esbuild — chạy cài dependencies trước');
+  process.exit(1);
+}
+execFileSync(
+  esbuildBin,
+  [
+    path.join(root, 'worker', 'index.ts'),
+    '--bundle',
+    '--format=esm',
+    '--target=es2022',
+    '--minify',
+    `--outfile=${path.join(dist, '_worker.js')}`,
+  ],
+  { cwd: root, stdio: 'inherit' }
+);
+writeFileSync(
+  path.join(dist, '_routes.json'),
+  JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }, null, 2) + '\n'
+);
+if (!existsSync(path.join(dist, '_worker.js'))) {
+  console.error('[cloudflare-pages] build không sinh dist/_worker.js');
+  process.exit(1);
+}
+
 const html = readFileSync(indexHtml, 'utf8');
 if (!html.includes(`${BASE}assets/`)) {
   console.error(`[cloudflare-pages] dist/index.html không tham chiếu asset dưới ${BASE}assets/`);

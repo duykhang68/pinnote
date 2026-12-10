@@ -1,12 +1,6 @@
--- PinNote durable server data on Cloudflare D1 (worker/schema.sql)
--- Apply with: npx wrangler d1 execute pinnote --remote --file=worker/schema.sql
---
--- Mirrors the Node file stores in server.ts (data/polar-payments.json,
--- data/route-tracking.json, data/guide-downloads.json, data/direct-ads.json)
--- so the same records can live on Cloudflare when the backend runs there.
--- The Node server keeps working with its file stores regardless; these
--- tables are the Cloudflare-side home for the same data.
-
+-- PinNote durable data on Cloudflare D1 (database: pinnotedb).
+-- Applied by CI (wrangler d1 migrations apply pinnotedb --remote).
+-- Idempotent: safe to re-run.
 CREATE TABLE IF NOT EXISTS polar_payments (
   id TEXT PRIMARY KEY,
   checkout_id TEXT,
@@ -67,3 +61,26 @@ CREATE TABLE IF NOT EXISTS direct_ads_state (
   state_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+-- Account vault: one JSON snapshot of the signed-in user's workspace (notes
+-- are written straight to D1; local-first copy on the device stays authoritative offline).
+CREATE TABLE IF NOT EXISTS account_vaults (
+  google_sub TEXT PRIMARY KEY,
+  email TEXT NOT NULL DEFAULT '',
+  plan_tier TEXT NOT NULL DEFAULT 'free',
+  vault_json TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+-- Media (images/audio/video) live in R2 (bucket: pinnote-media); D1 keeps the index.
+CREATE TABLE IF NOT EXISTS media_assets (
+  id TEXT PRIMARY KEY,
+  r2_key TEXT NOT NULL UNIQUE,
+  owner_sub TEXT NOT NULL,
+  filename TEXT NOT NULL DEFAULT '',
+  content_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_media_owner ON media_assets(owner_sub);

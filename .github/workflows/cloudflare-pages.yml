@@ -77,6 +77,16 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages project create pinnote --production-branch=main
 
+      # D1 `pinnotedb`: áp dụng migrations/*.sql (idempotent) trước khi deploy code ·
+      # Apply D1 migrations (idempotent) before deploying the code that uses them.
+      - name: Apply D1 migrations (pinnotedb)
+        if: steps.cf-secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 migrations apply pinnotedb --remote
+
       - name: Deploy to Cloudflare Pages (Wrangler)
         if: steps.cf-secrets.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
