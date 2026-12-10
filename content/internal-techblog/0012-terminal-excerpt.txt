@@ -1,0 +1,23 @@
+$ git log --oneline -3
+541cbfe docs(changelog): record successful Cloudflare deploy 0cf5391 [PRM-153]
+8d1e2df feat(commerce): Polar D1 entitlement lifecycle, real Cloud Sync [PRM-153]
+
+$ grep -rn "PET_CLUB_PILOT_OPEN" src/ worker/
+(chỉ còn dòng định nghĩa ở storage.ts:46 — điểm thay sạch)
+
+$ grep -n "pet-club" worker/index.ts
+0 kết quả — chưa có endpoint/product nào cho Pet Club
+
+$ npx tsx test-petclub-payment.ts
+16 passed, 0 failed
+(free first pull ok / second pull PASS_REQUIRED / pass qua gate / expired PASS_REQUIRED / pity không gate)
+
+$ node scripts/audit-locale.mjs <touched src files>
+0 hard-coded JSX sentence(s) trên từng file src đã chạm
+
+$ npx tsc --noEmit && npm run build && npm run build:cloudflare
+xanh — dist/_worker.js + _routes.json + _redirects
+
+$ git push origin main
+6bacfe0b4efc3e32d116749caca6b702eec226c9 feat(pet-club): wire real Polar payments [PRM-154]
+Actions run 48665123055 (Deploy to Cloudflare Pages)
