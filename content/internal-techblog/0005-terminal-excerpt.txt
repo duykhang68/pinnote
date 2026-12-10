@@ -1,0 +1,25 @@
+$ grep -n "frosted-paywall" src/components/FocusCanvas.tsx
+280: {!isPro && (
+281:   <div className="absolute inset-0 z-10 frosted-paywall flex ...">   # chi la lop phu mo — note that van mount o tren duoi
+
+$ grep -n "STORAGE_KEY" src/lib/storageAdapter.ts
+10: export const STORAGE_KEY = 'sticky_notes_pro_state_v1';   # mot khoa toan cuc cho moi tai khoan
+
+$ grep -n "handleGoogleSignOut" -A 22 src/App.tsx   # truoc khi sua
+await signOutGoogleSSO();
+setGoogleProfile(null);
+// khong xoa state, khong xoa storage — toast con bao "local notes remain safely saved"
+
+$ grep -n "verifyIdentity\|requireGoogleSession\|requireAdminSession" worker/index.ts server.ts | head
+worker: /api/v1/vault, /api/v1/media, /api/auth/me, /api/admin/* deu verify theo phien (401/403)
+server: /api/guides/download -> requireGoogleSession; /api/admin/guide-downloads -> requireAdminSession
+
+$ grep -n "focus-demo" src/components/FocusCanvas.tsx   # sau khi va
+61: id: 'focus-demo', ... visibleFolders = isPro ? folders : [demoFolder]
+
+$ npx tsc --noEmit; echo $?
+0
+$ npm run build && npm run build:cloudflare
+✓ built | [cloudflare-pages] OK — base=/
+$ node scripts/audit-locale.mjs src/components/FocusCanvas.tsx src/lib/storageAdapter.ts
+[audit-locale] 2 file(s), 0 hard-coded JSX sentence(s)

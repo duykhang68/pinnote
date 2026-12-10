@@ -51,6 +51,32 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post5-security] Blog #5: Hotfix bảo mật /focus PRM-146 + rule tự deploy không watch CI
+<!-- coding-task id=internal-techblog-post5-security -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:39:13 GMT+7 (2026-12-10T20:39:13.002Z)
+- **HEAD lúc ghi:** `8220256987c54431271044548d573d8593cb554b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Journal post #5: /focus security hotfix PRM-146 + auto-deploy no-watch rule
+- **VI:** Viết và publish Bài #5 của Internal Techblog về hotfix bảo mật PRM-146: FocusCanvas mount note thật dưới paywall mờ và storage toàn cục một khóa là hai tầng rò rỉ; vá bằng demo folder tĩnh khi chưa phải Pro đã xác thực, bucket lưu trữ khóa theo googleSub/guest với migrate bucket cũ vào guest, xóa bucket khi đăng xuất, backend đã đối chiếu verifyIdentity/requireGoogleSession ở mọi endpoint dữ liệu; kèm rule AGENTS.md mới đạt chuẩn là tự deploy không cần watch CI. Kiểm chứng tsc/build xanh, audit FocusCanvas/storageAdapter 0 vi phạm; bài publish bằng script với footer link Production/Nội bộ/API/GitHub.
+- **EN:** Write and publish Internal Techblog Post #5 on the PRM-146 security hotfix: FocusCanvas mounting real notes under a frosted paywall plus a single global storage key were the two leak layers; fixed with a static demo folder when not authenticated Pro, per-owner storage buckets (googleSub/guest, legacy bucket migrated into guest), bucket wipe on sign-out, and a backend audit confirming verifyIdentity/requireGoogleSession on every data endpoint; includes the new AGENTS.md rule that green readiness checks mean auto-deploy without watching CI. Verified with green tsc/build and a 0-violation audit on FocusCanvas/storageAdapter; the post is published via the script with the Production/Internal/API/GitHub links footer.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `content/internal-techblog/0005-focus-security-hotfix.md` | binary | binary |
+| A? | `content/internal-techblog/0005-terminal-excerpt.txt` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [security-focus-prm146] Hotfix bảo mật PRM-146: /focus không rò note thật, storage khóa theo user + xóa khi đăng xuất
 <!-- coding-task id=security-focus-prm146 -->
 
