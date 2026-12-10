@@ -51,6 +51,44 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [ki-ch-hoa-t-thanh-toa-n-tha-t-pet-club-vip-pass--20261211-061731-15b8cf2] Kích hoạt thanh toán thật Pet Club VIP Pass qua Polar [PRM-161]
+<!-- coding-task id=ki-ch-hoa-t-thanh-toa-n-tha-t-pet-club-vip-pass--20261211-061731-15b8cf2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:17:31 GMT+7 (2026-12-10T23:17:31.217Z)
+- **HEAD lúc ghi:** `15b8cf284341f55d1f58c7e82098eb9560b8c1ac` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +3 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Activate real Polar payments for Pet Club VIP Passes [PRM-161]
+- **VI:** Tạo 2 product thật trong Polar production qua MCP: Pet Club VIP Care Pass 180 ngày  (ca449a90-648b-488e-bc60-22152269c5d2) và 365 ngày  (e15f7240-1875-4719-829d-66e9cd465bea), giá cố định một lần USD. Đặt POLAR_PRODUCT_PETCLUB_HALF_YEAR/POLAR_PRODUCT_PETCLUB_FULL_YEAR vào vars của wrangler.jsonc để worker dùng tạo phiên checkout Polar thật (success_url về /pet-club?status=success, metadata plan_id petclub-*, pending row polar_payments). Trước đó Polar chỉ có 6 product PinNote Pro nên CTA Pet Club luôn ở trạng thái Sắp mở bán; sau khi deploy, /api/v1/payments/polar/status báo products.petclub-* = true và người dùng đã đăng nhập mua được pass thật. Webhook + resolvePetPass + gate storage.ts giữ nguyên từ PRM-154/PRM-160.
+- **EN:** Created 2 live products in production Polar via MCP: Pet Club VIP Care Pass 180 days  (ca449a90-648b-488e-bc60-22152269c5d2) and 365 days  (e15f7240-1875-4719-829d-66e9cd465bea), fixed one-time USD prices. Set POLAR_PRODUCT_PETCLUB_HALF_YEAR/POLAR_PRODUCT_PETCLUB_FULL_YEAR in wrangler.jsonc vars so the worker creates real Polar checkout sessions (success_url back to /pet-club?status=success, petclub-* plan metadata, pending polar_payments row). Before this, Polar held only the 6 PinNote Pro products so the Pet Club CTA stayed on Coming soon; after deploy, /api/v1/payments/polar/status reports products.petclub-* = true and signed-in users can buy a real pass. Webhook, resolvePetPass, and the storage.ts gate are unchanged from PRM-154/PRM-160.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `wrangler.jsonc` | 3 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index bdc3484..5a78a5c 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -21,6 +21,9 @@
+     "POLAR_PRODUCT_LIFETIME": "d2419ee8-dcc9-4f96-adea-5b61ce7df329",
+     // Daily Limit $1: flash-sale window only (see DAILY_LIMIT_WINDOW_END_ISO in src/lib/promoCodes.ts); checkout sessions are server-gated to that window.
+     "POLAR_PRODUCT_DAILY_LIMIT": "e0c35a1f-3746-4b94-9bca-2f085637663a",
++    // Pet Club VIP Care Pass (one-time, PRM-161): $14 / 180 days, $24 / 365 days.
++    "POLAR_PRODUCT_PETCLUB_HALF_YEAR": "ca449a90-648b-488e-bc60-22152269c5d2",
++    "POLAR_PRODUCT_PETCLUB_FULL_YEAR": "e15f7240-1875-4719-829d-66e9cd465bea",
+     "POLAR_CHECKOUT_LINK_MONTHLY": "https://buy.polar.sh/polar_cl_SipwsY7JRsWebO9MVawP4cYmHpK131HOuWQ3b1RevWN",
+     "POLAR_CHECKOUT_LINK_YEARLY": "https://buy.polar.sh/polar_cl_sogYrHW7oOGE7iT3cOjWyoq655RvaJv418VSe0NpsD8",
+     "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
+```
+
 ## [tri-ch-kie-n-tru-c-bo-cu-c-pet-club-tha-nh-he-la-20261211-061411-3252e03] Trích kiến trúc bố cục Pet Club thành hệ layout dùng chung, tài liệu trên Branding [PRM-158]
 <!-- coding-task id=tri-ch-kie-n-tru-c-bo-cu-c-pet-club-tha-nh-he-la-20261211-061411-3252e03 -->
 
