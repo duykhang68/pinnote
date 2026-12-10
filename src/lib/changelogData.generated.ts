@@ -6,9 +6,139 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:33:26.012Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:35:58.956Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3ff9a38",
+  "version": "v2026.12.11.47+222.3ff9a38",
+  "publicVersion": "v2026.12.11.47",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:35:58 GMT+7",
+  "recordedAtIso": "2026-12-10T23:35:58.913Z",
+  "sha": "3ff9a38434503dcb8f4dee3f68cd0672ca12002f",
+  "shortSha": "3ff9a38",
+  "ordinal": 222,
+  "runId": "48673780531",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48673780531",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 4,
+  "fileCount": 12,
+  "additions": 473,
+  "deletions": 28,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c786a57",
+    "type": "perf",
+    "scope": "ui",
+    "label": "mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]",
+    "body": ""
+   },
+   {
+    "shortSha": "a6a8f2a",
+    "type": "perf",
+    "scope": "ui",
+    "label": "optimize PC, MacBook, tablet, and dual-pane layout, speed, and typography [PRM-165]",
+    "body": ""
+   },
+   {
+    "shortSha": "66e2754",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6409cf8 [PRM-163] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3ff9a38",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary sources for mobile lazy loading and non-mobile measure [PRM-164][PRM-165]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 285,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0019-mobile-lazy-loading-prm164.md",
+    "additions": 17,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0020-nonmobile-layout-measure-prm165.md",
+    "additions": 17,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 33,
+    "deletions": 21
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 8,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownRenderer.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownSlashEditor.tsx",
+    "additions": 4,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/UserGuideView.tsx",
+    "additions": 3,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "6409cf8b1e56266bcbe31b02eff7c03b14362db6"
+ },
  {
   "id": "deploy-6409cf8",
   "version": "v2026.12.11.46+218.6409cf8",
@@ -9986,6 +10116,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3ff9a38",
+  "version": "v2026.12.11.47",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Ui — mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]",
+  "titleEn": "Ui — mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]",
+  "changesVi": [
+   "Ui — mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]",
+   "Ui — optimize PC, MacBook, tablet, and dual-pane layout, speed, and typography [PRM-165]"
+  ],
+  "changesEn": [
+   "Ui — mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]",
+   "Ui — optimize PC, MacBook, tablet, and dual-pane layout, speed, and typography [PRM-165]"
+  ],
+  "sourceSha": "3ff9a38434503dcb8f4dee3f68cd0672ca12002f",
+  "sourceShortSha": "3ff9a38"
+ },
  {
   "id": "auto-3252e03",
   "version": "v2026.12.11.40",

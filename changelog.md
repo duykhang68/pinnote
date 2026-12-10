@@ -99,6 +99,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.47+222.3ff9a38] — 4 commits lên production
+<!-- deploy-entry sha=3ff9a38434503dcb8f4dee3f68cd0672ca12002f version=v2026.12.11.47+222.3ff9a38 run=48673780531 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:35:58 GMT+7 (2026-12-10T23:35:58.913Z)
+- **Commit deploy:** `3ff9a38434503dcb8f4dee3f68cd0672ca12002f` (ordinal 222)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48673780531 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 4 commit · 12 file thay đổi · +473 / −28 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**perf**
+
+- `c786a57` (ui) mobile-first lazy loading, passive listeners, and typography wrapping [PRM-164]
+- `a6a8f2a` (ui) optimize PC, MacBook, tablet, and dual-pane layout, speed, and typography [PRM-165]
+
+**docs**
+
+- `66e2754` (changelog) record successful Cloudflare deploy 6409cf8 [PRM-163] [skip ci]
+- `3ff9a38` (techblog) diary sources for mobile lazy loading and non-mobile measure [PRM-164][PRM-165]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 285 | 0 |
+| A | `content/internal-techblog/0019-mobile-lazy-loading-prm164.md` | 17 | 0 |
+| A | `content/internal-techblog/0020-nonmobile-layout-measure-prm165.md` | 17 | 0 |
+| M | `src/App.tsx` | 33 | 21 |
+| M | `src/components/AuthView.tsx` | 3 | 0 |
+| M | `src/components/BlogView.tsx` | 8 | 2 |
+| M | `src/components/MarkdownRenderer.tsx` | 1 | 1 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 4 | 2 |
+| M | `src/components/UserGuideView.tsx` | 3 | 1 |
+| M | `src/index.css` | 13 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.11.46+218.6409cf8] — 2 commits lên production
 <!-- deploy-entry sha=6409cf8b1e56266bcbe31b02eff7c03b14362db6 version=v2026.12.11.46+218.6409cf8 run=48673426087 -->
 
