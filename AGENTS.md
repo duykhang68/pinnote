@@ -327,6 +327,33 @@ returns HTTP 200; API returns the expected unauthenticated status). If CI
 has not finished yet, say "waiting for CI" with the run link — never claim
 live prematurely.
 
+## Bắt buộc: Đạt chuẩn là tự deploy — không cần watch CI /
+## Mandatory: Ready checks passed = auto-deploy, no CI watching
+
+Quy trình chuẩn cuối mỗi task (ghi đè mọi cách diễn đạt ủy quyền trước
+đây trong file này): **code xong → kiểm tra đủ chuẩn deploy** (cổng song
+ngữ VI+EN, `tsc --noEmit` + `npm run build` xanh, audit liên quan như
+`audit-locale` đạt 0 vi phạm trên file đã chạm) → agent **được duyệt tự
+commit + push thẳng `main`** mà không cần hỏi lại và **không cần watch**
+lượt CI sau khi push. Việc kiểm chứng sau push chỉ cần một cú chạm nhẹ
+(GET trang chính/endpoint liên quan trả đúng mã kỳ vọng) — không mở
+`gh run watch`, không chặn phiên chờ CI. Lệnh dừng trực tiếp của người
+dùng trong phiên vẫn thắng mọi ủy quyền này; thay đổi mơ hồ/khó đảo
+ngược vẫn hỏi trước khi đụng vào. Push thẳng `main`, không Pull Request.
+
+Standard end-of-task pipeline (this supersedes all earlier authorization
+wording in this file): **code finished → deploy-readiness checks pass**
+(bilingual VI+EN gate, green `tsc --noEmit` + `npm run build`, relevant
+audits such as `audit-locale` at 0 violations on touched files) → the
+agent is **pre-approved to commit + push straight to `main`** without
+asking again and **does not need to watch** the CI run after pushing.
+Post-push verification is a single light touch (GET the main page or
+related endpoint returns the expected status) — no `gh run watch`, no
+blocking the session on CI. A direct stop instruction from the user in
+the current session still overrides this authorization; ambiguous or
+hard-to-reverse changes still get asked about before touching them.
+Push straight to `main`, never open Pull Requests.
+
 ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
 ## Mandatory: Clean up test data after every deploy
 
