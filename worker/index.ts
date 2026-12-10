@@ -84,7 +84,7 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
 const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
 
-interface Identity { sub: string; email: string; isAdmin: boolean }
+interface Identity { sub: string; email: string; name: string; isAdmin: boolean }
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -110,7 +110,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
     );
     if (!resp.ok) return null;
     const payload = (await resp.json()) as {
-      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
+      users?: Array<{ localId?: string; email?: string; displayName?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
     };
     const user = payload.users?.[0];
     if (!user?.localId) return null;
@@ -121,7 +121,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
       ...DEFAULT_ADMIN_EMAILS,
       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
     ]);
-    return { sub, email, isAdmin: Boolean(user.emailVerified) && admins.has(email) };
+    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email) };
   } catch {
     return null;
   }
@@ -781,6 +781,45 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.');
 }
 
+// ---------------------------------------------------------------------------
+// Silent role hydration — GET /api/auth/me
+// Authoritative identity + role payload for the frontend global role store.
+// Identity/admin come from the verified Firebase token (same allowlist as
+// every other route); `pro` comes from granted Polar payments in D1.
+// Unauthenticated → 401. This endpoint never grants access by itself — every
+// protected route still enforces its own 401/403 checks independently.
+async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  let isPro = false;
+  if (env.PINNOTE_DB) {
+    try {
+      const bySub = await env.PINNOTE_DB.prepare(
+        "SELECT 1 AS ok FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1 LIMIT 1"
+      ).bind(who.sub).first<{ ok: number }>();
+      const byEmail = !bySub && who.email
+        ? await env.PINNOTE_DB.prepare(
+            "SELECT 1 AS ok FROM polar_payments WHERE lower(user_email) = ? AND status = 'paid' AND granted = 1 LIMIT 1"
+          ).bind(who.email).first<{ ok: number }>()
+        : null;
+      isPro = Boolean(bySub || byEmail);
+    } catch { isPro = false; }
+  }
+  const isAdmin = who.isAdmin;
+  const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
+  const zones = isAdmin
+    ? ['orangev2', 'internal-techblog', 'admin', 'pro-features']
+    : isPro ? ['pro-features'] : [];
+  return json({
+    ok: true,
+    authenticated: true,
+    user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
+    role,
+    permissions: { isAdmin, isPro: isPro || isAdmin, zones },
+    verifiedAt: Date.now(),
+  });
+}
+
 async function handleAnalyticsRoutes(request: Request, env: Env, url: URL): Promise<Response> {
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
@@ -1081,6 +1120,7 @@ export default {
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+      if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);

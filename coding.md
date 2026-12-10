@@ -51,6 +51,370 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [silent-role-precheck-prm145] Silent role pre-check: /api/auth/me + global store, hết flash kiểm tra quyền [PRM-145]
+<!-- coding-task id=silent-role-precheck-prm145 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:29:27 GMT+7 (2026-12-10T20:29:27.150Z)
+- **HEAD lúc ghi:** `3dd84472e610c74c3c686c3e7dba374d0ce1d481` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +170 / −18 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Silent role pre-check: /api/auth/me + global store, no permission-check flash [PRM-145]
+- **VI:** Backend: GET /api/auth/me trong worker/index.ts trả payload có thẩm quyền (authenticated, user id/email/name, role admin/pro/free suy từ allowlist + polar_payments granted, permissions isAdmin/isPro/zones, verifiedAt), 401 khi chưa đăng nhập; mọi route bảo vệ vẫn tự verify 401/403 độc lập. Frontend: src/lib/authRole.ts (cache sessionStorage theo user TTL 10 phút, cleared khi logout/401/403) + App bootstrap một lần khi profile resolve (cache hydrate tức thì + stale-while-revalidate 5 phút/visibilitychange im lặng, fallback offline từ allowlist local trong profile); derived roleReady/roleIsAdmin, bottom nav Admin hiện theo store. AdminZoneView: bỏ thẻ 403 nhấp nháy lúc chờ role — thay bằng khung cố định min-h-[240px] không chữ; thẻ từ chối thật dịch đủ VI/EN. Kiểm chứng: tsc/build xanh, /api/auth/me chưa đăng nhập 401, dòng PRM-145 trong Prompt_Archive chờ tracker cập nhật sau deploy.
+- **EN:** Backend: GET /api/auth/me in worker/index.ts returns the authoritative payload (authenticated, user id/email/name, role admin/pro/free derived from the allowlist + granted polar_payments, permissions isAdmin/isPro/zones, verifiedAt), 401 when unauthenticated; every protected route still enforces its own 401/403. Frontend: src/lib/authRole.ts (per-user sessionStorage cache with 10-minute TTL, cleared on logout or 401/403) + App bootstraps once when the profile resolves (instant cache hydration + silent stale-while-revalidate every 5 minutes/on visibilitychange, offline fallback to the profile's local allowlist verdict); derived roleReady/roleIsAdmin, Admin bottom-nav item follows the store. AdminZoneView: removed the flashing 403 card while the role is pending — replaced with a fixed min-h-[240px] silent shell; the genuine denial card is now fully localized VI/EN. Verified: tsc/build green, unauthenticated /api/auth/me returns 401, the PRM-145 sheet row awaits the tracker update after deploy.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 85 | 1 |
+| M | `src/components/AdminZoneView.tsx` | 42 | 14 |
+| M | `worker/index.ts` | 43 | 3 |
+| A? | `src/lib/authRole.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 7c485dd..54f2c90 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -134,6 +134,16 @@ import {
+   subscribeGoogleAuth,
+   type GoogleUserProfile,
+ } from './lib/googleAuth';
++import {
++  ANONYMOUS_ROLE_STATE,
++  clearCachedRoles,
++  fetchServerRole,
++  PENDING_ROLE_STATE,
++  readCachedRole,
++  roleStateFromPayload,
++  writeCachedRole,
++  type RoleHydrationState,
++} from './lib/authRole';
+ import {
+   applyQuickCaptureClip,
+   broadcastSyncEvent,
+@@ -335,6 +345,8 @@ export default function App() {
+     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
+   );
+   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
++  const [authResolved, setAuthResolved] = useState(false);
++  const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
+ 
+   useEffect(() => {
+     setWordBreakPoints(loadWordBreakScore(googleProfile?.sub ?? null).lifetimePoints);
+@@ -719,12 +731,71 @@ export default function App() {
+   useEffect(() => {
+     return subscribeGoogleAuth((profile) => {
+       setGoogleProfile(profile);
++      setAuthResolved(true);
+       if (profile) {
+         setAuthError(null);
+       }
+     });
+   }, []);
+ 
++  // Silent global role pre-check: hydrate the authoritative role once per
++  // signed-in user (sessionStorage cache first, then background /api/auth/me
++  // revalidation). Sub-route navigation renders instantly from this store —
++  // no per-page permission-check flash. Cleared on logout or server 401/403.
++  useEffect(() => {
++    if (!authResolved) return;
++    if (!googleProfile) {
++      clearCachedRoles();
++      setRoleHydration((prev) => (prev.status === 'anonymous' ? prev : ANONYMOUS_ROLE_STATE));
++      return;
++    }
++    const sub = googleProfile.sub;
++    const cached = readCachedRole(sub);
++    if (cached) setRoleHydration(cached);
++    let cancelled = false;
++    const revalidate = async () => {
++      const res = await fetchServerRole();
++      if (cancelled) return;
++      if (res.kind === 'denied') {
++        clearCachedRoles();
++        setRoleHydration((prev) => (prev.userSub === sub ? ANONYMOUS_ROLE_STATE : prev));
++        return;
++      }
++      if (res.kind === 'ok') {
++        writeCachedRole(sub, res.payload);
++        setRoleHydration(roleStateFromPayload(sub, res.payload));
++        return;
++      }
++      // Network unavailable: keep cache; without cache fall back to the
++      // synchronous local allowlist verdict already embedded in the profile.
++      if (!cached) {
++        setRoleHydration((prev) =>
++          prev.userSub === sub && prev.status === 'ready'
++            ? prev
++            : {
++                status: 'ready',
++                role: googleProfile.isAdmin ? 'admin' : 'free',
++                isAdmin: googleProfile.isAdmin,
++                isPro: false,
++                zones: googleProfile.isAdmin ? ['orangev2', 'internal-techblog', 'admin', 'pro-features'] : [],
++                userSub: sub,
++                verifiedAt: null,
++              },
++        );
++      }
++    };
++    void revalidate();
++    const timer = window.setInterval(() => { void revalidate(); }, 5 * 60_000);
++    const onVisible = () => { if (document.visibilityState === 'visible') void revalidate(); };
++    document.addEventListener('visibilitychange', onVisible);
++    return () => {
++      cancelled = true;
++      window.clearInterval(timer);
++      document.removeEventListener('visibilitychange', onVisible);
++    };
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [authResolved, googleProfile?.sub]);
++
+   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
+   const accountEntitlement = resolveAccountEntitlement(
+     googleProfile,
+@@ -740,6 +811,17 @@ export default function App() {
+       : sandboxRole;
+   // Strict RBAC: Admin privileges ONLY when authenticated via Google SSO matching the configured allowlist
+   const isAdmin = Boolean(googleProfile && googleProfile.isAdmin && effectiveRole === 'admin');
++  // Silent role store readiness: cache hit hydrates in the same render the
++  // profile appears, so role-gated views never flash a checks/403 state.
++  const cachedRole = useMemo(
++    () => (googleProfile?.sub ? readCachedRole(googleProfile.sub) : null),
++    [googleProfile?.sub],
++  );
++  const roleReady = roleHydration.status === 'ready' || cachedRole !== null;
++  const roleIsAdmin = Boolean(
++    (roleHydration.userSub && roleHydration.userSub === googleProfile?.sub && roleHydration.isAdmin) ||
++      cachedRole?.isAdmin,
++  );
+   const isPro = googleProfile
+     ? isAdmin ||
+       effectiveRole === 'pro' ||
+@@ -3175,7 +3257,7 @@ export default function App() {
+   ];
+ 
+   // Strict RBAC: 6th Admin tab renders ONLY when role === 'admin'
+-  const navItems = isAdmin
++  const navItems = isAdmin || roleIsAdmin
+     ? [
+         ...baseNavItems,
+         {
+@@ -4635,6 +4717,8 @@ export default function App() {
+               onOpenTab={(tab) => navigateToTab(tab)}
+               role={effectiveRole}
+               googleProfile={googleProfile}
++              roleReady={roleReady}
++              roleIsAdmin={roleIsAdmin}
+               authLoading={authLoading}
+               onSignInGoogle={handleGoogleSignIn}
+               adminState={adminState}
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 9e5a244..fe80fff 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -78,6 +78,9 @@ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ interface AdminZoneViewProps {
+   role: UserRole;
+   googleProfile: GoogleUserProfile | null;
++  /** Global silent role store (App pre-check): verdict already resolved. */
++  roleReady?: boolean;
++  roleIsAdmin?: boolean;
+   authLoading?: boolean;
+   onSignInGoogle: () => void;
+   adminState: AdminStoreState;
+@@ -163,6 +166,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   locale = 'vi',
+   role,
+   googleProfile,
++  roleReady,
++  roleIsAdmin,
+   authLoading = false,
+   onSignInGoogle,
+   adminState,
+@@ -437,8 +442,22 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     });
+   }, [adminState.auditLog, auditCategory, auditSearch]);
+ 
+-  // Strict RBAC guard: require BOTH verified Google SSO profile on Admin allowlist AND admin role
+-  if (!googleProfile || !googleProfile.isAdmin || role !== 'admin') {
++  // Silent RBAC guard: the verdict comes from the global role store (App
++  // pre-check + sessionStorage cache + /api/auth/me), so confirmed admins
++  // render synchronously with zero permission-check flash. While the store
++  // is still pending we show only a fixed-frame shell — never a blocking
++  // "checking permissions" section. Server routes still enforce 401/403.
++  const confirmedAdmin = roleIsAdmin ?? Boolean(googleProfile?.isAdmin && role === 'admin');
++  const rolePending = roleReady === undefined ? !googleProfile : !roleReady;
++  if (!confirmedAdmin && rolePending) {
++    return (
++      <div
++        className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 min-h-[240px]"
++        aria-hidden="true"
++      />
++    );
++  }
++  if (!confirmedAdmin) {
+     return (
+       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 text-center space-y-4">
+         <div className="w-10 h-10 mx-auto bg-[#137333]/[0.08] border border-[#137333] flex items-center justify-center">
+@@ -446,21 +465,30 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         </div>
+         <div className="space-y-1.5">
+           <div className="font-mono-num text-[11px] font-bold text-[#137333]">
+-            403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED
++            {pick('403 · YÊU CẦU ĐĂNG NHẬP GOOGLE SSO ADMIN', '403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED')}
+           </div>
+-          <h1 className="m-0 text-base font-bold text-[#202124]">Admin Access Restricted</h1>
++          <h1 className="m-0 text-base font-bold text-[#202124]">
++            {pick('Truy cập Admin bị hạn chế', 'Admin Access Restricted')}
++          </h1>
+           {googleProfile ? (
+             <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
+-              Signed in as <strong className="text-[#202124]">{googleProfile.email}</strong> (role:{' '}
+-              <span className="font-mono-num uppercase">{role}</span>), which does not match the
+-              configured Admin allowlist (<code className="font-mono">sub</code> /{' '}
+-              <code className="font-mono">email</code>). Switch to an authorized Admin Google
+-              account or return to your notes.
++              {pick('Đã đăng nhập là', 'Signed in as')}{' '}
++              <strong className="text-[#202124]">{googleProfile.email}</strong> (
++              {pick('quyền', 'role')}:{' '}
++              <span className="font-mono-num uppercase">{role}</span>),{' '}
++              {pick(
++                'không thuộc allowlist Admin đã cấu hình (sub / email). Hãy chuyển sang tài khoản Google Admin được ủy quyền hoặc quay về ghi chú.',
++                "which does not match the configured Admin allowlist (sub / email). Switch to an authorized Admin Google account or return to your notes.",
++              )}
+             </p>
+           ) : (
+             <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
+-              Unauthenticated guests cannot access <code className="font-mono">/admin</code>. Sign
+-              in with an authorized Admin Google account to unlock Admin Zone controls.
++              {pick('Khách chưa đăng nhập không truy cập được', 'Unauthenticated guests cannot access')}{' '}
++              <code className="font-mono">/admin</code>.{' '}
++              {pick(
++                'Đăng nhập bằng tài khoản Google Admin được ủy quyền để mở khóa Admin Zone.',
++                'Sign in with an authorized Admin Google account to unlock Admin Zone controls.',
++              )}
+             </p>
+           )}
+         </div>
+@@ -469,14 +497,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             onClick={onSignInGoogle}
+             loading={authLoading}
+             compact
+-            label={googleProfile ? 'Switch Google Account' : 'Sign in with Google'}
++            label={googleProfile ? pick('Chuyển tài khoản Google', 'Switch Google Account') : pick('Đăng nhập Google', 'Sign in with Google')}
+           />
+           <button
+             type="button"
+             onClick={onBackToWorkspace}
+             className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+           >
+-            Back to Workspace
++            {pick('Về workspace', 'Back to Workspace')}
+           </button>
+         </div>
+       </div>
+@@ -586,7 +614,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+                 </span>
+               </div>
+               <p className="m-0 font-mono-num text-[10px] text-[#5F6368] truncate">
+-                {googleProfile.email} · SUB {googleProfile.sub.slice(-8)}
++                {googleProfile?.email ?? ''} · SUB {(googleProfile?.sub ?? '').slice(-8)}
+               </p>
+             </div>
+           </div>
+diff --git a/worker/index.ts b/worker/index.ts
+index 13eeb45..ae5ace2 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -84,7 +84,7 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
+ const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
+ const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
+ 
+-interface Identity { sub: string; email: string; isAdmin: boolean }
++interface Identity { sub: string; email: string; name: string; isAdmin: boolean }
+ 
+ function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+   return new Response(JSON.stringify(body), {
+@@ -110,7 +110,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
+     );
+     if (!resp.ok) return null;
+     const payload = (await resp.json()) as {
+-      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
++      users?: Array<{ localId?: string; email?: string; displayName?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
+     };
+     const user = payload.users?.[0];
+     if (!user?.localId) return null;
+@@ -121,7 +121,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
+       ...DEFAULT_ADMIN_EMAILS,
+       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+     ]);
+-    return { sub, email, isAdmin: Boolean(user.emailVerified) && admins.has(email) };
++    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email) };
+   } catch {
+     return null;
+   }
+@@ -781,6 +781,45 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
+   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.');
+ }
+ 
++// ---------------------------------------------------------------------------
++// Silent role hydration — GET /api/auth/me
++// Authoritative identity + role payload for the frontend global role store.
++// Identity/admin come from the verified Firebase token (same allowlist as
++// every other route); `pro` comes from granted Polar payments in D1.
++// Unauthenticated → 401. This endpoint never grants access by itself — every
++// protected route still enforces its own 401/403 checks independently.
++async function handleAuthMe(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  let isPro = false;
++  if (env.PINNOTE_DB) {
++    try {
++      const bySub = await env.PINNOTE_DB.prepare(
++        "SELECT 1 AS ok FROM polar_payments WHERE google_sub = ? AND status = 'paid' AND granted = 1 LIMIT 1"
++      ).bind(who.sub).first<{ ok: number }>();
++      const byEmail = !bySub && who.email
++        ? await env.PINNOTE_DB.prepare(
++            "SELECT 1 AS ok FROM polar_payments WHERE lower(user_email) = ? AND status = 'paid' AND granted = 1 LIMIT 1"
++          ).bind(who.email).first<{ ok: number }>()
++        : null;
++      isPro = Boolean(bySub || byEmail);
++    } catch { isPro = false; }
++  }
++  const isAdmin = who.isAdmin;
++  const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
++  const zones = isAdmin
++    ? ['orangev2', 'internal-techblog', 'admin', 'pro-features']
++    : isPro ? ['pro-features'] : [];
++  return json({
++    ok: true,
++    authenticated: true,
++    user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
++    role,
++    permissions: { isAdmin, isPro: isPro || isAdmin, zones },
++    verifiedAt: Date.now(),
++  });
++}
++
+ async function handleAnalyticsRoutes(request: Request, env: Env, url: URL): Promise<Response> {
+   const denied = await requireAdmin(request, env);
+   if (denied) return denied;
+@@ -1081,6 +1120,7 @@ export default {
+       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
+       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
++      if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+```
+
 ## [internal-techblog-post3-batch1] Blog #3: Batch 1 Pricing một ngôn ngữ + CI guard
 <!-- coding-task id=internal-techblog-post3-batch1 -->
 

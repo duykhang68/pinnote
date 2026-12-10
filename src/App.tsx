@@ -135,6 +135,16 @@ import {
   type GoogleUserProfile,
 } from './lib/googleAuth';
 import {
+  ANONYMOUS_ROLE_STATE,
+  clearCachedRoles,
+  fetchServerRole,
+  PENDING_ROLE_STATE,
+  readCachedRole,
+  roleStateFromPayload,
+  writeCachedRole,
+  type RoleHydrationState,
+} from './lib/authRole';
+import {
   applyQuickCaptureClip,
   broadcastSyncEvent,
   drainQueuedExtensionClips,
@@ -335,6 +345,8 @@ export default function App() {
     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
   );
   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+  const [authResolved, setAuthResolved] = useState(false);
+  const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
 
   useEffect(() => {
     setWordBreakPoints(loadWordBreakScore(googleProfile?.sub ?? null).lifetimePoints);
@@ -719,11 +731,70 @@ export default function App() {
   useEffect(() => {
     return subscribeGoogleAuth((profile) => {
       setGoogleProfile(profile);
+      setAuthResolved(true);
       if (profile) {
         setAuthError(null);
       }
     });
   }, []);
+
+  // Silent global role pre-check: hydrate the authoritative role once per
+  // signed-in user (sessionStorage cache first, then background /api/auth/me
+  // revalidation). Sub-route navigation renders instantly from this store —
+  // no per-page permission-check flash. Cleared on logout or server 401/403.
+  useEffect(() => {
+    if (!authResolved) return;
+    if (!googleProfile) {
+      clearCachedRoles();
+      setRoleHydration((prev) => (prev.status === 'anonymous' ? prev : ANONYMOUS_ROLE_STATE));
+      return;
+    }
+    const sub = googleProfile.sub;
+    const cached = readCachedRole(sub);
+    if (cached) setRoleHydration(cached);
+    let cancelled = false;
+    const revalidate = async () => {
+      const res = await fetchServerRole();
+      if (cancelled) return;
+      if (res.kind === 'denied') {
+        clearCachedRoles();
+        setRoleHydration((prev) => (prev.userSub === sub ? ANONYMOUS_ROLE_STATE : prev));
+        return;
+      }
+      if (res.kind === 'ok') {
+        writeCachedRole(sub, res.payload);
+        setRoleHydration(roleStateFromPayload(sub, res.payload));
+        return;
+      }
+      // Network unavailable: keep cache; without cache fall back to the
+      // synchronous local allowlist verdict already embedded in the profile.
+      if (!cached) {
+        setRoleHydration((prev) =>
+          prev.userSub === sub && prev.status === 'ready'
+            ? prev
+            : {
+                status: 'ready',
+                role: googleProfile.isAdmin ? 'admin' : 'free',
+                isAdmin: googleProfile.isAdmin,
+                isPro: false,
+                zones: googleProfile.isAdmin ? ['orangev2', 'internal-techblog', 'admin', 'pro-features'] : [],
+                userSub: sub,
+                verifiedAt: null,
+              },
+        );
+      }
+    };
+    void revalidate();
+    const timer = window.setInterval(() => { void revalidate(); }, 5 * 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void revalidate(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authResolved, googleProfile?.sub]);
 
   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
   const accountEntitlement = resolveAccountEntitlement(
@@ -740,6 +811,17 @@ export default function App() {
       : sandboxRole;
   // Strict RBAC: Admin privileges ONLY when authenticated via Google SSO matching the configured allowlist
   const isAdmin = Boolean(googleProfile && googleProfile.isAdmin && effectiveRole === 'admin');
+  // Silent role store readiness: cache hit hydrates in the same render the
+  // profile appears, so role-gated views never flash a checks/403 state.
+  const cachedRole = useMemo(
+    () => (googleProfile?.sub ? readCachedRole(googleProfile.sub) : null),
+    [googleProfile?.sub],
+  );
+  const roleReady = roleHydration.status === 'ready' || cachedRole !== null;
+  const roleIsAdmin = Boolean(
+    (roleHydration.userSub && roleHydration.userSub === googleProfile?.sub && roleHydration.isAdmin) ||
+      cachedRole?.isAdmin,
+  );
   const isPro = googleProfile
     ? isAdmin ||
       effectiveRole === 'pro' ||
@@ -3175,7 +3257,7 @@ export default function App() {
   ];
 
   // Strict RBAC: 6th Admin tab renders ONLY when role === 'admin'
-  const navItems = isAdmin
+  const navItems = isAdmin || roleIsAdmin
     ? [
         ...baseNavItems,
         {
@@ -4635,6 +4717,8 @@ export default function App() {
               onOpenTab={(tab) => navigateToTab(tab)}
               role={effectiveRole}
               googleProfile={googleProfile}
+              roleReady={roleReady}
+              roleIsAdmin={roleIsAdmin}
               authLoading={authLoading}
               onSignInGoogle={handleGoogleSignIn}
               adminState={adminState}

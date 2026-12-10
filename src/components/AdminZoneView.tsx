@@ -78,6 +78,9 @@ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
 interface AdminZoneViewProps {
   role: UserRole;
   googleProfile: GoogleUserProfile | null;
+  /** Global silent role store (App pre-check): verdict already resolved. */
+  roleReady?: boolean;
+  roleIsAdmin?: boolean;
   authLoading?: boolean;
   onSignInGoogle: () => void;
   adminState: AdminStoreState;
@@ -163,6 +166,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   locale = 'vi',
   role,
   googleProfile,
+  roleReady,
+  roleIsAdmin,
   authLoading = false,
   onSignInGoogle,
   adminState,
@@ -437,8 +442,22 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     });
   }, [adminState.auditLog, auditCategory, auditSearch]);
 
-  // Strict RBAC guard: require BOTH verified Google SSO profile on Admin allowlist AND admin role
-  if (!googleProfile || !googleProfile.isAdmin || role !== 'admin') {
+  // Silent RBAC guard: the verdict comes from the global role store (App
+  // pre-check + sessionStorage cache + /api/auth/me), so confirmed admins
+  // render synchronously with zero permission-check flash. While the store
+  // is still pending we show only a fixed-frame shell — never a blocking
+  // "checking permissions" section. Server routes still enforce 401/403.
+  const confirmedAdmin = roleIsAdmin ?? Boolean(googleProfile?.isAdmin && role === 'admin');
+  const rolePending = roleReady === undefined ? !googleProfile : !roleReady;
+  if (!confirmedAdmin && rolePending) {
+    return (
+      <div
+        className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 min-h-[240px]"
+        aria-hidden="true"
+      />
+    );
+  }
+  if (!confirmedAdmin) {
     return (
       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 text-center space-y-4">
         <div className="w-10 h-10 mx-auto bg-[#137333]/[0.08] border border-[#137333] flex items-center justify-center">
@@ -446,21 +465,30 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         </div>
         <div className="space-y-1.5">
           <div className="font-mono-num text-[11px] font-bold text-[#137333]">
-            403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED
+            {pick('403 · YÊU CẦU ĐĂNG NHẬP GOOGLE SSO ADMIN', '403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED')}
           </div>
-          <h1 className="m-0 text-base font-bold text-[#202124]">Admin Access Restricted</h1>
+          <h1 className="m-0 text-base font-bold text-[#202124]">
+            {pick('Truy cập Admin bị hạn chế', 'Admin Access Restricted')}
+          </h1>
           {googleProfile ? (
             <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
-              Signed in as <strong className="text-[#202124]">{googleProfile.email}</strong> (role:{' '}
-              <span className="font-mono-num uppercase">{role}</span>), which does not match the
-              configured Admin allowlist (<code className="font-mono">sub</code> /{' '}
-              <code className="font-mono">email</code>). Switch to an authorized Admin Google
-              account or return to your notes.
+              {pick('Đã đăng nhập là', 'Signed in as')}{' '}
+              <strong className="text-[#202124]">{googleProfile.email}</strong> (
+              {pick('quyền', 'role')}:{' '}
+              <span className="font-mono-num uppercase">{role}</span>),{' '}
+              {pick(
+                'không thuộc allowlist Admin đã cấu hình (sub / email). Hãy chuyển sang tài khoản Google Admin được ủy quyền hoặc quay về ghi chú.',
+                "which does not match the configured Admin allowlist (sub / email). Switch to an authorized Admin Google account or return to your notes.",
+              )}
             </p>
           ) : (
             <p className="m-0 text-xs text-[#5F6368] max-w-[380px] mx-auto leading-relaxed">
-              Unauthenticated guests cannot access <code className="font-mono">/admin</code>. Sign
-              in with an authorized Admin Google account to unlock Admin Zone controls.
+              {pick('Khách chưa đăng nhập không truy cập được', 'Unauthenticated guests cannot access')}{' '}
+              <code className="font-mono">/admin</code>.{' '}
+              {pick(
+                'Đăng nhập bằng tài khoản Google Admin được ủy quyền để mở khóa Admin Zone.',
+                'Sign in with an authorized Admin Google account to unlock Admin Zone controls.',
+              )}
             </p>
           )}
         </div>
@@ -469,14 +497,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onClick={onSignInGoogle}
             loading={authLoading}
             compact
-            label={googleProfile ? 'Switch Google Account' : 'Sign in with Google'}
+            label={googleProfile ? pick('Chuyển tài khoản Google', 'Switch Google Account') : pick('Đăng nhập Google', 'Sign in with Google')}
           />
           <button
             type="button"
             onClick={onBackToWorkspace}
             className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
           >
-            Back to Workspace
+            {pick('Về workspace', 'Back to Workspace')}
           </button>
         </div>
       </div>
@@ -586,7 +614,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
                 </span>
               </div>
               <p className="m-0 font-mono-num text-[10px] text-[#5F6368] truncate">
-                {googleProfile.email} · SUB {googleProfile.sub.slice(-8)}
+                {googleProfile?.email ?? ''} · SUB {(googleProfile?.sub ?? '').slice(-8)}
               </p>
             </div>
           </div>
