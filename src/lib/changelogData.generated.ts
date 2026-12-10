@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:19:53.470Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:23:51.405Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-552dc57",
+  "version": "v2026.12.11.44+214.552dc57",
+  "publicVersion": "v2026.12.11.44",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:23:51 GMT+7",
+  "recordedAtIso": "2026-12-10T23:23:51.366Z",
+  "sha": "552dc57096205d2e19a2aa8ed57fdfc9e3d4017b",
+  "shortSha": "552dc57",
+  "ordinal": 214,
+  "runId": "48671872107",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48671872107",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 166,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "10bf0a0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy d78a2fc [PRM-157] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "552dc57",
+    "type": "docs",
+    "scope": "agents",
+    "label": "add bb shortcut - verify undeployed files and sync local when all live [PRM-162]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 56,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 81,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "d78a2fc78b9714f3cb3627d4d025ecbf8ecb305c"
+ },
  {
   "id": "deploy-d78a2fc",
   "version": "v2026.12.11.43+212.d78a2fc",
