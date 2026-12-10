@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.7+135.d6d4f16] — 2 commits lên production
+<!-- deploy-entry sha=d6d4f165d126c2541daa3068051a181b30a29275 version=v2026.12.11.7+135.d6d4f16 run=48636271660 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:08:16 GMT+7 (2026-12-10T20:08:16.440Z)
+- **Commit deploy:** `d6d4f165d126c2541daa3068051a181b30a29275` (ordinal 135)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48636271660 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +151 / −5 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `8177e95` (changelog) record successful Cloudflare deploy 3dd738d [skip ci]
+
+**chore**
+
+- `d6d4f16` (deps) add googleapis and gsheets-cli for Google Sheets access
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `bun.lock` | 60 | 4 |
+| M | `changelog.md` | 26 | 0 |
+| M | `package.json` | 2 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.11.6+133.3dd738d] — 2 commits lên production
 <!-- deploy-entry sha=3dd738dba4d62d9c35ad9ada742e26d04b33c7ab version=v2026.12.11.6+133.3dd738d run=48636007508 -->
 

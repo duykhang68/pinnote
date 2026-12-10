@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:06:53.809Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:08:16.471Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-d6d4f16",
+  "version": "v2026.12.11.7+135.d6d4f16",
+  "publicVersion": "v2026.12.11.7",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:08:16 GMT+7",
+  "recordedAtIso": "2026-12-10T20:08:16.440Z",
+  "sha": "d6d4f165d126c2541daa3068051a181b30a29275",
+  "shortSha": "d6d4f16",
+  "ordinal": 135,
+  "runId": "48636271660",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48636271660",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 151,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "8177e95",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3dd738d [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "d6d4f16",
+    "type": "chore",
+    "scope": "deps",
+    "label": "add googleapis and gsheets-cli for Google Sheets access",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "bun.lock",
+    "additions": 60,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3dd738dba4d62d9c35ad9ada742e26d04b33c7ab"
+ },
  {
   "id": "deploy-3dd738d",
   "version": "v2026.12.11.6+133.3dd738d",
