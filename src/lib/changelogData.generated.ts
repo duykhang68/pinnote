@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:46:50.232Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:50:41.089Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f4ae9c0",
+  "version": "v2026.12.10.50+113.f4ae9c0",
+  "publicVersion": "v2026.12.10.50",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:50:41 GMT+7",
+  "recordedAtIso": "2026-12-10T15:50:41.057Z",
+  "sha": "f4ae9c0e42efd45a7a7979f2ee567785e3302df5",
+  "shortSha": "f4ae9c0",
+  "ordinal": 113,
+  "runId": "48584959218",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48584959218",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 3188,
+  "deletions": 160,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5b58ee4",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4a — Developer API single-language by locale",
+    "body": ""
+   },
+   {
+    "shortSha": "f4ae9c0",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 4b — Route Tracking tab single-language by locale",
+    "body": ""
+   },
+   {
+    "shortSha": "a64cb73",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f604133 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 2839,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/DeveloperApiView.tsx",
+    "additions": 150,
+    "deletions": 112
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminRouteTrackingTab.tsx",
+    "additions": 39,
+    "deletions": 45
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 121,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f604133626b8c6ee547ca8ef6a58f1776d3fe20d"
+ },
  {
   "id": "deploy-f604133",
   "version": "v2026.12.10.49+110.f604133",
@@ -5164,6 +5257,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f4ae9c0",
+  "version": "v2026.12.10.50",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 4a — Developer API single-language by locale",
+  "titleEn": "I18n — Batch 4a — Developer API single-language by locale",
+  "changesVi": [
+   "Ngôn ngữ — Batch 4a — Developer API single-language by locale",
+   "Ngôn ngữ — Batch 4b — Route Tracking tab single-language by locale"
+  ],
+  "changesEn": [
+   "I18n — Batch 4a — Developer API single-language by locale",
+   "I18n — Batch 4b — Route Tracking tab single-language by locale"
+  ],
+  "sourceSha": "f4ae9c0e42efd45a7a7979f2ee567785e3302df5",
+  "sourceShortSha": "f4ae9c0"
+ },
  {
   "id": "auto-f604133",
   "version": "v2026.12.10.49",

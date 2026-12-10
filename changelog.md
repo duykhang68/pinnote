@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.50+113.f4ae9c0] — 3 commits lên production
+<!-- deploy-entry sha=f4ae9c0e42efd45a7a7979f2ee567785e3302df5 version=v2026.12.10.50+113.f4ae9c0 run=48584959218 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:50:41 GMT+7 (2026-12-10T15:50:41.057Z)
+- **Commit deploy:** `f4ae9c0e42efd45a7a7979f2ee567785e3302df5` (ordinal 113)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48584959218 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +3188 / −160 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `5b58ee4` (i18n) Batch 4a — Developer API single-language by locale
+- `f4ae9c0` (i18n) Batch 4b — Route Tracking tab single-language by locale
+
+**docs**
+
+- `a64cb73` (changelog) record successful Cloudflare deploy f604133 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 36 | 0 |
+| M | `coding.md` | 2839 | 0 |
+| M | `scripts/audit-locale.mjs` | 2 | 1 |
+| M | `src/components/AdminZoneView.tsx` | 1 | 1 |
+| M | `src/components/DeveloperApiView.tsx` | 150 | 112 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 39 | 45 |
+| M | `src/lib/changelogData.generated.ts` | 121 | 1 |
+
 ## [v2026.12.10.49+110.f604133] — 3 commits lên production
 <!-- deploy-entry sha=f604133626b8c6ee547ca8ef6a58f1776d3fe20d version=v2026.12.10.49+110.f604133 run=48584536684 -->
 
