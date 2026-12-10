@@ -51,6 +51,161 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [canonical-url-sync] Đồng bộ URL chuẩn duy nhất cho toàn site (Game = /word-break)
+<!-- coding-task id=canonical-url-sync -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 12:32:27 GMT+7 (2026-12-10T05:32:27.495Z)
+- **HEAD lúc ghi:** `cf5899bdceed5e6c3653437456f3c56c7ef514a7` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +52 / −16 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Single canonical URL sync site-wide (Game = /word-break)
+- **VI:** Thêm effect trung tâm state→URL: mỗi tab/view chỉ có đúng một URL chuẩn (buildPathForTab), mọi đường đổi tab (kể cả updateState trực tiếp, Pane 2 duo, popstate) đều cập nhật thanh địa chỉ; alias /game, /mini-game được replaceState + 301 (_redirects) về /word-break. Sửa deep link /word-break/labubu và slug Labubu ở duo.
+- **EN:** Added a central state→URL effect: every tab/view owns exactly one canonical URL (buildPathForTab); all tab-change paths (direct updateState, duo Pane 2, popstate) update the address bar; /game and /mini-game aliases are replaceState'd and 301'd (_redirects) to /word-break. Fixed /word-break/labubu deep link and Labubu slug in duo.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 2 | 0 |
+| M | `public/_redirects` | 5 | 0 |
+| M | `src/App.tsx` | 45 | 16 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 23029e6..9a761c5 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -55,6 +55,7 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+    live mà không cần hỏi lại từng lần. Chỉ hỏi trước với thay đổi lớn,
+    mơ hồ hoặc khó đảo ngược, và vẫn tôn trọng mọi lệnh dừng trực tiếp của
+    người dùng trong phiên.
++   Không tạo Pull Request: push thẳng lên `main` (người dùng đặt 10/12/2026).
+ 
+    **Standing authorization: auto-push when CI is green** — the user grants
+    standing permission (2026-12-10): once code is finished, the bilingual
+@@ -62,6 +63,7 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+    + `git push` to live without asking each time. Still ask first for large,
+    ambiguous, or hard-to-reverse changes, and always honor any direct
+    stop instruction from the user in-session.
++   Never open Pull Requests: push straight to `main` (set by the user on 2026-12-10).
+ 
+ ## Phím tắt báo cáo `pp` / Report shortcut `pp`
+ 
+diff --git a/public/_redirects b/public/_redirects
+index 4578808..80d30f9 100644
+--- a/public/_redirects
++++ b/public/_redirects
+@@ -1,3 +1,8 @@
+ # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
+ # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
++# Single canonical URL per view: legacy Game aliases 301 → /word-break.
++/game /word-break 301
++/game/* /word-break/:splat 301
++/mini-game /word-break 301
++/mini-game/* /word-break/:splat 301
+ /* /index.html 200
+diff --git a/src/App.tsx b/src/App.tsx
+index 13ab8b0..bf5d286 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -166,6 +166,8 @@ import {
+   buildPathForTab,
+   parseLocationRoute,
+   resolveRouteSeoMeta,
++  stripBasePath,
++  withBasePath,
+ } from './lib/seoEngine';
+ import type {
+   AdminStoreState,
+@@ -310,7 +312,9 @@ export default function App() {
+   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
+   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
+   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+-  const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>('wordbreak');
++  const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
++    initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
++  );
+   const [adminTrailSegment, setAdminTrailSegment] = useState<{ vi: string; en: string } | null>(null);
+   const [wordBreakPoints, setWordBreakPoints] = useState<number>(() =>
+     loadWordBreakScore(null).lifetimePoints
+@@ -1232,31 +1236,56 @@ export default function App() {
+     });
+   }, [updateState]);
+ 
+-  // Keep the URL in sync when Word Break runs inside the duo Pane 2 (tab stays
+-  // `notes`): /word-break while the Game pane is open, back to / when it closes.
+-  const duoUrlFirstRunRef = useRef(true);
++  // SINGLE SOURCE OF TRUTH (state → address bar) for the whole site.
++  // Every tab/view owns exactly ONE canonical URL (buildPathForTab). Whatever
++  // code path changed the state (nav click, Pane 2 tab, popstate, legacy
++  // `updateState({ activeTab })` calls), this effect guarantees the address bar
++  // matches the visible view, and rewrites legacy alias URLs (/game,
++  // /mini-game, …) to the canonical one so two URLs never coexist.
++  // Word Break inside the duo Pane 2 keeps `activeTab === 'notes'`, so it is
++  // mapped to the `game` tab here.
++  const urlSyncFirstRunRef = useRef(true);
+   useEffect(() => {
+-    const first = duoUrlFirstRunRef.current;
+-    duoUrlFirstRunRef.current = false;
+-    if (typeof window === 'undefined' || state.activeTab !== 'notes') return;
++    const first = urlSyncFirstRunRef.current;
++    urlSyncFirstRunRef.current = false;
++    if (typeof window === 'undefined') return;
+     if (window.location.protocol === 'chrome-extension:') return;
+-    const onGamePath = /^\/(word-break|game|mini-game)(\/|$)/.test(window.location.pathname);
+-    const duoGame = state.duoRightMode === 'break' && isDuoSplitViewport();
++    const duoGame =
++      state.activeTab === 'notes' && state.duoRightMode === 'break' && isDuoSplitViewport();
++    const effTab: NavTab = duoGame ? 'game' : state.activeTab;
++    const effSlug = duoGame ? (miniGameMode === 'labubu' ? 'labubu' : null) : routeSlug;
++    const loc = parseLocationRoute(window.location.pathname, window.location.search);
++    const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
+     let target: string | null = null;
+-    if (duoGame) target = buildPathForTab('game', miniGameMode === 'labubu' ? 'labubu' : null);
+-    else if (onGamePath) target = buildPathForTab('notes');
++    let replace = first;
++    const gameSlug = (v: string | null | undefined) => (v === 'labubu' ? 'labubu' : null);
++    if (
++      loc.tab !== effTab ||
++      (effTab === 'game' && gameSlug(loc.slug) !== gameSlug(effSlug))
++    ) {
++      target = buildPathForTab(effTab, effSlug);
++    } else if (
++      loc.tab !== 'notes' &&
++      loc.tab !== 'extension-welcome' &&
++      loc.pathname !== strippedPath
++    ) {
++      // Same view reached through a legacy alias → canonical URL, no new history entry.
++      target = `${withBasePath(loc.pathname)}${window.location.search}`;
++      replace = true;
++    }
+     if (!target) return;
+     const current = `${window.location.pathname}${window.location.search}`;
+     if (current === target) return;
+     try {
+-      if (first) window.history.replaceState({ tab: 'notes' }, '', target);
+-      else window.history.pushState({ tab: 'notes' }, '', target);
++      if (replace) window.history.replaceState({ tab: effTab }, '', target);
++      else window.history.pushState({ tab: effTab }, '', target);
+     } catch {
+       return;
+     }
+-    setCurrentPathname(target.split('?')[0] || '/');
+-    trackAnalyticsEvent('page_view', { page_path: target.split('?')[0] || '/' });
+-  }, [state.activeTab, state.duoRightMode, miniGameMode, isDuoSplitViewport]);
++    const pathOnly = target.split('?')[0] || '/';
++    setCurrentPathname(pathOnly);
++    if (!replace) trackAnalyticsEvent('page_view', { page_path: pathOnly });
++  }, [state.activeTab, state.duoRightMode, miniGameMode, routeSlug, isDuoSplitViewport]);
+ 
+   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
+   const flushEditAutoSync = useCallback(
+```
+
 ## [word-break-route] Route riêng /word-break cho Game
 <!-- coding-task id=word-break-route -->
 

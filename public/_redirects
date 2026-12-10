@@ -1,3 +1,8 @@
 # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
 # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
+# Single canonical URL per view: legacy Game aliases 301 → /word-break.
+/game /word-break 301
+/game/* /word-break/:splat 301
+/mini-game /word-break 301
+/mini-game/* /word-break/:splat 301
 /* /index.html 200

@@ -166,6 +166,8 @@ import {
   buildPathForTab,
   parseLocationRoute,
   resolveRouteSeoMeta,
+  stripBasePath,
+  withBasePath,
 } from './lib/seoEngine';
 import type {
   AdminStoreState,
@@ -310,7 +312,9 @@ export default function App() {
   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
-  const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>('wordbreak');
+  const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
+    initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
+  );
   const [adminTrailSegment, setAdminTrailSegment] = useState<{ vi: string; en: string } | null>(null);
   const [wordBreakPoints, setWordBreakPoints] = useState<number>(() =>
     loadWordBreakScore(null).lifetimePoints
@@ -1232,31 +1236,56 @@ export default function App() {
     });
   }, [updateState]);
 
-  // Keep the URL in sync when Word Break runs inside the duo Pane 2 (tab stays
-  // `notes`): /word-break while the Game pane is open, back to / when it closes.
-  const duoUrlFirstRunRef = useRef(true);
+  // SINGLE SOURCE OF TRUTH (state → address bar) for the whole site.
+  // Every tab/view owns exactly ONE canonical URL (buildPathForTab). Whatever
+  // code path changed the state (nav click, Pane 2 tab, popstate, legacy
+  // `updateState({ activeTab })` calls), this effect guarantees the address bar
+  // matches the visible view, and rewrites legacy alias URLs (/game,
+  // /mini-game, …) to the canonical one so two URLs never coexist.
+  // Word Break inside the duo Pane 2 keeps `activeTab === 'notes'`, so it is
+  // mapped to the `game` tab here.
+  const urlSyncFirstRunRef = useRef(true);
   useEffect(() => {
-    const first = duoUrlFirstRunRef.current;
-    duoUrlFirstRunRef.current = false;
-    if (typeof window === 'undefined' || state.activeTab !== 'notes') return;
+    const first = urlSyncFirstRunRef.current;
+    urlSyncFirstRunRef.current = false;
+    if (typeof window === 'undefined') return;
     if (window.location.protocol === 'chrome-extension:') return;
-    const onGamePath = /^\/(word-break|game|mini-game)(\/|$)/.test(window.location.pathname);
-    const duoGame = state.duoRightMode === 'break' && isDuoSplitViewport();
+    const duoGame =
+      state.activeTab === 'notes' && state.duoRightMode === 'break' && isDuoSplitViewport();
+    const effTab: NavTab = duoGame ? 'game' : state.activeTab;
+    const effSlug = duoGame ? (miniGameMode === 'labubu' ? 'labubu' : null) : routeSlug;
+    const loc = parseLocationRoute(window.location.pathname, window.location.search);
+    const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
     let target: string | null = null;
-    if (duoGame) target = buildPathForTab('game', miniGameMode === 'labubu' ? 'labubu' : null);
-    else if (onGamePath) target = buildPathForTab('notes');
+    let replace = first;
+    const gameSlug = (v: string | null | undefined) => (v === 'labubu' ? 'labubu' : null);
+    if (
+      loc.tab !== effTab ||
+      (effTab === 'game' && gameSlug(loc.slug) !== gameSlug(effSlug))
+    ) {
+      target = buildPathForTab(effTab, effSlug);
+    } else if (
+      loc.tab !== 'notes' &&
+      loc.tab !== 'extension-welcome' &&
+      loc.pathname !== strippedPath
+    ) {
+      // Same view reached through a legacy alias → canonical URL, no new history entry.
+      target = `${withBasePath(loc.pathname)}${window.location.search}`;
+      replace = true;
+    }
     if (!target) return;
     const current = `${window.location.pathname}${window.location.search}`;
     if (current === target) return;
     try {
-      if (first) window.history.replaceState({ tab: 'notes' }, '', target);
-      else window.history.pushState({ tab: 'notes' }, '', target);
+      if (replace) window.history.replaceState({ tab: effTab }, '', target);
+      else window.history.pushState({ tab: effTab }, '', target);
     } catch {
       return;
     }
-    setCurrentPathname(target.split('?')[0] || '/');
-    trackAnalyticsEvent('page_view', { page_path: target.split('?')[0] || '/' });
-  }, [state.activeTab, state.duoRightMode, miniGameMode, isDuoSplitViewport]);
+    const pathOnly = target.split('?')[0] || '/';
+    setCurrentPathname(pathOnly);
+    if (!replace) trackAnalyticsEvent('page_view', { page_path: pathOnly });
+  }, [state.activeTab, state.duoRightMode, miniGameMode, routeSlug, isDuoSplitViewport]);
 
   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
   const flushEditAutoSync = useCallback(

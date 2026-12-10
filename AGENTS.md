@@ -55,6 +55,7 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
    live mà không cần hỏi lại từng lần. Chỉ hỏi trước với thay đổi lớn,
    mơ hồ hoặc khó đảo ngược, và vẫn tôn trọng mọi lệnh dừng trực tiếp của
    người dùng trong phiên.
+   Không tạo Pull Request: push thẳng lên `main` (người dùng đặt 10/12/2026).
 
    **Standing authorization: auto-push when CI is green** — the user grants
    standing permission (2026-12-10): once code is finished, the bilingual
@@ -62,6 +63,7 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
    + `git push` to live without asking each time. Still ask first for large,
    ambiguous, or hard-to-reverse changes, and always honor any direct
    stop instruction from the user in-session.
+   Never open Pull Requests: push straight to `main` (set by the user on 2026-12-10).
 
 ## Phím tắt báo cáo `pp` / Report shortcut `pp`
 
