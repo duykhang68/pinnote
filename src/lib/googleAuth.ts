@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   browserLocalPersistence,
+  browserPopupRedirectResolver,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
@@ -70,8 +71,13 @@ const firebaseApp: FirebaseApp =
 // indexedDB first, browserLocal fallback for strict webviews/private modes.
 const auth: Auth = (() => {
   try {
+    // PRM-167 hotfix: initializeAuth REQUIRES popupRedirectResolver whenever
+    // signInWithPopup/signInWithRedirect are used — omitting it (PRM-159)
+    // made the SDK throw auth/argument-error on every sign-in attempt.
+    // getAuth() fallback below supplies the resolver internally.
     return initializeAuth(firebaseApp, {
       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
     });
   } catch {
     return getAuth(firebaseApp);
@@ -434,6 +440,11 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
       ? String((error as { code?: unknown }).code ?? '')
       : '';
 
+  // PRM-167: never swallow the Firebase error code silently — log it (no
+  // tokens/PII: Firebase auth errors carry only code/message) so the next
+  // regression is diagnosable from the console instead of a generic blob.
+  console.error('[PinNote SSO]', code || 'unknown', error);
+
   if (code === 'auth/unauthorized-domain') {
     // *.shday.app and the configured Cloudflare Pages host pass the app-level
     // guard; if Firebase still rejects one, that host is not yet in Firebase
@@ -446,9 +457,12 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
 
   const pair = AUTH_ERROR_COPY[code];
   if (pair) return locale === 'vi' ? pair.vi : pair.en;
+  // PRM-167: surface the technical code in the default branch, e.g.
+  // "(auth/argument-error)", so unknown Firebase failures stay diagnosable.
+  const codeSuffix = code ? ` (${code})` : '';
   return locale === 'vi'
-    ? 'Chưa hoàn tất được đăng nhập Google lúc này. Hãy thử lại hoặc tiếp tục với chế độ khách.'
-    : 'Could not complete Google Sign-In right now. Please try again or continue in Guest mode.';
+    ? `Chưa hoàn tất được đăng nhập Google lúc này. Hãy thử lại hoặc tiếp tục với chế độ khách.${codeSuffix}`
+    : `Could not complete Google Sign-In right now. Please try again or continue in Guest mode.${codeSuffix}`;
 }
 
 export interface GoogleSignInResult {

@@ -51,6 +51,83 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [kha-n-ca-p-kho-i-phu-c-google-sign-in-bo-sung-po-20261211-064508-40a193c] Khẩn cấp: khôi phục Google Sign-In — bổ sung popupRedirectResolver bị thiếu [PRM-159] [PRM-167]
+<!-- coding-task id=kha-n-ca-p-kho-i-phu-c-google-sign-in-bo-sung-po-20261211-064508-40a193c -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:45:08 GMT+7 (2026-12-10T23:45:08.611Z)
+- **HEAD lúc ghi:** `40a193c1409d90ba21ad677ba10f47026ad33240` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +16 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Emergency: restore Google Sign-In — add missing popupRedirectResolver [PRM-159] [PRM-167]
+- **VI:** Nguyên nhân: commit [PRM-159] (944aab3) thay getAuth bằng initializeAuth nhưng thiếu popupRedirectResolver: browserPopupRedirectResolver, khiến Firebase văng auth/argument-error ngay khi gọi signInWithPopup và rơi vào nhánh mặc định 'Could not complete Google Sign-In right now...' nuốt mất mã lỗi (không phải [PRM-156] fba95ca vốn chỉ chạm OG/build script). Vá: bổ sung browserPopupRedirectResolver vào initializeAuth trong src/lib/googleAuth.ts (giữ nguyên persistence indexedDB+browserLocal và fallback getAuth); mapGoogleAuthError log console.error('[PinNote SSO]', code, error) và nhánh mặc định hiển thị thêm (code) theo đúng một ngôn ngữ vi/en. authDomain giữ nguyên gen-lang-client-0006151437.firebaseapp.com, popup-first đồng bộ trong gesture và redirect fallback chỉ khi popup-blocked giữ nguyên, header no-store trên /api/auth/me giữ nguyên. Không chạm /focus. Kiểm chứng: tsc 0 lỗi, build xanh, audit-locale googleAuth.ts 0 vi phạm.
+- **EN:** Root cause: commit [PRM-159] (944aab3) replaced getAuth with initializeAuth but omitted popupRedirectResolver: browserPopupRedirectResolver, so Firebase threw auth/argument-error on every signInWithPopup call and fell into the default branch 'Could not complete Google Sign-In right now...' swallowing the code (not [PRM-156] fba95ca, which only touched OG/build script). Fix: add browserPopupRedirectResolver to initializeAuth in src/lib/googleAuth.ts (keeping the indexedDB+browserLocal persistence chain and getAuth fallback); mapGoogleAuthError logs console.error('[PinNote SSO]', code, error) and the default branch appends (code) in exactly one language (vi/en). authDomain stays gen-lang-client-0006151437.firebaseapp.com, synchronous popup-first in the click gesture and redirect-only-on-popup-blocked fallback unchanged, no-store header on /api/auth/me unchanged. /focus untouched. Verified: tsc 0 errors, build green, audit-locale on googleAuth.ts 0 violations.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/lib/googleAuth.ts` | 16 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/lib/googleAuth.ts b/src/lib/googleAuth.ts
+index 845d5b8..8f76a71 100644
+--- a/src/lib/googleAuth.ts
++++ b/src/lib/googleAuth.ts
+@@ -1,6 +1,7 @@
+ import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+ import {
+   browserLocalPersistence,
++  browserPopupRedirectResolver,
+   getAuth,
+   getRedirectResult,
+   GoogleAuthProvider,
+@@ -70,8 +71,13 @@ const firebaseApp: FirebaseApp =
+ // indexedDB first, browserLocal fallback for strict webviews/private modes.
+ const auth: Auth = (() => {
+   try {
++    // PRM-167 hotfix: initializeAuth REQUIRES popupRedirectResolver whenever
++    // signInWithPopup/signInWithRedirect are used — omitting it (PRM-159)
++    // made the SDK throw auth/argument-error on every sign-in attempt.
++    // getAuth() fallback below supplies the resolver internally.
+     return initializeAuth(firebaseApp, {
+       persistence: [indexedDBLocalPersistence, browserLocalPersistence],
++      popupRedirectResolver: browserPopupRedirectResolver,
+     });
+   } catch {
+     return getAuth(firebaseApp);
+@@ -434,6 +440,11 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
+       ? String((error as { code?: unknown }).code ?? '')
+       : '';
+ 
++  // PRM-167: never swallow the Firebase error code silently — log it (no
++  // tokens/PII: Firebase auth errors carry only code/message) so the next
++  // regression is diagnosable from the console instead of a generic blob.
++  console.error('[PinNote SSO]', code || 'unknown', error);
++
+   if (code === 'auth/unauthorized-domain') {
+     // *.shday.app and the configured Cloudflare Pages host pass the app-level
+     // guard; if Firebase still rejects one, that host is not yet in Firebase
+@@ -446,9 +457,12 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
+ 
+   const pair = AUTH_ERROR_COPY[code];
+   if (pair) return locale === 'vi' ? pair.vi : pair.en;
++  // PRM-167: surface the technical code in the default branch, e.g.
++  // "(auth/argument-error)", so unknown Firebase failures stay diagnosable.
++  const codeSuffix = code ? ` (${code})` : '';
+   return locale === 'vi'
+-    ? 'Chưa hoàn tất được đăng nhập Google lúc này. Hãy thử lại hoặc tiếp tục với chế độ khách.'
+-    : 'Could not complete Google Sign-In right now. Please try again or continue in Guest mode.';
++    ? `Chưa hoàn tất được đăng nhập Google lúc này. Hãy thử lại hoặc tiếp tục với chế độ khách.${codeSuffix}`
++    : `Could not complete Google Sign-In right now. Please try again or continue in Guest mode.${codeSuffix}`;
+ }
+ 
+ export interface GoogleSignInResult {
+```
+
 ## [go-thanh-desktop-utility-bar-thu-hai-kho-i-shell-20261211-064047-74f10e6] Gỡ thanh desktop utility bar thứ hai khỏi shell, gộp Sync icon vào Header chính [PRM-166]
 <!-- coding-task id=go-thanh-desktop-utility-bar-thu-hai-kho-i-shell-20261211-064047-74f10e6 -->
 
