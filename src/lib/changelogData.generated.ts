@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:43:15.078Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:43:51.872Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-975b3de",
+  "version": "v2026.12.11.35+195.975b3de",
+  "publicVersion": "v2026.12.11.35",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:43:51 GMT+7",
+  "recordedAtIso": "2026-12-10T22:43:51.845Z",
+  "sha": "975b3de6c5aa9a99167d71e1f98b1e20a8a98d6d",
+  "shortSha": "975b3de",
+  "ordinal": 195,
+  "runId": "48665216634",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48665216634",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 226,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "2b9f240",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6bacfe0 [PRM-154] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "975b3de",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #12 pet-club Polar payment seam [PRM-154]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0012-pet-club-polar-payment-prm154.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0012-terminal-excerpt.txt",
+    "additions": 23,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 138,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "6bacfe0b4efc3e32d116749caca6b702eec226c9"
+ },
  {
   "id": "deploy-6bacfe0",
   "version": "v2026.12.11.34+193.6bacfe0",
