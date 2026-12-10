@@ -99,6 +99,45 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.47+105.bc9d000] — 2 commits lên production
+<!-- deploy-entry sha=bc9d000b1834192e9c53bb6a10f4d420577ab1f6 version=v2026.12.10.47+105.bc9d000 run=48583481904 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:41:54 GMT+7 (2026-12-10T15:41:54.599Z)
+- **Commit deploy:** `bc9d000b1834192e9c53bb6a10f4d420577ab1f6` (ordinal 105)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48583481904 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +681 / −61 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `bc9d000` (i18n) Batch 2 — Account/Auth single-language by locale
+
+**docs**
+
+- `e306d4b` (changelog) record successful Cloudflare deploy e2841e4 [skip ci]
+
+Chi tiết từ body commit `bc9d000`:
+
+- - AuthView fully pick()-driven (hero, profile, demographics form,
+- completeness status, toasts, RBAC/PWA sections); locale prop wired
+- - GoogleSignInButton resolves VI default from prop/?lang=/saved pref
+- - Account menu + sync labels in App are locale-driven
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 41 | 0 |
+| M | `coding.md` | 466 | 0 |
+| M | `src/App.tsx` | 13 | 12 |
+| M | `src/components/AuthView.tsx` | 45 | 46 |
+| M | `src/components/GoogleSignInButton.tsx` | 20 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+
 ## [v2026.12.10.46+103.e2841e4] — 2 commits lên production
 <!-- deploy-entry sha=e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7 version=v2026.12.10.46+103.e2841e4 run=48582744638 -->
 

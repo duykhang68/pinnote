@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:38:23.796Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:41:54.633Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-bc9d000",
+  "version": "v2026.12.10.47+105.bc9d000",
+  "publicVersion": "v2026.12.10.47",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:41:54 GMT+7",
+  "recordedAtIso": "2026-12-10T15:41:54.599Z",
+  "sha": "bc9d000b1834192e9c53bb6a10f4d420577ab1f6",
+  "shortSha": "bc9d000",
+  "ordinal": 105,
+  "runId": "48583481904",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48583481904",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 681,
+  "deletions": 61,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "bc9d000",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 2 — Account/Auth single-language by locale",
+    "body": "- AuthView fully pick()-driven (hero, profile, demographics form,\ncompleteness status, toasts, RBAC/PWA sections); locale prop wired\n- GoogleSignInButton resolves VI default from prop/?lang=/saved pref\n- Account menu + sync labels in App are locale-driven"
+   },
+   {
+    "shortSha": "e306d4b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e2841e4 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 466,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 13,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 45,
+    "deletions": 46
+   },
+   {
+    "status": "M",
+    "path": "src/components/GoogleSignInButton.tsx",
+    "additions": 20,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "e2841e40a6e41fbe316ce2ae24fc3dff817c1fe7"
+ },
  {
   "id": "deploy-e2841e4",
   "version": "v2026.12.10.46+103.e2841e4",
@@ -4887,6 +4967,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-bc9d000",
+  "version": "v2026.12.10.47",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 2 — Account/Auth single-language by locale",
+  "titleEn": "I18n — Batch 2 — Account/Auth single-language by locale",
+  "changesVi": [
+   "Ngôn ngữ — Batch 2 — Account/Auth single-language by locale"
+  ],
+  "changesEn": [
+   "I18n — Batch 2 — Account/Auth single-language by locale"
+  ],
+  "sourceSha": "bc9d000b1834192e9c53bb6a10f4d420577ab1f6",
+  "sourceShortSha": "bc9d000"
+ },
  {
   "id": "auto-e2841e4",
   "version": "v2026.12.10.46",
