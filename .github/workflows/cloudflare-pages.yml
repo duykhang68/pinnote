@@ -89,7 +89,7 @@ jobs:
       - name: Record successful deploy in changelog.md
         if: steps.cf-secrets.outputs.ready == 'true'
         env:
-          DEPLOY_URL: https://pinnote.shday.app
+          DEPLOY_URL: https://shday.app
         run: |
           node scripts/update-changelog.mjs
           if git diff --quiet -- changelog.md public/changelog.md; then

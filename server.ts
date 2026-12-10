@@ -1153,7 +1153,7 @@ async function startServer(): Promise<void> {
   // routes, so the static GitHub Pages build can talk to a separately deployed
   // backend (VITE_GUIDE_API_BASE_URL on the client). Default: no reflection
   // (same-origin only, existing behavior). Allowlist via env, exact origins:
-  //   GUIDE_API_ALLOWED_ORIGINS=https://pinnote.shday.app
+  //   GUIDE_API_ALLOWED_ORIGINS=https://shday.app,https://pinnote.shday.app
   const guideApiAllowedOrigins = new Set(
     String(process.env.GUIDE_API_ALLOWED_ORIGINS || '')
       .split(',')

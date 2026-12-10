@@ -1,4 +1,4 @@
-# PinNote — robots.txt tối ưu cho https://pinnote.shday.app
+# PinNote — robots.txt tối ưu cho https://shday.app
 # Public: trang giới thiệu, tính năng, template, hướng dẫn, giá, nhà phát triển.
 # Private: workspace ghi chú, cài đặt, xác thực, quản trị — không index.
 
@@ -35,4 +35,4 @@ Disallow: /partner-report
 Disallow: /partner-report/
 Disallow: /extension-welcome
 
-Sitemap: https://pinnote.shday.app/sitemap.xml
+Sitemap: https://shday.app/sitemap.xml

@@ -51,6 +51,588 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [primary-domain-shday-app] Đổi domain đại diện sang shday.app (pinnote.shday.app giữ làm alias)
+<!-- coding-task id=primary-domain-shday-app -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 12:36:16 GMT+7 (2026-12-10T05:36:16.963Z)
+- **HEAD lúc ghi:** `f17e0f15c703e7edf83a1066e1949f3c0d351171` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 14 file · +98 / −71 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Switch primary domain to shday.app (pinnote.shday.app kept as alias)
+- **VI:** PRIMARY_APP_ORIGIN = https://shday.app; cho phép apex shday.app trong chính sách origin/SSO/CORS API key (giữ pinnote.shday.app); canonical SEO luôn trỏ shday.app; sitemap/robots/extension manifest (thêm match apex)/build check/workflow cập nhật theo domain mới.
+- **EN:** PRIMARY_APP_ORIGIN = https://shday.app; apex shday.app allowed in the origin/SSO/API-key CORS policy (pinnote.shday.app retained); SEO canonical always points to shday.app; sitemap/robots/extension manifest (apex match added)/build check/workflow updated for the new domain.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 2 | 2 |
+| M | `.github/workflows/cloudflare-pages.yml` | 1 | 1 |
+| M | `extension-manifest.json` | 2 | 1 |
+| M | `public/extension-background.js` | 1 | 1 |
+| M | `public/extension-manifest.json` | 2 | 1 |
+| M | `public/robots.txt` | 2 | 2 |
+| M | `public/sitemap.xml` | 30 | 30 |
+| M | `scripts/build-cloudflare-pages.mjs` | 4 | 4 |
+| M | `scripts/update-changelog.mjs` | 1 | 1 |
+| M | `server.ts` | 1 | 1 |
+| M | `src/App.tsx` | 2 | 1 |
+| M | `src/lib/appOriginPolicy.ts` | 30 | 6 |
+| M | `src/lib/googleAuth.ts` | 3 | 3 |
+| M | `src/lib/sitemapTree.ts` | 17 | 17 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/.env.example b/.env.example
+index 4503a61..c58d02a 100644
+--- a/.env.example
++++ b/.env.example
+@@ -23,7 +23,7 @@ APP_URL="MY_APP_URL"
+ # site origin via GUIDE_API_ALLOWED_ORIGINS and persist telemetry with
+ # GUIDE_DOWNLOADS_FILE on a writable/persistent path (see README).
+ # VITE_GUIDE_API_BASE_URL=https://api.example.com
+-# GUIDE_API_ALLOWED_ORIGINS=https://pinnote.shday.app
++# GUIDE_API_ALLOWED_ORIGINS=https://shday.app,https://pinnote.shday.app
+ # GUIDE_DOWNLOADS_FILE=/var/lib/pinnote/guide-downloads.json
+ 
+ # Sync vault backend base (same split-deployment pattern). When unset, the
+@@ -42,7 +42,7 @@ APP_URL="MY_APP_URL"
+ # POLAR_ENV=sandbox
+ # POLAR_ACCESS_TOKEN=
+ # POLAR_WEBHOOK_SECRET=
+-# APP_BASE_URL=https://pinnote.shday.app
++# APP_BASE_URL=https://shday.app
+ # POLAR_PRODUCT_PRO_MONTHLY=
+ # POLAR_PRODUCT_PRO_YEARLY=
+ # POLAR_PRODUCT_STUDENT=
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index a15e4ed..70c38ba 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -89,7 +89,7 @@ jobs:
+       - name: Record successful deploy in changelog.md
+         if: steps.cf-secrets.outputs.ready == 'true'
+         env:
+-          DEPLOY_URL: https://pinnote.shday.app
++          DEPLOY_URL: https://shday.app
+         run: |
+           node scripts/update-changelog.mjs
+           if git diff --quiet -- changelog.md public/changelog.md; then
+diff --git a/extension-manifest.json b/extension-manifest.json
+index 42c9fc4..b77679d 100644
+--- a/extension-manifest.json
++++ b/extension-manifest.json
+@@ -4,7 +4,7 @@
+   "short_name": "PinNote",
+   "version": "2.5.0",
+   "description": "Instant offline scratchpad for Chrome, iPhone & iPad. Pin 3-note folders, format with / Markdown slash commands, sync via Google SSO, and clip web text.",
+-  "homepage_url": "https://pinnote.shday.app/chrome-extension",
++  "homepage_url": "https://shday.app/chrome-extension",
+   "permissions": ["storage", "contextMenus"],
+   "background": {
+     "service_worker": "extension-background.js"
+@@ -12,6 +12,7 @@
+   "content_scripts": [
+     {
+       "matches": [
++        "https://shday.app/*",
+         "https://pinnote.shday.app/*",
+         "https://*.shday.app/*",
+         "http://localhost:3000/*"
+diff --git a/public/extension-background.js b/public/extension-background.js
+index 52e7b26..f6d6e1d 100644
+--- a/public/extension-background.js
++++ b/public/extension-background.js
+@@ -32,7 +32,7 @@ chrome.runtime.onInstalled.addListener((details) => {
+   }
+ 
+   if (details.reason === 'install') {
+-    chrome.tabs.create({ url: 'https://pinnote.shday.app/extension-welcome?source=extension_install' });
++    chrome.tabs.create({ url: 'https://shday.app/extension-welcome?source=extension_install' });
+   }
+ });
+ 
+diff --git a/public/extension-manifest.json b/public/extension-manifest.json
+index 42c9fc4..b77679d 100644
+--- a/public/extension-manifest.json
++++ b/public/extension-manifest.json
+@@ -4,7 +4,7 @@
+   "short_name": "PinNote",
+   "version": "2.5.0",
+   "description": "Instant offline scratchpad for Chrome, iPhone & iPad. Pin 3-note folders, format with / Markdown slash commands, sync via Google SSO, and clip web text.",
+-  "homepage_url": "https://pinnote.shday.app/chrome-extension",
++  "homepage_url": "https://shday.app/chrome-extension",
+   "permissions": ["storage", "contextMenus"],
+   "background": {
+     "service_worker": "extension-background.js"
+@@ -12,6 +12,7 @@
+   "content_scripts": [
+     {
+       "matches": [
++        "https://shday.app/*",
+         "https://pinnote.shday.app/*",
+         "https://*.shday.app/*",
+         "http://localhost:3000/*"
+diff --git a/public/robots.txt b/public/robots.txt
+index 20510e7..b1b1c22 100644
+--- a/public/robots.txt
++++ b/public/robots.txt
+@@ -1,4 +1,4 @@
+-# PinNote — robots.txt tối ưu cho https://pinnote.shday.app
++# PinNote — robots.txt tối ưu cho https://shday.app
+ # Public: trang giới thiệu, tính năng, template, hướng dẫn, giá, nhà phát triển.
+ # Private: workspace ghi chú, cài đặt, xác thực, quản trị — không index.
+ 
+@@ -35,4 +35,4 @@ Disallow: /partner-report
+ Disallow: /partner-report/
+ Disallow: /extension-welcome
+ 
+-Sitemap: https://pinnote.shday.app/sitemap.xml
++Sitemap: https://shday.app/sitemap.xml
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index 4577186..c543bb2 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -1,181 +1,181 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+   <url>
+-    <loc>https://pinnote.shday.app/</loc>
++    <loc>https://shday.app/</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>1.0</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/features/iphone-duo-tablet</loc>
++    <loc>https://shday.app/features/iphone-duo-tablet</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.9</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/chrome-extension</loc>
++    <loc>https://shday.app/chrome-extension</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.9</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates</loc>
++    <loc>https://shday.app/templates</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.9</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/daily-pinned-priorities</loc>
++    <loc>https://shday.app/templates/daily-pinned-priorities</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/sprint-meeting-scratchpad</loc>
++    <loc>https://shday.app/templates/sprint-meeting-scratchpad</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/hcmc-expat-arrival-checklist</loc>
++    <loc>https://shday.app/templates/hcmc-expat-arrival-checklist</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/chrome-research-web-clipper</loc>
++    <loc>https://shday.app/templates/chrome-research-web-clipper</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/ipad-iphone-duo-comparison</loc>
++    <loc>https://shday.app/templates/ipad-iphone-duo-comparison</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/templates/lightweight-notion-alternative-inbox</loc>
++    <loc>https://shday.app/templates/lightweight-notion-alternative-inbox</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/guides</loc>
++    <loc>https://shday.app/guides</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/guides/install-pinnote-pwa-iphone-ipad</loc>
++    <loc>https://shday.app/guides/install-pinnote-pwa-iphone-ipad</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/guides/remote-expat-productivity-ho-chi-minh-city</loc>
++    <loc>https://shday.app/guides/remote-expat-productivity-ho-chi-minh-city</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/guides/chrome-extension-quick-capture-workflow</loc>
++    <loc>https://shday.app/guides/chrome-extension-quick-capture-workflow</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/guides/lightweight-alternative-to-heavy-note-apps</loc>
++    <loc>https://shday.app/guides/lightweight-alternative-to-heavy-note-apps</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/pricing</loc>
++    <loc>https://shday.app/pricing</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/developers</loc>
++    <loc>https://shday.app/developers</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/changelog</loc>
++    <loc>https://shday.app/changelog</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.6</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/branding-identity</loc>
++    <loc>https://shday.app/branding-identity</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.5</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/user-guide</loc>
++    <loc>https://shday.app/user-guide</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.85</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/user-guide/admin</loc>
++    <loc>https://shday.app/user-guide/admin</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/user-guide/paid</loc>
++    <loc>https://shday.app/user-guide/paid</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/user-guide/free</loc>
++    <loc>https://shday.app/user-guide/free</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/user-guide/guest</loc>
++    <loc>https://shday.app/user-guide/guest</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog</loc>
++    <loc>https://shday.app/blog</loc>
+     <lastmod>2026-12-09</lastmod>
+     <changefreq>weekly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog/google-sign-in-unauthorized-domain-production</loc>
++    <loc>https://shday.app/blog/google-sign-in-unauthorized-domain-production</loc>
+     <lastmod>2026-12-09</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.7</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog/app-thich-hop-voi-iphone-duo</loc>
++    <loc>https://shday.app/blog/app-thich-hop-voi-iphone-duo</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog/app-ghi-chu-cho-iphone-duo</loc>
++    <loc>https://shday.app/blog/app-ghi-chu-cho-iphone-duo</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog/ung-dung-note-cho-duo-iphone</loc>
++    <loc>https://shday.app/blog/ung-dung-note-cho-duo-iphone</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
+   <url>
+-    <loc>https://pinnote.shday.app/blog/dang-ky-polar-sh-o-viet-nam</loc>
++    <loc>https://shday.app/blog/dang-ky-polar-sh-o-viet-nam</loc>
+     <lastmod>2026-12-10</lastmod>
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 4d71d88..3b1601c 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -100,17 +100,17 @@ if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.
+   process.exit(1);
+ }
+ if (sitemap.includes('https://pinnote.app/')) {
+-  console.error('[cloudflare-pages] sitemap.xml còn origin cũ pinnote.app — phải là pinnote.shday.app');
++  console.error('[cloudflare-pages] sitemap.xml còn origin cũ pinnote.app — phải là shday.app');
+   process.exit(1);
+ }
+ const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+-if (locs.length === 0 || locs.some((u) => !u.startsWith('https://pinnote.shday.app/') || u.includes('?'))) {
++if (locs.length === 0 || locs.some((u) => !u.startsWith('https://shday.app/') || u.includes('?'))) {
+   console.error('[cloudflare-pages] sitemap.xml có <loc> lệch origin hoặc chứa query string');
+   process.exit(1);
+ }
+ const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
+-if (!robots.includes('Sitemap: https://pinnote.shday.app/sitemap.xml')) {
+-  console.error('[cloudflare-pages] robots.txt thiếu dòng Sitemap đúng origin pinnote.shday.app');
++if (!robots.includes('Sitemap: https://shday.app/sitemap.xml')) {
++  console.error('[cloudflare-pages] robots.txt thiếu dòng Sitemap đúng origin shday.app');
+   process.exit(1);
+ }
+ 
+diff --git a/scripts/update-changelog.mjs b/scripts/update-changelog.mjs
+index e78e36e..103264e 100644
+--- a/scripts/update-changelog.mjs
++++ b/scripts/update-changelog.mjs
+@@ -118,7 +118,7 @@ const runUrl =
+     : 'local (chạy tay sau phiên deploy thành công, không có run URL)');
+ const trigger = process.env.GITHUB_EVENT_NAME || 'local (npm run changelog)';
+ const actor = process.env.GITHUB_TRIGGERING_ACTOR || '';
+-const deployUrl = process.env.DEPLOY_URL || 'https://pinnote.shday.app/';
++const deployUrl = process.env.DEPLOY_URL || 'https://shday.app/';
+ 
+ // --- Đọc changelog hiện tại + chống trùng ---------------------------------
+ const existing = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf8') : bootstrapHeader();
+diff --git a/server.ts b/server.ts
+index 489503b..904570f 100644
+--- a/server.ts
++++ b/server.ts
+@@ -1153,7 +1153,7 @@ async function startServer(): Promise<void> {
+   // routes, so the static GitHub Pages build can talk to a separately deployed
+   // backend (VITE_GUIDE_API_BASE_URL on the client). Default: no reflection
+   // (same-origin only, existing behavior). Allowlist via env, exact origins:
+-  //   GUIDE_API_ALLOWED_ORIGINS=https://pinnote.shday.app
++  //   GUIDE_API_ALLOWED_ORIGINS=https://shday.app,https://pinnote.shday.app
+   const guideApiAllowedOrigins = new Set(
+     String(process.env.GUIDE_API_ALLOWED_ORIGINS || '')
+       .split(',')
+diff --git a/src/App.tsx b/src/App.tsx
+index bf5d286..30e2f65 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -197,6 +197,7 @@ import {
+   saveSandboxRole,
+   upsertGoogleUserInDirectory,
+ } from './lib/adminStore';
++import { getCanonicalOrigin } from './lib/appOriginPolicy';
+ import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
+ import type {
+   AdminUserApiOverride,
+@@ -630,7 +631,7 @@ export default function App() {
+       state.activeTab,
+       routeSlug,
+       currentPathname,
+-      window.location.origin,
++      getCanonicalOrigin(),
+       seoBlogPost
+         ? {
+             titleVi: seoBlogPost.titleVi,
+diff --git a/src/lib/appOriginPolicy.ts b/src/lib/appOriginPolicy.ts
+index 6a08812..73e7250 100644
+--- a/src/lib/appOriginPolicy.ts
++++ b/src/lib/appOriginPolicy.ts
+@@ -6,8 +6,9 @@
+  * so consulting this policy cannot cause layout shift (CLS = 0).
+  *
+  * Existing configured domains are preserved verbatim:
+- * - Production primary: https://pinnote.shday.app (custom domain; frontend now
+- *   served by Cloudflare Pages, GitHub is only the source/CI trigger)
++ * - Production primary: https://shday.app (apex custom domain; frontend served
++ *   by Cloudflare Pages, GitHub is only the source/CI trigger)
++ * - Production alias:   https://pinnote.shday.app (same app, previous primary)
+  * - Legacy hardcoded fallbacks: https://pinnote.app (adEngine / DeveloperApiView)
+  * - GitHub Pages mirror (legacy): https://duykhang68.github.io/pinnote/
+  * - Cloudflare Pages project:  https://pinnote-5qb.pages.dev (exact host only,
+@@ -16,7 +17,7 @@
+  * - Firebase authDomain:       gen-lang-client-0006151437.firebaseapp.com
+  * - Dev / extension bridge:    http://localhost:3000, chrome-extension:// pages
+  *
+- * On top of those, ANY https subdomain of shday.app (`<label>.shday.app`,
++ * On top of those, ANY https subdomain of shday.app (plus the apex host itself) (`<label>.shday.app`,
+  * e.g. pinnote.shday.app or a future app.shday.app) is permitted.
+  *
+  * NOTE: `auth/unauthorized-domain` itself is enforced server-side by Firebase
+@@ -28,11 +29,14 @@
+  * such a host ourselves or attempt a doomed popup from a foreign preview host.
+  */
+ 
+-export const PRIMARY_APP_ORIGIN = 'https://pinnote.shday.app';
++export const PRIMARY_APP_ORIGIN = 'https://shday.app';
++/** Previous production origin; stays a fully supported alias (same app, same SSO). */
++export const LEGACY_APP_ORIGIN = 'https://pinnote.shday.app';
+ export const SHDAY_APP_HOST_SUFFIX = '.shday.app';
+ 
+ /** Exact hosts already configured across the codebase, kept as-is. */
+ export const CONFIGURED_APP_HOSTS: readonly string[] = [
++  'shday.app',
+   'pinnote.shday.app',
+   'pinnote.app',
+   'pinnote-5qb.pages.dev',
+@@ -136,10 +140,30 @@ export function isOriginAllowedForApiKey(
+   requestOrigin: string,
+ ): boolean {
+   if (allowedOrigins.includes(requestOrigin)) return true;
+-  if (!allowedOrigins.includes(PRIMARY_APP_ORIGIN)) return false;
++  if (!allowedOrigins.includes(PRIMARY_APP_ORIGIN) && !allowedOrigins.includes(LEGACY_APP_ORIGIN)) {
++    return false;
++  }
+   const parsed = parseUrl(requestOrigin);
+   if (!parsed || parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password) {
+     return false;
+   }
+-  return isShdayAppSubdomain(parsed.hostname);
++  return isShdayAppSubdomain(parsed.hostname) || normalizeHostname(parsed.hostname) === 'shday.app';
++}
++
++/**
++ * Canonical origin for SEO tags (canonical/OG/JSON-LD). Every production host
++ * (shday.app, pinnote.shday.app, *.pages.dev, …) advertises the single primary
++ * origin so the two domains never compete as duplicate content; localhost and
++ * extension pages keep their own origin.
++ */
++export function getCanonicalOrigin(
++  loc: { protocol: string; hostname: string; origin: string } | undefined = typeof window !== 'undefined'
++    ? window.location
++    : undefined,
++): string {
++  if (!loc) return PRIMARY_APP_ORIGIN;
++  const host = normalizeHostname(loc.hostname);
++  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
++  if (isLocal || loc.protocol === 'chrome-extension:' || loc.protocol === 'http:') return loc.origin;
++  return PRIMARY_APP_ORIGIN;
+ }
+diff --git a/src/lib/googleAuth.ts b/src/lib/googleAuth.ts
+index b5b192a..af23591 100644
+--- a/src/lib/googleAuth.ts
++++ b/src/lib/googleAuth.ts
+@@ -313,7 +313,7 @@ export function mapGoogleAuthError(error: unknown): string {
+     case 'auth/operation-not-supported-in-this-environment':
+       return 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.';
+     case 'auth/web-storage-unsupported':
+-      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for pinnote.shday.app, then try sign-in again.';
++      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for shday.app, then try sign-in again.';
+     case 'auth/user-disabled':
+       return 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.';
+     case 'auth/network-request-failed':
+@@ -323,8 +323,8 @@ export function mapGoogleAuthError(error: unknown): string {
+       // guard; if Firebase still rejects one, that host is not yet in Firebase
+       // Auth's server-side allowlist (authorizedDomains) — see techblog1.
+       const host = getCurrentHostname();
+-      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://pinnote.shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
+-      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://pinnote.shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
++      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
++      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
+       return `${vi} · ${en}`;
+     }
+     case 'auth/account-exists-with-different-credential':
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index 5919dc4..a61e5a0 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -110,22 +110,22 @@ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
+ 
+ /** Static fallback mirroring `public/sitemap.xml` (plus internal supplements). */
+ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
+-  { loc: 'https://pinnote.shday.app/', path: '/', lastmod: '2026-12-09', changefreq: 'weekly', priority: '1.0' },
+-  { loc: 'https://pinnote.shday.app/templates', path: '/templates', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.9' },
+-  { loc: 'https://pinnote.shday.app/guides', path: '/guides', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/user-guide', path: '/user-guide', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.85' },
+-  { loc: 'https://pinnote.shday.app/user-guide/admin', path: '/user-guide/admin', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/user-guide/paid', path: '/user-guide/paid', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/user-guide/free', path: '/user-guide/free', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
+-  { loc: 'https://pinnote.shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+-  { loc: 'https://pinnote.shday.app/developers', path: '/developers', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.6' },
++  { loc: 'https://shday.app/', path: '/', lastmod: '2026-12-09', changefreq: 'weekly', priority: '1.0' },
++  { loc: 'https://shday.app/templates', path: '/templates', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.9' },
++  { loc: 'https://shday.app/guides', path: '/guides', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
++  { loc: 'https://shday.app/user-guide', path: '/user-guide', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.85' },
++  { loc: 'https://shday.app/user-guide/admin', path: '/user-guide/admin', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
++  { loc: 'https://shday.app/user-guide/paid', path: '/user-guide/paid', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
++  { loc: 'https://shday.app/user-guide/free', path: '/user-guide/free', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
++  { loc: 'https://shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
++  { loc: 'https://shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
++  { loc: 'https://shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
++  { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/developers', path: '/developers', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.6' },
+   ...INTERNAL_SITEMAP_SUPPLEMENTS,
+ ] as const;
+ 
+@@ -162,7 +162,7 @@ export function buildSitemapTreeText(
+     lines.push(`Nguồn · Source: ${header.source}`);
+     lines.push('');
+   }
+-  lines.push('pinnote.shday.app');
++  lines.push('shday.app');
+   const lastGroupIdx = groups.length - 1;
+   groups.forEach((group, gi) => {
+     const groupLast = gi === lastGroupIdx;
+```
+
 ## [canonical-url-sync] Đồng bộ URL chuẩn duy nhất cho toàn site (Game = /word-break)
 <!-- coding-task id=canonical-url-sync -->
 

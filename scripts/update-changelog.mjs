@@ -118,7 +118,7 @@ const runUrl =
     : 'local (chạy tay sau phiên deploy thành công, không có run URL)');
 const trigger = process.env.GITHUB_EVENT_NAME || 'local (npm run changelog)';
 const actor = process.env.GITHUB_TRIGGERING_ACTOR || '';
-const deployUrl = process.env.DEPLOY_URL || 'https://pinnote.shday.app/';
+const deployUrl = process.env.DEPLOY_URL || 'https://shday.app/';
 
 // --- Đọc changelog hiện tại + chống trùng ---------------------------------
 const existing = existsSync(changelogPath) ? readFileSync(changelogPath, 'utf8') : bootstrapHeader();

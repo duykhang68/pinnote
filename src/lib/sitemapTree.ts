@@ -110,22 +110,22 @@ export const INTERNAL_SITEMAP_SUPPLEMENTS: readonly SitemapEntry[] = [
 
 /** Static fallback mirroring `public/sitemap.xml` (plus internal supplements). */
 export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
-  { loc: 'https://pinnote.shday.app/', path: '/', lastmod: '2026-12-09', changefreq: 'weekly', priority: '1.0' },
-  { loc: 'https://pinnote.shday.app/templates', path: '/templates', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.9' },
-  { loc: 'https://pinnote.shday.app/guides', path: '/guides', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/user-guide', path: '/user-guide', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.85' },
-  { loc: 'https://pinnote.shday.app/user-guide/admin', path: '/user-guide/admin', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/user-guide/paid', path: '/user-guide/paid', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/user-guide/free', path: '/user-guide/free', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
-  { loc: 'https://pinnote.shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
-  { loc: 'https://pinnote.shday.app/developers', path: '/developers', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.6' },
+  { loc: 'https://shday.app/', path: '/', lastmod: '2026-12-09', changefreq: 'weekly', priority: '1.0' },
+  { loc: 'https://shday.app/templates', path: '/templates', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.9' },
+  { loc: 'https://shday.app/guides', path: '/guides', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
+  { loc: 'https://shday.app/user-guide', path: '/user-guide', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.85' },
+  { loc: 'https://shday.app/user-guide/admin', path: '/user-guide/admin', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+  { loc: 'https://shday.app/user-guide/paid', path: '/user-guide/paid', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+  { loc: 'https://shday.app/user-guide/free', path: '/user-guide/free', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+  { loc: 'https://shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+  { loc: 'https://shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
+  { loc: 'https://shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
+  { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/features/iphone-duo-tablet', path: '/features/iphone-duo-tablet', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/chrome-extension', path: '/chrome-extension', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/pricing', path: '/pricing', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/developers', path: '/developers', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.6' },
   ...INTERNAL_SITEMAP_SUPPLEMENTS,
 ] as const;
 
@@ -162,7 +162,7 @@ export function buildSitemapTreeText(
     lines.push(`Nguồn · Source: ${header.source}`);
     lines.push('');
   }
-  lines.push('pinnote.shday.app');
+  lines.push('shday.app');
   const lastGroupIdx = groups.length - 1;
   groups.forEach((group, gi) => {
     const groupLast = gi === lastGroupIdx;

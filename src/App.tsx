@@ -197,6 +197,7 @@ import {
   saveSandboxRole,
   upsertGoogleUserInDirectory,
 } from './lib/adminStore';
+import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
 import type {
   AdminUserApiOverride,
@@ -630,7 +631,7 @@ export default function App() {
       state.activeTab,
       routeSlug,
       currentPathname,
-      window.location.origin,
+      getCanonicalOrigin(),
       seoBlogPost
         ? {
             titleVi: seoBlogPost.titleVi,

@@ -4,7 +4,7 @@
   "short_name": "PinNote",
   "version": "2.5.0",
   "description": "Instant offline scratchpad for Chrome, iPhone & iPad. Pin 3-note folders, format with / Markdown slash commands, sync via Google SSO, and clip web text.",
-  "homepage_url": "https://pinnote.shday.app/chrome-extension",
+  "homepage_url": "https://shday.app/chrome-extension",
   "permissions": ["storage", "contextMenus"],
   "background": {
     "service_worker": "extension-background.js"
@@ -12,6 +12,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://shday.app/*",
         "https://pinnote.shday.app/*",
         "https://*.shday.app/*",
         "http://localhost:3000/*"

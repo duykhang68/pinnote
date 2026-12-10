@@ -313,7 +313,7 @@ export function mapGoogleAuthError(error: unknown): string {
     case 'auth/operation-not-supported-in-this-environment':
       return 'This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → “Open in browser”) and sign in there — your notes remain available as a guest here.';
     case 'auth/web-storage-unsupported':
-      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for pinnote.shday.app, then try sign-in again.';
+      return 'Browser storage is blocked (private mode or cookie settings). Allow cookies/site data for shday.app, then try sign-in again.';
     case 'auth/user-disabled':
       return 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.';
     case 'auth/network-request-failed':
@@ -323,8 +323,8 @@ export function mapGoogleAuthError(error: unknown): string {
       // guard; if Firebase still rejects one, that host is not yet in Firebase
       // Auth's server-side allowlist (authorizedDomains) — see techblog1.
       const host = getCurrentHostname();
-      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://pinnote.shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
-      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://pinnote.shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
+      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
+      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
       return `${vi} · ${en}`;
     }
     case 'auth/account-exists-with-different-credential':

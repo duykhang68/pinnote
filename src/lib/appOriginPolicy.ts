@@ -6,8 +6,9 @@
  * so consulting this policy cannot cause layout shift (CLS = 0).
  *
  * Existing configured domains are preserved verbatim:
- * - Production primary: https://pinnote.shday.app (custom domain; frontend now
- *   served by Cloudflare Pages, GitHub is only the source/CI trigger)
+ * - Production primary: https://shday.app (apex custom domain; frontend served
+ *   by Cloudflare Pages, GitHub is only the source/CI trigger)
+ * - Production alias:   https://pinnote.shday.app (same app, previous primary)
  * - Legacy hardcoded fallbacks: https://pinnote.app (adEngine / DeveloperApiView)
  * - GitHub Pages mirror (legacy): https://duykhang68.github.io/pinnote/
  * - Cloudflare Pages project:  https://pinnote-5qb.pages.dev (exact host only,
@@ -16,7 +17,7 @@
  * - Firebase authDomain:       gen-lang-client-0006151437.firebaseapp.com
  * - Dev / extension bridge:    http://localhost:3000, chrome-extension:// pages
  *
- * On top of those, ANY https subdomain of shday.app (`<label>.shday.app`,
+ * On top of those, ANY https subdomain of shday.app (plus the apex host itself) (`<label>.shday.app`,
  * e.g. pinnote.shday.app or a future app.shday.app) is permitted.
  *
  * NOTE: `auth/unauthorized-domain` itself is enforced server-side by Firebase
@@ -28,11 +29,14 @@
  * such a host ourselves or attempt a doomed popup from a foreign preview host.
  */
 
-export const PRIMARY_APP_ORIGIN = 'https://pinnote.shday.app';
+export const PRIMARY_APP_ORIGIN = 'https://shday.app';
+/** Previous production origin; stays a fully supported alias (same app, same SSO). */
+export const LEGACY_APP_ORIGIN = 'https://pinnote.shday.app';
 export const SHDAY_APP_HOST_SUFFIX = '.shday.app';
 
 /** Exact hosts already configured across the codebase, kept as-is. */
 export const CONFIGURED_APP_HOSTS: readonly string[] = [
+  'shday.app',
   'pinnote.shday.app',
   'pinnote.app',
   'pinnote-5qb.pages.dev',
@@ -136,10 +140,30 @@ export function isOriginAllowedForApiKey(
   requestOrigin: string,
 ): boolean {
   if (allowedOrigins.includes(requestOrigin)) return true;
-  if (!allowedOrigins.includes(PRIMARY_APP_ORIGIN)) return false;
+  if (!allowedOrigins.includes(PRIMARY_APP_ORIGIN) && !allowedOrigins.includes(LEGACY_APP_ORIGIN)) {
+    return false;
+  }
   const parsed = parseUrl(requestOrigin);
   if (!parsed || parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password) {
     return false;
   }
-  return isShdayAppSubdomain(parsed.hostname);
+  return isShdayAppSubdomain(parsed.hostname) || normalizeHostname(parsed.hostname) === 'shday.app';
+}
+
+/**
+ * Canonical origin for SEO tags (canonical/OG/JSON-LD). Every production host
+ * (shday.app, pinnote.shday.app, *.pages.dev, …) advertises the single primary
+ * origin so the two domains never compete as duplicate content; localhost and
+ * extension pages keep their own origin.
+ */
+export function getCanonicalOrigin(
+  loc: { protocol: string; hostname: string; origin: string } | undefined = typeof window !== 'undefined'
+    ? window.location
+    : undefined,
+): string {
+  if (!loc) return PRIMARY_APP_ORIGIN;
+  const host = normalizeHostname(loc.hostname);
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (isLocal || loc.protocol === 'chrome-extension:' || loc.protocol === 'http:') return loc.origin;
+  return PRIMARY_APP_ORIGIN;
 }

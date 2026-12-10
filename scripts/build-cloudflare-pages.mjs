@@ -100,17 +100,17 @@ if (!sitemap.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.
   process.exit(1);
 }
 if (sitemap.includes('https://pinnote.app/')) {
-  console.error('[cloudflare-pages] sitemap.xml còn origin cũ pinnote.app — phải là pinnote.shday.app');
+  console.error('[cloudflare-pages] sitemap.xml còn origin cũ pinnote.app — phải là shday.app');
   process.exit(1);
 }
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (locs.length === 0 || locs.some((u) => !u.startsWith('https://pinnote.shday.app/') || u.includes('?'))) {
+if (locs.length === 0 || locs.some((u) => !u.startsWith('https://shday.app/') || u.includes('?'))) {
   console.error('[cloudflare-pages] sitemap.xml có <loc> lệch origin hoặc chứa query string');
   process.exit(1);
 }
 const robots = readFileSync(path.join(dist, 'robots.txt'), 'utf8');
-if (!robots.includes('Sitemap: https://pinnote.shday.app/sitemap.xml')) {
-  console.error('[cloudflare-pages] robots.txt thiếu dòng Sitemap đúng origin pinnote.shday.app');
+if (!robots.includes('Sitemap: https://shday.app/sitemap.xml')) {
+  console.error('[cloudflare-pages] robots.txt thiếu dòng Sitemap đúng origin shday.app');
   process.exit(1);
 }
 
