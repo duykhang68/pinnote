@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:56:57.000Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:09:48.490Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-944aab3",
+  "version": "v2026.12.11.38+202.944aab3",
+  "publicVersion": "v2026.12.11.38",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:09:48 GMT+7",
+  "recordedAtIso": "2026-12-10T23:09:48.448Z",
+  "sha": "944aab3a41ce9c304cd9632bf7ca8e1f28976bd8",
+  "shortSha": "944aab3",
+  "ordinal": 202,
+  "runId": "48669574193",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48669574193",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 1100,
+  "deletions": 67,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "944aab3",
+    "type": "fix",
+    "scope": "auth",
+    "label": "popup-first mobile Google SSO + redirect settlement race [PRM-159]",
+    "body": ""
+   },
+   {
+    "shortSha": "0943df3",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy fba95ca [PRM-156] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 427,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 17,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/lib/authRole.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 390,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleAuth.ts",
+    "additions": 180,
+    "deletions": 58
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 4,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "fba95ca8420df84271d505bd1e4ff9d396f51fac"
+ },
  {
   "id": "deploy-fba95ca",
   "version": "v2026.12.11.37+200.fba95ca",
@@ -9290,6 +9376,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-944aab3",
+  "version": "v2026.12.11.38",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Đăng nhập — popup-first mobile Google SSO + redirect settlement race [PRM-159]",
+  "titleEn": "Auth — popup-first mobile Google SSO + redirect settlement race [PRM-159]",
+  "changesVi": [
+   "Đăng nhập — popup-first mobile Google SSO + redirect settlement race [PRM-159]"
+  ],
+  "changesEn": [
+   "Auth — popup-first mobile Google SSO + redirect settlement race [PRM-159]"
+  ],
+  "sourceSha": "944aab3a41ce9c304cd9632bf7ca8e1f28976bd8",
+  "sourceShortSha": "944aab3"
+ },
  {
   "id": "auto-fba95ca",
   "version": "v2026.12.11.37",
