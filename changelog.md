@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.42+210.0f12cbf] — 2 commits lên production
+<!-- deploy-entry sha=0f12cbfc51cf6f5cbb03f13f0acc1c47bfd5d579 version=v2026.12.11.42+210.0f12cbf run=48670940829 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:18:05 GMT+7 (2026-12-10T23:18:05.442Z)
+- **Commit deploy:** `0f12cbfc51cf6f5cbb03f13f0acc1c47bfd5d579` (ordinal 210)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48670940829 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +168 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `014bf8c` (changelog) record successful Cloudflare deploy 15b8cf2 [PRM-158] [skip ci]
+
+**chore**
+
+- `0f12cbf` (pet-club) configure live Polar VIP pass products (/) [PRM-161]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 38 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 93 | 1 |
+| M | `wrangler.jsonc` | 3 | 0 |
+
 ## [v2026.12.11.41+208.15b8cf2] — 2 commits lên production
 <!-- deploy-entry sha=15b8cf284341f55d1f58c7e82098eb9560b8c1ac version=v2026.12.11.41+208.15b8cf2 run=48670392522 -->
 

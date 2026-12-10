@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:14:50.190Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:18:05.479Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0f12cbf",
+  "version": "v2026.12.11.42+210.0f12cbf",
+  "publicVersion": "v2026.12.11.42",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:18:05 GMT+7",
+  "recordedAtIso": "2026-12-10T23:18:05.442Z",
+  "sha": "0f12cbfc51cf6f5cbb03f13f0acc1c47bfd5d579",
+  "shortSha": "0f12cbf",
+  "ordinal": 210,
+  "runId": "48670940829",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48670940829",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 168,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "014bf8c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 15b8cf2 [PRM-158] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0f12cbf",
+    "type": "chore",
+    "scope": "pet-club",
+    "label": "configure live Polar VIP pass products (/) [PRM-161]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 93,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 3,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "15b8cf284341f55d1f58c7e82098eb9560b8c1ac"
+ },
  {
   "id": "deploy-15b8cf2",
   "version": "v2026.12.11.41+208.15b8cf2",
