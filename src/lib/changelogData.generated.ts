@@ -6,9 +6,174 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:43:51.872Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:47:57.295Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e381893",
+  "version": "v2026.12.11.36+198.e381893",
+  "publicVersion": "v2026.12.11.36",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:47:57 GMT+7",
+  "recordedAtIso": "2026-12-10T22:47:57.267Z",
+  "sha": "e381893df52cd733ec32d7d03abab593ede988aa",
+  "shortSha": "e381893",
+  "ordinal": 198,
+  "runId": "48665946769",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48665946769",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 19,
+  "additions": 3302,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "4f40b66",
+    "type": "feat",
+    "scope": "inner-peace",
+    "label": "port Focus Garden to public /inner-peace with quiet-session rebrand [PRM-155]",
+    "body": ""
+   },
+   {
+    "shortSha": "ccfa067",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 975b3de [PRM-154] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "e381893",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "post #13 inner-peace port [PRM-155]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1788,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0013-inner-peace-port-prm155.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0013-terminal-excerpt.txt",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/robots.txt",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 9,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/InnerPeaceView.tsx",
+    "additions": 640,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/innerPeace/copy.ts",
+    "additions": 103,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/innerPeace/engine.ts",
+    "additions": 254,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/innerPeace/storage.ts",
+    "additions": 250,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/innerPeace/treeArt.ts",
+    "additions": 48,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 48,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/storageAdapter.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "975b3de6c5aa9a99167d71e1f98b1e20a8a98d6d"
+ },
  {
   "id": "deploy-975b3de",
   "version": "v2026.12.11.35+195.975b3de",
@@ -8751,6 +8916,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e381893",
+  "version": "v2026.12.11.36",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Inner-peace — port Focus Garden to public /inner-peace with quiet-session rebrand [PRM-155]",
+  "titleEn": "Inner-peace — port Focus Garden to public /inner-peace with quiet-session rebrand [PRM-155]",
+  "changesVi": [
+   "Inner-peace — port Focus Garden to public /inner-peace with quiet-session rebrand [PRM-155]"
+  ],
+  "changesEn": [
+   "Inner-peace — port Focus Garden to public /inner-peace with quiet-session rebrand [PRM-155]"
+  ],
+  "sourceSha": "e381893df52cd733ec32d7d03abab593ede988aa",
+  "sourceShortSha": "e381893"
+ },
  {
   "id": "auto-6bacfe0",
   "version": "v2026.12.11.34",
