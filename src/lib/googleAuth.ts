@@ -318,13 +318,15 @@ export function mapGoogleAuthError(error: unknown): string {
       return 'This Google account has been disabled for PinNote. Contact the administrator or use a different Google account.';
     case 'auth/network-request-failed':
       return 'Network error while contacting Google Sign-In. Your local notes remain 100% accessible offline.';
-    case 'auth/unauthorized-domain':
-      // *.shday.app hosts pass the app-level guard; if Firebase still rejects
-      // one, that host is not yet in Firebase Auth's server-side allowlist.
-      if (isShdayAppSubdomain(getCurrentHostname())) {
-        return `Google Sign-In is not yet enabled for ${getCurrentHostname()} in Firebase (Authentication → Settings → Authorized domains) and Google OAuth JavaScript origins. Until it is added there, sign in from https://pinnote.shday.app.`;
-      }
-      return 'This preview domain is not authorized yet for Google Sign-In. Try from the primary app URL https://pinnote.shday.app.';
+    case 'auth/unauthorized-domain': {
+      // *.shday.app and the configured Cloudflare Pages host pass the app-level
+      // guard; if Firebase still rejects one, that host is not yet in Firebase
+      // Auth's server-side allowlist (authorizedDomains) — see techblog1.
+      const host = getCurrentHostname();
+      const vi = `Đăng nhập Google chưa được bật cho tên miền ${host} trong Firebase (Authorized domains). Hãy đăng nhập trên https://pinnote.shday.app, hoặc thêm ${host} vào Firebase Console → Authentication → Settings → Authorized domains.`;
+      const en = `Google Sign-In is not yet enabled for ${host} in Firebase (Authorized domains). Sign in on https://pinnote.shday.app, or add ${host} in Firebase Console → Authentication → Settings → Authorized domains.`;
+      return `${vi} · ${en}`;
+    }
     case 'auth/account-exists-with-different-credential':
       return 'An account already exists with this email under a different sign-in provider.';
     default:

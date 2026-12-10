@@ -6,9 +6,13 @@
  * so consulting this policy cannot cause layout shift (CLS = 0).
  *
  * Existing configured domains are preserved verbatim:
- * - Production primary: https://pinnote.shday.app (GitHub Pages custom domain)
+ * - Production primary: https://pinnote.shday.app (custom domain; frontend now
+ *   served by Cloudflare Pages, GitHub is only the source/CI trigger)
  * - Legacy hardcoded fallbacks: https://pinnote.app (adEngine / DeveloperApiView)
- * - GitHub Pages mirror:       https://duykhang68.github.io/pinnote/
+ * - GitHub Pages mirror (legacy): https://duykhang68.github.io/pinnote/
+ * - Cloudflare Pages project:  https://pinnote-5qb.pages.dev (exact host only,
+ *   added to Firebase Authorized domains on 2026-12-10 — arbitrary
+ *   `*.pages.dev` hosts are NOT trusted)
  * - Firebase authDomain:       gen-lang-client-0006151437.firebaseapp.com
  * - Dev / extension bridge:    http://localhost:3000, chrome-extension:// pages
  *
@@ -31,6 +35,7 @@ export const SHDAY_APP_HOST_SUFFIX = '.shday.app';
 export const CONFIGURED_APP_HOSTS: readonly string[] = [
   'pinnote.shday.app',
   'pinnote.app',
+  'pinnote-5qb.pages.dev',
   'duykhang68.github.io',
   'gen-lang-client-0006151437.firebaseapp.com',
 ];
