@@ -6,9 +6,119 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:40:03.054Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T20:49:24.872Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-841b1de",
+  "version": "v2026.12.11.17+157.841b1de",
+  "publicVersion": "v2026.12.11.17",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 03:49:24 GMT+7",
+  "recordedAtIso": "2026-12-10T20:49:24.836Z",
+  "sha": "841b1de14e44fe73032a8069847d08535a95d09b",
+  "shortSha": "841b1de",
+  "ordinal": 157,
+  "runId": "48644239615",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48644239615",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 11,
+  "additions": 1336,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "841b1de",
+    "type": "feat",
+    "scope": "word-break",
+    "label": "add live retention time HUD and account retention exchange [PRM-147]",
+    "body": ""
+   },
+   {
+    "shortSha": "6dfa3b6",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6dc9279 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 364,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0006_retention_time_exchange.sql",
+    "additions": 61,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/RetentionExchangeSection.tsx",
+    "additions": 196,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/RetentionHud.tsx",
+    "additions": 174,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 9,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 128,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/retention.ts",
+    "additions": 178,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 184,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "6dc927995e5bea0eb3f06d1ac9a12a862f714713"
+ },
  {
   "id": "deploy-6dc9279",
   "version": "v2026.12.11.16+155.6dc9279",
@@ -6930,6 +7040,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-841b1de",
+  "version": "v2026.12.11.17",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Word-break — add live retention time HUD and account retention exchange [PRM-147]",
+  "titleEn": "Word-break — add live retention time HUD and account retention exchange [PRM-147]",
+  "changesVi": [
+   "Word-break — add live retention time HUD and account retention exchange [PRM-147]"
+  ],
+  "changesEn": [
+   "Word-break — add live retention time HUD and account retention exchange [PRM-147]"
+  ],
+  "sourceSha": "841b1de14e44fe73032a8069847d08535a95d09b",
+  "sourceShortSha": "841b1de"
+ },
  {
   "id": "auto-6dc9279",
   "version": "v2026.12.11.16",

@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.17+157.841b1de] — 2 commits lên production
+<!-- deploy-entry sha=841b1de14e44fe73032a8069847d08535a95d09b version=v2026.12.11.17+157.841b1de run=48644239615 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 03:49:24 GMT+7 (2026-12-10T20:49:24.836Z)
+- **Commit deploy:** `841b1de14e44fe73032a8069847d08535a95d09b` (ordinal 157)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48644239615 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 11 file thay đổi · +1336 / −6 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `841b1de` (word-break) add live retention time HUD and account retention exchange [PRM-147]
+
+**docs**
+
+- `6dfa3b6` (changelog) record successful Cloudflare deploy 6dc9279 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| M | `coding.md` | 364 | 0 |
+| A | `migrations/0006_retention_time_exchange.sql` | 61 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/AuthView.tsx` | 4 | 0 |
+| A | `src/components/RetentionExchangeSection.tsx` | 196 | 0 |
+| A | `src/components/RetentionHud.tsx` | 174 | 0 |
+| M | `src/components/WordBreakGame.tsx` | 9 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 128 | 1 |
+| A | `src/lib/retention.ts` | 178 | 0 |
+| M | `worker/index.ts` | 184 | 5 |
+
 ## [v2026.12.11.16+155.6dc9279] — 4 commits lên production
 <!-- deploy-entry sha=6dc927995e5bea0eb3f06d1ac9a12a862f714713 version=v2026.12.11.16+155.6dc9279 run=48642432072 -->
 
