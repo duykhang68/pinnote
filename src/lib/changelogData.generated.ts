@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:11:52.694Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:14:50.190Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-15b8cf2",
+  "version": "v2026.12.11.41+208.15b8cf2",
+  "publicVersion": "v2026.12.11.41",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:14:50 GMT+7",
+  "recordedAtIso": "2026-12-10T23:14:50.154Z",
+  "sha": "15b8cf284341f55d1f58c7e82098eb9560b8c1ac",
+  "shortSha": "15b8cf2",
+  "ordinal": 208,
+  "runId": "48670392522",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48670392522",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 787,
+  "deletions": 15,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "15b8cf2",
+    "type": "refactor",
+    "scope": "layout",
+    "label": "extract pet-club layout architecture into shared primitives, document on branding [PRM-158]",
+    "body": ""
+   },
+   {
+    "shortSha": "715f124",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3252e03 [PRM-157] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 290,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 120,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 13,
+    "deletions": 12
+   },
+   {
+    "status": "A",
+    "path": "src/components/layout/SiteLayout.tsx",
+    "additions": 164,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/layoutArchitecture.ts",
+    "additions": 69,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 3,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "3252e036cb6d9122318ea52a684103ce2075c6ed"
+ },
  {
   "id": "deploy-3252e03",
   "version": "v2026.12.11.40+206.3252e03",

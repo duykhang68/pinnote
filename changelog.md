@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.41+208.15b8cf2] — 2 commits lên production
+<!-- deploy-entry sha=15b8cf284341f55d1f58c7e82098eb9560b8c1ac version=v2026.12.11.41+208.15b8cf2 run=48670392522 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 06:14:50 GMT+7 (2026-12-10T23:14:50.154Z)
+- **Commit deploy:** `15b8cf284341f55d1f58c7e82098eb9560b8c1ac` (ordinal 208)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48670392522 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +787 / −15 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**refactor**
+
+- `15b8cf2` (layout) extract pet-club layout architecture into shared primitives, document on branding [PRM-158]
+
+**docs**
+
+- `715f124` (changelog) record successful Cloudflare deploy 3252e03 [PRM-157] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 290 | 0 |
+| M | `src/components/BrandIdentityView.tsx` | 120 | 0 |
+| M | `src/components/HomeLandingView.tsx` | 13 | 12 |
+| A | `src/components/layout/SiteLayout.tsx` | 164 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+| A | `src/lib/layoutArchitecture.ts` | 69 | 0 |
+| M | `src/lib/seoEngine.ts` | 3 | 2 |
+
 ## [v2026.12.11.40+206.3252e03] — 2 commits lên production
 <!-- deploy-entry sha=3252e036cb6d9122318ea52a684103ce2075c6ed version=v2026.12.11.40+206.3252e03 run=48669910965 -->
 
