@@ -134,13 +134,13 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
           {
             label: 'Free → Paid Conv.',
             value: `${insights.conversionRatePct.toFixed(1)}%`,
-            sub: `Top: ${insights.highestConvertingTier}`,
+            sub: insights.hasSalesData ? `Top: ${insights.highestConvertingTier}` : 'Chưa có đơn · No orders yet',
             accent: '#34A853',
           },
           {
             label: 'Avg Retention / User',
             value: `${insights.avgRetentionHours.toFixed(1)}h`,
-            sub: `${insights.retentionMultiplier}x upgrade lift`,
+            sub: insights.hasUserData ? `${insights.retentionMultiplier}x upgrade lift` : 'Chưa đủ dữ liệu · No data',
             accent: '#202124',
           },
         ].map((kpi) => (
@@ -168,7 +168,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
             <span>Mathematical Smart Insights Engine</span>
           </div>
           <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
-            +{insights.momGrowthPct}% MoM
+            {insights.hasSalesData ? `+${insights.momGrowthPct}% MoM` : 'NO DATA'}
           </span>
         </div>
 
@@ -182,29 +182,35 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
               </span>
               <span className="font-mono-num text-[10px] text-[#5F6368]">LIVE</span>
             </div>
-            <div className="grid grid-cols-6 gap-1.5 items-end h-[88px] pt-2">
-              {insights.monthlySeries.map((bar, idx) => {
-                const heightPct = Math.max(Math.round((bar.revenue / maxRev) * 100), 12);
-                const isCurrent = idx === insights.monthlySeries.length - 1;
-                return (
-                  <div key={bar.month} className="flex flex-col items-center gap-1 h-full justify-end">
-                    <span className="font-mono-num text-[9px] text-[#5F6368]">
-                      ${bar.revenue}
-                    </span>
-                    <div
-                      className="w-full"
-                      style={{
-                        height: `${heightPct}%`,
-                        backgroundColor: isCurrent ? '#4285F4' : '#202124',
-                      }}
-                    />
-                    <span className="font-mono-num text-[10px] font-semibold text-[#202124]">
-                      {bar.month}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {insights.hasSalesData ? (
+              <div className="grid grid-cols-6 gap-1.5 items-end h-[88px] pt-2">
+                {insights.monthlySeries.map((bar, idx) => {
+                  const heightPct = Math.max(Math.round((bar.revenue / maxRev) * 100), 12);
+                  const isCurrent = idx === insights.monthlySeries.length - 1;
+                  return (
+                    <div key={bar.month} className="flex flex-col items-center gap-1 h-full justify-end">
+                      <span className="font-mono-num text-[9px] text-[#5F6368]">
+                        ${bar.revenue}
+                      </span>
+                      <div
+                        className="w-full"
+                        style={{
+                          height: `${heightPct}%`,
+                          backgroundColor: isCurrent ? '#4285F4' : '#202124',
+                        }}
+                      />
+                      <span className="font-mono-num text-[10px] font-semibold text-[#202124]">
+                        {bar.month}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="h-[88px] flex items-center justify-center border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
+                Chưa có doanh thu thật · No real revenue yet
+              </div>
+            )}
           </div>
 
           {/* Sparkline + Projected 30-Day Runway */}
@@ -235,6 +241,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
         </div>
 
         {/* Data-Driven Insight Cards */}
+        {(insights.hasSalesData || insights.hasUserData) ? (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div className="p-2.5 bg-white border border-[#DADCE0] border-l-[3px] border-l-[#34A853] space-y-1">
             <div className="font-mono-num text-[10px] font-bold text-[#34A853]">
@@ -266,6 +273,12 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
             </p>
           </div>
         </div>
+        ) : (
+          <div className="p-3 bg-[#F8F9FA] border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
+            Chưa có người dùng hoặc đơn hàng thật — các chỉ số sẽ tự xuất hiện khi có dữ liệu.
+            <span className="block text-[10px]">No real users or orders yet — metrics appear automatically once data arrives.</span>
+          </div>
+        )}
       </div>
 
       {/* 3. GA4 & Google Search Console Integration Panel (Optional — ready when user connects) */}
@@ -406,7 +419,12 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
             <span className="col-span-2 text-right">Clicks</span>
             <span className="col-span-2 text-right">CTR</span>
           </div>
-          {adminState.searchQueries.map((q) => (
+          {adminState.searchQueries.length === 0 ? (
+            <div className="px-2.5 py-3 text-[11px] text-[#5F6368]">
+              Chưa có dữ liệu truy vấn thật — kết nối Google Search Console để xem.
+              <span className="block text-[10px]">No real query data yet — connect Google Search Console to populate.</span>
+            </div>
+          ) : adminState.searchQueries.map((q) => (
             <div
               key={q.query}
               className="grid grid-cols-12 px-2.5 py-2 text-xs items-center bg-white"

@@ -55,7 +55,7 @@ export function buildTrackedDestinationUrl(creative: Pick<
   'destinationUrl' | 'utmSource' | 'utmMedium' | 'utmCampaign' | 'utmContent'
 >): string {
   const safeBase = sanitizeAdUrl(creative.destinationUrl);
-  if (!safeBase) return 'https://pinnote.app/pricing';
+  if (!safeBase) return 'https://shday.app/pricing';
   try {
     const url = new URL(safeBase);
     if (creative.utmSource.trim()) url.searchParams.set('utm_source', creative.utmSource.trim().slice(0, 48));
@@ -103,291 +103,7 @@ export function generateShareToken(prefix = 'rpt'): string {
   return `${prefix}_${hex}`;
 }
 
-export function createSeedDirectAdsState(now = new Date()): DirectAdsState {
-  const today = getTodayIsoDate(now);
-  const startA = addDaysIso(now, -6);
-  const endA = addDaysIso(now, 23);
-  const startB = addDaysIso(now, -4);
-  const endB = addDaysIso(now, 18);
-  const startC = addDaysIso(now, 3);
-  const endC = addDaysIso(now, 33);
-
-  const advertisers: Advertiser[] = [
-    {
-      id: 'adv-kodo-desk',
-      name: 'Kodo Minimal Desk',
-      industry: 'Workspace Hardware',
-      contactName: 'Minh Anh Tran',
-      contactEmail: 'partnerships@kododesk.example',
-      websiteUrl: 'https://kododesk.example/duo-stand',
-      brandColor: '#4285F4',
-      monogram: 'KD',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -14)}T09:00:00.000Z`,
-    },
-    {
-      id: 'adv-saigon-roast',
-      name: 'Saigon Brew Collective',
-      industry: 'Specialty Coffee · HCMC',
-      contactName: 'Liam Nguyen',
-      contactEmail: 'growth@saigonbrew.example',
-      websiteUrl: 'https://saigonbrew.example/remote-pass',
-      brandColor: '#34A853',
-      monogram: 'SB',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -10)}T11:30:00.000Z`,
-    },
-    {
-      id: 'adv-nord-focus',
-      name: 'NordFocus Audio',
-      industry: 'Deep-Work Audio Gear',
-      contactName: 'Clara Lindqvist',
-      contactEmail: 'media@nordfocus.example',
-      websiteUrl: 'https://nordfocus.example/quiet-series',
-      brandColor: '#202124',
-      monogram: 'NF',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -3)}T08:15:00.000Z`,
-    },
-  ];
-
-  const campaigns: AdCampaign[] = [
-    {
-      id: 'cmp-kodo-q4',
-      orderCode: 'IO-2026-041',
-      advertiserId: 'adv-kodo-desk',
-      name: 'iPhone Duo Aluminum Stand Launch',
-      status: 'active',
-      startDate: startA,
-      endDate: endA,
-      pricingModel: 'flat_sponsorship',
-      budgetUsd: 1200,
-      impressionGoal: 45000,
-      impressionCapTotal: 60000,
-      dailyImpressionCap: 3500,
-      frequencyCapPerSession: 4,
-      priority: 2,
-      slotIds: ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'],
-      targetSurfaces: ['pwa', 'extension'],
-      shareToken: 'rpt_kodo_2026_duo_9a8f4c12',
-      notes: 'Direct 30-day Q4 flat sponsorship across PWA workspace footer, templates discovery, and Chrome Extension.',
-      createdAt: `${addDaysIso(now, -8)}T10:00:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'cmp-saigon-brew',
-      orderCode: 'IO-2026-042',
-      advertiserId: 'adv-saigon-roast',
-      name: 'HCMC Remote Worker Coffee Pass',
-      status: 'active',
-      startDate: startB,
-      endDate: endB,
-      pricingModel: 'cpm',
-      budgetUsd: 680,
-      impressionGoal: 28000,
-      impressionCapTotal: 32000,
-      dailyImpressionCap: 2200,
-      frequencyCapPerSession: 3,
-      priority: 1,
-      slotIds: ['footer_strip_320x50', 'discovery_inline_card'],
-      targetSurfaces: ['pwa'],
-      shareToken: 'rpt_saigonbrew_hcmc_7d3e11b4',
-      notes: 'Targeted at expat & remote productivity audience in Ho Chi Minh City.',
-      createdAt: `${addDaysIso(now, -6)}T14:20:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'cmp-nord-scheduled',
-      orderCode: 'IO-2026-043',
-      advertiserId: 'adv-nord-focus',
-      name: 'Quiet-Series ANC Headphones Pre-Order',
-      status: 'scheduled',
-      startDate: startC,
-      endDate: endC,
-      pricingModel: 'cpc',
-      budgetUsd: 950,
-      impressionGoal: 35000,
-      impressionCapTotal: 40000,
-      dailyImpressionCap: 2500,
-      frequencyCapPerSession: 3,
-      priority: 2,
-      slotIds: ['discovery_inline_card', 'extension_footer_compact'],
-      targetSurfaces: ['pwa', 'extension'],
-      shareToken: 'rpt_nordfocus_anc_5c2b90e7',
-      notes: 'Scheduled to start in 3 days; verified creative ready.',
-      createdAt: `${addDaysIso(now, -2)}T16:00:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-  ];
-
-  const creatives: AdCreative[] = [
-    {
-      id: 'crv-kodo-footer',
-      campaignId: 'cmp-kodo-q4',
-      advertiserId: 'adv-kodo-desk',
-      slotId: 'footer_strip_320x50',
-      headline: 'Kodo MagSafe Duo Stand — Precision CNC Aluminum',
-      subcopy: 'Built for dual-screen mobile note workflows · Ships globally & HCMC same-day',
-      badgeText: 'SPONSORED',
-      ctaLabel: 'Explore',
-      destinationUrl: 'https://kododesk.example/duo-stand',
-      utmSource: 'pinnote',
-      utmMedium: 'direct_footer',
-      utmCampaign: 'kodo_duo_stand_2026',
-      utmContent: 'footer_320x50',
-      accentColor: '#4285F4',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -8)}T10:05:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'crv-kodo-discovery',
-      campaignId: 'cmp-kodo-q4',
-      advertiserId: 'adv-kodo-desk',
-      slotId: 'discovery_inline_card',
-      headline: 'Ergonomic Desk Docks for iPhone, iPad & Large Screens',
-      subcopy: 'Kodo Minimal Desk crafts zero-wobble magnetic stands engineered for clean split-screen setups.',
-      badgeText: 'PARTNER',
-      ctaLabel: 'View Stand',
-      destinationUrl: 'https://kododesk.example/duo-stand',
-      utmSource: 'pinnote',
-      utmMedium: 'direct_discovery',
-      utmCampaign: 'kodo_duo_stand_2026',
-      utmContent: 'discovery_native',
-      accentColor: '#4285F4',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -8)}T10:08:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'crv-kodo-ext',
-      campaignId: 'cmp-kodo-q4',
-      advertiserId: 'adv-kodo-desk',
-      slotId: 'extension_footer_compact',
-      headline: 'Kodo Minimal Desk — 15% off for PinNote Chrome users',
-      subcopy: 'Code PINNOTE15 at checkout',
-      badgeText: 'DIRECT AD',
-      ctaLabel: 'Claim 15%',
-      destinationUrl: 'https://kododesk.example/duo-stand',
-      utmSource: 'pinnote_ext',
-      utmMedium: 'extension_footer',
-      utmCampaign: 'kodo_duo_stand_2026',
-      utmContent: 'ext_compact',
-      accentColor: '#4285F4',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -8)}T10:12:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'crv-saigon-discovery',
-      campaignId: 'cmp-saigon-brew',
-      advertiserId: 'adv-saigon-roast',
-      slotId: 'discovery_inline_card',
-      headline: 'Saigon Brew Collective — Quiet Coworking Coffee Pass',
-      subcopy: 'Unlimited specialty pour-overs & high-speed fiber across 12 District 1, 2 & Thao Dien cafes.',
-      badgeText: 'SPONSORED',
-      ctaLabel: 'See Pass',
-      destinationUrl: 'https://saigonbrew.example/remote-pass',
-      utmSource: 'pinnote',
-      utmMedium: 'direct_discovery',
-      utmCampaign: 'saigon_brew_hcmc_pass',
-      utmContent: 'discovery_native',
-      accentColor: '#34A853',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -6)}T14:25:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-    {
-      id: 'crv-saigon-footer',
-      campaignId: 'cmp-saigon-brew',
-      advertiserId: 'adv-saigon-roast',
-      slotId: 'footer_strip_320x50',
-      headline: 'Saigon Brew Remote Pass · 12 Fiber Cafes in HCMC',
-      subcopy: 'First week specialty coffee trial for PinNote readers',
-      badgeText: 'PARTNER',
-      ctaLabel: 'Try Pass',
-      destinationUrl: 'https://saigonbrew.example/remote-pass',
-      utmSource: 'pinnote',
-      utmMedium: 'direct_footer',
-      utmCampaign: 'saigon_brew_hcmc_pass',
-      utmContent: 'footer_320x50',
-      accentColor: '#34A853',
-      status: 'active',
-      createdAt: `${addDaysIso(now, -6)}T14:28:00.000Z`,
-      updatedAt: `${today}T08:00:00.000Z`,
-    },
-  ];
-
-  // Realistic 7-day baseline telemetry for transparent brand partner reporting
-  const kodoDayCurve = [1640, 1890, 2110, 1980, 2240, 2390, 1420];
-  const saigonDayCurve = [0, 0, 1180, 1410, 1520, 1690, 980];
-  const dailyMetrics: AdDailyMetric[] = [];
-
-  for (let i = 0; i < 7; i += 1) {
-    const dayIso = addDaysIso(now, -(6 - i));
-    const kImp = kodoDayCurve[i];
-    if (kImp > 0) {
-      const footerImp = Math.round(kImp * 0.52);
-      const discImp = Math.round(kImp * 0.31);
-      const extImp = Math.max(0, kImp - footerImp - discImp);
-      dailyMetrics.push(
-        {
-          date: dayIso,
-          campaignId: 'cmp-kodo-q4',
-          creativeId: 'crv-kodo-footer',
-          slotId: 'footer_strip_320x50',
-          surface: 'pwa',
-          impressions: footerImp,
-          clicks: Math.max(4, Math.round(footerImp * 0.0145)),
-        },
-        {
-          date: dayIso,
-          campaignId: 'cmp-kodo-q4',
-          creativeId: 'crv-kodo-discovery',
-          slotId: 'discovery_inline_card',
-          surface: 'pwa',
-          impressions: discImp,
-          clicks: Math.max(3, Math.round(discImp * 0.023)),
-        },
-        {
-          date: dayIso,
-          campaignId: 'cmp-kodo-q4',
-          creativeId: 'crv-kodo-ext',
-          slotId: 'extension_footer_compact',
-          surface: 'extension',
-          impressions: extImp,
-          clicks: Math.max(2, Math.round(extImp * 0.019)),
-        }
-      );
-    }
-
-    const sImp = saigonDayCurve[i];
-    if (sImp > 0) {
-      const discImp = Math.round(sImp * 0.58);
-      const footerImp = Math.max(0, sImp - discImp);
-      dailyMetrics.push(
-        {
-          date: dayIso,
-          campaignId: 'cmp-saigon-brew',
-          creativeId: 'crv-saigon-discovery',
-          slotId: 'discovery_inline_card',
-          surface: 'pwa',
-          impressions: discImp,
-          clicks: Math.max(3, Math.round(discImp * 0.026)),
-        },
-        {
-          date: dayIso,
-          campaignId: 'cmp-saigon-brew',
-          creativeId: 'crv-saigon-footer',
-          slotId: 'footer_strip_320x50',
-          surface: 'pwa',
-          impressions: footerImp,
-          clicks: Math.max(2, Math.round(footerImp * 0.015)),
-        }
-      );
-    }
-  }
-
+export function createInitialDirectAdsState(now = new Date()): DirectAdsState {
   return {
     version: 1,
     governance: {
@@ -397,19 +113,37 @@ export function createSeedDirectAdsState(now = new Date()): DirectAdsState {
       enforceNoAdsInEditor: true,
       maxActiveSlotsPerPage: 1,
       minViewableMs: 1000,
-      updatedAt: `${today}T08:00:00.000Z`,
+      updatedAt: `${getTodayIsoDate(now)}T00:00:00.000Z`,
     },
     spots: normalizeAdSpots(undefined),
-    advertisers,
-    campaigns,
-    creatives,
-    dailyMetrics,
+    advertisers: [],
+    campaigns: [],
+    creatives: [],
+    dailyMetrics: [],
     recentEvents: [],
   };
 }
 
+const LEGACY_SEED_ADVERTISER_IDS = new Set<string>([
+  'adv-kodo-desk',
+  'adv-saigon-roast',
+  'adv-nord-focus',
+]);
+const LEGACY_SEED_CAMPAIGN_IDS = new Set<string>([
+  'cmp-kodo-q4',
+  'cmp-saigon-brew',
+  'cmp-nord-scheduled',
+]);
+const LEGACY_SEED_CREATIVE_IDS = new Set<string>([
+  'crv-kodo-footer',
+  'crv-kodo-discovery',
+  'crv-kodo-ext',
+  'crv-saigon-footer',
+  'crv-saigon-discovery',
+]);
+
 export function loadDirectAdsStateSync(): DirectAdsState {
-  const fallback = createSeedDirectAdsState();
+  const fallback = createInitialDirectAdsState();
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(DIRECT_ADS_STORAGE_KEY);
@@ -427,11 +161,21 @@ export function loadDirectAdsStateSync(): DirectAdsState {
         maxActiveSlotsPerPage: 1,
       },
       spots: normalizeAdSpots(parsed.spots),
-      advertisers: parsed.advertisers,
-      campaigns: parsed.campaigns,
-      creatives: Array.isArray(parsed.creatives) ? parsed.creatives : fallback.creatives,
-      dailyMetrics: Array.isArray(parsed.dailyMetrics) ? parsed.dailyMetrics : fallback.dailyMetrics,
-      recentEvents: Array.isArray(parsed.recentEvents) ? parsed.recentEvents.slice(0, 100) : [],
+      advertisers: parsed.advertisers.filter(
+        (a) => !LEGACY_SEED_ADVERTISER_IDS.has(a.id) && !a.id.startsWith('adv-seed-')
+      ),
+      campaigns: parsed.campaigns.filter(
+        (c) => !LEGACY_SEED_CAMPAIGN_IDS.has(c.id) && !c.id.startsWith('cmp-seed-')
+      ),
+      creatives: (Array.isArray(parsed.creatives) ? parsed.creatives : []).filter(
+        (c) => !LEGACY_SEED_CREATIVE_IDS.has(c.id) && !c.id.startsWith('crv-seed-')
+      ),
+      dailyMetrics: (Array.isArray(parsed.dailyMetrics) ? parsed.dailyMetrics : []).filter(
+        (m) => !LEGACY_SEED_CAMPAIGN_IDS.has(m.campaignId)
+      ),
+      recentEvents: (Array.isArray(parsed.recentEvents) ? parsed.recentEvents : [])
+        .filter((e) => !LEGACY_SEED_CAMPAIGN_IDS.has(e.campaignId))
+        .slice(0, 100),
     };
   } catch {
     return fallback;
@@ -787,7 +531,7 @@ export function buildCampaignPerformanceReport(
       id: advertiser.id,
       name: advertiser.name,
       industry: advertiser.industry,
-      websiteUrl: sanitizeAdUrl(advertiser.websiteUrl) ?? 'https://pinnote.app',
+      websiteUrl: sanitizeAdUrl(advertiser.websiteUrl) ?? 'https://shday.app',
       brandColor: sanitizeHexColor(advertiser.brandColor),
       monogram: advertiser.monogram,
     },

@@ -28,8 +28,6 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
-export const DEMO_LICENSE_KEY = 'PRO-2026-UNLOCK';
-
 interface PricingTier {
   id: PricingPlanId;
   name: string;
@@ -205,15 +203,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
     const normalizedKey = keyInput.trim().toUpperCase();
 
     if (!normalizedKey) {
-      setErrorMessage(`Enter a license key (demo key: ${DEMO_LICENSE_KEY}).`);
+      setErrorMessage('Enter the license key from your payment receipt.');
       return;
     }
 
-    const isValidDemo = normalizedKey === DEMO_LICENSE_KEY;
     const isValidPattern = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(normalizedKey);
 
-    if (!isValidDemo && !isValidPattern) {
-      setErrorMessage(`Invalid license key. Use ${DEMO_LICENSE_KEY} to unlock Pro immediately.`);
+    if (!isValidPattern) {
+      setErrorMessage('That license key is not valid for this plan.');
       return;
     }
 
@@ -222,7 +219,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
       key: normalizedKey,
       email: googleProfile?.email || emailInput.trim() || 'local-profile@device',
       googleSub: googleProfile?.sub,
-      plan: isValidDemo ? `${activeTier.name} (Demo)` : activeTier.name,
+      plan: activeTier.name,
       activatedAt: Date.now(),
       updatedAt: Date.now(),
       source: 'key',
@@ -867,16 +864,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               <KeyRound className="w-4 h-4 text-[#4285F4]" />
               <h3 className="text-xs font-bold text-[var(--ws-ink)]">License Key Activation</h3>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setKeyInput(DEMO_LICENSE_KEY);
-                setErrorMessage('');
-              }}
-              className="text-[11px] font-bold font-mono-num text-[#4285F4] hover:underline cursor-pointer whitespace-nowrap"
-            >
-              Fill {DEMO_LICENSE_KEY}
-            </button>
           </div>
 
           <form onSubmit={handleActivateKey} className="p-3.5 space-y-2.5">

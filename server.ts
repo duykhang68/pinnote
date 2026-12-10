@@ -37,7 +37,7 @@ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './sr
 import {
   buildCampaignPerformanceReport,
   buildCampaignReportComparison,
-  createSeedDirectAdsState,
+  createInitialDirectAdsState,
   getCampaignTotals,
   getTodayIsoDate,
   parseDdMmYyyy,
@@ -205,7 +205,7 @@ const DIRECT_ADS_STORE_PATH =
   process.env.DIRECT_ADS_FILE || path.resolve(process.cwd(), 'data', 'direct-ads.json');
 
 function loadDirectAdsStore(): DirectAdsState {
-  const seed = createSeedDirectAdsState();
+  const seed = createInitialDirectAdsState();
   try {
     if (!fs.existsSync(DIRECT_ADS_STORE_PATH)) return seed;
     const parsed = JSON.parse(fs.readFileSync(DIRECT_ADS_STORE_PATH, 'utf-8')) as Partial<DirectAdsState>;
@@ -508,70 +508,6 @@ function generateServerTrackingCode(): string {
   return chars.join('');
 }
 
-// Built-in demo rows: clearly flagged as samples and NEVER counted in metrics.
-const GUIDE_DOWNLOAD_SEED_LOGS: GuideDownloadLogEntry[] = [
-  {
-    id: 'gdl-seed-01',
-    trackingCode: 'A7K92M4X',
-    guideRole: 'paid',
-    format: 'html',
-    userSub: '109283746519283746510',
-    userEmail: 'minh.nguyen@studio.vn',
-    userName: 'Minh Nguyen',
-    userPlanTier: 'Lifetime',
-    downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
-    downloadedAt: '2026-05-10T08:42:15.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-02',
-    trackingCode: 'P4N8R3Q2',
-    guideRole: 'admin',
-    format: 'md',
-    userSub: '108472910482910482910',
-    userEmail: 'tamsudev.com@gmail.com',
-    userName: 'Tam Su (Founder)',
-    userPlanTier: 'Lifetime',
-    downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
-    downloadedAt: '2026-05-10T07:18:04.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-03',
-    trackingCode: 'F6T2W9H5',
-    guideRole: 'free',
-    format: 'html',
-    userSub: '103948576102938475602',
-    userEmail: 'an.le@product.co',
-    userName: 'An Le',
-    userPlanTier: 'Free',
-    downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
-    downloadedAt: '2026-05-09T19:54:31.000Z',
-    surface: 'extension',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-04',
-    trackingCode: 'G3X7C5K8',
-    guideRole: 'guest',
-    format: 'md',
-    userSub: '114829301948273645129',
-    userEmail: 'linh.tran@designlab.io',
-    userName: 'Linh Tran',
-    userPlanTier: 'Pro Yearly',
-    downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
-    downloadedAt: '2026-05-09T15:11:20.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-];
-
 // Durable on-disk store for REAL download events (survives restarts, shared
 // across every device because the Admin Dashboard reads it via the API).
 // Override location with GUIDE_DOWNLOADS_FILE (useful on ephemeral hosts).
@@ -630,11 +566,8 @@ function persistGuideDownloadLogs(): void {
   }
 }
 
-// Real persisted events first, demo rows appended (flagged, never metric-counted).
-const guideDownloadLogs: GuideDownloadLogEntry[] = [
-  ...persistedGuideDownloadLogs,
-  ...GUIDE_DOWNLOAD_SEED_LOGS,
-];
+// Real persisted events only — no demo rows in open beta.
+const guideDownloadLogs: GuideDownloadLogEntry[] = [...persistedGuideDownloadLogs];
 
 function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
   const byRole: Record<UserGuideRoleId, number> = {
@@ -644,13 +577,8 @@ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
     guest: 0,
   };
   const uniqueSubs = new Set<string>();
-  let sampleCount = 0;
   let totalDownloads = 0;
   for (const log of guideDownloadLogs) {
-    if (log.isSample || log.origin === 'seed') {
-      sampleCount += 1;
-      continue;
-    }
     totalDownloads += 1;
     byRole[log.guideRole] = (byRole[log.guideRole] ?? 0) + 1;
     uniqueSubs.add(log.userSub);
@@ -662,7 +590,6 @@ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
     totalDownloads,
     uniqueUsers: uniqueSubs.size,
     byRole,
-    sampleCount,
     logs: sorted.slice(0, 200),
   };
 }
@@ -2706,8 +2633,8 @@ async function startServer(): Promise<void> {
       persistedGuideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED;
     }
     // Keep the combined view bounded too (real persisted rows always retained first).
-    if (guideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length) {
-      guideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length;
+    if (guideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED) {
+      guideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED;
     }
     persistGuideDownloadLogs();
 

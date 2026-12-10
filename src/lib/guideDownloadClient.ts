@@ -35,69 +35,6 @@ export function guideApiUrl(path: string): string {
   return GUIDE_API_BASE_URL ? `${GUIDE_API_BASE_URL}${suffix}` : suffix;
 }
 
-const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
-  {
-    id: 'gdl-seed-01',
-    trackingCode: 'A7K92M4X',
-    guideRole: 'paid',
-    format: 'html',
-    userSub: '109283746519283746510',
-    userEmail: 'minh.nguyen@studio.vn',
-    userName: 'Minh Nguyen',
-    userPlanTier: 'Lifetime',
-    downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
-    downloadedAt: '2026-05-10T08:42:15.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-02',
-    trackingCode: 'P4N8R3Q2',
-    guideRole: 'admin',
-    format: 'md',
-    userSub: '108472910482910482910',
-    userEmail: 'tamsudev.com@gmail.com',
-    userName: 'Tam Su (Founder)',
-    userPlanTier: 'Lifetime',
-    downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
-    downloadedAt: '2026-05-10T07:18:04.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-03',
-    trackingCode: 'F6T2W9H5',
-    guideRole: 'free',
-    format: 'html',
-    userSub: '103948576102938475602',
-    userEmail: 'an.le@product.co',
-    userName: 'An Le',
-    userPlanTier: 'Free',
-    downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
-    downloadedAt: '2026-05-09T19:54:31.000Z',
-    surface: 'extension',
-    origin: 'seed',
-    isSample: true,
-  },
-  {
-    id: 'gdl-seed-04',
-    trackingCode: 'G3X7C5K8',
-    guideRole: 'guest',
-    format: 'md',
-    userSub: '114829301948273645129',
-    userEmail: 'linh.tran@designlab.io',
-    userName: 'Linh Tran',
-    userPlanTier: 'Pro Yearly',
-    downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
-    downloadedAt: '2026-05-09T15:11:20.000Z',
-    surface: 'pwa',
-    origin: 'seed',
-    isSample: true,
-  },
-];
-
 function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSummary {
   const byRole: Record<UserGuideRoleId, number> = {
     admin: 0,
@@ -108,7 +45,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
   const uniqueSubs = new Set<string>();
   const deduped: GuideDownloadLogEntry[] = [];
   const seenKeys = new Set<string>();
-  let sampleCount = 0;
   let totalDownloads = 0;
 
   for (const item of logs) {
@@ -116,11 +52,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     deduped.push(item);
-    // Sample/demo rows stay visible in the table (badged) but never count.
-    if (item.isSample || item.origin === 'seed') {
-      sampleCount += 1;
-      continue;
-    }
     totalDownloads += 1;
     byRole[item.guideRole] = (byRole[item.guideRole] ?? 0) + 1;
     uniqueSubs.add(item.userSub);
@@ -132,7 +63,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
     totalDownloads,
     uniqueUsers: uniqueSubs.size,
     byRole,
-    sampleCount,
     logs: deduped.slice(0, 200),
   };
 }
@@ -140,12 +70,15 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
 export function loadLocalGuideDownloadLogs(): GuideDownloadLogEntry[] {
   try {
     const raw = window.localStorage.getItem(GUIDE_DOWNLOADS_STORAGE_KEY);
-    if (!raw) return SEED_LOCAL_LOGS;
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed) || parsed.length === 0) return SEED_LOCAL_LOGS;
-    return parsed as GuideDownloadLogEntry[];
+    if (!Array.isArray(parsed)) return [];
+    // Legacy demo rows from the AI-Studio seed are never shown again.
+    return (parsed as GuideDownloadLogEntry[]).filter(
+      (item) => item && item.origin !== 'seed' && item.isSample !== true
+    );
   } catch {
-    return SEED_LOCAL_LOGS;
+    return [];
   }
 }
 

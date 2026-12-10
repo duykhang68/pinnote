@@ -51,6 +51,1963 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [xo-a-toa-n-bo-du-lie-u-ma-u-o-c-changelog-tu-nha-20261210-202647-5f94bff] Xóa toàn bộ dữ liệu mẫu, đọc /changelog từ nhật ký deploy thật
+<!-- coding-task id=xo-a-toa-n-bo-du-lie-u-ma-u-o-c-changelog-tu-nha-20261210-202647-5f94bff -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 20:26:47 GMT+7 (2026-12-10T13:26:47.972Z)
+- **HEAD lúc ghi:** `5f94bff40755bc03f628ac730e09770a0cc2a329` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +346 / −1179 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Remove all demo/fallback data, source /changelog from the real deploy log
+- **VI:** Open beta: xóa seed users/orders/changelogs/notices/tech notes/audit/search metrics, seed ads, paid API seed, seed guide downloads, demo license key PRO-2026-UNLOCK, ?demo=1; thêm migration thanh lọc localStorage cũ; /changelog đọc và parse changelog.md thật (deploy-entry markers), giữ song ngữ VI/EN và CLS=0; computeSmartInsights tính từ dữ liệu thật, bỏ baseline/floors giả.
+- **EN:** Open beta: removed seeded users/orders/changelogs/notices/tech notes/audit/search metrics, seeded ads, paid API seeds, guide download seeds, demo license key PRO-2026-UNLOCK, and ?demo=1; added load-time purges for legacy localStorage; /changelog now fetches and parses the real changelog.md deploy log with bilingual VI/EN states and CLS=0; computeSmartInsights derives from real data with no fake baselines/floors.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `server.ts` | 6 | 79 |
+| M | `src/App.tsx` | 3 | 2 |
+| M | `src/components/ProUpgradeView.tsx` | 4 | 17 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 45 | 27 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 17 |
+| M | `src/lib/adEngine.ts` | 42 | 298 |
+| M | `src/lib/adminStore.ts` | 187 | 513 |
+| M | `src/lib/guideDownloadClient.ts` | 7 | 74 |
+| M | `src/lib/paidApiClient.ts` | 51 | 152 |
+| A? | `src/lib/deployChangelog.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/server.ts b/server.ts
+index 904570f..28f3242 100644
+--- a/server.ts
++++ b/server.ts
+@@ -37,7 +37,7 @@ import type { AdSlotId, AdSurface, AdViewportBucket, DirectAdsState } from './sr
+ import {
+   buildCampaignPerformanceReport,
+   buildCampaignReportComparison,
+-  createSeedDirectAdsState,
++  createInitialDirectAdsState,
+   getCampaignTotals,
+   getTodayIsoDate,
+   parseDdMmYyyy,
+@@ -205,7 +205,7 @@ const DIRECT_ADS_STORE_PATH =
+   process.env.DIRECT_ADS_FILE || path.resolve(process.cwd(), 'data', 'direct-ads.json');
+ 
+ function loadDirectAdsStore(): DirectAdsState {
+-  const seed = createSeedDirectAdsState();
++  const seed = createInitialDirectAdsState();
+   try {
+     if (!fs.existsSync(DIRECT_ADS_STORE_PATH)) return seed;
+     const parsed = JSON.parse(fs.readFileSync(DIRECT_ADS_STORE_PATH, 'utf-8')) as Partial<DirectAdsState>;
+@@ -508,70 +508,6 @@ function generateServerTrackingCode(): string {
+   return chars.join('');
+ }
+ 
+-// Built-in demo rows: clearly flagged as samples and NEVER counted in metrics.
+-const GUIDE_DOWNLOAD_SEED_LOGS: GuideDownloadLogEntry[] = [
+-  {
+-    id: 'gdl-seed-01',
+-    trackingCode: 'A7K92M4X',
+-    guideRole: 'paid',
+-    format: 'html',
+-    userSub: '109283746519283746510',
+-    userEmail: 'minh.nguyen@studio.vn',
+-    userName: 'Minh Nguyen',
+-    userPlanTier: 'Lifetime',
+-    downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
+-    downloadedAt: '2026-05-10T08:42:15.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-02',
+-    trackingCode: 'P4N8R3Q2',
+-    guideRole: 'admin',
+-    format: 'md',
+-    userSub: '108472910482910482910',
+-    userEmail: 'tamsudev.com@gmail.com',
+-    userName: 'Tam Su (Founder)',
+-    userPlanTier: 'Lifetime',
+-    downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
+-    downloadedAt: '2026-05-10T07:18:04.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-03',
+-    trackingCode: 'F6T2W9H5',
+-    guideRole: 'free',
+-    format: 'html',
+-    userSub: '103948576102938475602',
+-    userEmail: 'an.le@product.co',
+-    userName: 'An Le',
+-    userPlanTier: 'Free',
+-    downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
+-    downloadedAt: '2026-05-09T19:54:31.000Z',
+-    surface: 'extension',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-04',
+-    trackingCode: 'G3X7C5K8',
+-    guideRole: 'guest',
+-    format: 'md',
+-    userSub: '114829301948273645129',
+-    userEmail: 'linh.tran@designlab.io',
+-    userName: 'Linh Tran',
+-    userPlanTier: 'Pro Yearly',
+-    downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
+-    downloadedAt: '2026-05-09T15:11:20.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-];
+-
+ // Durable on-disk store for REAL download events (survives restarts, shared
+ // across every device because the Admin Dashboard reads it via the API).
+ // Override location with GUIDE_DOWNLOADS_FILE (useful on ephemeral hosts).
+@@ -630,11 +566,8 @@ function persistGuideDownloadLogs(): void {
+   }
+ }
+ 
+-// Real persisted events first, demo rows appended (flagged, never metric-counted).
+-const guideDownloadLogs: GuideDownloadLogEntry[] = [
+-  ...persistedGuideDownloadLogs,
+-  ...GUIDE_DOWNLOAD_SEED_LOGS,
+-];
++// Real persisted events only — no demo rows in open beta.
++const guideDownloadLogs: GuideDownloadLogEntry[] = [...persistedGuideDownloadLogs];
+ 
+ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
+   const byRole: Record<UserGuideRoleId, number> = {
+@@ -644,13 +577,8 @@ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
+     guest: 0,
+   };
+   const uniqueSubs = new Set<string>();
+-  let sampleCount = 0;
+   let totalDownloads = 0;
+   for (const log of guideDownloadLogs) {
+-    if (log.isSample || log.origin === 'seed') {
+-      sampleCount += 1;
+-      continue;
+-    }
+     totalDownloads += 1;
+     byRole[log.guideRole] = (byRole[log.guideRole] ?? 0) + 1;
+     uniqueSubs.add(log.userSub);
+@@ -662,7 +590,6 @@ function buildGuideDownloadAnalytics(): GuideDownloadAnalyticsSummary {
+     totalDownloads,
+     uniqueUsers: uniqueSubs.size,
+     byRole,
+-    sampleCount,
+     logs: sorted.slice(0, 200),
+   };
+ }
+@@ -2706,8 +2633,8 @@ async function startServer(): Promise<void> {
+       persistedGuideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED;
+     }
+     // Keep the combined view bounded too (real persisted rows always retained first).
+-    if (guideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length) {
+-      guideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED + GUIDE_DOWNLOAD_SEED_LOGS.length;
++    if (guideDownloadLogs.length > GUIDE_DOWNLOADS_MAX_PERSISTED) {
++      guideDownloadLogs.length = GUIDE_DOWNLOADS_MAX_PERSISTED;
+     }
+     persistGuideDownloadLogs();
+ 
+diff --git a/src/App.tsx b/src/App.tsx
+index 40b738a..668b609 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -198,6 +198,7 @@ import {
+   upsertGoogleUserInDirectory,
+ } from './lib/adminStore';
+ import { getCanonicalOrigin } from './lib/appOriginPolicy';
++import { APP_VERSION } from './lib/appVersion';
+ import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
+ import type {
+   AdminUserApiOverride,
+@@ -4722,7 +4723,7 @@ export default function App() {
+         <footer className="px-3 py-2 bg-[#F8F9FA] border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368] print:hidden">
+           <div className="flex flex-wrap items-center gap-2.5">
+             <span className="font-mono-num font-bold text-[#202124]">
+-              PinNote · {adminState.changelogs.find((c) => c.status === 'published')?.version ?? 'v2.4.0'}
++              PinNote · {APP_VERSION}
+             </span>
+             <button
+               type="button"
+@@ -4883,7 +4884,7 @@ export default function App() {
+         </nav>
+       </div>
+ 
+-      {/* Tier Preview Switcher (Ctrl+Shift+D or ?demo=1 — Admin strictly requires Google SSO) */}
++      {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
+       {sandboxOpen && (
+         <SandboxRoleSwitcher
+           role={effectiveRole}
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 8327b90..e8a05e0 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -28,8 +28,6 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import { GoogleSignInButton } from './GoogleSignInButton';
+ 
+-export const DEMO_LICENSE_KEY = 'PRO-2026-UNLOCK';
+-
+ interface PricingTier {
+   id: PricingPlanId;
+   name: string;
+@@ -205,15 +203,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+     const normalizedKey = keyInput.trim().toUpperCase();
+ 
+     if (!normalizedKey) {
+-      setErrorMessage(`Enter a license key (demo key: ${DEMO_LICENSE_KEY}).`);
++      setErrorMessage('Enter the license key from your payment receipt.');
+       return;
+     }
+ 
+-    const isValidDemo = normalizedKey === DEMO_LICENSE_KEY;
+     const isValidPattern = /^PRO-[A-Z0-9]{4}-[A-Z0-9]{4,}$/.test(normalizedKey);
+ 
+-    if (!isValidDemo && !isValidPattern) {
+-      setErrorMessage(`Invalid license key. Use ${DEMO_LICENSE_KEY} to unlock Pro immediately.`);
++    if (!isValidPattern) {
++      setErrorMessage('That license key is not valid for this plan.');
+       return;
+     }
+ 
+@@ -222,7 +219,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+       key: normalizedKey,
+       email: googleProfile?.email || emailInput.trim() || 'local-profile@device',
+       googleSub: googleProfile?.sub,
+-      plan: isValidDemo ? `${activeTier.name} (Demo)` : activeTier.name,
++      plan: activeTier.name,
+       activatedAt: Date.now(),
+       updatedAt: Date.now(),
+       source: 'key',
+@@ -867,16 +864,6 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <KeyRound className="w-4 h-4 text-[#4285F4]" />
+               <h3 className="text-xs font-bold text-[var(--ws-ink)]">License Key Activation</h3>
+             </div>
+-            <button
+-              type="button"
+-              onClick={() => {
+-                setKeyInput(DEMO_LICENSE_KEY);
+-                setErrorMessage('');
+-              }}
+-              className="text-[11px] font-bold font-mono-num text-[#4285F4] hover:underline cursor-pointer whitespace-nowrap"
+-            >
+-              Fill {DEMO_LICENSE_KEY}
+-            </button>
+           </div>
+ 
+           <form onSubmit={handleActivateKey} className="p-3.5 space-y-2.5">
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index 99c76ca..2c6c8c8 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -134,13 +134,13 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+           {
+             label: 'Free → Paid Conv.',
+             value: `${insights.conversionRatePct.toFixed(1)}%`,
+-            sub: `Top: ${insights.highestConvertingTier}`,
++            sub: insights.hasSalesData ? `Top: ${insights.highestConvertingTier}` : 'Chưa có đơn · No orders yet',
+             accent: '#34A853',
+           },
+           {
+             label: 'Avg Retention / User',
+             value: `${insights.avgRetentionHours.toFixed(1)}h`,
+-            sub: `${insights.retentionMultiplier}x upgrade lift`,
++            sub: insights.hasUserData ? `${insights.retentionMultiplier}x upgrade lift` : 'Chưa đủ dữ liệu · No data',
+             accent: '#202124',
+           },
+         ].map((kpi) => (
+@@ -168,7 +168,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+             <span>Mathematical Smart Insights Engine</span>
+           </div>
+           <span className="px-1.5 py-0.5 bg-[#34A853] text-white font-mono-num text-[10px] font-bold">
+-            +{insights.momGrowthPct}% MoM
++            {insights.hasSalesData ? `+${insights.momGrowthPct}% MoM` : 'NO DATA'}
+           </span>
+         </div>
+ 
+@@ -182,29 +182,35 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+               </span>
+               <span className="font-mono-num text-[10px] text-[#5F6368]">LIVE</span>
+             </div>
+-            <div className="grid grid-cols-6 gap-1.5 items-end h-[88px] pt-2">
+-              {insights.monthlySeries.map((bar, idx) => {
+-                const heightPct = Math.max(Math.round((bar.revenue / maxRev) * 100), 12);
+-                const isCurrent = idx === insights.monthlySeries.length - 1;
+-                return (
+-                  <div key={bar.month} className="flex flex-col items-center gap-1 h-full justify-end">
+-                    <span className="font-mono-num text-[9px] text-[#5F6368]">
+-                      ${bar.revenue}
+-                    </span>
+-                    <div
+-                      className="w-full"
+-                      style={{
+-                        height: `${heightPct}%`,
+-                        backgroundColor: isCurrent ? '#4285F4' : '#202124',
+-                      }}
+-                    />
+-                    <span className="font-mono-num text-[10px] font-semibold text-[#202124]">
+-                      {bar.month}
+-                    </span>
+-                  </div>
+-                );
+-              })}
+-            </div>
++            {insights.hasSalesData ? (
++              <div className="grid grid-cols-6 gap-1.5 items-end h-[88px] pt-2">
++                {insights.monthlySeries.map((bar, idx) => {
++                  const heightPct = Math.max(Math.round((bar.revenue / maxRev) * 100), 12);
++                  const isCurrent = idx === insights.monthlySeries.length - 1;
++                  return (
++                    <div key={bar.month} className="flex flex-col items-center gap-1 h-full justify-end">
++                      <span className="font-mono-num text-[9px] text-[#5F6368]">
++                        ${bar.revenue}
++                      </span>
++                      <div
++                        className="w-full"
++                        style={{
++                          height: `${heightPct}%`,
++                          backgroundColor: isCurrent ? '#4285F4' : '#202124',
++                        }}
++                      />
++                      <span className="font-mono-num text-[10px] font-semibold text-[#202124]">
++                        {bar.month}
++                      </span>
++                    </div>
++                  );
++                })}
++              </div>
++            ) : (
++              <div className="h-[88px] flex items-center justify-center border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
++                Chưa có doanh thu thật · No real revenue yet
++              </div>
++            )}
+           </div>
+ 
+           {/* Sparkline + Projected 30-Day Runway */}
+@@ -235,6 +241,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+         </div>
+ 
+         {/* Data-Driven Insight Cards */}
++        {(insights.hasSalesData || insights.hasUserData) ? (
+         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+           <div className="p-2.5 bg-white border border-[#DADCE0] border-l-[3px] border-l-[#34A853] space-y-1">
+             <div className="font-mono-num text-[10px] font-bold text-[#34A853]">
+@@ -266,6 +273,12 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+             </p>
+           </div>
+         </div>
++        ) : (
++          <div className="p-3 bg-[#F8F9FA] border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
++            Chưa có người dùng hoặc đơn hàng thật — các chỉ số sẽ tự xuất hiện khi có dữ liệu.
++            <span className="block text-[10px]">No real users or orders yet — metrics appear automatically once data arrives.</span>
++          </div>
++        )}
+       </div>
+ 
+       {/* 3. GA4 & Google Search Console Integration Panel (Optional — ready when user connects) */}
+@@ -406,7 +419,12 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+             <span className="col-span-2 text-right">Clicks</span>
+             <span className="col-span-2 text-right">CTR</span>
+           </div>
+-          {adminState.searchQueries.map((q) => (
++          {adminState.searchQueries.length === 0 ? (
++            <div className="px-2.5 py-3 text-[11px] text-[#5F6368]">
++              Chưa có dữ liệu truy vấn thật — kết nối Google Search Console để xem.
++              <span className="block text-[10px]">No real query data yet — connect Google Search Console to populate.</span>
++            </div>
++          ) : adminState.searchQueries.map((q) => (
+             <div
+               key={q.query}
+               className="grid grid-cols-12 px-2.5 py-2 text-xs items-center bg-white"
+diff --git a/src/components/admin/AdminApiOpsTab.tsx b/src/components/admin/AdminApiOpsTab.tsx
+index 0c04097..58c086c 100644
+--- a/src/components/admin/AdminApiOpsTab.tsx
++++ b/src/components/admin/AdminApiOpsTab.tsx
+@@ -185,9 +185,6 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+           </div>
+           <div className="text-[10px] text-[#5F6368] font-mono">
+             {guideDownloads.uniqueUsers} real accounts
+-            {(guideDownloads.sampleCount ?? 0) > 0
+-              ? ` · ${guideDownloads.sampleCount} sample excluded`
+-              : ''}
+           </div>
+         </div>
+       </div>
+@@ -255,14 +252,6 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+           })}
+         </div>
+ 
+-        {(guideDownloads.sampleCount ?? 0) > 0 && (
+-          <div className="px-3 py-2 bg-[#FEF7E0] border-b border-[#DADCE0] font-mono-num text-[10px] leading-relaxed text-[#B06000]">
+-            SAMPLE DATA: {guideDownloads.sampleCount} built-in demo rows are shown below with a
+-            SAMPLE badge and are excluded from every total above. Real downloads persist on the
+-            server (data/guide-downloads.json) and appear here automatically across devices.
+-          </div>
+-        )}
+-
+         {/* Search & Role Filter Bar */}
+         <div className="p-2.5 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
+           <div className="flex items-center gap-2 flex-1 min-w-[200px] bg-white border border-[#DADCE0] px-2 min-h-[44px]">
+@@ -297,7 +286,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+         {filteredGuideLogs.length > 0 && (
+           <div className="px-2.5 py-1.5 bg-white border-b border-[#DADCE0] font-mono-num text-[10px] text-[#5F6368]">
+             Showing {Math.min(50, filteredGuideLogs.length)} of {filteredGuideLogs.length} matching
+-            rows (incl. samples) · {guideDownloads.totalDownloads} real downloads recorded
++            rows · {guideDownloads.totalDownloads} real downloads recorded
+           </div>
+         )}
+         {filteredGuideLogs.length === 0 ? (
+@@ -349,11 +338,6 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+                     </td>
+                     <td className="py-1.5 px-2.5 uppercase text-[#5F6368] whitespace-nowrap">
+                       {entry.format} · {entry.surface}
+-                      {(entry.isSample || entry.origin === 'seed') && (
+-                        <span className="ml-1.5 px-1 py-px bg-[#FBBC05] text-[#202124] font-bold">
+-                          SAMPLE
+-                        </span>
+-                      )}
+                       {entry.origin === 'local' && (
+                         <span className="ml-1.5 px-1 py-px bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368]">
+                           LOCAL
+diff --git a/src/lib/adEngine.ts b/src/lib/adEngine.ts
+index 43bbb48..92ee075 100644
+--- a/src/lib/adEngine.ts
++++ b/src/lib/adEngine.ts
+@@ -55,7 +55,7 @@ export function buildTrackedDestinationUrl(creative: Pick<
+   'destinationUrl' | 'utmSource' | 'utmMedium' | 'utmCampaign' | 'utmContent'
+ >): string {
+   const safeBase = sanitizeAdUrl(creative.destinationUrl);
+-  if (!safeBase) return 'https://pinnote.app/pricing';
++  if (!safeBase) return 'https://shday.app/pricing';
+   try {
+     const url = new URL(safeBase);
+     if (creative.utmSource.trim()) url.searchParams.set('utm_source', creative.utmSource.trim().slice(0, 48));
+@@ -103,291 +103,7 @@ export function generateShareToken(prefix = 'rpt'): string {
+   return `${prefix}_${hex}`;
+ }
+ 
+-export function createSeedDirectAdsState(now = new Date()): DirectAdsState {
+-  const today = getTodayIsoDate(now);
+-  const startA = addDaysIso(now, -6);
+-  const endA = addDaysIso(now, 23);
+-  const startB = addDaysIso(now, -4);
+-  const endB = addDaysIso(now, 18);
+-  const startC = addDaysIso(now, 3);
+-  const endC = addDaysIso(now, 33);
+-
+-  const advertisers: Advertiser[] = [
+-    {
+-      id: 'adv-kodo-desk',
+-      name: 'Kodo Minimal Desk',
+-      industry: 'Workspace Hardware',
+-      contactName: 'Minh Anh Tran',
+-      contactEmail: 'partnerships@kododesk.example',
+-      websiteUrl: 'https://kododesk.example/duo-stand',
+-      brandColor: '#4285F4',
+-      monogram: 'KD',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -14)}T09:00:00.000Z`,
+-    },
+-    {
+-      id: 'adv-saigon-roast',
+-      name: 'Saigon Brew Collective',
+-      industry: 'Specialty Coffee · HCMC',
+-      contactName: 'Liam Nguyen',
+-      contactEmail: 'growth@saigonbrew.example',
+-      websiteUrl: 'https://saigonbrew.example/remote-pass',
+-      brandColor: '#34A853',
+-      monogram: 'SB',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -10)}T11:30:00.000Z`,
+-    },
+-    {
+-      id: 'adv-nord-focus',
+-      name: 'NordFocus Audio',
+-      industry: 'Deep-Work Audio Gear',
+-      contactName: 'Clara Lindqvist',
+-      contactEmail: 'media@nordfocus.example',
+-      websiteUrl: 'https://nordfocus.example/quiet-series',
+-      brandColor: '#202124',
+-      monogram: 'NF',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -3)}T08:15:00.000Z`,
+-    },
+-  ];
+-
+-  const campaigns: AdCampaign[] = [
+-    {
+-      id: 'cmp-kodo-q4',
+-      orderCode: 'IO-2026-041',
+-      advertiserId: 'adv-kodo-desk',
+-      name: 'iPhone Duo Aluminum Stand Launch',
+-      status: 'active',
+-      startDate: startA,
+-      endDate: endA,
+-      pricingModel: 'flat_sponsorship',
+-      budgetUsd: 1200,
+-      impressionGoal: 45000,
+-      impressionCapTotal: 60000,
+-      dailyImpressionCap: 3500,
+-      frequencyCapPerSession: 4,
+-      priority: 2,
+-      slotIds: ['footer_strip_320x50', 'discovery_inline_card', 'extension_footer_compact'],
+-      targetSurfaces: ['pwa', 'extension'],
+-      shareToken: 'rpt_kodo_2026_duo_9a8f4c12',
+-      notes: 'Direct 30-day Q4 flat sponsorship across PWA workspace footer, templates discovery, and Chrome Extension.',
+-      createdAt: `${addDaysIso(now, -8)}T10:00:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'cmp-saigon-brew',
+-      orderCode: 'IO-2026-042',
+-      advertiserId: 'adv-saigon-roast',
+-      name: 'HCMC Remote Worker Coffee Pass',
+-      status: 'active',
+-      startDate: startB,
+-      endDate: endB,
+-      pricingModel: 'cpm',
+-      budgetUsd: 680,
+-      impressionGoal: 28000,
+-      impressionCapTotal: 32000,
+-      dailyImpressionCap: 2200,
+-      frequencyCapPerSession: 3,
+-      priority: 1,
+-      slotIds: ['footer_strip_320x50', 'discovery_inline_card'],
+-      targetSurfaces: ['pwa'],
+-      shareToken: 'rpt_saigonbrew_hcmc_7d3e11b4',
+-      notes: 'Targeted at expat & remote productivity audience in Ho Chi Minh City.',
+-      createdAt: `${addDaysIso(now, -6)}T14:20:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'cmp-nord-scheduled',
+-      orderCode: 'IO-2026-043',
+-      advertiserId: 'adv-nord-focus',
+-      name: 'Quiet-Series ANC Headphones Pre-Order',
+-      status: 'scheduled',
+-      startDate: startC,
+-      endDate: endC,
+-      pricingModel: 'cpc',
+-      budgetUsd: 950,
+-      impressionGoal: 35000,
+-      impressionCapTotal: 40000,
+-      dailyImpressionCap: 2500,
+-      frequencyCapPerSession: 3,
+-      priority: 2,
+-      slotIds: ['discovery_inline_card', 'extension_footer_compact'],
+-      targetSurfaces: ['pwa', 'extension'],
+-      shareToken: 'rpt_nordfocus_anc_5c2b90e7',
+-      notes: 'Scheduled to start in 3 days; verified creative ready.',
+-      createdAt: `${addDaysIso(now, -2)}T16:00:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-  ];
+-
+-  const creatives: AdCreative[] = [
+-    {
+-      id: 'crv-kodo-footer',
+-      campaignId: 'cmp-kodo-q4',
+-      advertiserId: 'adv-kodo-desk',
+-      slotId: 'footer_strip_320x50',
+-      headline: 'Kodo MagSafe Duo Stand — Precision CNC Aluminum',
+-      subcopy: 'Built for dual-screen mobile note workflows · Ships globally & HCMC same-day',
+-      badgeText: 'SPONSORED',
+-      ctaLabel: 'Explore',
+-      destinationUrl: 'https://kododesk.example/duo-stand',
+-      utmSource: 'pinnote',
+-      utmMedium: 'direct_footer',
+-      utmCampaign: 'kodo_duo_stand_2026',
+-      utmContent: 'footer_320x50',
+-      accentColor: '#4285F4',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -8)}T10:05:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'crv-kodo-discovery',
+-      campaignId: 'cmp-kodo-q4',
+-      advertiserId: 'adv-kodo-desk',
+-      slotId: 'discovery_inline_card',
+-      headline: 'Ergonomic Desk Docks for iPhone, iPad & Large Screens',
+-      subcopy: 'Kodo Minimal Desk crafts zero-wobble magnetic stands engineered for clean split-screen setups.',
+-      badgeText: 'PARTNER',
+-      ctaLabel: 'View Stand',
+-      destinationUrl: 'https://kododesk.example/duo-stand',
+-      utmSource: 'pinnote',
+-      utmMedium: 'direct_discovery',
+-      utmCampaign: 'kodo_duo_stand_2026',
+-      utmContent: 'discovery_native',
+-      accentColor: '#4285F4',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -8)}T10:08:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'crv-kodo-ext',
+-      campaignId: 'cmp-kodo-q4',
+-      advertiserId: 'adv-kodo-desk',
+-      slotId: 'extension_footer_compact',
+-      headline: 'Kodo Minimal Desk — 15% off for PinNote Chrome users',
+-      subcopy: 'Code PINNOTE15 at checkout',
+-      badgeText: 'DIRECT AD',
+-      ctaLabel: 'Claim 15%',
+-      destinationUrl: 'https://kododesk.example/duo-stand',
+-      utmSource: 'pinnote_ext',
+-      utmMedium: 'extension_footer',
+-      utmCampaign: 'kodo_duo_stand_2026',
+-      utmContent: 'ext_compact',
+-      accentColor: '#4285F4',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -8)}T10:12:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'crv-saigon-discovery',
+-      campaignId: 'cmp-saigon-brew',
+-      advertiserId: 'adv-saigon-roast',
+-      slotId: 'discovery_inline_card',
+-      headline: 'Saigon Brew Collective — Quiet Coworking Coffee Pass',
+-      subcopy: 'Unlimited specialty pour-overs & high-speed fiber across 12 District 1, 2 & Thao Dien cafes.',
+-      badgeText: 'SPONSORED',
+-      ctaLabel: 'See Pass',
+-      destinationUrl: 'https://saigonbrew.example/remote-pass',
+-      utmSource: 'pinnote',
+-      utmMedium: 'direct_discovery',
+-      utmCampaign: 'saigon_brew_hcmc_pass',
+-      utmContent: 'discovery_native',
+-      accentColor: '#34A853',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -6)}T14:25:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-    {
+-      id: 'crv-saigon-footer',
+-      campaignId: 'cmp-saigon-brew',
+-      advertiserId: 'adv-saigon-roast',
+-      slotId: 'footer_strip_320x50',
+-      headline: 'Saigon Brew Remote Pass · 12 Fiber Cafes in HCMC',
+-      subcopy: 'First week specialty coffee trial for PinNote readers',
+-      badgeText: 'PARTNER',
+-      ctaLabel: 'Try Pass',
+-      destinationUrl: 'https://saigonbrew.example/remote-pass',
+-      utmSource: 'pinnote',
+-      utmMedium: 'direct_footer',
+-      utmCampaign: 'saigon_brew_hcmc_pass',
+-      utmContent: 'footer_320x50',
+-      accentColor: '#34A853',
+-      status: 'active',
+-      createdAt: `${addDaysIso(now, -6)}T14:28:00.000Z`,
+-      updatedAt: `${today}T08:00:00.000Z`,
+-    },
+-  ];
+-
+-  // Realistic 7-day baseline telemetry for transparent brand partner reporting
+-  const kodoDayCurve = [1640, 1890, 2110, 1980, 2240, 2390, 1420];
+-  const saigonDayCurve = [0, 0, 1180, 1410, 1520, 1690, 980];
+-  const dailyMetrics: AdDailyMetric[] = [];
+-
+-  for (let i = 0; i < 7; i += 1) {
+-    const dayIso = addDaysIso(now, -(6 - i));
+-    const kImp = kodoDayCurve[i];
+-    if (kImp > 0) {
+-      const footerImp = Math.round(kImp * 0.52);
+-      const discImp = Math.round(kImp * 0.31);
+-      const extImp = Math.max(0, kImp - footerImp - discImp);
+-      dailyMetrics.push(
+-        {
+-          date: dayIso,
+-          campaignId: 'cmp-kodo-q4',
+-          creativeId: 'crv-kodo-footer',
+-          slotId: 'footer_strip_320x50',
+-          surface: 'pwa',
+-          impressions: footerImp,
+-          clicks: Math.max(4, Math.round(footerImp * 0.0145)),
+-        },
+-        {
+-          date: dayIso,
+-          campaignId: 'cmp-kodo-q4',
+-          creativeId: 'crv-kodo-discovery',
+-          slotId: 'discovery_inline_card',
+-          surface: 'pwa',
+-          impressions: discImp,
+-          clicks: Math.max(3, Math.round(discImp * 0.023)),
+-        },
+-        {
+-          date: dayIso,
+-          campaignId: 'cmp-kodo-q4',
+-          creativeId: 'crv-kodo-ext',
+-          slotId: 'extension_footer_compact',
+-          surface: 'extension',
+-          impressions: extImp,
+-          clicks: Math.max(2, Math.round(extImp * 0.019)),
+-        }
+-      );
+-    }
+-
+-    const sImp = saigonDayCurve[i];
+-    if (sImp > 0) {
+-      const discImp = Math.round(sImp * 0.58);
+-      const footerImp = Math.max(0, sImp - discImp);
+-      dailyMetrics.push(
+-        {
+-          date: dayIso,
+-          campaignId: 'cmp-saigon-brew',
+-          creativeId: 'crv-saigon-discovery',
+-          slotId: 'discovery_inline_card',
+-          surface: 'pwa',
+-          impressions: discImp,
+-          clicks: Math.max(3, Math.round(discImp * 0.026)),
+-        },
+-        {
+-          date: dayIso,
+-          campaignId: 'cmp-saigon-brew',
+-          creativeId: 'crv-saigon-footer',
+-          slotId: 'footer_strip_320x50',
+-          surface: 'pwa',
+-          impressions: footerImp,
+-          clicks: Math.max(2, Math.round(footerImp * 0.015)),
+-        }
+-      );
+-    }
+-  }
+-
++export function createInitialDirectAdsState(now = new Date()): DirectAdsState {
+   return {
+     version: 1,
+     governance: {
+@@ -397,19 +113,37 @@ export function createSeedDirectAdsState(now = new Date()): DirectAdsState {
+       enforceNoAdsInEditor: true,
+       maxActiveSlotsPerPage: 1,
+       minViewableMs: 1000,
+-      updatedAt: `${today}T08:00:00.000Z`,
++      updatedAt: `${getTodayIsoDate(now)}T00:00:00.000Z`,
+     },
+     spots: normalizeAdSpots(undefined),
+-    advertisers,
+-    campaigns,
+-    creatives,
+-    dailyMetrics,
++    advertisers: [],
++    campaigns: [],
++    creatives: [],
++    dailyMetrics: [],
+     recentEvents: [],
+   };
+ }
+ 
++const LEGACY_SEED_ADVERTISER_IDS = new Set<string>([
++  'adv-kodo-desk',
++  'adv-saigon-roast',
++  'adv-nord-focus',
++]);
++const LEGACY_SEED_CAMPAIGN_IDS = new Set<string>([
++  'cmp-kodo-q4',
++  'cmp-saigon-brew',
++  'cmp-nord-scheduled',
++]);
++const LEGACY_SEED_CREATIVE_IDS = new Set<string>([
++  'crv-kodo-footer',
++  'crv-kodo-discovery',
++  'crv-kodo-ext',
++  'crv-saigon-footer',
++  'crv-saigon-discovery',
++]);
++
+ export function loadDirectAdsStateSync(): DirectAdsState {
+-  const fallback = createSeedDirectAdsState();
++  const fallback = createInitialDirectAdsState();
+   if (typeof window === 'undefined') return fallback;
+   try {
+     const raw = window.localStorage.getItem(DIRECT_ADS_STORAGE_KEY);
+@@ -427,11 +161,21 @@ export function loadDirectAdsStateSync(): DirectAdsState {
+         maxActiveSlotsPerPage: 1,
+       },
+       spots: normalizeAdSpots(parsed.spots),
+-      advertisers: parsed.advertisers,
+-      campaigns: parsed.campaigns,
+-      creatives: Array.isArray(parsed.creatives) ? parsed.creatives : fallback.creatives,
+-      dailyMetrics: Array.isArray(parsed.dailyMetrics) ? parsed.dailyMetrics : fallback.dailyMetrics,
+-      recentEvents: Array.isArray(parsed.recentEvents) ? parsed.recentEvents.slice(0, 100) : [],
++      advertisers: parsed.advertisers.filter(
++        (a) => !LEGACY_SEED_ADVERTISER_IDS.has(a.id) && !a.id.startsWith('adv-seed-')
++      ),
++      campaigns: parsed.campaigns.filter(
++        (c) => !LEGACY_SEED_CAMPAIGN_IDS.has(c.id) && !c.id.startsWith('cmp-seed-')
++      ),
++      creatives: (Array.isArray(parsed.creatives) ? parsed.creatives : []).filter(
++        (c) => !LEGACY_SEED_CREATIVE_IDS.has(c.id) && !c.id.startsWith('crv-seed-')
++      ),
++      dailyMetrics: (Array.isArray(parsed.dailyMetrics) ? parsed.dailyMetrics : []).filter(
++        (m) => !LEGACY_SEED_CAMPAIGN_IDS.has(m.campaignId)
++      ),
++      recentEvents: (Array.isArray(parsed.recentEvents) ? parsed.recentEvents : [])
++        .filter((e) => !LEGACY_SEED_CAMPAIGN_IDS.has(e.campaignId))
++        .slice(0, 100),
+     };
+   } catch {
+     return fallback;
+@@ -787,7 +531,7 @@ export function buildCampaignPerformanceReport(
+       id: advertiser.id,
+       name: advertiser.name,
+       industry: advertiser.industry,
+-      websiteUrl: sanitizeAdUrl(advertiser.websiteUrl) ?? 'https://pinnote.app',
++      websiteUrl: sanitizeAdUrl(advertiser.websiteUrl) ?? 'https://shday.app',
+       brandColor: sanitizeHexColor(advertiser.brandColor),
+       monogram: advertiser.monogram,
+     },
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 8a24b5b..6bd2aad 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -19,6 +19,92 @@ import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?r
+ export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
+ export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
+ 
++/**
++ * Legacy AI-Studio-era seed records. They are filtered out of any persisted
++ * state so existing browsers stop showing fake users, orders, releases,
++ * notices, deploy notes, audit rows, search metrics and traffic counters.
++ * Real records created after open beta use random ids / real Google subs and
++ * are never matched by these constants.
++ */
++const LEGACY_SEED_USER_SUBS = new Set<string>([
++  '108472910482910482910',
++  '109283746519283746510',
++  '114829301948273645129',
++  '112938475610293847561',
++  '103948576102938475602',
++  '118475629301847562930',
++  '105647382910564738291',
++  '107382910475638291047',
++]);
++const LEGACY_SEED_USER_IDS = new Set<string>([
++  'usr-admin-01',
++  'usr-02',
++  'usr-03',
++  'usr-04',
++  'usr-05',
++  'usr-06',
++  'usr-07',
++  'usr-08',
++]);
++const LEGACY_SEED_USER_ENGAGEMENT: Record<string, { retentionHours: number; labubuCount: number; blindBoxTickets: number }> = {
++  'usr-admin-01': { retentionHours: 48.5, labubuCount: 12, blindBoxTickets: 5 },
++  'usr-02': { retentionHours: 14.2, labubuCount: 6, blindBoxTickets: 2 },
++  'usr-03': { retentionHours: 9.8, labubuCount: 4, blindBoxTickets: 1 },
++  'usr-04': { retentionHours: 5.4, labubuCount: 3, blindBoxTickets: 0 },
++  'usr-05': { retentionHours: 3.1, labubuCount: 1, blindBoxTickets: 0 },
++  'usr-06': { retentionHours: 11.6, labubuCount: 5, blindBoxTickets: 1 },
++  'usr-07': { retentionHours: 1.4, labubuCount: 0, blindBoxTickets: 0 },
++  'usr-08': { retentionHours: 0.7, labubuCount: 0, blindBoxTickets: 0 },
++};
++const LEGACY_SEED_ORDER_IDS = new Set<string>([
++  'ord-1000',
++  'ord-1001',
++  'ord-1002',
++  'ord-1003',
++  'ord-1004',
++  'ord-1005',
++  'ord-1006',
++]);
++const LEGACY_SEED_CHANGELOG_IDS = new Set<string>(['chg-210', 'chg-220', 'chg-230', 'chg-240']);
++const LEGACY_SEED_NOTICE_IDS = new Set<string>([
++  'ntc-press-v2',
++  'ntc-duo-arch',
++  'ntc-golden-schedule',
++]);
++const LEGACY_SEED_TECH_NOTE_IDS = new Set<string>(['tn-01', 'tn-02', 'tn-03', 'tn-04', 'tn-05']);
++const LEGACY_SEED_AUDIT_IDS = new Set<string>(['aud-01', 'aud-02', 'aud-03']);
++const LEGACY_SEED_SEARCH_QUERIES = new Set<string>([
++  'pinnote',
++  'pinnote chrome extension',
++  'pinnote duo notes',
++  'quick sticky notes offline pwa',
++  'dual screen quick note app',
++]);
++const LEGACY_SEED_METRICS = { pwaInstallCount: 418, pageviews24h: 2940, activeUsersNow: 37 } as const;
++
++function isLegacySeedUser(user: AdminUserRecord): boolean {
++  const sub = String(user.googleSub ?? '').trim();
++  if (LEGACY_SEED_USER_SUBS.has(sub)) return true;
++  return LEGACY_SEED_USER_IDS.has(user.id) && !sub;
++}
++
++function stripLegacySeedEngagement(user: AdminUserRecord): AdminUserRecord {
++  const seed = LEGACY_SEED_USER_ENGAGEMENT[user.id];
++  if (!seed) return user;
++  return {
++    ...user,
++    retentionHours:
++      user.retentionHours === seed.retentionHours ? 0 : user.retentionHours,
++    labubuCount: user.labubuCount === seed.labubuCount ? 0 : user.labubuCount,
++    blindBoxTickets:
++      user.blindBoxTickets === seed.blindBoxTickets ? 0 : user.blindBoxTickets,
++  };
++}
++
++function purgeLegacyMetric(value: unknown, seedValue: number): number {
++  return typeof value === 'number' && value !== seedValue ? value : 0;
++}
++
+ export const PLAN_PRICES_USD: Record<Exclude<PlanTier, 'Free'>, number> = {
+   'Pro Monthly': 4,
+   'Pro Yearly': 32,
+@@ -64,353 +150,10 @@ export function isTechBlogPubliclyVisible(
+ export function createInitialAdminState(): AdminStoreState {
+   return {
+     version: 1,
+-    users: [
+-      {
+-        id: 'usr-admin-01',
+-        googleSub: '108472910482910482910',
+-        name: 'Tam Su (Founder)',
+-        email: 'tamsudev.com@gmail.com',
+-        role: 'admin',
+-        planTier: 'Lifetime',
+-        entitlementStatus: 'active',
+-        ageGroup: '35-44',
+-        gender: 'male',
+-        location: 'TP. Hồ Chí Minh',
+-        retentionHours: 48.5,
+-        labubuCount: 12,
+-        blindBoxTickets: 5,
+-        status: 'Active',
+-        joinedAt: '2026-01-12',
+-        lastActiveAt: '2026-05-10 09:20',
+-        syncedSurfaces: ['PWA', 'Extension'],
+-      },
+-      {
+-        id: 'usr-02',
+-        googleSub: '109283746519283746510',
+-        name: 'Minh Nguyen',
+-        email: 'minh.nguyen@studio.vn',
+-        role: 'lifetime',
+-        planTier: 'Lifetime',
+-        entitlementStatus: 'active',
+-        ageGroup: '25-34',
+-        gender: 'male',
+-        location: 'Hà Nội',
+-        retentionHours: 14.2,
+-        labubuCount: 6,
+-        blindBoxTickets: 2,
+-        status: 'Active',
+-        joinedAt: '2026-02-04',
+-        lastActiveAt: '2026-05-10 08:45',
+-        syncedSurfaces: ['PWA', 'Extension'],
+-      },
+-      {
+-        id: 'usr-03',
+-        googleSub: '114829301948273645129',
+-        name: 'Linh Tran',
+-        email: 'linh.tran@designlab.io',
+-        role: 'pro',
+-        planTier: 'Pro Yearly',
+-        entitlementStatus: 'active',
+-        ageGroup: '25-34',
+-        gender: 'female',
+-        location: 'TP. Hồ Chí Minh',
+-        retentionHours: 9.8,
+-        labubuCount: 4,
+-        blindBoxTickets: 1,
+-        status: 'Active',
+-        joinedAt: '2026-02-19',
+-        lastActiveAt: '2026-05-09 22:14',
+-        syncedSurfaces: ['PWA', 'Extension'],
+-      },
+-      {
+-        id: 'usr-04',
+-        googleSub: '112938475610293847561',
+-        name: 'Huy Pham',
+-        email: 'huy.pham@devmail.com',
+-        role: 'pro',
+-        planTier: 'Pro Monthly',
+-        entitlementStatus: 'active',
+-        ageGroup: '18-24',
+-        gender: 'male',
+-        location: 'Đà Nẵng',
+-        retentionHours: 5.4,
+-        labubuCount: 3,
+-        blindBoxTickets: 0,
+-        status: 'Active',
+-        joinedAt: '2026-03-08',
+-        lastActiveAt: '2026-05-09 21:18',
+-        syncedSurfaces: ['Extension'],
+-      },
+-      {
+-        id: 'usr-05',
+-        googleSub: '103948576102938475602',
+-        name: 'An Le',
+-        email: 'an.le@product.co',
+-        role: 'free',
+-        planTier: 'Free',
+-        entitlementStatus: 'pending',
+-        retentionHours: 3.1,
+-        labubuCount: 1,
+-        blindBoxTickets: 0,
+-        status: 'Active',
+-        joinedAt: '2026-03-22',
+-        lastActiveAt: '2026-05-10 09:14',
+-        syncedSurfaces: ['PWA'],
+-      },
+-      {
+-        id: 'usr-06',
+-        googleSub: '118475629301847562930',
+-        name: 'Khoa Vo',
+-        email: 'khoa.vo@indie.vn',
+-        role: 'pro',
+-        planTier: 'Pro Yearly',
+-        entitlementStatus: 'active',
+-        retentionHours: 11.6,
+-        labubuCount: 5,
+-        blindBoxTickets: 1,
+-        status: 'Active',
+-        joinedAt: '2026-04-02',
+-        lastActiveAt: '2026-05-08 16:40',
+-        syncedSurfaces: ['PWA', 'Extension'],
+-      },
+-      {
+-        id: 'usr-07',
+-        googleSub: '105647382910564738291',
+-        name: 'Trang Bui',
+-        email: 'trang.bui@agency.vn',
+-        role: 'free',
+-        planTier: 'Free',
+-        entitlementStatus: 'pending',
+-        retentionHours: 1.4,
+-        labubuCount: 0,
+-        blindBoxTickets: 0,
+-        status: 'Active',
+-        joinedAt: '2026-04-15',
+-        lastActiveAt: '2026-05-10 06:42',
+-        syncedSurfaces: ['PWA'],
+-      },
+-      {
+-        id: 'usr-08',
+-        googleSub: '107382910475638291047',
+-        name: 'Duc Hoang',
+-        email: 'duc.hoang@ops.net',
+-        role: 'free',
+-        planTier: 'Free',
+-        entitlementStatus: 'revoked',
+-        retentionHours: 0.7,
+-        labubuCount: 0,
+-        blindBoxTickets: 0,
+-        status: 'Locked',
+-        joinedAt: '2026-04-28',
+-        lastActiveAt: '2026-05-01 12:05',
+-        syncedSurfaces: ['PWA'],
+-        lastAdminNote: 'Suspended for chargeback dispute',
+-      },
+-    ],
+-    orders: [
+-      {
+-        id: 'ord-1006',
+-        orderCode: 'PN-2605-9412',
+-        googleSub: '103948576102938475602',
+-        userEmail: 'an.le@product.co',
+-        userName: 'An Le',
+-        planTier: 'Lifetime',
+-        pricingPlanId: 'lifetime',
+-        amountUsd: 99,
+-        proofNote: 'VietQR Bank Transfer Ref #VCB99412 — Lifetime License',
+-        status: 'Pending',
+-        createdAt: '2026-05-10T09:14:00.000Z',
+-        originSurface: 'PWA',
+-      },
+-      {
+-        id: 'ord-1005',
+-        orderCode: 'PN-2605-9387',
+-        googleSub: '105647382910564738291',
+-        userEmail: 'trang.bui@agency.vn',
+-        userName: 'Trang Bui',
+-        planTier: 'Pro Yearly',
+-        pricingPlanId: 'yearly',
+-        amountUsd: 48,
+-        proofNote: 'Momo Transfer #MM882104 — Yearly Pro Upgrade',
+-        status: 'Pending',
+-        createdAt: '2026-05-10T06:42:00.000Z',
+-        originSurface: 'Extension',
+-      },
+-      {
+-        id: 'ord-1004',
+-        orderCode: 'PN-2605-9301',
+-        googleSub: '112938475610293847561',
+-        userEmail: 'huy.pham@devmail.com',
+-        userName: 'Huy Pham',
+-        planTier: 'Pro Yearly',
+-        pricingPlanId: 'yearly',
+-        amountUsd: 48,
+-        proofNote: 'Stripe Checkout #ch_3PN9301 — Switch Monthly to Yearly',
+-        status: 'Pending',
+-        createdAt: '2026-05-09T21:18:00.000Z',
+-        originSurface: 'Extension',
+-      },
+-      {
+-        id: 'ord-1003',
+-        orderCode: 'PN-2604-8824',
+-        googleSub: '109283746519283746510',
+-        userEmail: 'minh.nguyen@studio.vn',
+-        userName: 'Minh Nguyen',
+-        planTier: 'Lifetime',
+-        pricingPlanId: 'lifetime',
+-        amountUsd: 99,
+-        proofNote: 'VietQR #TCB771240 — Verified',
+-        status: 'Approved',
+-        createdAt: '2026-04-24T11:30:00.000Z',
+-        processedAt: '2026-04-24T11:45:00.000Z',
+-        reviewedBy: 'tamsudev.com@gmail.com',
+-        adminNote: 'Verified bank receipt and synced to Google ID',
+-        receiptNumber: 'RCP-2026-8824',
+-        perkGranted: 'Lifetime Blind Box Ticket (+2) + Priority Golden Window',
+-        originSurface: 'PWA',
+-      },
+-      {
+-        id: 'ord-1002',
+-        orderCode: 'PN-2604-8710',
+-        googleSub: '114829301948273645129',
+-        userEmail: 'linh.tran@designlab.io',
+-        userName: 'Linh Tran',
+-        planTier: 'Pro Yearly',
+-        pricingPlanId: 'yearly',
+-        amountUsd: 48,
+-        proofNote: 'Card Invoice #INV-8710',
+-        status: 'Approved',
+-        createdAt: '2026-04-18T14:20:00.000Z',
+-        processedAt: '2026-04-18T14:32:00.000Z',
+-        reviewedBy: 'tamsudev.com@gmail.com',
+-        receiptNumber: 'RCP-2026-8710',
+-        perkGranted: 'Pro Labubu Welcome Gift (+1)',
+-        originSurface: 'PWA',
+-      },
+-      {
+-        id: 'ord-1001',
+-        orderCode: 'PN-2604-8605',
+-        googleSub: '118475629301847562930',
+-        userEmail: 'khoa.vo@indie.vn',
+-        userName: 'Khoa Vo',
+-        planTier: 'Pro Yearly',
+-        pricingPlanId: 'yearly',
+-        amountUsd: 48,
+-        proofNote: 'VietQR #ACB55120',
+-        status: 'Approved',
+-        createdAt: '2026-04-03T08:10:00.000Z',
+-        processedAt: '2026-04-03T08:25:00.000Z',
+-        reviewedBy: 'tamsudev.com@gmail.com',
+-        receiptNumber: 'RCP-2026-8605',
+-        perkGranted: 'Pro Labubu Welcome Gift (+1)',
+-        originSurface: 'PWA',
+-      },
+-      {
+-        id: 'ord-1000',
+-        orderCode: 'PN-2603-8190',
+-        googleSub: '112938475610293847561',
+-        userEmail: 'huy.pham@devmail.com',
+-        userName: 'Huy Pham',
+-        planTier: 'Pro Monthly',
+-        pricingPlanId: 'monthly',
+-        amountUsd: 5,
+-        proofNote: 'Card #ch_3PN8190',
+-        status: 'Approved',
+-        createdAt: '2026-03-08T10:00:00.000Z',
+-        processedAt: '2026-03-08T10:04:00.000Z',
+-        reviewedBy: 'tamsudev.com@gmail.com',
+-        receiptNumber: 'RCP-2026-8190',
+-        perkGranted: 'Pro Labubu Welcome Gift (+1)',
+-        originSurface: 'Extension',
+-      },
+-    ],
+-    changelogs: [
+-      {
+-        id: 'chg-240',
+-        version: 'v2.4.0',
+-        releaseDate: '2026-05-10',
+-        title: 'Admin Operations, Rollback Log & Public Changelog',
+-        changes: [
+-          'Added public /changelog timeline so users can track every approved PinNote release.',
+-          'Added 1-tap Word Break Game access right from the header and bottom navigation bar.',
+-          'Hardened offline local-first storage sync across PWA and Chrome Extension MV3.',
+-        ],
+-        status: 'draft',
+-        createdAt: '2026-05-10T07:00:00.000Z',
+-      },
+-      {
+-        id: 'chg-230',
+-        version: 'v2.3.0',
+-        releaseDate: '2026-05-04',
+-        title: 'Offline Word Break Mini-Game in Duo Pane 2',
+-        changes: [
+-          'Introduced 32 mathematically verified offline Word Break crossword puzzles for 60-second mental resets.',
+-          'Added quiet natural-pause break prompts that stay completely hidden while typing.',
+-          'One-click Back to Note restores your exact cursor position inside your active note.',
+-        ],
+-        status: 'published',
+-        createdAt: '2026-05-04T08:00:00.000Z',
+-        publishedAt: '2026-05-04T09:15:00.000Z',
+-      },
+-      {
+-        id: 'chg-220',
+-        version: 'v2.2.0',
+-        releaseDate: '2026-04-21',
+-        title: 'PinNote V2 Identity & TripSplit 4-Color Flat UI',
+-        changes: [
+-          'Rebranded to PinNote (PN) — 100% Vietnamese Telex-safe for instant Google & Chrome Web Store search.',
+-          'Refreshed every screen with crisp 0px corners, zero shadows, and high-contrast 4-color accents.',
+-          'Launched the /branding-identity page comparing V1 and V2 visual systems side by side.',
+-        ],
+-        status: 'published',
+-        createdAt: '2026-04-21T10:00:00.000Z',
+-        publishedAt: '2026-04-21T11:30:00.000Z',
+-      },
+-      {
+-        id: 'chg-210',
+-        version: 'v2.1.0',
+-        releaseDate: '2026-04-06',
+-        title: 'iPhone Duo Dual-Screen Architecture & AES-256 Backups',
+-        changes: [
+-          'Added true side-by-side iPhone Duo (780px) split workspace with independent Pane 1 and Pane 2 modes.',
+-          'Added client-side AES-256-GCM encrypted JSON snapshot backups with zero cloud dependency.',
+-          'Shipped 6 customizable workspace themes and distraction-free Focus Mode.',
+-        ],
+-        status: 'published',
+-        createdAt: '2026-04-06T09:00:00.000Z',
+-        publishedAt: '2026-04-06T10:00:00.000Z',
+-      },
+-    ],
+-    notices: [
+-      {
+-        id: 'ntc-press-v2',
+-        category: 'press',
+-        headline: 'PinNote V2 Official Launch: Dual-Screen Offline Notes for iPhone Duo & Chrome MV3',
+-        body: 'PinNote officially releases Version 2 across Progressive Web App (PWA) and Chrome Extension Manifest V3. Built around our 100% Vietnamese Telex-safe brand identity and zero-radius TripSplit 4-color design language, PinNote delivers instant under-50ms local note capture with zero login friction and client-side AES-256-GCM backup snapshots. Media & stakeholder kits are available for download above.',
+-        publishDate: '2026-05-10',
+-        pinnedToHeader: true,
+-        author: 'PinNote Press Desk',
+-      },
+-      {
+-        id: 'ntc-duo-arch',
+-        category: 'notice',
+-        headline: 'Dual-Screen iPhone Duo (780px) & 60s Offline Word Break Now Live in Pane 2',
+-        body: 'On desktop and foldable displays the workspace now adapts automatically to the real screen width — a single column on narrow phones, a side-by-side dual-pane split on wide displays, with no manual screen-size selection. Pane 2 runs independently alongside your 3 primary notes—switch between a second folder, live Focus Canvas, Workspace Tools, or our 32-puzzle offline Word Break mini-game that restores your exact cursor position on return.',
+-        publishDate: '2026-05-06',
+-        pinnedToHeader: true,
+-        author: 'PinNote Admin Team',
+-      },
+-      {
+-        id: 'ntc-golden-schedule',
+-        category: 'urgent',
+-        headline: 'Retention Rewards & Daily Lifetime Blind Box Golden Windows Updated (09:00 / 14:00 / 21:00)',
+-        body: 'Active workspace retention now unlocks Labubu milestones every 30 accumulated minutes. Lifetime license holders receive priority access to daily Blind Box Golden Windows at 09:00–10:30, 14:00–15:30, and 21:00–22:00 local time. Pro Monthly and Yearly upgrades also trigger an instant Pro Labubu Welcome Gift upon payment verification.',
+-        publishDate: '2026-05-03',
+-        status: 'published',
+-        pinnedToHeader: true,
+-        author: 'Operations & Community',
+-      },
+-    ],
++    users: [],
++    orders: [],
++    changelogs: [],
++    notices: [],
+     brandingKit: {
+       brandName: 'PinNote',
+       monogram: 'PN',
+@@ -558,63 +301,7 @@ export function createInitialAdminState(): AdminStoreState {
+     ],
+     promoCodes: [],
+     promoRedemptions: [],
+-    techNotes: [
+-      {
+-        id: 'tn-05',
+-        versionTag: 'v2.4.0',
+-        deployDate: '2026-05-10 07:05',
+-        environment: 'Production',
+-        commitSha: '9f4c2a8e1b7d6043e21c5f8a3d9b0e7c4a12f6e1',
+-        summary:
+-          'Added role-gated /admin console, /changelog public timeline, GA4/GSC head injector, and feature flag kill-switches.',
+-        rollbackRisk: 'Safe to Revert',
+-        author: 'tamsudev.com@gmail.com',
+-      },
+-      {
+-        id: 'tn-04',
+-        versionTag: 'v2.3.1',
+-        deployDate: '2026-05-06 14:20',
+-        environment: 'Production',
+-        commitSha: '4d8e1c3a9f2057b6c8e4a12d7f3b9c0e5a81d4c2',
+-        summary:
+-          'Validated all 32 Word Break crossword layouts via backtracking solver and added top-header Game entry button.',
+-        rollbackRisk: 'Safe to Revert',
+-        author: 'tamsudev.com@gmail.com',
+-      },
+-      {
+-        id: 'tn-03',
+-        versionTag: 'v2.3.0',
+-        deployDate: '2026-05-04 09:10',
+-        environment: 'Chrome Web Store',
+-        commitSha: '7a1b5e9c2d4083f1a6e9c3b5d8f02a4e7c19b3d8',
+-        summary:
+-          'Extended DuoRightMode union with "break" and added NoteCard textareaRef cursor-restore hooks.',
+-        rollbackRisk: 'Safe to Revert',
+-        author: 'tamsudev.com@gmail.com',
+-      },
+-      {
+-        id: 'tn-02',
+-        versionTag: 'v2.2.0',
+-        deployDate: '2026-04-21 11:25',
+-        environment: 'Production',
+-        commitSha: 'c3e7a9b14f6208d5e1a9c4b7f2d6e8a3b50c9f14',
+-        summary:
+-          'Migrated CSS variables to TripSplit 4-color flat 0px tokens and renamed PWA/MV3 manifests to PinNote.',
+-        rollbackRisk: 'Requires Storage Migration',
+-        author: 'tamsudev.com@gmail.com',
+-      },
+-      {
+-        id: 'tn-01',
+-        versionTag: 'v2.1.0',
+-        deployDate: '2026-04-06 09:50',
+-        environment: 'Staging',
+-        commitSha: '1e6f8d2c5a9047b3e8f1c6d4a2b9e7f03c5d8a21',
+-        summary:
+-          'Implemented Web Crypto AES-256-GCM snapshot schema v1 in storageAdapter and iPhone Duo 780px split grid.',
+-        rollbackRisk: 'Requires Storage Migration',
+-        author: 'tamsudev.com@gmail.com',
+-      },
+-    ],
++    techNotes: [],
+     featureFlags: {
+       wordscapesMiniGame: true,
+       labubuPetCuddle: true,
+@@ -633,45 +320,14 @@ export function createInitialAdminState(): AdminStoreState {
+     analyticsConfig: {
+       ga4MeasurementId: '',
+       gscVerificationToken: '',
+-      gscPropertyUrl: 'https://pinnote.app',
++      gscPropertyUrl: '',
+       lastSavedAt: null,
+     },
+-    searchQueries: [
+-      { query: 'pinnote', impressions: 4820, clicks: 1640, ctr: 34.0, position: 1.2, telexSafe: true },
+-      { query: 'pinnote chrome extension', impressions: 3190, clicks: 912, ctr: 28.6, position: 1.8, telexSafe: true },
+-      { query: 'pinnote duo notes', impressions: 1840, clicks: 468, ctr: 25.4, position: 2.1, telexSafe: true },
+-      { query: 'quick sticky notes offline pwa', impressions: 2650, clicks: 318, ctr: 12.0, position: 4.5, telexSafe: true },
+-      { query: 'dual screen quick note app', impressions: 1410, clicks: 196, ctr: 13.9, position: 3.9, telexSafe: true },
+-    ],
+-    pwaInstallCount: 418,
+-    pageviews24h: 2940,
+-    activeUsersNow: 37,
+-    auditLog: [
+-      {
+-        id: 'aud-03',
+-        timestamp: '2026-05-10 07:05',
+-        actorEmail: 'tamsudev.com@gmail.com',
+-        action: 'DEPLOY_TECH_NOTE_LOGGED',
+-        category: 'TECH',
+-        details: 'Logged v2.4.0 Production commit 9f4c2a8 (Safe to Revert).',
+-      },
+-      {
+-        id: 'aud-02',
+-        timestamp: '2026-05-04 09:15',
+-        actorEmail: 'tamsudev.com@gmail.com',
+-        action: 'CHANGELOG_PUBLISHED',
+-        category: 'CHANGELOG',
+-        details: 'Approved and published v2.3.0 to public /changelog.',
+-      },
+-      {
+-        id: 'aud-01',
+-        timestamp: '2026-04-24 11:45',
+-        actorEmail: 'tamsudev.com@gmail.com',
+-        action: 'ORDER_APPROVED',
+-        category: 'PAYMENT',
+-        details: 'Approved PN-2604-8824 ($59 Lifetime) for minh.nguyen@studio.vn.',
+-      },
+-    ],
++    searchQueries: [],
++    pwaInstallCount: 0,
++    pageviews24h: 0,
++    activeUsersNow: 0,
++    auditLog: [],
+   };
+ }
+ 
+@@ -682,50 +338,52 @@ export function loadAdminStateSync(): AdminStoreState {
+     const parsed = JSON.parse(raw) as Partial<AdminStoreState>;
+     const fallback = createInitialAdminState();
+     const normalizedUsers: AdminUserRecord[] =
+-      Array.isArray(parsed.users) && parsed.users.length > 0
+-        ? parsed.users.map((u, i) => {
+-            const fallbackUser = fallback.users.find(
+-              (fu) => fu.email.toLowerCase() === String(u.email ?? '').toLowerCase()
+-            );
+-            return {
+-              ...u,
+-              googleSub:
+-                typeof u.googleSub === 'string' && u.googleSub.trim()
+-                  ? u.googleSub.trim()
+-                  : fallbackUser?.googleSub ?? `10900000000000000${100 + i}`,
+-              entitlementStatus: u.entitlementStatus ?? fallbackUser?.entitlementStatus ?? 'active',
+-              lastActiveAt: u.lastActiveAt ?? fallbackUser?.lastActiveAt ?? u.joinedAt,
+-              syncedSurfaces:
+-                Array.isArray(u.syncedSurfaces) && u.syncedSurfaces.length > 0
+-                  ? u.syncedSurfaces
+-                  : fallbackUser?.syncedSurfaces ?? ['PWA'],
+-            };
+-          })
+-        : fallback.users;
+-
+-    const normalizedOrders = Array.isArray(parsed.orders)
+-      ? parsed.orders.map((o) => {
+-          const fallbackOrder = fallback.orders.find((fo) => fo.id === o.id);
+-          const matchedUser = normalizedUsers.find(
+-            (u) => u.email.toLowerCase() === String(o.userEmail ?? '').toLowerCase()
++      (Array.isArray(parsed.users) ? parsed.users : fallback.users)
++        .map((u, i) => {
++          const fallbackUser = fallback.users.find(
++            (fu) => fu.email.toLowerCase() === String(u.email ?? '').toLowerCase()
+           );
+           return {
+-            ...o,
+-            googleSub: o.googleSub || fallbackOrder?.googleSub || matchedUser?.googleSub,
+-            originSurface: o.originSurface || fallbackOrder?.originSurface || 'PWA',
++            ...u,
++            googleSub:
++              typeof u.googleSub === 'string' && u.googleSub.trim()
++                ? u.googleSub.trim()
++                : fallbackUser?.googleSub ?? `10900000000000000${100 + i}`,
++            entitlementStatus: u.entitlementStatus ?? fallbackUser?.entitlementStatus ?? 'active',
++            lastActiveAt: u.lastActiveAt ?? fallbackUser?.lastActiveAt ?? u.joinedAt,
++            syncedSurfaces:
++              Array.isArray(u.syncedSurfaces) && u.syncedSurfaces.length > 0
++                ? u.syncedSurfaces
++                : fallbackUser?.syncedSurfaces ?? ['PWA'],
+           };
+         })
+-      : fallback.orders;
++        .filter((u) => !isLegacySeedUser(u))
++        .map(stripLegacySeedEngagement);
++
++    const normalizedOrders = (Array.isArray(parsed.orders) ? parsed.orders : fallback.orders)
++      .filter((o) => !LEGACY_SEED_ORDER_IDS.has(o.id))
++      .map((o) => {
++        const fallbackOrder = fallback.orders.find((fo) => fo.id === o.id);
++        const matchedUser = normalizedUsers.find(
++          (u) => u.email.toLowerCase() === String(o.userEmail ?? '').toLowerCase()
++        );
++        return {
++          ...o,
++          googleSub: o.googleSub || fallbackOrder?.googleSub || matchedUser?.googleSub,
++          originSurface: o.originSurface || fallbackOrder?.originSurface || 'PWA',
++        };
++      });
+ 
+     return {
+       version: 1,
+       users: normalizedUsers,
+       orders: normalizedOrders,
+-      changelogs: Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs,
+-      notices:
+-        Array.isArray(parsed.notices) && parsed.notices.length > 0
+-          ? parsed.notices
+-          : fallback.notices,
++      changelogs: (Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs).filter(
++        (entry) => !LEGACY_SEED_CHANGELOG_IDS.has(entry.id)
++      ),
++      notices: (Array.isArray(parsed.notices) ? parsed.notices : fallback.notices).filter(
++        (notice) => !LEGACY_SEED_NOTICE_IDS.has(notice.id)
++      ),
+       brandingKit: parsed.brandingKit
+         ? {
+             ...fallback.brandingKit,
+@@ -735,7 +393,9 @@ export function loadAdminStateSync(): AdminStoreState {
+               : fallback.brandingKit.posts,
+           }
+         : fallback.brandingKit,
+-      techNotes: Array.isArray(parsed.techNotes) ? parsed.techNotes : fallback.techNotes,
++      techNotes: (Array.isArray(parsed.techNotes) ? parsed.techNotes : fallback.techNotes).filter(
++        (entry) => !LEGACY_SEED_TECH_NOTE_IDS.has(entry.id)
++      ),
+       techBlogPosts:
+         Array.isArray(parsed.techBlogPosts) && parsed.techBlogPosts.length > 0
+           ? parsed.techBlogPosts
+@@ -763,21 +423,21 @@ export function loadAdminStateSync(): AdminStoreState {
+         ...fallback.analyticsConfig,
+         ...(parsed.analyticsConfig ?? {}),
+       },
+-      searchQueries:
+-        Array.isArray(parsed.searchQueries) && parsed.searchQueries.length > 0
+-          ? parsed.searchQueries
+-          : fallback.searchQueries,
+-      pwaInstallCount:
+-        typeof parsed.pwaInstallCount === 'number'
+-          ? parsed.pwaInstallCount
+-          : fallback.pwaInstallCount,
+-      pageviews24h:
+-        typeof parsed.pageviews24h === 'number' ? parsed.pageviews24h : fallback.pageviews24h,
+-      activeUsersNow:
+-        typeof parsed.activeUsersNow === 'number'
+-          ? parsed.activeUsersNow
+-          : fallback.activeUsersNow,
+-      auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : fallback.auditLog,
++      searchQueries: (Array.isArray(parsed.searchQueries) ? parsed.searchQueries : []).filter(
++        (query) => !LEGACY_SEED_SEARCH_QUERIES.has(query.query)
++      ),
++      pwaInstallCount: purgeLegacyMetric(
++        parsed.pwaInstallCount,
++        LEGACY_SEED_METRICS.pwaInstallCount
++      ),
++      pageviews24h: purgeLegacyMetric(parsed.pageviews24h, LEGACY_SEED_METRICS.pageviews24h),
++      activeUsersNow: purgeLegacyMetric(
++        parsed.activeUsersNow,
++        LEGACY_SEED_METRICS.activeUsersNow
++      ),
++      auditLog: (Array.isArray(parsed.auditLog) ? parsed.auditLog : fallback.auditLog).filter(
++        (entry) => !LEGACY_SEED_AUDIT_IDS.has(entry.id)
++      ),
+     };
+   } catch {
+     return createInitialAdminState();
+@@ -860,6 +520,8 @@ export interface SmartInsightsReport {
+   retentionMultiplier: number;
+   projected30dRunway: number;
+   monthlySeries: Array<{ month: string; revenue: number; mrr: number }>;
++  hasSalesData: boolean;
++  hasUserData: boolean;
+ }
+ 
+ /**
+@@ -927,35 +589,45 @@ export function computeSmartInsights(state: AdminStoreState): SmartInsightsRepor
+     lowRet.length > 0
+       ? lowRet.filter((u) => u.planTier !== 'Free').length / lowRet.length
+       : 0;
++  // No synthetic lift: when either cohort is empty the ratio is neutral (1.0x).
+   const retentionMultiplier =
+-    lowRate > 0
+-      ? Math.round((highRate / lowRate) * 10) / 10
+-      : highRate > 0
+-        ? 3.2
+-        : 1.0;
++    lowRate > 0 ? Math.round((highRate / lowRate) * 10) / 10 : 1.0;
++
++  // Six real calendar months derived only from approved order timestamps.
++  const now = new Date();
++  const months: Array<{ key: string; month: string; revenue: number }> = [];
++  for (let i = 5; i >= 0; i -= 1) {
++    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
++    months.push({
++      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
++      month: d.toLocaleString('en-US', { month: 'short' }),
++      revenue: 0,
++    });
++  }
++  for (const order of approved) {
++    const ts = Date.parse(order.processedAt ?? order.createdAt);
++    if (!Number.isFinite(ts)) continue;
++    const d = new Date(ts);
++    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
++    const bucket = months.find((m) => m.key === key);
++    if (bucket) bucket.revenue += order.amountUsd;
++  }
+ 
+-  // Historical baseline + live current month bar series
+-  const baseMonths = [
+-    { month: 'Dec', revenue: 42, mrr: 6.7 },
+-    { month: 'Jan', revenue: 68, mrr: 9.3 },
+-    { month: 'Feb', revenue: 95, mrr: 12.0 },
+-    { month: 'Mar', revenue: 112, mrr: 14.7 },
+-    { month: 'Apr', revenue: 123, mrr: 16.0 },
+-  ];
+-  const currentMonthRev = Math.max(grossRevenue, 127);
+-  const prevMonthRev = baseMonths[baseMonths.length - 1].revenue;
++  const currentMonthRev = months[months.length - 1]?.revenue ?? 0;
++  const prevMonthRev = months[months.length - 2]?.revenue ?? 0;
+   const momGrowthPct =
+     prevMonthRev > 0
+       ? Math.round(((currentMonthRev - prevMonthRev) / prevMonthRev) * 1000) / 10
+       : 0;
+ 
+-  const monthlySeries = [
+-    ...baseMonths,
+-    { month: 'May', revenue: currentMonthRev, mrr: Math.max(mrr, 9.3) },
+-  ];
++  const monthlySeries = months.map((m, idx) => ({
++    month: m.month,
++    revenue: Math.round(m.revenue * 100) / 100,
++    mrr: idx === months.length - 1 ? mrr : 0,
++  }));
+ 
+-  // Projected 30-day cashflow = MRR + 65% of pending order pipeline + baseline lifetime run-rate
+-  const projected30dRunway = Math.round((mrr + pendingRevenue * 0.65 + 59) * 100) / 100;
++  // Projected 30-day cashflow = real MRR + 65% of the real pending pipeline.
++  const projected30dRunway = Math.round((mrr + pendingRevenue * 0.65) * 100) / 100;
+ 
+   return {
+     grossRevenue,
+@@ -970,6 +642,8 @@ export function computeSmartInsights(state: AdminStoreState): SmartInsightsRepor
+     retentionMultiplier,
+     projected30dRunway,
+     monthlySeries,
++    hasSalesData: approved.length > 0 || pending.length > 0,
++    hasUserData: nonAdminUsers.length > 0,
+   };
+ }
+ 
+diff --git a/src/lib/guideDownloadClient.ts b/src/lib/guideDownloadClient.ts
+index 35555b5..b796db3 100644
+--- a/src/lib/guideDownloadClient.ts
++++ b/src/lib/guideDownloadClient.ts
+@@ -35,69 +35,6 @@ export function guideApiUrl(path: string): string {
+   return GUIDE_API_BASE_URL ? `${GUIDE_API_BASE_URL}${suffix}` : suffix;
+ }
+ 
+-const SEED_LOCAL_LOGS: GuideDownloadLogEntry[] = [
+-  {
+-    id: 'gdl-seed-01',
+-    trackingCode: 'A7K92M4X',
+-    guideRole: 'paid',
+-    format: 'html',
+-    userSub: '109283746519283746510',
+-    userEmail: 'minh.nguyen@studio.vn',
+-    userName: 'Minh Nguyen',
+-    userPlanTier: 'Lifetime',
+-    downloadUrl: '/api/guides/download?guide=paid&code=A7K92M4X&format=html',
+-    downloadedAt: '2026-05-10T08:42:15.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-02',
+-    trackingCode: 'P4N8R3Q2',
+-    guideRole: 'admin',
+-    format: 'md',
+-    userSub: '108472910482910482910',
+-    userEmail: 'tamsudev.com@gmail.com',
+-    userName: 'Tam Su (Founder)',
+-    userPlanTier: 'Lifetime',
+-    downloadUrl: '/api/guides/download?guide=admin&code=P4N8R3Q2&format=md',
+-    downloadedAt: '2026-05-10T07:18:04.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-03',
+-    trackingCode: 'F6T2W9H5',
+-    guideRole: 'free',
+-    format: 'html',
+-    userSub: '103948576102938475602',
+-    userEmail: 'an.le@product.co',
+-    userName: 'An Le',
+-    userPlanTier: 'Free',
+-    downloadUrl: '/api/guides/download?guide=free&code=F6T2W9H5&format=html',
+-    downloadedAt: '2026-05-09T19:54:31.000Z',
+-    surface: 'extension',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-  {
+-    id: 'gdl-seed-04',
+-    trackingCode: 'G3X7C5K8',
+-    guideRole: 'guest',
+-    format: 'md',
+-    userSub: '114829301948273645129',
+-    userEmail: 'linh.tran@designlab.io',
+-    userName: 'Linh Tran',
+-    userPlanTier: 'Pro Yearly',
+-    downloadUrl: '/api/guides/download?guide=guest&code=G3X7C5K8&format=md',
+-    downloadedAt: '2026-05-09T15:11:20.000Z',
+-    surface: 'pwa',
+-    origin: 'seed',
+-    isSample: true,
+-  },
+-];
+-
+ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSummary {
+   const byRole: Record<UserGuideRoleId, number> = {
+     admin: 0,
+@@ -108,7 +45,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
+   const uniqueSubs = new Set<string>();
+   const deduped: GuideDownloadLogEntry[] = [];
+   const seenKeys = new Set<string>();
+-  let sampleCount = 0;
+   let totalDownloads = 0;
+ 
+   for (const item of logs) {
+@@ -116,11 +52,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
+     if (seenKeys.has(key)) continue;
+     seenKeys.add(key);
+     deduped.push(item);
+-    // Sample/demo rows stay visible in the table (badged) but never count.
+-    if (item.isSample || item.origin === 'seed') {
+-      sampleCount += 1;
+-      continue;
+-    }
+     totalDownloads += 1;
+     byRole[item.guideRole] = (byRole[item.guideRole] ?? 0) + 1;
+     uniqueSubs.add(item.userSub);
+@@ -132,7 +63,6 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
+     totalDownloads,
+     uniqueUsers: uniqueSubs.size,
+     byRole,
+-    sampleCount,
+     logs: deduped.slice(0, 200),
+   };
+ }
+@@ -140,12 +70,15 @@ function summarizeLogs(logs: GuideDownloadLogEntry[]): GuideDownloadAnalyticsSum
+ export function loadLocalGuideDownloadLogs(): GuideDownloadLogEntry[] {
+   try {
+     const raw = window.localStorage.getItem(GUIDE_DOWNLOADS_STORAGE_KEY);
+-    if (!raw) return SEED_LOCAL_LOGS;
++    if (!raw) return [];
+     const parsed = JSON.parse(raw) as unknown;
+-    if (!Array.isArray(parsed) || parsed.length === 0) return SEED_LOCAL_LOGS;
+-    return parsed as GuideDownloadLogEntry[];
++    if (!Array.isArray(parsed)) return [];
++    // Legacy demo rows from the AI-Studio seed are never shown again.
++    return (parsed as GuideDownloadLogEntry[]).filter(
++      (item) => item && item.origin !== 'seed' && item.isSample !== true
++    );
+   } catch {
+-    return SEED_LOCAL_LOGS;
++    return [];
+   }
+ }
+ 
+diff --git a/src/lib/paidApiClient.ts b/src/lib/paidApiClient.ts
+index 0043105..7a72803 100644
+--- a/src/lib/paidApiClient.ts
++++ b/src/lib/paidApiClient.ts
+@@ -22,167 +22,66 @@ import { getFirebaseIdToken } from './googleAuth';
+ 
+ export const PAID_API_STORAGE_KEY = 'pinnote_paid_api_state_v1';
+ 
+-// Seed realistic masked (hashed-only, zero plaintext) baseline API state aligned with Admin Directory users
+-function createSeededPaidApiState(): PaidApiStateSnapshot {
+-  const monthKey = getCurrentMonthKey();
+-  const nowIso = new Date().toISOString();
+-  const twoHoursAgo = new Date(Date.now() - 2 * 3600_000).toISOString();
+-  const sixHoursAgo = new Date(Date.now() - 6 * 3600_000).toISOString();
+-
++// Real state starts empty at open beta. API keys, webhooks, overrides, usage
++// and request logs are only ever produced by real user actions.
++function createEmptyPaidApiState(): PaidApiStateSnapshot {
+   return {
+-    keys: [
+-      {
+-        id: 'key-seed-minh-01',
+-        googleSub: '109283746519283746510',
+-        userEmail: 'minh.nguyen@studio.vn',
+-        label: 'Astro Personal Blog Feed',
+-        keyPrefix: 'pn_live_9f2a…4c81',
+-        keyHash: '8a1f4c7e902b3d6f81c2e4a5b7d9031f2e4c6a8b0d1e2f3a4b5c6d7e8f9a0b1c',
+-        scopes: ['notes:read', 'export:read'],
+-        allowedOrigins: ['https://minh.studio.vn'],
+-        status: 'active',
+-        createdAt: '2026-04-12T08:30:00.000Z',
+-        expiresAt: null,
+-        lastUsedAt: twoHoursAgo,
+-        revokedAt: null,
+-        requestCount: 18420,
+-      },
+-      {
+-        id: 'key-seed-linh-01',
+-        googleSub: '114829301948273645129',
+-        userEmail: 'linh.tran@designlab.io',
+-        label: 'iPad & Mac CLI Sync',
+-        keyPrefix: 'pn_live_4b7e…e19d',
+-        keyHash: '3c5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c',
+-        scopes: ['notes:read', 'notes:write', 'notes:sync', 'export:read'],
+-        allowedOrigins: ['https://designlab.io'],
+-        status: 'active',
+-        createdAt: '2026-04-28T14:15:00.000Z',
+-        expiresAt: '2027-04-28T14:15:00.000Z',
+-        lastUsedAt: sixHoursAgo,
+-        revokedAt: null,
+-        requestCount: 6290,
+-      },
+-    ],
+-    webhooks: [
+-      {
+-        id: 'wh-seed-minh-01',
+-        googleSub: '109283746519283746510',
+-        url: 'https://api.vercel.com/v1/integrations/deploy/prj_minhstudio',
+-        events: ['note.pinned', 'note.updated'],
+-        secretPreview: 'whsec_8f21…a93c',
+-        active: true,
+-        createdAt: '2026-04-14T09:00:00.000Z',
+-        lastTriggeredAt: twoHoursAgo,
+-        lastStatusCode: 200,
+-      },
+-    ],
+-    overrides: {
+-      '109283746519283746510': {
+-        googleSub: '109283746519283746510',
+-        userEmail: 'minh.nguyen@studio.vn',
+-        apiSuspended: false,
+-        bonusCredits: 100_000,
+-        activeAddOns: ['credits-100k', 'webhook-relay-pack'],
+-        updatedAt: '2026-05-01T10:00:00.000Z',
+-        updatedBy: 'tamsudev.com@gmail.com',
+-        note: 'Early builder credit top-up + Vercel rebuild relay',
+-      },
+-      '103948576102938475602': {
+-        googleSub: '103948576102938475602',
+-        userEmail: 'an.le@product.co',
+-        apiSuspended: false,
+-        bonusCredits: 0,
+-        activeAddOns: ['personal-site-feed-pass'],
+-        updatedAt: '2026-05-08T11:10:00.000Z',
+-        updatedBy: 'an.le@product.co',
+-        note: 'Activated Personal Site Feed Pass ($9/yr)',
+-      },
+-    },
+-    usageBySub: {
+-      '109283746519283746510': {
+-        googleSub: '109283746519283746510',
+-        monthKey,
+-        requestsThisMonth: 18420,
+-        syncOpsThisMonth: 3120,
+-        payloadBytesThisMonth: 42_810_240,
+-        requestsLastMinute: 3,
+-        activeKeyCount: 1,
+-        webhookCount: 1,
+-      },
+-      '114829301948273645129': {
+-        googleSub: '114829301948273645129',
+-        monthKey,
+-        requestsThisMonth: 6290,
+-        syncOpsThisMonth: 4110,
+-        payloadBytesThisMonth: 11_420_000,
+-        requestsLastMinute: 1,
+-        activeKeyCount: 1,
+-        webhookCount: 0,
+-      },
+-    },
+-    logs: [
+-      {
+-        id: 'apilog-seed-01',
+-        timestamp: twoHoursAgo,
+-        googleSub: '109283746519283746510',
+-        userEmail: 'minh.nguyen@studio.vn',
+-        keyPrefix: 'pn_live_9f2a…4c81',
+-        method: 'GET',
+-        endpoint: '/api/v1/export?format=markdown',
+-        statusCode: 200,
+-        payloadBytes: 4280,
+-        latencyMs: 14,
+-        surface: 'personal-site',
+-      },
+-      {
+-        id: 'apilog-seed-02',
+-        timestamp: sixHoursAgo,
+-        googleSub: '114829301948273645129',
+-        userEmail: 'linh.tran@designlab.io',
+-        keyPrefix: 'pn_live_4b7e…e19d',
+-        method: 'POST',
+-        endpoint: '/api/v1/notes/sync',
+-        statusCode: 200,
+-        payloadBytes: 1890,
+-        latencyMs: 21,
+-        surface: 'device',
+-      },
+-      {
+-        id: 'apilog-seed-03',
+-        timestamp: nowIso,
+-        googleSub: '109283746519283746510',
+-        userEmail: 'minh.nguyen@studio.vn',
+-        keyPrefix: 'pn_live_9f2a…4c81',
+-        method: 'GET',
+-        endpoint: '/api/v1/notes?pinned=true',
+-        statusCode: 200,
+-        payloadBytes: 2140,
+-        latencyMs: 9,
+-        surface: 'personal-site',
+-      },
+-    ],
++    keys: [],
++    webhooks: [],
++    overrides: {},
++    usageBySub: {},
++    logs: [],
+   };
+ }
+ 
++const LEGACY_SEED_SUBS = new Set<string>([
++  '109283746519283746510',
++  '114829301948273645129',
++  '103948576102938475602',
++]);
++const LEGACY_SEED_EMAILS = new Set<string>([
++  'minh.nguyen@studio.vn',
++  'linh.tran@designlab.io',
++  'an.le@product.co',
++]);
++
++function isLegacySeedSub(sub: string | undefined | null): boolean {
++  return Boolean(sub && LEGACY_SEED_SUBS.has(sub.trim()));
++}
++
++function isLegacySeedEmail(email: string | undefined | null): boolean {
++  return Boolean(email && LEGACY_SEED_EMAILS.has(email.trim().toLowerCase()));
++}
++
+ export function loadPaidApiStateSync(): PaidApiStateSnapshot {
+   try {
+     const raw = window.localStorage.getItem(PAID_API_STORAGE_KEY);
+-    if (!raw) {
+-      const seeded = createSeededPaidApiState();
+-      savePaidApiStateSync(seeded);
+-      return seeded;
+-    }
++    if (!raw) return createEmptyPaidApiState();
+     const parsed = JSON.parse(raw) as Partial<PaidApiStateSnapshot>;
+-    return {
+-      keys: Array.isArray(parsed.keys) ? parsed.keys : [],
+-      webhooks: Array.isArray(parsed.webhooks) ? parsed.webhooks : [],
+-      overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
+-      usageBySub: parsed.usageBySub && typeof parsed.usageBySub === 'object' ? parsed.usageBySub : {},
+-      logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 150) : [],
+-    };
++    const keys = (Array.isArray(parsed.keys) ? parsed.keys : []).filter(
++      (k) => !k.id.startsWith('key-seed-') && !isLegacySeedSub(k.googleSub) && !isLegacySeedEmail(k.userEmail)
++    );
++    const webhooks = (Array.isArray(parsed.webhooks) ? parsed.webhooks : []).filter(
++      (w) => !w.id.startsWith('wh-seed-') && !isLegacySeedSub(w.googleSub)
++    );
++    const overrides: PaidApiStateSnapshot['overrides'] = {};
++    if (parsed.overrides && typeof parsed.overrides === 'object') {
++      for (const [sub, value] of Object.entries(parsed.overrides)) {
++        if (!isLegacySeedSub(sub)) overrides[sub] = value;
++      }
++    }
++    const usageBySub: PaidApiStateSnapshot['usageBySub'] = {};
++    if (parsed.usageBySub && typeof parsed.usageBySub === 'object') {
++      for (const [sub, value] of Object.entries(parsed.usageBySub)) {
++        if (!isLegacySeedSub(sub)) usageBySub[sub] = value;
++      }
++    }
++    const logs = (Array.isArray(parsed.logs) ? parsed.logs : [])
++      .filter((l) => !l.id.startsWith('apilog-seed-') && !isLegacySeedSub(l.googleSub))
++      .slice(0, 150);
++    return { keys, webhooks, overrides, usageBySub, logs };
+   } catch {
+-    return createSeededPaidApiState();
++    return createEmptyPaidApiState();
+   }
+ }
+```
+
 ## [twin-auto-changelogs] Hai changelog tự động: public /changelog + nội bộ /admin/internal-changelog
 <!-- coding-task id=twin-auto-changelogs -->
 

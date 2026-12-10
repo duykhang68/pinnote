@@ -198,6 +198,7 @@ import {
   upsertGoogleUserInDirectory,
 } from './lib/adminStore';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
+import { APP_VERSION } from './lib/appVersion';
 import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
 import type {
   AdminUserApiOverride,
@@ -4722,7 +4723,7 @@ export default function App() {
         <footer className="px-3 py-2 bg-[#F8F9FA] border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368] print:hidden">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="font-mono-num font-bold text-[#202124]">
-              PinNote · {adminState.changelogs.find((c) => c.status === 'published')?.version ?? 'v2.4.0'}
+              PinNote · {APP_VERSION}
             </span>
             <button
               type="button"
@@ -4883,7 +4884,7 @@ export default function App() {
         </nav>
       </div>
 
-      {/* Tier Preview Switcher (Ctrl+Shift+D or ?demo=1 — Admin strictly requires Google SSO) */}
+      {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
       {sandboxOpen && (
         <SandboxRoleSwitcher
           role={effectiveRole}

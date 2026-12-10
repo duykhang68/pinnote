@@ -22,167 +22,66 @@ import { getFirebaseIdToken } from './googleAuth';
 
 export const PAID_API_STORAGE_KEY = 'pinnote_paid_api_state_v1';
 
-// Seed realistic masked (hashed-only, zero plaintext) baseline API state aligned with Admin Directory users
-function createSeededPaidApiState(): PaidApiStateSnapshot {
-  const monthKey = getCurrentMonthKey();
-  const nowIso = new Date().toISOString();
-  const twoHoursAgo = new Date(Date.now() - 2 * 3600_000).toISOString();
-  const sixHoursAgo = new Date(Date.now() - 6 * 3600_000).toISOString();
-
+// Real state starts empty at open beta. API keys, webhooks, overrides, usage
+// and request logs are only ever produced by real user actions.
+function createEmptyPaidApiState(): PaidApiStateSnapshot {
   return {
-    keys: [
-      {
-        id: 'key-seed-minh-01',
-        googleSub: '109283746519283746510',
-        userEmail: 'minh.nguyen@studio.vn',
-        label: 'Astro Personal Blog Feed',
-        keyPrefix: 'pn_live_9f2a…4c81',
-        keyHash: '8a1f4c7e902b3d6f81c2e4a5b7d9031f2e4c6a8b0d1e2f3a4b5c6d7e8f9a0b1c',
-        scopes: ['notes:read', 'export:read'],
-        allowedOrigins: ['https://minh.studio.vn'],
-        status: 'active',
-        createdAt: '2026-04-12T08:30:00.000Z',
-        expiresAt: null,
-        lastUsedAt: twoHoursAgo,
-        revokedAt: null,
-        requestCount: 18420,
-      },
-      {
-        id: 'key-seed-linh-01',
-        googleSub: '114829301948273645129',
-        userEmail: 'linh.tran@designlab.io',
-        label: 'iPad & Mac CLI Sync',
-        keyPrefix: 'pn_live_4b7e…e19d',
-        keyHash: '3c5e7a9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c',
-        scopes: ['notes:read', 'notes:write', 'notes:sync', 'export:read'],
-        allowedOrigins: ['https://designlab.io'],
-        status: 'active',
-        createdAt: '2026-04-28T14:15:00.000Z',
-        expiresAt: '2027-04-28T14:15:00.000Z',
-        lastUsedAt: sixHoursAgo,
-        revokedAt: null,
-        requestCount: 6290,
-      },
-    ],
-    webhooks: [
-      {
-        id: 'wh-seed-minh-01',
-        googleSub: '109283746519283746510',
-        url: 'https://api.vercel.com/v1/integrations/deploy/prj_minhstudio',
-        events: ['note.pinned', 'note.updated'],
-        secretPreview: 'whsec_8f21…a93c',
-        active: true,
-        createdAt: '2026-04-14T09:00:00.000Z',
-        lastTriggeredAt: twoHoursAgo,
-        lastStatusCode: 200,
-      },
-    ],
-    overrides: {
-      '109283746519283746510': {
-        googleSub: '109283746519283746510',
-        userEmail: 'minh.nguyen@studio.vn',
-        apiSuspended: false,
-        bonusCredits: 100_000,
-        activeAddOns: ['credits-100k', 'webhook-relay-pack'],
-        updatedAt: '2026-05-01T10:00:00.000Z',
-        updatedBy: 'tamsudev.com@gmail.com',
-        note: 'Early builder credit top-up + Vercel rebuild relay',
-      },
-      '103948576102938475602': {
-        googleSub: '103948576102938475602',
-        userEmail: 'an.le@product.co',
-        apiSuspended: false,
-        bonusCredits: 0,
-        activeAddOns: ['personal-site-feed-pass'],
-        updatedAt: '2026-05-08T11:10:00.000Z',
-        updatedBy: 'an.le@product.co',
-        note: 'Activated Personal Site Feed Pass ($9/yr)',
-      },
-    },
-    usageBySub: {
-      '109283746519283746510': {
-        googleSub: '109283746519283746510',
-        monthKey,
-        requestsThisMonth: 18420,
-        syncOpsThisMonth: 3120,
-        payloadBytesThisMonth: 42_810_240,
-        requestsLastMinute: 3,
-        activeKeyCount: 1,
-        webhookCount: 1,
-      },
-      '114829301948273645129': {
-        googleSub: '114829301948273645129',
-        monthKey,
-        requestsThisMonth: 6290,
-        syncOpsThisMonth: 4110,
-        payloadBytesThisMonth: 11_420_000,
-        requestsLastMinute: 1,
-        activeKeyCount: 1,
-        webhookCount: 0,
-      },
-    },
-    logs: [
-      {
-        id: 'apilog-seed-01',
-        timestamp: twoHoursAgo,
-        googleSub: '109283746519283746510',
-        userEmail: 'minh.nguyen@studio.vn',
-        keyPrefix: 'pn_live_9f2a…4c81',
-        method: 'GET',
-        endpoint: '/api/v1/export?format=markdown',
-        statusCode: 200,
-        payloadBytes: 4280,
-        latencyMs: 14,
-        surface: 'personal-site',
-      },
-      {
-        id: 'apilog-seed-02',
-        timestamp: sixHoursAgo,
-        googleSub: '114829301948273645129',
-        userEmail: 'linh.tran@designlab.io',
-        keyPrefix: 'pn_live_4b7e…e19d',
-        method: 'POST',
-        endpoint: '/api/v1/notes/sync',
-        statusCode: 200,
-        payloadBytes: 1890,
-        latencyMs: 21,
-        surface: 'device',
-      },
-      {
-        id: 'apilog-seed-03',
-        timestamp: nowIso,
-        googleSub: '109283746519283746510',
-        userEmail: 'minh.nguyen@studio.vn',
-        keyPrefix: 'pn_live_9f2a…4c81',
-        method: 'GET',
-        endpoint: '/api/v1/notes?pinned=true',
-        statusCode: 200,
-        payloadBytes: 2140,
-        latencyMs: 9,
-        surface: 'personal-site',
-      },
-    ],
+    keys: [],
+    webhooks: [],
+    overrides: {},
+    usageBySub: {},
+    logs: [],
   };
+}
+
+const LEGACY_SEED_SUBS = new Set<string>([
+  '109283746519283746510',
+  '114829301948273645129',
+  '103948576102938475602',
+]);
+const LEGACY_SEED_EMAILS = new Set<string>([
+  'minh.nguyen@studio.vn',
+  'linh.tran@designlab.io',
+  'an.le@product.co',
+]);
+
+function isLegacySeedSub(sub: string | undefined | null): boolean {
+  return Boolean(sub && LEGACY_SEED_SUBS.has(sub.trim()));
+}
+
+function isLegacySeedEmail(email: string | undefined | null): boolean {
+  return Boolean(email && LEGACY_SEED_EMAILS.has(email.trim().toLowerCase()));
 }
 
 export function loadPaidApiStateSync(): PaidApiStateSnapshot {
   try {
     const raw = window.localStorage.getItem(PAID_API_STORAGE_KEY);
-    if (!raw) {
-      const seeded = createSeededPaidApiState();
-      savePaidApiStateSync(seeded);
-      return seeded;
-    }
+    if (!raw) return createEmptyPaidApiState();
     const parsed = JSON.parse(raw) as Partial<PaidApiStateSnapshot>;
-    return {
-      keys: Array.isArray(parsed.keys) ? parsed.keys : [],
-      webhooks: Array.isArray(parsed.webhooks) ? parsed.webhooks : [],
-      overrides: parsed.overrides && typeof parsed.overrides === 'object' ? parsed.overrides : {},
-      usageBySub: parsed.usageBySub && typeof parsed.usageBySub === 'object' ? parsed.usageBySub : {},
-      logs: Array.isArray(parsed.logs) ? parsed.logs.slice(0, 150) : [],
-    };
+    const keys = (Array.isArray(parsed.keys) ? parsed.keys : []).filter(
+      (k) => !k.id.startsWith('key-seed-') && !isLegacySeedSub(k.googleSub) && !isLegacySeedEmail(k.userEmail)
+    );
+    const webhooks = (Array.isArray(parsed.webhooks) ? parsed.webhooks : []).filter(
+      (w) => !w.id.startsWith('wh-seed-') && !isLegacySeedSub(w.googleSub)
+    );
+    const overrides: PaidApiStateSnapshot['overrides'] = {};
+    if (parsed.overrides && typeof parsed.overrides === 'object') {
+      for (const [sub, value] of Object.entries(parsed.overrides)) {
+        if (!isLegacySeedSub(sub)) overrides[sub] = value;
+      }
+    }
+    const usageBySub: PaidApiStateSnapshot['usageBySub'] = {};
+    if (parsed.usageBySub && typeof parsed.usageBySub === 'object') {
+      for (const [sub, value] of Object.entries(parsed.usageBySub)) {
+        if (!isLegacySeedSub(sub)) usageBySub[sub] = value;
+      }
+    }
+    const logs = (Array.isArray(parsed.logs) ? parsed.logs : [])
+      .filter((l) => !l.id.startsWith('apilog-seed-') && !isLegacySeedSub(l.googleSub))
+      .slice(0, 150);
+    return { keys, webhooks, overrides, usageBySub, logs };
   } catch {
-    return createSeededPaidApiState();
+    return createEmptyPaidApiState();
   }
 }
 
