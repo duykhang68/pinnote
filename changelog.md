@@ -99,6 +99,59 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.42+95.fa01c1e] — 2 commits lên production
+<!-- deploy-entry sha=fa01c1ec31e05bde066a395f6b17d8dbb07ea2e7 version=v2026.12.10.42+95.fa01c1e run=48574133044 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:57:47 GMT+7 (2026-12-10T14:57:47.084Z)
+- **Commit deploy:** `fa01c1ec31e05bde066a395f6b17d8dbb07ea2e7` (ordinal 95)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48574133044 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 21 file thay đổi · +3642 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `2b9cdf3` (changelog) record successful Cloudflare deploy 7ddf4f5 [skip ci]
+
+**chore**
+
+- `fa01c1e` sync local Polar MCP config and agent skills to remote
+
+Chi tiết từ body commit `fa01c1e`:
+
+- One-time local<->remote sync: opencode.json (polar + polar-sandbox
+- MCP servers) and .agents/skills Polar guides were local-only.
+- No app code changes; production bundle unaffected.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.agents/skills/polar-config-ci/SKILL.md` | 83 | 0 |
+| A | `.agents/skills/polar-config/SKILL.md` | 172 | 0 |
+| A | `.agents/skills/polar-config/references/application-code.md` | 60 | 0 |
+| A | `.agents/skills/polar-config/references/auth-production.md` | 225 | 0 |
+| A | `.agents/skills/polar-config/references/auth-sandbox.md` | 225 | 0 |
+| A | `.agents/skills/polar-config/references/json.md` | 75 | 0 |
+| A | `.agents/skills/polar-config/references/typescript.md` | 42 | 0 |
+| A | `.agents/skills/polar-integration/SKILL.md` | 360 | 0 |
+| A | `.agents/skills/polar-integration/references/auth-production.md` | 225 | 0 |
+| A | `.agents/skills/polar-integration/references/auth-sandbox.md` | 225 | 0 |
+| A | `.agents/skills/polar-migration/SKILL.md` | 149 | 0 |
+| A | `.agents/skills/polar-migration/references/migration-plan.md` | 158 | 0 |
+| A | `.agents/skills/polar-testing/SKILL.md` | 419 | 0 |
+| A | `.agents/skills/polar-testing/references/auth-production.md` | 225 | 0 |
+| A | `.agents/skills/polar-testing/references/auth-sandbox.md` | 225 | 0 |
+| A | `.agents/skills/setup-polar/SKILL.md` | 158 | 0 |
+| A | `.agents/skills/setup-polar/references/auth-production.md` | 225 | 0 |
+| A | `.agents/skills/setup-polar/references/auth-sandbox.md` | 225 | 0 |
+| M | `changelog.md` | 44 | 0 |
+| A | `opencode.json` | 14 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 108 | 1 |
+
 ## [v2026.12.10.41+93.7ddf4f5] — 2 commits lên production
 <!-- deploy-entry sha=7ddf4f593d1b777cf6db73b9ed0136b013d7513e version=v2026.12.10.41+93.7ddf4f5 run=48572982829 -->
 

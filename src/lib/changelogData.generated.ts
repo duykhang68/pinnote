@@ -6,9 +6,179 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:52:11.197Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:57:47.111Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-fa01c1e",
+  "version": "v2026.12.10.42+95.fa01c1e",
+  "publicVersion": "v2026.12.10.42",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:57:47 GMT+7",
+  "recordedAtIso": "2026-12-10T14:57:47.084Z",
+  "sha": "fa01c1ec31e05bde066a395f6b17d8dbb07ea2e7",
+  "shortSha": "fa01c1e",
+  "ordinal": 95,
+  "runId": "48574133044",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48574133044",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 21,
+  "additions": 3642,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "2b9cdf3",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7ddf4f5 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "fa01c1e",
+    "type": "chore",
+    "scope": null,
+    "label": "sync local Polar MCP config and agent skills to remote",
+    "body": "One-time local<->remote sync: opencode.json (polar + polar-sandbox\nMCP servers) and .agents/skills Polar guides were local-only.\nNo app code changes; production bundle unaffected."
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config-ci/SKILL.md",
+    "additions": 83,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/SKILL.md",
+    "additions": 172,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/references/application-code.md",
+    "additions": 60,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/references/auth-production.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/references/auth-sandbox.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/references/json.md",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-config/references/typescript.md",
+    "additions": 42,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-integration/SKILL.md",
+    "additions": 360,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-integration/references/auth-production.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-integration/references/auth-sandbox.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-migration/SKILL.md",
+    "additions": 149,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-migration/references/migration-plan.md",
+    "additions": 158,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-testing/SKILL.md",
+    "additions": 419,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-testing/references/auth-production.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/polar-testing/references/auth-sandbox.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/setup-polar/SKILL.md",
+    "additions": 158,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/setup-polar/references/auth-production.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/setup-polar/references/auth-sandbox.md",
+    "additions": 225,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 44,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "opencode.json",
+    "additions": 14,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 108,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "7ddf4f593d1b777cf6db73b9ed0136b013d7513e"
+ },
  {
   "id": "deploy-7ddf4f5",
   "version": "v2026.12.10.41+93.7ddf4f5",
