@@ -6,9 +6,131 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:34:54.667Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:43:15.078Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6bacfe0",
+  "version": "v2026.12.11.34+193.6bacfe0",
+  "publicVersion": "v2026.12.11.34",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:43:15 GMT+7",
+  "recordedAtIso": "2026-12-10T22:43:15.048Z",
+  "sha": "6bacfe0b4efc3e32d116749caca6b702eec226c9",
+  "shortSha": "6bacfe0",
+  "ordinal": 193,
+  "runId": "48665123055",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48665123055",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 13,
+  "additions": 1044,
+  "deletions": 28,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "6bacfe0",
+    "type": "feat",
+    "scope": "pet-club",
+    "label": "wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]",
+    "body": ""
+   },
+   {
+    "shortSha": "541cbfe",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0cf5391 [PRM-153] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".env.example",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 682,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "server.ts",
+    "additions": 9,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 147,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/lib/authRole.ts",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 62,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/catalog.ts",
+    "additions": 7,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/storage.ts",
+    "additions": 40,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarClient.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarConfig.ts",
+    "additions": 7,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 46,
+    "deletions": 6
+   }
+  ],
+  "previousSha": "0cf5391b5bd9706543bec078f9f656814a1ff19f"
+ },
  {
   "id": "deploy-0cf5391",
   "version": "v2026.12.11.33+191.0cf5391",
@@ -8561,6 +8683,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-6bacfe0",
+  "version": "v2026.12.11.34",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Pet-club — wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]",
+  "titleEn": "Pet-club — wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]",
+  "changesVi": [
+   "Pet-club — wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]"
+  ],
+  "changesEn": [
+   "Pet-club — wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]"
+  ],
+  "sourceSha": "6bacfe0b4efc3e32d116749caca6b702eec226c9",
+  "sourceShortSha": "6bacfe0"
+ },
  {
   "id": "auto-ff6fac1",
   "version": "v2026.12.11.32",

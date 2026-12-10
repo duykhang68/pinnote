@@ -99,6 +99,45 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.34+193.6bacfe0] — 2 commits lên production
+<!-- deploy-entry sha=6bacfe0b4efc3e32d116749caca6b702eec226c9 version=v2026.12.11.34+193.6bacfe0 run=48665123055 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:43:15 GMT+7 (2026-12-10T22:43:15.048Z)
+- **Commit deploy:** `6bacfe0b4efc3e32d116749caca6b702eec226c9` (ordinal 193)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48665123055 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 13 file thay đổi · +1044 / −28 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `6bacfe0` (pet-club) wire real Polar payments via storage.ts seam — Free daily play + VIP passes $14/$24 [PRM-154]
+
+**docs**
+
+- `541cbfe` (changelog) record successful Cloudflare deploy 0cf5391 [PRM-153] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 2 | 0 |
+| M | `changelog.md` | 29 | 0 |
+| M | `coding.md` | 682 | 0 |
+| M | `server.ts` | 9 | 4 |
+| M | `src/App.tsx` | 4 | 0 |
+| M | `src/components/PetClubView.tsx` | 147 | 6 |
+| M | `src/lib/authRole.ts` | 8 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 62 | 1 |
+| M | `src/lib/petClub/catalog.ts` | 7 | 2 |
+| M | `src/lib/petClub/storage.ts` | 40 | 7 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 7 | 1 |
+| M | `worker/index.ts` | 46 | 6 |
+
 ## [v2026.12.11.33+191.0cf5391] — 2 commits lên production
 <!-- deploy-entry sha=0cf5391b5bd9706543bec078f9f656814a1ff19f version=v2026.12.11.33+191.0cf5391 run=48663746441 -->
 
