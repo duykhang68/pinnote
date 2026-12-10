@@ -67,6 +67,16 @@ jobs:
           VITE_BASE: /
         run: node scripts/build-cloudflare-pages.mjs
 
+      # Tạo project nếu chưa tồn tại (lỗi harmless nếu đã có) · Create the Pages project if missing (harmless when it already exists)
+      - name: Ensure Cloudflare Pages project exists
+        if: steps.cf-secrets.outputs.ready == 'true'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create pinnote --production-branch=main
+
       - name: Deploy to Cloudflare Pages (Wrangler)
         if: steps.cf-secrets.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
