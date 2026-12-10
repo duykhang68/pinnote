@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:41:54.633Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:44:29.463Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-9146ee1",
+  "version": "v2026.12.10.48+107.9146ee1",
+  "publicVersion": "v2026.12.10.48",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:44:29 GMT+7",
+  "recordedAtIso": "2026-12-10T15:44:29.429Z",
+  "sha": "9146ee141f2882e733c1872d91ca91322805b1cf",
+  "shortSha": "9146ee1",
+  "ordinal": 107,
+  "runId": "48584030284",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48584030284",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 931,
+  "deletions": 77,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "9146ee1",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "Batch 3a — Focus/Backup/Themes single-language by locale",
+    "body": ""
+   },
+   {
+    "shortSha": "12514c9",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy bc9d000 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 703,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 5,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BackupView.tsx",
+    "additions": 46,
+    "deletions": 42
+   },
+   {
+    "status": "M",
+    "path": "src/components/FocusCanvas.tsx",
+    "additions": 27,
+    "deletions": 24
+   },
+   {
+    "status": "M",
+    "path": "src/components/ThemesView.tsx",
+    "additions": 13,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "bc9d000b1834192e9c53bb6a10f4d420577ab1f6"
+ },
  {
   "id": "deploy-bc9d000",
   "version": "v2026.12.10.47+105.bc9d000",
@@ -4967,6 +5059,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-9146ee1",
+  "version": "v2026.12.10.48",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — Batch 3a — Focus/Backup/Themes single-language by locale",
+  "titleEn": "I18n — Batch 3a — Focus/Backup/Themes single-language by locale",
+  "changesVi": [
+   "Ngôn ngữ — Batch 3a — Focus/Backup/Themes single-language by locale"
+  ],
+  "changesEn": [
+   "I18n — Batch 3a — Focus/Backup/Themes single-language by locale"
+  ],
+  "sourceSha": "9146ee141f2882e733c1872d91ca91322805b1cf",
+  "sourceShortSha": "9146ee1"
+ },
  {
   "id": "auto-bc9d000",
   "version": "v2026.12.10.47",

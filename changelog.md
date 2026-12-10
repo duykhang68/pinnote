@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.48+107.9146ee1] — 2 commits lên production
+<!-- deploy-entry sha=9146ee141f2882e733c1872d91ca91322805b1cf version=v2026.12.10.48+107.9146ee1 run=48584030284 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:44:29 GMT+7 (2026-12-10T15:44:29.429Z)
+- **Commit deploy:** `9146ee141f2882e733c1872d91ca91322805b1cf` (ordinal 107)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48584030284 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +931 / −77 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `9146ee1` (i18n) Batch 3a — Focus/Backup/Themes single-language by locale
+
+**docs**
+
+- `12514c9` (changelog) record successful Cloudflare deploy bc9d000 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 39 | 0 |
+| M | `coding.md` | 703 | 0 |
+| M | `scripts/audit-locale.mjs` | 2 | 0 |
+| M | `src/App.tsx` | 5 | 1 |
+| M | `src/components/BackupView.tsx` | 46 | 42 |
+| M | `src/components/FocusCanvas.tsx` | 27 | 24 |
+| M | `src/components/ThemesView.tsx` | 13 | 9 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+
 ## [v2026.12.10.47+105.bc9d000] — 2 commits lên production
 <!-- deploy-entry sha=bc9d000b1834192e9c53bb6a10f4d420577ab1f6 version=v2026.12.10.47+105.bc9d000 run=48583481904 -->
 
