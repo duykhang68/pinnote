@@ -51,6 +51,128 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [su-a-bo-e-m-changelog-hie-n-0-tha-nh-to-ng-tha-t-20261211-061113-10c3950] Sửa bộ đếm Changelog hiện 0 thành tổng thật [PRM-157]
+<!-- coding-task id=su-a-bo-e-m-changelog-hie-n-0-tha-nh-to-ng-tha-t-20261211-061113-10c3950 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 06:11:13 GMT+7 (2026-12-10T23:11:13.215Z)
+- **HEAD lúc ghi:** `10c3950f41cadcbccdb02ebf87abb0aa107e799c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +20 / −32 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix Changelog (0) counter to show the true total [PRM-157]
+- **VI:** Root-cause đã xác minh bằng code: PUBLIC_CHANGELOG_ENTRIES có 63 mục còn adminState.changelogs mặc định rỗng, footer chỉ đếm admin published nên luôn hiện 0 trong khi /changelog hiển thị 63. Trích logic merge+dedupe (version/sourceSha, admin thắng) từ ChangelogView thành builder dùng chung buildPublicChangelogItems/countPublicChangelogEntries trong src/lib/publicChangelog.ts; ChangelogView dùng lại builder để map locale, App tính publishedChangelogCount từ cùng nguồn (useMemo) nên số ở footer, header /changelog và danh sách không bao giờ lệch nhau. Số trong nhãn Changelog (N) đặt trong span tabular-nums min-w-[2ch] cố định để CLS = 0 khi số đổi độ rộng. Test tsx PASS: guest=63, thêm admin published mới=64, trùng version=63, draft không tính.
+- **EN:** Root cause verified in code: PUBLIC_CHANGELOG_ENTRIES holds 63 entries while default adminState.changelogs is empty, and the footer counted only admin-published entries, so it always showed 0 while /changelog listed 63. Extracted the merge+dedupe logic (version/sourceSha, admin wins) from ChangelogView into a shared builder buildPublicChangelogItems/countPublicChangelogEntries in src/lib/publicChangelog.ts; ChangelogView reuses it for locale mapping and App derives publishedChangelogCount from the same source (useMemo), so the footer number, the /changelog header, and the rendered list can never drift. The number sits in a fixed-width tabular-nums span (min-w-[2ch]) for CLS = 0. tsx test PASS: guest=63, new admin published=64, duplicate version=63, drafts excluded.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 9 | 4 |
+| M | `src/components/ChangelogView.tsx` | 11 | 28 |
+| A? | `src/lib/publicChangelog.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 5289fbe..cc1073a 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -88,6 +88,7 @@ import { WordBreakGame } from './components/WordBreakGame';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+ import { AdminZoneView } from './components/AdminZoneView';
+ import { ChangelogView } from './components/ChangelogView';
++import { countPublicChangelogEntries } from './lib/publicChangelog';
+ import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
+ import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
+ import { NotePrintModal } from './components/NotePrintModal';
+@@ -985,9 +986,13 @@ export default function App() {
+     prevPaidAccountRef.current = { sub, paid };
+   }, [googleProfile?.sub, isPro]);
+   const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
+-  const publishedChangelogCount = adminState.changelogs.filter(
+-    (c) => c.status === 'published'
+-  ).length;
++  // PRM-157: count from the SAME merged builder /changelog renders
++  // (admin-published + generated PUBLIC entries, deduped) — counting only
++  // adminState.changelogs showed 0 while the page listed dozens of releases.
++  const publishedChangelogCount = useMemo(
++    () => countPublicChangelogEntries(adminState.changelogs),
++    [adminState.changelogs],
++  );
+   const themeTokens = THEMES[activeThemeId] ?? THEMES['google-flat'];
+   const activeFolder =
+     state.folders.find((f) => f.id === state.activeFolderId) ?? state.folders[0];
+@@ -5195,7 +5200,7 @@ export default function App() {
+               onClick={() => navigateToTab('changelog')}
+               className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
+             >
+-              Changelog ({publishedChangelogCount})
++              Changelog (<span className="inline-block min-w-[2ch] text-right tabular-nums">{publishedChangelogCount}</span>)
+             </button>
+             <button
+               type="button"
+diff --git a/src/components/ChangelogView.tsx b/src/components/ChangelogView.tsx
+index c2f3504..9280f55 100644
+--- a/src/components/ChangelogView.tsx
++++ b/src/components/ChangelogView.tsx
+@@ -1,7 +1,7 @@
+ import React, { useMemo } from 'react';
+ import { ArrowLeft, Calendar, CheckCircle2, Sparkles } from 'lucide-react';
+ import type { ChangelogEntry } from '../types/admin';
+-import { PUBLIC_CHANGELOG_ENTRIES } from '../lib/changelogData.generated';
++import { buildPublicChangelogItems } from '../lib/publicChangelog';
+ 
+ interface ChangelogViewProps {
+   entries: ChangelogEntry[];
+@@ -34,34 +34,17 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
+ }) => {
+   const items = useMemo<PublicItem[]>(() => {
+     const isVi = locale === 'vi';
+-    const adminPublished = entries
+-      .filter((e) => e.status === 'published')
+-      .map<PublicItem>((e) => ({
+-        id: e.id,
+-        version: e.version,
+-        releaseDate: e.releaseDate,
+-        title: isVi ? (e.titleVi ?? e.title) : (e.titleEn ?? e.title),
+-        titleSecondary: isVi ? (e.titleEn ?? e.title) : (e.titleVi ?? e.title),
+-        changes: isVi ? (e.changesVi ?? e.changes) : (e.changesEn ?? e.changes),
+-        auto: e.source === 'auto',
+-      }));
+-    const adminVersions = new Set(adminPublished.map((i) => i.version));
+-    const adminSourceShas = new Set(
+-      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string)
+-    );
+-    const autoItems: PublicItem[] = PUBLIC_CHANGELOG_ENTRIES.filter(
+-      (e) => !adminVersions.has(e.version) && !adminSourceShas.has(e.sourceSha)
+-    ).map((e) => ({
+-      id: e.id,
+-      version: e.version,
+-      releaseDate: e.releaseDate,
+-      title: isVi ? e.titleVi : e.titleEn,
+-      titleSecondary: isVi ? e.titleEn : e.titleVi,
+-      changes: isVi ? e.changesVi : e.changesEn,
+-      auto: true,
++    // PRM-157: shared builder (same one the footer counter reads) so the
++    // rendered list, its header count, and Changelog (N) can never drift.
++    return buildPublicChangelogItems(entries).map((item) => ({
++      id: item.id,
++      version: item.version,
++      releaseDate: item.releaseDate,
++      title: isVi ? item.titleVi : item.titleEn,
++      titleSecondary: isVi ? item.titleEn : item.titleVi,
++      changes: isVi ? item.changesVi : item.changesEn,
++      auto: item.auto,
+     }));
+-    return [...adminPublished, ...autoItems]
+-      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || b.version.localeCompare(a.version));
+   }, [entries, locale]);
+ 
+   const isVi = locale === 'vi';
+```
+
 ## [sie-t-tra-ng-tha-i-entitlement-pet-club-qua-seam-20261211-061020-944aab3] Siết trạng thái entitlement Pet Club qua seam storage.ts, giữ Free mỗi ngày [PRM-160]
 <!-- coding-task id=sie-t-tra-ng-tha-i-entitlement-pet-club-qua-seam-20261211-061020-944aab3 -->
 

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ArrowLeft, Calendar, CheckCircle2, Sparkles } from 'lucide-react';
 import type { ChangelogEntry } from '../types/admin';
-import { PUBLIC_CHANGELOG_ENTRIES } from '../lib/changelogData.generated';
+import { buildPublicChangelogItems } from '../lib/publicChangelog';
 
 interface ChangelogViewProps {
   entries: ChangelogEntry[];
@@ -34,34 +34,17 @@ export const ChangelogView: React.FC<ChangelogViewProps> = ({
 }) => {
   const items = useMemo<PublicItem[]>(() => {
     const isVi = locale === 'vi';
-    const adminPublished = entries
-      .filter((e) => e.status === 'published')
-      .map<PublicItem>((e) => ({
-        id: e.id,
-        version: e.version,
-        releaseDate: e.releaseDate,
-        title: isVi ? (e.titleVi ?? e.title) : (e.titleEn ?? e.title),
-        titleSecondary: isVi ? (e.titleEn ?? e.title) : (e.titleVi ?? e.title),
-        changes: isVi ? (e.changesVi ?? e.changes) : (e.changesEn ?? e.changes),
-        auto: e.source === 'auto',
-      }));
-    const adminVersions = new Set(adminPublished.map((i) => i.version));
-    const adminSourceShas = new Set(
-      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string)
-    );
-    const autoItems: PublicItem[] = PUBLIC_CHANGELOG_ENTRIES.filter(
-      (e) => !adminVersions.has(e.version) && !adminSourceShas.has(e.sourceSha)
-    ).map((e) => ({
-      id: e.id,
-      version: e.version,
-      releaseDate: e.releaseDate,
-      title: isVi ? e.titleVi : e.titleEn,
-      titleSecondary: isVi ? e.titleEn : e.titleVi,
-      changes: isVi ? e.changesVi : e.changesEn,
-      auto: true,
+    // PRM-157: shared builder (same one the footer counter reads) so the
+    // rendered list, its header count, and Changelog (N) can never drift.
+    return buildPublicChangelogItems(entries).map((item) => ({
+      id: item.id,
+      version: item.version,
+      releaseDate: item.releaseDate,
+      title: isVi ? item.titleVi : item.titleEn,
+      titleSecondary: isVi ? item.titleEn : item.titleVi,
+      changes: isVi ? item.changesVi : item.changesEn,
+      auto: item.auto,
     }));
-    return [...adminPublished, ...autoItems]
-      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate) || b.version.localeCompare(a.version));
   }, [entries, locale]);
 
   const isVi = locale === 'vi';

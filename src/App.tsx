@@ -88,6 +88,7 @@ import { WordBreakGame } from './components/WordBreakGame';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
 import { AdminZoneView } from './components/AdminZoneView';
 import { ChangelogView } from './components/ChangelogView';
+import { countPublicChangelogEntries } from './lib/publicChangelog';
 import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
 import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
 import { NotePrintModal } from './components/NotePrintModal';
@@ -985,9 +986,13 @@ export default function App() {
     prevPaidAccountRef.current = { sub, paid };
   }, [googleProfile?.sub, isPro]);
   const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
-  const publishedChangelogCount = adminState.changelogs.filter(
-    (c) => c.status === 'published'
-  ).length;
+  // PRM-157: count from the SAME merged builder /changelog renders
+  // (admin-published + generated PUBLIC entries, deduped) — counting only
+  // adminState.changelogs showed 0 while the page listed dozens of releases.
+  const publishedChangelogCount = useMemo(
+    () => countPublicChangelogEntries(adminState.changelogs),
+    [adminState.changelogs],
+  );
   const themeTokens = THEMES[activeThemeId] ?? THEMES['google-flat'];
   const activeFolder =
     state.folders.find((f) => f.id === state.activeFolderId) ?? state.folders[0];
@@ -5195,7 +5200,7 @@ export default function App() {
               onClick={() => navigateToTab('changelog')}
               className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
             >
-              Changelog ({publishedChangelogCount})
+              Changelog (<span className="inline-block min-w-[2ch] text-right tabular-nums">{publishedChangelogCount}</span>)
             </button>
             <button
               type="button"
