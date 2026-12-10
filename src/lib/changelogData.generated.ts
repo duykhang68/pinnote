@@ -6,9 +6,70 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T22:34:07.514Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T22:34:54.667Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0cf5391",
+  "version": "v2026.12.11.33+191.0cf5391",
+  "publicVersion": "v2026.12.11.33",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 05:34:54 GMT+7",
+  "recordedAtIso": "2026-12-10T22:34:54.637Z",
+  "sha": "0cf5391b5bd9706543bec078f9f656814a1ff19f",
+  "shortSha": "0cf5391",
+  "ordinal": 191,
+  "runId": "48663746441",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48663746441",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 375,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "163978e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ff6fac1 [PRM-153] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0cf5391",
+    "type": "ci",
+    "scope": null,
+    "label": "carry PRM tag into changelog bot commit for remote ruleset [PRM-153]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 8,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 66,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 301,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ff6fac15d398dcc24f012093850dd6e749316d51"
+ },
  {
   "id": "deploy-ff6fac1",
   "version": "v2026.12.11.32+189.ff6fac1",

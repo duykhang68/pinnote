@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.33+191.0cf5391] — 2 commits lên production
+<!-- deploy-entry sha=0cf5391b5bd9706543bec078f9f656814a1ff19f version=v2026.12.11.33+191.0cf5391 run=48663746441 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 05:34:54 GMT+7 (2026-12-10T22:34:54.637Z)
+- **Commit deploy:** `0cf5391b5bd9706543bec078f9f656814a1ff19f` (ordinal 191)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48663746441 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +375 / −2 dòng
+- **Tác giả commit:** duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `163978e` (changelog) record successful Cloudflare deploy ff6fac1 [PRM-153] [skip ci]
+
+**ci**
+
+- `0cf5391` carry PRM tag into changelog bot commit for remote ruleset [PRM-153]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 8 | 1 |
+| M | `changelog.md` | 66 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 301 | 1 |
+
 ## [v2026.12.11.32+189.ff6fac1] — 3 commits lên production
 <!-- deploy-entry sha=ff6fac15d398dcc24f012093850dd6e749316d51 version=v2026.12.11.32+189.ff6fac1 run= -->
 
