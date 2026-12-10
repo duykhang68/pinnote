@@ -81,8 +81,10 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
               <span className="font-mono-num text-[10px] font-bold text-[#137333]">/admin/internal-changelog</span>
             </div>
             <div className="font-mono-num text-[10px] text-[#5F6368]">
-              {INTERNAL_CHANGELOG_ENTRIES.length} DEPLOYS · {totalCommits} COMMITS · {totalFiles} FILE ROWS
-              {latest ? ` · LATEST ${latest.version}` : ''}
+              {isVi
+                ? `${INTERNAL_CHANGELOG_ENTRIES.length} PHIÊN DEPLOY · ${totalCommits} COMMIT · ${totalFiles} DÒNG FILE`
+                : `${INTERNAL_CHANGELOG_ENTRIES.length} DEPLOYS · ${totalCommits} COMMITS · ${totalFiles} FILE ROWS`}
+              {latest ? ` · ${isVi ? 'MỚI NHẤT' : 'LATEST'} ${latest.version}` : ''}
             </div>
           </div>
           <span className="px-1.5 py-0.5 bg-[#137333] text-white font-mono-num text-[10px] font-bold shrink-0">
@@ -191,13 +193,13 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
                 </div>
 
                 <div className="font-mono-num text-[10px] text-[#5F6368] flex flex-wrap gap-x-3 gap-y-0.5">
-                  <span>{e.commitCount} commits</span>
-                  <span>{e.fileCount} files</span>
+                  <span>{e.commitCount} {isVi ? 'commit' : 'commits'}</span>
+                  <span>{e.fileCount} {isVi ? 'tệp' : 'files'}</span>
                   <span>+{e.additions} / −{e.deletions}</span>
-                  {e.binaryCount > 0 && <span>{e.binaryCount} binary</span>}
-                  <span>ordinal {e.ordinal}</span>
-                  {e.trigger && <span>trigger: {e.trigger}</span>}
-                  {e.actor && <span>by {e.actor}</span>}
+                  {e.binaryCount > 0 && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
+                  <span>{isVi ? 'thứ tự' : 'ordinal'} {e.ordinal}</span>
+                  {e.trigger && <span>{isVi ? 'kích hoạt:' : 'trigger:'} {e.trigger}</span>}
+                  {e.actor && <span>{isVi ? 'bởi' : 'by'} {e.actor}</span>}
                   <span>{Object.entries(typeCounts).map(([t, n]) => `${t}×${n}`).join(' · ')}</span>
                 </div>
 

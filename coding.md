@@ -51,6 +51,66 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [batch-4-pha-n-7-chua-n-hoa-ngo-n-ngu-nha-t-ky-no-20261210-232157-ac741ab] Batch 4 (phần 7): Chuẩn hoá ngôn ngữ Nhật ký nội bộ
+<!-- coding-task id=batch-4-pha-n-7-chua-n-hoa-ngo-n-ngu-nha-t-ky-no-20261210-232157-ac741ab -->
+
+- **Thời điểm ghi nhận:** 2026-12-10 23:21:57 GMT+7 (2026-12-10T16:21:57.071Z)
+- **HEAD lúc ghi:** `ac741ab018f5ce991951011f8d589fa1ae3b355f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +10 / −8 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Batch 4 (part 7): Single-language Internal Changelog
+- **VI:** AdminInternalChangelogTab vốn đã chọn ngôn ngữ qua isVi; chuyển nốt dòng thống kê phiên/commit/file và các nhãn nhỏ (commit/tệp/binary/thứ tự/kích hoạt) sang theo locale. Audit-locale: 0 vi phạm trên file.
+- **EN:** AdminInternalChangelogTab already selected language via isVi; converted the remaining stats line and small labels (commits/files/binary/ordinal/trigger/actor) to locale rendering. audit-locale: 0 violations on the file.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/admin/AdminInternalChangelogTab.tsx` | 10 | 8 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/admin/AdminInternalChangelogTab.tsx b/src/components/admin/AdminInternalChangelogTab.tsx
+index f0f3504..5bae903 100644
+--- a/src/components/admin/AdminInternalChangelogTab.tsx
++++ b/src/components/admin/AdminInternalChangelogTab.tsx
+@@ -81,8 +81,10 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
+               <span className="font-mono-num text-[10px] font-bold text-[#137333]">/admin/internal-changelog</span>
+             </div>
+             <div className="font-mono-num text-[10px] text-[#5F6368]">
+-              {INTERNAL_CHANGELOG_ENTRIES.length} DEPLOYS · {totalCommits} COMMITS · {totalFiles} FILE ROWS
+-              {latest ? ` · LATEST ${latest.version}` : ''}
++              {isVi
++                ? `${INTERNAL_CHANGELOG_ENTRIES.length} PHIÊN DEPLOY · ${totalCommits} COMMIT · ${totalFiles} DÒNG FILE`
++                : `${INTERNAL_CHANGELOG_ENTRIES.length} DEPLOYS · ${totalCommits} COMMITS · ${totalFiles} FILE ROWS`}
++              {latest ? ` · ${isVi ? 'MỚI NHẤT' : 'LATEST'} ${latest.version}` : ''}
+             </div>
+           </div>
+           <span className="px-1.5 py-0.5 bg-[#137333] text-white font-mono-num text-[10px] font-bold shrink-0">
+@@ -191,13 +193,13 @@ export const AdminInternalChangelogTab: React.FC<AdminInternalChangelogTabProps>
+                 </div>
+ 
+                 <div className="font-mono-num text-[10px] text-[#5F6368] flex flex-wrap gap-x-3 gap-y-0.5">
+-                  <span>{e.commitCount} commits</span>
+-                  <span>{e.fileCount} files</span>
++                  <span>{e.commitCount} {isVi ? 'commit' : 'commits'}</span>
++                  <span>{e.fileCount} {isVi ? 'tệp' : 'files'}</span>
+                   <span>+{e.additions} / −{e.deletions}</span>
+-                  {e.binaryCount > 0 && <span>{e.binaryCount} binary</span>}
+-                  <span>ordinal {e.ordinal}</span>
+-                  {e.trigger && <span>trigger: {e.trigger}</span>}
+-                  {e.actor && <span>by {e.actor}</span>}
++                  {e.binaryCount > 0 && <span>{e.binaryCount} {isVi ? 'nhị phân' : 'binary'}</span>}
++                  <span>{isVi ? 'thứ tự' : 'ordinal'} {e.ordinal}</span>
++                  {e.trigger && <span>{isVi ? 'kích hoạt:' : 'trigger:'} {e.trigger}</span>}
++                  {e.actor && <span>{isVi ? 'bởi' : 'by'} {e.actor}</span>}
+                   <span>{Object.entries(typeCounts).map(([t, n]) => `${t}×${n}`).join(' · ')}</span>
+                 </div>
+```
+
 ## [batch-4-pha-n-6-chua-n-hoa-ngo-n-ngu-api-ops-tro-20261210-232127-a0e021a] Batch 4 (phần 6): Chuẩn hoá ngôn ngữ API Ops trong Admin
 <!-- coding-task id=batch-4-pha-n-6-chua-n-hoa-ngo-n-ngu-api-ops-tro-20261210-232127-a0e021a -->
 
