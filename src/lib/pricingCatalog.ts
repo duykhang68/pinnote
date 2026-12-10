@@ -17,7 +17,7 @@ export interface PricingTier {
   billingNote: BilingualText;
   amountUsd: number;
   mappedAdminTier: Exclude<PlanTier, 'Free'>;
-  tag?: { text: string; bg: string; color: string };
+  tag?: { text: BilingualText; bg: string; color: string };
   category: PricingCategory;
 }
 
@@ -32,7 +32,7 @@ export const PRICING_TIERS: PricingTier[] = [
     amountUsd: 48,
      mappedAdminTier: 'Pro Yearly',
     category: 'subscription',
-    tag: { text: 'BEST VALUE', bg: '#34A853', color: '#FFFFFF' },
+    tag: { text: { vi: 'ƯU ĐÃI NHẤT', en: 'BEST VALUE' }, bg: '#34A853', color: '#FFFFFF' },
   },
   {
     id: 'monthly',
@@ -53,7 +53,7 @@ export const PRICING_TIERS: PricingTier[] = [
     amountUsd: 60,
      mappedAdminTier: 'Pro Yearly',
     category: 'subscription',
-    tag: { text: 'MULTI', bg: '#4285F4', color: '#FFFFFF' },
+    tag: { text: { vi: 'NHIỀU HỒ SƠ', en: 'MULTI' }, bg: '#4285F4', color: '#FFFFFF' },
   },
   {
     id: 'student',
@@ -67,14 +67,14 @@ export const PRICING_TIERS: PricingTier[] = [
   },
   {
     id: 'daily-limit',
-    name: { vi: 'Daily Limit', en: 'Daily Limit' },
+    name: { vi: 'Flash $1', en: 'Daily Limit' },
     price: '$1',
     period: { vi: '/flash', en: '/flash' },
     billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
     amountUsd: 1,
      mappedAdminTier: 'Pro Monthly',
     category: 'one-time-promo',
-    tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
+    tag: { text: { vi: 'KHUYẾN MÃI', en: 'PROMO' }, bg: '#FBBC05', color: '#202124' },
   },
   {
     id: 'lifetime',
@@ -85,19 +85,19 @@ export const PRICING_TIERS: PricingTier[] = [
     amountUsd: 99,
      mappedAdminTier: 'Lifetime',
     category: 'one-time-promo',
-    tag: { text: 'FOREVER', bg: '#FBBC05', color: '#202124' },
+    tag: { text: { vi: 'VĨNH VIỄN', en: 'FOREVER' }, bg: '#FBBC05', color: '#202124' },
   },
 ];
 
 
 export const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
   { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
-  { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
-  { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
-  { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
-  { id: 'pack-3', name: { vi: '3-Devices / Profiles', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
-  { id: 'lifetime', name: { vi: 'Lifetime License', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
+  { id: 'daily-limit', name: { vi: 'Flash $1', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
+  { id: 'monthly', name: { vi: 'Hằng tháng', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
+  { id: 'student', name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
+  { id: 'yearly', name: { vi: 'Theo năm', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
+  { id: 'pack-3', name: { vi: '3 thiết bị / hồ sơ', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
+  { id: 'lifetime', name: { vi: 'Trọn đời', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
 ];
 
 /**
@@ -170,7 +170,7 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
     },
   },
   {
-    feature: { vi: 'Pomodoro Focus Timer', en: 'Pomodoro Focus Timer' },
+    feature: { vi: 'Hẹn giờ Pomodoro', en: 'Pomodoro Focus Timer' },
     cells: {
       free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
       'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
@@ -278,6 +278,17 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
     },
   },
 ];
+
+/** Localized display label for a stored planTier enum value (badges/sentences). */
+export function formatPlanTierLabel(planTier: string | null | undefined, locale: 'vi' | 'en'): string {
+  switch (planTier) {
+    case 'Pro Yearly': return locale === 'vi' ? 'Pro theo năm' : 'Pro Yearly';
+    case 'Pro Monthly': return locale === 'vi' ? 'Pro hằng tháng' : 'Pro Monthly';
+    case 'Lifetime': return locale === 'vi' ? 'Trọn đời' : 'Lifetime';
+    case 'Free': return locale === 'vi' ? 'Miễn phí' : 'Free';
+    default: return String(planTier || (locale === 'vi' ? 'Miễn phí' : 'Free'));
+  }
+}
 
 export function getPricingTier(id: string | null | undefined): PricingTier {
   return PRICING_TIERS.find((t) => t.id === id) ?? PRICING_TIERS[0];

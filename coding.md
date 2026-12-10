@@ -51,6 +51,639 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [i18n-batch1-pricing-checkout] Batch 1 i18n: Pricing/Checkout một ngôn ngữ + CI guard
+<!-- coding-task id=i18n-batch1-pricing-checkout -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:20:11 GMT+7 (2026-12-10T20:20:11.816Z)
+- **HEAD lúc ghi:** `32b0d875074df346db212b960f2aeb3fec3c61b3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 8 file · +161 / −64 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** i18n Batch 1: single-language Pricing/Checkout + CI guard
+- **VI:** Hoàn tất Batch 1 localization cho ProUpgradeView/CheckoutView/PricingLivePreview/pricingCatalog/promoCodes: tên gói phía vi dịch sạch (Hằng tháng, Theo năm, Học sinh/Giáo viên, 3 thiết bị/hồ sơ, Trọn đời, Flash ), badge gói song ngữ BilingualText, helper formatPlanTierLabel cho badge/câu thành công, bỏ đoạn EN chèn trong câu VI ở CheckoutView, nút COPY localize + min-w cố định, placeholder email/key theo locale, sample LivePreview đồng bộ khi toggle VI/EN, nhận diện segment học sinh theo cả tên VI. scripts/audit-locale.mjs mở rộng (vi chứa EN plan/sentence, en rò VI, mẫu chồng VI/EN) đạt 0 vi phạm trên 5 file Batch 1 và thành bước CI bắt buộc trong cloudflare-pages.yml; AGENTS.md khóa governance theo batch (Batch 1 xong → Batch 2 Auth → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin). Backlog toàn app còn 219 dòng audit ở 46 file (Admin Zone/Blog/Branding/Discovery) sẽ báo cáo ở các batch sau.
+- **EN:** Complete Batch 1 localization for ProUpgradeView/CheckoutView/PricingLivePreview/pricingCatalog/promoCodes: clean Vietnamese plan names (Hằng tháng, Theo năm, Học sinh/Giáo viên, 3 thiết bị/hồ sơ, Trọn đời, Flash ), bilingual BilingualText plan tags, formatPlanTierLabel helper for badges/success sentences, removed the embedded EN parenthetical from a VI sentence in CheckoutView, localized COPY button with fixed min-width, locale-aware email/key placeholders, LivePreview sample syncs on VI/EN toggle, student segment detection also matches the Vietnamese plan name. scripts/audit-locale.mjs extended (EN plan names/EN sentences in vi fields, VI leaking into en, stacked VI/EN patterns) passes with 0 violations on the 5 Batch 1 files and is now a mandatory CI step in cloudflare-pages.yml; AGENTS.md locks the batch governance (Batch 1 done → Batch 2 Auth → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin). App-wide backlog remains 219 audited lines across 46 files (Admin Zone/Blog/Branding/Discovery), to be handled in later batches.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 5 | 0 |
+| M | `AGENTS.md` | 36 | 0 |
+| M | `scripts/audit-locale.mjs` | 40 | 0 |
+| M | `src/components/CheckoutView.tsx` | 23 | 23 |
+| M | `src/components/PricingLivePreview.tsx` | 5 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 23 | 23 |
+| M | `src/lib/pricingCatalog.ts` | 24 | 13 |
+| M | `src/lib/promoCodes.ts` | 5 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index ea4cbe9..55e44b6 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -48,6 +48,11 @@ jobs:
+       - name: Install dependencies
+         run: bun install --frozen-lockfile
+ 
++      # Single-language guard (Batch 1): Pricing/Checkout surface must stay
++      # free of stacked VI+EN strings and English inside `vi` fields.
++      - name: Audit single-language Pricing surface (i18n guard)
++        run: node scripts/audit-locale.mjs src/components/ProUpgradeView.tsx src/components/CheckoutView.tsx src/components/PricingLivePreview.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
++
+       - name: Check Cloudflare secrets are configured
+         id: cf-secrets
+         env:
+diff --git a/AGENTS.md b/AGENTS.md
+index 2898fd2..2ab3093 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -385,6 +385,42 @@ never stack languages. Before every commit, audit the changed files
+ for leftover hard-coded strings; legacy English-only surfaces must be
+ reported honestly as remaining backlog, never claimed as translated.
+ 
++**Quản trị localization theo batch (khóa thường trực):** lõi locale không
++được phá vỡ — `loadInitialLocale()` mặc định `vi`, chỉ `?lang=` hoặc
++preference đã lưu mới thắng; shell cốt lõi (bottom tab bar, account menu,
++Duo Pane 2 selector, sync badges) chuyển ngôn ngữ tức thì qua toggle
++`VI|EN` ở header và phải giữ nguyên. Cổng kiểm tra trước commit + CI:
++`node scripts/audit-locale.mjs <các file của batch>` phải báo **0 vi
++phạm** (JSX text cứng, tên gói tiếng Anh trong trường `vi`, câu tiếng Anh
++trong `vi`, tiếng Việt rò vào `en`, mẫu chồng `VI / EN` trong một literal);
++workflow deploy chạy audit này trên các file Batch 1 (Pricing/Checkout)
++như một bước CI bắt buộc. Dọn backlog theo batch và báo cáo trung thực
++mỗi batch: **Batch 1 Pricing/Checkout (đã xong)** → Batch 2 Tài khoản/
++AuthView → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin
++Zone. Bề mặt ngoài batch hiện tại còn sót chuỗi cứng phải được liệt kê
++bằng số liệu audit trong báo cáo cuối task, không im lặng bỏ qua.
++Đường ống soạn chuỗi mới: Việt trước → dịch English sạch → nối qua
++dictionary/`pick` tập trung, kèm audit 0 vi phạm cho file đã chạm.
++
++**Batch localization governance (permanent lock):** the core locale engine
++must not be broken — `loadInitialLocale()` defaults to `vi`, only `?lang=`
++or a saved preference wins; the core shell (bottom tab bar, account menu,
++Duo Pane 2 selector, sync badges) switches instantly via the header
++`VI|EN` toggle and stays intact. Pre-commit + CI gate:
++`node scripts/audit-locale.mjs <batch files>` must report **0 violations**
++(hard-coded JSX text, English plan names inside `vi` fields, English
++sentences in `vi`, Vietnamese leaking into `en`, stacked `VI / EN`
++patterns in one literal); the deploy workflow runs this audit on the
++Batch 1 (Pricing/Checkout) files as a mandatory CI step. Clean the
++backlog batch by batch and report honestly per batch: **Batch 1
++Pricing/Checkout (done)** → Batch 2 Account/AuthView → Batch 3
++Focus/Backup/Themes → Batch 4 Developer API & Admin Zone. Surfaces
++outside the current batch that still carry hard-coded strings must be
++listed with audit counts in the final task report, never silently
++skipped. New-string pipeline: Vietnamese first → clean English →
++wired through the centralized dictionary/`pick`, with a 0-violation
++audit for every touched file.
++
+ ## Quy ước thường trực / Standing conventions
+ 
+ - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
+diff --git a/scripts/audit-locale.mjs b/scripts/audit-locale.mjs
+index 9a01c8f..5801a39 100644
+--- a/scripts/audit-locale.mjs
++++ b/scripts/audit-locale.mjs
+@@ -14,11 +14,51 @@ if (!files.length) {
+   process.exit(2);
+ }
+ 
++const VI_DIACRITIC = /[àáâãèéêìíòóôõùúăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;
++const EN_STOPWORDS = /\b(the|and|your|you|with|from|this|that|are|will|when|once|per|not|yet)\b/gi;
++// English plan names that must never appear inside a `vi:` string (Batch 1+).
++const EN_PLAN_TOKENS = /\b(Daily Limit|Lifetime License|Student\s*\/\s*Educator|Student\/Educator|3-Devices\/Profiles|\bMonthly\b|\bYearly\b)/;
++
++function auditStringLiteral(file, lineNo, literal, violationsRef) {
++  const text = literal.trim();
++  if (text.length < 8) return;
++  const hasDiacritic = VI_DIACRITIC.test(text);
++  // Stacked VI + EN inside one literal: diacritic text + separator + EN stopword.
++  if (hasDiacritic && /\s(\/|·)\s[A-Za-z]*\b(the|and|your|are|will|once|when|not|yet)\b/.test(text)) {
++    console.log(`${file}:${lineNo}: STACKED ${text.slice(0, 110)}`);
++    violationsRef.count++;
++  }
++}
++
+ let violations = 0;
+ for (const file of files) {
+   const src = readFileSync(file, 'utf8');
+   const lines = src.split('\n');
++  const counter = { count: 0 };
+   lines.forEach((line, idx) => {
++    // Bilingual-pair field checks (vi:/en: literals in pick/catalog data).
++    for (const m of line.matchAll(/\b(vi|en):\s*(?:'([^']*)'|"([^"]*)"|`([^`]*)`)/g)) {
++      const field = m[1];
++      const text = (m[2] ?? m[3] ?? m[4] ?? '').trim();
++      if (text.length < 4) continue;
++      if (field === 'vi') {
++        if (EN_PLAN_TOKENS.test(text)) {
++          console.log(`${file}:${idx + 1}: VI-EN-PLAN ${text.slice(0, 110)}`);
++          counter.count++;
++        } else if (!VI_DIACRITIC.test(text) && (text.match(EN_STOPWORDS) || []).length >= 2) {
++          console.log(`${file}:${idx + 1}: VI-EN-SENTENCE ${text.slice(0, 110)}`);
++          counter.count++;
++        }
++      } else if (VI_DIACRITIC.test(text)) {
++        console.log(`${file}:${idx + 1}: EN-VI-LEAK ${text.slice(0, 110)}`);
++        counter.count++;
++      }
++    }
++    // Stacked literals anywhere on the line.
++    for (const m of line.matchAll(/'([^']*)'|`([^`]*)`/g)) {
++      auditStringLiteral(file, idx + 1, m[1] ?? m[2] ?? '', counter);
++    }
++    violations += counter.count; counter.count = 0;
+     // JSX text nodes: >Some Sentence< with at least two words.
+     const re = />([^<>{}]+)</g;
+     let m;
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 7a07cfb..390fa4d 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -21,7 +21,7 @@ import {
+   validatePromoRedemption,
+   type PromoUserSegment,
+ } from '../lib/promoCodes';
+-import { getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
++import { formatPlanTierLabel, getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+ import { buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
+ import type { PricingPlanId, ProLicense } from '../types/notes';
+ import type { PlanTier, PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
+@@ -121,7 +121,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   const promoSegment: PromoUserSegment | null = useMemo(() => {
+     if (!googleProfile) return null;
+     const label = license.plan || '';
+-    if (label.toLowerCase().includes('student')) return 'student';
++    if (label.toLowerCase().includes('student') || label.toLowerCase().includes('học sinh')) return 'student';
+     if (entitlement.planTier === 'Lifetime') return 'lifetime';
+     if (entitlement.planTier === 'Pro Yearly') return 'pro_yearly';
+     if (entitlement.planTier === 'Pro Monthly') return 'pro_monthly';
+@@ -247,7 +247,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+     }
+     if (studentBlocked) {
+       setActivationError(pick({
+-        vi: 'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
++        vi: 'Gói Học sinh/Giáo viên yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
+         en: 'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.',
+       }));
+       return;
+@@ -325,8 +325,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)]">
+               {activated
+                 ? pick({
+-                    vi: `Gói ${entitlement.planTier} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
+-                    en: `The ${entitlement.planTier} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
++                    vi: `Gói ${formatPlanTierLabel(entitlement.planTier, locale)} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
++                    en: `The ${formatPlanTierLabel(entitlement.planTier, locale)} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
+                   })
+                 : pick({
+                     vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
+@@ -408,7 +408,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                     color: entitlement.planTier !== 'Free' ? '#FFFFFF' : '#137333',
+                   }}
+                 >
+-                  {entitlement.planTier.toUpperCase()}
++                  {formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()}
+                 </span>
+               </div>
+             ) : (
+@@ -456,13 +456,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             </div>
+             {dailyClosed && (
+               <p role="status" className="m-0 text-[11px] text-[#B06000]">
+-                {pick({ vi: 'Cửa sổ flash Daily Limit $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
++                {pick({ vi: 'Cửa sổ flash $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
+               </p>
+             )}
+             {studentBlocked && (
+               <p role="alert" className="m-0 text-[11px] px-2.5 py-2 border border-[#B06000] bg-[#FEF7E0] text-[#B06000]">
+                 {pick({
+-                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Student/Educator tại đây.',
++                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Học sinh/Giáo viên tại đây.',
+                   en: 'Your current Google account is not on an academic domain (*.edu / *.edu.vn), so the Student/Educator plan cannot be purchased here.',
+                 })}
+               </p>
+@@ -596,11 +596,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                       )}
+                     </div>
+                     <div className="space-y-1.5 min-w-0 flex-1 text-[11px]">
+-                      <CopyRow label={pick({ vi: 'Ngân hàng (BIN)', en: 'Bank (BIN)' })} value={vietqrConfig.bankBin} onCopy={copyText} />
+-                      <CopyRow label={pick({ vi: 'Số tài khoản', en: 'Account number' })} value={vietqrConfig.accountNumber} onCopy={copyText} />
+-                      {vietqrConfig.accountName && <CopyRow label={pick({ vi: 'Chủ tài khoản', en: 'Account holder' })} value={vietqrConfig.accountName} onCopy={copyText} />}
+-                      <CopyRow label={pick({ vi: 'Số tiền', en: 'Amount' })} value={String(totalVnd)} onCopy={copyText} />
+-                      <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} mono />
++                      <CopyRow label={pick({ vi: 'Ngân hàng (BIN)', en: 'Bank (BIN)' })} value={vietqrConfig.bankBin} onCopy={copyText} locale={locale} />
++                      <CopyRow label={pick({ vi: 'Số tài khoản', en: 'Account number' })} value={vietqrConfig.accountNumber} onCopy={copyText} locale={locale} />
++                      {vietqrConfig.accountName && <CopyRow label={pick({ vi: 'Chủ tài khoản', en: 'Account holder' })} value={vietqrConfig.accountName} onCopy={copyText} locale={locale} />}
++                      <CopyRow label={pick({ vi: 'Số tiền', en: 'Amount' })} value={String(totalVnd)} onCopy={copyText} locale={locale} />
++                      <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} locale={locale} mono />
+                       <p className="m-0 pt-1 leading-relaxed text-[var(--ws-muted)]">
+                         {pick({
+                           vi: 'Quét mã hoặc chuyển đúng số tiền + nội dung ghi chú ở trên. Sai memo có thể làm chậm duyệt — hãy giữ nguyên mẫu SHDAY.',
+@@ -644,8 +644,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                         en: 'No automatic VietQR receiver is configured on the server yet — you can still transfer the amount and memo below, then submit your reference for admin approval as before.',
+                       })}
+                     </p>
+-                    <CopyRow label={pick({ vi: 'Số tiền (VND)', en: 'Amount (VND)' })} value={String(totalVnd)} onCopy={copyText} />
+-                    <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} mono />
++                    <CopyRow label={pick({ vi: 'Số tiền (VND)', en: 'Amount (VND)' })} value={String(totalVnd)} onCopy={copyText} locale={locale} />
++                    <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} locale={locale} mono />
+                   </div>
+                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                     <input
+@@ -677,14 +677,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                 <p className="m-0 text-xs text-[#5F6368]">{pick({ vi: 'Đang kiểm tra cấu hình thanh toán thẻ…', en: 'Checking card-payment configuration…' })}</p>
+               ) : dailyClosed ? (
+                 <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Flash sale Daily Limit $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}</div>
++                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Flash sale $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}</div>
+                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                     {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold. Pick another plan above.' })}
+                   </p>
+                 </div>
+               ) : studentBlocked ? (
+                 <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-1.5" role="alert">
+-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Student', en: 'Academic email required for Student' })}</div>
++                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Học sinh/Giáo viên', en: 'Academic email required for Student' })}</div>
+                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                     {pick({
+                       vi: 'Tài khoản Google hiện tại không thuộc miền *.edu / *.edu.vn. Hãy đăng xuất và dùng tài khoản trường cấp, hoặc chọn gói khác.',
+@@ -699,8 +699,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                   </div>
+                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                     {pick({
+-                      vi: 'Cổng Polar chưa mở thanh toán live cho gói này (Payments are currently unavailable). Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
+-                      en: 'Polar has not opened live payments for this plan yet (Payments are currently unavailable). No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
++                      vi: 'Cổng Polar chưa mở thanh toán live cho gói này. Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
++                      en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
+                     })}
+                   </p>
+                   <button type="button" onClick={() => setPaymentMethod('qr')} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
+@@ -755,7 +755,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   );
+ };
+ 
+-const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; onCopy: (value: string, label: string) => void }> = ({ label, value, mono, onCopy }) => (
++const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; locale?: SupportedLocale; onCopy: (value: string, label: string) => void }> = ({ label, value, mono, locale = 'vi', onCopy }) => (
+   <div className="flex items-center justify-between gap-2 min-w-0">
+     <div className="min-w-0">
+       <span className="block text-[9px] font-bold uppercase tracking-wide text-[#5F6368]">{label}</span>
+@@ -764,11 +764,11 @@ const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; onCopy:
+     <button
+       type="button"
+       onClick={() => onCopy(value, label)}
+-      aria-label={`Copy ${label}`}
+-      className="min-h-[32px] px-2 inline-flex items-center gap-1 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[10px] font-bold text-[#202124] cursor-pointer shrink-0"
++      aria-label={locale === 'vi' ? `Sao chép ${label}` : `Copy ${label}`}
++      className="min-h-[32px] min-w-[72px] px-2 inline-flex items-center justify-center gap-1 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[10px] font-bold text-[#202124] cursor-pointer shrink-0"
+     >
+       <Copy className="w-3 h-3" />
+-      <span>COPY</span>
++      <span>{locale === 'vi' ? 'SAO CHÉP' : 'COPY'}</span>
+     </button>
+   </div>
+ );
+diff --git a/src/components/PricingLivePreview.tsx b/src/components/PricingLivePreview.tsx
+index 83f5482..b3b0818 100644
+--- a/src/components/PricingLivePreview.tsx
++++ b/src/components/PricingLivePreview.tsx
+@@ -21,6 +21,11 @@ export const PricingLivePreview: React.FC<PricingLivePreviewProps> = ({ locale,
+   const [value, setValue] = useState(() => (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN));
+   const toastedRef = React.useRef(false);
+ 
++  // Keep the untouched sample in the active language when toggling VI/EN.
++  React.useEffect(() => {
++    setValue((prev) => (prev === SAMPLE_VI || prev === SAMPLE_EN ? (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN) : prev));
++  }, [locale]);
++
+   return (
+     <section
+       className="bg-[var(--ws-surface)] border border-[var(--ws-border)] border-l-[3px] border-l-[#4285F4]"
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 38d9d2b..1af75bf 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -28,7 +28,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
+-import { COMPARISON_COLUMNS, COMPARISON_ROWS, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
++import { COMPARISON_COLUMNS, COMPARISON_ROWS, formatPlanTierLabel, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+ import { PricingLivePreview } from './PricingLivePreview';
+ 
+ 
+@@ -167,14 +167,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         : tierId === 'pack-3'
+           ? [
+               { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
+-              { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++              { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
+               { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+             ]
+           : tierId === 'student'
+             ? [
+                 { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
+                 { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
+-                { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
++                { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
+               ]
+             : tierId === 'monthly'
+               ? [
+@@ -183,7 +183,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
+                 ]
+               : [
+-                  { vi: 'Tiết kiệm 20% so với Monthly', en: 'Save 20% vs Monthly' },
++                  { vi: 'Tiết kiệm 20% so với gói hằng tháng', en: 'Save 20% vs Monthly' },
+                   { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
+                   { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+                 ];
+@@ -287,7 +287,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               : entitlement.effectiveRole === 'admin'
+                 ? { label: pick({ vi: 'ADMIN · ĐANG HOẠT ĐỘNG', en: 'ADMIN · ACTIVE' }), bg: '#137333', color: '#FFFFFF' }
+                 : entitlement.planTier !== 'Free'
+-                  ? { label: pick({ vi: `${entitlement.planTier.toUpperCase()} · ĐANG HOẠT ĐỘNG`, en: `${entitlement.planTier.toUpperCase()} · ACTIVE` }), bg: '#34A853', color: '#FFFFFF' }
++                  ? { label: pick({ vi: `${formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()} · ĐANG HOẠT ĐỘNG`, en: `${formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()} · ACTIVE` }), bg: '#34A853', color: '#FFFFFF' }
+                   : { label: pick({ vi: 'GÓI MIỄN PHÍ', en: 'FREE TIER' }), bg: '#E6F4EA', color: '#137333' };
+ 
+   return (
+@@ -380,7 +380,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 </span>
+               </div>
+               <p className="text-xs font-mono-num text-[var(--ws-muted)]">
+-                {license.key} · {license.plan}
++                {license.key} · {license.plan === 'Free Pro via Review' ? pick({ vi: 'Pro miễn phí qua Review', en: 'Free Pro via Review' }) : license.plan}
+                 {license.activatedAt ? ` · ${new Date(license.activatedAt).toLocaleDateString()}` : ''}
+                 {license.googleSub ? ` · SUB ${license.googleSub.slice(-6)}` : ''}
+               </p>
+@@ -459,7 +459,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               <div className="flex items-center gap-2 min-w-0">
+                 <Terminal className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
+                 <span className="text-[#202124]">
+-                  {pick({ vi: 'Đã gồm Paid Sync API: Pro Monthly (10K req/tháng), Pro Yearly (50K + ghi/webhook), Lifetime (150K/tháng) · Gói mở rộng miễn phí từ $9/năm.', en: 'Paid Sync API included: Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.' })}
++                  {pick({ vi: 'Đã gồm Paid Sync API: gói hằng tháng (10K req/tháng), gói theo năm (50K + ghi/webhook), Trọn đời (150K/tháng) · Gói mở rộng miễn phí từ $9/năm.', en: 'Paid Sync API included: Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.' })}
+                 </span>
+               </div>
+               <button
+@@ -558,7 +558,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                             className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
+                             style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
+                           >
+-                            {tier.tag.text}
++                            {pick(tier.tag.text)}
+                           </span>
+                         )}
+                       </span>
+@@ -610,7 +610,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             </div>
+             <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
+               {pick({
+-                vi: 'Giá Pro Yearly giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
++                vi: 'Giá Pro theo năm giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
+                 en: 'A deep Pro Yearly discount for academic emails (*.edu / *.edu.vn) — verified right at checkout and bound directly to your Google account.',
+               })}
+             </p>
+@@ -664,7 +664,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             >
+               <caption className="sr-only">
+                 {pick({
+-                  vi: 'Bảng so sánh quyền lợi chi tiết từng gói PinNote: Miễn phí, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles và Lifetime License',
++                  vi: 'Bảng so sánh quyền lợi chi tiết từng gói PinNote: Miễn phí, Flash $1, Hằng tháng, Học sinh/Giáo viên, Theo năm, 3 thiết bị/hồ sơ và Trọn đời',
+                   en: 'Detailed PinNote plan benefits comparison: Free, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles and Lifetime License',
+                 })}
+               </caption>
+@@ -731,19 +731,19 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+           <ul className="m-0 space-y-1 pl-4 text-[10px] leading-relaxed text-[var(--ws-muted)]">
+             <li>
+               {pick({
+-                vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho Lifetime License; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
++                vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho gói Trọn đời; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
+                 en: 'Clean watermark-free A4 PDF export is Lifetime License only; every other plan (including paid Pro) can still print/PDF with the verification footer.',
+               })}
+             </li>
+             <li>
+               {pick({
+-                vi: 'Gói 3-Devices/Profiles cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
++                vi: 'Gói 3 thiết bị/hồ sơ cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
+                 en: 'The 3-Devices/Profiles plan licenses 3 profiles — entitlement binds to your signed-in Google account (PWA + Chrome Extension sync); device count is not technically enforced in the current build.',
+               })}
+             </li>
+             <li>
+               {pick({
+-                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit flash sale đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
++                vi: 'Học sinh / Giáo viên áp dụng xác thực email học thuật khi kích hoạt; đợt Flash $1 đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
+                 en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
+               })}
+             </li>
+@@ -784,16 +784,16 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 },
+               },
+               {
+-                q: { vi: 'Ưu đãi Student/Educator $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
++                q: { vi: 'Ưu đãi Học sinh/Giáo viên $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
+                 a: {
+                   vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán thẻ Polar lẫn gửi yêu cầu VietQR.',
+                   en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked at both Polar card checkout and the VietQR request step.',
+                 },
+               },
+               {
+-                q: { vi: 'Lifetime $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
++                q: { vi: 'Gói Trọn đời $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
+                 a: {
+-                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ riêng Lifetime.',
++                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ dành riêng cho gói Trọn đời.',
+                   en: 'Yes — one payment, permanent Pro, and the same update stream as every other plan, plus clean watermark-free A4 PDF export exclusive to Lifetime.',
+                 },
+               },
+@@ -840,13 +840,13 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+ 
+       {/* Daily Limit — promo-code-only redemption (Google SSO required) */}
+       {selectedPlan === 'daily-limit' && (
+-        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label={pick({ vi: 'Đổi mã promo Daily Limit', en: 'Redeem Daily Limit promo code' })}>
++        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label={pick({ vi: 'Đổi mã promo Flash $1', en: 'Redeem Daily Limit promo code' })}>
+           <div className="p-3.5 space-y-2">
+             <div className="flex flex-wrap items-center justify-between gap-2">
+               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
+                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
+                 <span>
+-                  {pick({ vi: 'Daily Limit — flash sale thẻ Polar hoặc mã promo', en: 'Daily Limit — flash sale by Polar card or promo code' })}
++                  {pick({ vi: 'Flash $1 — bán chớp bằng thẻ Polar hoặc mã promo', en: 'Daily Limit — flash sale by Polar card or promo code' })}
+                   <span className="block text-[9px] font-medium text-[#5F6368]">$1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
+                 </span>
+               </div>
+@@ -873,7 +873,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+ 
+             {dailyLimitWindow.status === 'closed' ? (
+               <p className="m-0 text-xs leading-relaxed text-[#5F6368]" role="status">
+-                {pick({ vi: 'Cửa sổ Daily Limit đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.', en: 'The Daily Limit window has closed — promo codes can no longer be redeemed. Choose another plan above.' })}
++                {pick({ vi: 'Cửa sổ Flash $1 đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.', en: 'The Daily Limit window has closed — promo codes can no longer be redeemed. Choose another plan above.' })}
+               </p>
+             ) : googleProfile ? (
+               <form
+@@ -895,7 +895,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                       setPromoResult(null);
+                     }}
+                     placeholder={pick({ vi: 'Nhập mã promo (ví dụ DAILY100-XXXXXXXX)', en: 'Enter promo code (e.g. DAILY100-XXXXXXXX)' })}
+-                    aria-label={pick({ vi: 'Mã promo Daily Limit', en: 'Daily Limit promo code' })}
++                    aria-label={pick({ vi: 'Mã promo Flash $1', en: 'Daily Limit promo code' })}
+                     disabled={dailyLimitWindow.status !== 'open'}
+                     className="sm:col-span-8 min-h-[44px] px-3 font-mono-num text-xs uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)] disabled:opacity-50"
+                   />
+@@ -1005,7 +1005,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
+               <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
+                 <div className="text-xs font-bold text-[#202124]">
+-                  {pick({ vi: 'Flash sale Daily Limit $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}
++                  {pick({ vi: 'Flash sale $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}
+                 </div>
+                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+                   {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.' })}
+@@ -1147,7 +1147,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 value={emailInput}
+                 readOnly={Boolean(googleProfile)}
+                 onChange={(e) => setEmailInput(e.target.value)}
+-                placeholder="you@domain.com"
++                placeholder={pick({ vi: 'ban@tenmien.com', en: 'you@domain.com' })}
+                 className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+               />
+             </div>
+@@ -1164,7 +1164,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                   setKeyInput(e.target.value);
+                   setErrorMessage('');
+                 }}
+-                placeholder="PRO-2026-UNLOCK"
++                placeholder="PRO-2026-XXXX"
+                 className="w-full min-h-[38px] px-3 text-xs font-mono-num uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
+               />
+             </div>
+diff --git a/src/lib/pricingCatalog.ts b/src/lib/pricingCatalog.ts
+index 2578f26..c257a6c 100644
+--- a/src/lib/pricingCatalog.ts
++++ b/src/lib/pricingCatalog.ts
+@@ -17,7 +17,7 @@ export interface PricingTier {
+   billingNote: BilingualText;
+   amountUsd: number;
+   mappedAdminTier: Exclude<PlanTier, 'Free'>;
+-  tag?: { text: string; bg: string; color: string };
++  tag?: { text: BilingualText; bg: string; color: string };
+   category: PricingCategory;
+ }
+ 
+@@ -32,7 +32,7 @@ export const PRICING_TIERS: PricingTier[] = [
+     amountUsd: 48,
+      mappedAdminTier: 'Pro Yearly',
+     category: 'subscription',
+-    tag: { text: 'BEST VALUE', bg: '#34A853', color: '#FFFFFF' },
++    tag: { text: { vi: 'ƯU ĐÃI NHẤT', en: 'BEST VALUE' }, bg: '#34A853', color: '#FFFFFF' },
+   },
+   {
+     id: 'monthly',
+@@ -53,7 +53,7 @@ export const PRICING_TIERS: PricingTier[] = [
+     amountUsd: 60,
+      mappedAdminTier: 'Pro Yearly',
+     category: 'subscription',
+-    tag: { text: 'MULTI', bg: '#4285F4', color: '#FFFFFF' },
++    tag: { text: { vi: 'NHIỀU HỒ SƠ', en: 'MULTI' }, bg: '#4285F4', color: '#FFFFFF' },
+   },
+   {
+     id: 'student',
+@@ -67,14 +67,14 @@ export const PRICING_TIERS: PricingTier[] = [
+   },
+   {
+     id: 'daily-limit',
+-    name: { vi: 'Daily Limit', en: 'Daily Limit' },
++    name: { vi: 'Flash $1', en: 'Daily Limit' },
+     price: '$1',
+     period: { vi: '/flash', en: '/flash' },
+     billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
+     amountUsd: 1,
+      mappedAdminTier: 'Pro Monthly',
+     category: 'one-time-promo',
+-    tag: { text: 'PROMO', bg: '#FBBC05', color: '#202124' },
++    tag: { text: { vi: 'KHUYẾN MÃI', en: 'PROMO' }, bg: '#FBBC05', color: '#202124' },
+   },
+   {
+     id: 'lifetime',
+@@ -85,19 +85,19 @@ export const PRICING_TIERS: PricingTier[] = [
+     amountUsd: 99,
+      mappedAdminTier: 'Lifetime',
+     category: 'one-time-promo',
+-    tag: { text: 'FOREVER', bg: '#FBBC05', color: '#202124' },
++    tag: { text: { vi: 'VĨNH VIỄN', en: 'FOREVER' }, bg: '#FBBC05', color: '#202124' },
+   },
+ ];
+ 
+ 
+ export const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price: BilingualText }> = [
+   { id: 'free', name: { vi: 'Miễn phí', en: 'Free' }, price: { vi: '$0 · mãi mãi', en: '$0 · forever' } },
+-  { id: 'daily-limit', name: { vi: 'Daily Limit', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
+-  { id: 'monthly', name: { vi: 'Monthly', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
+-  { id: 'student', name: { vi: 'Student / Educator', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
+-  { id: 'yearly', name: { vi: 'Yearly', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
+-  { id: 'pack-3', name: { vi: '3-Devices / Profiles', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
+-  { id: 'lifetime', name: { vi: 'Lifetime License', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
++  { id: 'daily-limit', name: { vi: 'Flash $1', en: 'Daily Limit' }, price: { vi: '$1 · flash 2 ngày', en: '$1 · 2-day flash' } },
++  { id: 'monthly', name: { vi: 'Hằng tháng', en: 'Monthly' }, price: { vi: '$5 / tháng', en: '$5 / month' } },
++  { id: 'student', name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' }, price: { vi: '$18 / năm', en: '$18 / year' } },
++  { id: 'yearly', name: { vi: 'Theo năm', en: 'Yearly' }, price: { vi: '$48 / năm', en: '$48 / year' } },
++  { id: 'pack-3', name: { vi: '3 thiết bị / hồ sơ', en: '3-Devices / Profiles' }, price: { vi: '$60 / năm', en: '$60 / year' } },
++  { id: 'lifetime', name: { vi: 'Trọn đời', en: 'Lifetime License' }, price: { vi: '$99 · một lần', en: '$99 · one-time' } },
+ ];
+ 
+ /**
+@@ -170,7 +170,7 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
+     },
+   },
+   {
+-    feature: { vi: 'Pomodoro Focus Timer', en: 'Pomodoro Focus Timer' },
++    feature: { vi: 'Hẹn giờ Pomodoro', en: 'Pomodoro Focus Timer' },
+     cells: {
+       free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+       'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+@@ -279,6 +279,17 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
+   },
+ ];
+ 
++/** Localized display label for a stored planTier enum value (badges/sentences). */
++export function formatPlanTierLabel(planTier: string | null | undefined, locale: 'vi' | 'en'): string {
++  switch (planTier) {
++    case 'Pro Yearly': return locale === 'vi' ? 'Pro theo năm' : 'Pro Yearly';
++    case 'Pro Monthly': return locale === 'vi' ? 'Pro hằng tháng' : 'Pro Monthly';
++    case 'Lifetime': return locale === 'vi' ? 'Trọn đời' : 'Lifetime';
++    case 'Free': return locale === 'vi' ? 'Miễn phí' : 'Free';
++    default: return String(planTier || (locale === 'vi' ? 'Miễn phí' : 'Free'));
++  }
++}
++
+ export function getPricingTier(id: string | null | undefined): PricingTier {
+   return PRICING_TIERS.find((t) => t.id === id) ?? PRICING_TIERS[0];
+ }
+diff --git a/src/lib/promoCodes.ts b/src/lib/promoCodes.ts
+index 29a6599..fad2c03 100644
+--- a/src/lib/promoCodes.ts
++++ b/src/lib/promoCodes.ts
+@@ -86,11 +86,11 @@ export function getDailyLimitWindowState(now: Date = new Date()): {
+ export const PROMO_TARGET_OPTIONS: readonly { value: string; vi: string; en: string }[] = [
+   { value: 'all', vi: 'Tất cả người dùng đã đăng nhập', en: 'All signed-in users' },
+   { value: 'guest_sso_eligible', vi: 'Khách đã đăng nhập Google SSO (chưa có gói trả phí)', en: 'Google SSO guests without a paid plan' },
+-  { value: 'free', vi: 'Gói Free', en: 'Free tier' },
+-  { value: 'pro_monthly', vi: 'Pro Monthly', en: 'Pro Monthly' },
+-  { value: 'pro_yearly', vi: 'Pro Yearly', en: 'Pro Yearly' },
+-  { value: 'student', vi: 'Student / Giáo dục', en: 'Student / Educator' },
+-  { value: 'lifetime', vi: 'Lifetime', en: 'Lifetime' },
++  { value: 'free', vi: 'Gói miễn phí', en: 'Free tier' },
++  { value: 'pro_monthly', vi: 'Pro hằng tháng', en: 'Pro Monthly' },
++  { value: 'pro_yearly', vi: 'Pro theo năm', en: 'Pro Yearly' },
++  { value: 'student', vi: 'Học sinh / Giáo dục', en: 'Student / Educator' },
++  { value: 'lifetime', vi: 'Trọn đời', en: 'Lifetime' },
+ ] as const;
+ 
+ export type PromoUserSegment =
+```
+
 ## [techblog-publish-footer-sql-fix] Sửa script publish: nhánh SQL dùng bản đã gắn footer [PRM-144]
 <!-- coding-task id=techblog-publish-footer-sql-fix -->
 

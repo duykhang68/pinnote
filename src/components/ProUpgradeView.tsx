@@ -28,7 +28,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
 import type { SupportedLocale } from '../data/seoContent';
 import { GoogleSignInButton } from './GoogleSignInButton';
-import { COMPARISON_COLUMNS, COMPARISON_ROWS, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+import { COMPARISON_COLUMNS, COMPARISON_ROWS, formatPlanTierLabel, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
 import { PricingLivePreview } from './PricingLivePreview';
 
 
@@ -167,14 +167,14 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
         : tierId === 'pack-3'
           ? [
               { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
-              { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
+              { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
               { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
             ]
           : tierId === 'student'
             ? [
                 { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
                 { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
-                { vi: 'Toàn bộ quyền lợi Pro Yearly', en: 'Every Pro Yearly benefit' },
+                { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
               ]
             : tierId === 'monthly'
               ? [
@@ -183,7 +183,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                   { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
                 ]
               : [
-                  { vi: 'Tiết kiệm 20% so với Monthly', en: 'Save 20% vs Monthly' },
+                  { vi: 'Tiết kiệm 20% so với gói hằng tháng', en: 'Save 20% vs Monthly' },
                   { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
                   { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
                 ];
@@ -287,7 +287,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               : entitlement.effectiveRole === 'admin'
                 ? { label: pick({ vi: 'ADMIN · ĐANG HOẠT ĐỘNG', en: 'ADMIN · ACTIVE' }), bg: '#137333', color: '#FFFFFF' }
                 : entitlement.planTier !== 'Free'
-                  ? { label: pick({ vi: `${entitlement.planTier.toUpperCase()} · ĐANG HOẠT ĐỘNG`, en: `${entitlement.planTier.toUpperCase()} · ACTIVE` }), bg: '#34A853', color: '#FFFFFF' }
+                  ? { label: pick({ vi: `${formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()} · ĐANG HOẠT ĐỘNG`, en: `${formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()} · ACTIVE` }), bg: '#34A853', color: '#FFFFFF' }
                   : { label: pick({ vi: 'GÓI MIỄN PHÍ', en: 'FREE TIER' }), bg: '#E6F4EA', color: '#137333' };
 
   return (
@@ -380,7 +380,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 </span>
               </div>
               <p className="text-xs font-mono-num text-[var(--ws-muted)]">
-                {license.key} · {license.plan}
+                {license.key} · {license.plan === 'Free Pro via Review' ? pick({ vi: 'Pro miễn phí qua Review', en: 'Free Pro via Review' }) : license.plan}
                 {license.activatedAt ? ` · ${new Date(license.activatedAt).toLocaleDateString()}` : ''}
                 {license.googleSub ? ` · SUB ${license.googleSub.slice(-6)}` : ''}
               </p>
@@ -459,7 +459,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <Terminal className="w-3.5 h-3.5 text-[#4285F4] shrink-0" />
                 <span className="text-[#202124]">
-                  {pick({ vi: 'Đã gồm Paid Sync API: Pro Monthly (10K req/tháng), Pro Yearly (50K + ghi/webhook), Lifetime (150K/tháng) · Gói mở rộng miễn phí từ $9/năm.', en: 'Paid Sync API included: Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.' })}
+                  {pick({ vi: 'Đã gồm Paid Sync API: gói hằng tháng (10K req/tháng), gói theo năm (50K + ghi/webhook), Trọn đời (150K/tháng) · Gói mở rộng miễn phí từ $9/năm.', en: 'Paid Sync API included: Pro Monthly (10K req/mo), Pro Yearly (50K + write/webhooks), Lifetime (150K/mo) · Free add-on from $9/yr.' })}
                 </span>
               </div>
               <button
@@ -558,7 +558,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                             className="px-1.5 py-0.5 text-[9px] font-bold font-mono-num shrink-0"
                             style={{ backgroundColor: tier.tag.bg, color: tier.tag.color }}
                           >
-                            {tier.tag.text}
+                            {pick(tier.tag.text)}
                           </span>
                         )}
                       </span>
@@ -610,7 +610,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             </div>
             <p className="m-0 text-[11px] leading-relaxed text-[var(--ws-muted)]">
               {pick({
-                vi: 'Giá Pro Yearly giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
+                vi: 'Giá Pro theo năm giảm sâu dành cho email học thuật (*.edu / *.edu.vn) — xác thực ngay ở bước thanh toán, gắn trực tiếp với tài khoản Google của bạn.',
                 en: 'A deep Pro Yearly discount for academic emails (*.edu / *.edu.vn) — verified right at checkout and bound directly to your Google account.',
               })}
             </p>
@@ -664,7 +664,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             >
               <caption className="sr-only">
                 {pick({
-                  vi: 'Bảng so sánh quyền lợi chi tiết từng gói PinNote: Miễn phí, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles và Lifetime License',
+                  vi: 'Bảng so sánh quyền lợi chi tiết từng gói PinNote: Miễn phí, Flash $1, Hằng tháng, Học sinh/Giáo viên, Theo năm, 3 thiết bị/hồ sơ và Trọn đời',
                   en: 'Detailed PinNote plan benefits comparison: Free, Daily Limit, Monthly, Student/Educator, Yearly, 3-Devices/Profiles and Lifetime License',
                 })}
               </caption>
@@ -731,19 +731,19 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
           <ul className="m-0 space-y-1 pl-4 text-[10px] leading-relaxed text-[var(--ws-muted)]">
             <li>
               {pick({
-                vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho Lifetime License; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
+                vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho gói Trọn đời; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
                 en: 'Clean watermark-free A4 PDF export is Lifetime License only; every other plan (including paid Pro) can still print/PDF with the verification footer.',
               })}
             </li>
             <li>
               {pick({
-                vi: 'Gói 3-Devices/Profiles cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
+                vi: 'Gói 3 thiết bị/hồ sơ cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
                 en: 'The 3-Devices/Profiles plan licenses 3 profiles — entitlement binds to your signed-in Google account (PWA + Chrome Extension sync); device count is not technically enforced in the current build.',
               })}
             </li>
             <li>
               {pick({
-                vi: 'Student / Educator áp dụng xác thực email học thuật khi kích hoạt; Daily Limit flash sale đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
+                vi: 'Học sinh / Giáo viên áp dụng xác thực email học thuật khi kích hoạt; đợt Flash $1 đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
                 en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
               })}
             </li>
@@ -784,16 +784,16 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 },
               },
               {
-                q: { vi: 'Ưu đãi Student/Educator $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
+                q: { vi: 'Ưu đãi Học sinh/Giáo viên $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
                 a: {
                   vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán thẻ Polar lẫn gửi yêu cầu VietQR.',
                   en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked at both Polar card checkout and the VietQR request step.',
                 },
               },
               {
-                q: { vi: 'Lifetime $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
+                q: { vi: 'Gói Trọn đời $99 có được cập nhật mãi mãi không?', en: 'Does Lifetime $99 include updates forever?' },
                 a: {
-                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ riêng Lifetime.',
+                  vi: 'Có — trả một lần, Pro vĩnh viễn và nhận cùng đợt cập nhật như mọi gói khác, cộng thêm xuất PDF A4 sạch không watermark chỉ dành riêng cho gói Trọn đời.',
                   en: 'Yes — one payment, permanent Pro, and the same update stream as every other plan, plus clean watermark-free A4 PDF export exclusive to Lifetime.',
                 },
               },
@@ -840,13 +840,13 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
 
       {/* Daily Limit — promo-code-only redemption (Google SSO required) */}
       {selectedPlan === 'daily-limit' && (
-        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label={pick({ vi: 'Đổi mã promo Daily Limit', en: 'Redeem Daily Limit promo code' })}>
+        <section className="bg-[var(--ws-surface)] border border-[#FBBC05] border-l-[3px] border-l-[#FBBC05] divide-y divide-[var(--ws-border)]" aria-label={pick({ vi: 'Đổi mã promo Flash $1', en: 'Redeem Daily Limit promo code' })}>
           <div className="p-3.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-[var(--ws-ink)]">
                 <BadgePercent className="w-4 h-4 text-[#B06000]" />
                 <span>
-                  {pick({ vi: 'Daily Limit — flash sale thẻ Polar hoặc mã promo', en: 'Daily Limit — flash sale by Polar card or promo code' })}
+                  {pick({ vi: 'Flash $1 — bán chớp bằng thẻ Polar hoặc mã promo', en: 'Daily Limit — flash sale by Polar card or promo code' })}
                   <span className="block text-[9px] font-medium text-[#5F6368]">$1 = {formatVndFromUsd(DAILY_LIMIT_PRICE_USD)}</span>
                 </span>
               </div>
@@ -873,7 +873,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
 
             {dailyLimitWindow.status === 'closed' ? (
               <p className="m-0 text-xs leading-relaxed text-[#5F6368]" role="status">
-                {pick({ vi: 'Cửa sổ Daily Limit đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.', en: 'The Daily Limit window has closed — promo codes can no longer be redeemed. Choose another plan above.' })}
+                {pick({ vi: 'Cửa sổ Flash $1 đã đóng — mã promo không còn đổi được. Hãy chọn gói khác bên trên.', en: 'The Daily Limit window has closed — promo codes can no longer be redeemed. Choose another plan above.' })}
               </p>
             ) : googleProfile ? (
               <form
@@ -895,7 +895,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                       setPromoResult(null);
                     }}
                     placeholder={pick({ vi: 'Nhập mã promo (ví dụ DAILY100-XXXXXXXX)', en: 'Enter promo code (e.g. DAILY100-XXXXXXXX)' })}
-                    aria-label={pick({ vi: 'Mã promo Daily Limit', en: 'Daily Limit promo code' })}
+                    aria-label={pick({ vi: 'Mã promo Flash $1', en: 'Daily Limit promo code' })}
                     disabled={dailyLimitWindow.status !== 'open'}
                     className="sm:col-span-8 min-h-[44px] px-3 font-mono-num text-xs uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)] disabled:opacity-50"
                   />
@@ -1005,7 +1005,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
               <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
                 <div className="text-xs font-bold text-[#202124]">
-                  {pick({ vi: 'Flash sale Daily Limit $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}
+                  {pick({ vi: 'Flash sale $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}
                 </div>
                 <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
                   {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán như cũ. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold, as before. Pick another plan above.' })}
@@ -1147,7 +1147,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 value={emailInput}
                 readOnly={Boolean(googleProfile)}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="you@domain.com"
+                placeholder={pick({ vi: 'ban@tenmien.com', en: 'you@domain.com' })}
                 className="w-full min-h-[38px] px-3 text-xs bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
               />
             </div>
@@ -1164,7 +1164,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                   setKeyInput(e.target.value);
                   setErrorMessage('');
                 }}
-                placeholder="PRO-2026-UNLOCK"
+                placeholder="PRO-2026-XXXX"
                 className="w-full min-h-[38px] px-3 text-xs font-mono-num uppercase bg-[var(--ws-canvas)] text-[var(--ws-ink)] border border-[var(--ws-border)]"
               />
             </div>

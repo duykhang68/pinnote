@@ -385,6 +385,42 @@ never stack languages. Before every commit, audit the changed files
 for leftover hard-coded strings; legacy English-only surfaces must be
 reported honestly as remaining backlog, never claimed as translated.
 
+**Quản trị localization theo batch (khóa thường trực):** lõi locale không
+được phá vỡ — `loadInitialLocale()` mặc định `vi`, chỉ `?lang=` hoặc
+preference đã lưu mới thắng; shell cốt lõi (bottom tab bar, account menu,
+Duo Pane 2 selector, sync badges) chuyển ngôn ngữ tức thì qua toggle
+`VI|EN` ở header và phải giữ nguyên. Cổng kiểm tra trước commit + CI:
+`node scripts/audit-locale.mjs <các file của batch>` phải báo **0 vi
+phạm** (JSX text cứng, tên gói tiếng Anh trong trường `vi`, câu tiếng Anh
+trong `vi`, tiếng Việt rò vào `en`, mẫu chồng `VI / EN` trong một literal);
+workflow deploy chạy audit này trên các file Batch 1 (Pricing/Checkout)
+như một bước CI bắt buộc. Dọn backlog theo batch và báo cáo trung thực
+mỗi batch: **Batch 1 Pricing/Checkout (đã xong)** → Batch 2 Tài khoản/
+AuthView → Batch 3 Focus/Backup/Themes → Batch 4 Developer API & Admin
+Zone. Bề mặt ngoài batch hiện tại còn sót chuỗi cứng phải được liệt kê
+bằng số liệu audit trong báo cáo cuối task, không im lặng bỏ qua.
+Đường ống soạn chuỗi mới: Việt trước → dịch English sạch → nối qua
+dictionary/`pick` tập trung, kèm audit 0 vi phạm cho file đã chạm.
+
+**Batch localization governance (permanent lock):** the core locale engine
+must not be broken — `loadInitialLocale()` defaults to `vi`, only `?lang=`
+or a saved preference wins; the core shell (bottom tab bar, account menu,
+Duo Pane 2 selector, sync badges) switches instantly via the header
+`VI|EN` toggle and stays intact. Pre-commit + CI gate:
+`node scripts/audit-locale.mjs <batch files>` must report **0 violations**
+(hard-coded JSX text, English plan names inside `vi` fields, English
+sentences in `vi`, Vietnamese leaking into `en`, stacked `VI / EN`
+patterns in one literal); the deploy workflow runs this audit on the
+Batch 1 (Pricing/Checkout) files as a mandatory CI step. Clean the
+backlog batch by batch and report honestly per batch: **Batch 1
+Pricing/Checkout (done)** → Batch 2 Account/AuthView → Batch 3
+Focus/Backup/Themes → Batch 4 Developer API & Admin Zone. Surfaces
+outside the current batch that still carry hard-coded strings must be
+listed with audit counts in the final task report, never silently
+skipped. New-string pipeline: Vietnamese first → clean English →
+wired through the centralized dictionary/`pick`, with a 0-violation
+audit for every touched file.
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.

@@ -86,11 +86,11 @@ export function getDailyLimitWindowState(now: Date = new Date()): {
 export const PROMO_TARGET_OPTIONS: readonly { value: string; vi: string; en: string }[] = [
   { value: 'all', vi: 'Tất cả người dùng đã đăng nhập', en: 'All signed-in users' },
   { value: 'guest_sso_eligible', vi: 'Khách đã đăng nhập Google SSO (chưa có gói trả phí)', en: 'Google SSO guests without a paid plan' },
-  { value: 'free', vi: 'Gói Free', en: 'Free tier' },
-  { value: 'pro_monthly', vi: 'Pro Monthly', en: 'Pro Monthly' },
-  { value: 'pro_yearly', vi: 'Pro Yearly', en: 'Pro Yearly' },
-  { value: 'student', vi: 'Student / Giáo dục', en: 'Student / Educator' },
-  { value: 'lifetime', vi: 'Lifetime', en: 'Lifetime' },
+  { value: 'free', vi: 'Gói miễn phí', en: 'Free tier' },
+  { value: 'pro_monthly', vi: 'Pro hằng tháng', en: 'Pro Monthly' },
+  { value: 'pro_yearly', vi: 'Pro theo năm', en: 'Pro Yearly' },
+  { value: 'student', vi: 'Học sinh / Giáo dục', en: 'Student / Educator' },
+  { value: 'lifetime', vi: 'Trọn đời', en: 'Lifetime' },
 ] as const;
 
 export type PromoUserSegment =

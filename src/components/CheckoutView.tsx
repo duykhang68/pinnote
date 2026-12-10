@@ -21,7 +21,7 @@ import {
   validatePromoRedemption,
   type PromoUserSegment,
 } from '../lib/promoCodes';
-import { getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+import { formatPlanTierLabel, getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
 import { buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
 import type { PricingPlanId, ProLicense } from '../types/notes';
 import type { PlanTier, PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
@@ -121,7 +121,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const promoSegment: PromoUserSegment | null = useMemo(() => {
     if (!googleProfile) return null;
     const label = license.plan || '';
-    if (label.toLowerCase().includes('student')) return 'student';
+    if (label.toLowerCase().includes('student') || label.toLowerCase().includes('học sinh')) return 'student';
     if (entitlement.planTier === 'Lifetime') return 'lifetime';
     if (entitlement.planTier === 'Pro Yearly') return 'pro_yearly';
     if (entitlement.planTier === 'Pro Monthly') return 'pro_monthly';
@@ -247,7 +247,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
     if (studentBlocked) {
       setActivationError(pick({
-        vi: 'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
+        vi: 'Gói Học sinh/Giáo viên yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
         en: 'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.',
       }));
       return;
@@ -325,8 +325,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <p className="m-0 text-xs leading-relaxed text-[var(--ws-muted)]">
               {activated
                 ? pick({
-                    vi: `Gói ${entitlement.planTier} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
-                    en: `The ${entitlement.planTier} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
+                    vi: `Gói ${formatPlanTierLabel(entitlement.planTier, locale)} đã gắn với ${googleProfile?.email ?? 'tài khoản Google của bạn'} và đồng bộ trên PWA + Chrome Extension.`,
+                    en: `The ${formatPlanTierLabel(entitlement.planTier, locale)} plan is bound to ${googleProfile?.email ?? 'your Google account'} and synced across the PWA + Chrome Extension.`,
                   })
                 : pick({
                     vi: 'Polar đã xác nhận giao dịch; webhook đang cấp quyền trong D1. Trang này tự cập nhật khi quyền lợi sẵn sàng — nếu chờ lâu, hãy tải lại trang hoặc mở lại workspace.',
@@ -408,7 +408,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     color: entitlement.planTier !== 'Free' ? '#FFFFFF' : '#137333',
                   }}
                 >
-                  {entitlement.planTier.toUpperCase()}
+                  {formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()}
                 </span>
               </div>
             ) : (
@@ -456,13 +456,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
             {dailyClosed && (
               <p role="status" className="m-0 text-[11px] text-[#B06000]">
-                {pick({ vi: 'Cửa sổ flash Daily Limit $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
+                {pick({ vi: 'Cửa sổ flash $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
               </p>
             )}
             {studentBlocked && (
               <p role="alert" className="m-0 text-[11px] px-2.5 py-2 border border-[#B06000] bg-[#FEF7E0] text-[#B06000]">
                 {pick({
-                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Student/Educator tại đây.',
+                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Học sinh/Giáo viên tại đây.',
                   en: 'Your current Google account is not on an academic domain (*.edu / *.edu.vn), so the Student/Educator plan cannot be purchased here.',
                 })}
               </p>
@@ -596,11 +596,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       )}
                     </div>
                     <div className="space-y-1.5 min-w-0 flex-1 text-[11px]">
-                      <CopyRow label={pick({ vi: 'Ngân hàng (BIN)', en: 'Bank (BIN)' })} value={vietqrConfig.bankBin} onCopy={copyText} />
-                      <CopyRow label={pick({ vi: 'Số tài khoản', en: 'Account number' })} value={vietqrConfig.accountNumber} onCopy={copyText} />
-                      {vietqrConfig.accountName && <CopyRow label={pick({ vi: 'Chủ tài khoản', en: 'Account holder' })} value={vietqrConfig.accountName} onCopy={copyText} />}
-                      <CopyRow label={pick({ vi: 'Số tiền', en: 'Amount' })} value={String(totalVnd)} onCopy={copyText} />
-                      <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} mono />
+                      <CopyRow label={pick({ vi: 'Ngân hàng (BIN)', en: 'Bank (BIN)' })} value={vietqrConfig.bankBin} onCopy={copyText} locale={locale} />
+                      <CopyRow label={pick({ vi: 'Số tài khoản', en: 'Account number' })} value={vietqrConfig.accountNumber} onCopy={copyText} locale={locale} />
+                      {vietqrConfig.accountName && <CopyRow label={pick({ vi: 'Chủ tài khoản', en: 'Account holder' })} value={vietqrConfig.accountName} onCopy={copyText} locale={locale} />}
+                      <CopyRow label={pick({ vi: 'Số tiền', en: 'Amount' })} value={String(totalVnd)} onCopy={copyText} locale={locale} />
+                      <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} locale={locale} mono />
                       <p className="m-0 pt-1 leading-relaxed text-[var(--ws-muted)]">
                         {pick({
                           vi: 'Quét mã hoặc chuyển đúng số tiền + nội dung ghi chú ở trên. Sai memo có thể làm chậm duyệt — hãy giữ nguyên mẫu SHDAY.',
@@ -644,8 +644,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         en: 'No automatic VietQR receiver is configured on the server yet — you can still transfer the amount and memo below, then submit your reference for admin approval as before.',
                       })}
                     </p>
-                    <CopyRow label={pick({ vi: 'Số tiền (VND)', en: 'Amount (VND)' })} value={String(totalVnd)} onCopy={copyText} />
-                    <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} mono />
+                    <CopyRow label={pick({ vi: 'Số tiền (VND)', en: 'Amount (VND)' })} value={String(totalVnd)} onCopy={copyText} locale={locale} />
+                    <CopyRow label={pick({ vi: 'Nội dung chuyển khoản', en: 'Transfer memo' })} value={transferMemo} onCopy={copyText} locale={locale} mono />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <input
@@ -677,14 +677,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <p className="m-0 text-xs text-[#5F6368]">{pick({ vi: 'Đang kiểm tra cấu hình thanh toán thẻ…', en: 'Checking card-payment configuration…' })}</p>
               ) : dailyClosed ? (
                 <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Flash sale Daily Limit $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}</div>
+                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Flash sale $1 đã đóng', en: 'The $1 Daily Limit flash sale has ended' })}</div>
                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
                     {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold. Pick another plan above.' })}
                   </p>
                 </div>
               ) : studentBlocked ? (
                 <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-1.5" role="alert">
-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Student', en: 'Academic email required for Student' })}</div>
+                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Học sinh/Giáo viên', en: 'Academic email required for Student' })}</div>
                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
                     {pick({
                       vi: 'Tài khoản Google hiện tại không thuộc miền *.edu / *.edu.vn. Hãy đăng xuất và dùng tài khoản trường cấp, hoặc chọn gói khác.',
@@ -699,8 +699,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
                     {pick({
-                      vi: 'Cổng Polar chưa mở thanh toán live cho gói này (Payments are currently unavailable). Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
-                      en: 'Polar has not opened live payments for this plan yet (Payments are currently unavailable). No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
+                      vi: 'Cổng Polar chưa mở thanh toán live cho gói này. Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
+                      en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
                     })}
                   </p>
                   <button type="button" onClick={() => setPaymentMethod('qr')} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
@@ -755,7 +755,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   );
 };
 
-const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; onCopy: (value: string, label: string) => void }> = ({ label, value, mono, onCopy }) => (
+const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; locale?: SupportedLocale; onCopy: (value: string, label: string) => void }> = ({ label, value, mono, locale = 'vi', onCopy }) => (
   <div className="flex items-center justify-between gap-2 min-w-0">
     <div className="min-w-0">
       <span className="block text-[9px] font-bold uppercase tracking-wide text-[#5F6368]">{label}</span>
@@ -764,11 +764,11 @@ const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; onCopy: 
     <button
       type="button"
       onClick={() => onCopy(value, label)}
-      aria-label={`Copy ${label}`}
-      className="min-h-[32px] px-2 inline-flex items-center gap-1 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[10px] font-bold text-[#202124] cursor-pointer shrink-0"
+      aria-label={locale === 'vi' ? `Sao chép ${label}` : `Copy ${label}`}
+      className="min-h-[32px] min-w-[72px] px-2 inline-flex items-center justify-center gap-1 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[10px] font-bold text-[#202124] cursor-pointer shrink-0"
     >
       <Copy className="w-3 h-3" />
-      <span>COPY</span>
+      <span>{locale === 'vi' ? 'SAO CHÉP' : 'COPY'}</span>
     </button>
   </div>
 );

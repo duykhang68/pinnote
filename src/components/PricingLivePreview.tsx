@@ -21,6 +21,11 @@ export const PricingLivePreview: React.FC<PricingLivePreviewProps> = ({ locale, 
   const [value, setValue] = useState(() => (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN));
   const toastedRef = React.useRef(false);
 
+  // Keep the untouched sample in the active language when toggling VI/EN.
+  React.useEffect(() => {
+    setValue((prev) => (prev === SAMPLE_VI || prev === SAMPLE_EN ? (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN) : prev));
+  }, [locale]);
+
   return (
     <section
       className="bg-[var(--ws-surface)] border border-[var(--ws-border)] border-l-[3px] border-l-[#4285F4]"
