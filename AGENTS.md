@@ -196,6 +196,33 @@ Sheets plugin's `gsheets` CLI).
    (after the bilingual gate + green `tsc`/build, before `git commit`/`git
    push`), exactly once per code task (not for docs-only commits).
 
+## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
+## Mandatory: Clean up test data after every deploy
+
+Sau **mỗi** lần deploy + kiểm chứng trên production (người dùng đặt
+21:0x 10/12/2026), agent **tự động xóa dữ liệu test do chính mình tạo ra**
+khi verify (curl probe với UA giả như Googlebot/GPTBot/curl, lượt truy cập
+giả vào `/api/track`, hint/demo seed tự tạo…) khỏi D1 `pinnotedb` — không
+chờ nhắc. Chỉ xóa đúng các dòng do lần verify đó tạo (liệt kê theo
+`id`/mốc thời gian của đợt probe), **tuyệt đối không xóa lượt thật của
+người dùng thật** (dòng có `user_id`/referrer thật/visit từ browser thật).
+Nếu không phân biệt chắc chắn, giữ lại và nêu rõ trong báo cáo cuối
+(Production URL + số dòng đã dọn) thay vì xóa hàng loạt mơ hồ. Các dòng
+nghiệp vụ thật (đơn Polar `pending/paid`, hồ sơ nhân khẩu học của
+người dùng thật) không thuộc diện dọn.
+
+After **every** deploy + production verification (set by the user on
+10/12/2026, ~21:0x GMT+7), the agent **automatically deletes test data it
+created itself** while verifying (curl probes with fake UAs such as
+Googlebot/GPTBot/curl, fake `/api/track` hits, self-seeded hint/demo
+rows) from D1 `pinnotedb` — never wait to be reminded. Delete only the
+exact rows from that verification batch (by `id`/probe timestamp
+window); **never delete real users' rows** (rows with a real `user_id`,
+real referrers, or real browser visits). When unsure, keep the rows and
+say so in the final report (Production URL + rows cleaned) instead of
+bulk-deleting. Real business records (Polar `pending/paid` orders, real
+users' demographics) are out of scope.
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
