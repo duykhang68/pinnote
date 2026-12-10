@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T14:47:03.419Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T14:52:11.197Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7ddf4f5",
+  "version": "v2026.12.10.41+93.7ddf4f5",
+  "publicVersion": "v2026.12.10.41",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 21:52:11 GMT+7",
+  "recordedAtIso": "2026-12-10T14:52:11.159Z",
+  "sha": "7ddf4f593d1b777cf6db73b9ed0136b013d7513e",
+  "shortSha": "7ddf4f5",
+  "ordinal": 93,
+  "runId": "48572982829",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48572982829",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 867,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "7ddf4f5",
+    "type": "feat",
+    "scope": "word-break",
+    "label": "50 hints/day cap, +10/day for complete demographics",
+    "body": "- Migration 0004: word_break_hint_usage (per user, GMT+7 day)\n- Worker: POST /api/demographics (auth, upserts user_demographics and\nreports completeness), GET /api/word-break/hint/status,\nPOST /api/word-break/hint (50/day, 60/day when demographics complete)\n- AuthView: save syncs to D1 + live completeness/bonus status (VI/EN)\n- WordBreakGame: server-gated hints with local fallback, remaining/total\non the Hint button"
+   },
+   {
+    "shortSha": "41dbebc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy d430482 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 428,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0004_wordbreak_hint_usage.sql",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 30,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 109,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/demographics.ts",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 108,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "d4304827c6cc9db61ab66af5af382a7f69250c48"
+ },
  {
   "id": "deploy-d430482",
   "version": "v2026.12.10.40+91.d430482",
@@ -4329,6 +4421,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-7ddf4f5",
+  "version": "v2026.12.10.41",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Word-break — 50 hints/day cap, +10/day for complete demographics",
+  "titleEn": "Word-break — 50 hints/day cap, +10/day for complete demographics",
+  "changesVi": [
+   "Word-break — 50 hints/day cap, +10/day for complete demographics"
+  ],
+  "changesEn": [
+   "Word-break — 50 hints/day cap, +10/day for complete demographics"
+  ],
+  "sourceSha": "7ddf4f593d1b777cf6db73b9ed0136b013d7513e",
+  "sourceShortSha": "7ddf4f5"
+ },
  {
   "id": "auto-d430482",
   "version": "v2026.12.10.40",

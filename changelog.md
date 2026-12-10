@@ -99,6 +99,50 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.41+93.7ddf4f5] — 2 commits lên production
+<!-- deploy-entry sha=7ddf4f593d1b777cf6db73b9ed0136b013d7513e version=v2026.12.10.41+93.7ddf4f5 run=48572982829 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 21:52:11 GMT+7 (2026-12-10T14:52:11.159Z)
+- **Commit deploy:** `7ddf4f593d1b777cf6db73b9ed0136b013d7513e` (ordinal 93)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48572982829 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +867 / −9 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `7ddf4f5` (word-break) 50 hints/day cap, +10/day for complete demographics
+
+**docs**
+
+- `41dbebc` (changelog) record successful Cloudflare deploy d430482 [skip ci]
+
+Chi tiết từ body commit `7ddf4f5`:
+
+- - Migration 0004: word_break_hint_usage (per user, GMT+7 day)
+- - Worker: POST /api/demographics (auth, upserts user_demographics and
+- reports completeness), GET /api/word-break/hint/status,
+- POST /api/word-break/hint (50/day, 60/day when demographics complete)
+- - AuthView: save syncs to D1 + live completeness/bonus status (VI/EN)
+- - WordBreakGame: server-gated hints with local fallback, remaining/total
+- on the Hint button
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 41 | 0 |
+| M | `coding.md` | 428 | 0 |
+| A | `migrations/0004_wordbreak_hint_usage.sql` | 13 | 0 |
+| M | `src/components/AuthView.tsx` | 30 | 4 |
+| M | `src/components/WordBreakGame.tsx` | 109 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 102 | 1 |
+| M | `src/lib/demographics.ts` | 36 | 0 |
+| M | `worker/index.ts` | 108 | 0 |
+
 ## [v2026.12.10.40+91.d430482] — 2 commits lên production
 <!-- deploy-entry sha=d4304827c6cc9db61ab66af5af382a7f69250c48 version=v2026.12.10.40+91.d430482 run=48571909670 -->
 
