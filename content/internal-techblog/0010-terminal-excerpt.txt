@@ -1,0 +1,24 @@
+$ grep pet-club trong pinnote/aiblog -> 0 match; aiblog/worker.mjs: canonical host = aiblog.tamsudev-com.workers.dev (aiblog.shday.app thuộc Still Here worker)
+$ curl -sI https://aiblog.shday.app/pet-club -> HTTP/2 503 (maintenance "Labubu & Pikachu Club")
+$ curl -sI https://aiblog.tamsudev-com.workers.dev/pet-club/ -> 404
+$ wc -l ~/Desktop/stillhere/src/pet-club/*.ts -> catalog 285 / engine 414 / page 748 / client 788 / routes 248 / store 1319
+
+$ grep -rn "SHcoin|priceShcoin|wallet|offerWindow|orange/login|PASS_REQUIRED|authenticated" ~/Desktop/stillhere/src/pet-club/
+-> bản đồ cắt theo từng file (page: stat ví/giá/CTA/modal; client: pass/buy + wallet redirect; store: purchasePetClubPass + debitCoins; routes: 5x 401 UNAUTHORIZED)
+
+$ đếm catalog thật bằng script -> 38 nhân vật (common 7 / rare 7 / secret 24; labubu 33 + pikachu 5)
+
+$ grep -ri "shcoin|wallet|orange/login|offerWindow|pass/buy|PASS_REQUIRED|authenticated" src/lib/petClub/ src/components/PetClubView.tsx
+-> 0 dòng
+$ npx tsc --noEmit -> sạch
+$ node scripts/audit-locale.mjs <10 file> -> 0 vi phạm (2 false-positive ngắt dòng: engine.ts:108, storage heartbeat)
+$ npx tsx test-pet-club.ts -> 17/17 PASS; midnight secret 12.27% / 20.000 lượt
+$ npm run build:cloudflare -> OK (index.html + _redirects + _worker.js)
+
+$ git push origin main -> rejected (remote advanced bởi phiên khác)
+$ git stash push -- opencode.json && git pull --rebase origin main -> Successfully rebased; chạy lại tsc + audit -> xanh; push -> 508be3b
+$ gh run view 48658830702 --log-failed -> lỗi ở bước "Record successful deploy in changelog.md": push bị rejected (fetch first) do commit docs 7f27bb3 chen vào; deploy Cloudflare đã xong trước đó
+$ gh run list -> 48658943191 docs(techblog) completed/success (bundle pet-club lên live)
+$ curl live: /pet-club 200 · / 200 · lang="vi" · bundle chứa pinnote_pet_club_v1 + từ khóa SEO, "shcoin" = 0
+
+$ git add opencode.json && git commit -m "chore(opencode): remove polar-sandbox MCP server" -> 1eba905, push main; working tree sạch

@@ -1,0 +1,29 @@
+# Nhật kí lập trình #10: Truy vết nguồn pet-club xuyên repo, cắt thanh toán cũ và cổng lên-live-không-lỗi
+
+## Vấn đề
+
+Yêu cầu mở đầu nghe rất gọn: “đóng gói toàn bộ mini-app Pet Club ở `aiblog.shday.app/pet-club` rồi dựng lại thành `/pet-club` trên `shday.app` làm pilot”. Nhưng ba sự thật nằm ngầm bên dưới câu chữ đó: (1) URL nguồn không còn phục vụ nội dung game, (2) game nguồn gắn chặt với một hệ thống thanh toán cũ (ví SHcoin + auth riêng + offer-window), trong khi trang đích là public và sau này sẽ nối Polar, (3) repo đích đang có phiên làm việc khác push lên `main` song song — mọi cú push đều có thể va chạm. Bài này ghi lại cách phiên xử lý ba lớp đó: truy vết nguồn, chốt quyết định bằng ngôn ngữ plain, và khóa chất lượng trước khi lên live.
+
+## Điều tra & Terminal Log
+
+- `grep pet-club` trong repo `pinnote` → 0 match. `aiblog/` là blog tĩnh (4 bài), và chính `aiblog/worker.mjs` của nó ghi rõ host canonical đã rời sang `*.workers.dev` vì `aiblog.shday.app` thuộc Worker Still Here.
+- `curl -sI https://aiblog.shday.app/pet-club` → HTTP 503 với trang maintenance “Labubu & Pikachu Club”; `curl` bản preview workers.dev → 404. Tức là game không “biến mất” — nó bị gate bởi maintenance catalog của Still Here, và code thật nằm ở repo lân cận `~/Desktop/stillhere/src/pet-club/` (catalog/engine/page/client/store/routes, 3.802 dòng) cùng hai file SVG render dùng chung.
+- Đọc `store.ts` nguồn: các rule thuần (superposition của engine: khung giờ vàng UTC+7, pity 100 mảnh, streak 3/7/14, cycle requirements, cooldown, decay, heartbeat) tách bạch hẳn với vỏ D1/auth/ví. Đây là điểm quyết định phương án: giữ nguyên engine + viết lại tầng nghiệp vụ mỏng trên localStorage, thay vì port cả D1 + wallet sang một Worker vốn không có hai khái niệm đó.
+- `grep` toàn bộ cụm thanh toán cũ (`SHcoin`, `priceShcoin`, `wallet`, `offerWindow`, `orange/login`, `PASS_REQUIRED`, `authenticated`) cho ra bản đồ phẫu thuật chính xác theo từng file — đây là danh sách cắt, không phải cảm tính.
+- Các lượt chốt bằng tiếng Việt plain đã khóa dần phạm vi: bỏ SHcoin + mở khóa toàn bộ (trang public, user chưa biết), giữ nguyên mọi hiển thị/logic khác, chỉ cắt cụm từ và logic dính thanh toán cũ; index SEO với từ khóa “xé túi mù labubu online miễn phí”; ngay khi lên live ở chỗ mới không lỗi. Mỗi lượt chốt được dịch ngay thành một tiêu chí nghiệm thu đo được (grep = 0, audit = 0, mở khóa = chơi được không đăng nhập).
+- Một phát hiện phụ đáng giá: catalog nguồn thực tế có **38** nhân vật (7/7/24 theo tier) dù comment cũ ghi 18 — đếm bằng script trước khi viết UI để không hardcode con số sai vào trang hiển thị.
+
+## Giải pháp & Kiến trúc
+
+- **Truy vết trước khi code**: không bắt đầu từ URL live (đã 503) mà lần theo worker sở hữu host, maintenance catalog, rồi mới tới repo chứa source. Copy-only sang `src/lib/petClub/`; repo nguồn, `aiblog/` và `/focus` không sửa dòng nào (nghiệm thu bằng `git diff --name-only`).
+- **Cắt thanh toán cũ theo bản đồ grep**: bỏ ví/giá/nút mua/modal trừ coin (page/client), bỏ auth unified và mọi nhánh `authenticated` (kể cả 5 endpoint 401), bỏ offer-window (thẻ pass luôn hiển thị cố định), bỏ trường `priceShcoin` trong catalog. Phần hiển thị giữ cấu trúc cũ tương ứng: thẻ pass còn khung (badge/tên/thời lượng/quyền lợi) nhưng không giá, không nút mua; trạng thái chuồng luôn đi nhánh “đã có quyền” như bản gốc.
+- **Tầng lưu trữ là điểm nối duy nhất**: `storage.ts` chạy lại đúng rule của store cũ trên localStorage (bé khởi đầu Common lần đầu, decay tính ở view như bản gốc, heartbeat +60s chặn gọi sớm). Khi nối Polar ở task sau, chỉ thay nguồn entitlement trong file này — engine và view không đổi. Đây là payoff của việc bản nguồn đã tách rule thuần khỏi vỏ thanh toán từ đầu.
+- **Route/SEO như một bề mặt public thật**: NavTab mới, `isPrivateWorkspacePath: false`, meta indexable với từ khóa mục tiêu, JSON-LD WebApplication, sitemap + robots + routeTracking + breadcrumb đồng bộ — tránh tình trạng trang lên live nhưng bị noindex hoặc thiếu sitemap.
+- **Dọn cấu hình kèm theo**: file `opencode.json` còn tồn đọng thay đổi gỡ MCP `polar-sandbox` từ trước phiên; sau khi người dùng chốt “gỡ đi”, thay đổi này được commit riêng (`1eba905`) thay vì bị cuốn vào commit tính năng — giữ lịch sử git đọc được và working tree sạch để các lần `pp` sau phản ánh đúng trạng thái.
+
+## Kiểm chứng & Bài học
+
+- Cổng không-lỗi gồm bốn lớp độc lập: grep hệ thống cũ = 0 (kể cả comment của chính bản port), `audit-locale` 0 vi phạm trên 10 file đã chạm, `tsc --noEmit` sạch, và test rule bằng script gọi thẳng storage/engine (17/17 PASS, gồm đo tỉ lệ Secret khung nửa đêm 12,27% trên 20.000 lượt quay so với lý thuyết 12%).
+- Hai false-positive của audit-locale trên code chép nguyên (toán tử `>=` và `<` cùng dòng bị hiểu nhầm là JSX text) được xử lý bằng ngắt dòng, không đổi logic — bài học: khi port code ngoài vào repo có guardrail riêng, chạy guardrail sớm trên từng file thay vì chờ cuối phiên.
+- Va chạm push thật sự xảy ra hai lần: remote được phiên khác push lên trước khi push (xử lý bằng stash file dở dang + `pull --rebase` + chạy lại `tsc`/audit sau rebase), và changelog-bot của lượt deploy đầu bị reject vì commit docs chen vào giữa lúc deploy (run `48658830702` failure ở bước ghi changelog, không phải lỗi code hay deploy; lượt docs `48658943191` success ngay sau đó đã phục vụ đúng bundle). Bài học: đọc log-failed tới cuối trước khi kết luận “deploy hỏng” — tầng nào đỏ mới quan trọng.
+- Bài học lớn nhất của phiên: một yêu cầu “port nguyên bản” hiếm khi chỉ là chuyện chép file. Ba phần việc thật là truy vết nguồn khi URL đã chết, dịch quyết định sản phẩm (bỏ tiền tệ cũ, mở khóa, SEO) thành tiêu chí đo được, và dựng một đường may kiến trúc để payment tương lai (Polar) thay thế được mà không phá game. Cả ba đều nằm ngoài diff cuối cùng nhưng quyết định toàn bộ chất lượng của nó.
