@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T20:51:19.866Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T21:03:43.574Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5e574cf",
+  "version": "v2026.12.11.19+161.5e574cf",
+  "publicVersion": "v2026.12.11.19",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 04:03:43 GMT+7",
+  "recordedAtIso": "2026-12-10T21:03:43.495Z",
+  "sha": "5e574cf4f2956dd46083db8a0ad3e6acd74f2009",
+  "shortSha": "5e574cf",
+  "ordinal": 161,
+  "runId": "48646943020",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48646943020",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 140,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5e574cf",
+    "type": "fix",
+    "scope": "word-break",
+    "label": "show retention HUD in Duo Pane entry point too [PRM-147]",
+    "body": ""
+   },
+   {
+    "shortSha": "3a0ecec",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 339dd27 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "339dd27d85ee4a7d8e160be5b5956239a4328d32"
+ },
  {
   "id": "deploy-339dd27",
   "version": "v2026.12.11.18+159.339dd27",
@@ -7114,6 +7182,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5e574cf",
+  "version": "v2026.12.11.19",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Word-break — show retention HUD in Duo Pane entry point too [PRM-147]",
+  "titleEn": "Word-break — show retention HUD in Duo Pane entry point too [PRM-147]",
+  "changesVi": [
+   "Word-break — show retention HUD in Duo Pane entry point too [PRM-147]"
+  ],
+  "changesEn": [
+   "Word-break — show retention HUD in Duo Pane entry point too [PRM-147]"
+  ],
+  "sourceSha": "5e574cf4f2956dd46083db8a0ad3e6acd74f2009",
+  "sourceShortSha": "5e574cf"
+ },
  {
   "id": "auto-841b1de",
   "version": "v2026.12.11.17",

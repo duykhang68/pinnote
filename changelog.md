@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.19+161.5e574cf] — 2 commits lên production
+<!-- deploy-entry sha=5e574cf4f2956dd46083db8a0ad3e6acd74f2009 version=v2026.12.11.19+161.5e574cf run=48646943020 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 04:03:43 GMT+7 (2026-12-10T21:03:43.495Z)
+- **Commit deploy:** `5e574cf4f2956dd46083db8a0ad3e6acd74f2009` (ordinal 161)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48646943020 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +140 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `5e574cf` (word-break) show retention HUD in Duo Pane entry point too [PRM-147]
+
+**docs**
+
+- `3a0ecec` (changelog) record successful Cloudflare deploy 339dd27 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 28 | 0 |
+| M | `coding.md` | 36 | 0 |
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 75 | 1 |
+
 ## [v2026.12.11.18+159.339dd27] — 2 commits lên production
 <!-- deploy-entry sha=339dd27d85ee4a7d8e160be5b5956239a4328d32 version=v2026.12.11.18+159.339dd27 run=48644596488 -->
 
