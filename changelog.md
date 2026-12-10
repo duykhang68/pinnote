@@ -99,6 +99,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.10.44+99.872db4b] — 2 commits lên production
+<!-- deploy-entry sha=872db4ba71dad7c6d69e9117a905b9b4d71d48db version=v2026.12.10.44+99.872db4b run=48579009948 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-10 22:20:46 GMT+7 (2026-12-10T15:20:46.324Z)
+- **Commit deploy:** `872db4ba71dad7c6d69e9117a905b9b4d71d48db` (ordinal 99)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48579009948 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +350 / −20 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `872db4b` (i18n) single-locale UI chrome (Vietnamese default) + AGENTS rule
+
+**docs**
+
+- `6a44eb9` (changelog) record successful Cloudflare deploy 181d842 [skip ci]
+
+Chi tiết từ body commit `872db4b`:
+
+- - Nav tabs, account-menu upgrade button, Duo selector and sync status
+- label now render from the active locale (vi default) instead of
+- hard-coded English
+- - AGENTS.md: ban stacked VI+EN on end-user surfaces; new strings must
+- be locale-selected VI/EN pairs audited before commit
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 31 | 0 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 192 | 0 |
+| M | `src/App.tsx` | 14 | 12 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/syncEngine.ts` | 24 | 7 |
+
 ## [v2026.12.10.43+97.181d842] — 2 commits lên production
 <!-- deploy-entry sha=181d84211b6f2cc1b529ac6d9efd206ab371a989 version=v2026.12.10.43+97.181d842 run=48577471891 -->
 

@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T15:13:33.126Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T15:20:46.350Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-872db4b",
+  "version": "v2026.12.10.44+99.872db4b",
+  "publicVersion": "v2026.12.10.44",
+  "releaseDate": "2026-12-10",
+  "recordedAtLabel": "2026-12-10 22:20:46 GMT+7",
+  "recordedAtIso": "2026-12-10T15:20:46.324Z",
+  "sha": "872db4ba71dad7c6d69e9117a905b9b4d71d48db",
+  "shortSha": "872db4b",
+  "ordinal": 99,
+  "runId": "48579009948",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48579009948",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 350,
+  "deletions": 20,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "872db4b",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "single-locale UI chrome (Vietnamese default) + AGENTS rule",
+    "body": "- Nav tabs, account-menu upgrade button, Duo selector and sync status\nlabel now render from the active locale (vi default) instead of\nhard-coded English\n- AGENTS.md: ban stacked VI+EN on end-user surfaces; new strings must\nbe locale-selected VI/EN pairs audited before commit"
+   },
+   {
+    "shortSha": "6a44eb9",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 181d842 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 192,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 14,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/syncEngine.ts",
+    "additions": 24,
+    "deletions": 7
+   }
+  ],
+  "previousSha": "181d84211b6f2cc1b529ac6d9efd206ab371a989"
+ },
  {
   "id": "deploy-181d842",
   "version": "v2026.12.10.43+97.181d842",
@@ -4653,6 +4733,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-872db4b",
+  "version": "v2026.12.10.44",
+  "releaseDate": "2026-12-10",
+  "titleVi": "Ngôn ngữ — single-locale UI chrome (Vietnamese default) + AGENTS rule",
+  "titleEn": "I18n — single-locale UI chrome (Vietnamese default) + AGENTS rule",
+  "changesVi": [
+   "Ngôn ngữ — single-locale UI chrome (Vietnamese default) + AGENTS rule"
+  ],
+  "changesEn": [
+   "I18n — single-locale UI chrome (Vietnamese default) + AGENTS rule"
+  ],
+  "sourceSha": "872db4ba71dad7c6d69e9117a905b9b4d71d48db",
+  "sourceShortSha": "872db4b"
+ },
  {
   "id": "auto-7ddf4f5",
   "version": "v2026.12.10.41",
