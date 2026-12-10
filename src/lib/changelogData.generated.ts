@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:11:00.802Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-10T23:11:52.694Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3252e03",
+  "version": "v2026.12.11.40+206.3252e03",
+  "publicVersion": "v2026.12.11.40",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 06:11:52 GMT+7",
+  "recordedAtIso": "2026-12-10T23:11:52.660Z",
+  "sha": "3252e036cb6d9122318ea52a684103ce2075c6ed",
+  "shortSha": "3252e03",
+  "ordinal": 206,
+  "runId": "48669910965",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48669910965",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 331,
+  "deletions": 33,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "3252e03",
+    "type": "fix",
+    "scope": "changelog",
+    "label": "footer counter uses shared public builder, shows true total [PRM-157]",
+    "body": ""
+   },
+   {
+    "shortSha": "a000868",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 10c3950 [PRM-160] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 122,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 9,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/ChangelogView.tsx",
+    "additions": 11,
+    "deletions": 28
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/publicChangelog.ts",
+    "additions": 61,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "10c3950f41cadcbccdb02ebf87abb0aa107e799c"
+ },
  {
   "id": "deploy-10c3950",
   "version": "v2026.12.11.39+204.10c3950",
@@ -9456,6 +9536,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3252e03",
+  "version": "v2026.12.11.40",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Changelog — footer counter uses shared public builder, shows true total [PRM-157]",
+  "titleEn": "Changelog — footer counter uses shared public builder, shows true total [PRM-157]",
+  "changesVi": [
+   "Changelog — footer counter uses shared public builder, shows true total [PRM-157]"
+  ],
+  "changesEn": [
+   "Changelog — footer counter uses shared public builder, shows true total [PRM-157]"
+  ],
+  "sourceSha": "3252e036cb6d9122318ea52a684103ce2075c6ed",
+  "sourceShortSha": "3252e03"
+ },
  {
   "id": "auto-10c3950",
   "version": "v2026.12.11.39",
