@@ -114,6 +114,62 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
 - `pp` only triggers the report — it never commits/pushes new changes by
   itself (the standing authorization in rule 4 governs code changes).
 
+## Phím tắt đồng bộ `bb` / Sync shortcut `bb`
+
+- Khi người dùng nhập đúng một tin nhắn chỉ gồm `bb` rồi nhấn Enter, đó là
+  **lệnh kiểm tra file chưa deploy + đồng bộ local repo ngay** — agent thực
+  thi luôn, không hỏi lại, không giải thích, không coi đó là nội dung cần
+  phân tích. `bb` = `pp` (báo cáo kiểm chứng) **cộng thêm** bước đồng bộ
+  an toàn khi mọi thứ đã live và local không có issue.
+- Các bước kiểm tra bắt buộc: `git fetch`; `git status` (file chưa commit);
+  `git log origin/main..HEAD` (commit chưa push); `git log
+  HEAD..origin/main` (local đứng sau origin); `gh run list` + lượt đang
+  chạy (deploy mới nhất `success` và phủ tới HEAD của `origin/main`); đối
+  chiếu production thật như `pp` (trang chủ 200, bundle chứa tính năng
+  mới nhất, thuộc tính `lang`).
+- **Đồng bộ chỉ khi sạch tuyệt đối:** working tree sạch, 0 commit chưa
+  push, không có lượt deploy nào đang chạy/thất bại, và production/bundle
+  xác nhận HEAD của `origin/main` đã live — khi đó mới fast-forward local
+  bằng `git pull --ff-only` (hoặc `git merge --ff-only origin/main`).
+  Local đã ngang origin thì báo “đã đồng bộ sẵn”, không chạy lệnh thừa.
+- **Có issue thì không đồng bộ:** file chưa commit, commit chưa push,
+  deploy đang chạy/thất bại, hoặc local↔origin phân kỳ — chỉ báo cáo,
+  liệt kê blocker trong khung `GHI CHÚ`. Tuyệt đối không commit/push/
+  deploy thay, không `reset --hard`, không `checkout` xóa thay đổi local.
+  Chiều đồng bộ duy nhất của `bb` là origin → local, chỉ sau khi live đã
+  được xác nhận.
+- Báo cáo bằng tiếng Việt theo khung bảng ASCII chuẩn (Hạng mục | Trạng
+  thái | Tiến | ETA GMT+7), kèm khung `GHI CHÚ` nếu còn điểm nghẽn; khi
+  mọi mục DONE và đã đồng bộ thì nêu rõ “đã live hết, local đã đồng bộ”.
+
+- When the user sends a message consisting solely of `bb` and presses
+  Enter, that is a **command to check for undeployed files + sync the
+  local repo immediately** — execute it without asking back, without
+  explaining, and without treating it as content to analyze. `bb` = `pp`
+  (the verified report) **plus** a safe sync step when everything is live
+  and the local repo has no issues.
+- Mandatory checks: `git fetch`; `git status` (uncommitted files);
+  `git log origin/main..HEAD` (unpushed commits); `git log
+  HEAD..origin/main` (local behind origin); `gh run list` plus any
+  in-progress run (latest deploy `success` covering the `origin/main`
+  HEAD); live production verification as in `pp` (homepage 200, served
+  bundle contains the newest features, `lang` attribute).
+- **Sync only when perfectly clean:** clean working tree, zero unpushed
+  commits, no deploy running/failed, and production/bundle confirms the
+  `origin/main` HEAD is live — only then fast-forward local with
+  `git pull --ff-only` (or `git merge --ff-only origin/main`). If local
+  already matches origin, report "already in sync" and run nothing extra.
+- **With any issue, do not sync:** uncommitted files, unpushed commits, a
+  deploy running/failed, or local↔origin divergence — report only and
+  list blockers in a `GHI CHÚ` frame. Never commit/push/deploy on the
+  user's behalf here, never `reset --hard`, never discard local changes
+  via `checkout`. The only sync direction `bb` allows is origin → local,
+  and only after live is confirmed.
+- Report in Vietnamese using the standard ASCII table frame (Item |
+  Status | Progress | ETA GMT+7), plus a `GHI CHÚ` frame for blockers;
+  when every row is DONE and synced, state plainly that everything is
+  live and the local repo is in sync.
+
 ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
 ## Mandatory: Auto-update `coding.md` after every coding task
 
