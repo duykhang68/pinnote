@@ -5,12 +5,15 @@ import {
   parseLinesWithContext,
   type ParsedMarkdownLine,
 } from '../lib/markdownEngine';
+import { slugifyHeading, smartJumpToId } from '../lib/smartJump';
 
 interface MarkdownRendererProps {
   content: string;
   onToggleTodo?: (lineIndex: number) => void;
   printMode?: boolean;
   compact?: boolean;
+  /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
+  headingIdPrefix?: string;
 }
 
 const InlineSpans: React.FC<{ text: string }> = ({ text }) => {
@@ -45,13 +48,20 @@ const InlineSpans: React.FC<{ text: string }> = ({ text }) => {
           );
         }
         if (token.type === 'link') {
+          const isInternalAnchor = token.href.startsWith('#');
           return (
             <a
               key={idx}
               href={token.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
+              target={isInternalAnchor ? undefined : '_blank'}
+              rel={isInternalAnchor ? undefined : 'noopener noreferrer'}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isInternalAnchor) {
+                  e.preventDefault();
+                  smartJumpToId(token.href, { updateHash: true });
+                }
+              }}
               className="text-[#4285F4] underline decoration-[#4285F4]/60 hover:decoration-[#4285F4] break-all"
             >
               {token.label}
@@ -142,6 +152,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   onToggleTodo,
   printMode = false,
   compact = false,
+  headingIdPrefix = '',
 }) => {
   if (!content.trim()) {
     return (
@@ -155,6 +166,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   const nodes = groupParsedLines(parsed);
   const inkClass = printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]';
   const mutedClass = printMode ? 'text-[#5F6368]' : 'text-[var(--ws-muted)]';
+  const usedHeadingIds = new Map<string, number>();
+  const nextHeadingId = (rawHeading: string): string => {
+    const base = `${headingIdPrefix}${slugifyHeading(rawHeading)}`;
+    const count = usedHeadingIds.get(base) ?? 0;
+    usedHeadingIds.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count + 1}`;
+  };
 
   return (
     <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
@@ -216,6 +234,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <h1
               key={key}
+              id={nextHeadingId(line.body)}
               className={`m-0 text-[22px] font-bold leading-[1.3] tracking-tight ${inkClass}`}
             >
               <InlineSpans text={line.body} />
@@ -227,6 +246,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <h2
               key={key}
+              id={nextHeadingId(line.body)}
               className={`m-0 text-[18px] font-bold leading-[1.35] tracking-tight ${inkClass}`}
             >
               <InlineSpans text={line.body} />
@@ -238,6 +258,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <h3
               key={key}
+              id={nextHeadingId(line.body)}
               className={`m-0 text-[15px] font-semibold leading-[1.4] ${inkClass}`}
             >
               <InlineSpans text={line.body} />

@@ -22,6 +22,7 @@ import {
   type LabubuSanctuaryState,
 } from '../lib/labubuGame';
 import { LabubuSprite, PixelHeart } from './LabubuSprite';
+import { smartJumpToElement } from '../lib/smartJump';
 
 /** Vietnamese primary line on top, English directly underneath smaller + muted. */
 const Bi: React.FC<{ vi: string; en: string; viClassName?: string }> = ({ vi, en, viClassName }) => (
@@ -228,7 +229,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   };
 
   const focusPedestal = () => {
-    pedestalRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    smartJumpToElement(pedestalRef.current);
   };
 
   const handlePlayCta = () => {

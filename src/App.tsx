@@ -211,6 +211,7 @@ import {
 } from './lib/adminStore';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { APP_VERSION } from './lib/appVersion';
+import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
 import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
 import type {
   AdminUserApiOverride,
@@ -1350,7 +1351,7 @@ export default function App() {
       // Single-column (stacked) layouts only: on split viewports Pane 1 is
       // already visible beside Pane 2, so no scroll (and no layout shift).
       if (typeof window !== 'undefined' && window.innerWidth < VIEWPORT_DUO_MIN_PX) {
-        pane1SectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        smartJumpToElement(pane1SectionRef.current);
       }
       const editor = noteEditorRefs.current[slotIndex];
       if (editor) {
@@ -1358,6 +1359,40 @@ export default function App() {
       }
     });
   }, [updateState]);
+
+  // Site-wide smart-jump coordinator (PRM-149): intercepts #hash navigation and
+  // in-page anchor clicks (excluding /focus) so jumping expands collapsed targets
+  // and lands on exact coordinates beneath the sticky headers.
+  useEffect(() => {
+    if (typeof window === 'undefined' || state.activeTab === 'focus') return;
+
+    const jumpCurrentHash = () => {
+      if (window.location.hash && window.location.hash.length > 1) {
+        smartJumpToId(window.location.hash, { behavior: 'smooth' });
+      }
+    };
+
+    const onAnchorClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (href.length <= 1) return;
+      event.preventDefault();
+      smartJumpToId(href, { behavior: 'smooth', updateHash: true });
+    };
+
+    jumpCurrentHash();
+    window.addEventListener('hashchange', jumpCurrentHash);
+    document.addEventListener('click', onAnchorClick);
+    return () => {
+      window.removeEventListener('hashchange', jumpCurrentHash);
+      document.removeEventListener('click', onAnchorClick);
+    };
+  }, [state.activeTab, routeSlug]);
 
   // SINGLE SOURCE OF TRUTH (state → address bar) for the whole site.
   // Every tab/view owns exactly ONE canonical URL (buildPathForTab). Whatever
@@ -3401,7 +3436,10 @@ export default function App() {
       {/* Desktop utility bar (>= 1024px) — sticky top, zero CLS.
           No viewport presets or debug labels: layout follows the real
           device size automatically (CSS media queries + useViewportBucket). */}
-      <div className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden">
+      <div
+        data-sticky-header="true"
+        className="hidden lg:flex sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden"
+      >
         <span className="font-bold tracking-tight text-xs">PinNote</span>
 
         <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
@@ -3551,7 +3589,10 @@ export default function App() {
         }`}
       >
         {/* Sticky Top App Header — Locked 52px height, zero CLS */}
-        <header className="sticky top-0 lg:top-[44px] z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden">
+        <header
+          data-sticky-header="true"
+          className="sticky top-0 lg:top-[44px] z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden"
+        >
           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
@@ -4725,6 +4766,7 @@ export default function App() {
             <BlogView
               posts={adminState.techBlogPosts.filter((p) => isTechBlogPubliclyVisible(p))}
               slug={routeSlug}
+              locale={locale}
               onOpenPost={(slug) => {
                 setBlogVisits(recordBlogVisit(slug));
                 navigateToTab('blog', slug);

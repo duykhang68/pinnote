@@ -24,6 +24,14 @@
     --ws-border: #DADCE0;
     --ws-accent: #4285F4;
     --ws-accent-tint: rgba(66, 133, 244, 0.06);
+    /* Sticky chrome height (52px header + breathing gap on mobile; 44px + 52px + gap on desktop) */
+    --sticky-scroll-offset: 68px;
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --sticky-scroll-offset: 112px;
+    }
   }
 
   *,
@@ -68,6 +76,11 @@
   html {
     scrollbar-gutter: stable;
     overflow-y: scroll;
+    scroll-padding-top: var(--sticky-scroll-offset);
+  }
+
+  [id] {
+    scroll-margin-top: var(--sticky-scroll-offset);
   }
 
   img,

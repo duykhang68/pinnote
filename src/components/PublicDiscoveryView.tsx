@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   FileText,
   Globe,
   Layers,
+  List,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -26,6 +27,7 @@ import {
   type TemplateCategory,
 } from '../data/seoContent';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { slugifyHeading, smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
 
 export type DiscoverySection = 'templates' | 'guides' | 'features' | 'extension';
 
@@ -69,8 +71,19 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
   partnerAdSlot,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<'All' | TemplateCategory>('All');
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [faqSectionOpen, setFaqSectionOpen] = useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
+  const [guideTocOpen, setGuideTocOpen] = useState(false);
+  const faqSectionRef = useRef<HTMLElement | null>(null);
+  const guideTocRef = useRef<HTMLElement | null>(null);
   const copy = LOCALE_COPY[locale];
+
+  useSmartJumpExpand('discovery-faq', () => setFaqSectionOpen(true), faqSectionRef);
+  useSmartJumpExpand('guide-toc', () => setGuideTocOpen(true), guideTocRef);
+
+  useEffect(() => {
+    setGuideTocOpen(false);
+  }, [section, slug]);
 
   const handleSmartInstallClick = () => {
     if (isIOS) {
@@ -364,27 +377,79 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
           </div>
 
           <div className="bg-white border border-[#DADCE0] p-4 sm:p-5 space-y-5">
-            {activeGuide.sections.map((sec) => (
-              <section key={sec.heading} className="space-y-2">
-                <h2 className="m-0 text-[18px] font-bold leading-[1.35] text-[#202124]">
-                  {sec.heading}
-                </h2>
-                {sec.paragraphs.map((p, idx) => (
-                  <p key={idx} className="m-0 text-xs sm:text-[13px] leading-relaxed text-[#202124]">
-                    {p}
-                  </p>
-                ))}
-                {sec.bullets && (
-                  <ul className="m-0 pl-4 space-y-1.5 text-xs sm:text-[13px] text-[#202124]">
-                    {sec.bullets.map((b, idx) => (
-                      <li key={idx} className="leading-relaxed">
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
+            {activeGuide.sections.length > 0 && (
+              <section
+                id="guide-toc"
+                ref={guideTocRef}
+                className="border border-[#DADCE0] bg-[#F8F9FA]"
+                aria-label={locale === 'en' ? 'Guide sections' : 'Mục lục hướng dẫn'}
+              >
+                <button
+                  type="button"
+                  onClick={() => setGuideTocOpen((prev) => !prev)}
+                  aria-expanded={guideTocOpen}
+                  aria-controls="guide-toc-panel"
+                  className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#F1F3F4] cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                    <List className="w-3.5 h-3.5 text-[#34A853]" />
+                    <span>
+                      {locale === 'en' ? 'Table of contents' : 'Mục lục hướng dẫn'} ({activeGuide.sections.length})
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${
+                      guideTocOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+                {guideTocOpen && (
+                  <nav
+                    id="guide-toc-panel"
+                    className="border-t border-[#DADCE0] bg-white px-3 py-2.5 space-y-1"
+                  >
+                    {activeGuide.sections.map((sec) => {
+                      const secId = slugifyHeading(sec.heading);
+                      return (
+                        <button
+                          key={secId}
+                          type="button"
+                          onClick={() => smartJumpToId(secId, { updateHash: true })}
+                          className="block w-full text-left text-xs font-semibold text-[#202124] hover:text-[#4285F4] hover:underline py-1 cursor-pointer"
+                        >
+                          {sec.heading}
+                        </button>
+                      );
+                    })}
+                  </nav>
                 )}
               </section>
-            ))}
+            )}
+
+            {activeGuide.sections.map((sec) => {
+              const secId = slugifyHeading(sec.heading);
+              return (
+                <section key={sec.heading} id={secId} className="space-y-2">
+                  <h2 className="m-0 text-[18px] font-bold leading-[1.35] text-[#202124]">
+                    {sec.heading}
+                  </h2>
+                  {sec.paragraphs.map((p, idx) => (
+                    <p key={idx} className="m-0 text-xs sm:text-[13px] leading-relaxed text-[#202124]">
+                      {p}
+                    </p>
+                  ))}
+                  {sec.bullets && (
+                    <ul className="m-0 pl-4 space-y-1.5 text-xs sm:text-[13px] text-[#202124]">
+                      {sec.bullets.map((b, idx) => (
+                        <li key={idx} className="leading-relaxed">
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
 
             {/* Companion Template CTA */}
             {(() => {
@@ -661,46 +726,65 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
         </div>
       )}
 
-      {/* ==================== SHARED STRUCTURED FAQ SECTION (Mirrors FAQPage JSON-LD) ==================== */}
+      {/* ==================== SHARED STRUCTURED FAQ SECTION (Default collapsed) ==================== */}
       <section
-        aria-label="Frequently asked questions"
-        className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]"
+        id="discovery-faq"
+        ref={faqSectionRef}
+        aria-label={locale === 'en' ? 'Frequently asked questions' : 'Câu hỏi thường gặp'}
+        className="bg-white border border-[#DADCE0]"
       >
-        <div className="px-4 py-3 bg-[#F8F9FA] flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setFaqSectionOpen((prev) => !prev)}
+          aria-expanded={faqSectionOpen}
+          aria-controls="discovery-faq-panel"
+          className="w-full min-h-[44px] px-4 py-3 bg-[#F8F9FA] hover:bg-[#F1F3F4] flex items-center justify-between gap-2 text-left cursor-pointer"
+        >
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#4285F4]" />
+            <ShieldCheck className="w-4 h-4 text-[#4285F4] shrink-0" />
             <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[#202124]">
-              Frequently Asked Questions
+              {locale === 'en' ? 'Frequently Asked Questions' : 'Câu hỏi thường gặp'}
             </h2>
           </div>
-          <span className="font-mono-num text-[10px] text-[#5F6368]">FAQ SCHEMA</span>
-        </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="font-mono-num text-[10px] text-[#5F6368]">{SEO_FAQS.length}</span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#5F6368] transition-transform ${
+                faqSectionOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+        </button>
 
-        {SEO_FAQS.map((faq, idx) => {
-          const isOpen = openFaqIdx === idx;
-          return (
-            <div key={faq.question}>
-              <button
-                type="button"
-                onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                aria-expanded={isOpen}
-                className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F8F9FA] transition-colors cursor-pointer"
-              >
-                <h3 className="m-0 text-xs font-bold text-[#202124]">{faq.question}</h3>
-                <ChevronDown
-                  className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${
-                    isOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-              {isOpen && (
-                <div className="px-4 pb-3.5 text-xs text-[#5F6368] leading-relaxed">
-                  {faq.answer}
+        {faqSectionOpen && (
+          <div id="discovery-faq-panel" className="border-t border-[#DADCE0] divide-y divide-[#DADCE0]">
+            {SEO_FAQS.map((faq, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={faq.question}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F8F9FA] transition-colors cursor-pointer"
+                  >
+                    <h3 className="m-0 text-xs font-bold text-[#202124]">{faq.question}</h3>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-3.5 text-xs text-[#5F6368] leading-relaxed">
+                      {faq.answer}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Bottom Paid Tier Value Strip */}
