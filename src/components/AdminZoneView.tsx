@@ -1211,6 +1211,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'people' && peopleView === 'users' && (
           <AdminUsersTab
+              locale={locale}
             users={adminState.users}
             onChangePlan={onChangeUserPlan}
             onRevokeUserEntitlement={onRevokeUserEntitlement}
@@ -1224,6 +1225,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'people' && peopleView === 'payments' && (
           <AdminPaymentsTab
+              locale={locale}
             orders={adminState.orders}
             onApproveOrder={handleApproveAndShowReceipt}
             onRejectOrder={onRejectOrder}

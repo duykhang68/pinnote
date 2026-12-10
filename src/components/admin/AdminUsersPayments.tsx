@@ -31,6 +31,7 @@ interface AdminUsersTabProps {
   onToggleLock: (userId: string) => void;
   onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
   onToast: (msg: string) => void;
+  locale?: 'vi' | 'en';
 }
 
 export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
@@ -42,7 +43,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onToggleLock,
   onQuickGrantEmail,
   onToast,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [query, setQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<'ALL' | PlanTier>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked'>('ALL');
@@ -72,7 +75,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   const handleQuickGrantSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isValidAdminUserEmail(grantEmail)) {
-      onToast('Enter a valid email address for license grant.');
+      onToast(pick({ vi: 'Nhập địa chỉ email hợp lệ để cấp bản quyền.', en: 'Enter a valid email address for license grant.' }));
       return;
     }
     onQuickGrantEmail(
@@ -94,9 +97,9 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
             <UserPlus className="w-3.5 h-3.5 text-[#4285F4]" />
-            <span>Quick-Grant License by Email / Google ID (sub)</span>
+            <span>{pick({ vi: 'Cấp bản quyền nhanh theo Email / Google ID (sub)', en: 'Quick-Grant License by Email / Google ID (sub)' })}</span>
           </div>
-          <span className="font-mono-num text-[10px] text-[#5F6368]">INSTANT SYNC</span>
+          <span className="font-mono-num text-[10px] text-[#5F6368]">{pick({ vi: 'ĐỒNG BỘ TỨC THÌ', en: 'INSTANT SYNC' })}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -105,21 +108,21 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             value={grantEmail}
             onChange={(e) => setGrantEmail(e.target.value)}
             placeholder="user@company.com"
-            aria-label="User email for quick license grant"
+            aria-label={pick({ vi: 'Email người dùng để cấp bản quyền nhanh', en: 'User email for quick license grant' })}
             className="sm:col-span-4 min-h-[38px] px-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] focus:border-[#4285F4]"
           />
           <input
             type="text"
             value={grantSub}
             onChange={(e) => setGrantSub(e.target.value)}
-            placeholder="Google sub ID (optional)"
-            aria-label="Google sub ID for quick license grant"
+            placeholder={pick({ vi: 'Google sub ID (tuỳ chọn)', en: 'Google sub ID (optional)' })}
+            aria-label={pick({ vi: 'Google sub ID để cấp bản quyền nhanh', en: 'Google sub ID for quick license grant' })}
             className="sm:col-span-3 min-h-[38px] px-2.5 text-xs font-mono-num bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] focus:border-[#4285F4]"
           />
           <select
             value={grantTier}
             onChange={(e) => setGrantTier(e.target.value as PlanTier)}
-            aria-label="Plan tier to grant"
+            aria-label={pick({ vi: 'Gói sẽ cấp', en: 'Plan tier to grant' })}
             className="sm:col-span-3 min-h-[38px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] cursor-pointer"
           >
             {PLAN_TIERS.map((tier) => (
@@ -132,7 +135,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             type="submit"
             className="sm:col-span-2 min-h-[38px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer whitespace-nowrap"
           >
-            Grant
+            {pick({ vi: 'Cấp', en: 'Grant' })}
           </button>
         </div>
       </form>
@@ -145,8 +148,8 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search email, Google sub ID, name, tier…"
-            aria-label="Search users by email or Google ID"
+            placeholder={pick({ vi: 'Tìm email, Google sub ID, tên, gói…', en: 'Search email, Google sub ID, name, tier…' })}
+            aria-label={pick({ vi: 'Tìm người dùng theo email hoặc Google ID', en: 'Search users by email or Google ID' })}
             className="w-full min-h-[36px] pl-8 pr-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
           />
         </div>
@@ -154,10 +157,10 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value as 'ALL' | PlanTier)}
-            aria-label="Filter by plan tier"
+            aria-label={pick({ vi: 'Lọc theo gói', en: 'Filter by plan tier' })}
             className="min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] cursor-pointer"
           >
-            <option value="ALL">All Tiers</option>
+            <option value="ALL">{pick({ vi: 'Mọi gói', en: 'All Tiers' })}</option>
             {PLAN_TIERS.map((tier) => (
               <option key={tier} value={tier}>
                 {tier}
@@ -169,25 +172,25 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             onChange={(e) =>
               setEntitlementFilter(e.target.value as 'ALL' | ActivationLifecycleStatus)
             }
-            aria-label="Filter by activation status"
+            aria-label={pick({ vi: 'Lọc theo trạng thái kích hoạt', en: 'Filter by activation status' })}
             className="min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] cursor-pointer"
           >
-            <option value="ALL">All Activations</option>
-            <option value="active">Active</option>
-            <option value="pending">Pending</option>
-            <option value="rejected">Rejected</option>
-            <option value="revoked">Revoked</option>
-            <option value="expired">Expired</option>
+            <option value="ALL">{pick({ vi: 'Mọi trạng thái kích hoạt', en: 'All Activations' })}</option>
+            <option value="active">{pick({ vi: 'Đang mở', en: 'Active' })}</option>
+            <option value="pending">{pick({ vi: 'Chờ duyệt', en: 'Pending' })}</option>
+            <option value="rejected">{pick({ vi: 'Bị từ chối', en: 'Rejected' })}</option>
+            <option value="revoked">{pick({ vi: 'Đã thu hồi', en: 'Revoked' })}</option>
+            <option value="expired">{pick({ vi: 'Hết hạn', en: 'Expired' })}</option>
           </select>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'Active' | 'Locked')}
-            aria-label="Filter by account status"
+            aria-label={pick({ vi: 'Lọc theo trạng thái tài khoản', en: 'Filter by account status' })}
             className="min-h-[36px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] cursor-pointer"
           >
-            <option value="ALL">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Locked">Locked</option>
+            <option value="ALL">{pick({ vi: 'Mọi trạng thái', en: 'All Status' })}</option>
+            <option value="Active">{pick({ vi: 'Đang mở', en: 'Active' })}</option>
+            <option value="Locked">{pick({ vi: 'Bị khoá', en: 'Locked' })}</option>
           </select>
         </div>
       </div>
@@ -195,8 +198,8 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
       {/* Directory List */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] font-mono-num text-[#5F6368] px-0.5">
-          <span>SHOWING {filtered.length} OF {users.length} GOOGLE ACCOUNTS</span>
-          <span>RBAC &amp; SYNC DIRECTORY</span>
+          <span>{pick({ vi: `HIỂN THỊ ${filtered.length} / ${users.length} TÀI KHOẢN GOOGLE`, en: `SHOWING ${filtered.length} OF ${users.length} GOOGLE ACCOUNTS` })}</span>
+          <span>{pick({ vi: 'THƯ MỤC RBAC & ĐỒNG BỘ', en: 'RBAC & SYNC DIRECTORY' })}</span>
         </div>
 
         {filtered.map((user) => {
@@ -210,13 +213,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
           const entStatus = user.entitlementStatus ?? 'active';
           const entBadge =
             entStatus === 'pending'
-              ? { label: 'PENDING', bg: '#FBBC05', color: '#202124' }
+              ? { label: pick({ vi: 'CHỜ DUYỆT', en: 'PENDING' }), bg: '#FBBC05', color: '#202124' }
               : entStatus === 'revoked'
-                ? { label: 'REVOKED', bg: '#EA4335', color: '#FFFFFF' }
+                ? { label: pick({ vi: 'ĐÃ THU HỒI', en: 'REVOKED' }), bg: '#EA4335', color: '#FFFFFF' }
                 : entStatus === 'rejected'
-                  ? { label: 'REJECTED', bg: '#EA4335', color: '#FFFFFF' }
+                  ? { label: pick({ vi: 'BỊ TỪ CHỐI', en: 'REJECTED' }), bg: '#EA4335', color: '#FFFFFF' }
                   : entStatus === 'expired'
-                    ? { label: 'EXPIRED', bg: '#5F6368', color: '#FFFFFF' }
+                    ? { label: pick({ vi: 'HẾT HẠN', en: 'EXPIRED' }), bg: '#5F6368', color: '#FFFFFF' }
                     : null;
 
           return (
@@ -276,19 +279,19 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   <div className="font-mono-num text-[10px] text-[#5F6368] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5">
                     <span>SUB: {user.googleSub}</span>
                     {user.syncedSurfaces && user.syncedSurfaces.length > 0 && (
-                      <span>SURFACES: {user.syncedSurfaces.join(' + ')}</span>
+                      <span>{pick({ vi: 'BỀ MẶT:', en: 'SURFACES:' })} {user.syncedSurfaces.join(' + ')}</span>
                     )}
-                    {user.lastActiveAt && <span>ACTIVE: {user.lastActiveAt}</span>}
+                    {user.lastActiveAt && <span>{pick({ vi: 'HOẠT ĐỘNG:', en: 'ACTIVE:' })} {user.lastActiveAt}</span>}
                   </div>
                   {user.lastAdminNote && (
                     <p className="m-0 mt-1 text-[11px] text-[#5F6368]">
-                      Note: <span className="text-[#202124]">{user.lastAdminNote}</span>
+                      {pick({ vi: 'Ghi chú:', en: 'Note:' })} <span className="text-[#202124]">{user.lastAdminNote}</span>
                     </p>
                   )}
                 </div>
 
                 <span className="font-mono-num text-[10px] text-[#5F6368] shrink-0">
-                  Joined {user.joinedAt}
+                  {pick({ vi: 'Tham gia', en: 'Joined' })} {user.joinedAt}
                 </span>
               </div>
 
@@ -298,7 +301,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   <div className="font-mono-num text-xs font-bold text-[#202124]">
                     {user.retentionHours.toFixed(1)}h
                   </div>
-                  <div className="text-[10px] text-[#5F6368]">Retention</div>
+                  <div className="text-[10px] text-[#5F6368]">{pick({ vi: 'Lưu giữ', en: 'Retention' })}</div>
                 </div>
                 <div className="py-1.5 px-1">
                   <div className="font-mono-num text-xs font-bold text-[#4285F4]">
@@ -319,12 +322,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                 <select
                   value={user.planTier}
                   onChange={(e) => onChangePlan(user.id, e.target.value as PlanTier)}
-                  aria-label={`Change plan tier for ${user.name}`}
+                  aria-label={pick({ vi: `Đổi gói cho ${user.name}`, en: `Change plan tier for ${user.name}` })}
                   className="h-[32px] px-2 text-[11px] font-semibold bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] cursor-pointer"
                 >
                   {PLAN_TIERS.map((tier) => (
                     <option key={tier} value={tier}>
-                      Tier: {tier}
+                      {pick({ vi: 'Gói:', en: 'Tier:' })} {tier}
                     </option>
                   ))}
                 </select>
@@ -344,7 +347,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                   className="h-[32px] px-2 bg-[#FBBC05]/20 hover:bg-[#FBBC05] text-[#202124] border border-[#FBBC05] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <Ticket className="w-3 h-3" />
-                  <span>+1 Ticket</span>
+                  <span>{pick({ vi: '+1 Vé', en: '+1 Ticket' })}</span>
                 </button>
 
                 {user.role !== 'admin' && user.planTier !== 'Free' && (
@@ -354,7 +357,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                     className="h-[32px] px-2 bg-white hover:bg-[#EA4335] hover:text-white text-[#EA4335] border border-[#EA4335] text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Ban className="w-3 h-3" />
-                    <span>Revoke Plan</span>
+                    <span>{pick({ vi: 'Thu hồi gói', en: 'Revoke Plan' })}</span>
                   </button>
                 )}
 
@@ -373,12 +376,12 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                     {user.status === 'Active' ? (
                       <>
                         <Lock className="w-3 h-3" />
-                        <span>Lock</span>
+                        <span>{pick({ vi: 'Khoá', en: 'Lock' })}</span>
                       </>
                     ) : (
                       <>
                         <Unlock className="w-3 h-3" />
-                        <span>Unlock</span>
+                        <span>{pick({ vi: 'Mở khoá', en: 'Unlock' })}</span>
                       </>
                     )}
                   </button>
@@ -398,6 +401,7 @@ interface AdminPaymentsTabProps {
   onRejectOrder: (orderId: string, adminNote?: string) => void;
   onRevokeOrder: (orderId: string, adminNote?: string) => void;
   onViewReceipt: (order: PaymentOrder) => void;
+  locale?: 'vi' | 'en';
 }
 
 export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
@@ -406,7 +410,9 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
   onRejectOrder,
   onRevokeOrder,
   onViewReceipt,
+  locale = 'vi',
 }) => {
+  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [noteByOrderId, setNoteByOrderId] = useState<Record<string, string>>({});
@@ -441,8 +447,8 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter activation requests by email, Google sub ID, order code…"
-            aria-label="Search activation requests"
+            placeholder={pick({ vi: 'Lọc yêu cầu kích hoạt theo email, Google sub ID, mã đơn…', en: 'Filter activation requests by email, Google sub ID, order code…' })}
+            aria-label={pick({ vi: 'Tìm yêu cầu kích hoạt', en: 'Search activation requests' })}
             className="w-full min-h-[36px] pl-8 pr-2.5 text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
           />
         </div>
@@ -452,11 +458,11 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
       <div className="grid grid-cols-5 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white">
         {(
           [
-            { id: 'ALL', label: `All (${orders.length})` },
-            { id: 'Pending', label: `Pending (${pendingCount})` },
-            { id: 'Approved', label: `Paid (${approvedCount})` },
-            { id: 'Rejected', label: `Rejected (${rejectedCount})` },
-            { id: 'Revoked', label: `Revoked (${revokedCount})` },
+            { id: 'ALL', label: pick({ vi: `Tất cả (${orders.length})`, en: `All (${orders.length})` }) },
+            { id: 'Pending', label: pick({ vi: `Chờ duyệt (${pendingCount})`, en: `Pending (${pendingCount})` }) },
+            { id: 'Approved', label: pick({ vi: `Đã trả (${approvedCount})`, en: `Paid (${approvedCount})` }) },
+            { id: 'Rejected', label: pick({ vi: `Bị từ chối (${rejectedCount})`, en: `Rejected (${rejectedCount})` }) },
+            { id: 'Revoked', label: pick({ vi: `Đã thu hồi (${revokedCount})`, en: `Revoked (${revokedCount})` }) },
           ] as const
         ).map((tab) => {
           const active = statusFilter === tab.id;
@@ -556,20 +562,20 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
               </div>
 
               <div className="bg-[#F8F9FA] border border-[#DADCE0] px-2.5 py-1.5 text-[11px] text-[#5F6368]">
-                <span className="font-semibold text-[#202124]">Proof / Note:</span>{' '}
+                <span className="font-semibold text-[#202124]">{pick({ vi: 'Chứng từ / Ghi chú:', en: 'Proof / Note:' })}</span>{' '}
                 {order.proofNote}
               </div>
 
               {order.adminNote && (
                 <div className="px-2.5 py-1.5 bg-[#4285F4]/[0.06] border border-[#4285F4] text-[11px] text-[#202124]">
-                  <span className="font-bold text-[#4285F4]">Audit Note:</span> {order.adminNote}
+                  <span className="font-bold text-[#4285F4]">{pick({ vi: 'Ghi chú kiểm toán:', en: 'Audit Note:' })}</span> {order.adminNote}
                   {order.reviewedBy ? ` — ${order.reviewedBy}` : ''}
                 </div>
               )}
 
               {order.perkGranted && order.status === 'Approved' && (
                 <div className="px-2.5 py-1.5 bg-[#34A853]/[0.08] border border-[#34A853] text-[11px] font-semibold text-[#34A853]">
-                  Perk Triggered: {order.perkGranted}
+                  {pick({ vi: 'Đặc quyền đã kích hoạt:', en: 'Perk Triggered:' })} {order.perkGranted}
                 </div>
               )}
 
@@ -583,10 +589,10 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                   }
                   placeholder={
                     order.status === 'Pending'
-                      ? 'Optional audit note for approval / rejection…'
-                      : 'Optional audit reason if revoking this activation…'
+                      ? pick({ vi: 'Ghi chú kiểm toán tuỳ chọn cho duyệt/từ chối…', en: 'Optional audit note for approval / rejection…' })
+                      : pick({ vi: 'Lý do kiểm toán tuỳ chọn nếu thu hồi kích hoạt này…', en: 'Optional audit reason if revoking this activation…' })
                   }
-                  aria-label={`Audit note for order ${order.orderCode}`}
+                  aria-label={pick({ vi: `Ghi chú kiểm toán cho đơn ${order.orderCode}`, en: `Audit note for order ${order.orderCode}` })}
                   className="w-full min-h-[32px] px-2.5 text-[11px] bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
                 />
               )}
@@ -603,7 +609,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                       className="flex-1 sm:flex-none min-h-[36px] px-3 bg-[#34A853] hover:bg-[#2B8A43] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>Approve &amp; Sync</span>
+                      <span>{pick({ vi: 'Duyệt & Đồng bộ', en: 'Approve & Sync' })}</span>
                     </button>
                     <button
                       type="button"
@@ -614,7 +620,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                       className="flex-1 sm:flex-none min-h-[36px] px-3 bg-[#EA4335] hover:bg-[#C5221F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <X className="w-3.5 h-3.5" />
-                      <span>Reject</span>
+                      <span>{pick({ vi: 'Từ chối', en: 'Reject' })}</span>
                     </button>
                   </div>
                 ) : order.status === 'Approved' ? (
@@ -625,7 +631,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                       className="min-h-[34px] px-3 bg-white hover:border-[#4285F4] hover:text-[#4285F4] text-[#202124] border border-[#DADCE0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Print A4 Receipt ({order.receiptNumber})</span>
+                      <span>{pick({ vi: `In biên lai A4 (${order.receiptNumber})`, en: `Print A4 Receipt (${order.receiptNumber})` })}</span>
                     </button>
                     <button
                       type="button"
@@ -636,14 +642,14 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
                       className="min-h-[34px] px-3 bg-white hover:bg-[#EA4335] hover:text-white text-[#EA4335] border border-[#EA4335] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Ban className="w-3.5 h-3.5" />
-                      <span>Revoke Activation</span>
+                      <span>{pick({ vi: 'Thu hồi kích hoạt', en: 'Revoke Activation' })}</span>
                     </button>
                   </div>
                 ) : (
                   <span className="font-mono-num text-[11px] text-[#EA4335]">
                     {order.status === 'Revoked'
-                      ? `Activation revoked${order.processedAt ? ` · ${new Date(order.processedAt).toLocaleString()}` : ''}`
-                      : 'Order rejected · No license granted'}
+                      ? pick({ vi: `Kích hoạt đã thu hồi${order.processedAt ? ` · ${new Date(order.processedAt).toLocaleString()}` : ''}`, en: `Activation revoked${order.processedAt ? ` · ${new Date(order.processedAt).toLocaleString()}` : ''}` })
+                      : pick({ vi: 'Đơn bị từ chối · Không cấp bản quyền', en: 'Order rejected · No license granted' })}
                   </span>
                 )}
               </div>
