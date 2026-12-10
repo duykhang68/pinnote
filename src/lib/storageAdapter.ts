@@ -9,9 +9,77 @@ import type {
 
 export const STORAGE_KEY = 'sticky_notes_pro_state_v1';
 
+/**
+ * User-scoped storage (PRM-146): every signed-in user gets an isolated
+ * bucket `STORAGE_KEY:<googleSub>`; guests use the `guest` bucket. The
+ * legacy unscoped key is migrated once into the guest bucket so a logged-in
+ * user's saved state is never handed to a guest or another account.
+ */
+export const GUEST_STORAGE_OWNER = 'guest';
+
+let currentStorageOwner = GUEST_STORAGE_OWNER;
+
+export function getStorageOwner(): string {
+  return currentStorageOwner;
+}
+
+export function storageKeyForOwner(owner: string): string {
+  const safe = owner.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || GUEST_STORAGE_OWNER;
+  return `${STORAGE_KEY}:${safe}`;
+}
+
+function migrateLegacyGuestBucket(): void {
+  try {
+    const guestKey = storageKeyForOwner(GUEST_STORAGE_OWNER);
+    if (window.localStorage.getItem(guestKey)) return;
+    const legacy = window.localStorage.getItem(STORAGE_KEY);
+    if (legacy) {
+      window.localStorage.setItem(guestKey, legacy);
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // Ignore restricted storage contexts
+  }
+}
+
+export function setStorageOwner(owner: string | null | undefined): void {
+  currentStorageOwner = owner && owner.trim() ? owner.trim() : GUEST_STORAGE_OWNER;
+  if (currentStorageOwner === GUEST_STORAGE_OWNER) migrateLegacyGuestBucket();
+}
+
+/** Logout wipe (PRM-146): delete one user's bucket from both backends. */
+export function wipeStorageOwner(owner: string): void {
+  const key = storageKeyForOwner(owner);
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Ignore restricted storage contexts
+  }
+  const chromeLocal = getChromeStorageLocal();
+  if (chromeLocal) {
+    try {
+      chromeLocal.remove([key]);
+    } catch {
+      // Ignore chrome storage errors
+    }
+  }
+}
+
+export function readStateForOwner(owner: string): AppState {
+  if (owner === GUEST_STORAGE_OWNER) migrateLegacyGuestBucket();
+  try {
+    const raw = window.localStorage.getItem(storageKeyForOwner(owner));
+    if (!raw) return createInitialState();
+    return sanitizeState(JSON.parse(raw));
+  } catch {
+    return createInitialState();
+  }
+}
+
 interface ChromeStorageArea {
   get: (keys: string[], callback: (result: Record<string, unknown>) => void) => void;
   set: (items: Record<string, unknown>, callback?: () => void) => void;
+  remove: (keys: string[], callback?: () => void) => void;
 }
 
 interface ChromeRuntimeGlobal {
@@ -285,23 +353,23 @@ export const storageAdapter = {
   },
 
   loadSync(): AppState {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createInitialState();
-      return sanitizeState(JSON.parse(raw));
-    } catch {
-      return createInitialState();
-    }
+    return readStateForOwner(currentStorageOwner);
+  },
+
+  loadSyncForOwner(owner: string): AppState {
+    return readStateForOwner(owner && owner.trim() ? owner.trim() : GUEST_STORAGE_OWNER);
   },
 
   async hydrateChromeStorage(): Promise<AppState | null> {
     const chromeLocal = getChromeStorageLocal();
     if (!chromeLocal) return null;
 
+    const ownerKey = storageKeyForOwner(currentStorageOwner);
     return new Promise((resolve) => {
       try {
-        chromeLocal.get([STORAGE_KEY], (result) => {
-          const data = result?.[STORAGE_KEY];
+        chromeLocal.get([ownerKey, STORAGE_KEY], (result) => {
+          const data = result?.[ownerKey] ??
+            (currentStorageOwner === GUEST_STORAGE_OWNER ? result?.[STORAGE_KEY] : undefined);
           if (data) {
             const parsed = typeof data === 'string' ? JSON.parse(data) : data;
             resolve(sanitizeState(parsed));
@@ -317,8 +385,9 @@ export const storageAdapter = {
 
   save(state: AppState): void {
     const serialized = JSON.stringify(state);
+    const key = storageKeyForOwner(currentStorageOwner);
     try {
-      window.localStorage.setItem(STORAGE_KEY, serialized);
+      window.localStorage.setItem(key, serialized);
     } catch {
       // Ignore quota errors
     }
@@ -326,7 +395,7 @@ export const storageAdapter = {
     const chromeLocal = getChromeStorageLocal();
     if (chromeLocal) {
       try {
-        chromeLocal.set({ [STORAGE_KEY]: serialized });
+        chromeLocal.set({ [key]: serialized });
       } catch {
         // Ignore chrome storage quota errors
       }

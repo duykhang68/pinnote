@@ -43,7 +43,7 @@ import type {
   SyncHealthStatus,
   ThemeId,
 } from './types/notes';
-import { createNoteSlots, storageAdapter } from './lib/storageAdapter';
+import { createNoteSlots, GUEST_STORAGE_OWNER, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
 import { THEMES } from './lib/themes';
 import {
   countFolderWords,
@@ -347,6 +347,7 @@ export default function App() {
   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
+  const storageOwnerRef = useRef<string>(GUEST_STORAGE_OWNER);
 
   useEffect(() => {
     setWordBreakPoints(loadWordBreakScore(googleProfile?.sub ?? null).lifetimePoints);
@@ -794,6 +795,20 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authResolved, googleProfile?.sub]);
+
+  // User-scoped storage isolation (PRM-146): switching identity (login,
+  // logout, account switch) swaps the notes bucket to that user's own
+  // namespace — a guest or another account never reads the previous
+  // user's persisted state. Current tab is preserved to avoid nav jumps.
+  useEffect(() => {
+    if (!authResolved) return;
+    const nextOwner = googleProfile?.sub ?? GUEST_STORAGE_OWNER;
+    if (storageOwnerRef.current === nextOwner) return;
+    storageOwnerRef.current = nextOwner;
+    setStorageOwner(nextOwner);
+    const bucket = storageAdapter.loadSyncForOwner(nextOwner);
+    setState((prev) => ({ ...bucket, activeTab: prev.activeTab }));
   }, [authResolved, googleProfile?.sub]);
 
   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
@@ -1972,8 +1987,13 @@ export default function App() {
     if (authLoading) return;
     setAuthLoading(true);
     setAuthError(null);
+    const departingSub = googleProfile?.sub ?? null;
     try {
       await signOutGoogleSSO();
+      // PRM-146 security wipe: delete this account's local bucket outright
+      // so no later guest/session on this browser can ever read it back.
+      // Cloud vault sync (when present) is the source to restore from.
+      if (departingSub) wipeStorageOwner(departingSub);
       setGoogleProfile(null);
       setAccountMenuOpen(false);
       broadcastSyncEvent({
@@ -1984,13 +2004,15 @@ export default function App() {
       if (state.activeTab === 'admin') {
         navigateToTab('notes');
       }
-      showToast('Signed out of Google. Your local notes remain safely saved on this device.');
+      showToast(locale === 'vi'
+        ? 'Đã đăng xuất. Dữ liệu cục bộ của tài khoản này đã bị xóa khỏi thiết bị.'
+        : 'Signed out. This account\'s local data was wiped from this device.');
     } catch {
-      showToast('Could not sign out cleanly. Please retry.');
+      showToast(locale === 'vi' ? 'Không đăng xuất sạch được. Hãy thử lại.' : 'Could not sign out cleanly. Please retry.');
     } finally {
       setAuthLoading(false);
     }
-  }, [authLoading, navigateToTab, showToast, state.activeTab]);
+  }, [authLoading, googleProfile?.sub, locale, navigateToTab, showToast, state.activeTab]);
 
   const handleSelectSandboxRole = (nextRole: UserRole) => {
     if (nextRole === 'admin') {
@@ -4425,7 +4447,7 @@ export default function App() {
                     folders={state.folders}
                     activeFolderId={secondaryFolder.id}
                     activeNoteIndex={state.secondaryNoteIndex}
-                    isPro={isPro}
+                    isPro={Boolean(googleProfile) && isPro}
                     compact
                     onSelectFolder={(folderId) =>
                       updateState((prev) => ({
@@ -4568,7 +4590,7 @@ export default function App() {
               folders={state.folders}
               activeFolderId={activeFolder.id}
               activeNoteIndex={state.activeNoteIndex}
-              isPro={isPro}
+              isPro={Boolean(googleProfile) && isPro}
               onSelectFolder={(folderId) =>
                 updateState((prev) => ({
                   ...prev,

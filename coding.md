@@ -51,6 +51,397 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [security-focus-prm146] Hotfix bảo mật PRM-146: /focus không rò note thật, storage khóa theo user + xóa khi đăng xuất
+<!-- coding-task id=security-focus-prm146 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:38:44 GMT+7 (2026-12-10T20:38:44.550Z)
+- **HEAD lúc ghi:** `b56de12ffab1a52dfaadf8098d4d79de3a358525` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +176 / −28 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Security hotfix PRM-146: /focus never renders real notes, per-user storage wipe on logout
+- **VI:** Vá rò rỉ dữ liệu nghiêm trọng trên /focus: FocusCanvas khi chưa phải Pro đã xác thực chỉ mount thư mục mẫu tĩnh (focus-demo, nội dung generic theo locale, handler sửa bị chặn) thay vì note thật dưới lớp paywall mờ; App truyền isPro=false cho cả mount đầy đủ và compact khi chưa đăng nhập. storageAdapter khóa bucket theo owner (guest + từng googleSub, migrate bucket cũ toàn cục sang guest một lần, không bao giờ gán cho tài khoản đăng nhập), App chuyển bucket khi identity thay đổi (giữ tab hiện tại), đăng xuất xóa sạch bucket của tài khoản vừa rời khỏi cả localStorage lẫn chrome.storage và đổi toast đăng xuất sang pick VI/EN. Backend đã kiểm: /api/v1/vault + media + /api/auth/me + admin routes đều verifyIdentity 401/403 theo user, server.ts download requireGoogleSession/requireAdminSession — không endpoint note nào trả dữ liệu cho guest. Kèm rule AGENTS.md mới: đạt chuẩn kiểm tra là tự deploy không cần watch CI.
+- **EN:** Patch the severe /focus data leak: FocusCanvas without authenticated Pro now mounts only a static demo folder (focus-demo, generic localized content, edit handlers blocked) instead of real notes under the frosted paywall; App passes isPro=false to both full and compact mounts when signed out. storageAdapter namespaces buckets per owner (guest + each googleSub, legacy global bucket migrated once into guest, never assigned to a signed-in account), App swaps buckets on identity change preserving the current tab, and sign-out wipes the departing account's bucket from both localStorage and chrome.storage with a localized toast. Backend audited: /api/v1/vault + media + /api/auth/me + admin routes all verifyIdentity with 401/403 per user, server.ts downloads requireGoogleSession/requireAdminSession — no notes endpoint serves guests. Includes the new AGENTS.md rule: readiness checks green means auto-deploy without watching CI.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 27 | 0 |
+| M | `src/App.tsx` | 28 | 6 |
+| M | `src/components/FocusCanvas.tsx` | 41 | 11 |
+| M | `src/lib/storageAdapter.ts` | 80 | 11 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 2ab3093..75e8844 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -327,6 +327,33 @@ returns HTTP 200; API returns the expected unauthenticated status). If CI
+ has not finished yet, say "waiting for CI" with the run link — never claim
+ live prematurely.
+ 
++## Bắt buộc: Đạt chuẩn là tự deploy — không cần watch CI /
++## Mandatory: Ready checks passed = auto-deploy, no CI watching
++
++Quy trình chuẩn cuối mỗi task (ghi đè mọi cách diễn đạt ủy quyền trước
++đây trong file này): **code xong → kiểm tra đủ chuẩn deploy** (cổng song
++ngữ VI+EN, `tsc --noEmit` + `npm run build` xanh, audit liên quan như
++`audit-locale` đạt 0 vi phạm trên file đã chạm) → agent **được duyệt tự
++commit + push thẳng `main`** mà không cần hỏi lại và **không cần watch**
++lượt CI sau khi push. Việc kiểm chứng sau push chỉ cần một cú chạm nhẹ
++(GET trang chính/endpoint liên quan trả đúng mã kỳ vọng) — không mở
++`gh run watch`, không chặn phiên chờ CI. Lệnh dừng trực tiếp của người
++dùng trong phiên vẫn thắng mọi ủy quyền này; thay đổi mơ hồ/khó đảo
++ngược vẫn hỏi trước khi đụng vào. Push thẳng `main`, không Pull Request.
++
++Standard end-of-task pipeline (this supersedes all earlier authorization
++wording in this file): **code finished → deploy-readiness checks pass**
++(bilingual VI+EN gate, green `tsc --noEmit` + `npm run build`, relevant
++audits such as `audit-locale` at 0 violations on touched files) → the
++agent is **pre-approved to commit + push straight to `main`** without
++asking again and **does not need to watch** the CI run after pushing.
++Post-push verification is a single light touch (GET the main page or
++related endpoint returns the expected status) — no `gh run watch`, no
++blocking the session on CI. A direct stop instruction from the user in
++the current session still overrides this authorization; ambiguous or
++hard-to-reverse changes still get asked about before touching them.
++Push straight to `main`, never open Pull Requests.
++
+ ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
+ ## Mandatory: Clean up test data after every deploy
+ 
+diff --git a/src/App.tsx b/src/App.tsx
+index a96aad9..731f396 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -43,7 +43,7 @@ import type {
+   SyncHealthStatus,
+   ThemeId,
+ } from './types/notes';
+-import { createNoteSlots, storageAdapter } from './lib/storageAdapter';
++import { createNoteSlots, GUEST_STORAGE_OWNER, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
+ import { THEMES } from './lib/themes';
+ import {
+   countFolderWords,
+@@ -347,6 +347,7 @@ export default function App() {
+   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+   const [authResolved, setAuthResolved] = useState(false);
+   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
++  const storageOwnerRef = useRef<string>(GUEST_STORAGE_OWNER);
+ 
+   useEffect(() => {
+     setWordBreakPoints(loadWordBreakScore(googleProfile?.sub ?? null).lifetimePoints);
+@@ -796,6 +797,20 @@ export default function App() {
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [authResolved, googleProfile?.sub]);
+ 
++  // User-scoped storage isolation (PRM-146): switching identity (login,
++  // logout, account switch) swaps the notes bucket to that user's own
++  // namespace — a guest or another account never reads the previous
++  // user's persisted state. Current tab is preserved to avoid nav jumps.
++  useEffect(() => {
++    if (!authResolved) return;
++    const nextOwner = googleProfile?.sub ?? GUEST_STORAGE_OWNER;
++    if (storageOwnerRef.current === nextOwner) return;
++    storageOwnerRef.current = nextOwner;
++    setStorageOwner(nextOwner);
++    const bucket = storageAdapter.loadSyncForOwner(nextOwner);
++    setState((prev) => ({ ...bucket, activeTab: prev.activeTab }));
++  }, [authResolved, googleProfile?.sub]);
++
+   // Authoritative RBAC & Google-ID-linked Entitlement Resolution
+   const accountEntitlement = resolveAccountEntitlement(
+     googleProfile,
+@@ -1972,8 +1987,13 @@ export default function App() {
+     if (authLoading) return;
+     setAuthLoading(true);
+     setAuthError(null);
++    const departingSub = googleProfile?.sub ?? null;
+     try {
+       await signOutGoogleSSO();
++      // PRM-146 security wipe: delete this account's local bucket outright
++      // so no later guest/session on this browser can ever read it back.
++      // Cloud vault sync (when present) is the source to restore from.
++      if (departingSub) wipeStorageOwner(departingSub);
+       setGoogleProfile(null);
+       setAccountMenuOpen(false);
+       broadcastSyncEvent({
+@@ -1984,13 +2004,15 @@ export default function App() {
+       if (state.activeTab === 'admin') {
+         navigateToTab('notes');
+       }
+-      showToast('Signed out of Google. Your local notes remain safely saved on this device.');
++      showToast(locale === 'vi'
++        ? 'Đã đăng xuất. Dữ liệu cục bộ của tài khoản này đã bị xóa khỏi thiết bị.'
++        : 'Signed out. This account\'s local data was wiped from this device.');
+     } catch {
+-      showToast('Could not sign out cleanly. Please retry.');
++      showToast(locale === 'vi' ? 'Không đăng xuất sạch được. Hãy thử lại.' : 'Could not sign out cleanly. Please retry.');
+     } finally {
+       setAuthLoading(false);
+     }
+-  }, [authLoading, navigateToTab, showToast, state.activeTab]);
++  }, [authLoading, googleProfile?.sub, locale, navigateToTab, showToast, state.activeTab]);
+ 
+   const handleSelectSandboxRole = (nextRole: UserRole) => {
+     if (nextRole === 'admin') {
+@@ -4425,7 +4447,7 @@ export default function App() {
+                     folders={state.folders}
+                     activeFolderId={secondaryFolder.id}
+                     activeNoteIndex={state.secondaryNoteIndex}
+-                    isPro={isPro}
++                    isPro={Boolean(googleProfile) && isPro}
+                     compact
+                     onSelectFolder={(folderId) =>
+                       updateState((prev) => ({
+@@ -4568,7 +4590,7 @@ export default function App() {
+               folders={state.folders}
+               activeFolderId={activeFolder.id}
+               activeNoteIndex={state.activeNoteIndex}
+-              isPro={isPro}
++              isPro={Boolean(googleProfile) && isPro}
+               onSelectFolder={(folderId) =>
+                 updateState((prev) => ({
+                   ...prev,
+diff --git a/src/components/FocusCanvas.tsx b/src/components/FocusCanvas.tsx
+index ba35b1d..f82b3b6 100644
+--- a/src/components/FocusCanvas.tsx
++++ b/src/components/FocusCanvas.tsx
+@@ -16,6 +16,7 @@ import { toggleTodoLine } from '../lib/markdownEngine';
+ import { MarkdownSlashEditor } from './MarkdownSlashEditor';
+ import { MarkdownRenderer } from './MarkdownRenderer';
+ import type { SupportedLocale } from '../data/seoContent';
++import { createNoteSlots } from '../lib/storageAdapter';
+ 
+ type FocusViewMode = 'edit' | 'split' | 'preview';
+ 
+@@ -53,7 +54,34 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+   const [copied, setCopied] = useState(false);
+   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
+-  const folder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
++  // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user
++  // notes behind the paywall — render only a generic demo folder so zero
++  // real titles, folder names, content, or counts enter the DOM.
++  const demoFolder: Folder = {
++    id: 'focus-demo',
++    name: pick({ vi: 'Thư mục mẫu', en: 'Demo folder' }),
++    isDefault: true,
++    createdAt: 0,
++    updatedAt: 0,
++    notes: createNoteSlots(
++      'focus-demo',
++      [
++        pick({ vi: 'Ghi chú mẫu — bị khoá bởi Pro', en: 'Sample note — locked by Pro' }),
++        pick({ vi: 'Mẫu thứ hai', en: 'Second sample' }),
++        pick({ vi: 'Mẫu thứ ba', en: 'Third sample' }),
++      ],
++      [
++        pick({
++          vi: '# Bản xem trước mẫu\n\nNội dung thật của bạn **không** hiển thị ở đây khi chưa mở khoá Pro.\n\n- [ ] Đăng nhập bằng tài khoản Pro để mở khoá',
++          en: '# Sample preview\n\nYour real content is **not** shown here until Pro is unlocked.\n\n- [ ] Sign in with a Pro account to unlock',
++        }),
++        '',
++        '',
++      ],
++    ),
++  };
++  const visibleFolders = isPro ? folders : [demoFolder];
++  const folder = visibleFolders.find((f) => f.id === activeFolderId) ?? visibleFolders[0];
+   const note = folder.notes[activeNoteIndex];
+   const { words, chars } = countWordsAndChars(note.content);
+ 
+@@ -82,7 +110,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+         <div className="flex items-center gap-2 min-w-0">
+           <select
+             value={folder.id}
+-            onChange={(e) => onSelectFolder(e.target.value)}
++            onChange={(e) => { if (isPro) onSelectFolder(e.target.value); }}
+             aria-label={pick({ vi: 'Thư mục ở chế độ tập trung', en: 'Focus mode folder' })}
+             className="h-[32px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] cursor-pointer"
+           >
+@@ -219,7 +247,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+           <input
+             type="text"
+             value={note.title}
+-            onChange={(e) => onChangeTitle(folder.id, activeNoteIndex, e.target.value)}
++            onChange={(e) => { if (isPro) onChangeTitle(folder.id, activeNoteIndex, e.target.value); }}
+             placeholder={pick({ vi: 'Ghi chú chưa đặt tên', en: 'Untitled note' })}
+             aria-label={pick({ vi: 'Tiêu đề ghi chú tập trung', en: 'Focus note title' })}
+             className="w-full text-lg font-bold tracking-tight text-[#202124] placeholder:text-[#5F6368]/60 bg-transparent border-none p-0 focus:outline-none"
+@@ -237,7 +265,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             <div className="flex-1 flex flex-col min-h-[320px] px-2 py-1.5">
+               <MarkdownSlashEditor
+                 value={note.content}
+-                onChange={(next) => onChangeContent(folder.id, activeNoteIndex, next)}
++                onChange={(next) => { if (isPro) onChangeContent(folder.id, activeNoteIndex, next); }}
+                 largeText
+                 placeholder={pick({ vi: 'Gõ / để chèn khối Markdown (H1, H2, Todo, Trích dẫn, Code) hoặc viết tự do…', en: 'Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…' })}
+                 ariaLabel={pick({ vi: 'Khung soạn Markdown tập trung', en: 'Focus mode Markdown canvas' })}
+@@ -249,13 +277,15 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             <div className="flex-1 min-h-[320px] overflow-y-auto flat-scroll px-5 py-4 bg-[#FFFFFF]">
+               <MarkdownRenderer
+                 content={note.content}
+-                onToggleTodo={(lineIdx) =>
+-                  onChangeContent(
+-                    folder.id,
+-                    activeNoteIndex,
+-                    toggleTodoLine(note.content, lineIdx)
+-                  )
+-                }
++                onToggleTodo={(lineIdx) => {
++                  if (isPro) {
++                    onChangeContent(
++                      folder.id,
++                      activeNoteIndex,
++                      toggleTodoLine(note.content, lineIdx)
++                    );
++                  }
++                }}
+               />
+             </div>
+           )}
+diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
+index 79ab3ae..6f2fd3c 100644
+--- a/src/lib/storageAdapter.ts
++++ b/src/lib/storageAdapter.ts
+@@ -9,9 +9,77 @@ import type {
+ 
+ export const STORAGE_KEY = 'sticky_notes_pro_state_v1';
+ 
++/**
++ * User-scoped storage (PRM-146): every signed-in user gets an isolated
++ * bucket `STORAGE_KEY:<googleSub>`; guests use the `guest` bucket. The
++ * legacy unscoped key is migrated once into the guest bucket so a logged-in
++ * user's saved state is never handed to a guest or another account.
++ */
++export const GUEST_STORAGE_OWNER = 'guest';
++
++let currentStorageOwner = GUEST_STORAGE_OWNER;
++
++export function getStorageOwner(): string {
++  return currentStorageOwner;
++}
++
++export function storageKeyForOwner(owner: string): string {
++  const safe = owner.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80) || GUEST_STORAGE_OWNER;
++  return `${STORAGE_KEY}:${safe}`;
++}
++
++function migrateLegacyGuestBucket(): void {
++  try {
++    const guestKey = storageKeyForOwner(GUEST_STORAGE_OWNER);
++    if (window.localStorage.getItem(guestKey)) return;
++    const legacy = window.localStorage.getItem(STORAGE_KEY);
++    if (legacy) {
++      window.localStorage.setItem(guestKey, legacy);
++      window.localStorage.removeItem(STORAGE_KEY);
++    }
++  } catch {
++    // Ignore restricted storage contexts
++  }
++}
++
++export function setStorageOwner(owner: string | null | undefined): void {
++  currentStorageOwner = owner && owner.trim() ? owner.trim() : GUEST_STORAGE_OWNER;
++  if (currentStorageOwner === GUEST_STORAGE_OWNER) migrateLegacyGuestBucket();
++}
++
++/** Logout wipe (PRM-146): delete one user's bucket from both backends. */
++export function wipeStorageOwner(owner: string): void {
++  const key = storageKeyForOwner(owner);
++  try {
++    window.localStorage.removeItem(key);
++  } catch {
++    // Ignore restricted storage contexts
++  }
++  const chromeLocal = getChromeStorageLocal();
++  if (chromeLocal) {
++    try {
++      chromeLocal.remove([key]);
++    } catch {
++      // Ignore chrome storage errors
++    }
++  }
++}
++
++export function readStateForOwner(owner: string): AppState {
++  if (owner === GUEST_STORAGE_OWNER) migrateLegacyGuestBucket();
++  try {
++    const raw = window.localStorage.getItem(storageKeyForOwner(owner));
++    if (!raw) return createInitialState();
++    return sanitizeState(JSON.parse(raw));
++  } catch {
++    return createInitialState();
++  }
++}
++
+ interface ChromeStorageArea {
+   get: (keys: string[], callback: (result: Record<string, unknown>) => void) => void;
+   set: (items: Record<string, unknown>, callback?: () => void) => void;
++  remove: (keys: string[], callback?: () => void) => void;
+ }
+ 
+ interface ChromeRuntimeGlobal {
+@@ -285,23 +353,23 @@ export const storageAdapter = {
+   },
+ 
+   loadSync(): AppState {
+-    try {
+-      const raw = window.localStorage.getItem(STORAGE_KEY);
+-      if (!raw) return createInitialState();
+-      return sanitizeState(JSON.parse(raw));
+-    } catch {
+-      return createInitialState();
+-    }
++    return readStateForOwner(currentStorageOwner);
++  },
++
++  loadSyncForOwner(owner: string): AppState {
++    return readStateForOwner(owner && owner.trim() ? owner.trim() : GUEST_STORAGE_OWNER);
+   },
+ 
+   async hydrateChromeStorage(): Promise<AppState | null> {
+     const chromeLocal = getChromeStorageLocal();
+     if (!chromeLocal) return null;
+ 
++    const ownerKey = storageKeyForOwner(currentStorageOwner);
+     return new Promise((resolve) => {
+       try {
+-        chromeLocal.get([STORAGE_KEY], (result) => {
+-          const data = result?.[STORAGE_KEY];
++        chromeLocal.get([ownerKey, STORAGE_KEY], (result) => {
++          const data = result?.[ownerKey] ??
++            (currentStorageOwner === GUEST_STORAGE_OWNER ? result?.[STORAGE_KEY] : undefined);
+           if (data) {
+             const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+             resolve(sanitizeState(parsed));
+@@ -317,8 +385,9 @@ export const storageAdapter = {
+ 
+   save(state: AppState): void {
+     const serialized = JSON.stringify(state);
++    const key = storageKeyForOwner(currentStorageOwner);
+     try {
+-      window.localStorage.setItem(STORAGE_KEY, serialized);
++      window.localStorage.setItem(key, serialized);
+     } catch {
+       // Ignore quota errors
+     }
+@@ -326,7 +395,7 @@ export const storageAdapter = {
+     const chromeLocal = getChromeStorageLocal();
+     if (chromeLocal) {
+       try {
+-        chromeLocal.set({ [STORAGE_KEY]: serialized });
++        chromeLocal.set({ [key]: serialized });
+       } catch {
+         // Ignore chrome storage quota errors
+       }
+```
+
 ## [cls-hotfix-prm142] Hotfix CLS PRM-142: scrollbar-gutter + khóa kích thước nút VI/EN, badge đồng bộ, Duo tabs, bottom nav
 <!-- coding-task id=cls-hotfix-prm142 -->
 

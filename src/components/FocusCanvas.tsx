@@ -16,6 +16,7 @@ import { toggleTodoLine } from '../lib/markdownEngine';
 import { MarkdownSlashEditor } from './MarkdownSlashEditor';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import type { SupportedLocale } from '../data/seoContent';
+import { createNoteSlots } from '../lib/storageAdapter';
 
 type FocusViewMode = 'edit' | 'split' | 'preview';
 
@@ -53,7 +54,34 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
   const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
-  const folder = folders.find((f) => f.id === activeFolderId) ?? folders[0];
+  // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user
+  // notes behind the paywall — render only a generic demo folder so zero
+  // real titles, folder names, content, or counts enter the DOM.
+  const demoFolder: Folder = {
+    id: 'focus-demo',
+    name: pick({ vi: 'Thư mục mẫu', en: 'Demo folder' }),
+    isDefault: true,
+    createdAt: 0,
+    updatedAt: 0,
+    notes: createNoteSlots(
+      'focus-demo',
+      [
+        pick({ vi: 'Ghi chú mẫu — bị khoá bởi Pro', en: 'Sample note — locked by Pro' }),
+        pick({ vi: 'Mẫu thứ hai', en: 'Second sample' }),
+        pick({ vi: 'Mẫu thứ ba', en: 'Third sample' }),
+      ],
+      [
+        pick({
+          vi: '# Bản xem trước mẫu\n\nNội dung thật của bạn **không** hiển thị ở đây khi chưa mở khoá Pro.\n\n- [ ] Đăng nhập bằng tài khoản Pro để mở khoá',
+          en: '# Sample preview\n\nYour real content is **not** shown here until Pro is unlocked.\n\n- [ ] Sign in with a Pro account to unlock',
+        }),
+        '',
+        '',
+      ],
+    ),
+  };
+  const visibleFolders = isPro ? folders : [demoFolder];
+  const folder = visibleFolders.find((f) => f.id === activeFolderId) ?? visibleFolders[0];
   const note = folder.notes[activeNoteIndex];
   const { words, chars } = countWordsAndChars(note.content);
 
@@ -82,7 +110,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <select
             value={folder.id}
-            onChange={(e) => onSelectFolder(e.target.value)}
+            onChange={(e) => { if (isPro) onSelectFolder(e.target.value); }}
             aria-label={pick({ vi: 'Thư mục ở chế độ tập trung', en: 'Focus mode folder' })}
             className="h-[32px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] cursor-pointer"
           >
@@ -219,7 +247,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
           <input
             type="text"
             value={note.title}
-            onChange={(e) => onChangeTitle(folder.id, activeNoteIndex, e.target.value)}
+            onChange={(e) => { if (isPro) onChangeTitle(folder.id, activeNoteIndex, e.target.value); }}
             placeholder={pick({ vi: 'Ghi chú chưa đặt tên', en: 'Untitled note' })}
             aria-label={pick({ vi: 'Tiêu đề ghi chú tập trung', en: 'Focus note title' })}
             className="w-full text-lg font-bold tracking-tight text-[#202124] placeholder:text-[#5F6368]/60 bg-transparent border-none p-0 focus:outline-none"
@@ -237,7 +265,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             <div className="flex-1 flex flex-col min-h-[320px] px-2 py-1.5">
               <MarkdownSlashEditor
                 value={note.content}
-                onChange={(next) => onChangeContent(folder.id, activeNoteIndex, next)}
+                onChange={(next) => { if (isPro) onChangeContent(folder.id, activeNoteIndex, next); }}
                 largeText
                 placeholder={pick({ vi: 'Gõ / để chèn khối Markdown (H1, H2, Todo, Trích dẫn, Code) hoặc viết tự do…', en: 'Type / for Markdown blocks (H1, H2, Todo, Quote, Code) or write freely…' })}
                 ariaLabel={pick({ vi: 'Khung soạn Markdown tập trung', en: 'Focus mode Markdown canvas' })}
@@ -249,13 +277,15 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             <div className="flex-1 min-h-[320px] overflow-y-auto flat-scroll px-5 py-4 bg-[#FFFFFF]">
               <MarkdownRenderer
                 content={note.content}
-                onToggleTodo={(lineIdx) =>
-                  onChangeContent(
-                    folder.id,
-                    activeNoteIndex,
-                    toggleTodoLine(note.content, lineIdx)
-                  )
-                }
+                onToggleTodo={(lineIdx) => {
+                  if (isPro) {
+                    onChangeContent(
+                      folder.id,
+                      activeNoteIndex,
+                      toggleTodoLine(note.content, lineIdx)
+                    );
+                  }
+                }}
               />
             </div>
           )}
