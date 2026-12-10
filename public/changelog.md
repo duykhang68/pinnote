@@ -23,6 +23,39 @@
 > không được ghi (cố ý gọi script với `--status=FAILED` sẽ bị từ chối trừ khi
 > thêm `--allow-failed`).
 
+## ⏸ CHECKPOINT 2026-12-10 — Đổi domain `shday.app` → Pinnote / Domain swap
+
+> **Checkpoint thủ công, không phải phiên deploy thành công.**
+> **Manual checkpoint, not a successful deploy session.**
+> Ghi lúc: 2026-12-10 20:00 GMT+7.
+
+### Đã xong / Done
+
+- `shday.app` → Pinnote (Cloudflare Pages `pinnote`): 200 OK, TLS hợp lệ, `lang="vi"`.
+- `aiblog.shday.app` → Still Here Worker (`stillhere`, DB `stillhere`): 200 OK.
+- `pinnote.shday.app` → `shday.app`: 301, giữ path/query.
+- `www.shday.app` → `shday.app`: 308.
+- Pinnote Google SSO tại apex: Firebase `createAuthUri` cho `https://shday.app` trả `authUri` (không còn `auth/unauthorized-domain`); app host policy + API key đã đúng. Còn lại: click Google Sign-In thật.
+- Still Here SSO bridge: `shday.app/api/auth/google/*` → `aiblog.shday.app` (302), để callback OAuth đã đăng ký vẫn chạy trên aiblog/developer. Cần login thật để xác nhận.
+
+### Tạm hoãn — không sửa đến khi có lệnh / Deferred — do not fix yet
+
+1. **CI Pinnote đỏ**: 2 run gần nhất fail (Pages project create + D1 migration, lỗi quyền token). Live vẫn là `08896c6`; HEAD `9e25600` chưa lên. AdSpot/D1 mới chưa có trên live.
+2. **Canonical/OG Still Here tại aiblog** vẫn trỏ `https://shday.app/` (Pinnote) vì `SITE_URL` stillhere = `shday.app`. Muốn sửa: đổi `SITE_URL` sang `https://aiblog.shday.app` + thêm callback aiblog vào Google OAuth client + deploy stillhere. Đổi ngay sẽ làm hỏng bridge SSO hiện tại.
+3. **stillhere `wrangler.prod.jsonc`** vẫn khai báo route `shday.app` và `www.shday.app`. Không deploy stillhere trước khi bỏ 2 route này, nếu không Worker sẽ giành lại apex từ Pinnote Pages.
+4. **Blog Still Here** (`/healing-blog`, `/blog-an-choi`) trả 503 bảo trì trên cả aiblog và developer — trạng thái sẵn có của Still Here, không phải do routing.
+5. **Worker `aiblog` placeholder** vẫn còn (không còn custom domain), có thể xoá sau.
+
+### English summary
+
+- `shday.app` now serves Pinnote (Cloudflare Pages `pinnote`): 200, valid TLS, `lang="vi"`.
+- `aiblog.shday.app` now serves the Still Here Worker (`stillhere`, DB `stillhere`): 200.
+- `pinnote.shday.app` 301 → `shday.app`; `www.shday.app` 308 → `shday.app`.
+- Pinnote Google SSO at apex is configured: Firebase `createAuthUri` for `https://shday.app` returns an `authUri` (no `auth/unauthorized-domain`). Only a real Google Sign-In click remains.
+- Still Here SSO bridge `shday.app/api/auth/google/*` → `aiblog.shday.app` (302) keeps the registered OAuth callback working on aiblog/developer; a real login is still needed to confirm.
+- Deferred: CI is red (2 failed runs; live `08896c6`, HEAD `9e25600`); Still Here canonical/OG at aiblog still points to `shday.app`; `stillhere/wrangler.prod.jsonc` still declares `shday.app`/`www.shday.app` routes (do not deploy stillhere before removing them); Still Here blog pages return 503 maintenance on all hosts; the unused `aiblog` placeholder Worker can be deleted later.
+- Scope from now on: only item 1 (Pinnote SSO) and the Pinnote project. Items 2–5 stay untouched until explicit instruction.
+
 ## Quy tắc & công thức phiên bản
 
 ### Phiên bản tự sinh (khi không có phiên bản đặt tay)
