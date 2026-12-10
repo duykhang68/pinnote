@@ -1,0 +1,37 @@
+$ stat -f "permissions=%Lp owner=%Su" google-sa.json
+permissions=600 owner=duynguyen
+$ grep -n "google-sa.json" .gitignore
+19:google-sa.json
+$ ls -la google-sa.json
+-rw-------@ google-sa.json
+
+$ node_modules/.bin/gsheets accounts list
+No accounts configured
+$ node_modules/.bin/gsheets accounts credentials google-sa.json
+Error: Invalid credentials file
+$ node_modules/.bin/gsheets accounts add pinnote-sheets@gen-lang-client-0006151437.iam.gserviceaccount.com
+Error: No credentials configured. Run: gsheets accounts credentials <file.json>
+$ ls -la ~/.gsheets-cli/
+total 0   # thu muc duoc tao nhung trong rong: CLI chua luu account nao
+
+$ node .tmp-sheets-discover.mjs
+SA email: pinnote-sheets@gen-lang-client-0006151437.iam.gserviceaccount.com
+SA project: gen-lang-client-0006151437
+KNOWN spreadsheet: ShDay Prompt Collection - Kho Lưu Trữ Prompt Hoàn Chỉnh
+Tabs: Prompt_Archive | Importance_Tokens | Tong_Quan_Phan_Loai | ERROR_LOG | CHANGELOG | Claude-Prompt Collection | Sheet2
+Drive spreadsheets visible to SA:
+ - ShDay Prompt Collection - Kho Lưu Trữ Prompt Hoàn Chỉnh | 1txb146BV5gaTOQsrtG6PEvSDLZ1m_s3zTu22LB4sdxA | 2026-12-10T20:05:14.767Z
+
+$ node .tmp-sheets-read.mjs
+total rows read: 157
+col 0 (A): Mã Prompt        col 6 (G): Trạng Thái     col 9  (J): Result
+col 1 (B): Ngày Tạo         col 7 (H): Nội Dung...   col 10 (K): Run Count
+col 2 (C): Nhóm Phân Loại   col 8 (I): Status        col 11 (L): Last Run Info
+col 3 (D): Hạng Mục Cụ Thể
+col 4 (E): Route / Phạm Vi
+col 5 (F): Tóm Tắt Nội Dung
+PRM-143 EXISTS at row 3:  [..., "ran", "SUCCESS", 2, "2026-12-11 02:38:58 | GitHub Actions | 89fd9d2"]
+PRM-144 EXISTS at row 2:  [..., "ran", "SUCCESS", 1, "2026-12-11 03:04:01 | GitHub Actions | f1d7569"]
+
+$ gcloud auth list
+*  tamsudev.com@gmail.com    # gcloud dung account nguoi dung rieng — khong lien quan SA o day

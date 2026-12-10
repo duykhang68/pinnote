@@ -51,6 +51,32 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [internal-techblog-post2-service-account] Blog #2: Google Service Account trên terminal, không đăng nhập Google
+<!-- coding-task id=internal-techblog-post2-service-account -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 03:10:48 GMT+7 (2026-12-10T20:10:48.421Z)
+- **HEAD lúc ghi:** `c8c8a41d0414744f7e71a4dc3c8244a9194396e3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Journal post #2: Google Service Account from the terminal, no Google user login
+- **VI:** Viết và publish Bài #2 của Internal Techblog về set up Google Service Account (pinnote-sheets) ngay trên terminal: khóa google-sa.json quyền 600 + .gitignore, xác thực JWT bằng googleapis đọc được spreadsheet ShDay Prompt Collection / Prompt_Archive (PRM-143/PRM-144 SUCCESS), đồng thời ghi nhận gsheets-cli từ chối file SA (Invalid credentials file) vì luồng accounts của nó chờ OAuth credentials người dùng. Bài có footer link Production/Nội bộ/API/GitHub theo rule mới, publish idempotent bằng scripts/publish-internal-techblog.mjs.
+- **EN:** Write and publish Internal Techblog Post #2 on setting up a Google Service Account (pinnote-sheets) right from the terminal: google-sa.json locked at mode 600 and gitignored, JWT auth via googleapis reading the ShDay Prompt Collection spreadsheet / Prompt_Archive tab (PRM-143/PRM-144 SUCCESS), while recording that gsheets-cli rejects the SA key (Invalid credentials file) because its accounts flow expects user OAuth credentials. The post carries the Production/Internal/API/GitHub links footer per the new rule and is published idempotently via scripts/publish-internal-techblog.mjs.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `content/internal-techblog/0002-google-service-account-terminal-setup.md` | binary | binary |
+| A? | `content/internal-techblog/0002-terminal-excerpt.txt` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [internal-techblog-links-footer-prm144] Footer link Production/Nội bộ cuối mỗi bài Internal Techblog [PRM-144]
 <!-- coding-task id=internal-techblog-links-footer-prm144 -->
 
