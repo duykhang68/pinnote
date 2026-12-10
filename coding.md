@@ -51,6 +51,42 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [retention-hud-duo-fix] PRM-147 fix: HUD retention hiện cả trong Duo Pane khi mở Word-Break từ trang ghi chú
+<!-- coding-task id=retention-hud-duo-fix -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 04:03:09 GMT+7 (2026-12-10T21:03:09.424Z)
+- **HEAD lúc ghi:** `339dd27d85ee4a7d8e160be5b5956239a4328d32` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +1 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** PRM-147 fix: retention HUD also shows in Duo Pane when opening Word-Break from notes
+- **VI:** Người dùng báo không thấy HUD retention trên prod. Điều tra: bundle prod đã chứa code HUD (api/retention/status, nhãn Thời gian tích luỹ) nhưng App chỉ bật showRetentionHud khi activeTab==='game' — trên desktop nút mở Word-Break lại vào Duo Pane 2 (activeTab='notes', duoRightMode='break', URL vẫn /word-break) nên HUD bị ẩn đúng lúc người dùng nhìn. Vá một dòng: showRetentionHud = activeTab==='game' || duoRightMode==='break'. Khách chưa đăng nhập vẫn không thấy HUD theo đúng spec (RetentionHud trả null khi googleSub=null), đăng nhập Google rồi mở Word-Break ở cả hai đường vào đều thấy. tsc/build xanh.
+- **EN:** User reported no retention HUD on production. Investigation: the prod bundle already contains the HUD code (api/retention/status, the accumulated-time label) but App only enabled showRetentionHud when activeTab==='game' — on desktop the Word-Break entry point opens Duo Pane 2 instead (activeTab='notes', duoRightMode='break', URL still /word-break), so the HUD was hidden exactly when the user looked. One-line fix: showRetentionHud = activeTab==='game' || duoRightMode==='break'. Guests still never see the HUD per spec (RetentionHud returns null when googleSub is null); signed-in users now see it from both entry points. tsc/build green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index ee73706..a85e4e8 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3350,7 +3350,7 @@ export default function App() {
+         onToast={(msg) => showToast(msg)}
+         googleSub={googleProfile?.sub ?? null}
+         onScoreRecorded={setWordBreakPoints}
+-        showRetentionHud={state.activeTab === 'game'}
++        showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
+       />
+     );
+```
+
 ## [internal-techblog-post6-retention] Blog #6: Retention HUD + Đổi thời gian tích luỹ PRM-147
 <!-- coding-task id=internal-techblog-post6-retention -->
 

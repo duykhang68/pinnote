@@ -3350,7 +3350,7 @@ export default function App() {
         onToast={(msg) => showToast(msg)}
         googleSub={googleProfile?.sub ?? null}
         onScoreRecorded={setWordBreakPoints}
-        showRetentionHud={state.activeTab === 'game'}
+        showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
       />
     );
 
