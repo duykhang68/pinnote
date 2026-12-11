@@ -91,8 +91,8 @@ import { HomeLandingView } from './components/HomeLandingView';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 
 // PRM-164: heavy non-initial views load on demand instead of bloating the
-// first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
-// /focus route and its import must not change). Each lazy view renders
+// first-paint chunk. FocusCanvas stays eager (no lazy split) so the /focus
+// tab keeps its current instant-load shell. Each lazy view renders
 // inside the fixed-height Suspense shell in <main> below (CLS = 0).
 // PRM-172: safeLazy routes stale-chunk failures (previous deploy's hashes)
 // through the one-shot cache-clearing reload instead of surfacing
@@ -3549,7 +3549,7 @@ export default function App() {
           Removed from every other surface: all of its entries duplicate
           the footer, account menu, and workspace sync bar, and the
           8-button row overflowed/clipped at 1024-1280px. The /focus tab
-          keeps its exact previous shell (guardrail: /focus untouched). */}
+          keeps its current instant-load utility shell. */}
       <div
         data-sticky-header="true"
         className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}

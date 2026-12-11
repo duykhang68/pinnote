@@ -51,6 +51,228 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm198-agents-scope-cleanup] AGENTS.md: xoá toàn bộ rule vùng cấm, chỉ giữ quy tắc phạm vi theo prompt admin
+<!-- coding-task id=prm198-agents-scope-cleanup -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 03:53:33 GMT+7 (2026-12-11T20:53:33.621Z)
+- **HEAD lúc ghi:** `441a67d985f418227d01ceacf80528bafa3b1a9c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +63 / −74 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** AGENTS.md: remove all protected-surface rules, keep only prompt-scoped task boundaries
+- **VI:** Xoá đoạn trích rule cũ về /focus, thay bằng phạm vi công việc rõ ràng: không route nào bị cấm sửa mặc định, agent chỉ làm trong prompt admin giao và không tự mở rộng. Xoá mục commerce cấm nhắc /orangev2. Viết lại mục localization: bỏ khóa thường trực/permanent lock, mô tả đúng cấu hình hiện tại loadInitialLocale() trả en; thay đổi được nếu scope cho phép và admin duyệt. Giữ nguyên nhóm quy tắc quy trình/an toàn. Dọn 2 comment guardrail /focus trong App.tsx.
+- **EN:** Removed the old /focus quote block and replaced it with explicit task scope: no route is off-limits by default, agents work only within the admin prompt and never expand scope. Deleted the commerce section that banned mentioning /orangev2. Rewrote the localization section: removed permanent-lock wording, documented the real current config (loadInitialLocale() returns en), and stated changes are allowed when scope permits and the admin approves. Kept all process/safety rules. Cleaned two /focus guardrail comments in App.tsx.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 60 | 71 |
+| M | `src/App.tsx` | 3 | 3 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 07c5613..c5658ef 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,53 +1,44 @@
+ # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
+ 
+-## Phạm vi dự án mới — không bề mặt nào được miễn trừ / New project scope — no protected surfaces (11/12/2026)
+-
+-Rule cũ của dự án Inner Peace — *"giữ nguyên `/focus` tuyệt đối, không đụng
+-`/focus`"* — **đã bị bãi bỏ hoàn toàn** (chỉ còn là chứng tích lịch sử trong
+-`coding.md`/Internal Techblog, không sửa hồi tố và không áp dụng lại). Từ
+-nay **không route, trang hay component nào bị cấm sửa theo mặc định**: agent
+-được sửa bất kỳ bề mặt nào nằm trong **scope của prompt/task hiện tại**.
+-Ranh giới duy nhất của một task là scope mà prompt đó tự khai báo — bề mặt
+-*ngoài* scope thì không đụng vì lý do scope, không phải vì được bảo vệ.
++## Phạm vi công việc — không có khu vực cấm / Task scope — no protected surfaces
++
++**Không route, trang hay component nào bị cấm sửa theo mặc định.** Nguồn
++luật duy nhất của một task là **prompt do admin tạo ra cho task đó**: agent
++chỉ làm việc trong phạm vi prompt giao, và **không tự ý mở rộng phạm vi
++ngoài prompt của admin** — đây là quy tắc chống lan man ngoài task, không
++phải lệnh cấm chạm vĩnh viễn vào bất kỳ bề mặt nào. Nếu prompt yêu cầu sửa
++một khu vực, agent được sửa khu vực đó như mọi bề mặt khác.
++
++`/focus` (https://shday.app/focus) là một bề mặt hiện tại của PinNote và
++không bị cấm sửa theo mặc định. Agent được chỉnh sửa `/focus` khi prompt
++của admin yêu cầu. Agent chỉ làm việc trong phạm vi prompt được giao và
++không tự ý mở rộng sang các khu vực ngoài phạm vi đó.
++
++**No route, page, or component is off-limits by default.** The only rule
++source for a task is the **prompt the admin writes for that task**: the
++agent works within the scope that prompt grants and **never expands scope
++on its own** — this is an anti-drift rule, not a permanent prohibition on
++touching any surface. When a prompt asks for a change in an area, the agent
++may edit that area like any other surface.
++
++`/focus` (https://shday.app/focus) is a current PinNote surface and is not
++off-limits by default. The agent may edit `/focus` when the admin's prompt
++requires it. The agent works only within the prompt's scope and never
++expands into areas outside that scope.
++
+ Riêng **ngôn ngữ bề mặt người dùng**: US English là ngôn ngữ sản phẩm chính
+ thức (mặc định `en`), ghi đè các khóa VI-mặc định và VI-first ở các mục dưới
+ cho bề mặt user-facing; quy trình VI-first/song ngữ chỉ còn áp dụng cho
+ **bản ghi nội bộ** (tóm tắt `coding.md`, Internal Techblog, Google Sheet,
+ báo cáo với người dùng), vốn giữ nguyên tiếng Việt/song ngữ như trước.
+ 
+-The former Inner Peace rule — *"keep `/focus` absolutely untouched"* — is
+-**fully retired** (it survives only as history in `coding.md`/Internal
+-Techblog, never rewritten retroactively and never re-applied). From now on
+-**no route, page, or component is exempt from editing by default**: agents
+-may modify any surface inside the **current prompt's scope**. The only
+-boundary of a task is the scope its own prompt declares — surfaces *outside*
+-that scope are left alone because they are out of scope, not because they
+-are protected. For **user-facing language**: US English is the official
+-product language (default `en`), superseding the Vietnamese-default and
+-Vietnamese-first locks below for end-user surfaces; the Vietnamese-first /
+-bilingual workflow now applies only to **internal records** (`coding.md`
++For **user-facing language**: US English is the official product language
++(default `en`), superseding the Vietnamese-default and Vietnamese-first
++wording in the sections below for end-user surfaces; the Vietnamese-first /
++bilingual workflow applies only to **internal records** (`coding.md`
+ entries, Internal Techblog, Google Sheet, reports to the user), which stay
+ Vietnamese/bilingual as before.
+ 
+-## Phạm vi dự án commerce mới / New commerce project scope (10/12/2026)
+-
+-Dự án **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page
+-(`/checkout`)** là một dự án MỚI, độc lập hoàn toàn. Nó không liên quan
+-`/orangev2` hay bất cứ phần nào của dự án cũ trước đây. Khi làm việc trên
+-phạm vi commerce này, agent **không** đề cập, kiểm tra hay audit các phần
+-thuộc dự án cũ/`/orangev2` — lãng phí thời gian; chỉ tập trung vào kiến trúc
+-PinNote hiện tại phục vụ trực tiếp `/pricing` và `/checkout`
+-(`ProUpgradeView`, `worker/index.ts`, Polar/VietQR, D1 `pinnotedb`).
+-
+-The **Custom Product & Pricing Page (`/pricing`) + Custom Checkout Page
+-(`/checkout`)** effort is a NEW, fully independent project. It is unrelated
+-to `/orangev2` or any part of the earlier old project. When working in this
+-commerce scope, agents must **not** mention, inspect, or audit anything
+-belonging to the old project/`/orangev2` — that wastes time; stay focused
+-on the current PinNote architecture that directly serves `/pricing` and
+-`/checkout` (`ProUpgradeView`, `worker/index.ts`, Polar/VietQR, D1
+-`pinnotedb`).
+-
+ ## Bắt buộc: Viết tiếng Việt trước, dịch sang English trước khi commit /
+ ## Mandatory: Vietnamese-First, English-Translated-Before-Commit
+ 
+@@ -502,42 +493,41 @@ say so in the final report (Production URL + rows cleaned) instead of
+ bulk-deleting. Real business records (Polar `pending/paid` orders, real
+ users' demographics) are out of scope.
+ 
+-## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định tiếng Việt /
+-## Mandatory: Single-locale UI, Vietnamese by default
++## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định US English /
++## Mandatory: Single-locale UI, default US English
+ 
+ Giao diện sản phẩm **chỉ hiện đúng một ngôn ngữ tại mỗi thời điểm** —
+-ngôn ngữ đang chọn của người dùng (`locale`), mặc định là **tiếng Việt**
+-(preference đã lưu hoặc `?lang=` vẫn thắng khi khởi động). **Cấm hiện
++ngôn ngữ đang chọn của người dùng (`locale`). Cấu hình hiện tại trong code:
++`loadInitialLocale()` trả `'en'` (US English là mặc định), và toggle
++`VI|EN` trên header chuyển ngôn ngữ tức thì trong phiên. **Cấm hiện
+ chồng VI+EN** (khối song ngữ xếp lớp) trên bề mặt giao diện người dùng:
+ mọi chuỗi mới phải đi qua cơ chế chọn theo locale (ví dụ `pick`/cặp
+ `{vi, en}` được chọn bằng `locale`, `LOCALE_COPY`, hoặc prop `locale`),
+-viết bản Việt trước rồi dịch English, và cả hai bản phải tồn tại trước
+-commit (cổng song ngữ ở trên). Ngoại lệ duy nhất: nội dung hướng dẫn
+-dài trong User Guide dùng cấu trúc `BilingualText` và Admin/debug nội
+-bộ — bề mặt người dùng cuối (chrome, tab, nút, toast, pricing, auth)
+-không được chồng ngôn ngữ. Trước mỗi commit, rà soát chuỗi cứng còn sót
+-trong file đã sửa; bề mặt cũ còn tiếng Anh thuần phải được liệt kê
+-trung thực trong báo cáo thay vì tuyên bố đã dịch xong toàn bộ.
++và cả hai bản phải tồn tại trước commit (cổng song ngữ ở trên). Ngoại lệ:
++nội dung hướng dẫn dài trong User Guide dùng cấu trúc `BilingualText` và
++Admin/debug nội bộ — bề mặt người dùng cuối (chrome, tab, nút, toast,
++pricing, auth) không được chồng ngôn ngữ. Trước mỗi commit, rà soát chuỗi
++cứng còn sót trong file đã sửa; bề mặt cũ còn tiếng Anh thuần phải được
++liệt kê trung thực trong báo cáo thay vì tuyên bố đã dịch xong toàn bộ.
+ 
+ The product UI shows **exactly one language at a time** — the user's
+-active `locale`, defaulting to **Vietnamese** (a saved preference or
+-`?lang=` still wins at startup). **Stacked VI+EN blocks are banned** on
++active `locale`. Current code configuration: `loadInitialLocale()` returns
++`'en'` (US English is the default), and the header `VI|EN` toggle switches
++languages instantly for the session. **Stacked VI+EN blocks are banned** on
+ end-user surfaces: every new string must go through locale selection
+ (e.g. a `pick` helper, `{vi, en}` pairs selected by `locale`,
+-`LOCALE_COPY`, or a `locale` prop), authored in Vietnamese first then
+-translated to English, with both versions present before commit (the
+-bilingual gate above). Sole exceptions: long-form User Guide content
+-using `BilingualText` structures and internal admin/debug surfaces —
+-end-user surfaces (chrome, tabs, buttons, toasts, pricing, auth) must
+-never stack languages. Before every commit, audit the changed files
+-for leftover hard-coded strings; legacy English-only surfaces must be
+-reported honestly as remaining backlog, never claimed as translated.
+-
+-**Quản trị localization theo batch (khóa thường trực):** lõi locale không
+-được phá vỡ — `loadInitialLocale()` mặc định `vi`, chỉ `?lang=` hoặc
+-preference đã lưu mới thắng; shell cốt lõi (bottom tab bar, account menu,
+-Duo Pane 2 selector, sync badges) chuyển ngôn ngữ tức thì qua toggle
+-`VI|EN` ở header và phải giữ nguyên. Cổng kiểm tra trước commit + CI:
++`LOCALE_COPY`, or a `locale` prop), with both versions present before
++commit (the bilingual gate above). Exceptions: long-form User Guide
++content using `BilingualText` structures and internal admin/debug
++surfaces — end-user surfaces (chrome, tabs, buttons, toasts, pricing,
++auth) must never stack languages. Before every commit, audit the changed
++files for leftover hard-coded strings; legacy English-only surfaces must
++be reported honestly as remaining backlog, never claimed as translated.
++
++**Quản trị localization theo batch (cấu hình hiện tại, không phải rule
++vĩnh viễn):** những gì đang chạy hôm nay là setting hiện tại — không có
++khóa vĩnh viễn nào; mọi thay đổi đều được nếu scope của task cho phép và
++admin phê duyệt. Cổng kiểm tra trước commit + CI:
+ `node scripts/audit-locale.mjs <các file của batch>` phải báo **0 vi
+ phạm** (JSX text cứng, tên gói tiếng Anh trong trường `vi`, câu tiếng Anh
+ trong `vi`, tiếng Việt rò vào `en`, mẫu chồng `VI / EN` trong một literal);
+@@ -550,11 +540,10 @@ bằng số liệu audit trong báo cáo cuối task, không im lặng bỏ qua.
+ Đường ống soạn chuỗi mới: Việt trước → dịch English sạch → nối qua
+ dictionary/`pick` tập trung, kèm audit 0 vi phạm cho file đã chạm.
+ 
+-**Batch localization governance (permanent lock):** the core locale engine
+-must not be broken — `loadInitialLocale()` defaults to `vi`, only `?lang=`
+-or a saved preference wins; the core shell (bottom tab bar, account menu,
+-Duo Pane 2 selector, sync badges) switches instantly via the header
+-`VI|EN` toggle and stays intact. Pre-commit + CI gate:
++**Batch localization governance (current configuration, not a permanent
++rule):** what runs today is current configuration — there is no permanent
++lock; any change is allowed when the task's scope permits it and the admin
++approves. Pre-commit + CI gate:
+ `node scripts/audit-locale.mjs <batch files>` must report **0 violations**
+ (hard-coded JSX text, English plan names inside `vi` fields, English
+ sentences in `vi`, Vietnamese leaking into `en`, stacked `VI / EN`
+diff --git a/src/App.tsx b/src/App.tsx
+index b688aa1..e099985 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -91,8 +91,8 @@ import { HomeLandingView } from './components/HomeLandingView';
+ import { GoogleSignInButton } from './components/GoogleSignInButton';
+ 
+ // PRM-164: heavy non-initial views load on demand instead of bloating the
+-// first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
+-// /focus route and its import must not change). Each lazy view renders
++// first-paint chunk. FocusCanvas stays eager (no lazy split) so the /focus
++// tab keeps its current instant-load shell. Each lazy view renders
+ // inside the fixed-height Suspense shell in <main> below (CLS = 0).
+ // PRM-172: safeLazy routes stale-chunk failures (previous deploy's hashes)
+ // through the one-shot cache-clearing reload instead of surfacing
+@@ -3549,7 +3549,7 @@ export default function App() {
+           Removed from every other surface: all of its entries duplicate
+           the footer, account menu, and workspace sync bar, and the
+           8-button row overflowed/clipped at 1024-1280px. The /focus tab
+-          keeps its exact previous shell (guardrail: /focus untouched). */}
++          keeps its current instant-load utility shell. */}
+       <div
+         data-sticky-header="true"
+         className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}
+```
+
 ## [prm197-home-other-apps] Trang chủ: thêm mục Other apps liệt kê toàn bộ ứng dụng công khai và admin-only
 <!-- coding-task id=prm197-home-other-apps -->
 
