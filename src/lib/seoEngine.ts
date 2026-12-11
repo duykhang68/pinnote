@@ -299,6 +299,15 @@ export function parseLocationRoute(
 
   // HSBC Sao Kê canonical route; /net-log-v2 is the legacy alias (301 in
   // public/_redirects at the edge, same tab here for PWA/deep-link fallback).
+  if (normalized === '/finpocket') {
+    return {
+      tab: 'finpocket',
+      slug: null,
+      pathname: '/finpocket',
+      isPrivateWorkspacePath: true,
+    };
+  }
+
   if (normalized === '/hsbc-sao-ke' || normalized === '/net-log-v2') {
     return {
       tab: 'netlog-v2',
@@ -414,6 +423,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return '/inner-peace';
     case 'netlog-v2':
       return '/hsbc-sao-ke';
+    case 'finpocket':
+      return '/finpocket';
     case 'changelog':
       return '/changelog';
     case 'admin':
@@ -674,6 +685,32 @@ export function resolveRouteSeoMeta(
       indexable: true,
       ogType: 'website',
       jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'finpocket') {
+    const finpocketUrl = `${origin}/finpocket`;
+    return {
+      title: 'FinPocket — Quản Lý Tài Chính Cá Nhân',
+      description:
+        'FinPocket trên shday.app: quản lý tài chính cá nhân với sổ thu chi, ngân sách danh mục theo tháng và giao dịch tự động từ email biến động số dư ngân hàng.',
+      canonicalPath: '/finpocket',
+      indexable: false,
+      ogType: 'website',
+      jsonLdGraph: [
+        baseApp,
+        {
+          '@type': 'WebApplication',
+          '@id': `${finpocketUrl}#app`,
+          name: 'FinPocket',
+          url: finpocketUrl,
+          applicationCategory: 'FinanceApplication',
+          operatingSystem: 'Any',
+          inLanguage: ['vi', 'en'],
+          description:
+            'Quản lý tài chính cá nhân: sổ thu chi, ngân sách danh mục theo tháng và giao dịch tự động từ email biến động số dư.',
+        },
+      ],
     };
   }
 

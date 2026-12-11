@@ -52,6 +52,7 @@ export type NavTab =
   | 'pet-club'
   | 'inner-peace'
   | 'netlog-v2'
+  | 'finpocket'
   | 'blog';
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';

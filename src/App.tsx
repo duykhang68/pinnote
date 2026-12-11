@@ -111,6 +111,7 @@ const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'),
 const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
 const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
 const NetLogV2View = safeLazy(() => import('./components/NetLogV2View'), (m) => m.NetLogV2View);
+const FinPocketView = safeLazy(() => import('./components/FinPocketView'), (m) => m.FinPocketView);
 const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
 const PublicDiscoveryView = safeLazy(() => import('./components/PublicDiscoveryView'), (m) => m.PublicDiscoveryView);
 const ExtensionWelcomeView = safeLazy(() => import('./components/ExtensionWelcomeView'), (m) => m.ExtensionWelcomeView);
@@ -4950,6 +4951,18 @@ export default function App() {
               onSignInGoogle={handleGoogleSignIn}
               onOpenPricing={() => navigateToTab('pro')}
               onRefreshEntitlement={refreshRoleHydration}
+            />
+          )}
+
+          {state.activeTab === 'finpocket' && (
+            <FinPocketView
+              locale={locale}
+              isSignedIn={Boolean(googleProfile)}
+              authLoading={authLoading}
+              userName={googleProfile?.name ?? null}
+              userEmail={googleProfile?.email ?? null}
+              onSignInGoogle={handleGoogleSignIn}
+              onBackToWorkspace={() => navigateToTab('notes')}
             />
           )}
 

@@ -28,6 +28,7 @@
 import firebaseConfig from '../firebase-applet-config.json';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
+import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEMS } from '../src/types/finpocket';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -562,6 +563,241 @@ async function handleNetlogCategory(request: Request, env: Env): Promise<Respons
     'ON CONFLICT(tx_id) DO UPDATE SET category = excluded.category, updated_at = excluded.updated_at'
   ).bind(txId, category, new Date().toISOString()).run();
   return json({ ok: true, data: { txId, category } });
+}
+
+const FINPOCKET_DDL = [
+  'CREATE TABLE IF NOT EXISTS finpocket_transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL CHECK (type IN (\'in\', \'out\')), amount INTEGER NOT NULL CHECK (amount > 0), account TEXT NOT NULL, category_key TEXT NOT NULL, note TEXT NOT NULL DEFAULT \'\', occurred_at TEXT NOT NULL, created_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS finpocket_budgets (category_key TEXT PRIMARY KEY, monthly_limit INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS finpocket_hidden (tx_id TEXT PRIMARY KEY, hidden_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS finpocket_checklist (item_id TEXT PRIMARY KEY, done INTEGER NOT NULL DEFAULT 0)',
+];
+
+async function ensureFinpocketTables(env: Env): Promise<void> {
+  if (!env.PINNOTE_DB) return;
+  for (const ddl of FINPOCKET_DDL) {
+    await env.PINNOTE_DB.prepare(ddl).run();
+  }
+}
+
+function finpocketDisplayTime(isoValue: string): string {
+  const date = new Date(isoValue);
+  if (isNaN(date.getTime())) return isoValue;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(date);
+  const p: Record<string, string> = {};
+  for (const part of parts) p[part.type] = part.value;
+  return `${p.day}-${p.month}-${p.year} ${p.hour}:${p.minute}:${p.second}`;
+}
+
+function finpocketSortKey(displayTime: string): string {
+  // dd-MM-yyyy HH:mm:ss -> yyyy-MM-dd HH:mm:ss (lexicographically sortable)
+  const m = displayTime.match(/^(\d{2})-(\d{2})-(\d{4})[ ](.+)$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}` : displayTime;
+}
+
+async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) {
+    return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền xem ví tài chính.', 'This account cannot view the finance wallet.', lang);
+  }
+  if (!env.PINNOTE_DB) return noDb(lang);
+  await ensureFinpocketTables(env);
+
+  const cache = (caches as unknown as { default: Cache }).default;
+  const cacheKey = new URL(request.url);
+  cacheKey.searchParams.set('_owner', who.sub);
+  const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
+  if (cached) return cached;
+
+  // HSBC statement rows via the existing GAS reader (server-side token).
+  let gasTransactions: Array<Record<string, unknown>> = [];
+  let configured = false;
+  const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
+  const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
+  if (gasUrl && gasToken) {
+    try {
+      const target = new URL(gasUrl);
+      target.searchParams.set('token', gasToken);
+      target.searchParams.set('type', 'ALL');
+      target.searchParams.set('limit', '500');
+      const upstream = await fetch(target.toString(), { method: 'GET', redirect: 'follow', headers: { accept: 'application/json' } });
+      if (upstream.ok) {
+        const data = await upstream.json().catch(() => null) as { ok?: boolean; configured?: boolean; transactions?: unknown } | null;
+        if (data?.ok === true) {
+          configured = data.configured !== false;
+          gasTransactions = (Array.isArray(data.transactions) ? data.transactions : []) as Array<Record<string, unknown>>;
+        }
+      }
+    } catch {
+      // GAS unreachable: fall through with manual rows only.
+    }
+  }
+
+  // Merge manual category labels (netlog_labels) onto GAS rows.
+  const labelRows = await env.PINNOTE_DB.prepare('SELECT tx_id, category FROM netlog_labels').all<{ tx_id: string; category: string }>().catch(() => ({ results: [] as Array<{ tx_id: string; category: string }> }));
+  const labels = new Map<string, string>();
+  for (const row of labelRows.results ?? []) labels.set(String(row.tx_id), String(row.category));
+
+  const hiddenRows = await env.PINNOTE_DB.prepare('SELECT tx_id FROM finpocket_hidden').all<{ tx_id: string }>();
+  const hidden = new Set((hiddenRows.results ?? []).map((r) => String(r.tx_id)));
+
+  const emailTransactions = gasTransactions
+    .filter((tx) => !(typeof tx.messageId === 'string' && hidden.has(tx.messageId)))
+    .map((tx) => {
+      const category = typeof tx.messageId === 'string' ? labels.get(tx.messageId) : undefined;
+      return { ...tx, source: 'email', ...(category ? { category } : {}) };
+    });
+
+  const manualRows = await env.PINNOTE_DB.prepare(
+    'SELECT id, type, amount, account, category_key, note, occurred_at, created_at FROM finpocket_transactions ORDER BY occurred_at DESC, id DESC'
+  ).all<{ id: number; type: string; amount: number; account: string; category_key: string; note: string; occurred_at: string; created_at: string }>();
+  const labelByKey = new Map(FINPOCKET_CATEGORIES.map((c) => [c.key, c.label]));
+  const manualTransactions = (manualRows.results ?? []).map((row) => ({
+    messageId: `manual_${row.id}`,
+    time: finpocketDisplayTime(String(row.occurred_at)),
+    amount: row.type === 'out' ? -Number(row.amount) : Number(row.amount),
+    type: row.type === 'out' ? 'OUT' : 'IN',
+    rawContent: String(row.note || ''),
+    bank: String(row.account),
+    ingestedAt: String(row.created_at),
+    source: 'manual',
+    categoryKey: String(row.category_key),
+    category: labelByKey.get(String(row.category_key)) ?? String(row.category_key),
+  }));
+
+  const merged = [...emailTransactions, ...manualTransactions].sort((a, b) => {
+    const ka = finpocketSortKey(String((a as Record<string, unknown>).time || ''));
+    const kb = finpocketSortKey(String((b as Record<string, unknown>).time || ''));
+    return kb.localeCompare(ka);
+  });
+
+  const budgetRows = await env.PINNOTE_DB.prepare('SELECT category_key, monthly_limit FROM finpocket_budgets').all<{ category_key: string; monthly_limit: number }>();
+  const budgets: Record<string, number> = {};
+  for (const row of budgetRows.results ?? []) budgets[String(row.category_key)] = Number(row.monthly_limit);
+
+  const checklistRows = await env.PINNOTE_DB.prepare('SELECT item_id, done FROM finpocket_checklist').all<{ item_id: string; done: number }>();
+  const checklist: Record<string, boolean> = {};
+  for (const row of checklistRows.results ?? []) checklist[String(row.item_id)] = Number(row.done) === 1;
+
+  const payload = { ok: true, configured, transactions: merged, budgets, checklist };
+  const response = json(payload);
+  void cache.put(
+    new Request(cacheKey.toString(), { method: 'GET' }),
+    new Response(JSON.stringify(payload), {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30' },
+    })
+  ).catch(() => undefined);
+  return response;
+}
+
+async function handleFinpocketCreateTransaction(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền sửa ví tài chính.', 'This account cannot edit the finance wallet.', lang);
+  if (!env.PINNOTE_DB) return noDb(lang);
+  await ensureFinpocketTables(env);
+  let body: { type?: unknown; amount?: unknown; account?: unknown; categoryKey?: unknown; note?: unknown; occurredAt?: unknown };
+  try {
+    body = JSON.parse(await request.text()) as typeof body;
+  } catch {
+    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
+  }
+  const type = body.type === 'out' ? 'out' : body.type === 'in' ? 'in' : '';
+  const amount = Number(body.amount);
+  const account = String(body.account || '').trim().slice(0, 60);
+  const categoryKey = String(body.categoryKey || '').trim();
+  const note = String(body.note || '').trim().slice(0, 500);
+  const occurredParsed = body.occurredAt ? new Date(String(body.occurredAt)) : new Date();
+  if (!type || !Number.isInteger(amount) || amount <= 0 || !account || !(FINPOCKET_CATEGORY_KEYS as string[]).includes(categoryKey)) {
+    return err(400, 'INVALID_TRANSACTION', 'Dữ liệu giao dịch không hợp lệ.', 'Invalid transaction data.', lang);
+  }
+  const occurredAt = isNaN(occurredParsed.getTime()) ? new Date() : occurredParsed;
+  const result = await env.PINNOTE_DB.prepare(
+    'INSERT INTO finpocket_transactions (type, amount, account, category_key, note, occurred_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).bind(type, amount, account, categoryKey, note, occurredAt.toISOString(), new Date().toISOString()).run() as { meta?: { last_row_id?: number } };
+  const id = Number(result?.meta?.last_row_id || 0);
+  return json({
+    ok: true,
+    data: {
+      messageId: `manual_${id}`, type: type === 'out' ? 'OUT' : 'IN', amount: type === 'out' ? -amount : amount,
+      account, categoryKey, note, occurredAt: occurredAt.toISOString(),
+    },
+  });
+}
+
+async function handleFinpocketDeleteTransaction(request: Request, env: Env, rawId: string): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền sửa ví tài chính.', 'This account cannot edit the finance wallet.', lang);
+  if (!env.PINNOTE_DB) return noDb(lang);
+  await ensureFinpocketTables(env);
+  const id = decodeURIComponent(rawId || '').trim();
+  if (!id || id.length > 128) return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
+  const manualMatch = id.match(/^manual_(\d+)$/);
+  if (manualMatch) {
+    await env.PINNOTE_DB.prepare('DELETE FROM finpocket_transactions WHERE id = ?').bind(Number(manualMatch[1])).run();
+  } else {
+    await env.PINNOTE_DB.prepare(
+      'INSERT INTO finpocket_hidden (tx_id, hidden_at) VALUES (?, ?) ON CONFLICT(tx_id) DO NOTHING'
+    ).bind(id, new Date().toISOString()).run();
+  }
+  return json({ ok: true, data: { txId: id } });
+}
+
+async function handleFinpocketBudget(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền sửa ví tài chính.', 'This account cannot edit the finance wallet.', lang);
+  if (!env.PINNOTE_DB) return noDb(lang);
+  await ensureFinpocketTables(env);
+  let body: { categoryKey?: unknown; monthlyLimit?: unknown };
+  try {
+    body = JSON.parse(await request.text()) as typeof body;
+  } catch {
+    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
+  }
+  const categoryKey = String(body.categoryKey || '').trim();
+  const monthlyLimit = Number(body.monthlyLimit);
+  if (!(FINPOCKET_CATEGORY_KEYS as string[]).includes(categoryKey) || !Number.isInteger(monthlyLimit) || monthlyLimit < 0) {
+    return err(400, 'INVALID_BUDGET', 'Dữ liệu ngân sách không hợp lệ.', 'Invalid budget data.', lang);
+  }
+  await env.PINNOTE_DB.prepare(
+    'INSERT INTO finpocket_budgets (category_key, monthly_limit) VALUES (?, ?) ' +
+    'ON CONFLICT(category_key) DO UPDATE SET monthly_limit = excluded.monthly_limit'
+  ).bind(categoryKey, monthlyLimit).run();
+  return json({ ok: true, data: { categoryKey, monthlyLimit } });
+}
+
+async function handleFinpocketChecklist(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền sửa ví tài chính.', 'This account cannot edit the finance wallet.', lang);
+  if (!env.PINNOTE_DB) return noDb(lang);
+  await ensureFinpocketTables(env);
+  let body: { itemId?: unknown; done?: unknown };
+  try {
+    body = JSON.parse(await request.text()) as typeof body;
+  } catch {
+    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
+  }
+  const itemId = String(body.itemId || '').trim();
+  const known = FINPOCKET_CHECKLIST_ITEMS.some((item) => String(item.id) === itemId);
+  if (!known || typeof body.done !== 'boolean') {
+    return err(400, 'INVALID_CHECKLIST', 'Dữ liệu checklist không hợp lệ.', 'Invalid checklist data.', lang);
+  }
+  await env.PINNOTE_DB.prepare(
+    'INSERT INTO finpocket_checklist (item_id, done) VALUES (?, ?) ' +
+    'ON CONFLICT(item_id) DO UPDATE SET done = excluded.done'
+  ).bind(itemId, body.done ? 1 : 0).run();
+  return json({ ok: true, data: { itemId, done: body.done } });
 }
 
 async function handlePolarCheckout(request: Request, env: Env): Promise<Response> {
@@ -1723,6 +1959,11 @@ export default {
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+      if (url.pathname === '/api/finpocket/bootstrap' && request.method === 'GET') return await handleFinpocketBootstrap(request, env);
+      if (url.pathname === '/api/finpocket/transactions' && request.method === 'POST') return await handleFinpocketCreateTransaction(request, env);
+      if (url.pathname.startsWith('/api/finpocket/transactions/') && request.method === 'DELETE') return await handleFinpocketDeleteTransaction(request, env, url.pathname.slice('/api/finpocket/transactions/'.length));
+      if (url.pathname === '/api/finpocket/budgets' && request.method === 'PUT') return await handleFinpocketBudget(request, env);
+      if (url.pathname === '/api/finpocket/checklist' && request.method === 'PUT') return await handleFinpocketChecklist(request, env);
       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
