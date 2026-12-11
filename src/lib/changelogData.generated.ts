@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:34:09.618Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:36:48.817Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-fc4b136",
+  "version": "v2026.12.12.13+350.fc4b136",
+  "publicVersion": "v2026.12.12.13",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:36:48 GMT+7",
+  "recordedAtIso": "2026-12-11T21:36:48.768Z",
+  "sha": "fc4b1361665399db15b8c3418212fb4a8475cf4e",
+  "shortSha": "fc4b136",
+  "ordinal": 350,
+  "runId": "48880884151",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48880884151",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 213,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "9799db8",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 8a5f3a2 [PRM-202] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "fc4b136",
+    "type": "docs",
+    "scope": "rules",
+    "label": "[RULE-TEST-ID] mã test case thống nhất [PREFIX-MODULE-NNN] [PRM-203]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 59,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "8a5f3a24f91c29970ed172fc65e3f724f14afa78"
+ },
  {
   "id": "deploy-8a5f3a2",
   "version": "v2026.12.12.12+348.8a5f3a2",
