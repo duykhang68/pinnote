@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.7+337.194fc9d] — 2 commits lên production
+<!-- deploy-entry sha=194fc9d2001fa593566569d2249e2e6ef7f4408f version=v2026.12.12.7+337.194fc9d run=48875510171 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:05:39 GMT+7 (2026-12-11T21:05:39.319Z)
+- **Commit deploy:** `194fc9d2001fa593566569d2249e2e6ef7f4408f` (ordinal 337)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48875510171 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +370 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `3e1f165` (changelog) record successful Cloudflare deploy bc116e5 [PRM-199] [skip ci]
+- `194fc9d` (techblog) diary source for living architecture sitemap and stats reset [PRM-199]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 60 | 0 |
+| A | `content/internal-techblog/0044-living-architecture-sitemap-stats-reset-prm199.md` | 106 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 204 | 1 |
+
 ## [v2026.12.12.6+335.bc116e5] — 2 commits lên production
 <!-- deploy-entry sha=bc116e56f19c003b7951105c869cd0d3a7416139 version=v2026.12.12.6+335.bc116e5 run=48875177283 -->
 

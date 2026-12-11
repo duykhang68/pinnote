@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:03:40.923Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:05:39.359Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-194fc9d",
+  "version": "v2026.12.12.7+337.194fc9d",
+  "publicVersion": "v2026.12.12.7",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:05:39 GMT+7",
+  "recordedAtIso": "2026-12-11T21:05:39.319Z",
+  "sha": "194fc9d2001fa593566569d2249e2e6ef7f4408f",
+  "shortSha": "194fc9d",
+  "ordinal": 337,
+  "runId": "48875510171",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48875510171",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 370,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "3e1f165",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy bc116e5 [PRM-199] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "194fc9d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for living architecture sitemap and stats reset [PRM-199]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 60,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0044-living-architecture-sitemap-stats-reset-prm199.md",
+    "additions": 106,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 204,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "bc116e56f19c003b7951105c869cd0d3a7416139"
+ },
  {
   "id": "deploy-bc116e5",
   "version": "v2026.12.12.6+335.bc116e5",
