@@ -6,9 +6,65 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T13:03:17.134Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T13:18:14.035Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6cc26fc",
+  "version": "v2026.12.11.72+281.6cc26fc",
+  "publicVersion": "v2026.12.11.72",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 20:18:14 GMT+7",
+  "recordedAtIso": "2026-12-11T13:18:14.003Z",
+  "sha": "6cc26fcae1dbdb50621892da118f9d35434ebad2",
+  "shortSha": "6cc26fc",
+  "ordinal": 281,
+  "runId": "48790604396",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48790604396",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 2,
+  "additions": 85,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5adb709",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 73cf1af [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6cc26fc",
+    "type": "chore",
+    "scope": null,
+    "label": "redeploy to apply NetLog GAS token",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 57,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "73cf1af1a338a2f02355bd0fec7b933770b3df51"
+ },
  {
   "id": "deploy-73cf1af",
   "version": "v2026.12.11.71+279.73cf1af",
