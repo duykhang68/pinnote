@@ -51,6 +51,65 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [rule-test-id] Rule mã định danh test case thống nhất [RULE-TEST-ID]
+<!-- coding-task id=rule-test-id -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 04:36:05 GMT+7 (2026-12-11T21:36:05.253Z)
+- **HEAD lúc ghi:** `8a5f3a24f91c29970ed172fc65e3f724f14afa78` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +25 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Unified test-case ID rule [RULE-TEST-ID]
+- **VI:** Thêm [RULE-TEST-ID] vào AGENTS.md toàn cục và repo: mọi loại test dùng mã chính [<PREFIX>-<MODULE>-<NNN>] (FUNC|INT|SEC|PERF|REG + module viết hoa không dấu + số 3 chữ số từ 001, vd [SEC-SSO-001]); không trùng mã, tăng NNN khi thêm case; mã dimension cũ A1/D3 chỉ là nhãn phụ kèm trong ngoặc ([SEC-SSO-001] (D6)). CVE không bắt buộc (chỉ khi lỗ hổng bên thứ ba đã công bố), CWE nên map để phân loại. Áp dụng vào cột Mã mục của báo cáo ASCII RULE-TEST-REPORT, log và tên file test.
+- **EN:** Adds [RULE-TEST-ID] to global and repo AGENTS.md: every test type uses the primary ID [<PREFIX>-<MODULE>-<NNN>] (FUNC|INT|SEC|PERF|REG + uppercase spaceless module + zero-padded sequence from 001, e.g. [SEC-SSO-001]); no duplicate IDs, increment NNN for new cases; legacy dimension codes (A1, D3) become secondary labels in parentheses ([SEC-SSO-001] (D6)). CVE is optional (only for published third-party vulnerabilities); CWE should be mapped for classification. Applies to the Code column of RULE-TEST-REPORT ASCII tables, logs, and test filenames.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 25 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index d6d257e..3f8cd0f 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -419,6 +419,31 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo
+   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
+   kết quả trước sửa.)
+ 
++### [RULE-TEST-ID] Mã định danh test case — BẮT BUỘC thống nhất
++
++Áp dụng cho **mọi** loại test (chức năng, integration, bảo mật, hiệu
++năng, hồi quy…) trong mọi dự án; thay thế cách đặt mã rời rạc trước đây
++(chỉ dùng A1, D3… mà không có prefix).
++
++- **Format chuẩn:** `[<PREFIX>-<MODULE>-<NNN>]` — PREFIX:
++  `FUNC | INT | SEC | PERF | REG` (viết hoa); MODULE: tên module/chức
++  năng viết hoa, không dấu, không space (vd `SSO`, `LOGIN`, `PAYMENT`,
++  `VAULT`); NNN: số thứ tự 3 chữ số từ `001`. Độ dài khuyến nghị < 40
++  ký tự. Ví dụ: `[SEC-SSO-001]`, `[FUNC-LOGIN-003]`, `[INT-SSO-005]`.
++- **Sử dụng:** mã này là định danh chính của test case — dùng trong log
++  (`logs/test_intergration.log`), báo cáo ASCII (RULE-TEST-REPORT) và
++  tên file test nếu có. Không dùng mã trùng; thêm case mới cùng module
++  thì tăng NNN. Mã dimension cũ ([A1], [D3]…) chỉ là nhãn phụ, không
++  thay thế mã chính.
++- **CVE/CWE:** CVE **không bắt buộc** — chỉ điền khi lỗ hổng thuộc thư
++  viện/phần mềm bên thứ ba đã công bố CVE; lỗi nội bộ tự phát hiện để
++  trống cột CVE. CWE nên map khi xác định được loại điểm yếu (vd
++  CWE-307, CWE-347) — mã phân loại, không phải mã lỗ hổng cụ thể. Test
++  không phải bảo mật: không cần CVE/CWE, chỉ dùng mã test case.
++- **Báo cáo ASCII:** cột “Mã mục” dùng mã chuẩn ở trên, không chỉ dùng
++  A1/D3 đơn thuần; giữ nhãn dimension thì ghi kèm trong ngoặc:
++  `[SEC-SSO-001] (D6)`.
++
+ ## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
+ ## Multiple tasks at once — STRICTLY sequential
+```
+
 ## [rule-task-sequential] Rule tuần tự nhiều task [RULE-TASK-SEQUENTIAL] vào AGENTS.md
 <!-- coding-task id=rule-task-sequential -->
 

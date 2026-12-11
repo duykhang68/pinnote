@@ -419,6 +419,31 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo 
   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
   kết quả trước sửa.)
 
+### [RULE-TEST-ID] Mã định danh test case — BẮT BUỘC thống nhất
+
+Áp dụng cho **mọi** loại test (chức năng, integration, bảo mật, hiệu
+năng, hồi quy…) trong mọi dự án; thay thế cách đặt mã rời rạc trước đây
+(chỉ dùng A1, D3… mà không có prefix).
+
+- **Format chuẩn:** `[<PREFIX>-<MODULE>-<NNN>]` — PREFIX:
+  `FUNC | INT | SEC | PERF | REG` (viết hoa); MODULE: tên module/chức
+  năng viết hoa, không dấu, không space (vd `SSO`, `LOGIN`, `PAYMENT`,
+  `VAULT`); NNN: số thứ tự 3 chữ số từ `001`. Độ dài khuyến nghị < 40
+  ký tự. Ví dụ: `[SEC-SSO-001]`, `[FUNC-LOGIN-003]`, `[INT-SSO-005]`.
+- **Sử dụng:** mã này là định danh chính của test case — dùng trong log
+  (`logs/test_intergration.log`), báo cáo ASCII (RULE-TEST-REPORT) và
+  tên file test nếu có. Không dùng mã trùng; thêm case mới cùng module
+  thì tăng NNN. Mã dimension cũ ([A1], [D3]…) chỉ là nhãn phụ, không
+  thay thế mã chính.
+- **CVE/CWE:** CVE **không bắt buộc** — chỉ điền khi lỗ hổng thuộc thư
+  viện/phần mềm bên thứ ba đã công bố CVE; lỗi nội bộ tự phát hiện để
+  trống cột CVE. CWE nên map khi xác định được loại điểm yếu (vd
+  CWE-307, CWE-347) — mã phân loại, không phải mã lỗ hổng cụ thể. Test
+  không phải bảo mật: không cần CVE/CWE, chỉ dùng mã test case.
+- **Báo cáo ASCII:** cột “Mã mục” dùng mã chuẩn ở trên, không chỉ dùng
+  A1/D3 đơn thuần; giữ nhãn dimension thì ghi kèm trong ngoặc:
+  `[SEC-SSO-001] (D6)`.
+
 ## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
 ## Multiple tasks at once — STRICTLY sequential
 
