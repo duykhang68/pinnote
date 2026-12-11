@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T16:20:29.633Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T17:01:18.430Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0fa1d84",
+  "version": "v2026.12.12.1+325.0fa1d84",
+  "publicVersion": "v2026.12.12.1",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 00:01:18 GMT+7",
+  "recordedAtIso": "2026-12-11T17:01:18.403Z",
+  "sha": "0fa1d8442b4a6a8a6078ab07eff237ab033187e1",
+  "shortSha": "0fa1d84",
+  "ordinal": 325,
+  "runId": "48831425020",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48831425020",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 312,
+  "deletions": 17,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "0fa1d84",
+    "type": "perf",
+    "scope": "finpocket",
+    "label": "throttle background refresh and extend edge cache [PRM-196]",
+    "body": ""
+   },
+   {
+    "shortSha": "1cff5c7",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy d24da57 [PRM-195] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 178,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/FinPocketView.tsx",
+    "additions": 31,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 14,
+    "deletions": 8
+   }
+  ],
+  "previousSha": "d24da57ab5632bbda8a386eb3986b8a06c00ab45"
+ },
  {
   "id": "deploy-d24da57",
   "version": "v2026.12.11.89+323.d24da57",
@@ -13661,6 +13735,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-0fa1d84",
+  "version": "v2026.12.12.1",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Finpocket — throttle background refresh and extend edge cache [PRM-196]",
+  "titleEn": "Finpocket — throttle background refresh and extend edge cache [PRM-196]",
+  "changesVi": [
+   "Finpocket — throttle background refresh and extend edge cache [PRM-196]"
+  ],
+  "changesEn": [
+   "Finpocket — throttle background refresh and extend edge cache [PRM-196]"
+  ],
+  "sourceSha": "0fa1d8442b4a6a8a6078ab07eff237ab033187e1",
+  "sourceShortSha": "0fa1d84"
+ },
  {
   "id": "auto-c95fca0",
   "version": "v2026.12.11.88",

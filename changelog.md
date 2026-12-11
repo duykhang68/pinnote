@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.1+325.0fa1d84] — 2 commits lên production
+<!-- deploy-entry sha=0fa1d8442b4a6a8a6078ab07eff237ab033187e1 version=v2026.12.12.1+325.0fa1d84 run=48831425020 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 00:01:18 GMT+7 (2026-12-11T17:01:18.403Z)
+- **Commit deploy:** `0fa1d8442b4a6a8a6078ab07eff237ab033187e1` (ordinal 325)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48831425020 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +312 / −17 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**perf**
+
+- `0fa1d84` (finpocket) throttle background refresh and extend edge cache [PRM-196]
+
+**docs**
+
+- `1cff5c7` (changelog) record successful Cloudflare deploy d24da57 [PRM-195] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 178 | 0 |
+| M | `src/components/FinPocketView.tsx` | 31 | 8 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `worker/index.ts` | 14 | 8 |
+
 ## [v2026.12.11.89+323.d24da57] — 2 commits lên production
 <!-- deploy-entry sha=d24da57ab5632bbda8a386eb3986b8a06c00ab45 version=v2026.12.11.89+323.d24da57 run=48823708071 -->
 
