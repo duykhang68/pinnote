@@ -264,12 +264,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
         <section
           id="netlog-summary"
           aria-label={t('Tổng quan', 'Summary')}
-          className="bg-white border border-[#DADCE0] scroll-mt-4"
+          className="bg-white border border-[#DADCE0] scroll-mt-4 order-1 xl:col-span-2"
         >
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Tổng quan', 'Summary')}
           </h2>
-          <div className="grid grid-cols-2 xl:grid-cols-1">
+          <div className="grid grid-cols-2 xl:grid-cols-2">
             {kpis.map((kpi) => (
               <div key={kpi.id} className="h-[76px] px-3.5 py-3 border-b border-r border-[#DADCE0] last:border-b-0">
                 <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
@@ -288,7 +288,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
         <section
           id="netlog-ledger"
           aria-label={t('Sổ giao dịch', 'Transaction ledger')}
-          className="bg-white border border-[#DADCE0] scroll-mt-4"
+          className="bg-white border border-[#DADCE0] scroll-mt-4 order-3 md:col-span-2 xl:col-span-3"
         >
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Sổ giao dịch', 'Transaction ledger')}
@@ -422,7 +422,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
         <section
           id="netlog-sync"
           aria-label={t('Đồng bộ & Tài khoản', 'Sync & Account')}
-          className="bg-white border border-[#DADCE0] md:col-span-2 xl:col-span-1 scroll-mt-4"
+          className="bg-white border border-[#DADCE0] order-2 scroll-mt-4"
         >
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Đồng bộ & Tài khoản', 'Sync & Account')}

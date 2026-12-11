@@ -51,6 +51,67 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm189-ledger-full-width-layout] Đưa Transaction ledger xuống hàng riêng tràn hết chiều ngang trên /hsbc-sao-ke
+<!-- coding-task id=prm189-ledger-full-width-layout -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:29:36 GMT+7 (2026-12-11T15:29:36.966Z)
+- **HEAD lúc ghi:** `f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +4 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Move the transaction ledger to a full-width row on /hsbc-sao-ke
+- **VI:** Người dùng phản hồi Transaction ledger bị kẹp giữa hai section Summary và Sync khi xem dữ liệu thật và yêu cầu cho ledger xuống nằm ngang hết chiều ngang. Chỉ thay class layout trong NetLogV2View: Summary thêm order-1 + xl:col-span-2 (KPI grid đổi xl:grid-cols-2 cho panel rộng cân đối), Sync thêm order-2 bỏ span cũ, Ledger thêm order-3 + md:col-span-2 xl:col-span-3 thành hàng riêng tràn toàn bộ chiều ngang bên dưới biểu đồ dòng tiền và hàng Summary/Sync ở mọi kích thước màn hình. Không đổi logic dữ liệu, filter/search, gắn nhãn hay bất kỳ chuỗi hiển thị nào. Kiểm chứng: tsc xanh, audit-locale NetLogV2View 0 vi phạm, build:cloudflare xanh và bundle chứa order-3/xl:col-span-3.
+- **EN:** The user reported the transaction ledger was sandwiched between the Summary and Sync sections while viewing real data and asked for it to move down spanning the full width. Layout classes only in NetLogV2View: Summary gains order-1 + xl:col-span-2 (KPI grid switched to xl:grid-cols-2 to balance the wider panel), Sync gains order-2 without its old span, and the Ledger gains order-3 + md:col-span-2 xl:col-span-3 as its own full-width row below the daily-cashflow chart and the Summary/Sync row at every viewport size. No data logic, filtering/search, labeling, or visible copy changed. Verified: green tsc, 0 audit-locale violations on NetLogV2View, green build:cloudflare, and the bundle contains order-3/xl:col-span-3.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 4 | 4 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 01af7af..70ae806 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -264,12 +264,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+         <section
+           id="netlog-summary"
+           aria-label={t('Tổng quan', 'Summary')}
+-          className="bg-white border border-[#DADCE0] scroll-mt-4"
++          className="bg-white border border-[#DADCE0] scroll-mt-4 order-1 xl:col-span-2"
+         >
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Tổng quan', 'Summary')}
+           </h2>
+-          <div className="grid grid-cols-2 xl:grid-cols-1">
++          <div className="grid grid-cols-2 xl:grid-cols-2">
+             {kpis.map((kpi) => (
+               <div key={kpi.id} className="h-[76px] px-3.5 py-3 border-b border-r border-[#DADCE0] last:border-b-0">
+                 <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
+@@ -288,7 +288,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+         <section
+           id="netlog-ledger"
+           aria-label={t('Sổ giao dịch', 'Transaction ledger')}
+-          className="bg-white border border-[#DADCE0] scroll-mt-4"
++          className="bg-white border border-[#DADCE0] scroll-mt-4 order-3 md:col-span-2 xl:col-span-3"
+         >
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Sổ giao dịch', 'Transaction ledger')}
+@@ -422,7 +422,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+         <section
+           id="netlog-sync"
+           aria-label={t('Đồng bộ & Tài khoản', 'Sync & Account')}
+-          className="bg-white border border-[#DADCE0] md:col-span-2 xl:col-span-1 scroll-mt-4"
++          className="bg-white border border-[#DADCE0] order-2 scroll-mt-4"
+         >
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Đồng bộ & Tài khoản', 'Sync & Account')}
+```
+
 ## [prm188-gas-schema-autodetect] GAS reader tự nhận diện Sheet HSBC theo schema tx_id, bỏ qua bound sheet cũ sai schema
 <!-- coding-task id=prm188-gas-schema-autodetect -->
 
