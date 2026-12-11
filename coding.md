@@ -51,6 +51,305 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm197-home-other-apps] Trang chủ: thêm mục Other apps liệt kê toàn bộ ứng dụng công khai và admin-only
+<!-- coding-task id=prm197-home-other-apps -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 03:33:34 GMT+7 (2026-12-11T20:33:34.444Z)
+- **HEAD lúc ghi:** `e52abbcaeb3301ecf70d9859b409d362433e852b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +197 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Homepage: add an Other apps section listing every public and admin-only app
+- **VI:** Đọc /branding-identity để bám đúng hệ nhận diện (0px, không đổ bóng, hairline #DADCE0, Be Vietnam Pro + JetBrains Mono, bảng màu Google) rồi rà toàn bộ route trong routeTracking.ts và seoEngine.ts để lập danh mục. Thêm section Other apps ngay dưới Featured products trên trang chủ, chia hai nhóm: 15 ứng dụng công khai (FinPocket, Inner Peace, Focus Mode, Themes, Backup, Labubu Pet Cuddle, Templates, Discovery Guides, User Guide, Tech Blog, Changelog, Brand Identity, Chrome Extension, Developer API, Pricing) và 4 bề mặt admin-only (HSBC Sao Kê, Admin Zone, Internal Techblog, Internal Changelog). Mỗi thẻ là một link thật lấy từ buildPathForTab (mở tab mới được, chia sẻ được), click trái thường đi trong SPA, click có phím bổ trợ để trình duyệt mở tab mới; thẻ có viền trên 3px xanh cho public / mực cho admin, badge PUBLIC hoặc ADMIN, đường dẫn hiển thị bằng JetBrains Mono, chiều cao tối thiểu 118px để CLS = 0, bo góc 0px và không đổ bóng. App.tsx truyền thêm slug để các link admin đi sâu đúng (/admin/internal-techblog, /admin/internal-changelog). Toàn bộ nhãn có bản VI + EN. Kiểm chứng: tsc 0, audit-locale 0 vi phạm, build:cloudflare xanh, bundle chứa section Other apps và đủ nhãn.
+- **EN:** Read /branding-identity to follow the exact identity system (0px corners, no shadows, #DADCE0 hairlines, Be Vietnam Pro + JetBrains Mono, Google palette), then audited every route in routeTracking.ts and seoEngine.ts to build the directory. Added an Other apps section directly below Featured products on the homepage with two groups: 15 public apps (FinPocket, Inner Peace, Focus Mode, Themes, Backup, Labubu Pet Cuddle, Templates, Discovery Guides, User Guide, Tech Blog, Changelog, Brand Identity, Chrome Extension, Developer API, Pricing) and 4 admin-only surfaces (HSBC Sao Ke, Admin Zone, Internal Techblog, Internal Changelog). Every card is a real link from buildPathForTab (open-in-new-tab and shareable), plain left clicks stay inside the SPA, modifier clicks are left to the browser; cards use a 3px top accent in blue for public or ink for admin, a PUBLIC or ADMIN badge, a JetBrains Mono route label, a 118px minimum height for CLS = 0, 0px corners, and no shadows. App.tsx now forwards a slug so admin links deep-link correctly (/admin/internal-techblog, /admin/internal-changelog). All copy is paired VI + EN. Verified: tsc 0, audit-locale 0 violations, green build:cloudflare, and the bundle contains the Other apps section with every label.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/components/HomeLandingView.tsx` | 196 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 71b2be1..b688aa1 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3540,7 +3540,7 @@ export default function App() {
+           locale={landingLocale}
+           onOpenNotes={() => navigateToTab('notes')}
+           onOpenPro={() => navigateToTab('pro')}
+-          onNavigate={(tab) => navigateToTab(tab)}
++          onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
+           onLocaleChange={handleLandingLocaleChange}
+         />
+       ) : (
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 4e855bb..4e1de53 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -1,18 +1,35 @@
+ import React from 'react';
+ import {
+   ArrowRight,
++  BookOpen,
++  Chrome,
+   CloudOff,
++  Code2,
++  Compass,
+   Crown,
++  FileText,
++  Fingerprint,
+   Globe,
++  History,
+   Layers,
++  LayoutTemplate,
++  Leaf,
++  Maximize2,
++  Newspaper,
++  Palette,
+   PawPrint,
+   Puzzle,
++  Receipt,
++  Settings,
+   ShieldCheck,
+   StickyNote,
++  Wallet,
+   Zap,
+ } from 'lucide-react';
++import type { LucideIcon } from 'lucide-react';
+ import type { NavTab } from '../types/notes';
+ import type { SupportedLocale } from '../data/seoContent';
++import { buildPathForTab } from '../lib/seoEngine';
+ import { SiteShell } from './layout/SiteLayout';
+ 
+ /**
+@@ -35,6 +52,34 @@ const LANDING_COPY = {
+       { title: 'Word-Break', body: 'Mini-games and quick brain breaks built right into your workspace.', cta: 'Play Word-Break', target: 'game' as const },
+       { title: 'Pet Club', body: 'Virtual pets, blind boxes, and VIP passes woven into your writing routine.', cta: 'Explore Pet Club', target: 'pet-club' as const },
+     ],
++    otherAppsEyebrow: 'Other apps',
++    otherAppsTitle: 'Every other app in the system.',
++    otherAppsBody: 'The remaining public and admin-only surfaces of shday.app, one click away from the homepage.',
++    publicAppsLabel: 'Public apps',
++    adminAppsLabel: 'Admin only',
++    publicAppsBadge: 'PUBLIC',
++    adminAppsBadge: 'ADMIN',
++    otherApps: [
++      { id: 'finpocket', tab: 'finpocket' as const, slug: null, admin: false, title: 'FinPocket', body: 'Personal finance wallet: ledger, budgets, and HSBC statement sync.' },
++      { id: 'inner-peace', tab: 'inner-peace' as const, slug: null, admin: false, title: 'Inner Peace', body: 'A quiet space to breathe, journal, and reset your day.' },
++      { id: 'focus', tab: 'focus' as const, slug: null, admin: false, title: 'Focus Mode', body: 'Full-screen focus mode with a timer and minimal capture.' },
++      { id: 'themes', tab: 'themes' as const, slug: null, admin: false, title: 'Themes', body: 'Switch palettes and visual themes across the workspace.' },
++      { id: 'backup', tab: 'backup' as const, slug: null, admin: false, title: 'Backup', body: 'AES-256 encrypted snapshots and one-click restore.' },
++      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Pet Labubu, open blind boxes, and collect golden rewards.' },
++      { id: 'templates', tab: 'templates' as const, slug: null, admin: false, title: 'Templates', body: 'Daily, sprint, and travel templates ready to load.' },
++      { id: 'guides', tab: 'guides' as const, slug: null, admin: false, title: 'Discovery Guides', body: 'Scenario-based walkthroughs for every PinNote workflow.' },
++      { id: 'user-guide', tab: 'user-guide' as const, slug: null, admin: false, title: 'User Guide', body: 'Bilingual guidance for guest, free, paid, and admin roles.' },
++      { id: 'blog', tab: 'blog' as const, slug: null, admin: false, title: 'Tech Blog', body: 'Engineering notes, product stories, and release write-ups.' },
++      { id: 'changelog', tab: 'changelog' as const, slug: null, admin: false, title: 'Changelog', body: 'Public release history for every shipped version.' },
++      { id: 'branding', tab: 'branding' as const, slug: null, admin: false, title: 'Brand Identity', body: 'Palette tokens, flat 0px rules, and the PN monogram.' },
++      { id: 'extension', tab: 'extension' as const, slug: null, admin: false, title: 'Chrome Extension', body: 'Manifest V3 quick capture synced with the PWA.' },
++      { id: 'api', tab: 'api' as const, slug: null, admin: false, title: 'Developer API', body: 'Scoped keys, signed webhooks, and integration docs.' },
++      { id: 'pricing', tab: 'pro' as const, slug: null, admin: false, title: 'Pricing', body: 'Compare Free, Pro, and Lifetime plans.' },
++      { id: 'netlog', tab: 'netlog-v2' as const, slug: null, admin: true, title: 'HSBC Sao Kê', body: 'Automatic HSBC statement reader and period financial report.' },
++      { id: 'admin', tab: 'admin' as const, slug: null, admin: true, title: 'Admin Zone', body: 'Central control for content, API, ads, and operations.' },
++      { id: 'internal-techblog', tab: 'admin' as const, slug: 'internal-techblog', admin: true, title: 'Internal Techblog', body: 'Engineering diary for every coding task.' },
++      { id: 'internal-changelog', tab: 'admin' as const, slug: 'internal-changelog', admin: true, title: 'Internal Changelog', body: 'Detailed internal technical history per release.' },
++    ],
+     featuresEyebrow: 'Core features',
+     featuresTitle: 'Everything in one keyboard-first surface.',
+     features: [
+@@ -82,6 +127,34 @@ const LANDING_COPY = {
+       { title: 'Word-Break', body: 'Mini-game và khoảng nghỉ nhanh ngay trong không gian làm việc của bạn.', cta: 'Chơi Word-Break', target: 'game' as const },
+       { title: 'Pet Club', body: 'Thú cưng ảo, hộp mù và gói VIP gắn liền với thói quen viết của bạn.', cta: 'Khám phá Pet Club', target: 'pet-club' as const },
+     ],
++    otherAppsEyebrow: 'Ứng dụng khác',
++    otherAppsTitle: 'Toàn bộ ứng dụng còn lại của hệ thống.',
++    otherAppsBody: 'Các bề mặt công khai và chỉ dành cho quản trị viên, truy cập ngay từ trang chủ.',
++    publicAppsLabel: 'Ứng dụng công khai',
++    adminAppsLabel: 'Chỉ quản trị viên',
++    publicAppsBadge: 'CÔNG KHAI',
++    adminAppsBadge: 'ADMIN',
++    otherApps: [
++      { id: 'finpocket', tab: 'finpocket' as const, slug: null, admin: false, title: 'FinPocket', body: 'Ví tài chính cá nhân: sổ thu chi, ngân sách và đồng bộ sao kê HSBC.' },
++      { id: 'inner-peace', tab: 'inner-peace' as const, slug: null, admin: false, title: 'Inner Peace', body: 'Không gian tĩnh để thở, viết nhật ký và nạp lại năng lượng.' },
++      { id: 'focus', tab: 'focus' as const, slug: null, admin: false, title: 'Focus Mode', body: 'Tập trung toàn màn hình với đồng hồ và ghi chú tối giản.' },
++      { id: 'themes', tab: 'themes' as const, slug: null, admin: false, title: 'Themes', body: 'Đổi bảng màu và giao diện trên toàn workspace.' },
++      { id: 'backup', tab: 'backup' as const, slug: null, admin: false, title: 'Backup', body: 'Ảnh chụp mã hoá AES-256 và khôi phục một cú nhấp.' },
++      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Vuốt ve Labubu, mở hộp mù và nhận thưởng vàng.' },
++      { id: 'templates', tab: 'templates' as const, slug: null, admin: false, title: 'Templates', body: 'Mẫu hằng ngày, sprint và du lịch sẵn dùng.' },
++      { id: 'guides', tab: 'guides' as const, slug: null, admin: false, title: 'Discovery Guides', body: 'Hướng dẫn theo tình huống cho mọi quy trình PinNote.' },
++      { id: 'user-guide', tab: 'user-guide' as const, slug: null, admin: false, title: 'User Guide', body: 'Hướng dẫn song ngữ cho khách, free, paid và admin.' },
++      { id: 'blog', tab: 'blog' as const, slug: null, admin: false, title: 'Tech Blog', body: 'Ghi chú kỹ thuật, câu chuyện sản phẩm và bản phát hành.' },
++      { id: 'changelog', tab: 'changelog' as const, slug: null, admin: false, title: 'Changelog', body: 'Lịch sử phát hành công khai của từng phiên bản.' },
++      { id: 'branding', tab: 'branding' as const, slug: null, admin: false, title: 'Brand Identity', body: 'Bảng màu, quy tắc 0px và monogram PN.' },
++      { id: 'extension', tab: 'extension' as const, slug: null, admin: false, title: 'Chrome Extension', body: 'Thu thập nhanh Manifest V3, đồng bộ với PWA.' },
++      { id: 'api', tab: 'api' as const, slug: null, admin: false, title: 'Developer API', body: 'Khoá theo phạm vi, webhook ký số và tài liệu tích hợp.' },
++      { id: 'pricing', tab: 'pro' as const, slug: null, admin: false, title: 'Pricing', body: 'So sánh gói Free, Pro và Lifetime.' },
++      { id: 'netlog', tab: 'netlog-v2' as const, slug: null, admin: true, title: 'HSBC Sao Kê', body: 'Đọc sao kê HSBC tự động và báo cáo tài chính theo kỳ.' },
++      { id: 'admin', tab: 'admin' as const, slug: null, admin: true, title: 'Admin Zone', body: 'Trung tâm điều khiển nội dung, API, quảng cáo và vận hành.' },
++      { id: 'internal-techblog', tab: 'admin' as const, slug: 'internal-techblog', admin: true, title: 'Internal Techblog', body: 'Nhật ký lập trình cho từng task code.' },
++      { id: 'internal-changelog', tab: 'admin' as const, slug: 'internal-changelog', admin: true, title: 'Internal Changelog', body: 'Lịch sử kỹ thuật nội bộ chi tiết theo bản phát hành.' },
++    ],
+     featuresEyebrow: 'Tính năng cốt lõi',
+     featuresTitle: 'Mọi thứ nằm trên một bề mặt ưu tiên bàn phím.',
+     features: [
+@@ -128,13 +201,38 @@ const PRODUCT_ICONS = [StickyNote, Puzzle, PawPrint];
+ const PRODUCT_ACCENTS = ['#4285F4', '#137333', '#B06000'];
+ const PRODUCT_ICON_COLORS = ['text-[#4285F4]', 'text-[#137333]', 'text-[#B06000]'];
+ 
++// PRM-197: one icon per "Other apps" card. Keys match the copy entries so a
++// missing/renamed app falls back to the neutral StickyNote glyph instead of
++// crashing the section.
++const OTHER_APP_ICONS: Record<string, LucideIcon> = {
++  finpocket: Wallet,
++  'inner-peace': Leaf,
++  focus: Maximize2,
++  themes: Palette,
++  backup: ShieldCheck,
++  labubu: PawPrint,
++  templates: LayoutTemplate,
++  guides: Compass,
++  'user-guide': BookOpen,
++  blog: Newspaper,
++  changelog: History,
++  branding: Fingerprint,
++  extension: Chrome,
++  api: Code2,
++  pricing: Crown,
++  netlog: Receipt,
++  admin: Settings,
++  'internal-techblog': FileText,
++  'internal-changelog': History,
++};
++
+ export interface HomeLandingViewProps {
+   /** Controlled by App: EN on load (PRM-150), VI only via toggle or ?lang=vi. */
+   locale: SupportedLocale;
+   /** Opens the Notes workspace, which lives at `/pinnote`. */
+   onOpenNotes: () => void;
+   onOpenPro: () => void;
+-  onNavigate: (tab: NavTab) => void;
++  onNavigate: (tab: NavTab, slug?: string | null) => void;
+   /** Syncs the app-wide locale preference when the visitor toggles. */
+   onLocaleChange: (locale: SupportedLocale) => void;
+ }
+@@ -157,6 +255,33 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+     if (target === 'notes') onOpenNotes();
+     else onNavigate(target);
+   };
++  // PRM-197: "Other apps" keeps real hrefs (open in new tab, shareable) while
++  // plain left clicks stay inside the SPA. Modifier clicks are left to the
++  // browser so Cmd/Ctrl-click still opens a new tab on the canonical URL.
++  const openOtherApp = (
++    event: React.MouseEvent<HTMLAnchorElement>,
++    tab: NavTab,
++    slug: string | null
++  ) => {
++    if (
++      event.defaultPrevented ||
++      event.button !== 0 ||
++      event.metaKey ||
++      event.ctrlKey ||
++      event.shiftKey ||
++      event.altKey
++    ) {
++      return;
++    }
++    event.preventDefault();
++    onNavigate(tab, slug);
++  };
++  const publicApps = c.otherApps.filter((app) => !app.admin);
++  const adminApps = c.otherApps.filter((app) => app.admin);
++  const otherAppGroups = [
++    { id: 'public', label: c.publicAppsLabel, badge: c.publicAppsBadge, apps: publicApps },
++    { id: 'admin', label: c.adminAppsLabel, badge: c.adminAppsBadge, apps: adminApps },
++  ] as const;
+   return (
+     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
+       {/* Header — fixed 56px slot, CLS = 0 */}
+@@ -261,6 +386,76 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+           </SiteShell>
+         </section>
+ 
++        {/* PRM-197: Other apps — every remaining surface, public and admin-only */}
++        <section
++          id="other-apps"
++          aria-label={c.otherAppsEyebrow}
++          className="scroll-mt-[56px] border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12"
++        >
++          <SiteShell>
++            <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">
++              {c.otherAppsEyebrow}
++            </p>
++            <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">
++              {c.otherAppsTitle}
++            </h2>
++            <p className="m-0 mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[#5F6368]">
++              {c.otherAppsBody}
++            </p>
++
++            {otherAppGroups.map((group) => (
++              <div key={group.id} className="mt-6">
++                <div className="mb-2 flex items-center gap-2">
++                  <span
++                    aria-hidden="true"
++                    className={`h-[3px] w-6 shrink-0 ${group.id === 'admin' ? 'bg-[#202124]' : 'bg-[#4285F4]'}`}
++                  />
++                  <h3 className="m-0 text-[11px] font-bold uppercase tracking-wide text-[#202124]">
++                    {group.label}
++                  </h3>
++                  <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">
++                    {String(group.apps.length).padStart(2, '0')}
++                  </span>
++                </div>
++                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
++                  {group.apps.map((app) => {
++                    const Icon = OTHER_APP_ICONS[app.id] ?? StickyNote;
++                    const accent = group.id === 'admin' ? '#202124' : '#4285F4';
++                    const href = buildPathForTab(app.tab, app.slug);
++                    return (
++                      <a
++                        key={app.id}
++                        href={href}
++                        onClick={(event) => openOtherApp(event, app.tab, app.slug)}
++                        className="group flex min-h-[118px] flex-col border border-[#DADCE0] bg-white p-3.5 text-left transition-colors hover:border-[#4285F4] hover:bg-[#F8F9FA]"
++                        style={{ borderRadius: 0, boxShadow: 'none', borderTop: `3px solid ${accent}` }}
++                      >
++                        <span className="flex items-start justify-between gap-2">
++                          <span className="flex min-w-0 items-center gap-2">
++                            <Icon className="h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
++                            <span className="truncate text-sm font-bold text-[#202124]">{app.title}</span>
++                          </span>
++                          <ArrowRight className="h-4 w-4 shrink-0 text-[#137333] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
++                        </span>
++                        <span className="mt-1 block text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
++                        <span className="mt-auto flex items-center justify-between gap-2 pt-2.5">
++                          <span className="min-w-0 truncate font-mono-num text-[10px] text-[#5F6368]">{href}</span>
++                          <span
++                            className="shrink-0 px-1.5 py-0.5 font-mono-num text-[9px] font-bold text-white"
++                            style={{ backgroundColor: accent }}
++                          >
++                            {group.badge}
++                          </span>
++                        </span>
++                      </a>
++                    );
++                  })}
++                </div>
++              </div>
++            ))}
++          </SiteShell>
++        </section>
++
+         {/* Core features */}
+         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
+           <SiteShell>
+```
+
 ## [prm196-finpocket-refresh-budget] Siết ngân sách làm mới FinPocket: chặn refetch dồn khi focus, chống gọi trùng, cache edge 60 giây và DDL một lần mỗi isolate
 <!-- coding-task id=prm196-finpocket-refresh-budget -->
 

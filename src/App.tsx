@@ -3540,7 +3540,7 @@ export default function App() {
           locale={landingLocale}
           onOpenNotes={() => navigateToTab('notes')}
           onOpenPro={() => navigateToTab('pro')}
-          onNavigate={(tab) => navigateToTab(tab)}
+          onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
           onLocaleChange={handleLandingLocaleChange}
         />
       ) : (
