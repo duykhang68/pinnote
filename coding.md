@@ -51,6 +51,201 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm201-auth-rate-limit-cwe307] Fix [D6] CWE-307: rate-limit lượt xác thực thất bại theo IP + negative-cache token sai ở Worker
+<!-- coding-task id=prm201-auth-rate-limit-cwe307 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 04:32:50 GMT+7 (2026-12-11T21:32:50.819Z)
+- **HEAD lúc ghi:** `134733da3b850ebe3017831ac438445c5710d64d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +125 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix [D6] CWE-307: per-IP failed-auth rate limit + rejected-token negative cache in the Worker
+- **VI:** Sửa FAIL duy nhất của báo cáo SSO 2026-12-12 ([D6] CWE-307): trong verifyIdentity (worker/index.ts) chỉ đếm lượt xác thực THẤT BẠI theo IP (CF-Connecting-IP, cửa sổ trượt 60s); >60 lần/phút/IP thì các attempt sai tiếp theo trả 429 AUTH_RATE_LIMITED kèm Retry-After thay vì 401 (token hợp lệ không bị tính nên user thật/shared-NAT không bị vạ lây). Negative-cache bằng Cache API theo SHA-256(token) TTL 60s: token Google đã từ chối (<500) không gọi lại accounts:lookup, chặn đốt quota; lỗi 5xx/mạng phía Google không tính vào quota và không cache để tránh khóa user hợp lệ khi Google sự cố. Không đổi auth flow/JWT validation/contract; không thêm binding (chỉ D1+R2 hiện có), không migration, không chạm DB. Đã kiểm chứng tsc + build:cloudflare xanh; verify trên production sau deploy (flood 429, hết TTL reset 401, regression token giả).
+- **EN:** Fixes the sole FAIL of the 2026-12-12 SSO report ([D6] CWE-307): inside verifyIdentity (worker/index.ts) only FAILED authentications are counted per IP (CF-Connecting-IP, 60s sliding window); beyond 60/min/IP further bad attempts receive 429 AUTH_RATE_LIMITED with Retry-After instead of 401 (valid tokens are never counted, so real users behind shared NAT are unaffected). Negative cache via Cache API keyed by SHA-256(token), TTL 60s: tokens Google already rejected (non-5xx) skip accounts:lookup, stopping quota burn; Google 5xx/network errors are neither counted nor cached so a Google outage cannot lock out valid users. No auth-flow/JWT/contract changes, no new bindings (existing D1+R2 only), no migrations, no DB touched. Verified tsc + build:cloudflare green; production verification after deploy (429 flood, TTL reset to 401, forged-token regression).
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `worker/index.ts` | 125 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/worker/index.ts b/worker/index.ts
+index c1b524d..3589c21 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -129,20 +129,38 @@ function err(status: number, code: string, vi: string, en: string, lang: ApiLang
+ async function verifyIdentity(request: Request, env: Env): Promise<Identity | null> {
+   const auth = request.headers.get('authorization') || '';
+   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+-  if (token.length < 40 || token.startsWith('pn_live_')) return null;
++  const ip = clientIp(request);
++  const fail = (): null => {
++    const retryAfter = recordAuthFailure(ip);
++    if (retryAfter > 0) throw new AuthRateLimitedError(retryAfter);
++    return null;
++  };
++  if (token.length < 40 || token.startsWith('pn_live_')) return fail();
+   const apiKey = (firebaseConfig as { apiKey?: string }).apiKey;
+   if (!apiKey) return null;
+   try {
++    const tokenHash = await sha256Hex(token);
++    if (await authNegCacheHas(tokenHash)) return fail();
+     const resp = await fetch(
+       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+       { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: token }) }
+     );
+-    if (!resp.ok) return null;
++    // Google-side failure (5xx / network throw below): do not count against
++    // the client and do not negative-cache — valid users must not be locked
++    // out by a Google outage.
++    if (resp.status >= 500) return null;
++    if (!resp.ok) {
++      await authNegCachePut(tokenHash);
++      return fail();
++    }
+     const payload = (await resp.json()) as {
+       users?: Array<{ localId?: string; email?: string; displayName?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
+     };
+     const user = payload.users?.[0];
+-    if (!user?.localId) return null;
++    if (!user?.localId) {
++      await authNegCachePut(tokenHash);
++      return fail();
++    }
+     const g = user.providerUserInfo?.find((p) => p.providerId === 'google.com');
+     const sub = String(g?.rawId || user.localId).trim();
+     const email = String(g?.email || user.email || '').trim().toLowerCase();
+@@ -151,12 +169,98 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
+       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+     ]);
+     return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
+-  } catch {
++  } catch (error) {
++    if (error instanceof AuthRateLimitedError) throw error;
+     return null;
+   }
+ }
+ 
+ const needAuth = (lang: ApiLang = 'vi') => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.', lang);
++
++// CWE-307: throttle repeated FAILED auth attempts per IP. Only failures are
++// counted, so a valid token (legit user, even behind shared NAT) is never
++// throttled; >60 failures/60s turns the 401 into a 429 + Retry-After.
++class AuthRateLimitedError extends Error {
++  readonly retryAfter: number;
++  constructor(retryAfter: number) {
++    super('AUTH_RATE_LIMITED');
++    this.retryAfter = retryAfter;
++  }
++}
++const AUTH_FAIL_LIMIT = 60;
++const AUTH_FAIL_WINDOW_MS = 60_000;
++const authFailuresByIp = new Map<string, number[]>();
++function clientIp(request: Request): string {
++  // CF-Connecting-IP is set by Cloudflare at the edge; never trust XFF here.
++  return request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
++}
++function recordAuthFailure(ip: string): number {
++  const now = Date.now();
++  const cutoff = now - AUTH_FAIL_WINDOW_MS;
++  let list = authFailuresByIp.get(ip);
++  if (!list) {
++    list = [];
++    authFailuresByIp.set(ip, list);
++  }
++  while (list.length > 0 && list[0] <= cutoff) list.shift();
++  list.push(now);
++  if (authFailuresByIp.size > 5000) {
++    let excess = authFailuresByIp.size - 1000;
++    for (const key of authFailuresByIp.keys()) {
++      if (excess <= 0) break;
++      authFailuresByIp.delete(key);
++      excess -= 1;
++    }
++  }
++  if (list.length > AUTH_FAIL_LIMIT) {
++    return Math.max(1, Math.ceil((list[0] + AUTH_FAIL_WINDOW_MS - now) / 1000));
++  }
++  return 0;
++}
++// Negative cache: a token Google already rejected is not re-verified for 60s
++// (stops quota burn on accounts:lookup). Keyed by SHA-256(token) — the raw
++// token is never stored. Cache API needs no binding; failures fail open.
++type AuthNegCache = {
++  match: (key: Request) => Promise<unknown>;
++  put: (key: Request, value: Response) => Promise<unknown>;
++};
++function authNegCache(): AuthNegCache | null {
++  try {
++    return (globalThis as { caches?: { default?: AuthNegCache } }).caches?.default ?? null;
++  } catch {
++    return null;
++  }
++}
++function authNegCacheKey(tokenHash: string): Request {
++  return new Request(`https://pinnote-auth-negcache.invalid/${tokenHash}`);
++}
++async function sha256Hex(text: string): Promise<string> {
++  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
++  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
++}
++async function authNegCacheHas(tokenHash: string): Promise<boolean> {
++  const cache = authNegCache();
++  if (!cache) return false;
++  try {
++    return Boolean(await cache.match(authNegCacheKey(tokenHash)));
++  } catch {
++    return false;
++  }
++}
++async function authNegCachePut(tokenHash: string): Promise<void> {
++  const cache = authNegCache();
++  if (!cache) return;
++  try {
++    await cache.put(
++      authNegCacheKey(tokenHash),
++      new Response('{"ok":false}', {
++        headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' },
++      }),
++    );
++  } catch {
++    /* Cache API unavailable — rate limiting still applies */
++  }
++}
+ const noDb = (lang: ApiLang = 'vi') => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.', lang);
+ const noR2 = (lang: ApiLang = 'vi') => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.', lang);
+ 
+@@ -2249,7 +2353,23 @@ export default {
+       }
+       if (url.pathname.startsWith('/api/')) return await proxyToOrigin(request, env, url);
+       return new Response('Not Found', { status: 404 });
+-    } catch {
++    } catch (error) {
++      if (error instanceof AuthRateLimitedError) {
++        return json(
++          {
++            ok: false,
++            error: {
++              code: 'AUTH_RATE_LIMITED',
++              message:
++                requestLang(request) === 'en'
++                  ? 'Too many failed authentication attempts. Try again in a few minutes.'
++                  : 'Quá nhiều lần xác thực thất bại. Thử lại sau ít phút.',
++            },
++          },
++          429,
++          { 'retry-after': String(error.retryAfter) },
++        );
++      }
+       return err(500, 'INTERNAL_ERROR', 'Lỗi máy chủ.', 'Server error.');
+     }
+   },
+```
+
 ## [ii-integration-test-shortcut] Phím tắt ii + template 9 chiều [A1]–[I2] + [RULE-TEST-REPORT] bảng ASCII bắt buộc
 <!-- coding-task id=ii-integration-test-shortcut -->
 
