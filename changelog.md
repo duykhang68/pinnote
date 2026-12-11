@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.79+300.f6d8ae9] — 3 commits lên production
+<!-- deploy-entry sha=f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19 version=v2026.12.11.79+300.f6d8ae9 run=48812905857 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:23:49 GMT+7 (2026-12-11T15:23:49.098Z)
+- **Commit deploy:** `f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19` (ordinal 300)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48812905857 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 6 file thay đổi · +303 / −16 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `0e5ddce` (gas) auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]
+
+**docs**
+
+- `2c4e4fc` (changelog) record successful Cloudflare deploy 3486ad3 [PRM-187] [skip ci]
+- `f6d8ae9` (techblog) diary source for GAS schema autodetect [PRM-188]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 122 | 0 |
+| A | `content/internal-techblog/0035-gas-schema-autodetect-prm188.md` | 13 | 0 |
+| M | `gas/Code.gs` | 36 | 13 |
+| M | `gas/README.md` | 3 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 97 | 1 |
+
 ## [v2026.12.11.78+297.3486ad3] — 3 commits lên production
 <!-- deploy-entry sha=3486ad3a8f9909de13537fdd6949e70f897eeb76 version=v2026.12.11.78+297.3486ad3 run=48808723805 -->
 

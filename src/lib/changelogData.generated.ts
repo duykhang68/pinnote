@@ -6,9 +6,96 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:02:03.075Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:23:49.135Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f6d8ae9",
+  "version": "v2026.12.11.79+300.f6d8ae9",
+  "publicVersion": "v2026.12.11.79",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:23:49 GMT+7",
+  "recordedAtIso": "2026-12-11T15:23:49.098Z",
+  "sha": "f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19",
+  "shortSha": "f6d8ae9",
+  "ordinal": 300,
+  "runId": "48812905857",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48812905857",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 6,
+  "additions": 303,
+  "deletions": 16,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "0e5ddce",
+    "type": "fix",
+    "scope": "gas",
+    "label": "auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]",
+    "body": ""
+   },
+   {
+    "shortSha": "2c4e4fc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3486ad3 [PRM-187] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "f6d8ae9",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for GAS schema autodetect [PRM-188]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 122,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0035-gas-schema-autodetect-prm188.md",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "gas/Code.gs",
+    "additions": 36,
+    "deletions": 13
+   },
+   {
+    "status": "M",
+    "path": "gas/README.md",
+    "additions": 3,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3486ad3a8f9909de13537fdd6949e70f897eeb76"
+ },
  {
   "id": "deploy-3486ad3",
   "version": "v2026.12.11.78+297.3486ad3",
@@ -12825,6 +12912,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f6d8ae9",
+  "version": "v2026.12.11.79",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Gas — auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]",
+  "titleEn": "Gas — auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]",
+  "changesVi": [
+   "Gas — auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]"
+  ],
+  "changesEn": [
+   "Gas — auto-detect HSBC sheet by tx_id schema, skip legacy bound sheets [PRM-188]"
+  ],
+  "sourceSha": "f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19",
+  "sourceShortSha": "f6d8ae9"
+ },
  {
   "id": "auto-3486ad3",
   "version": "v2026.12.11.78",
