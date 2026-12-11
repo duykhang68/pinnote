@@ -22,4 +22,4 @@ Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset 
 
 An toàn: chỉ GET/HEAD; không POST/PUT/DELETE, không ghi D1/R2, không tạo dữ liệu test; không sửa `/focus` hay legacy `/orange/*` trong lúc test; không commit/push/deploy khi chạy `ii`.
 
-Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
+Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, tiêu chí **Cloudflare DB liên quan** (D1/R2 + bảng liên quan, hoặc “Không có DB nào bị chạm”), khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.

@@ -291,6 +291,12 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
   các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
   báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
   cần.
+- **Cloudflare DB liên quan (tiêu chí báo cáo bắt buộc sau mỗi task
+  code):** mọi báo cáo `ii` và báo cáo cuối task phải nêu rõ database
+  Cloudflare liên quan tới thay đổi — tên D1/R2 kèm bảng liên quan (ví dụ
+  `D1 pinnotedb · internal_techblog_posts`), hoặc ghi rõ “Không có DB nào
+  bị chạm”. Runner tự suy từ target; báo cáo viết tay phải tự nêu, không
+  im lặng bỏ qua.
 - **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
   hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
   dưới, trong phạm vi an toàn của task.
@@ -487,6 +493,11 @@ ngày 11/12/2026 — lỗi này không được lặp lại):
 - **Backend/API**: endpoint đầy đủ kèm method và cơ chế xác thực (ví dụ
   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
   chưa đăng nhập trả 401). Không bao giờ đưa giá trị secret/token vào báo cáo.
+- **Cloudflare DB liên quan (tiêu chí bắt buộc sau mỗi task code):** nêu rõ
+  database Cloudflare bị thay đổi chạm tới — tên D1/R2 kèm bảng liên quan
+  (ví dụ `D1 pinnotedb · internal_techblog_posts`, `R2 pinnote-media`),
+  migration đã áp hay chưa; task không chạm DB nào thì ghi rõ “Không có DB
+  nào bị chạm”. Không đưa database_id/secret vào báo cáo.
 - Kèm link GitHub của commit và lượt Actions run khi đã có.
 
 Trước khi báo “đã lên live”, agent phải kiểm chứng link thật (trang trả
@@ -510,6 +521,12 @@ production link in a `pp` report on 2026-12-11 — this must never repeat):
 - **Backend/API**: the full endpoint with method and auth mechanism (e.g.
   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
   401 when unauthenticated). Never put secret/token values in the report.
+- **Related Cloudflare DB (mandatory criterion after every coding task):**
+  state clearly which Cloudflare database the change touches — D1/R2 name
+  plus the tables involved (e.g. `D1 pinnotedb · internal_techblog_posts`,
+  `R2 pinnote-media`), and whether migrations were applied; tasks touching
+  no database must say so explicitly ("No database touched"). Never put
+  database IDs or secrets in the report.
 - Plus the GitHub commit link and Actions run link when available.
 
 Before claiming "live", the agent must verify the links for real (page
@@ -543,6 +560,49 @@ blocking the session on CI. A direct stop instruction from the user in
 the current session still overrides this authorization; ambiguous or
 hard-to-reverse changes still get asked about before touching them.
 Push straight to `main`, never open Pull Requests.
+
+## Bắt buộc: CI đỏ sau khi push = đọc kinh nghiệm tích lũy, tự sửa tới xanh /
+## Mandatory: red CI after push = use accumulated experience, self-fix until green
+
+Khi agent đẩy code lên GitHub (hoặc bất kỳ lượt deploy nào do agent khởi
+đầu) mà GitHub Actions đỏ, agent **tự xử lý triệt để trong cùng phiên —
+tuyệt đối không hỏi admin, không bắt admin (“tôi”) vô sửa tay, không dừng
+ở báo cáo “CI đỏ”**:
+
+1. **Đọc log gốc trước:** `gh run view <id> --log-failed` (hoặc `--job`/
+   log đầy đủ của step fail) để lấy nguyên nhân thật, không đoán.
+2. **Đọc kinh nghiệm tích lũy:** đối chiếu `coding.md`, `changelog.md`,
+   Internal Techblog và các commit/PRM trước có cùng triệu chứng (ví dụ
+   race khi CI tự commit changelog `fb4c490`-style, lỗi map route ở
+   PRM-200, cache/build-only failures) — ưu tiên sửa theo đúng cơ chế đã
+   từng xử lý thành công thay vì chế cách mới.
+3. **Sửa, push lại, lặp tới khi xanh:** sửa trong phạm vi an toàn của
+   task, chạy lại cổng kiểm tra liên quan (tsc/build/audit), commit kèm
+   cùng Prompt-ID, push `main`, và xác nhận lượt mới. Lặp cho tới khi
+   run xanh hoặc chứng minh được failure là giả (bước phụ làm đỏ run dù
+   deploy đã thành công) — trường hợp giả cũng phải sửa luôn cơ chế đó.
+4. **Hỏi admin chỉ khi bất khả kháng:** cần secret/quyền agent không có,
+   sửa chữa phá hủy/khó đảo ngược, nghi vấn lộ secret/lỗ hổng bảo mật
+   chưa rõ mức độ, hoặc nguyên nhân thật sự mơ hồ sau khi đã đọc log +
+   kinh nghiệm. Khi đó báo cáo phải gồm: nguyên nhân gốc, bằng chứng log,
+   những gì đã thử, và lý do cụ thể không tự sửa được.
+
+Never report “CI is red, please fix it” as a final state. A red run caused
+by the agent’s own push is the agent’s own work order.
+
+When a push the agent made turns GitHub Actions red, the agent **fixes it
+itself in the same session — never ask the admin, never make the admin fix
+it by hand, never stop at reporting “CI is red”**: (1) read the raw failed
+log first (`gh run view <id> --log-failed`); (2) consult accumulated
+experience — `coding.md`, `changelog.md`, the Internal Techblog, and prior
+commits/PRMs with the same symptom — and reuse the mechanism that already
+worked; (3) fix within the task’s safe scope, re-run the relevant gates,
+commit with the same Prompt-ID, push `main`, and repeat until green (or
+prove the failure is false and fix that mechanism too); (4) ask the admin
+only when truly blocked — missing secret/permission, destructive or
+hard-to-reverse fix, suspected secret/security exposure, or a root cause
+that stays indeterminate after reading logs + experience — and then report
+root cause, log evidence, what was tried, and the specific blocker.
 
 ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
 ## Mandatory: Clean up test data after every deploy

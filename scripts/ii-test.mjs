@@ -932,6 +932,30 @@ function buildLinks(target, envBases) {
   return links.join('\n');
 }
 
+function cloudflareDbForTarget(target) {
+  const targetPath = target.path ?? '';
+  const rules = [
+    [/internal-techblog/, 'D1 pinnotedb (bảng internal_techblog_posts)'],
+    [/architecture/, 'D1 pinnotedb (bảng system_architecture_sync)'],
+    [/finpocket/, 'D1 pinnotedb (finpocket_transactions, finpocket_budgets, finpocket_checklist, finpocket_hidden)'],
+    [/netlog|hsbc-sao-ke|\/net-log-v2/, 'D1 pinnotedb (netlog_labels, stat_resets)'],
+    [/word-break/, 'D1 pinnotedb (word_break_hint_usage)'],
+    [/retention/, 'D1 pinnotedb (retention_balances, retention_redemptions, retention_exchange_tiers)'],
+    [/polar|payment|checkout/, 'D1 pinnotedb (polar_payments, polar_payments_new, processed_webhook_events)'],
+    [/track|analytics|demographics/, 'D1 pinnotedb (route_pageviews, route_tracking_events, user_demographics)'],
+    [/guide-downloads|\/guides/, 'D1 pinnotedb (guide_download_logs)'],
+    [/vault|sync/, 'D1 pinnotedb (account_vaults, manual_sync_usage)'],
+    [/media/, 'R2 pinnote-media + D1 pinnotedb (media_assets)'],
+    [/api\/admin|\/admin/, 'D1 pinnotedb (Admin Zone)'],
+  ];
+  for (const [pattern, label] of rules) {
+    if (pattern.test(targetPath)) return label;
+  }
+  if (target.type === 'api') return 'D1 pinnotedb (binding PINNOTE_DB)';
+  if (target.type === 'legacy') return 'Không có (redirect tĩnh Cloudflare Pages)';
+  return 'Không có DB trực tiếp (frontend tĩnh; dữ liệu qua API khi dùng tính năng)';
+}
+
 function printReport({ target, rows, notes, envBases, logInfo }) {
   const pass = rows.filter((entry) => entry.status === STATUS.PASS).length;
   const failed = rows.filter((entry) => entry.status === STATUS.FAIL).length;
@@ -939,8 +963,9 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
 
   console.log(`\n🧪 [ii] Integration test: ${target.input ?? target.path} (${target.type}${target.method ? ` ${target.method}` : ''})\n`);
   if (logInfo) {
-    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}\n`);
+    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}`);
   }
+  console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
   console.log(renderTable(rows));
   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
 
@@ -1143,6 +1168,7 @@ async function main() {
       const payload = {
         ok: failed.length === 0,
         run: logInfo ? { id: logInfo.runId, logFile: logInfo.relPath } : null,
+        cloudflareDb: cloudflareDbForTarget(target),
         target: { input: target.input ?? target.path, type: target.type, path: target.path, method: target.method ?? null },
         envs: envBases,
         results: rows,

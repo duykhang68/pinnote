@@ -51,323 +51,629 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
-## [ii-integration-test-shortcut] Phím tắt ii — integration test một chức năng hoặc route (local + prod, có run-ID log)
+## [ii-integration-test-shortcut] Phím tắt ii (run-ID log + Cloudflare DB criterion) + luật CI đỏ tự sửa tới xanh + đánh giá bảo mật SSO
 <!-- coding-task id=ii-integration-test-shortcut -->
 
-- **Thời điểm ghi nhận:** 2026-12-12 04:22:56 GMT+7 (2026-12-11T21:22:56.218Z)
-- **HEAD lúc ghi:** `194fc9d2001fa593566569d2249e2e6ef7f4408f` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 8 file · +211 / −7 dòng
+- **Thời điểm ghi nhận:** 2026-12-12 04:27:06 GMT+7 (2026-12-11T21:27:06.809Z)
+- **HEAD lúc ghi:** `ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +200 / −300 dòng
 
 ### Tóm tắt task / Task summary
 
-- **EN:** ii shortcut — integration test for any feature or route (local + prod, with run-ID log)
-- **VI:** Thêm runner scripts/ii-test.mjs: nhập tên chức năng hoặc routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và production shday.app; chỉ GET/HEAD, không ghi dữ liệu; báo cáo ASCII PASS/FAIL/SKIP + khối link. Mỗi lần chạy tự sinh Run ID RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>, append một block (header/thời gian bắt đầu/task gạch đầu dòng/footer PASS-tổng + thời gian kết thúc, tách block bằng dòng trống) vào logs/test_intergration.log; --log/--no-log điều khiển. Thêm bin ii trong package.json + npm link, luật ii + run-ID log trong AGENTS.md local & repo, slash-command /ii, alias zsh. Đã kiểm chứng focus/sso/net-log-v2/admin/health và 2 block log liên tiếp; tsc + build xanh. Sửa lỗi map /api/v1/health (exact-match thắng prefix).
-- **EN:** Adds scripts/ii-test.mjs: prompts for a feature name or route URL, maps it via architecture.md, tests local 3000→8787 (auto start/stop dev server) and production shday.app; GET/HEAD only, no data writes; ASCII PASS/FAIL/SKIP report + links block. Each run auto-generates a RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> ID and appends one block (header/start time/bulleted tasks/footer PASS-total + end time, blocks separated by a blank line) to logs/test_intergration.log; --log/--no-log control it. Adds package.json bin ii + npm link, ii + run-ID log rules in global & repo AGENTS.md, /ii slash command, zsh alias. Verified focus/sso/net-log-v2/admin/health plus two consecutive log blocks; tsc + build green. Fixes the /api/v1/health mapping bug (exact match beats prefix).
+- **EN:** ii shortcut (run-ID log + Cloudflare DB criterion) + red-CI self-fix rule + SSO security assessment
+- **VI:** Hoàn thiện phím tắt ii: mỗi lần chạy tự sinh Run ID và append block vào logs/test_intergration.log; báo cáo thêm tiêu chí Cloudflare DB liên quan (D1 pinnotedb/R2 kèm bảng hoặc Không có DB trực tiếp, tự suy từ target) — áp dụng cho báo cáo ii, báo cáo cuối task (AGENTS.md repo mục ii + mục link cuối task) và toàn cục. Thêm luật: CI đỏ sau push = đọc log gốc + kinh nghiệm tích lũy (coding.md/changelog/techblog/PRM cũ), tự sửa push lại tới xanh, không hỏi/bắt admin sửa tay (AGENTS.md repo + toàn cục). Đánh giá bảo mật SSO (Google/Firebase) bằng probe thất bại trước: token alg=none/HS256/RS256 giả, query-token, open-redirect, gọi thẳng admin endpoint đều bị chặn 401/200-an-toàn (PASS); 1 FAIL CWE-307 thiếu rate-limit ở /api/auth/me; 2 SKIP do không có test account. Báo cáo ở docs/security-sso-assessment-2026-12-12.md.
+- **EN:** Completes the ii shortcut: each run auto-generates a Run ID and appends a block to logs/test_intergration.log; reports gain the related-Cloudflare-DB criterion (D1 pinnotedb / R2 with tables, or no direct DB, derived from the target) for ii reports, end-of-task reports (repo AGENTS.md ii + links sections) and globally. Adds the rule: red CI after push = read raw logs + accumulated experience (coding.md/changelog/techblog/prior PRMs), self-fix and re-push until green, never ask the admin to fix by hand (repo + global AGENTS.md). SSO (Google/Firebase) security assessment with failure-first probes: forged alg=none/HS256/RS256 tokens, query-string token, open-redirect params, direct admin-endpoint calls all correctly rejected; 1 FAIL CWE-307 missing auth rate-limit on /api/auth/me; 2 SKIP for lack of a test account. Report in docs/security-sso-assessment-2026-12-12.md.
 
 ### File thay đổi
 
 | Trạng thái | File | + | − |
 |---|---|---:|---:|
-| M | `AGENTS.md` | 51 | 0 |
-| M | `architecture.md` | 4 | 3 |
-| M | `coding.md` | 148 | 0 |
-| M | `package.json` | 4 | 0 |
-| M | `worker/architecture.generated.ts` | 4 | 4 |
-| A? | `.opencode/` | binary | binary |
-| A? | `content/internal-techblog/0045-ii-integration-test-shortcut-prm200.md` | binary | binary |
-| A? | `scripts/ii-test.mjs` | binary | binary |
+| M | `.opencode/commands/ii.md` | 1 | 1 |
+| M | `AGENTS.md` | 60 | 0 |
+| M | `coding.md` | 112 | 298 |
+| M | `scripts/ii-test.mjs` | 27 | 1 |
+| A? | `docs/security-sso-assessment-2026-12-12.md` | binary | binary |
 
 ### Nội dung code nguyên văn của task
 
-`````diff
+``````diff
+diff --git a/.opencode/commands/ii.md b/.opencode/commands/ii.md
+index 6d568a8..988d6e7 100644
+--- a/.opencode/commands/ii.md
++++ b/.opencode/commands/ii.md
+@@ -22,4 +22,4 @@ Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset
+ 
+ An toàn: chỉ GET/HEAD; không POST/PUT/DELETE, không ghi D1/R2, không tạo dữ liệu test; không sửa `/focus` hay legacy `/orange/*` trong lúc test; không commit/push/deploy khi chạy `ii`.
+ 
+-Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
++Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, tiêu chí **Cloudflare DB liên quan** (D1/R2 + bảng liên quan, hoặc “Không có DB nào bị chạm”), khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
 diff --git a/AGENTS.md b/AGENTS.md
-index fcd2a6a..9d0c24d 100644
+index 9d0c24d..71acb1c 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -244,6 +244,57 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
-   surface just verified + internal link labelled Admin-only + API when
-   relevant + GitHub commit/run). A `bb` report without it is incomplete.
+@@ -291,6 +291,12 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+   các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
+   báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
+   cần.
++- **Cloudflare DB liên quan (tiêu chí báo cáo bắt buộc sau mỗi task
++  code):** mọi báo cáo `ii` và báo cáo cuối task phải nêu rõ database
++  Cloudflare liên quan tới thay đổi — tên D1/R2 kèm bảng liên quan (ví dụ
++  `D1 pinnotedb · internal_techblog_posts`), hoặc ghi rõ “Không có DB nào
++  bị chạm”. Runner tự suy từ target; báo cáo viết tay phải tự nêu, không
++  im lặng bỏ qua.
+ - **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
+   hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
+   dưới, trong phạm vi an toàn của task.
+@@ -487,6 +493,11 @@ ngày 11/12/2026 — lỗi này không được lặp lại):
+ - **Backend/API**: endpoint đầy đủ kèm method và cơ chế xác thực (ví dụ
+   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
+   chưa đăng nhập trả 401). Không bao giờ đưa giá trị secret/token vào báo cáo.
++- **Cloudflare DB liên quan (tiêu chí bắt buộc sau mỗi task code):** nêu rõ
++  database Cloudflare bị thay đổi chạm tới — tên D1/R2 kèm bảng liên quan
++  (ví dụ `D1 pinnotedb · internal_techblog_posts`, `R2 pinnote-media`),
++  migration đã áp hay chưa; task không chạm DB nào thì ghi rõ “Không có DB
++  nào bị chạm”. Không đưa database_id/secret vào báo cáo.
+ - Kèm link GitHub của commit và lượt Actions run khi đã có.
  
-+## Phím tắt Integration Test `ii` / Integration-test shortcut `ii`
+ Trước khi báo “đã lên live”, agent phải kiểm chứng link thật (trang trả
+@@ -510,6 +521,12 @@ production link in a `pp` report on 2026-12-11 — this must never repeat):
+ - **Backend/API**: the full endpoint with method and auth mechanism (e.g.
+   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
+   401 when unauthenticated). Never put secret/token values in the report.
++- **Related Cloudflare DB (mandatory criterion after every coding task):**
++  state clearly which Cloudflare database the change touches — D1/R2 name
++  plus the tables involved (e.g. `D1 pinnotedb · internal_techblog_posts`,
++  `R2 pinnote-media`), and whether migrations were applied; tasks touching
++  no database must say so explicitly ("No database touched"). Never put
++  database IDs or secrets in the report.
+ - Plus the GitHub commit link and Actions run link when available.
+ 
+ Before claiming "live", the agent must verify the links for real (page
+@@ -544,6 +561,49 @@ the current session still overrides this authorization; ambiguous or
+ hard-to-reverse changes still get asked about before touching them.
+ Push straight to `main`, never open Pull Requests.
+ 
++## Bắt buộc: CI đỏ sau khi push = đọc kinh nghiệm tích lũy, tự sửa tới xanh /
++## Mandatory: red CI after push = use accumulated experience, self-fix until green
 +
-+### Permanent Shortcut: `ii` (Integration Test)
++Khi agent đẩy code lên GitHub (hoặc bất kỳ lượt deploy nào do agent khởi
++đầu) mà GitHub Actions đỏ, agent **tự xử lý triệt để trong cùng phiên —
++tuyệt đối không hỏi admin, không bắt admin (“tôi”) vô sửa tay, không dừng
++ở báo cáo “CI đỏ”**:
 +
-+- When the user types `ii` (or `ii <feature-or-route>`), immediately run an
-+  end-to-end integration test for the specified feature or routing URL.
-+- If no target is provided after `ii`, ask the user for the exact feature
-+  name or routing URL first, then run integration tests covering routing,
-+  auth/SSO, API response, and UI/DB state **without modifying `/focus` or
-+  legacy `/orange/*` routes**.
++1. **Đọc log gốc trước:** `gh run view <id> --log-failed` (hoặc `--job`/
++   log đầy đủ của step fail) để lấy nguyên nhân thật, không đoán.
++2. **Đọc kinh nghiệm tích lũy:** đối chiếu `coding.md`, `changelog.md`,
++   Internal Techblog và các commit/PRM trước có cùng triệu chứng (ví dụ
++   race khi CI tự commit changelog `fb4c490`-style, lỗi map route ở
++   PRM-200, cache/build-only failures) — ưu tiên sửa theo đúng cơ chế đã
++   từng xử lý thành công thay vì chế cách mới.
++3. **Sửa, push lại, lặp tới khi xanh:** sửa trong phạm vi an toàn của
++   task, chạy lại cổng kiểm tra liên quan (tsc/build/audit), commit kèm
++   cùng Prompt-ID, push `main`, và xác nhận lượt mới. Lặp cho tới khi
++   run xanh hoặc chứng minh được failure là giả (bước phụ làm đỏ run dù
++   deploy đã thành công) — trường hợp giả cũng phải sửa luôn cơ chế đó.
++4. **Hỏi admin chỉ khi bất khả kháng:** cần secret/quyền agent không có,
++   sửa chữa phá hủy/khó đảo ngược, nghi vấn lộ secret/lỗ hổng bảo mật
++   chưa rõ mức độ, hoặc nguyên nhân thật sự mơ hồ sau khi đã đọc log +
++   kinh nghiệm. Khi đó báo cáo phải gồm: nguyên nhân gốc, bằng chứng log,
++   những gì đã thử, và lý do cụ thể không tự sửa được.
 +
-+### Quy trình PinNote / PinNote workflow
++Never report “CI is red, please fix it” as a final state. A red run caused
++by the agent’s own push is the agent’s own work order.
 +
-+- **Trigger:** tin nhắn chỉ gồm `ii` = hỏi ngay tên chức năng hoặc routing
-+  URL muốn test (dùng `question` tool nếu có, kèm gợi ý route từ
-+  `architecture.md`), không tự đoán. `ii <target>` = chạy luôn, không hỏi
-+  lại. `/ii` là bản slash-command tương đương.
-+- **Runner chính thức:** `npm run ii -- --target=<name|path|url> --env=<local|prod|both>`
-+  (hoặc `./scripts/ii-test.mjs`). `npm link` đã cấp lệnh `ii` toàn cục; trên
-+  macOS zsh còn alias `ii` trỏ về script của repo hiện tại. Dùng
-+  `npm run ii -- --list` để xem toàn bộ route/feature map được.
-+- **Mặc định local:** dò `http://127.0.0.1:3000` rồi `8787`; nếu chưa có
-+  PinNote server thì tự bật `npm run dev` và tự tắt sau khi test. `prod` =
-+  `https://shday.app`. `both` = local trước, prod sau.
-+- **Phạm vi kiểm tra:** routing + redirect legacy, HTML `lang`/title/mount,
-+  asset JS/CSS 200, auth/SSO gate (admin API phải 401/403 khi chưa đăng
-+  nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ kiểm tra
-+  read-only khi có browser/session; nếu không thì ghi `SKIP` kèm lý do —
-+  tuyệt đối không giả PASS.
-+- **An toàn:** runner chỉ gửi GET/HEAD; không POST/PUT/DELETE, không ghi
-+  D1/R2, không tạo dữ liệu test. Không sửa `/focus` hay legacy `/orange/*`
-+  trong lúc test. Nếu vì lý do đặc biệt có tạo dữ liệu test thì phải dọn
-+  đúng các dòng do lần test đó tạo.
-+- **Báo cáo:** tiếng Việt, bảng ASCII `PASS/FAIL/SKIP` + bằng chứng
-+  (HTTP status, latency, redirect, asset), khung `GHI CHÚ`, và **khối LINK
-+  bắt buộc** cuối báo cáo (Production + nội bộ Admin-only + API + GitHub
-+  commit/run khi có). Exit code: 0 pass, 1 fail, 2 target mơ hồ, 3 thiếu
-+  target, 4 không có local server.
-+- **Run-ID log (bắt buộc trước mọi integration test):** mỗi lần chạy `ii`
-+  tự sinh Run ID `RUN-<YYYYMMDD-HHmmss GMT+7>-<4 ký tự hex>` (không nhập
-+  tay) và append một block riêng vào `logs/test_intergration.log`: dòng
-+  tiêu đề `=== BẮT ĐẦU INTEGRATION TEST: <target> ===`, thời gian bắt đầu
-+  ISO, danh sách task gạch đầu dòng kèm PASS/FAIL/SKIP, dòng
-+  `=== KẾT THÚC INTEGRATION TEST: <PASS>/<tổng> ===` + thời gian kết thúc;
-+  các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
-+  báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
-+  cần.
-+- **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
-+  hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
-+  dưới, trong phạm vi an toàn của task.
++When a push the agent made turns GitHub Actions red, the agent **fixes it
++itself in the same session — never ask the admin, never make the admin fix
++it by hand, never stop at reporting “CI is red”**: (1) read the raw failed
++log first (`gh run view <id> --log-failed`); (2) consult accumulated
++experience — `coding.md`, `changelog.md`, the Internal Techblog, and prior
++commits/PRMs with the same symptom — and reuse the mechanism that already
++worked; (3) fix within the task’s safe scope, re-run the relevant gates,
++commit with the same Prompt-ID, push `main`, and repeat until green (or
++prove the failure is false and fix that mechanism too); (4) ask the admin
++only when truly blocked — missing secret/permission, destructive or
++hard-to-reverse fix, suspected secret/security exposure, or a root cause
++that stays indeterminate after reading logs + experience — and then report
++root cause, log evidence, what was tried, and the specific blocker.
 +
- ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
- ## Mandatory: Auto-update `coding.md` after every coding task
+ ## Bắt buộc: Dọn dữ liệu test sau mỗi lần deploy /
+ ## Mandatory: Clean up test data after every deploy
  
-diff --git a/architecture.md b/architecture.md
-index b8c2aa8..7db55d6 100644
---- a/architecture.md
-+++ b/architecture.md
-@@ -3,11 +3,11 @@
- 
- # PinNote Architecture Sitemap (Living ASCII)
- 
--Last Synced At: 2026-12-11T21:01:28.721Z
-+Last Synced At: 2026-12-11T21:16:26.111Z
- Sync Mode: MANUAL
--Commit SHA: e45788a5dce1
-+Commit SHA: 194fc9d2001f
- Scope: LOCAL + GLOBAL
--Content Hash: 9ff71405fad60f32
-+Content Hash: 14baef26512139a2
- 
- ## ASCII Sitemap
- 
-@@ -169,6 +169,7 @@ Repository scripts
-   clean = rm -rf dist server.js
-   coding:update = node scripts/update-coding.mjs
-   dev = tsx server.ts
-+  ii = node scripts/ii-test.mjs
-   lint = tsc --noEmit
-   og:check = python3 scripts/generate_og_images.py --check
-   og:generate = python3 scripts/generate_og_images.py
 diff --git a/coding.md b/coding.md
-index c6f293b..e0c0253 100644
+index e92447b..461b472 100644
 --- a/coding.md
 +++ b/coding.md
-@@ -51,6 +51,154 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+@@ -51,323 +51,137 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
  ## Nội dung file nguyên văn / Verbatim file contents
  
  <!-- CODING-TASKS:START -->
-+## [ii-integration-test-shortcut] Phím tắt ii — integration test một chức năng hoặc route (local + prod)
-+<!-- coding-task id=ii-integration-test-shortcut -->
-+
-+- **Thời điểm ghi nhận:** 2026-12-12 04:17:31 GMT+7 (2026-12-11T21:17:31.759Z)
-+- **HEAD lúc ghi:** `194fc9d2001fa593566569d2249e2e6ef7f4408f` · thay đổi đang ở working tree (chưa commit — diff của task này)
-+- **Quy mô task:** 6 file · +54 / −7 dòng
-+
-+### Tóm tắt task / Task summary
-+
-+- **EN:** ii shortcut — integration test for any feature or route (local + prod)
-+- **VI:** Thêm runner scripts/ii-test.mjs: nhập tên chức năng hoặc routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và production shday.app; chỉ GET/HEAD, không ghi dữ liệu; báo cáo ASCII PASS/FAIL/SKIP + khối link. Thêm bin ii trong package.json + npm link, luật ii trong AGENTS.md local & repo, slash-command /ii, alias zsh. Đã kiểm chứng focus/sso/net-log-v2/admin/health, tsc + build xanh.
-+- **EN:** Adds scripts/ii-test.mjs: prompts for a feature name or route URL, maps it via architecture.md, tests local 3000→8787 (auto start/stop dev server) and production shday.app; GET/HEAD only, no data writes; ASCII PASS/FAIL/SKIP report + links block. Adds package.json bin ii + npm link, ii rules in global & repo AGENTS.md, /ii slash command, zsh alias. Verified focus/sso/net-log-v2/admin/health, tsc + build green.
-+
-+### File thay đổi
-+
-+| Trạng thái | File | + | − |
-+|---|---|---:|---:|
-+| M | `AGENTS.md` | 42 | 0 |
-+| M | `architecture.md` | 4 | 3 |
-+| M | `package.json` | 4 | 0 |
-+| M | `worker/architecture.generated.ts` | 4 | 4 |
-+| A? | `.opencode/` | binary | binary |
-+| A? | `scripts/ii-test.mjs` | binary | binary |
-+
-+### Nội dung code nguyên văn của task
-+
-+````diff
-+diff --git a/AGENTS.md b/AGENTS.md
-+index fcd2a6a..58c6072 100644
-+--- a/AGENTS.md
-++++ b/AGENTS.md
-+@@ -244,6 +244,48 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
-+   surface just verified + internal link labelled Admin-only + API when
-+   relevant + GitHub commit/run). A `bb` report without it is incomplete.
+-## [ii-integration-test-shortcut] Phím tắt ii — integration test một chức năng hoặc route (local + prod, có run-ID log)
++## [ii-integration-test-shortcut] Phím tắt ii — integration test một chức năng hoặc route (local + prod, có run-ID log + tiêu chí Cloudflare DB)
+ <!-- coding-task id=ii-integration-test-shortcut -->
+ 
+-- **Thời điểm ghi nhận:** 2026-12-12 04:22:56 GMT+7 (2026-12-11T21:22:56.218Z)
+-- **HEAD lúc ghi:** `194fc9d2001fa593566569d2249e2e6ef7f4408f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+-- **Quy mô task:** 8 file · +211 / −7 dòng
++- **Thời điểm ghi nhận:** 2026-12-12 04:24:23 GMT+7 (2026-12-11T21:24:23.810Z)
++- **HEAD lúc ghi:** `ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 3 file · +45 / −2 dòng
+ 
+ ### Tóm tắt task / Task summary
+ 
+-- **EN:** ii shortcut — integration test for any feature or route (local + prod, with run-ID log)
+-- **VI:** Thêm runner scripts/ii-test.mjs: nhập tên chức năng hoặc routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và production shday.app; chỉ GET/HEAD, không ghi dữ liệu; báo cáo ASCII PASS/FAIL/SKIP + khối link. Mỗi lần chạy tự sinh Run ID RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>, append một block (header/thời gian bắt đầu/task gạch đầu dòng/footer PASS-tổng + thời gian kết thúc, tách block bằng dòng trống) vào logs/test_intergration.log; --log/--no-log điều khiển. Thêm bin ii trong package.json + npm link, luật ii + run-ID log trong AGENTS.md local & repo, slash-command /ii, alias zsh. Đã kiểm chứng focus/sso/net-log-v2/admin/health và 2 block log liên tiếp; tsc + build xanh. Sửa lỗi map /api/v1/health (exact-match thắng prefix).
+-- **EN:** Adds scripts/ii-test.mjs: prompts for a feature name or route URL, maps it via architecture.md, tests local 3000→8787 (auto start/stop dev server) and production shday.app; GET/HEAD only, no data writes; ASCII PASS/FAIL/SKIP report + links block. Each run auto-generates a RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> ID and appends one block (header/start time/bulleted tasks/footer PASS-total + end time, blocks separated by a blank line) to logs/test_intergration.log; --log/--no-log control it. Adds package.json bin ii + npm link, ii + run-ID log rules in global & repo AGENTS.md, /ii slash command, zsh alias. Verified focus/sso/net-log-v2/admin/health plus two consecutive log blocks; tsc + build green. Fixes the /api/v1/health mapping bug (exact match beats prefix).
++- **EN:** ii shortcut — integration test for any feature or route (local + prod, run-ID log + Cloudflare DB criterion)
++- **VI:** Runner scripts/ii-test.mjs: hỏi tên chức năng/routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và prod shday.app; chỉ GET/HEAD; báo cáo ASCII PASS/FAIL/SKIP + khối link + tiêu chí Cloudflare DB liên quan (D1 pinnotedb/R2 pinnote-media kèm bảng, hoặc Không có DB trực tiếp; tự suy từ target, có trong JSON cloudflareDb). Mỗi lần chạy tự sinh Run ID RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> và append block vào logs/test_intergration.log (--log/--no-log). Luật ii + run-ID log + Cloudflare DB criterion trong AGENTS.md repo (mục ii và mục link cuối task) & toàn cục, slash-command /ii, bin ii + npm link, alias zsh. Đã kiểm chứng focus/sso/net-log-v2/admin/health/techblog + DB line 3 trường hợp; sửa lỗi map /api/v1/health; tsc + build + arch-check xanh.
++- **EN:** scripts/ii-test.mjs runner: prompts for a feature name or route URL, maps it via architecture.md, tests local 3000→8787 (auto start/stop dev server) and prod shday.app; GET/HEAD only; ASCII PASS/FAIL/SKIP report + links block + related Cloudflare DB criterion (D1 pinnotedb / R2 pinnote-media with tables, or no direct DB; derived from target, exposed as JSON cloudflareDb). Each run auto-generates RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> and appends a block to logs/test_intergration.log (--log/--no-log). ii + run-ID log + Cloudflare DB rules in repo AGENTS.md (ii section and end-of-task links section) & global, /ii slash command, bin ii + npm link, zsh alias. Verified focus/sso/net-log-v2/admin/health/techblog + DB line in 3 cases; fixed /api/v1/health mapping; tsc + build + arch-check green.
+ 
+ ### File thay đổi
+ 
+ | Trạng thái | File | + | − |
+ |---|---|---:|---:|
+-| M | `AGENTS.md` | 51 | 0 |
+-| M | `architecture.md` | 4 | 3 |
+-| M | `coding.md` | 148 | 0 |
+-| M | `package.json` | 4 | 0 |
+-| M | `worker/architecture.generated.ts` | 4 | 4 |
+-| A? | `.opencode/` | binary | binary |
+-| A? | `content/internal-techblog/0045-ii-integration-test-shortcut-prm200.md` | binary | binary |
+-| A? | `scripts/ii-test.mjs` | binary | binary |
++| M | `.opencode/commands/ii.md` | 1 | 1 |
++| M | `AGENTS.md` | 17 | 0 |
++| M | `scripts/ii-test.mjs` | 27 | 1 |
+ 
+ ### Nội dung code nguyên văn của task
+ 
+-`````diff
++```diff
++diff --git a/.opencode/commands/ii.md b/.opencode/commands/ii.md
++index 6d568a8..988d6e7 100644
++--- a/.opencode/commands/ii.md
+++++ b/.opencode/commands/ii.md
++@@ -22,4 +22,4 @@ Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset
 + 
-++## Phím tắt Integration Test `ii` / Integration-test shortcut `ii`
-++
-++### Permanent Shortcut: `ii` (Integration Test)
-++
-++- When the user types `ii` (or `ii <feature-or-route>`), immediately run an
-++  end-to-end integration test for the specified feature or routing URL.
-++- If no target is provided after `ii`, ask the user for the exact feature
-++  name or routing URL first, then run integration tests covering routing,
-++  auth/SSO, API response, and UI/DB state **without modifying `/focus` or
-++  legacy `/orange/*` routes**.
-++
-++### Quy trình PinNote / PinNote workflow
-++
-++- **Trigger:** tin nhắn chỉ gồm `ii` = hỏi ngay tên chức năng hoặc routing
-++  URL muốn test (dùng `question` tool nếu có, kèm gợi ý route từ
-++  `architecture.md`), không tự đoán. `ii <target>` = chạy luôn, không hỏi
-++  lại. `/ii` là bản slash-command tương đương.
-++- **Runner chính thức:** `npm run ii -- --target=<name|path|url> --env=<local|prod|both>`
-++  (hoặc `./scripts/ii-test.mjs`). `npm link` đã cấp lệnh `ii` toàn cục; trên
-++  macOS zsh còn alias `ii` trỏ về script của repo hiện tại. Dùng
-++  `npm run ii -- --list` để xem toàn bộ route/feature map được.
-++- **Mặc định local:** dò `http://127.0.0.1:3000` rồi `8787`; nếu chưa có
-++  PinNote server thì tự bật `npm run dev` và tự tắt sau khi test. `prod` =
-++  `https://shday.app`. `both` = local trước, prod sau.
-++- **Phạm vi kiểm tra:** routing + redirect legacy, HTML `lang`/title/mount,
-++  asset JS/CSS 200, auth/SSO gate (admin API phải 401/403 khi chưa đăng
-++  nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ kiểm tra
-++  read-only khi có browser/session; nếu không thì ghi `SKIP` kèm lý do —
-++  tuyệt đối không giả PASS.
-++- **An toàn:** runner chỉ gửi GET/HEAD; không POST/PUT/DELETE, không ghi
-++  D1/R2, không tạo dữ liệu test. Không sửa `/focus` hay legacy `/orange/*`
-++  trong lúc test. Nếu vì lý do đặc biệt có tạo dữ liệu test thì phải dọn
-++  đúng các dòng do lần test đó tạo.
-++- **Báo cáo:** tiếng Việt, bảng ASCII `PASS/FAIL/SKIP` + bằng chứng
-++  (HTTP status, latency, redirect, asset), khung `GHI CHÚ`, và **khối LINK
-++  bắt buộc** cuối báo cáo (Production + nội bộ Admin-only + API + GitHub
-++  commit/run khi có). Exit code: 0 pass, 1 fail, 2 target mơ hồ, 3 thiếu
-++  target, 4 không có local server.
-++- **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
-++  hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
-++  dưới, trong phạm vi an toàn của task.
-++
-+ ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
-+ ## Mandatory: Auto-update `coding.md` after every coding task
++ An toàn: chỉ GET/HEAD; không POST/PUT/DELETE, không ghi D1/R2, không tạo dữ liệu test; không sửa `/focus` hay legacy `/orange/*` trong lúc test; không commit/push/deploy khi chạy `ii`.
 + 
-+diff --git a/architecture.md b/architecture.md
-+index b8c2aa8..7db55d6 100644
-+--- a/architecture.md
-++++ b/architecture.md
-+@@ -3,11 +3,11 @@
++-Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
+++Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, tiêu chí **Cloudflare DB liên quan** (D1/R2 + bảng liên quan, hoặc “Không có DB nào bị chạm”), khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
+ diff --git a/AGENTS.md b/AGENTS.md
+-index fcd2a6a..9d0c24d 100644
++index 9d0c24d..e75464c 100644
+ --- a/AGENTS.md
+ +++ b/AGENTS.md
+-@@ -244,6 +244,57 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+-   surface just verified + internal link labelled Admin-only + API when
+-   relevant + GitHub commit/run). A `bb` report without it is incomplete.
+- 
+-+## Phím tắt Integration Test `ii` / Integration-test shortcut `ii`
+-+
+-+### Permanent Shortcut: `ii` (Integration Test)
+-+
+-+- When the user types `ii` (or `ii <feature-or-route>`), immediately run an
+-+  end-to-end integration test for the specified feature or routing URL.
+-+- If no target is provided after `ii`, ask the user for the exact feature
+-+  name or routing URL first, then run integration tests covering routing,
+-+  auth/SSO, API response, and UI/DB state **without modifying `/focus` or
+-+  legacy `/orange/*` routes**.
+-+
+-+### Quy trình PinNote / PinNote workflow
+-+
+-+- **Trigger:** tin nhắn chỉ gồm `ii` = hỏi ngay tên chức năng hoặc routing
+-+  URL muốn test (dùng `question` tool nếu có, kèm gợi ý route từ
+-+  `architecture.md`), không tự đoán. `ii <target>` = chạy luôn, không hỏi
+-+  lại. `/ii` là bản slash-command tương đương.
+-+- **Runner chính thức:** `npm run ii -- --target=<name|path|url> --env=<local|prod|both>`
+-+  (hoặc `./scripts/ii-test.mjs`). `npm link` đã cấp lệnh `ii` toàn cục; trên
+-+  macOS zsh còn alias `ii` trỏ về script của repo hiện tại. Dùng
+-+  `npm run ii -- --list` để xem toàn bộ route/feature map được.
+-+- **Mặc định local:** dò `http://127.0.0.1:3000` rồi `8787`; nếu chưa có
+-+  PinNote server thì tự bật `npm run dev` và tự tắt sau khi test. `prod` =
+-+  `https://shday.app`. `both` = local trước, prod sau.
+-+- **Phạm vi kiểm tra:** routing + redirect legacy, HTML `lang`/title/mount,
+-+  asset JS/CSS 200, auth/SSO gate (admin API phải 401/403 khi chưa đăng
+-+  nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ kiểm tra
+-+  read-only khi có browser/session; nếu không thì ghi `SKIP` kèm lý do —
+-+  tuyệt đối không giả PASS.
+-+- **An toàn:** runner chỉ gửi GET/HEAD; không POST/PUT/DELETE, không ghi
+-+  D1/R2, không tạo dữ liệu test. Không sửa `/focus` hay legacy `/orange/*`
+-+  trong lúc test. Nếu vì lý do đặc biệt có tạo dữ liệu test thì phải dọn
+-+  đúng các dòng do lần test đó tạo.
+-+- **Báo cáo:** tiếng Việt, bảng ASCII `PASS/FAIL/SKIP` + bằng chứng
+-+  (HTTP status, latency, redirect, asset), khung `GHI CHÚ`, và **khối LINK
+-+  bắt buộc** cuối báo cáo (Production + nội bộ Admin-only + API + GitHub
+-+  commit/run khi có). Exit code: 0 pass, 1 fail, 2 target mơ hồ, 3 thiếu
+-+  target, 4 không có local server.
+-+- **Run-ID log (bắt buộc trước mọi integration test):** mỗi lần chạy `ii`
+-+  tự sinh Run ID `RUN-<YYYYMMDD-HHmmss GMT+7>-<4 ký tự hex>` (không nhập
+-+  tay) và append một block riêng vào `logs/test_intergration.log`: dòng
+-+  tiêu đề `=== BẮT ĐẦU INTEGRATION TEST: <target> ===`, thời gian bắt đầu
+-+  ISO, danh sách task gạch đầu dòng kèm PASS/FAIL/SKIP, dòng
+-+  `=== KẾT THÚC INTEGRATION TEST: <PASS>/<tổng> ===` + thời gian kết thúc;
+-+  các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
+-+  báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
+-+  cần.
+-+- **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
+-+  hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
+-+  dưới, trong phạm vi an toàn của task.
+-+
+- ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
+- ## Mandatory: Auto-update `coding.md` after every coding task
+- 
+-diff --git a/architecture.md b/architecture.md
+-index b8c2aa8..7db55d6 100644
+---- a/architecture.md
+-+++ b/architecture.md
+-@@ -3,11 +3,11 @@
+- 
+- # PinNote Architecture Sitemap (Living ASCII)
+- 
+--Last Synced At: 2026-12-11T21:01:28.721Z
+-+Last Synced At: 2026-12-11T21:16:26.111Z
+- Sync Mode: MANUAL
+--Commit SHA: e45788a5dce1
+-+Commit SHA: 194fc9d2001f
+- Scope: LOCAL + GLOBAL
+--Content Hash: 9ff71405fad60f32
+-+Content Hash: 14baef26512139a2
+- 
+- ## ASCII Sitemap
+- 
+-@@ -169,6 +169,7 @@ Repository scripts
+-   clean = rm -rf dist server.js
+-   coding:update = node scripts/update-coding.mjs
+-   dev = tsx server.ts
+-+  ii = node scripts/ii-test.mjs
+-   lint = tsc --noEmit
+-   og:check = python3 scripts/generate_og_images.py --check
+-   og:generate = python3 scripts/generate_og_images.py
+-diff --git a/coding.md b/coding.md
+-index c6f293b..e0c0253 100644
+---- a/coding.md
+-+++ b/coding.md
+-@@ -51,6 +51,154 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+- ## Nội dung file nguyên văn / Verbatim file contents
++@@ -291,6 +291,12 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
++   các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
++   báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
++   cần.
+++- **Cloudflare DB liên quan (tiêu chí báo cáo bắt buộc sau mỗi task
+++  code):** mọi báo cáo `ii` và báo cáo cuối task phải nêu rõ database
+++  Cloudflare liên quan tới thay đổi — tên D1/R2 kèm bảng liên quan (ví dụ
+++  `D1 pinnotedb · internal_techblog_posts`), hoặc ghi rõ “Không có DB nào
+++  bị chạm”. Runner tự suy từ target; báo cáo viết tay phải tự nêu, không
+++  im lặng bỏ qua.
++ - **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
++   hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
++   dưới, trong phạm vi an toàn của task.
++@@ -487,6 +493,11 @@ ngày 11/12/2026 — lỗi này không được lặp lại):
++ - **Backend/API**: endpoint đầy đủ kèm method và cơ chế xác thực (ví dụ
++   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
++   chưa đăng nhập trả 401). Không bao giờ đưa giá trị secret/token vào báo cáo.
+++- **Cloudflare DB liên quan (tiêu chí bắt buộc sau mỗi task code):** nêu rõ
+++  database Cloudflare bị thay đổi chạm tới — tên D1/R2 kèm bảng liên quan
+++  (ví dụ `D1 pinnotedb · internal_techblog_posts`, `R2 pinnote-media`),
+++  migration đã áp hay chưa; task không chạm DB nào thì ghi rõ “Không có DB
+++  nào bị chạm”. Không đưa database_id/secret vào báo cáo.
++ - Kèm link GitHub của commit và lượt Actions run khi đã có.
 + 
-+ # PinNote Architecture Sitemap (Living ASCII)
++ Trước khi báo “đã lên live”, agent phải kiểm chứng link thật (trang trả
++@@ -510,6 +521,12 @@ production link in a `pp` report on 2026-12-11 — this must never repeat):
++ - **Backend/API**: the full endpoint with method and auth mechanism (e.g.
++   `GET https://shday.app/api/admin/internal-techblog` — Admin SSO Bearer,
++   401 when unauthenticated). Never put secret/token values in the report.
+++- **Related Cloudflare DB (mandatory criterion after every coding task):**
+++  state clearly which Cloudflare database the change touches — D1/R2 name
+++  plus the tables involved (e.g. `D1 pinnotedb · internal_techblog_posts`,
+++  `R2 pinnote-media`), and whether migrations were applied; tasks touching
+++  no database must say so explicitly ("No database touched"). Never put
+++  database IDs or secrets in the report.
++ - Plus the GitHub commit link and Actions run link when available.
 + 
-+-Last Synced At: 2026-12-11T21:01:28.721Z
-++Last Synced At: 2026-12-11T21:16:26.111Z
-+ Sync Mode: MANUAL
-+-Commit SHA: e45788a5dce1
-++Commit SHA: 194fc9d2001f
-+ Scope: LOCAL + GLOBAL
-+-Content Hash: 9ff71405fad60f32
-++Content Hash: 14baef26512139a2
++ Before claiming "live", the agent must verify the links for real (page
++diff --git a/scripts/ii-test.mjs b/scripts/ii-test.mjs
++index 0cf9739..6dad2ce 100755
++--- a/scripts/ii-test.mjs
+++++ b/scripts/ii-test.mjs
++@@ -932,6 +932,30 @@ function buildLinks(target, envBases) {
++   return links.join('\n');
++ }
+  
+- <!-- CODING-TASKS:START -->
+-+## [ii-integration-test-shortcut] Phím tắt ii — integration test một chức năng hoặc route (local + prod)
+-+<!-- coding-task id=ii-integration-test-shortcut -->
+-+
+-+- **Thời điểm ghi nhận:** 2026-12-12 04:17:31 GMT+7 (2026-12-11T21:17:31.759Z)
+-+- **HEAD lúc ghi:** `194fc9d2001fa593566569d2249e2e6ef7f4408f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+-+- **Quy mô task:** 6 file · +54 / −7 dòng
+-+
+-+### Tóm tắt task / Task summary
+-+
+-+- **EN:** ii shortcut — integration test for any feature or route (local + prod)
+-+- **VI:** Thêm runner scripts/ii-test.mjs: nhập tên chức năng hoặc routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và production shday.app; chỉ GET/HEAD, không ghi dữ liệu; báo cáo ASCII PASS/FAIL/SKIP + khối link. Thêm bin ii trong package.json + npm link, luật ii trong AGENTS.md local & repo, slash-command /ii, alias zsh. Đã kiểm chứng focus/sso/net-log-v2/admin/health, tsc + build xanh.
+-+- **EN:** Adds scripts/ii-test.mjs: prompts for a feature name or route URL, maps it via architecture.md, tests local 3000→8787 (auto start/stop dev server) and production shday.app; GET/HEAD only, no data writes; ASCII PASS/FAIL/SKIP report + links block. Adds package.json bin ii + npm link, ii rules in global & repo AGENTS.md, /ii slash command, zsh alias. Verified focus/sso/net-log-v2/admin/health, tsc + build green.
+-+
+-+### File thay đổi
+-+
+-+| Trạng thái | File | + | − |
+-+|---|---|---:|---:|
+-+| M | `AGENTS.md` | 42 | 0 |
+-+| M | `architecture.md` | 4 | 3 |
+-+| M | `package.json` | 4 | 0 |
+-+| M | `worker/architecture.generated.ts` | 4 | 4 |
+-+| A? | `.opencode/` | binary | binary |
+-+| A? | `scripts/ii-test.mjs` | binary | binary |
+-+
+-+### Nội dung code nguyên văn của task
+-+
+-+````diff
+-+diff --git a/AGENTS.md b/AGENTS.md
+-+index fcd2a6a..58c6072 100644
+-+--- a/AGENTS.md
+-++++ b/AGENTS.md
+-+@@ -244,6 +244,48 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
+-+   surface just verified + internal link labelled Admin-only + API when
+-+   relevant + GitHub commit/run). A `bb` report without it is incomplete.
+-+ 
+-++## Phím tắt Integration Test `ii` / Integration-test shortcut `ii`
+-++
+-++### Permanent Shortcut: `ii` (Integration Test)
+-++
+-++- When the user types `ii` (or `ii <feature-or-route>`), immediately run an
+-++  end-to-end integration test for the specified feature or routing URL.
+-++- If no target is provided after `ii`, ask the user for the exact feature
+-++  name or routing URL first, then run integration tests covering routing,
+-++  auth/SSO, API response, and UI/DB state **without modifying `/focus` or
+-++  legacy `/orange/*` routes**.
+-++
+-++### Quy trình PinNote / PinNote workflow
+-++
+-++- **Trigger:** tin nhắn chỉ gồm `ii` = hỏi ngay tên chức năng hoặc routing
+-++  URL muốn test (dùng `question` tool nếu có, kèm gợi ý route từ
+-++  `architecture.md`), không tự đoán. `ii <target>` = chạy luôn, không hỏi
+-++  lại. `/ii` là bản slash-command tương đương.
+-++- **Runner chính thức:** `npm run ii -- --target=<name|path|url> --env=<local|prod|both>`
+-++  (hoặc `./scripts/ii-test.mjs`). `npm link` đã cấp lệnh `ii` toàn cục; trên
+-++  macOS zsh còn alias `ii` trỏ về script của repo hiện tại. Dùng
+-++  `npm run ii -- --list` để xem toàn bộ route/feature map được.
+-++- **Mặc định local:** dò `http://127.0.0.1:3000` rồi `8787`; nếu chưa có
+-++  PinNote server thì tự bật `npm run dev` và tự tắt sau khi test. `prod` =
+-++  `https://shday.app`. `both` = local trước, prod sau.
+-++- **Phạm vi kiểm tra:** routing + redirect legacy, HTML `lang`/title/mount,
+-++  asset JS/CSS 200, auth/SSO gate (admin API phải 401/403 khi chưa đăng
+-++  nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ kiểm tra
+-++  read-only khi có browser/session; nếu không thì ghi `SKIP` kèm lý do —
+-++  tuyệt đối không giả PASS.
+-++- **An toàn:** runner chỉ gửi GET/HEAD; không POST/PUT/DELETE, không ghi
+-++  D1/R2, không tạo dữ liệu test. Không sửa `/focus` hay legacy `/orange/*`
+-++  trong lúc test. Nếu vì lý do đặc biệt có tạo dữ liệu test thì phải dọn
+-++  đúng các dòng do lần test đó tạo.
+-++- **Báo cáo:** tiếng Việt, bảng ASCII `PASS/FAIL/SKIP` + bằng chứng
+-++  (HTTP status, latency, redirect, asset), khung `GHI CHÚ`, và **khối LINK
+-++  bắt buộc** cuối báo cáo (Production + nội bộ Admin-only + API + GitHub
+-++  commit/run khi có). Exit code: 0 pass, 1 fail, 2 target mơ hồ, 3 thiếu
+-++  target, 4 không có local server.
+-++- **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
+-++  hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
+-++  dưới, trong phạm vi an toàn của task.
+-++
+-+ ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
+-+ ## Mandatory: Auto-update `coding.md` after every coding task
+-+ 
+-+diff --git a/architecture.md b/architecture.md
+-+index b8c2aa8..7db55d6 100644
+-+--- a/architecture.md
+-++++ b/architecture.md
+-+@@ -3,11 +3,11 @@
+-+ 
+-+ # PinNote Architecture Sitemap (Living ASCII)
+-+ 
+-+-Last Synced At: 2026-12-11T21:01:28.721Z
+-++Last Synced At: 2026-12-11T21:16:26.111Z
+-+ Sync Mode: MANUAL
+-+-Commit SHA: e45788a5dce1
+-++Commit SHA: 194fc9d2001f
+-+ Scope: LOCAL + GLOBAL
+-+-Content Hash: 9ff71405fad60f32
+-++Content Hash: 14baef26512139a2
+-+ 
+-+ ## ASCII Sitemap
+-+ 
+-+@@ -169,6 +169,7 @@ Repository scripts
+-+   clean = rm -rf dist server.js
+-+   coding:update = node scripts/update-coding.mjs
+-+   dev = tsx server.ts
+-++  ii = node scripts/ii-test.mjs
+-+   lint = tsc --noEmit
+-+   og:check = python3 scripts/generate_og_images.py --check
+-+   og:generate = python3 scripts/generate_og_images.py
+-+diff --git a/package.json b/package.json
+-+index 787edea..39d3e28 100644
+-+--- a/package.json
+-++++ b/package.json
+-+@@ -3,6 +3,9 @@
+-+   "private": true,
+-+   "version": "0.0.0",
+-+   "type": "module",
+-++  "bin": {
+-++    "ii": "./scripts/ii-test.mjs"
+-++  },
+-+   "scripts": {
+-+     "dev": "tsx server.ts",
+-+     "start": "node server.ts",
+-+@@ -11,6 +14,7 @@
+-+     "changelog": "node scripts/update-changelog.mjs",
+-+     "changelog:data": "node scripts/generate-changelog-data.mjs",
+-+     "coding:update": "node scripts/update-coding.mjs",
+-++    "ii": "node scripts/ii-test.mjs",
+-+     "arch:sync": "node scripts/sync-architecture.mjs",
+-+     "clean": "rm -rf dist server.js",
+-+     "lint": "tsc --noEmit",
+-+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+-+index 7fe00ab..28fe791 100644
+-+--- a/worker/architecture.generated.ts
+-++++ b/worker/architecture.generated.ts
+-+@@ -1,8 +1,8 @@
+-+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+-+ export const ARCHITECTURE_META = {
+-+-  "generatedAt": "2026-12-11T21:01:28.721Z",
+-++  "generatedAt": "2026-12-11T21:16:26.111Z",
+-+   "syncMode": "MANUAL",
+-+-  "commitSha": "e45788a5dce1",
+-+-  "contentHash": "9ff71405fad60f32"
+-++  "commitSha": "194fc9d2001f",
+-++  "contentHash": "14baef26512139a2"
+-+ } as const;
+-+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:01:28.721Z\nSync Mode: MANUAL\nCommit SHA: e45788a5dce1\nScope: LOCAL + GLOBAL\nContent Hash: 9ff71405fad60f32\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+-++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:16:26.111Z\nSync Mode: MANUAL\nCommit SHA: 194fc9d2001f\nScope: LOCAL + GLOBAL\nContent Hash: 14baef26512139a2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+-+````
+++function cloudflareDbForTarget(target) {
+++  const targetPath = target.path ?? '';
+++  const rules = [
+++    [/internal-techblog/, 'D1 pinnotedb (bảng internal_techblog_posts)'],
+++    [/architecture/, 'D1 pinnotedb (bảng system_architecture_sync)'],
+++    [/finpocket/, 'D1 pinnotedb (finpocket_transactions, finpocket_budgets, finpocket_checklist, finpocket_hidden)'],
+++    [/netlog|hsbc-sao-ke|\/net-log-v2/, 'D1 pinnotedb (netlog_labels, stat_resets)'],
+++    [/word-break/, 'D1 pinnotedb (word_break_hint_usage)'],
+++    [/retention/, 'D1 pinnotedb (retention_balances, retention_redemptions, retention_exchange_tiers)'],
+++    [/polar|payment|checkout/, 'D1 pinnotedb (polar_payments, polar_payments_new, processed_webhook_events)'],
+++    [/track|analytics|demographics/, 'D1 pinnotedb (route_pageviews, route_tracking_events, user_demographics)'],
+++    [/guide-downloads|\/guides/, 'D1 pinnotedb (guide_download_logs)'],
+++    [/vault|sync/, 'D1 pinnotedb (account_vaults, manual_sync_usage)'],
+++    [/media/, 'R2 pinnote-media + D1 pinnotedb (media_assets)'],
+++    [/api\/admin|\/admin/, 'D1 pinnotedb (Admin Zone)'],
+++  ];
+++  for (const [pattern, label] of rules) {
+++    if (pattern.test(targetPath)) return label;
+++  }
+++  if (target.type === 'api') return 'D1 pinnotedb (binding PINNOTE_DB)';
+++  if (target.type === 'legacy') return 'Không có (redirect tĩnh Cloudflare Pages)';
+++  return 'Không có DB trực tiếp (frontend tĩnh; dữ liệu qua API khi dùng tính năng)';
+++}
+ +
+- ## [prm199-architecture-stats-autofill] Sitemap kiến trúc sống (Local + Global), mốc đặt lại thống kê và chặn autofill /backup
+- <!-- coding-task id=prm199-architecture-stats-autofill -->
++ function printReport({ target, rows, notes, envBases, logInfo }) {
++   const pass = rows.filter((entry) => entry.status === STATUS.PASS).length;
++   const failed = rows.filter((entry) => entry.status === STATUS.FAIL).length;
++@@ -939,8 +963,9 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
+  
+-diff --git a/package.json b/package.json
+-index 787edea..39d3e28 100644
+---- a/package.json
+-+++ b/package.json
+-@@ -3,6 +3,9 @@
+-   "private": true,
+-   "version": "0.0.0",
+-   "type": "module",
+-+  "bin": {
+-+    "ii": "./scripts/ii-test.mjs"
+-+  },
+-   "scripts": {
+-     "dev": "tsx server.ts",
+-     "start": "node server.ts",
+-@@ -11,6 +14,7 @@
+-     "changelog": "node scripts/update-changelog.mjs",
+-     "changelog:data": "node scripts/generate-changelog-data.mjs",
+-     "coding:update": "node scripts/update-coding.mjs",
+-+    "ii": "node scripts/ii-test.mjs",
+-     "arch:sync": "node scripts/sync-architecture.mjs",
+-     "clean": "rm -rf dist server.js",
+-     "lint": "tsc --noEmit",
+-diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+-index 7fe00ab..28fe791 100644
+---- a/worker/architecture.generated.ts
+-+++ b/worker/architecture.generated.ts
+-@@ -1,8 +1,8 @@
+- // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+- export const ARCHITECTURE_META = {
+--  "generatedAt": "2026-12-11T21:01:28.721Z",
+-+  "generatedAt": "2026-12-11T21:16:26.111Z",
+-   "syncMode": "MANUAL",
+--  "commitSha": "e45788a5dce1",
+--  "contentHash": "9ff71405fad60f32"
+-+  "commitSha": "194fc9d2001f",
+-+  "contentHash": "14baef26512139a2"
+- } as const;
+--export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:01:28.721Z\nSync Mode: MANUAL\nCommit SHA: e45788a5dce1\nScope: LOCAL + GLOBAL\nContent Hash: 9ff71405fad60f32\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+-+export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:16:26.111Z\nSync Mode: MANUAL\nCommit SHA: 194fc9d2001f\nScope: LOCAL + GLOBAL\nContent Hash: 14baef26512139a2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+-`````
++   console.log(`\n🧪 [ii] Integration test: ${target.input ?? target.path} (${target.type}${target.method ? ` ${target.method}` : ''})\n`);
++   if (logInfo) {
++-    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}\n`);
+++    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}`);
++   }
+++  console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
++   console.log(renderTable(rows));
++   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
 + 
-+ ## ASCII Sitemap
-+ 
-+@@ -169,6 +169,7 @@ Repository scripts
-+   clean = rm -rf dist server.js
-+   coding:update = node scripts/update-coding.mjs
-+   dev = tsx server.ts
-++  ii = node scripts/ii-test.mjs
-+   lint = tsc --noEmit
-+   og:check = python3 scripts/generate_og_images.py --check
-+   og:generate = python3 scripts/generate_og_images.py
-+diff --git a/package.json b/package.json
-+index 787edea..39d3e28 100644
-+--- a/package.json
-++++ b/package.json
-+@@ -3,6 +3,9 @@
-+   "private": true,
-+   "version": "0.0.0",
-+   "type": "module",
-++  "bin": {
-++    "ii": "./scripts/ii-test.mjs"
-++  },
-+   "scripts": {
-+     "dev": "tsx server.ts",
-+     "start": "node server.ts",
-+@@ -11,6 +14,7 @@
-+     "changelog": "node scripts/update-changelog.mjs",
-+     "changelog:data": "node scripts/generate-changelog-data.mjs",
-+     "coding:update": "node scripts/update-coding.mjs",
-++    "ii": "node scripts/ii-test.mjs",
-+     "arch:sync": "node scripts/sync-architecture.mjs",
-+     "clean": "rm -rf dist server.js",
-+     "lint": "tsc --noEmit",
-+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
-+index 7fe00ab..28fe791 100644
-+--- a/worker/architecture.generated.ts
-++++ b/worker/architecture.generated.ts
-+@@ -1,8 +1,8 @@
-+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
-+ export const ARCHITECTURE_META = {
-+-  "generatedAt": "2026-12-11T21:01:28.721Z",
-++  "generatedAt": "2026-12-11T21:16:26.111Z",
-+   "syncMode": "MANUAL",
-+-  "commitSha": "e45788a5dce1",
-+-  "contentHash": "9ff71405fad60f32"
-++  "commitSha": "194fc9d2001f",
-++  "contentHash": "14baef26512139a2"
-+ } as const;
-+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:01:28.721Z\nSync Mode: MANUAL\nCommit SHA: e45788a5dce1\nScope: LOCAL + GLOBAL\nContent Hash: 9ff71405fad60f32\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
-++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:16:26.111Z\nSync Mode: MANUAL\nCommit SHA: 194fc9d2001f\nScope: LOCAL + GLOBAL\nContent Hash: 14baef26512139a2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
-+````
-+
++@@ -1143,6 +1168,7 @@ async function main() {
++       const payload = {
++         ok: failed.length === 0,
++         run: logInfo ? { id: logInfo.runId, logFile: logInfo.relPath } : null,
+++        cloudflareDb: cloudflareDbForTarget(target),
++         target: { input: target.input ?? target.path, type: target.type, path: target.path, method: target.method ?? null },
++         envs: envBases,
++         results: rows,
++```
+ 
  ## [prm199-architecture-stats-autofill] Sitemap kiến trúc sống (Local + Global), mốc đặt lại thống kê và chặn autofill /backup
  <!-- coding-task id=prm199-architecture-stats-autofill -->
+diff --git a/scripts/ii-test.mjs b/scripts/ii-test.mjs
+index 0cf9739..6dad2ce 100755
+--- a/scripts/ii-test.mjs
++++ b/scripts/ii-test.mjs
+@@ -932,6 +932,30 @@ function buildLinks(target, envBases) {
+   return links.join('\n');
+ }
  
-diff --git a/package.json b/package.json
-index 787edea..39d3e28 100644
---- a/package.json
-+++ b/package.json
-@@ -3,6 +3,9 @@
-   "private": true,
-   "version": "0.0.0",
-   "type": "module",
-+  "bin": {
-+    "ii": "./scripts/ii-test.mjs"
-+  },
-   "scripts": {
-     "dev": "tsx server.ts",
-     "start": "node server.ts",
-@@ -11,6 +14,7 @@
-     "changelog": "node scripts/update-changelog.mjs",
-     "changelog:data": "node scripts/generate-changelog-data.mjs",
-     "coding:update": "node scripts/update-coding.mjs",
-+    "ii": "node scripts/ii-test.mjs",
-     "arch:sync": "node scripts/sync-architecture.mjs",
-     "clean": "rm -rf dist server.js",
-     "lint": "tsc --noEmit",
-diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
-index 7fe00ab..28fe791 100644
---- a/worker/architecture.generated.ts
-+++ b/worker/architecture.generated.ts
-@@ -1,8 +1,8 @@
- // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
- export const ARCHITECTURE_META = {
--  "generatedAt": "2026-12-11T21:01:28.721Z",
-+  "generatedAt": "2026-12-11T21:16:26.111Z",
-   "syncMode": "MANUAL",
--  "commitSha": "e45788a5dce1",
--  "contentHash": "9ff71405fad60f32"
-+  "commitSha": "194fc9d2001f",
-+  "contentHash": "14baef26512139a2"
- } as const;
--export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:01:28.721Z\nSync Mode: MANUAL\nCommit SHA: e45788a5dce1\nScope: LOCAL + GLOBAL\nContent Hash: 9ff71405fad60f32\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
-+export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:16:26.111Z\nSync Mode: MANUAL\nCommit SHA: 194fc9d2001f\nScope: LOCAL + GLOBAL\nContent Hash: 14baef26512139a2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
-`````
++function cloudflareDbForTarget(target) {
++  const targetPath = target.path ?? '';
++  const rules = [
++    [/internal-techblog/, 'D1 pinnotedb (bảng internal_techblog_posts)'],
++    [/architecture/, 'D1 pinnotedb (bảng system_architecture_sync)'],
++    [/finpocket/, 'D1 pinnotedb (finpocket_transactions, finpocket_budgets, finpocket_checklist, finpocket_hidden)'],
++    [/netlog|hsbc-sao-ke|\/net-log-v2/, 'D1 pinnotedb (netlog_labels, stat_resets)'],
++    [/word-break/, 'D1 pinnotedb (word_break_hint_usage)'],
++    [/retention/, 'D1 pinnotedb (retention_balances, retention_redemptions, retention_exchange_tiers)'],
++    [/polar|payment|checkout/, 'D1 pinnotedb (polar_payments, polar_payments_new, processed_webhook_events)'],
++    [/track|analytics|demographics/, 'D1 pinnotedb (route_pageviews, route_tracking_events, user_demographics)'],
++    [/guide-downloads|\/guides/, 'D1 pinnotedb (guide_download_logs)'],
++    [/vault|sync/, 'D1 pinnotedb (account_vaults, manual_sync_usage)'],
++    [/media/, 'R2 pinnote-media + D1 pinnotedb (media_assets)'],
++    [/api\/admin|\/admin/, 'D1 pinnotedb (Admin Zone)'],
++  ];
++  for (const [pattern, label] of rules) {
++    if (pattern.test(targetPath)) return label;
++  }
++  if (target.type === 'api') return 'D1 pinnotedb (binding PINNOTE_DB)';
++  if (target.type === 'legacy') return 'Không có (redirect tĩnh Cloudflare Pages)';
++  return 'Không có DB trực tiếp (frontend tĩnh; dữ liệu qua API khi dùng tính năng)';
++}
++
+ function printReport({ target, rows, notes, envBases, logInfo }) {
+   const pass = rows.filter((entry) => entry.status === STATUS.PASS).length;
+   const failed = rows.filter((entry) => entry.status === STATUS.FAIL).length;
+@@ -939,8 +963,9 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
+ 
+   console.log(`\n🧪 [ii] Integration test: ${target.input ?? target.path} (${target.type}${target.method ? ` ${target.method}` : ''})\n`);
+   if (logInfo) {
+-    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}\n`);
++    console.log(`🪪 Run ID: ${logInfo.runId} · Log: ${logInfo.relPath}${logInfo.error ? ' (GHI LOG LỖI — xem GHI CHÚ)' : ''}`);
+   }
++  console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
+   console.log(renderTable(rows));
+   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
+ 
+@@ -1143,6 +1168,7 @@ async function main() {
+       const payload = {
+         ok: failed.length === 0,
+         run: logInfo ? { id: logInfo.runId, logFile: logInfo.relPath } : null,
++        cloudflareDb: cloudflareDbForTarget(target),
+         target: { input: target.input ?? target.path, type: target.type, path: target.path, method: target.method ?? null },
+         envs: envBases,
+         results: rows,
+``````
 
 ## [prm199-architecture-stats-autofill] Sitemap kiến trúc sống (Local + Global), mốc đặt lại thống kê và chặn autofill /backup
 <!-- coding-task id=prm199-architecture-stats-autofill -->
