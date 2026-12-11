@@ -437,9 +437,10 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   if (limit > 500) limit = 500;
   const search = String(url.searchParams.get('search') || '').trim().slice(0, 100);
 
-  // Short edge cache (30s) keyed by owner identity: GAS calls are the slow
-  // part of every page load, and statement data only changes when the
-  // watcher syncs (minutes-scale). Auth is always verified before lookup.
+  // Edge cache (60s) keyed by owner identity: GAS calls are the slow part of
+  // every page load, and statement data only changes when the watcher syncs
+  // (1-minute scale), so 60s matches the client poll without extra staleness.
+  // Auth is always verified before lookup.
   const cache = (caches as unknown as { default: Cache }).default;
   const cacheKey = new URL(request.url);
   cacheKey.searchParams.set('_owner', who.sub);
@@ -520,7 +521,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
     transactions,
   };
   const response = json(payload);
-  // Store a clone with a shared-cacheable header for the 30s edge cache.
+  // Store a clone with a shared-cacheable header for the 60s edge cache.
   // The cache key embeds the owner sub, so entries are never shared
   // across identities even though the URL itself is identical.
   void cache.put(
@@ -528,7 +529,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
     new Response(JSON.stringify(payload), {
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'cache-control': 'public, max-age=30',
+        'cache-control': 'public, max-age=60',
       },
     })
   ).catch(() => undefined);
@@ -572,11 +573,16 @@ const FINPOCKET_DDL = [
   'CREATE TABLE IF NOT EXISTS finpocket_checklist (item_id TEXT PRIMARY KEY, done INTEGER NOT NULL DEFAULT 0)',
 ];
 
+// DDL only needs to run once per Worker isolate; the flag removes four D1
+// round-trips from every bootstrap request (including cache hits).
+let finpocketTablesReady = false;
+
 async function ensureFinpocketTables(env: Env): Promise<void> {
-  if (!env.PINNOTE_DB) return;
+  if (finpocketTablesReady || !env.PINNOTE_DB) return;
   for (const ddl of FINPOCKET_DDL) {
     await env.PINNOTE_DB.prepare(ddl).run();
   }
+  finpocketTablesReady = true;
 }
 
 function finpocketDisplayTime(isoValue: string): string {
@@ -605,13 +611,13 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
     return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền xem ví tài chính.', 'This account cannot view the finance wallet.', lang);
   }
   if (!env.PINNOTE_DB) return noDb(lang);
-  await ensureFinpocketTables(env);
 
   const cache = (caches as unknown as { default: Cache }).default;
   const cacheKey = new URL(request.url);
   cacheKey.searchParams.set('_owner', who.sub);
   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
   if (cached) return cached;
+  await ensureFinpocketTables(env);
 
   // HSBC statement rows via the existing GAS reader (server-side token).
   let gasTransactions: Array<Record<string, unknown>> = [];
@@ -688,7 +694,7 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
   void cache.put(
     new Request(cacheKey.toString(), { method: 'GET' }),
     new Response(JSON.stringify(payload), {
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30' },
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' },
     })
   ).catch(() => undefined);
   return response;

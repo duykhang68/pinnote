@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
 import {
   createFinpocketTransaction,
@@ -128,8 +128,20 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Refresh budget: the bootstrap endpoint fans out to the HSBC sheet reader,
+  // so one in-flight guard and a minimum gap between focus-triggered refetches
+  // keep the server load bounded no matter how often the tab is refocused.
+  const lastLoadAtRef = useRef(0);
+  const loadingRef = useRef(false);
+  const hasLoadedOnceRef = useRef(false);
+
   const load = useCallback(async () => {
-    setLoadState('loading');
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    lastLoadAtRef.current = Date.now();
+    // Only the very first load shows skeletons; background refreshes keep the
+    // current numbers on screen so the dashboard never blanks every minute.
+    if (!hasLoadedOnceRef.current) setLoadState('loading');
     setErrorMessage('');
     try {
       const result = await fetchFinpocketBootstrap();
@@ -140,10 +152,15 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
         mergedChecklist[String(item.id)] = result.checklist?.[String(item.id)] ?? item.defaultDone;
       }
       setChecklistState(mergedChecklist);
+      hasLoadedOnceRef.current = true;
       setLoadState('ready');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu FinPocket.', 'Could not load FinPocket data.'));
-      setLoadState('error');
+      // A failed background refresh must not replace a working dashboard
+      // with an error screen; stale data stays until the next successful poll.
+      setLoadState(hasLoadedOnceRef.current ? 'ready' : 'error');
+    } finally {
+      loadingRef.current = false;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -155,14 +172,20 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
 
   useEffect(() => {
     if (!isSignedIn || authLoading) return;
-    const refetchIfVisible = () => {
-      if (document.visibilityState === 'visible') setRefreshNonce((n) => n + 1);
+    // Visible-tab auto-refresh every 60s, matching the statement page.
+    // Focus events are the noisy ones (alt-tab, address bar), so they are
+    // throttled to at most one refetch per 30s and never while hidden.
+    const requestRefresh = (minGapMs: number) => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastLoadAtRef.current < minGapMs) return;
+      setRefreshNonce((n) => n + 1);
     };
-    const interval = window.setInterval(refetchIfVisible, 60000);
-    window.addEventListener('focus', refetchIfVisible);
+    const interval = window.setInterval(() => requestRefresh(55_000), 60000);
+    const onFocus = () => requestRefresh(30_000);
+    window.addEventListener('focus', onFocus);
     return () => {
       window.clearInterval(interval);
-      window.removeEventListener('focus', refetchIfVisible);
+      window.removeEventListener('focus', onFocus);
     };
   }, [isSignedIn, authLoading, userEmail]);
 

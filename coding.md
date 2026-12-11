@@ -51,6 +51,184 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm196-finpocket-refresh-budget] Siết ngân sách làm mới FinPocket: chặn refetch dồn khi focus, chống gọi trùng, cache edge 60 giây và DDL một lần mỗi isolate
+<!-- coding-task id=prm196-finpocket-refresh-budget -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 00:00:25 GMT+7 (2026-12-11T17:00:25.987Z)
+- **HEAD lúc ghi:** `d24da57ab5632bbda8a386eb3986b8a06c00ab45` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +45 / −16 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Tighten the FinPocket refresh budget: throttle focus refetches, dedupe in-flight loads, 60-second edge cache and once-per-isolate DDL
+- **VI:** Rà soát chu kỳ làm mới của FinPocket và đối chiếu với các bề mặt khác: bundle production thực tế chỉ có setInterval 60000 (không có vòng 3 giây), NetLog cũng 60 giây + cache edge, quyền lợi revalidate 5 phút, heartbeat retention 30 giây, polling thanh toán 2 giây nhưng có giới hạn số lần. Dù vậy vẫn siết thêm để giảm tải: (1) FinPocketView thêm guard loadingRef chống gọi trùng khi request đang chạy, lastLoadAtRef chặn focus/interval bắn quá dày (focus tối thiểu 30 giây, interval 60 giây với gap 55 giây, chỉ khi tab hiển thị); (2) lần tải đầu mới hiện skeleton, các lần refresh nền giữ nguyên số liệu đang hiển thị nên bảng không nhấp nháy mỗi phút, refresh nền thất bại giữ dữ liệu cũ thay vì thay cả trang bằng màn lỗi; (3) Worker nâng cache edge của cả /api/finpocket/bootstrap và /api/netlog/transactions từ 30 lên 60 giây, khớp nhịp watcher 1 phút; (4) ensureFinpocketTables chỉ chạy DDL một lần mỗi isolate và bỏ qua khi cache hit, cắt 4 round-trip D1 mỗi request. Kiểm chứng: tsc xanh, audit-locale FinPocketView 0 vi phạm, build:cloudflare xanh, chunk FinPocket chứa các mốc 3e4/55e3/6e4, _worker.js có đúng 2 chỗ max-age=60 và không còn max-age=30.
+- **EN:** Reviewed the FinPocket refresh cadence against the other surfaces: the production bundle actually only contains a 60000 ms setInterval (no 3-second loop), NetLog also polls every 60s with an edge cache, entitlement revalidates every 5 minutes, the retention heartbeat runs every 30s, and payment polling uses 2s but is attempt-bounded. Still tightened things to reduce load: (1) FinPocketView adds a loadingRef guard against duplicate calls while a request is in flight and a lastLoadAtRef that keeps focus/interval refetches sparse (focus at most every 30s, interval 60s with a 55s gap, visible tab only); (2) only the first load shows skeletons while background refreshes keep the current numbers on screen, so the dashboard no longer blanks every minute, and a failed background refresh keeps stale data instead of replacing the page with an error state; (3) the Worker raises the edge cache for both /api/finpocket/bootstrap and /api/netlog/transactions from 30s to 60s, matching the 1-minute watcher; (4) ensureFinpocketTables now runs DDL once per isolate and is skipped on cache hits, removing four D1 round-trips per request. Verified: green tsc, 0 audit-locale violations in FinPocketView, green build:cloudflare, the FinPocket chunk contains the 3e4/55e3/6e4 thresholds, and _worker.js has exactly two max-age=60 headers with no max-age=30 left.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/FinPocketView.tsx` | 31 | 8 |
+| M | `worker/index.ts` | 14 | 8 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/FinPocketView.tsx b/src/components/FinPocketView.tsx
+index a092519..e2013d5 100644
+--- a/src/components/FinPocketView.tsx
++++ b/src/components/FinPocketView.tsx
+@@ -1,4 +1,4 @@
+-import React, { useCallback, useEffect, useMemo, useState } from 'react';
++import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import type { SupportedLocale } from '../data/seoContent';
+ import {
+   createFinpocketTransaction,
+@@ -128,8 +128,20 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+   const [modalError, setModalError] = useState('');
+   const [saving, setSaving] = useState(false);
+ 
++  // Refresh budget: the bootstrap endpoint fans out to the HSBC sheet reader,
++  // so one in-flight guard and a minimum gap between focus-triggered refetches
++  // keep the server load bounded no matter how often the tab is refocused.
++  const lastLoadAtRef = useRef(0);
++  const loadingRef = useRef(false);
++  const hasLoadedOnceRef = useRef(false);
++
+   const load = useCallback(async () => {
+-    setLoadState('loading');
++    if (loadingRef.current) return;
++    loadingRef.current = true;
++    lastLoadAtRef.current = Date.now();
++    // Only the very first load shows skeletons; background refreshes keep the
++    // current numbers on screen so the dashboard never blanks every minute.
++    if (!hasLoadedOnceRef.current) setLoadState('loading');
+     setErrorMessage('');
+     try {
+       const result = await fetchFinpocketBootstrap();
+@@ -140,10 +152,15 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+         mergedChecklist[String(item.id)] = result.checklist?.[String(item.id)] ?? item.defaultDone;
+       }
+       setChecklistState(mergedChecklist);
++      hasLoadedOnceRef.current = true;
+       setLoadState('ready');
+     } catch (err) {
+       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu FinPocket.', 'Could not load FinPocket data.'));
+-      setLoadState('error');
++      // A failed background refresh must not replace a working dashboard
++      // with an error screen; stale data stays until the next successful poll.
++      setLoadState(hasLoadedOnceRef.current ? 'ready' : 'error');
++    } finally {
++      loadingRef.current = false;
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, []);
+@@ -155,14 +172,20 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+ 
+   useEffect(() => {
+     if (!isSignedIn || authLoading) return;
+-    const refetchIfVisible = () => {
+-      if (document.visibilityState === 'visible') setRefreshNonce((n) => n + 1);
++    // Visible-tab auto-refresh every 60s, matching the statement page.
++    // Focus events are the noisy ones (alt-tab, address bar), so they are
++    // throttled to at most one refetch per 30s and never while hidden.
++    const requestRefresh = (minGapMs: number) => {
++      if (document.visibilityState !== 'visible') return;
++      if (Date.now() - lastLoadAtRef.current < minGapMs) return;
++      setRefreshNonce((n) => n + 1);
+     };
+-    const interval = window.setInterval(refetchIfVisible, 60000);
+-    window.addEventListener('focus', refetchIfVisible);
++    const interval = window.setInterval(() => requestRefresh(55_000), 60000);
++    const onFocus = () => requestRefresh(30_000);
++    window.addEventListener('focus', onFocus);
+     return () => {
+       window.clearInterval(interval);
+-      window.removeEventListener('focus', refetchIfVisible);
++      window.removeEventListener('focus', onFocus);
+     };
+   }, [isSignedIn, authLoading, userEmail]);
+ 
+diff --git a/worker/index.ts b/worker/index.ts
+index 8b9a69d..ee0bc1c 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -437,9 +437,10 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   if (limit > 500) limit = 500;
+   const search = String(url.searchParams.get('search') || '').trim().slice(0, 100);
+ 
+-  // Short edge cache (30s) keyed by owner identity: GAS calls are the slow
+-  // part of every page load, and statement data only changes when the
+-  // watcher syncs (minutes-scale). Auth is always verified before lookup.
++  // Edge cache (60s) keyed by owner identity: GAS calls are the slow part of
++  // every page load, and statement data only changes when the watcher syncs
++  // (1-minute scale), so 60s matches the client poll without extra staleness.
++  // Auth is always verified before lookup.
+   const cache = (caches as unknown as { default: Cache }).default;
+   const cacheKey = new URL(request.url);
+   cacheKey.searchParams.set('_owner', who.sub);
+@@ -520,7 +521,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+     transactions,
+   };
+   const response = json(payload);
+-  // Store a clone with a shared-cacheable header for the 30s edge cache.
++  // Store a clone with a shared-cacheable header for the 60s edge cache.
+   // The cache key embeds the owner sub, so entries are never shared
+   // across identities even though the URL itself is identical.
+   void cache.put(
+@@ -528,7 +529,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+     new Response(JSON.stringify(payload), {
+       headers: {
+         'content-type': 'application/json; charset=utf-8',
+-        'cache-control': 'public, max-age=30',
++        'cache-control': 'public, max-age=60',
+       },
+     })
+   ).catch(() => undefined);
+@@ -572,11 +573,16 @@ const FINPOCKET_DDL = [
+   'CREATE TABLE IF NOT EXISTS finpocket_checklist (item_id TEXT PRIMARY KEY, done INTEGER NOT NULL DEFAULT 0)',
+ ];
+ 
++// DDL only needs to run once per Worker isolate; the flag removes four D1
++// round-trips from every bootstrap request (including cache hits).
++let finpocketTablesReady = false;
++
+ async function ensureFinpocketTables(env: Env): Promise<void> {
+-  if (!env.PINNOTE_DB) return;
++  if (finpocketTablesReady || !env.PINNOTE_DB) return;
+   for (const ddl of FINPOCKET_DDL) {
+     await env.PINNOTE_DB.prepare(ddl).run();
+   }
++  finpocketTablesReady = true;
+ }
+ 
+ function finpocketDisplayTime(isoValue: string): string {
+@@ -605,13 +611,13 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
+     return err(403, 'FINPOCKET_FORBIDDEN', 'Tài khoản này không có quyền xem ví tài chính.', 'This account cannot view the finance wallet.', lang);
+   }
+   if (!env.PINNOTE_DB) return noDb(lang);
+-  await ensureFinpocketTables(env);
+ 
+   const cache = (caches as unknown as { default: Cache }).default;
+   const cacheKey = new URL(request.url);
+   cacheKey.searchParams.set('_owner', who.sub);
+   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
+   if (cached) return cached;
++  await ensureFinpocketTables(env);
+ 
+   // HSBC statement rows via the existing GAS reader (server-side token).
+   let gasTransactions: Array<Record<string, unknown>> = [];
+@@ -688,7 +694,7 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
+   void cache.put(
+     new Request(cacheKey.toString(), { method: 'GET' }),
+     new Response(JSON.stringify(payload), {
+-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30' },
++      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' },
+     })
+   ).catch(() => undefined);
+   return response;
+```
+
 ## [prm195-financial-report] Thêm mục Báo cáo tài chính theo kỳ cho trang HSBC Sao Kê: 4 KPI, thanh thu/chi, dòng tiền theo ngày, danh mục chi lớn nhất và 3 gợi ý tính toán
 <!-- coding-task id=prm195-financial-report -->
 
