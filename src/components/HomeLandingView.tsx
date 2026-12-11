@@ -5,6 +5,7 @@ import {
   Crown,
   Globe,
   Layers,
+  PawPrint,
   Puzzle,
   ShieldCheck,
   StickyNote,
@@ -44,6 +45,13 @@ const LANDING_COPY = {
     proActiveBody:
       'Your encrypted backup, ad-free workspace, and themes are active. Open your notes or manage your plan anytime.',
     proActiveCta: 'Manage your plan',
+    productsEyebrow: 'Featured products',
+    productsTitle: 'Three ways to use PinNote today.',
+    products: [
+      { title: 'PinNote Notes', body: 'Dual-screen quick notes with Markdown slash commands and offline-first capture.', cta: 'Open your notes', target: 'notes' as const },
+      { title: 'Word-Break', body: 'Mini-games and quick brain breaks built right into your workspace.', cta: 'Play Word-Break', target: 'game' as const },
+      { title: 'Pet Club', body: 'Virtual pets, blind boxes, and VIP passes woven into your writing routine.', cta: 'Explore Pet Club', target: 'pet-club' as const },
+    ],
     featuresEyebrow: 'Core features',
     featuresTitle: 'Everything in one keyboard-first surface.',
     features: [
@@ -105,6 +113,13 @@ const LANDING_COPY = {
     proActiveBody:
       'Sao lưu mã hoá, không gian không quảng cáo và giao diện của bạn đã sẵn sàng. Hãy mở ghi chú hoặc quản lý gói bất cứ lúc nào.',
     proActiveCta: 'Quản lý gói của bạn',
+    productsEyebrow: 'Sản phẩm nổi bật',
+    productsTitle: 'Ba cách dùng PinNote ngay hôm nay.',
+    products: [
+      { title: 'PinNote Notes', body: 'Ghi chú nhanh hai màn hình với lệnh gạch chéo Markdown và lưu ngoại tuyến trước tiên.', cta: 'Mở ghi chú của bạn', target: 'notes' as const },
+      { title: 'Word-Break', body: 'Mini-game và khoảng nghỉ nhanh ngay trong không gian làm việc của bạn.', cta: 'Chơi Word-Break', target: 'game' as const },
+      { title: 'Pet Club', body: 'Thú cưng ảo, hộp mù và gói VIP gắn liền với thói quen viết của bạn.', cta: 'Khám phá Pet Club', target: 'pet-club' as const },
+    ],
     featuresEyebrow: 'Tính năng cốt lõi',
     featuresTitle: 'Mọi thứ nằm trên một bề mặt ưu tiên bàn phím.',
     features: [
@@ -150,6 +165,11 @@ const LANDING_COPY = {
 
 const FEATURE_ICONS = [StickyNote, Layers, CloudOff, Puzzle, ShieldCheck, Zap];
 
+// PRM-155: one icon per featured-product banner, aligned with LANDING_COPY.products order.
+const PRODUCT_ICONS = [StickyNote, Puzzle, PawPrint];
+const PRODUCT_ACCENTS = ['#4285F4', '#137333', '#B06000'];
+const PRODUCT_ICON_COLORS = ['text-[#4285F4]', 'text-[#137333]', 'text-[#B06000]'];
+
 export interface HomeLandingViewProps {
   /** Controlled by App: EN on load (PRM-150), VI only via toggle or ?lang=vi. */
   locale: SupportedLocale;
@@ -175,6 +195,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   };
 
   const c = LANDING_COPY[locale];
+  // PRM-155: banner targets map onto the existing SPA routes (/pinnote via
+  // onOpenNotes, /word-break via the 'game' tab, /pet-club via its tab).
+  const openProduct = (target: (typeof c.products)[number]['target']) => {
+    if (target === 'notes') onOpenNotes();
+    else onNavigate(target);
+  };
   const proTitle = isPro ? c.proActiveTitle : c.proTitle;
   const proBody = isPro ? c.proActiveBody : c.proBody;
   const proCta = isPro ? c.proActiveCta : c.proCta;
@@ -310,6 +336,38 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
               {proCta}
               <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
+          </SiteShell>
+        </section>
+
+        {/* PRM-155: 3 featured product CTA banners — fixed card heights keep CLS = 0 */}
+        <section aria-label={c.productsEyebrow} className="border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12">
+          <SiteShell>
+            <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.productsEyebrow}</p>
+            <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.productsTitle}</h2>
+            <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-3">
+              {c.products.map((product, idx) => {
+                const Icon = PRODUCT_ICONS[idx] ?? StickyNote;
+                return (
+                  <button
+                    key={product.title}
+                    type="button"
+                    onClick={() => openProduct(product.target)}
+                    className="flex min-h-[168px] flex-col border border-[#DADCE0] bg-white p-4 text-left transition-colors hover:bg-[#F8F9FA] cursor-pointer"
+                    style={{ borderRadius: 0, boxShadow: 'none', borderTop: `4px solid ${PRODUCT_ACCENTS[idx] ?? '#202124'}` }}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-base font-bold text-[#202124]">{product.title}</span>
+                      <Icon className={`h-5 w-5 shrink-0 ${PRODUCT_ICON_COLORS[idx] ?? 'text-[#202124]'}`} aria-hidden="true" />
+                    </span>
+                    <span className="mt-1 block text-[13px] leading-relaxed text-[#3C4043]">{product.body}</span>
+                    <span className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-bold text-[#202124]">
+                      {product.cta}
+                      <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </SiteShell>
         </section>
 

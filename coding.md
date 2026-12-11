@@ -51,6 +51,134 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877] Thêm 3 banner CTA sản phẩm nổi bật trên trang chủ / [PRM-155] [PRM-171]
+<!-- coding-task id=the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 07:08:53 GMT+7 (2026-12-11T00:08:53.763Z)
+- **HEAD lúc ghi:** `dff18777644fdc1a311273445c5818a7bd54de97` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +58 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add 3 featured product CTA banners on the homepage / [PRM-155] [PRM-171]
+- **VI:** Thi hành prompt nguồn [PRM-155] (bản trùng trên Prompt_Archive là PRM-171, đều ở trạng thái Sẵn sàng chạy và chưa từng thực thi): chèn section 3 banner CTA ngay sau Pro CTA banner trên landing trang chủ src/components/HomeLandingView.tsx — PinNote Notes (/pinnote qua onOpenNotes), Word-Break (/word-break qua tab game), Pet Club (/pet-club qua tab pet-club) — mỗi banner có icon PawPrint/Puzzle/StickyNote, viền accent 4px theo màu sản phẩm, chiều cao cố định min-h-[168px] để CLS = 0, border-radius 0, box-shadow none, aria-hidden cho icon trang trí. Copy cặp song ngữ trong LANDING_COPY chọn theo locale (mặc định EN, VI qua toggle), không xếp chồng VI+EN. Không chạm /focus, không đổi logic điều hướng (dùng navigateToTab sẵn có qua onOpenNotes/onNavigate). Kiểm chứng: tsc 0 lỗi, npm run build xanh (bundle index chứa cả chuỗi EN và VI mới), audit-locale HomeLandingView.tsx 0 vi phạm, grep rounded-/shadow- 0 kết quả.
+- **EN:** Executed source prompt [PRM-155] (its duplicate on Prompt_Archive is PRM-171, both were queued and never implemented): added a 3-banner featured-products section right after the Pro CTA banner on the homepage landing in src/components/HomeLandingView.tsx — PinNote Notes (/pinnote via onOpenNotes), Word-Break (/word-break via the game tab), Pet Club (/pet-club via the pet-club tab) — each banner with StickyNote/Puzzle/PawPrint icons, a 4px product-accent top border, fixed min-h-[168px] cards for CLS = 0, border-radius 0, box-shadow none, decorative icons aria-hidden. Bilingual paired copy in LANDING_COPY selected by locale (EN default, VI via toggle), never stacked VI+EN. /focus untouched, existing navigateToTab routing reused unchanged. Verified: tsc 0 errors, npm run build green (index bundle contains both new EN and VI strings), audit-locale on HomeLandingView.tsx 0 violations, rounded-/shadow- grep 0 matches.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/HomeLandingView.tsx` | 58 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index cb0e6fa..0bea111 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -5,6 +5,7 @@ import {
+   Crown,
+   Globe,
+   Layers,
++  PawPrint,
+   Puzzle,
+   ShieldCheck,
+   StickyNote,
+@@ -44,6 +45,13 @@ const LANDING_COPY = {
+     proActiveBody:
+       'Your encrypted backup, ad-free workspace, and themes are active. Open your notes or manage your plan anytime.',
+     proActiveCta: 'Manage your plan',
++    productsEyebrow: 'Featured products',
++    productsTitle: 'Three ways to use PinNote today.',
++    products: [
++      { title: 'PinNote Notes', body: 'Dual-screen quick notes with Markdown slash commands and offline-first capture.', cta: 'Open your notes', target: 'notes' as const },
++      { title: 'Word-Break', body: 'Mini-games and quick brain breaks built right into your workspace.', cta: 'Play Word-Break', target: 'game' as const },
++      { title: 'Pet Club', body: 'Virtual pets, blind boxes, and VIP passes woven into your writing routine.', cta: 'Explore Pet Club', target: 'pet-club' as const },
++    ],
+     featuresEyebrow: 'Core features',
+     featuresTitle: 'Everything in one keyboard-first surface.',
+     features: [
+@@ -105,6 +113,13 @@ const LANDING_COPY = {
+     proActiveBody:
+       'Sao lưu mã hoá, không gian không quảng cáo và giao diện của bạn đã sẵn sàng. Hãy mở ghi chú hoặc quản lý gói bất cứ lúc nào.',
+     proActiveCta: 'Quản lý gói của bạn',
++    productsEyebrow: 'Sản phẩm nổi bật',
++    productsTitle: 'Ba cách dùng PinNote ngay hôm nay.',
++    products: [
++      { title: 'PinNote Notes', body: 'Ghi chú nhanh hai màn hình với lệnh gạch chéo Markdown và lưu ngoại tuyến trước tiên.', cta: 'Mở ghi chú của bạn', target: 'notes' as const },
++      { title: 'Word-Break', body: 'Mini-game và khoảng nghỉ nhanh ngay trong không gian làm việc của bạn.', cta: 'Chơi Word-Break', target: 'game' as const },
++      { title: 'Pet Club', body: 'Thú cưng ảo, hộp mù và gói VIP gắn liền với thói quen viết của bạn.', cta: 'Khám phá Pet Club', target: 'pet-club' as const },
++    ],
+     featuresEyebrow: 'Tính năng cốt lõi',
+     featuresTitle: 'Mọi thứ nằm trên một bề mặt ưu tiên bàn phím.',
+     features: [
+@@ -150,6 +165,11 @@ const LANDING_COPY = {
+ 
+ const FEATURE_ICONS = [StickyNote, Layers, CloudOff, Puzzle, ShieldCheck, Zap];
+ 
++// PRM-155: one icon per featured-product banner, aligned with LANDING_COPY.products order.
++const PRODUCT_ICONS = [StickyNote, Puzzle, PawPrint];
++const PRODUCT_ACCENTS = ['#4285F4', '#137333', '#B06000'];
++const PRODUCT_ICON_COLORS = ['text-[#4285F4]', 'text-[#137333]', 'text-[#B06000]'];
++
+ export interface HomeLandingViewProps {
+   /** Controlled by App: EN on load (PRM-150), VI only via toggle or ?lang=vi. */
+   locale: SupportedLocale;
+@@ -175,6 +195,12 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+   };
+ 
+   const c = LANDING_COPY[locale];
++  // PRM-155: banner targets map onto the existing SPA routes (/pinnote via
++  // onOpenNotes, /word-break via the 'game' tab, /pet-club via its tab).
++  const openProduct = (target: (typeof c.products)[number]['target']) => {
++    if (target === 'notes') onOpenNotes();
++    else onNavigate(target);
++  };
+   const proTitle = isPro ? c.proActiveTitle : c.proTitle;
+   const proBody = isPro ? c.proActiveBody : c.proBody;
+   const proCta = isPro ? c.proActiveCta : c.proCta;
+@@ -313,6 +339,38 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+           </SiteShell>
+         </section>
+ 
++        {/* PRM-155: 3 featured product CTA banners — fixed card heights keep CLS = 0 */}
++        <section aria-label={c.productsEyebrow} className="border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12">
++          <SiteShell>
++            <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.productsEyebrow}</p>
++            <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.productsTitle}</h2>
++            <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-3">
++              {c.products.map((product, idx) => {
++                const Icon = PRODUCT_ICONS[idx] ?? StickyNote;
++                return (
++                  <button
++                    key={product.title}
++                    type="button"
++                    onClick={() => openProduct(product.target)}
++                    className="flex min-h-[168px] flex-col border border-[#DADCE0] bg-white p-4 text-left transition-colors hover:bg-[#F8F9FA] cursor-pointer"
++                    style={{ borderRadius: 0, boxShadow: 'none', borderTop: `4px solid ${PRODUCT_ACCENTS[idx] ?? '#202124'}` }}
++                  >
++                    <span className="flex items-center justify-between gap-2">
++                      <span className="text-base font-bold text-[#202124]">{product.title}</span>
++                      <Icon className={`h-5 w-5 shrink-0 ${PRODUCT_ICON_COLORS[idx] ?? 'text-[#202124]'}`} aria-hidden="true" />
++                    </span>
++                    <span className="mt-1 block text-[13px] leading-relaxed text-[#3C4043]">{product.body}</span>
++                    <span className="mt-auto flex items-center gap-1.5 pt-3 text-sm font-bold text-[#202124]">
++                      {product.cta}
++                      <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
++                    </span>
++                  </button>
++                );
++              })}
++            </div>
++          </SiteShell>
++        </section>
++
+         {/* Core features */}
+         <section className="border-b border-[#DADCE0] bg-[#F8F9FA] px-4 py-10 sm:px-6 sm:py-12">
+           <SiteShell>
+```
+
 ## [us-english-first-toa-n-sa-n-pha-m-go-m-focus-nu--20261211-070507-2f43b9c] US English-first toàn sản phẩm (gồm /focus) + nút Press cạnh Brand + thông cáo báo chí công khai trên /branding-identity#notices
 <!-- coding-task id=us-english-first-toa-n-sa-n-pha-m-go-m-focus-nu--20261211-070507-2f43b9c -->
 
