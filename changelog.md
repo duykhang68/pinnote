@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.2+327.e52abbc] — 2 commits lên production
+<!-- deploy-entry sha=e52abbcaeb3301ecf70d9859b409d362433e852b version=v2026.12.12.2+327.e52abbc run=48831721921 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 00:02:49 GMT+7 (2026-12-11T17:02:49.810Z)
+- **Commit deploy:** `e52abbcaeb3301ecf70d9859b409d362433e852b` (ordinal 327)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48831721921 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +182 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `f35c99e` (changelog) record successful Cloudflare deploy 0fa1d84 [PRM-196] [skip ci]
+- `e52abbc` (techblog) diary source for finpocket refresh budget [PRM-196]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| A | `content/internal-techblog/0042-finpocket-refresh-budget-prm196.md` | 61 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.12.1+325.0fa1d84] — 2 commits lên production
 <!-- deploy-entry sha=0fa1d8442b4a6a8a6078ab07eff237ab033187e1 version=v2026.12.12.1+325.0fa1d84 run=48831425020 -->
 

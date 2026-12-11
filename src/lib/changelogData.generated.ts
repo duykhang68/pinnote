@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T17:01:18.430Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T17:02:49.849Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e52abbc",
+  "version": "v2026.12.12.2+327.e52abbc",
+  "publicVersion": "v2026.12.12.2",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 00:02:49 GMT+7",
+  "recordedAtIso": "2026-12-11T17:02:49.810Z",
+  "sha": "e52abbcaeb3301ecf70d9859b409d362433e852b",
+  "shortSha": "e52abbc",
+  "ordinal": 327,
+  "runId": "48831721921",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48831721921",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 182,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f35c99e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0fa1d84 [PRM-196] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "e52abbc",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for finpocket refresh budget [PRM-196]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0042-finpocket-refresh-budget-prm196.md",
+    "additions": 61,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0fa1d8442b4a6a8a6078ab07eff237ab033187e1"
+ },
  {
   "id": "deploy-0fa1d84",
   "version": "v2026.12.12.1+325.0fa1d84",
