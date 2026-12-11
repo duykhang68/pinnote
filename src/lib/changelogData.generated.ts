@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:23:49.135Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:30:20.410Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7c78a98",
+  "version": "v2026.12.11.80+302.7c78a98",
+  "publicVersion": "v2026.12.11.80",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:30:20 GMT+7",
+  "recordedAtIso": "2026-12-11T15:30:20.378Z",
+  "sha": "7c78a9853b0ba7b5a841172b4bba608e344f2beb",
+  "shortSha": "7c78a98",
+  "ordinal": 302,
+  "runId": "48814159583",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48814159583",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 201,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "7c78a98",
+    "type": "fix",
+    "scope": "hsbc-sao-ke",
+    "label": "move transaction ledger to full-width row below summary [PRM-189]",
+    "body": ""
+   },
+   {
+    "shortSha": "b0791de",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f6d8ae9 [PRM-188] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 61,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 103,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19"
+ },
  {
   "id": "deploy-f6d8ae9",
   "version": "v2026.12.11.79+300.f6d8ae9",
@@ -12912,6 +12980,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-7c78a98",
+  "version": "v2026.12.11.80",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — move transaction ledger to full-width row below summary [PRM-189]",
+  "titleEn": "Hsbc-sao-ke — move transaction ledger to full-width row below summary [PRM-189]",
+  "changesVi": [
+   "Hsbc-sao-ke — move transaction ledger to full-width row below summary [PRM-189]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — move transaction ledger to full-width row below summary [PRM-189]"
+  ],
+  "sourceSha": "7c78a9853b0ba7b5a841172b4bba608e344f2beb",
+  "sourceShortSha": "7c78a98"
+ },
  {
   "id": "auto-f6d8ae9",
   "version": "v2026.12.11.79",

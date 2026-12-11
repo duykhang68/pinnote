@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.80+302.7c78a98] — 2 commits lên production
+<!-- deploy-entry sha=7c78a9853b0ba7b5a841172b4bba608e344f2beb version=v2026.12.11.80+302.7c78a98 run=48814159583 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:30:20 GMT+7 (2026-12-11T15:30:20.378Z)
+- **Commit deploy:** `7c78a9853b0ba7b5a841172b4bba608e344f2beb` (ordinal 302)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48814159583 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +201 / −5 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `7c78a98` (hsbc-sao-ke) move transaction ledger to full-width row below summary [PRM-189]
+
+**docs**
+
+- `b0791de` (changelog) record successful Cloudflare deploy f6d8ae9 [PRM-188] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 61 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 4 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 103 | 1 |
+
 ## [v2026.12.11.79+300.f6d8ae9] — 3 commits lên production
 <!-- deploy-entry sha=f6d8ae99f27bc73e78a3e6f9e6f7776be600ce19 version=v2026.12.11.79+300.f6d8ae9 run=48812905857 -->
 
