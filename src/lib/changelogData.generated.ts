@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:25:21.357Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:29:21.953Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-31f74de",
+  "version": "v2026.12.11.63+259.31f74de",
+  "publicVersion": "v2026.12.11.63",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:29:21 GMT+7",
+  "recordedAtIso": "2026-12-11T12:29:21.921Z",
+  "sha": "31f74deec0e54f19aae9689d983eeb898c3b9d77",
+  "shortSha": "31f74de",
+  "ordinal": 259,
+  "runId": "48782728180",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48782728180",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 147,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "31f74de",
+    "type": "fix",
+    "scope": "blog",
+    "label": "hide alt-language section when VI/EN bodies are identical [PRM-181]",
+    "body": ""
+   },
+   {
+    "shortSha": "7c1eb27",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy dcf7e4e [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 11,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "dcf7e4ecbe67284a3506a96cad8a1c5e2912dd20"
+ },
  {
   "id": "deploy-dcf7e4e",
   "version": "v2026.12.11.62+257.dcf7e4e",
@@ -11573,6 +11641,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-31f74de",
+  "version": "v2026.12.11.63",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Blog — hide alt-language section when VI/EN bodies are identical [PRM-181]",
+  "titleEn": "Blog — hide alt-language section when VI/EN bodies are identical [PRM-181]",
+  "changesVi": [
+   "Blog — hide alt-language section when VI/EN bodies are identical [PRM-181]"
+  ],
+  "changesEn": [
+   "Blog — hide alt-language section when VI/EN bodies are identical [PRM-181]"
+  ],
+  "sourceSha": "31f74deec0e54f19aae9689d983eeb898c3b9d77",
+  "sourceShortSha": "31f74de"
+ },
  {
   "id": "auto-45eb260",
   "version": "v2026.12.11.61",
