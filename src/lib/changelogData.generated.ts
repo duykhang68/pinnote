@@ -6,9 +6,113 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:05:39.359Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:23:46.200Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ca1c5fb",
+  "version": "v2026.12.12.8+339.ca1c5fb",
+  "publicVersion": "v2026.12.12.8",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:23:46 GMT+7",
+  "recordedAtIso": "2026-12-11T21:23:46.163Z",
+  "sha": "ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac",
+  "shortSha": "ca1c5fb",
+  "ordinal": 339,
+  "runId": "48878667653",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48878667653",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 10,
+  "additions": 1744,
+  "deletions": 8,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ca1c5fb",
+    "type": "feat",
+    "scope": "tools",
+    "label": "phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]",
+    "body": ""
+   },
+   {
+    "shortSha": "4c95549",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 194fc9d [PRM-199] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".opencode/commands/ii.md",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 51,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 318,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0045-ii-integration-test-shortcut-prm200.md",
+    "additions": 68,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/ii-test.mjs",
+    "additions": 1181,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   }
+  ],
+  "previousSha": "194fc9d2001fa593566569d2249e2e6ef7f4408f"
+ },
  {
   "id": "deploy-194fc9d",
   "version": "v2026.12.12.7+337.194fc9d",
@@ -14257,6 +14361,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ca1c5fb",
+  "version": "v2026.12.12.8",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Tools — phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]",
+  "titleEn": "Tools — phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]",
+  "changesVi": [
+   "Tools — phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]"
+  ],
+  "changesEn": [
+   "Tools — phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]"
+  ],
+  "sourceSha": "ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac",
+  "sourceShortSha": "ca1c5fb"
+ },
  {
   "id": "auto-bc116e5",
   "version": "v2026.12.12.6",

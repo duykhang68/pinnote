@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.8+339.ca1c5fb] — 2 commits lên production
+<!-- deploy-entry sha=ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac version=v2026.12.12.8+339.ca1c5fb run=48878667653 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:23:46 GMT+7 (2026-12-11T21:23:46.163Z)
+- **Commit deploy:** `ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac` (ordinal 339)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48878667653 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 10 file thay đổi · +1744 / −8 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `ca1c5fb` (tools) phím tắt ii integration test vĩnh viễn + run-ID log [PRM-200]
+
+**docs**
+
+- `4c95549` (changelog) record successful Cloudflare deploy 194fc9d [PRM-199] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.opencode/commands/ii.md` | 25 | 0 |
+| M | `AGENTS.md` | 51 | 0 |
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 318 | 0 |
+| A | `content/internal-techblog/0045-ii-integration-test-shortcut-prm200.md` | 68 | 0 |
+| M | `package.json` | 4 | 0 |
+| A | `scripts/ii-test.mjs` | 1181 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+
 ## [v2026.12.12.7+337.194fc9d] — 2 commits lên production
 <!-- deploy-entry sha=194fc9d2001fa593566569d2249e2e6ef7f4408f version=v2026.12.12.7+337.194fc9d run=48875510171 -->
 
