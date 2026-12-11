@@ -3537,7 +3537,6 @@ export default function App() {
       {state.activeTab === 'home' && !isExtension ? (
         <HomeLandingView
           locale={landingLocale}
-          isPro={isPro}
           onOpenNotes={() => navigateToTab('notes')}
           onOpenPro={() => navigateToTab('pro')}
           onNavigate={(tab) => navigateToTab(tab)}

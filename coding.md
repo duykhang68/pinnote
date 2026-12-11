@@ -51,6 +51,257 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [xoa-hero-banner-pro-va-ng-va-cta-en-cuo-i-trang--20261211-211455-0d97228] Xoá hero, banner Pro vàng và CTA đen cuối trang chủ [PRM-165]
+<!-- coding-task id=xoa-hero-banner-pro-va-ng-va-cta-en-cuo-i-trang--20261211-211455-0d97228 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 21:14:55 GMT+7 (2026-12-11T14:14:55.046Z)
+- **HEAD lúc ghi:** `0d9722849c6251c550a1f98590c5551f7f2847a1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +2 / −140 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Remove homepage hero, yellow Pro banner and dark final CTA [PRM-165]
+- **VI:** Xoá section hero (Notes at the speed of thought), banner vàng PinNote Pro (kể cả nhánh You are already on Pro) và dark CTA Start writing in seconds khỏi HomeLandingView.tsx; nâng tiêu đề Products thành H1 duy nhất của trang; xoá copy keys hero/pro/final cả VI+EN và prop isPro chết ở App.tsx; footer chuẩn giữ nguyên, bỏ border-t để tránh đường kẻ đôi với Ecosystem. CLS=0 (xoá tĩnh, không section rỗng), /focus không đụng. Kiểm chứng: tsc 0 lỗi, build xanh, audit-locale 0 vi phạm, bundle không còn 3 chuỗi đã xoá.
+- **EN:** Removed the hero section (Notes at the speed of thought), the yellow PinNote Pro banner (including the You are already on Pro variant) and the dark Start writing in seconds CTA from HomeLandingView.tsx; promoted the Products title to the page's single H1; deleted hero/pro/final copy keys in both VI and EN plus the dead isPro prop in App.tsx; kept the standard footer intact, dropping its border-t to avoid a double divider with Ecosystem. CLS=0 (static removal, no empty sections), /focus untouched. Verified: tsc clean, build green, audit-locale 0 violations, bundle no longer contains the 3 removed strings.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 0 | 1 |
+| M | `src/components/HomeLandingView.tsx` | 2 | 139 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index a7300a5..888e38c 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3537,7 +3537,6 @@ export default function App() {
+       {state.activeTab === 'home' && !isExtension ? (
+         <HomeLandingView
+           locale={landingLocale}
+-          isPro={isPro}
+           onOpenNotes={() => navigateToTab('notes')}
+           onOpenPro={() => navigateToTab('pro')}
+           onNavigate={(tab) => navigateToTab(tab)}
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 0bea111..4e855bb 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -28,23 +28,6 @@ const LANDING_COPY = {
+   en: {
+     navPro: 'Pro',
+     openNotes: 'Open PinNote Notes',
+-    heroBadge: 'PWA + Chrome Extension',
+-    heroTitle: 'Notes at the speed of thought.',
+-    heroSub:
+-      'PinNote is a dual-screen quick-note workspace with Markdown slash commands, instant offline capture, and encrypted sync across phone, tablet, desktop, and Chrome.',
+-    heroCtaNotes: 'Open your notes',
+-    heroCtaPro: 'See Pro plans',
+-    heroMicro: 'Free forever · No sign-up to start · Works fully offline',
+-    proEyebrow: 'PinNote Pro',
+-    proTitle: 'Free is fine. Pro removes the friction.',
+-    proBody:
+-      'Encrypted multi-device backup, an ad-free workspace, six flat themes, and clean A4 PDF export — everything a daily writing habit eventually needs.',
+-    proCta: 'Upgrade to Pro',
+-    proPrice: 'From $4/month, billed yearly',
+-    proActiveTitle: 'You are already on Pro.',
+-    proActiveBody:
+-      'Your encrypted backup, ad-free workspace, and themes are active. Open your notes or manage your plan anytime.',
+-    proActiveCta: 'Manage your plan',
+     productsEyebrow: 'Featured products',
+     productsTitle: 'Three ways to use PinNote today.',
+     products: [
+@@ -84,10 +67,6 @@ const LANDING_COPY = {
+       { title: 'User Guide', body: 'Step-by-step guidance for guests, free, paid, and admins.', tab: 'user-guide' as NavTab },
+       { title: 'Developer API', body: 'Scoped keys and signed webhooks for your own sites and devices.', tab: 'api' as NavTab },
+     ],
+-    finalTitle: 'Start writing in seconds.',
+-    finalBody: 'Your first folder is ready before the page finishes loading — free, offline, and private by default.',
+-    finalCtaNotes: 'Open PinNote Notes',
+-    finalCtaPro: 'Compare Pro plans',
+     footerLine: 'Dual-screen quick notes for iPhone Duo, iPad, desktop, and Chrome.',
+     footerPricing: 'Pricing',
+     footerBlog: 'Tech Blog',
+@@ -96,23 +75,6 @@ const LANDING_COPY = {
+   vi: {
+     navPro: 'Pro',
+     openNotes: 'Mở ghi chú PinNote',
+-    heroBadge: 'PWA + tiện ích Chrome',
+-    heroTitle: 'Ghi chú nhanh như tốc độ suy nghĩ.',
+-    heroSub:
+-      'PinNote là không gian ghi chú nhanh hai màn hình với lệnh gạch chéo Markdown, lưu tức thì khi ngoại tuyến, và đồng bộ mã hoá trên điện thoại, máy tính bảng, máy tính để bàn và Chrome.',
+-    heroCtaNotes: 'Mở ghi chú của bạn',
+-    heroCtaPro: 'Xem các gói Pro',
+-    heroMicro: 'Miễn phí mãi mãi · Bắt đầu không cần đăng ký · Dùng hoàn toàn ngoại tuyến',
+-    proEyebrow: 'PinNote Pro',
+-    proTitle: 'Dùng miễn phí cũng được. Pro giúp mọi việc nhẹ nhàng hơn.',
+-    proBody:
+-      'Sao lưu mã hoá đa thiết bị, không gian làm việc không quảng cáo, sáu giao diện phẳng, và xuất PDF A4 sạch đẹp — đủ đầy cho thói quen viết hằng ngày.',
+-    proCta: 'Nâng cấp lên Pro',
+-    proPrice: 'Chỉ từ $4/tháng, thanh toán theo năm',
+-    proActiveTitle: 'Bạn đã dùng Pro rồi.',
+-    proActiveBody:
+-      'Sao lưu mã hoá, không gian không quảng cáo và giao diện của bạn đã sẵn sàng. Hãy mở ghi chú hoặc quản lý gói bất cứ lúc nào.',
+-    proActiveCta: 'Quản lý gói của bạn',
+     productsEyebrow: 'Sản phẩm nổi bật',
+     productsTitle: 'Ba cách dùng PinNote ngay hôm nay.',
+     products: [
+@@ -152,10 +114,6 @@ const LANDING_COPY = {
+       { title: 'Hướng dẫn sử dụng', body: 'Chỉ dẫn từng bước cho khách, người dùng miễn phí, trả phí và quản trị viên.', tab: 'user-guide' as NavTab },
+       { title: 'API cho lập trình viên', body: 'Khoá theo phạm vi và webhook ký số cho trang web và thiết bị của bạn.', tab: 'api' as NavTab },
+     ],
+-    finalTitle: 'Bắt đầu viết chỉ trong vài giây.',
+-    finalBody: 'Thư mục đầu tiên đã sẵn sàng trước khi trang tải xong — miễn phí, ngoại tuyến và riêng tư ngay từ đầu.',
+-    finalCtaNotes: 'Mở ghi chú PinNote',
+-    finalCtaPro: 'So sánh các gói Pro',
+     footerLine: 'Ghi chú nhanh hai màn hình cho iPhone Duo, iPad, máy tính để bàn và Chrome.',
+     footerPricing: 'Bảng giá',
+     footerBlog: 'Nhật ký kỹ thuật',
+@@ -173,7 +131,6 @@ const PRODUCT_ICON_COLORS = ['text-[#4285F4]', 'text-[#137333]', 'text-[#B06000]
+ export interface HomeLandingViewProps {
+   /** Controlled by App: EN on load (PRM-150), VI only via toggle or ?lang=vi. */
+   locale: SupportedLocale;
+-  isPro: boolean;
+   /** Opens the Notes workspace, which lives at `/pinnote`. */
+   onOpenNotes: () => void;
+   onOpenPro: () => void;
+@@ -184,7 +141,6 @@ export interface HomeLandingViewProps {
+ 
+ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+   locale,
+-  isPro,
+   onOpenNotes,
+   onOpenPro,
+   onNavigate,
+@@ -201,10 +157,6 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+     if (target === 'notes') onOpenNotes();
+     else onNavigate(target);
+   };
+-  const proTitle = isPro ? c.proActiveTitle : c.proTitle;
+-  const proBody = isPro ? c.proActiveBody : c.proBody;
+-  const proCta = isPro ? c.proActiveCta : c.proCta;
+-
+   return (
+     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
+       {/* Header — fixed 56px slot, CLS = 0 */}
+@@ -277,73 +229,11 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+       </header>
+ 
+       <main>
+-        {/* Hero — reserved min-height keeps the first paint shift-free */}
+-        <section className="border-b border-[#DADCE0] bg-white px-4 py-12 sm:px-6 sm:py-16">
+-          <SiteShell>
+-            <p className="mb-4 inline-flex items-center gap-2 border border-[#202124] bg-[#E6F4EA] px-2 py-1 font-mono-num text-[10px] font-bold uppercase text-[#137333]">
+-              {c.heroBadge}
+-            </p>
+-            <h1 className="m-0 max-w-[720px] text-4xl font-bold leading-[1.08] tracking-tight text-[#202124] sm:text-5xl">
+-              {c.heroTitle}
+-            </h1>
+-            <p className="mt-4 max-w-[640px] text-base leading-relaxed text-[#3C4043] sm:text-lg">
+-              {c.heroSub}
+-            </p>
+-            <div className="mt-6 flex flex-wrap items-center gap-2">
+-              <button
+-                type="button"
+-                onClick={onOpenNotes}
+-                className="inline-flex min-h-[48px] items-center gap-2 bg-[#4285F4] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3367D6] cursor-pointer"
+-                style={{ borderRadius: 0, boxShadow: 'none' }}
+-              >
+-                {c.heroCtaNotes}
+-                <ArrowRight className="h-4 w-4 shrink-0" />
+-              </button>
+-              <button
+-                type="button"
+-                onClick={onOpenPro}
+-                className="inline-flex min-h-[48px] items-center gap-2 border-2 border-[#202124] bg-white px-5 text-sm font-bold text-[#202124] transition-colors hover:bg-[#FEF7E0] cursor-pointer"
+-                style={{ borderRadius: 0, boxShadow: 'none' }}
+-              >
+-                <Crown className="h-4 w-4 text-[#B06000]" />
+-                {c.heroCtaPro}
+-              </button>
+-            </div>
+-            <p className="mt-3 font-mono-num text-[11px] text-[#5F6368]">{c.heroMicro}</p>
+-          </SiteShell>
+-        </section>
+-
+-        {/* Pro CTA banner — the loudest block on the page */}
+-        <section aria-label={c.proEyebrow} className="border-b-2 border-[#202124] bg-[#FBBC05] px-4 py-6 sm:px-6">
+-          <SiteShell className="flex flex-wrap items-center justify-between gap-4">
+-            <div className="min-w-0 max-w-[720px]">
+-              <p className="m-0 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#202124]">
+-                <Crown className="h-4 w-4 shrink-0" />
+-                {c.proEyebrow}
+-              </p>
+-              <h2 className="m-0 mt-1 text-xl font-bold leading-snug text-[#202124] sm:text-2xl">{proTitle}</h2>
+-              <p className="m-0 mt-1 text-sm leading-relaxed text-[#3C4043]">{proBody}</p>
+-              {!isPro && (
+-                <p className="m-0 mt-1 font-mono-num text-[11px] font-bold text-[#202124]">{c.proPrice}</p>
+-              )}
+-            </div>
+-            <button
+-              type="button"
+-              onClick={onOpenPro}
+-              className="inline-flex min-h-[48px] shrink-0 items-center gap-2 bg-[#202124] px-5 text-sm font-bold text-white transition-colors hover:bg-[#137333] cursor-pointer"
+-              style={{ borderRadius: 0, boxShadow: 'none' }}
+-            >
+-              {proCta}
+-              <ArrowRight className="h-4 w-4 shrink-0" />
+-            </button>
+-          </SiteShell>
+-        </section>
+-
+         {/* PRM-155: 3 featured product CTA banners — fixed card heights keep CLS = 0 */}
+         <section aria-label={c.productsEyebrow} className="border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12">
+           <SiteShell>
+             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">{c.productsEyebrow}</p>
+-            <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.productsTitle}</h2>
++            <h1 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">{c.productsTitle}</h1>
+             <div className="mt-6 grid grid-cols-1 gap-2 md:grid-cols-3">
+               {c.products.map((product, idx) => {
+                 const Icon = PRODUCT_ICONS[idx] ?? StickyNote;
+@@ -455,36 +345,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+           </SiteShell>
+         </section>
+ 
+-        {/* Final CTA */}
+-        <section className="bg-[#202124] px-4 py-12 text-white sm:px-6">
+-          <SiteShell>
+-            <h2 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">{c.finalTitle}</h2>
+-            <p className="m-0 mt-2 max-w-[560px] text-sm leading-relaxed text-[#E8EAED]">{c.finalBody}</p>
+-            <div className="mt-5 flex flex-wrap items-center gap-2">
+-              <button
+-                type="button"
+-                onClick={onOpenNotes}
+-                className="inline-flex min-h-[48px] items-center gap-2 bg-[#4285F4] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3367D6] cursor-pointer"
+-                style={{ borderRadius: 0, boxShadow: 'none' }}
+-              >
+-                {c.finalCtaNotes}
+-                <ArrowRight className="h-4 w-4 shrink-0" />
+-              </button>
+-              <button
+-                type="button"
+-                onClick={onOpenPro}
+-                className="inline-flex min-h-[48px] items-center gap-2 border-2 border-[#FBBC05] bg-[#202124] px-5 text-sm font-bold text-[#FBBC05] transition-colors hover:bg-[#FBBC05] hover:text-[#202124] cursor-pointer"
+-                style={{ borderRadius: 0, boxShadow: 'none' }}
+-              >
+-                <Crown className="h-4 w-4 shrink-0" />
+-                {c.finalCtaPro}
+-              </button>
+-            </div>
+-          </SiteShell>
+-        </section>
+       </main>
+ 
+-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DADCE0] bg-white px-4 py-3 sm:px-6 print:hidden">
++      <footer className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 sm:px-6 print:hidden">
+         <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-[11px] text-[#5F6368]">
+           <span className="font-mono-num font-bold text-[#202124]">PinNote</span>
+           <span>{c.footerLine}</span>
+```
+
 ## [prm183-workflow-changelog-push-retry] Sửa race condition push changelog trong workflow deploy: retry fetch+rebase, bước phụ không làm đỏ run đã deploy thành công
 <!-- coding-task id=prm183-workflow-changelog-push-retry -->
 
