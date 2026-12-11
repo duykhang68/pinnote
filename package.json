@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "bin": {
+    "ii": "./scripts/ii-test.mjs"
+  },
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
@@ -11,6 +14,7 @@
     "changelog": "node scripts/update-changelog.mjs",
     "changelog:data": "node scripts/generate-changelog-data.mjs",
     "coding:update": "node scripts/update-coding.mjs",
+    "ii": "node scripts/ii-test.mjs",
     "arch:sync": "node scripts/sync-architecture.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

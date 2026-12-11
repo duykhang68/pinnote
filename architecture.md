@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-11T21:01:28.721Z
+Last Synced At: 2026-12-11T21:16:26.111Z
 Sync Mode: MANUAL
-Commit SHA: e45788a5dce1
+Commit SHA: 194fc9d2001f
 Scope: LOCAL + GLOBAL
-Content Hash: 9ff71405fad60f32
+Content Hash: 14baef26512139a2
 
 ## ASCII Sitemap
 
@@ -169,6 +169,7 @@ Repository scripts
   clean = rm -rf dist server.js
   coding:update = node scripts/update-coding.mjs
   dev = tsx server.ts
+  ii = node scripts/ii-test.mjs
   lint = tsc --noEmit
   og:check = python3 scripts/generate_og_images.py --check
   og:generate = python3 scripts/generate_og_images.py

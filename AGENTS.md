@@ -244,6 +244,57 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
   surface just verified + internal link labelled Admin-only + API when
   relevant + GitHub commit/run). A `bb` report without it is incomplete.
 
+## Phím tắt Integration Test `ii` / Integration-test shortcut `ii`
+
+### Permanent Shortcut: `ii` (Integration Test)
+
+- When the user types `ii` (or `ii <feature-or-route>`), immediately run an
+  end-to-end integration test for the specified feature or routing URL.
+- If no target is provided after `ii`, ask the user for the exact feature
+  name or routing URL first, then run integration tests covering routing,
+  auth/SSO, API response, and UI/DB state **without modifying `/focus` or
+  legacy `/orange/*` routes**.
+
+### Quy trình PinNote / PinNote workflow
+
+- **Trigger:** tin nhắn chỉ gồm `ii` = hỏi ngay tên chức năng hoặc routing
+  URL muốn test (dùng `question` tool nếu có, kèm gợi ý route từ
+  `architecture.md`), không tự đoán. `ii <target>` = chạy luôn, không hỏi
+  lại. `/ii` là bản slash-command tương đương.
+- **Runner chính thức:** `npm run ii -- --target=<name|path|url> --env=<local|prod|both>`
+  (hoặc `./scripts/ii-test.mjs`). `npm link` đã cấp lệnh `ii` toàn cục; trên
+  macOS zsh còn alias `ii` trỏ về script của repo hiện tại. Dùng
+  `npm run ii -- --list` để xem toàn bộ route/feature map được.
+- **Mặc định local:** dò `http://127.0.0.1:3000` rồi `8787`; nếu chưa có
+  PinNote server thì tự bật `npm run dev` và tự tắt sau khi test. `prod` =
+  `https://shday.app`. `both` = local trước, prod sau.
+- **Phạm vi kiểm tra:** routing + redirect legacy, HTML `lang`/title/mount,
+  asset JS/CSS 200, auth/SSO gate (admin API phải 401/403 khi chưa đăng
+  nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ kiểm tra
+  read-only khi có browser/session; nếu không thì ghi `SKIP` kèm lý do —
+  tuyệt đối không giả PASS.
+- **An toàn:** runner chỉ gửi GET/HEAD; không POST/PUT/DELETE, không ghi
+  D1/R2, không tạo dữ liệu test. Không sửa `/focus` hay legacy `/orange/*`
+  trong lúc test. Nếu vì lý do đặc biệt có tạo dữ liệu test thì phải dọn
+  đúng các dòng do lần test đó tạo.
+- **Báo cáo:** tiếng Việt, bảng ASCII `PASS/FAIL/SKIP` + bằng chứng
+  (HTTP status, latency, redirect, asset), khung `GHI CHÚ`, và **khối LINK
+  bắt buộc** cuối báo cáo (Production + nội bộ Admin-only + API + GitHub
+  commit/run khi có). Exit code: 0 pass, 1 fail, 2 target mơ hồ, 3 thiếu
+  target, 4 không có local server.
+- **Run-ID log (bắt buộc trước mọi integration test):** mỗi lần chạy `ii`
+  tự sinh Run ID `RUN-<YYYYMMDD-HHmmss GMT+7>-<4 ký tự hex>` (không nhập
+  tay) và append một block riêng vào `logs/test_intergration.log`: dòng
+  tiêu đề `=== BẮT ĐẦU INTEGRATION TEST: <target> ===`, thời gian bắt đầu
+  ISO, danh sách task gạch đầu dòng kèm PASS/FAIL/SKIP, dòng
+  `=== KẾT THÚC INTEGRATION TEST: <PASS>/<tổng> ===` + thời gian kết thúc;
+  các block tách bằng dòng trống, không bao giờ ghi đè. Run ID hiện trên
+  báo cáo và trong output `--json` để truy vết. Tắt bằng `--no-log` khi
+  cần.
+- **Không tự deploy:** `ii` chỉ test; không commit/push/deploy. Failure phát
+  hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
+  dưới, trong phạm vi an toàn của task.
+
 ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
 ## Mandatory: Auto-update `coding.md` after every coding task
 
