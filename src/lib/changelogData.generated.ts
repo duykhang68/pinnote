@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T20:36:58.353Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T20:54:27.475Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e45788a",
+  "version": "v2026.12.12.5+333.e45788a",
+  "publicVersion": "v2026.12.12.5",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 03:54:27 GMT+7",
+  "recordedAtIso": "2026-12-11T20:54:27.442Z",
+  "sha": "e45788a5dce1592bbf5c9d9953916339e3adf2d4",
+  "shortSha": "e45788a",
+  "ordinal": 333,
+  "runId": "48873585679",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48873585679",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 374,
+  "deletions": 75,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "6dbf8b7",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 441a67d [PRM-197] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "e45788a",
+    "type": "docs",
+    "scope": "rules",
+    "label": "retire protected-surface rules and scope tasks to admin prompts [PRM-198]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 60,
+    "deletions": 71
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 222,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "441a67d985f418227d01ceacf80528bafa3b1a9c"
+ },
  {
   "id": "deploy-441a67d",
   "version": "v2026.12.12.4+331.441a67d",

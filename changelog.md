@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.5+333.e45788a] — 2 commits lên production
+<!-- deploy-entry sha=e45788a5dce1592bbf5c9d9953916339e3adf2d4 version=v2026.12.12.5+333.e45788a run=48873585679 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 03:54:27 GMT+7 (2026-12-11T20:54:27.442Z)
+- **Commit deploy:** `e45788a5dce1592bbf5c9d9953916339e3adf2d4` (ordinal 333)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48873585679 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +374 / −75 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `6dbf8b7` (changelog) record successful Cloudflare deploy 441a67d [PRM-197] [skip ci]
+- `e45788a` (rules) retire protected-surface rules and scope tasks to admin prompts [PRM-198]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 60 | 71 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 222 | 0 |
+| M | `src/App.tsx` | 3 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.12.4+331.441a67d] — 2 commits lên production
 <!-- deploy-entry sha=441a67d985f418227d01ceacf80528bafa3b1a9c version=v2026.12.12.4+331.441a67d run=48870574851 -->
 
