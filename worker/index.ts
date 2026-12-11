@@ -21,6 +21,7 @@
  *   POST   /api/v1/payments/polar/checkout → Polar hosted checkout (auth, binds Google sub/email)
  *   POST   /api/v1/payments/polar/webhook  → Polar webhook (Standard Webhooks HMAC, D1 grant)
  *   POST   /api/webhooks/polar             → alias of the webhook route above
+ *   GET    /api/netlog/transactions        → NetLog V2 GAS proxy (auth, token server-side)
  * Any other /api/* route: proxied to ORIGIN_URL when set (legacy Node backend),
  * otherwise a bilingual JSON 404.
  */
@@ -79,6 +80,10 @@ export interface Env {
   VIETQR_BANK_BIN?: string;
   VIETQR_ACCOUNT_NO?: string;
   VIETQR_ACCOUNT_NAME?: string;
+  // NetLog (V2): GAS Web App proxy secrets (Pages secrets, never in repo).
+  // Unset either value = NetLog data source not configured (empty state).
+  NETLOG_GAS_URL?: string;
+  NETLOG_GAS_TOKEN?: string;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -389,6 +394,77 @@ function polarReadiness(env: Env) {
 }
 function handlePolarStatus(env: Env): Response {
   return json({ ok: true, data: polarReadiness(env) });
+}
+
+const NETLOG_EMPTY_SUMMARY = {
+  netBalance: 0,
+  totalIncome: 0,
+  totalExpense: 0,
+  savingsRate: 0,
+  transactionCount: 0,
+  lastSyncedAt: null,
+};
+
+/**
+ * NetLog (V2) data proxy: signed-in browser → this Worker (Firebase Bearer,
+ * same check as Polar checkout) → GAS Web App with the server-side token.
+ * The GAS URL/token never reach the frontend bundle.
+ */
+async function handleNetlogTransactions(request: Request, env: Env, url: URL): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
+  const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
+  if (!gasUrl || !gasToken) {
+    return json({ ok: true, configured: false, summary: NETLOG_EMPTY_SUMMARY, transactions: [] });
+  }
+
+  const typeParam = String(url.searchParams.get('type') || 'ALL').toUpperCase();
+  const type = typeParam === 'IN' || typeParam === 'OUT' ? typeParam : 'ALL';
+  let limit = Number.parseInt(url.searchParams.get('limit') || '200', 10);
+  if (!Number.isFinite(limit) || limit < 1) limit = 200;
+  if (limit > 500) limit = 500;
+  const search = String(url.searchParams.get('search') || '').trim().slice(0, 100);
+
+  let target: URL;
+  try {
+    target = new URL(gasUrl);
+  } catch {
+    return err(503, 'NETLOG_NOT_CONFIGURED', 'Nguồn dữ liệu NetLog chưa cấu hình đúng.', 'NetLog data source is misconfigured.');
+  }
+  target.searchParams.set('token', gasToken);
+  target.searchParams.set('type', type);
+  target.searchParams.set('limit', String(limit));
+  if (search) target.searchParams.set('search', search);
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(target.toString(), {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { accept: 'application/json' },
+    });
+  } catch {
+    return err(502, 'NETLOG_UPSTREAM_UNREACHABLE', 'Không kết nối được nguồn dữ liệu NetLog — thử lại sau.', 'Could not reach the NetLog data source — retry later.');
+  }
+  if (!upstream.ok) {
+    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
+  }
+  const data = await upstream.json().catch(() => null) as {
+    ok?: boolean;
+    configured?: boolean;
+    summary?: unknown;
+    transactions?: unknown;
+  } | null;
+  if (!data || data.ok !== true) {
+    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
+  }
+  return json({
+    ok: true,
+    configured: data.configured !== false,
+    summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
+    transactions: Array.isArray(data.transactions) ? data.transactions : [],
+  });
 }
 
 async function handlePolarCheckout(request: Request, env: Env): Promise<Response> {
@@ -1548,6 +1624,7 @@ export default {
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+      if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
