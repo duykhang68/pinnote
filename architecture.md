@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-11T21:16:26.111Z
+Last Synced At: 2026-12-11T21:36:46.186Z
 Sync Mode: MANUAL
-Commit SHA: 194fc9d2001f
+Commit SHA: fc4b13616653
 Scope: LOCAL + GLOBAL
-Content Hash: 14baef26512139a2
+Content Hash: 5f6a209c5d8f9a4c
 
 ## ASCII Sitemap
 
@@ -128,6 +128,7 @@ D1 tables (pinnotedb)
 ---------------------
   account_vaults
   ad_spot_events
+  auth_fail_counts
   direct_ads_state
   finpocket_budgets
   finpocket_checklist

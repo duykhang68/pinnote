@@ -51,322 +51,175 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
-## [rule-test-id] Rule mã định danh test case thống nhất [RULE-TEST-ID]
-<!-- coding-task id=rule-test-id -->
-
-- **Thời điểm ghi nhận:** 2026-12-12 04:36:05 GMT+7 (2026-12-11T21:36:05.253Z)
-- **HEAD lúc ghi:** `8a5f3a24f91c29970ed172fc65e3f724f14afa78` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 1 file · +25 / −0 dòng
-
-### Tóm tắt task / Task summary
-
-- **EN:** Unified test-case ID rule [RULE-TEST-ID]
-- **VI:** Thêm [RULE-TEST-ID] vào AGENTS.md toàn cục và repo: mọi loại test dùng mã chính [<PREFIX>-<MODULE>-<NNN>] (FUNC|INT|SEC|PERF|REG + module viết hoa không dấu + số 3 chữ số từ 001, vd [SEC-SSO-001]); không trùng mã, tăng NNN khi thêm case; mã dimension cũ A1/D3 chỉ là nhãn phụ kèm trong ngoặc ([SEC-SSO-001] (D6)). CVE không bắt buộc (chỉ khi lỗ hổng bên thứ ba đã công bố), CWE nên map để phân loại. Áp dụng vào cột Mã mục của báo cáo ASCII RULE-TEST-REPORT, log và tên file test.
-- **EN:** Adds [RULE-TEST-ID] to global and repo AGENTS.md: every test type uses the primary ID [<PREFIX>-<MODULE>-<NNN>] (FUNC|INT|SEC|PERF|REG + uppercase spaceless module + zero-padded sequence from 001, e.g. [SEC-SSO-001]); no duplicate IDs, increment NNN for new cases; legacy dimension codes (A1, D3) become secondary labels in parentheses ([SEC-SSO-001] (D6)). CVE is optional (only for published third-party vulnerabilities); CWE should be mapped for classification. Applies to the Code column of RULE-TEST-REPORT ASCII tables, logs, and test filenames.
-
-### File thay đổi
-
-| Trạng thái | File | + | − |
-|---|---|---:|---:|
-| M | `AGENTS.md` | 25 | 0 |
-
-### Nội dung code nguyên văn của task
-
-```diff
-diff --git a/AGENTS.md b/AGENTS.md
-index d6d257e..3f8cd0f 100644
---- a/AGENTS.md
-+++ b/AGENTS.md
-@@ -419,6 +419,31 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo
-   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
-   kết quả trước sửa.)
- 
-+### [RULE-TEST-ID] Mã định danh test case — BẮT BUỘC thống nhất
-+
-+Áp dụng cho **mọi** loại test (chức năng, integration, bảo mật, hiệu
-+năng, hồi quy…) trong mọi dự án; thay thế cách đặt mã rời rạc trước đây
-+(chỉ dùng A1, D3… mà không có prefix).
-+
-+- **Format chuẩn:** `[<PREFIX>-<MODULE>-<NNN>]` — PREFIX:
-+  `FUNC | INT | SEC | PERF | REG` (viết hoa); MODULE: tên module/chức
-+  năng viết hoa, không dấu, không space (vd `SSO`, `LOGIN`, `PAYMENT`,
-+  `VAULT`); NNN: số thứ tự 3 chữ số từ `001`. Độ dài khuyến nghị < 40
-+  ký tự. Ví dụ: `[SEC-SSO-001]`, `[FUNC-LOGIN-003]`, `[INT-SSO-005]`.
-+- **Sử dụng:** mã này là định danh chính của test case — dùng trong log
-+  (`logs/test_intergration.log`), báo cáo ASCII (RULE-TEST-REPORT) và
-+  tên file test nếu có. Không dùng mã trùng; thêm case mới cùng module
-+  thì tăng NNN. Mã dimension cũ ([A1], [D3]…) chỉ là nhãn phụ, không
-+  thay thế mã chính.
-+- **CVE/CWE:** CVE **không bắt buộc** — chỉ điền khi lỗ hổng thuộc thư
-+  viện/phần mềm bên thứ ba đã công bố CVE; lỗi nội bộ tự phát hiện để
-+  trống cột CVE. CWE nên map khi xác định được loại điểm yếu (vd
-+  CWE-307, CWE-347) — mã phân loại, không phải mã lỗ hổng cụ thể. Test
-+  không phải bảo mật: không cần CVE/CWE, chỉ dùng mã test case.
-+- **Báo cáo ASCII:** cột “Mã mục” dùng mã chuẩn ở trên, không chỉ dùng
-+  A1/D3 đơn thuần; giữ nhãn dimension thì ghi kèm trong ngoặc:
-+  `[SEC-SSO-001] (D6)`.
-+
- ## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
- ## Multiple tasks at once — STRICTLY sequential
-```
-
-## [rule-task-sequential] Rule tuần tự nhiều task [RULE-TASK-SEQUENTIAL] vào AGENTS.md
-<!-- coding-task id=rule-task-sequential -->
-
-- **Thời điểm ghi nhận:** 2026-12-12 04:33:17 GMT+7 (2026-12-11T21:33:17.906Z)
-- **HEAD lúc ghi:** `9357f2a7fbbf17bcc8c149fbf51efcbe080cacfc` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 1 file · +29 / −0 dòng
-
-### Tóm tắt task / Task summary
-
-- **EN:** Sequential multi-task rule [RULE-TASK-SEQUENTIAL] into AGENTS.md
-- **VI:** Thêm [RULE-TASK-SEQUENTIAL] vào AGENTS.md repo (section riêng sau template 9 chiều) và toàn cục: nhiều task cùng lúc xử lý tuần tự theo đúng thứ tự admin gửi, không song song/gộp commit/báo cáo/nhảy cóc; xong từng task mới sang task kế và báo rõ 'Task N hoàn thành'; báo cáo tách theo task + dòng Đã hoàn thành X/Y task; ngoại lệ duy nhất là admin override thứ tự thủ công rõ ràng (phải xác nhận lại + ghi log override, vẫn tuần tự); task block phải dừng hỏi admin, không tự nhảy task; vi phạm = làm lại tuần tự. Kèm [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc với cột Đề xuất fix phải research code thật.
-- **EN:** Adds [RULE-TASK-SEQUENTIAL] to repo AGENTS.md (own section after the 9-dimension template) and globally: multiple simultaneous tasks run strictly sequentially in the admin's order — no parallelism, no merged commits/reports, no skipped ordering; announce 'Task N complete' before starting N+1; per-task reports/run IDs plus an X/Y completion line; the sole exception is an explicit manual admin ordering override (confirm back, log the override, stay sequential); blocked tasks stop and ask the admin instead of jumping ahead; violations require redoing sequentially. Includes [RULE-TEST-REPORT] mandatory 7-column ASCII reports whose fix column must be researched from real code.
-
-### File thay đổi
-
-| Trạng thái | File | + | − |
-|---|---|---:|---:|
-| M | `AGENTS.md` | 29 | 0 |
-
-### Nội dung code nguyên văn của task
-
-```diff
-diff --git a/AGENTS.md b/AGENTS.md
-index 367f660..d6d257e 100644
---- a/AGENTS.md
-+++ b/AGENTS.md
-@@ -419,6 +419,35 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo
-   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
-   kết quả trước sửa.)
- 
-+## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
-+## Multiple tasks at once — STRICTLY sequential
-+
-+Áp dụng cho mọi trường hợp admin gửi nhiều task trong cùng một
-+message/prompt/phiên, trong mọi dự án (người dùng đặt 12/12/2026).
-+
-+1. **Mặc định tuần tự theo thứ tự xuất hiện (Task 1 → 2 → 3…).** Không chạy
-+   song song; không gộp nhiều task vào một lần sửa code/một commit/một báo
-+   cáo; không nhảy cóc thứ tự không lý do; không bắt đầu Task N+1 khi Task
-+   N chưa hoàn thành (đã fix + verify + báo cáo theo RULE-TEST-REPORT nếu
-+   là test).
-+2. **Task chỉ xong khi** đã trọn vẹn (research → implement → verify → báo
-+   cáo nếu là test/fix), đã xuất báo cáo/kết quả cho admin theo đúng rule
-+   của task đó, không còn bước treo. Xong Task N phải báo rõ **“Task N
-+   hoàn thành”** rồi mới sang N+1 và ghi rõ đang bắt đầu task nào.
-+3. **Báo cáo tách theo từng task:** mỗi task run ID/báo cáo riêng (hoặc
-+   tách phần rõ ràng), không gộp nhiều task vào một bảng. Cuối cùng dòng
-+   tổng kết `Đã hoàn thành X/Y task` + liệt kê task xong/còn treo.
-+4. **Ngoại lệ duy nhất — admin override thứ tự thủ công rõ ràng** (ví dụ
-+   “Ưu tiên task 3 trước”, “Đảo thứ tự: 3 → 1 → 2”, “Chỉ làm task 1
-+   thôi”): agent xác nhận lại thứ tự mới bằng một dòng ngắn, ghi trong log
-+   “thứ tự được admin override”, vẫn tuần tự (chỉ đổi thứ tự). Không tự suy
-+   diễn ưu tiên từ độ quan trọng/độ dài/cảm tính — chỉ admin quyết định.
-+5. **Task bị block:** dừng task đó, báo rõ lý do, hỏi admin “Task N bị
-+   block vì \<lý do\>. Admin muốn bỏ qua làm N+1 hay chờ?” — chờ xác nhận
-+   mới làm tiếp, không tự nhảy task.
-+6. **Vi phạm = làm sai, phải làm lại tuần tự:** chạy song song, gộp task,
-+   hoặc đổi thứ tự không có yêu cầu rõ ràng của admin.
-+
- ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
- ## Mandatory: Auto-update `coding.md` after every coding task
-```
-
-## [prm201-auth-rate-limit-cwe307] Fix [D6] CWE-307: rate-limit lượt xác thực thất bại theo IP + negative-cache token sai ở Worker
+## [prm201-auth-rate-limit-cwe307] Fix [D6] CWE-307: rate-limit lượt xác thực thất bại theo IP qua D1 + negative-cache
 <!-- coding-task id=prm201-auth-rate-limit-cwe307 -->
 
-- **Thời điểm ghi nhận:** 2026-12-12 04:32:50 GMT+7 (2026-12-11T21:32:50.819Z)
-- **HEAD lúc ghi:** `134733da3b850ebe3017831ac438445c5710d64d` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 1 file · +125 / −5 dòng
+- **Thời điểm ghi nhận:** 2026-12-12 04:36:46 GMT+7 (2026-12-11T21:36:46.372Z)
+- **HEAD lúc ghi:** `fc4b1361665399db15b8c3418212fb4a8475cf4e` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +49 / −34 dòng
 
 ### Tóm tắt task / Task summary
 
-- **EN:** Fix [D6] CWE-307: per-IP failed-auth rate limit + rejected-token negative cache in the Worker
-- **VI:** Sửa FAIL duy nhất của báo cáo SSO 2026-12-12 ([D6] CWE-307): trong verifyIdentity (worker/index.ts) chỉ đếm lượt xác thực THẤT BẠI theo IP (CF-Connecting-IP, cửa sổ trượt 60s); >60 lần/phút/IP thì các attempt sai tiếp theo trả 429 AUTH_RATE_LIMITED kèm Retry-After thay vì 401 (token hợp lệ không bị tính nên user thật/shared-NAT không bị vạ lây). Negative-cache bằng Cache API theo SHA-256(token) TTL 60s: token Google đã từ chối (<500) không gọi lại accounts:lookup, chặn đốt quota; lỗi 5xx/mạng phía Google không tính vào quota và không cache để tránh khóa user hợp lệ khi Google sự cố. Không đổi auth flow/JWT validation/contract; không thêm binding (chỉ D1+R2 hiện có), không migration, không chạm DB. Đã kiểm chứng tsc + build:cloudflare xanh; verify trên production sau deploy (flood 429, hết TTL reset 401, regression token giả).
-- **EN:** Fixes the sole FAIL of the 2026-12-12 SSO report ([D6] CWE-307): inside verifyIdentity (worker/index.ts) only FAILED authentications are counted per IP (CF-Connecting-IP, 60s sliding window); beyond 60/min/IP further bad attempts receive 429 AUTH_RATE_LIMITED with Retry-After instead of 401 (valid tokens are never counted, so real users behind shared NAT are unaffected). Negative cache via Cache API keyed by SHA-256(token), TTL 60s: tokens Google already rejected (non-5xx) skip accounts:lookup, stopping quota burn; Google 5xx/network errors are neither counted nor cached so a Google outage cannot lock out valid users. No auth-flow/JWT/contract changes, no new bindings (existing D1+R2 only), no migrations, no DB touched. Verified tsc + build:cloudflare green; production verification after deploy (429 flood, TTL reset to 401, forged-token regression).
+- **EN:** Fix [D6] CWE-307: D1-backed per-IP failed-auth rate limit + negative cache
+- **VI:** Sửa FAIL duy nhất của báo cáo SSO 2026-12-12 ([SEC-AUTH-001] (D6), CWE-307): verifyIdentity (worker/index.ts) chỉ đếm lượt xác thực THẤT BẠI theo IP (CF-Connecting-IP), cửa sổ theo phút; >60/phút/IP thì attempt sai tiếp theo trả 429 AUTH_RATE_LIMITED + Retry-After thay vì 401, token hợp lệ không bao giờ bị tính (shared-NAT an toàn). Bản đầu dùng Map in-memory bị chia theo isolate (verify production: flood 75 token rác vẫn 75x401 dù IP/colo ổn định HKG, negcache đã chạy 0.39s→0.17s) nên chuyển counter sang D1 toàn cục auth_fail_counts (migration 0011, ip_hash=SHA256(IP), PK ip_hash+minute_bucket, RETURNING fail_count, đọc trước-ngừng-ghi khi quá ngưỡng, GC bucket cũ); negative-cache Cache API theo SHA-256(token) TTL 60s; lỗi 5xx/mạng phía Google không tính quota/không cache. Không đổi auth flow/JWT validation/contract; tsc + build:cloudflare + arch:sync xanh; verify flood 429 trên production sau deploy.
+- **EN:** Fixes the sole FAIL of the 2026-12-12 SSO report ([SEC-AUTH-001] (D6), CWE-307): verifyIdentity (worker/index.ts) counts only FAILED authentications per IP (CF-Connecting-IP) in per-minute buckets; beyond 60/min/IP further bad attempts get 429 AUTH_RATE_LIMITED + Retry-After instead of 401, and valid tokens are never counted (shared-NAT safe). The first iteration used an in-memory Map which undercounts across Worker isolates (production proof: 75 garbage tokens all returned 401 despite stable egress IP/HKG colo, while the negative cache already worked at 0.39s→0.17s), so the counter moved to a global D1 table auth_fail_counts (migration 0011, ip_hash=SHA256(IP), PK ip_hash+minute_bucket, RETURNING fail_count, read-before-write stops writes past the limit, stale-bucket GC); Cache API negative cache keyed by SHA-256(token) TTL 60s; Google 5xx/network errors are neither counted nor cached. No auth-flow/JWT/contract changes; tsc + build:cloudflare + arch:sync green; production 429-flood verification after deploy.
 
 ### File thay đổi
 
 | Trạng thái | File | + | − |
 |---|---|---:|---:|
-| M | `worker/index.ts` | 125 | 5 |
+| M | `architecture.md` | 4 | 3 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 41 | 27 |
+| A? | `migrations/0011_auth_fail_counts.sql` | binary | binary |
 
 ### Nội dung code nguyên văn của task
 
-```diff
+````diff
+diff --git a/architecture.md b/architecture.md
+index 7db55d6..dcc8680 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-11T21:16:26.111Z
++Last Synced At: 2026-12-11T21:36:46.186Z
+ Sync Mode: MANUAL
+-Commit SHA: 194fc9d2001f
++Commit SHA: fc4b13616653
+ Scope: LOCAL + GLOBAL
+-Content Hash: 14baef26512139a2
++Content Hash: 5f6a209c5d8f9a4c
+ 
+ ## ASCII Sitemap
+ 
+@@ -128,6 +128,7 @@ D1 tables (pinnotedb)
+ ---------------------
+   account_vaults
+   ad_spot_events
++  auth_fail_counts
+   direct_ads_state
+   finpocket_budgets
+   finpocket_checklist
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 28fe791..1605f90 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-11T21:16:26.111Z",
++  "generatedAt": "2026-12-11T21:36:46.186Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "194fc9d2001f",
+-  "contentHash": "14baef26512139a2"
++  "commitSha": "fc4b13616653",
++  "contentHash": "5f6a209c5d8f9a4c"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:16:26.111Z\nSync Mode: MANUAL\nCommit SHA: 194fc9d2001f\nScope: LOCAL + GLOBAL\nContent Hash: 14baef26512139a2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:36:46.186Z\nSync Mode: MANUAL\nCommit SHA: fc4b13616653\nScope: LOCAL + GLOBAL\nContent Hash: 5f6a209c5d8f9a4c\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
 diff --git a/worker/index.ts b/worker/index.ts
-index c1b524d..3589c21 100644
+index 3589c21..d06d4ee 100644
 --- a/worker/index.ts
 +++ b/worker/index.ts
-@@ -129,20 +129,38 @@ function err(status: number, code: string, vi: string, en: string, lang: ApiLang
- async function verifyIdentity(request: Request, env: Env): Promise<Identity | null> {
+@@ -130,8 +130,8 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
    const auth = request.headers.get('authorization') || '';
    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
--  if (token.length < 40 || token.startsWith('pn_live_')) return null;
-+  const ip = clientIp(request);
-+  const fail = (): null => {
-+    const retryAfter = recordAuthFailure(ip);
-+    if (retryAfter > 0) throw new AuthRateLimitedError(retryAfter);
-+    return null;
-+  };
-+  if (token.length < 40 || token.startsWith('pn_live_')) return fail();
-   const apiKey = (firebaseConfig as { apiKey?: string }).apiKey;
-   if (!apiKey) return null;
-   try {
-+    const tokenHash = await sha256Hex(token);
-+    if (await authNegCacheHas(tokenHash)) return fail();
-     const resp = await fetch(
-       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-       { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: token }) }
-     );
--    if (!resp.ok) return null;
-+    // Google-side failure (5xx / network throw below): do not count against
-+    // the client and do not negative-cache — valid users must not be locked
-+    // out by a Google outage.
-+    if (resp.status >= 500) return null;
-+    if (!resp.ok) {
-+      await authNegCachePut(tokenHash);
-+      return fail();
-+    }
-     const payload = (await resp.json()) as {
-       users?: Array<{ localId?: string; email?: string; displayName?: string; emailVerified?: boolean; providerUserInfo?: Array<{ providerId?: string; rawId?: string; email?: string }> }>;
-     };
-     const user = payload.users?.[0];
--    if (!user?.localId) return null;
-+    if (!user?.localId) {
-+      await authNegCachePut(tokenHash);
-+      return fail();
-+    }
-     const g = user.providerUserInfo?.find((p) => p.providerId === 'google.com');
-     const sub = String(g?.rawId || user.localId).trim();
-     const email = String(g?.email || user.email || '').trim().toLowerCase();
-@@ -151,12 +169,98 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
-       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
-     ]);
-     return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
--  } catch {
-+  } catch (error) {
-+    if (error instanceof AuthRateLimitedError) throw error;
+   const ip = clientIp(request);
+-  const fail = (): null => {
+-    const retryAfter = recordAuthFailure(ip);
++  const fail = async (): Promise<null> => {
++    const retryAfter = await countAuthFailure(env, ip);
+     if (retryAfter > 0) throw new AuthRateLimitedError(retryAfter);
      return null;
-   }
- }
+   };
+@@ -177,9 +177,13 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
  
  const needAuth = (lang: ApiLang = 'vi') => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.', lang);
-+
-+// CWE-307: throttle repeated FAILED auth attempts per IP. Only failures are
-+// counted, so a valid token (legit user, even behind shared NAT) is never
-+// throttled; >60 failures/60s turns the 401 into a 429 + Retry-After.
-+class AuthRateLimitedError extends Error {
-+  readonly retryAfter: number;
-+  constructor(retryAfter: number) {
-+    super('AUTH_RATE_LIMITED');
-+    this.retryAfter = retryAfter;
-+  }
-+}
-+const AUTH_FAIL_LIMIT = 60;
-+const AUTH_FAIL_WINDOW_MS = 60_000;
-+const authFailuresByIp = new Map<string, number[]>();
-+function clientIp(request: Request): string {
-+  // CF-Connecting-IP is set by Cloudflare at the edge; never trust XFF here.
-+  return request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
-+}
-+function recordAuthFailure(ip: string): number {
-+  const now = Date.now();
-+  const cutoff = now - AUTH_FAIL_WINDOW_MS;
-+  let list = authFailuresByIp.get(ip);
-+  if (!list) {
-+    list = [];
-+    authFailuresByIp.set(ip, list);
-+  }
-+  while (list.length > 0 && list[0] <= cutoff) list.shift();
-+  list.push(now);
-+  if (authFailuresByIp.size > 5000) {
-+    let excess = authFailuresByIp.size - 1000;
-+    for (const key of authFailuresByIp.keys()) {
-+      if (excess <= 0) break;
-+      authFailuresByIp.delete(key);
-+      excess -= 1;
-+    }
-+  }
-+  if (list.length > AUTH_FAIL_LIMIT) {
-+    return Math.max(1, Math.ceil((list[0] + AUTH_FAIL_WINDOW_MS - now) / 1000));
-+  }
-+  return 0;
-+}
-+// Negative cache: a token Google already rejected is not re-verified for 60s
-+// (stops quota burn on accounts:lookup). Keyed by SHA-256(token) — the raw
-+// token is never stored. Cache API needs no binding; failures fail open.
-+type AuthNegCache = {
-+  match: (key: Request) => Promise<unknown>;
-+  put: (key: Request, value: Response) => Promise<unknown>;
-+};
-+function authNegCache(): AuthNegCache | null {
-+  try {
-+    return (globalThis as { caches?: { default?: AuthNegCache } }).caches?.default ?? null;
-+  } catch {
-+    return null;
-+  }
-+}
-+function authNegCacheKey(tokenHash: string): Request {
-+  return new Request(`https://pinnote-auth-negcache.invalid/${tokenHash}`);
-+}
-+async function sha256Hex(text: string): Promise<string> {
-+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-+}
-+async function authNegCacheHas(tokenHash: string): Promise<boolean> {
-+  const cache = authNegCache();
-+  if (!cache) return false;
-+  try {
-+    return Boolean(await cache.match(authNegCacheKey(tokenHash)));
-+  } catch {
-+    return false;
-+  }
-+}
-+async function authNegCachePut(tokenHash: string): Promise<void> {
-+  const cache = authNegCache();
-+  if (!cache) return;
-+  try {
-+    await cache.put(
-+      authNegCacheKey(tokenHash),
-+      new Response('{"ok":false}', {
-+        headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=60' },
-+      }),
-+    );
-+  } catch {
-+    /* Cache API unavailable — rate limiting still applies */
-+  }
-+}
- const noDb = (lang: ApiLang = 'vi') => err(503, 'DB_NOT_BOUND', 'Chưa gắn D1 pinnotedb.', 'D1 binding pinnotedb is not attached.', lang);
- const noR2 = (lang: ApiLang = 'vi') => err(503, 'R2_NOT_BOUND', 'Chưa gắn R2 pinnote-media.', 'R2 binding pinnote-media is not attached.', lang);
  
-@@ -2249,7 +2353,23 @@ export default {
-       }
-       if (url.pathname.startsWith('/api/')) return await proxyToOrigin(request, env, url);
-       return new Response('Not Found', { status: 404 });
--    } catch {
-+    } catch (error) {
-+      if (error instanceof AuthRateLimitedError) {
-+        return json(
-+          {
-+            ok: false,
-+            error: {
-+              code: 'AUTH_RATE_LIMITED',
-+              message:
-+                requestLang(request) === 'en'
-+                  ? 'Too many failed authentication attempts. Try again in a few minutes.'
-+                  : 'Quá nhiều lần xác thực thất bại. Thử lại sau ít phút.',
-+            },
-+          },
-+          429,
-+          { 'retry-after': String(error.retryAfter) },
-+        );
-+      }
-       return err(500, 'INTERNAL_ERROR', 'Lỗi máy chủ.', 'Server error.');
+-// CWE-307: throttle repeated FAILED auth attempts per IP. Only failures are
+-// counted, so a valid token (legit user, even behind shared NAT) is never
+-// throttled; >60 failures/60s turns the 401 into a 429 + Retry-After.
++// CWE-307: throttle repeated FAILED auth attempts per IP, counted in D1
++// (auth_fail_counts, table `0011_auth_fail_counts.sql`) so the counter is
++// global — an in-isolate Map undercounts because requests spread across
++// isolates. Only failures are counted, so a valid token (legit user, even
++// behind shared NAT) is never throttled; >60 failures in the current minute
++// bucket turns further bad attempts into 429 + Retry-After. IPs are stored
++// SHA-256-hashed; writes stop once over the limit (read-only past it).
+ class AuthRateLimitedError extends Error {
+   readonly retryAfter: number;
+   constructor(retryAfter: number) {
+@@ -188,34 +192,44 @@ class AuthRateLimitedError extends Error {
+   }
+ }
+ const AUTH_FAIL_LIMIT = 60;
+-const AUTH_FAIL_WINDOW_MS = 60_000;
+-const authFailuresByIp = new Map<string, number[]>();
+ function clientIp(request: Request): string {
+   // CF-Connecting-IP is set by Cloudflare at the edge; never trust XFF here.
+   return request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
+ }
+-function recordAuthFailure(ip: string): number {
+-  const now = Date.now();
+-  const cutoff = now - AUTH_FAIL_WINDOW_MS;
+-  let list = authFailuresByIp.get(ip);
+-  if (!list) {
+-    list = [];
+-    authFailuresByIp.set(ip, list);
+-  }
+-  while (list.length > 0 && list[0] <= cutoff) list.shift();
+-  list.push(now);
+-  if (authFailuresByIp.size > 5000) {
+-    let excess = authFailuresByIp.size - 1000;
+-    for (const key of authFailuresByIp.keys()) {
+-      if (excess <= 0) break;
+-      authFailuresByIp.delete(key);
+-      excess -= 1;
++async function countAuthFailure(env: Env, ip: string): Promise<number> {
++  const db = env.PINNOTE_DB;
++  if (!db) return 0;
++  const nowSec = Math.floor(Date.now() / 1000);
++  const bucket = Math.floor(nowSec / 60);
++  const retryAfter = Math.max(1, 60 - (nowSec % 60));
++  try {
++    const ipHash = await sha256Hex(ip);
++    const existing = await db
++      .prepare('SELECT fail_count FROM auth_fail_counts WHERE ip_hash = ? AND minute_bucket = ?')
++      .bind(ipHash, bucket)
++      .first<{ fail_count: number }>();
++    if ((existing?.fail_count ?? 0) >= AUTH_FAIL_LIMIT) return retryAfter;
++    const inserted = await db
++      .prepare(
++        `INSERT INTO auth_fail_counts (ip_hash, minute_bucket, fail_count) VALUES (?, ?, 1)
++         ON CONFLICT(ip_hash, minute_bucket) DO UPDATE SET fail_count = fail_count + 1
++         RETURNING fail_count`,
++      )
++      .bind(ipHash, bucket)
++      .first<{ fail_count: number }>();
++    const count = inserted?.fail_count ?? 0;
++    if (count === 1) {
++      // Amortized GC: once per IP per minute, drop buckets older than 2 min.
++      await db
++        .prepare('DELETE FROM auth_fail_counts WHERE minute_bucket < ?')
++        .bind(bucket - 2)
++        .run()
++        .catch(() => undefined);
      }
-   },
-```
++    return count > AUTH_FAIL_LIMIT ? retryAfter : 0;
++  } catch {
++    return 0;
+   }
+-  if (list.length > AUTH_FAIL_LIMIT) {
+-    return Math.max(1, Math.ceil((list[0] + AUTH_FAIL_WINDOW_MS - now) / 1000));
+-  }
+-  return 0;
+ }
+ // Negative cache: a token Google already rejected is not re-verified for 60s
+ // (stops quota burn on accounts:lookup). Keyed by SHA-256(token) — the raw
+````
 
 ## [ii-integration-test-shortcut] Phím tắt ii + template 9 chiều [A1]–[I2] + [RULE-TEST-REPORT] bảng ASCII bắt buộc
 <!-- coding-task id=ii-integration-test-shortcut -->

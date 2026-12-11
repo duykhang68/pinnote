@@ -130,8 +130,8 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
   const auth = request.headers.get('authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const ip = clientIp(request);
-  const fail = (): null => {
-    const retryAfter = recordAuthFailure(ip);
+  const fail = async (): Promise<null> => {
+    const retryAfter = await countAuthFailure(env, ip);
     if (retryAfter > 0) throw new AuthRateLimitedError(retryAfter);
     return null;
   };
@@ -177,9 +177,13 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
 
 const needAuth = (lang: ApiLang = 'vi') => err(401, 'AUTH_REQUIRED', 'Cần đăng nhập Google SSO.', 'Sign in with Google SSO.', lang);
 
-// CWE-307: throttle repeated FAILED auth attempts per IP. Only failures are
-// counted, so a valid token (legit user, even behind shared NAT) is never
-// throttled; >60 failures/60s turns the 401 into a 429 + Retry-After.
+// CWE-307: throttle repeated FAILED auth attempts per IP, counted in D1
+// (auth_fail_counts, table `0011_auth_fail_counts.sql`) so the counter is
+// global — an in-isolate Map undercounts because requests spread across
+// isolates. Only failures are counted, so a valid token (legit user, even
+// behind shared NAT) is never throttled; >60 failures in the current minute
+// bucket turns further bad attempts into 429 + Retry-After. IPs are stored
+// SHA-256-hashed; writes stop once over the limit (read-only past it).
 class AuthRateLimitedError extends Error {
   readonly retryAfter: number;
   constructor(retryAfter: number) {
@@ -188,34 +192,44 @@ class AuthRateLimitedError extends Error {
   }
 }
 const AUTH_FAIL_LIMIT = 60;
-const AUTH_FAIL_WINDOW_MS = 60_000;
-const authFailuresByIp = new Map<string, number[]>();
 function clientIp(request: Request): string {
   // CF-Connecting-IP is set by Cloudflare at the edge; never trust XFF here.
   return request.headers.get('cf-connecting-ip')?.trim() || 'unknown';
 }
-function recordAuthFailure(ip: string): number {
-  const now = Date.now();
-  const cutoff = now - AUTH_FAIL_WINDOW_MS;
-  let list = authFailuresByIp.get(ip);
-  if (!list) {
-    list = [];
-    authFailuresByIp.set(ip, list);
-  }
-  while (list.length > 0 && list[0] <= cutoff) list.shift();
-  list.push(now);
-  if (authFailuresByIp.size > 5000) {
-    let excess = authFailuresByIp.size - 1000;
-    for (const key of authFailuresByIp.keys()) {
-      if (excess <= 0) break;
-      authFailuresByIp.delete(key);
-      excess -= 1;
+async function countAuthFailure(env: Env, ip: string): Promise<number> {
+  const db = env.PINNOTE_DB;
+  if (!db) return 0;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const bucket = Math.floor(nowSec / 60);
+  const retryAfter = Math.max(1, 60 - (nowSec % 60));
+  try {
+    const ipHash = await sha256Hex(ip);
+    const existing = await db
+      .prepare('SELECT fail_count FROM auth_fail_counts WHERE ip_hash = ? AND minute_bucket = ?')
+      .bind(ipHash, bucket)
+      .first<{ fail_count: number }>();
+    if ((existing?.fail_count ?? 0) >= AUTH_FAIL_LIMIT) return retryAfter;
+    const inserted = await db
+      .prepare(
+        `INSERT INTO auth_fail_counts (ip_hash, minute_bucket, fail_count) VALUES (?, ?, 1)
+         ON CONFLICT(ip_hash, minute_bucket) DO UPDATE SET fail_count = fail_count + 1
+         RETURNING fail_count`,
+      )
+      .bind(ipHash, bucket)
+      .first<{ fail_count: number }>();
+    const count = inserted?.fail_count ?? 0;
+    if (count === 1) {
+      // Amortized GC: once per IP per minute, drop buckets older than 2 min.
+      await db
+        .prepare('DELETE FROM auth_fail_counts WHERE minute_bucket < ?')
+        .bind(bucket - 2)
+        .run()
+        .catch(() => undefined);
     }
+    return count > AUTH_FAIL_LIMIT ? retryAfter : 0;
+  } catch {
+    return 0;
   }
-  if (list.length > AUTH_FAIL_LIMIT) {
-    return Math.max(1, Math.ceil((list[0] + AUTH_FAIL_WINDOW_MS - now) / 1000));
-  }
-  return 0;
 }
 // Negative cache: a token Google already rejected is not re-verified for 60s
 // (stops quota burn on accounts:lookup). Keyed by SHA-256(token) — the raw
