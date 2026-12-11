@@ -6,9 +6,113 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:52:15.826Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T16:09:03.216Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2bf0d25",
+  "version": "v2026.12.11.86+317.2bf0d25",
+  "publicVersion": "v2026.12.11.86",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 23:09:03 GMT+7",
+  "recordedAtIso": "2026-12-11T16:09:03.183Z",
+  "sha": "2bf0d25011fb68721580281983c59893b0bdf439",
+  "shortSha": "2bf0d25",
+  "ordinal": 317,
+  "runId": "48821539261",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48821539261",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 10,
+  "additions": 1876,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "2bf0d25",
+    "type": "feat",
+    "scope": "finpocket",
+    "label": "new finance app merging HSBC feed with manual ledger and budgets [PRM-194]",
+    "body": ""
+   },
+   {
+    "shortSha": "f820f77",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7fd72c8 [PRM-193] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 401,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/FinPocketView.tsx",
+    "additions": 874,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/finpocketClient.ts",
+    "additions": 93,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/types/finpocket.ts",
+    "additions": 87,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 241,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "7fd72c80f8f95f41133fb259e133a7064938695f"
+ },
  {
   "id": "deploy-7fd72c8",
   "version": "v2026.12.11.85+315.7fd72c8",
@@ -13365,6 +13469,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2bf0d25",
+  "version": "v2026.12.11.86",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Finpocket — new finance app merging HSBC feed with manual ledger and budgets [PRM-194]",
+  "titleEn": "Finpocket — new finance app merging HSBC feed with manual ledger and budgets [PRM-194]",
+  "changesVi": [
+   "Finpocket — new finance app merging HSBC feed with manual ledger and budgets [PRM-194]"
+  ],
+  "changesEn": [
+   "Finpocket — new finance app merging HSBC feed with manual ledger and budgets [PRM-194]"
+  ],
+  "sourceSha": "2bf0d25011fb68721580281983c59893b0bdf439",
+  "sourceShortSha": "2bf0d25"
+ },
  {
   "id": "auto-7fd72c8",
   "version": "v2026.12.11.85",
