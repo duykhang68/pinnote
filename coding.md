@@ -51,6 +51,68 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm204-kien-truc-monetization-0046] Publish bài Internal Techblog 0046: Kiến trúc PinNote & Chiến lược Monetization Hybrid (bản đã hiệu chỉnh khớp code)
+<!-- coding-task id=prm204-kien-truc-monetization-0046 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 06:48:39 GMT+7 (2026-12-11T23:48:39.633Z)
+- **HEAD lúc ghi:** `526829740df10f63c6c1f5ab6b4024bd4f68545b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +27 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Publish Internal Techblog 0046: PinNote Architecture & Hybrid Monetization Strategy (corrected to match code)
+- **VI:** Tạo file nguồn content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md từ bài audit 12/2026 đã hiệu chỉnh 100% với code hiện tại: funnel tracking đã có hạ tầng đầy đủ (D1 monetization_events, POST /api/track/monetization allowlist, server-side checkout_complete/trial_redeem, dashboard /admin/funnel) và phần còn thiếu là baseline 7 ngày; Flash $1 daily-limit checkout đã bị Worker chặn ngoài cửa sổ nhưng plan còn treo trên catalogue; cơ chế Demo Key PRO-2026-UNLOCK đã bị gỡ khỏi code, chỉ còn sót copy hiển thị và hướng dẫn README. Bỏ sạch thẻ cite trong văn bản gốc. Sau commit sẽ dry-run rồi publish thật lên D1 pinnotedb.internal_techblog_posts qua scripts/publish-internal-techblog.mjs.
+- **EN:** Created source file content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md from the 12/2026 audit article corrected 100% against current code: funnel tracking infrastructure already exists (D1 monetization_events, POST /api/track/monetization allowlist, server-side checkout_complete/trial_redeem, /admin/funnel dashboard) and the missing piece is the 7-day baseline; the $1 Flash daily-limit checkout is already blocked by the Worker outside its window but the plan still hangs on the catalogue; the PRO-2026-UNLOCK demo-key mechanism was removed from code, with only display copy and README guidance left to clean. Removed all cite tags from the source text. After committing, dry-run then publish for real to D1 pinnotedb.internal_techblog_posts via scripts/publish-internal-techblog.mjs.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 27 | 0 |
+| A? | `content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index 36bd1e1..a22e29e 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,33 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [prm204-kien-truc-monetization-0046] Publish bài Internal Techblog 0046: Kiến trúc PinNote & Chiến lược Monetization Hybrid (bản đã hiệu chỉnh khớp code)
++<!-- coding-task id=prm204-kien-truc-monetization-0046 -->
++
++- **Thời điểm ghi nhận:** 2026-12-12 06:48:26 GMT+7 (2026-12-11T23:48:26.867Z)
++- **HEAD lúc ghi:** `526829740df10f63c6c1f5ab6b4024bd4f68545b` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 3 file · +0 / −0 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Publish Internal Techblog 0046: PinNote Architecture & Hybrid Monetization Strategy (corrected to match code)
++- **VI:** Tạo file nguồn content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md từ bài audit 12/2026 đã hiệu chỉnh 100% với code hiện tại: funnel tracking đã có hạ tầng đầy đủ (D1 monetization_events, POST /api/track/monetization allowlist, server-side checkout_complete/trial_redeem, dashboard /admin/funnel) và phần còn thiếu là baseline 7 ngày; Flash $1 daily-limit checkout đã bị Worker chặn ngoài cửa sổ nhưng plan còn treo trên catalogue; cơ chế Demo Key PRO-2026-UNLOCK đã bị gỡ khỏi code, chỉ còn sót copy hiển thị và hướng dẫn README. Bỏ sạch thẻ cite trong văn bản gốc. Sau commit sẽ dry-run rồi publish thật lên D1 pinnotedb.internal_techblog_posts qua scripts/publish-internal-techblog.mjs.
++- **EN:** Created source file content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md from the 12/2026 audit article corrected 100% against current code: funnel tracking infrastructure already exists (D1 monetization_events, POST /api/track/monetization allowlist, server-side checkout_complete/trial_redeem, /admin/funnel dashboard) and the missing piece is the 7-day baseline; the $1 Flash daily-limit checkout is already blocked by the Worker outside its window but the plan still hangs on the catalogue; the PRO-2026-UNLOCK demo-key mechanism was removed from code, with only display copy and README guidance left to clean. Removed all cite tags from the source text. After committing, dry-run then publish for real to D1 pinnotedb.internal_techblog_posts via scripts/publish-internal-techblog.mjs.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| A? | `LOCALE.tsv` | binary | binary |
++| A? | `content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md` | binary | binary |
++| A? | `money.md` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++```diff
++(không có diff — file nhị phân hoặc task rỗng)
++```
++
+ ## [phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609] Phễu Monetization 7 ngày + dashboard /admin/funnel
+ <!-- coding-task id=phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609 -->
+````
+
 ## [phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609] Phễu Monetization 7 ngày + dashboard /admin/funnel
 <!-- coding-task id=phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609 -->
 
