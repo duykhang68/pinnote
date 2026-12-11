@@ -51,198 +51,176 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
-## [ii-integration-test-shortcut] Phím tắt ii (run-ID log + Cloudflare DB) + luật CI tự sửa tới xanh + template test 9 chiều [A1]–[I2]
+## [ii-integration-test-shortcut] Phím tắt ii + template 9 chiều [A1]–[I2] + [RULE-TEST-REPORT] bảng ASCII bắt buộc
 <!-- coding-task id=ii-integration-test-shortcut -->
 
-- **Thời điểm ghi nhận:** 2026-12-12 04:29:32 GMT+7 (2026-12-11T21:29:32.175Z)
-- **HEAD lúc ghi:** `98c83af63c2386a8af9a7e3f60ab3a27d62712aa` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 3 file · +110 / −4 dòng
+- **Thời điểm ghi nhận:** 2026-12-12 04:31:19 GMT+7 (2026-12-11T21:31:19.056Z)
+- **HEAD lúc ghi:** `850f5190b4bd22fa2e1240f5c4ac6cfbe70bf704` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +79 / −12 dòng
 
 ### Tóm tắt task / Task summary
 
-- **EN:** ii shortcut (run-ID log + Cloudflare DB) + red-CI self-fix rule + 9-dimension test template [A1]–[I2]
-- **VI:** Hoàn thiện hệ phím tắt ii: (1) runner scripts/ii-test.mjs — hỏi tên chức năng/routing URL, map qua architecture.md, test local 3000→8787 (tự bật/tắt dev server) và prod shday.app, chỉ GET/HEAD không ghi dữ liệu; mỗi lần chạy tự sinh Run ID RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> append block vào logs/test_intergration.log, gắn mã template [A1]/[B1]/[D1]/[I2] cho từng task; báo cáo ASCII PASS/FAIL/SKIP + tiêu chí Cloudflare DB liên quan (D1 pinnotedb/R2 kèm bảng hoặc Không có DB trực tiếp). (2) Luật CI đỏ sau push = đọc log gốc + kinh nghiệm tích lũy, tự sửa tới xanh, không bắt admin sửa tay. (3) Template integration test 9 chiều [A1]–[I2] bắt buộc mọi chức năng (Phần 1 run-ID/mã mục/SKIP có lý do, Phần 2 nhóm A–I ưu tiên failure/abuse, Phần 3 format báo cáo + coverage/lỗ hổng CWE/fix, Phần 4 không happy-path-only, không tự sửa code để test PASS) trong AGENTS.md repo + toàn cục + command /ii. (4) Đánh giá bảo mật SSO: 11 PASS/1 FAIL CWE-307 rate-limit/2 SKIP, báo cáo docs/security-sso-assessment-2026-12-12.md. Kèm bin ii + npm link, alias zsh, chmod +x.
-- **EN:** Completes the ii shortcut system: (1) scripts/ii-test.mjs runner — prompts for feature/route, maps via architecture.md, tests local 3000→8787 (auto dev server) and prod shday.app, GET/HEAD only; each run auto-generates RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex> appended to logs/test_intergration.log, every task tagged with template codes [A1]/[B1]/[D1]/[I2]; ASCII PASS/FAIL/SKIP report + related-Cloudflare-DB criterion. (2) Red-CI-after-push rule: read raw logs + accumulated experience, self-fix until green, never make the admin fix by hand. (3) Mandatory 9-dimension [A1]–[I2] integration-test template for every feature (Part 1 run-ID/code-mapping/SKIP-with-reason, Part 2 groups A–I failure-first, Part 3 report format + coverage/CWE/fixes, Part 4 no happy-path-only, never edit code to force PASS) in repo + global AGENTS.md and the /ii command. (4) SSO security assessment: 11 PASS / 1 FAIL CWE-307 rate-limit / 2 SKIP, report in docs/security-sso-assessment-2026-12-12.md. Plus bin ii + npm link, zsh alias, chmod +x.
+- **EN:** ii shortcut + 9-dimension template [A1]–[I2] + mandatory ASCII [RULE-TEST-REPORT]
+- **VI:** Lưu Global Rule [RULE-TEST-REPORT] vào AGENTS.md toàn cục và Phần 3 template trong AGENTS.md repo: mọi báo cáo integration test phải là bảng ASCII thuần 7 cột (Mã mục · Hạng mục · Trạng thái · Bằng chứng · Mức độ · CWE · Đề xuất fix), cấm markdown table; cột Đề xuất fix bắt buộc research code thật, cụ thể tới file/hành động, cấm câu chung chung, chưa chắc ghi cần research thêm; tổng kết gồm dòng Tổng PASS/FAIL/SKIP, FAIL theo mức độ, Run ID + đường dẫn log; thiếu bảng/fix cùi = task chưa hoàn thành. Runner ii nâng lên bảng 7 cột: hàng FAIL tự gắn Mức độ/CWE/Đề xuất fix theo hạng mục (vd Admin API → CWE-862 + chỉ đúng verifyIdentity/needAuth trong worker/index.ts/server.ts), in danh sách FAIL theo mức độ; đã kiểm chứng đường PASS (sso prod) và FAIL (base chết, exit 1). Kèm luật CI tự sửa tới xanh, run-ID log, tiêu chí Cloudflare DB, template 9 chiều [A1]–[I2], đánh giá bảo mật SSO.
+- **EN:** Saves the Global Rule [RULE-TEST-REPORT] into global AGENTS.md and Part 3 of the repo template: every integration-test report must be a pure ASCII table with 7 columns (Code · Item · Status · Evidence · Severity · CWE · Proposed fix), markdown tables banned; the fix column requires researching real code and actionable file-level proposals (generic filler banned; write 'needs more research' instead of fabricating); mandatory summary lines (totals, FAILs by severity, Run ID + log path); missing table or filler fix = task incomplete. The ii runner now prints the 7-column table: FAIL rows auto-carry severity/CWE/specific fix per item (e.g. Admin API → CWE-862 + exact verifyIdentity/needAuth locations in worker/index.ts/server.ts) and a severity-sorted FAIL list; verified on PASS (prod sso) and FAIL (dead base, exit 1) paths. Plus red-CI self-fix rule, run-ID logging, Cloudflare DB criterion, 9-dimension template, and the SSO security assessment.
 
 ### File thay đổi
 
 | Trạng thái | File | + | − |
 |---|---|---:|---:|
-| M | `.opencode/commands/ii.md` | 2 | 1 |
-| M | `AGENTS.md` | 95 | 0 |
-| M | `scripts/ii-test.mjs` | 13 | 3 |
+| M | `.opencode/commands/ii.md` | 1 | 1 |
+| M | `AGENTS.md` | 29 | 6 |
+| M | `scripts/ii-test.mjs` | 49 | 5 |
 
 ### Nội dung code nguyên văn của task
 
 ````diff
 diff --git a/.opencode/commands/ii.md b/.opencode/commands/ii.md
-index 988d6e7..0dabddd 100644
+index 0dabddd..ecdd8db 100644
 --- a/.opencode/commands/ii.md
 +++ b/.opencode/commands/ii.md
-@@ -16,7 +16,8 @@ npm run ii -- --target="<target>" --env=local
- - `--env=prod`: test `https://shday.app`.
- - `--env=both`: local trước, prod sau.
- - Xem route map: `npm run ii -- --list`.
--- Mỗi lần chạy tự sinh **Run ID** (`RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>`) và ghi một block append-only vào `logs/test_intergration.log` (header BẮT ĐẦU, thời gian bắt đầu, danh sách task PASS/FAIL/SKIP gạch đầu dòng, footer KẾT THÚC + thời gian kết thúc, tách block bằng dòng trống). Tắt bằng `--no-log`, đổi đường dẫn bằng `--log <path>`.
-+- Mỗi lần chạy tự sinh **Run ID** (`RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>`) và ghi một block append-only vào `logs/test_intergration.log` (header BẮT ĐẦU, thời gian bắt đầu, danh sách task PASS/FAIL/SKIP gạch đầu dòng gắn mã template như `[A1]`/`[D3]`, footer KẾT THÚC + thời gian kết thúc, tách block bằng dòng trống). Tắt bằng `--no-log`, đổi đường dẫn bằng `--log <path>`.
-+- **Template 9 chiều bắt buộc:** đi qua toàn bộ [A1]–[I2] trong `AGENTS.md` (mục "Template integration test 9 chiều"), ưu tiên failure/abuse trước happy path; chiều không áp dụng → SKIP kèm lý do. Báo cáo cuối gồm bảng coverage + danh sách lỗ hổng theo mức độ (CWE) + đề xuất fix. Không tự sửa code để test PASS khi chưa được yêu cầu riêng.
+@@ -23,4 +23,4 @@ Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset
  
- Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset JS/CSS, auth/SSO gate (admin API phải 401/403 khi chưa đăng nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ read-only khi có browser/session; nếu không ghi SKIP kèm lý do.
+ An toàn: chỉ GET/HEAD; không POST/PUT/DELETE, không ghi D1/R2, không tạo dữ liệu test; không sửa `/focus` hay legacy `/orange/*` trong lúc test; không commit/push/deploy khi chạy `ii`.
  
+-Báo cáo tiếng Việt: bảng ASCII PASS/FAIL/SKIP + bằng chứng, `GHI CHÚ`, tiêu chí **Cloudflare DB liên quan** (D1/R2 + bảng liên quan, hoặc “Không có DB nào bị chạm”), khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
++Báo cáo tiếng Việt: **bảng ASCII 7 cột** theo RULE-TEST-REPORT (Mã mục [A1]–[I2] · Hạng mục · Trạng thái · Bằng chứng · Mức độ · CWE · Đề xuất fix — cột fix phải research code thật, cụ thể tới file/hành động, cấm câu chung chung), `GHI CHÚ`, tiêu chí **Cloudflare DB liên quan** (D1/R2 + bảng liên quan, hoặc “Không có DB nào bị chạm”), dòng `Tổng: X PASS · Y FAIL · Z SKIP`, danh sách FAIL theo mức độ, Run ID + đường dẫn `logs/test_intergration.log`, khối LINK bắt buộc (Production + nội bộ Admin-only + API + GitHub khi có). Failure tuân theo quy tắc "phát hiện lỗi là tự sửa ngay" trong phạm vi an toàn.
 diff --git a/AGENTS.md b/AGENTS.md
-index 71acb1c..76377be 100644
+index 76377be..367f660 100644
 --- a/AGENTS.md
 +++ b/AGENTS.md
-@@ -301,6 +301,101 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
-   hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
-   dưới, trong phạm vi an toàn của task.
+@@ -366,9 +366,20 @@ lần sau phải tự mở lại template, chạy qua từng mục, không chờ
+ - **I. Môi trường:** [I1] Config dev/staging/prod (feature flag, URL,
+   secret) · [I2] Timezone, locale, encoding.
  
-+## Bắt buộc: Template integration test 9 chiều [A1]–[I2] cho MỌI chức năng /
-+## Mandatory: 9-dimension integration-test template [A1]–[I2] for EVERY feature
+-### Phần 3 — Định dạng báo cáo
++### Phần 3 — Định dạng báo cáo ([RULE-TEST-REPORT], bắt buộc)
+ 
+-Mỗi test case xuất theo format:
++Áp dụng ngay sau khi ghi `logs/test_intergration.log`; không có báo cáo
++này thì task test chưa hoàn thành. Báo cáo tổng hợp do agent xuất phải là
++**bảng ASCII thuần** (`+---+` và `|`, căn bằng space, không tab) —
++**không dùng markdown table**. Cột tối thiểu (được thêm, không được
++bớt): **Mã mục** (`[D3]`, `[E2]`…) · **Hạng mục** · **Trạng thái**
++(PASS/FAIL/SKIP) · **Bằng chứng** (HTTP code/dòng log/lý do SKIP) ·
++**Mức độ** (Critical/High/Medium/Low, chỉ khi FAIL) · **CWE** (nếu map
++được) · **Đề xuất fix** (bắt buộc — xem chất lượng bên dưới). Runner
++`ii` in bảng đủ 7 cột này cho các check HTTP của nó; agent bổ sung các
++chiều thủ công vào cùng một bảng khi báo cáo.
 +
-+Áp dụng cho **mọi** integration test về sau (mọi lần chạy `ii`, mọi chức
-+năng), không chỉ task hiện tại. Người dùng yêu cầu lưu template này vào
-+rules file (12/12/2026) — agent xác nhận đã lưu và khi bắt đầu mỗi test
-+lần sau phải tự mở lại template, chạy qua từng mục, không chờ nhắc.
++Mỗi test case chi tiết (khi cần diễn giải FAIL/SKIP) xuất kèm:
+ 
+ ```text
+ [<mã mục>] <tên test case> → <PASS|FAIL|SKIP>
+@@ -377,10 +388,22 @@ Mỗi test case xuất theo format:
+   - Nếu FAIL: <mô tả lỗi> | CWE: <nếu map được> | Mức độ: <Critical/High/Medium/Low>
+ ```
+ 
+-Cuối báo cáo bắt buộc tổng hợp: **bảng coverage** (đã phủ mục nào, SKIP
+-mục nào + lý do); **danh sách lỗ hổng** sắp xếp theo mức độ (kèm CWE khi
+-map được); **đề xuất fix ngắn gọn** cho từng lỗi. Báo cáo `ii`/cuối task
+-vẫn giữ bảng ASCII + khối LINK + tiêu chí Cloudflare DB như các mục trên.
++**Chất lượng cột "Đề xuất fix" (bắt buộc, không viết cho có):**
++(a) research trước khi đề xuất — đọc code thật trong repo (file,
++function, config), không phỏng đoán; (b) cụ thể tới mức hành động được:
++sửa ở đâu, sửa cái gì, ví dụ ngắn nếu cần — cấm câu chung chung kiểu
++“cần cải thiện bảo mật”/“nên thêm validation”/“cần xem lại”; (c) không
++đề xuất sai/rủi ro — chưa chắc ghi “cần research thêm: \<hướng\>” thay vì
++bịa; (d) Critical/High phải có fix cụ thể, Medium/Low ghi hướng + effort
++(S/M/L); (e) không tự ý sửa code để làm PASS — chỉ đề xuất.
 +
-+### Phần 1 — Quy tắc bắt buộc (làm trước khi test)
-+
-+- Sinh Run ID duy nhất mỗi lần chạy: `RUN-<YYYYMMDD-HHmmss>-<4 ký tự
-+  random>` (tự sinh trong runner, không nhập tay).
-+- Ghi log nối tiếp (append, không ghi đè) vào `logs/test_intergration.log`.
-+  Mỗi block gồm: Header `[<run_id>] === BẮT ĐẦU INTEGRATION TEST: <tên
-+  chức năng> ===`; dòng thời gian bắt đầu (ISO); danh sách task gạch đầu
-+  dòng kèm trạng thái PASS/FAIL/SKIP + ghi chú lỗi nếu FAIL; Footer
-+  `[<run_id>] === KẾT THÚC: <PASS>/<TOTAL> PASS — <thời gian kết thúc>
-+  ===` (runner hiện ghi `KẾT THÚC INTEGRATION TEST: <PASS>/<tổng>` kèm
-+  thời gian kết thúc — giữ nguyên định dạng đã được xác nhận).
-+- **Mỗi task trong log phải map với một mục trong template Phần 2, ghi kèm
-+  mã mục** (ví dụ `[D3]`, `[E2]`) để biết đã phủ chiều nào, còn thiếu
-+  chiều nào. Runner HTTP tự gắn mã cho các check của nó (A1/B1/D1/G1/I2);
-+  các chiều runner không bao phủ do agent bổ sung thủ công.
-+- Chiều nào không áp dụng được cho chức năng đang test → vẫn ghi dòng
-+  **SKIP kèm lý do**, không lặng lẽ bỏ qua.
-+
-+### Phần 2 — Template kịch bản (9 nhóm chiều; ưu tiên failure/abuse trước happy path)
-+
-+- **A. Chức năng:** [A1] Happy path · [A2] Boundary/edge (biên, rỗng, max
-+  length, null, unicode, số âm/0) · [A3] Negative (input sai, thiếu field,
-+  sai kiểu → lỗi rõ ràng, không crash) · [A4] State transition (thứ tự
-+  bước, gọi lại bước đã qua, nhảy cóc).
-+- **B. Tích hợp & hợp đồng:** [B1] API contract (schema request/response
-+  đúng tài liệu, không thiếu/thừa field) · [B2] Tích hợp bên thứ 3 (SSO,
-+  payment, email, queue: thành công/thất bại/timeout) · [B3] Timeout/retry/
-+  fallback khi dependency chậm hoặc chết · [B4] Thứ tự thao tác (sequencing:
-+  đảo thứ tự request có gây sai trạng thái không).
-+- **C. Xung đột & hồi quy:** [C1] Tương tác chức năng (A+B cùng bật) · [C2]
-+  Tương thích ngược (client/API version cũ) · [C3] Shared state (session,
-+  cache, DB, queue dùng chung: ghi đè/race) · [C4] Side effect làm hỏng
-+  chức năng khác.
-+- **D. Bảo mật:** [D1] AuthN/AuthZ bypass, privilege escalation, IDOR ·
-+  [D2] Input validation (SQLi, XSS, command, template, header injection) ·
-+  [D3] Token/session: fixation, expiry, revocation sau logout, chữ ký giả,
-+  `alg: none` · [D4] CSRF, SSRF, open redirect (`redirect_uri`, `state`) ·
-+  [D5] Lộ dữ liệu nhạy cảm (log, response, enumeration) · [D6] Rate
-+  limiting / brute force / lockout · [D7] Crypto (thuật toán, độ dài khóa,
-+  so sánh hằng thời gian).
-+- **E. Khai thác & gian lận:** [E1] Business-logic abuse (giá/khối lượng
-+  âm, vòng lặp reward, coupon stack, hoàn tiền 2 lần) · [E2] Bypass flow
-+  (bỏ qua MFA/xác nhận/thanh toán) · [E3] Replay request/token/nonce/OTP ·
-+  [E4] Race condition (double-spend/double-claim) · [E5] Enumeration (dò
-+  user/ID/endpoint ẩn) · [E6] Spoofing (header, IP, user-agent, referer,
-+  chữ ký) · [E7] Automation abuse (script/crawler có bị chặn không).
-+- **F. Độ tin cậy:** [F1] Concurrency · [F2] Idempotency (gọi lặp không
-+  gây side effect 2 lần) · [F3] Partial failure → rollback/compensate.
-+- **G. Toàn vẹn dữ liệu:** [G1] Transaction commit/rollback · [G2]
-+  Consistency giữa service/DB/cache · [G3] Cleanup (test xong không để
-+  lại rác: user/record/file tạm test). Lưu ý: dữ liệu test do agent tạo
-+  trên production phải dọn theo luật dọn dữ liệu test sẵn có.
-+- **H. Quan sát:** [H1] Log đủ debug, không lộ secret · [H2] Error message
-+  rõ cho dev, không lộ chi tiết cho user cuối · [H3] Metrics/alert khi có.
-+- **I. Môi trường:** [I1] Config dev/staging/prod (feature flag, URL,
-+  secret) · [I2] Timezone, locale, encoding.
-+
-+### Phần 3 — Định dạng báo cáo
-+
-+Mỗi test case xuất theo format:
-+
-+```text
-+[<mã mục>] <tên test case> → <PASS|FAIL|SKIP>
-+  - Kỳ vọng: <...>
-+  - Thực tế: <...>
-+  - Nếu FAIL: <mô tả lỗi> | CWE: <nếu map được> | Mức độ: <Critical/High/Medium/Low>
-+```
-+
-+Cuối báo cáo bắt buộc tổng hợp: **bảng coverage** (đã phủ mục nào, SKIP
-+mục nào + lý do); **danh sách lỗ hổng** sắp xếp theo mức độ (kèm CWE khi
-+map được); **đề xuất fix ngắn gọn** cho từng lỗi. Báo cáo `ii`/cuối task
-+vẫn giữ bảng ASCII + khối LINK + tiêu chí Cloudflare DB như các mục trên.
-+
-+### Phần 4 — Quy tắc ghi nhớ
-+
-+- Template này bắt buộc cho **mọi** integration test về sau, không chỉ lần
-+  này. Nhận task test chức năng mới → tự động mở lại template, chạy qua
-+  từng mục [A1]–[I2].
-+- Không được “happy-path only”. Báo cáo chỉ toàn PASS mà không có bất kỳ
-+  FAIL/SKIP nào ở nhóm C, D, E → tự đánh giá lại vì khả năng cao đã bỏ
-+  sót.
-+- **Không tự ý sửa code để test PASS** trừ khi được yêu cầu rõ ràng.
-+  Nhiệm vụ là phát hiện, không phải che giấu — không nới lỏng assertion
-+  hay bỏ bước kiểm tra để làm xanh báo cáo. (Sửa code thử nghiệm chỉ khi
-+  người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
-+  kết quả trước sửa.)
-+
- ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
- ## Mandatory: Auto-update `coding.md` after every coding task
++Cuối báo cáo bắt buộc tổng hợp: dòng `Tổng: <X> PASS · <Y> FAIL · <Z>
++SKIP`; **bảng coverage** (đã phủ mục nào, SKIP mục nào + lý do); **danh
++sách lỗ hổng FAIL** xếp theo mức độ giảm dần kèm CWE; đường dẫn
++`logs/test_intergration.log` + Run ID; đường dẫn báo cáo chi tiết nếu
++có. Báo cáo `ii`/cuối task vẫn giữ khối LINK + tiêu chí Cloudflare DB
++như các mục trên. Thiếu bảng ASCII hoặc cột Đề xuất fix trống/rỗng
++nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo done.
+ 
+ ### Phần 4 — Quy tắc ghi nhớ
  
 diff --git a/scripts/ii-test.mjs b/scripts/ii-test.mjs
-index 6dad2ce..7ab7943 100755
+index 7ab7943..86b56ee 100755
 --- a/scripts/ii-test.mjs
 +++ b/scripts/ii-test.mjs
-@@ -625,8 +625,17 @@ async function resolveLocalRuntime(opts) {
- // ---------------------------------------------------------------------------
- // Checks
- // ---------------------------------------------------------------------------
-+function codeForName(name) {
-+  if (name.startsWith('HTTP route') || name.startsWith('Title + mount') || name.startsWith('UI interaction') || name.startsWith('Đọc HTML')) return 'A1';
-+  if (name.startsWith('Content-Type') || name.startsWith('Assets') || name.startsWith('Redirect legacy') || name.startsWith('API body') || name.startsWith('API semantics')) return 'B1';
-+  if (name.startsWith('HTML lang')) return 'I2';
-+  if (name.startsWith('Admin API') || name.startsWith('API auth')) return 'D1';
-+  if (name.startsWith('API ')) return 'B1';
-+  return '';
+@@ -634,8 +634,39 @@ function codeForName(name) {
+   return '';
+ }
+ 
++function failureMetaFor(name) {
++  if (name.startsWith('Admin API')) {
++    return {
++      severity: 'High',
++      cwe: 'CWE-862',
++      fix: 'Kiểm tra verifyIdentity/needAuth ở worker/index.ts (và requireAdminSession ở server.ts); endpoint admin phải 401 khi chưa có Bearer hợp lệ.',
++    };
++  }
++  if (name.startsWith('HTTP route')) {
++    return {
++      severity: 'High',
++      cwe: 'CWE-400',
++      fix: 'Đọc log gốc của lượt chạy (gh run view --log-failed nếu là CI) + coding.md/techblog tìm nguyên nhân cũ; sửa đúng cơ chế đã dùng, không chế cách mới.',
++    };
++  }
++  if (name.startsWith('API ')) {
++    return {
++      severity: 'Medium',
++      cwe: 'CWE-400',
++      fix: 'Đối chiếu bảng dispatch ở worker/index.ts (và apiRouter ở server.ts) với method/path đang test; xem dòng log [run_id] tương ứng để truy vết.',
++    };
++  }
++  return {
++    severity: 'Medium',
++    cwe: '',
++    fix: 'Cần research thêm: đọc code liên quan tới hạng mục này trong repo trước khi đề xuất (RULE-TEST-REPORT mục 3) — không bịa fix.',
++  };
 +}
 +
  function row(name, env, status, detail) {
--  return { name, env, status, detail };
-+  return { code: codeForName(name), name, env, status, detail };
+-  return { code: codeForName(name), name, env, status, detail };
++  const meta =
++    status === STATUS.FAIL ? failureMetaFor(name) : { severity: '-', cwe: name.startsWith('Admin API') || name.startsWith('API auth') ? 'CWE-862' : '-', fix: '-' };
++  return { code: codeForName(name), name, env, status, detail, ...meta };
  }
  
  async function checkPage(base, target, opts) {
-@@ -891,7 +900,7 @@ async function checkApi(base, target, opts) {
+@@ -898,12 +929,15 @@ async function checkApi(base, target, opts) {
+ // Reporting
+ // ---------------------------------------------------------------------------
  function renderTable(rows) {
-   const headers = ['Test case', 'Môi trường', 'Kết quả', 'Bằng chứng'];
+-  const headers = ['Test case', 'Môi trường', 'Kết quả', 'Bằng chứng'];
++  const headers = ['Mã mục', 'Hạng mục', 'Trạng thái', 'Bằng chứng', 'Mức độ', 'CWE', 'Đề xuất fix'];
    const values = rows.map((entry) => [
--    truncate(entry.name, 26),
-+    truncate(entry.code ? `[${entry.code}] ${entry.name}` : entry.name, 26),
-     truncate(entry.env, 9),
+-    truncate(entry.code ? `[${entry.code}] ${entry.name}` : entry.name, 26),
+-    truncate(entry.env, 9),
++    entry.code || '-',
++    truncate(entry.name, 22),
      entry.status,
-     truncate(entry.detail, 78),
-@@ -1081,7 +1090,7 @@ function createRunLogger({ opts, target, envLabels }) {
-         `[${runId}] Các task đã thực hiện:`,
-         ...rows.map(
-           (entry) =>
--            `  - [${entry.env}] ${entry.name} → ${entry.status}${entry.detail ? ` (${truncate(entry.detail, 140)})` : ''}`,
-+            `  - [${entry.env}]${entry.code ? ` [${entry.code}]` : ''} ${entry.name} → ${entry.status}${entry.detail ? ` (${truncate(entry.detail, 140)})` : ''}`,
-         ),
-         ...notes.map((note) => `  - GHI CHÚ: ${truncate(note, 140)}`),
-         ...(error ? [`  - LỖI: ${truncate(error?.message ?? String(error), 200)}`] : []),
-@@ -1161,6 +1170,7 @@ async function main() {
+-    truncate(entry.detail, 78),
++    truncate(entry.detail, 36),
++    entry.severity ?? '-',
++    entry.cwe || '-',
++    truncate(entry.fix ?? '-', 36),
+   ]);
+   const widths = headers.map((header, index) =>
+     Math.max(header.length, ...values.map((line) => String(line[index]).length)),
+@@ -977,6 +1011,16 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
+   console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
+   console.log(renderTable(rows));
+   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
++  if (failed > 0) {
++    const rank = { Critical: 0, High: 1, Medium: 2, Low: 3 };
++    const fails = rows
++      .filter((entry) => entry.status === STATUS.FAIL)
++      .sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9));
++    console.log('\nLỗ hổng/FAIL theo mức độ giảm dần:');
++    for (const entry of fails) {
++      console.log(`- [${entry.code || '-'}] ${entry.name} → FAIL (${entry.severity}${entry.cwe ? ` · ${entry.cwe}` : ''}) [${entry.env}]`);
++    }
++  }
  
-     const failed = rows.filter((entry) => entry.status === STATUS.FAIL);
-     if (failed.length) notes.push(`${failed.length} test FAIL — xem bằng chứng và cân nhắc sửa theo quy tắc failure-fix.`);
-+    notes.push('Template [A1]–[I2]: runner HTTP bao phủ trực tiếp A1/B1/D1 [+ G1 dạng SKIP an toàn]; các chiều còn lại do agent bổ sung thủ công kèm SKIP có lý do khi áp dụng được.');
- 
-     const logInfo = runLogger ? runLogger.write(rows, notes) : null;
+   if (notes.length || failed) {
+     console.log('\n+-------------------------------- GHI CHÚ --------------------------------');
 ````
 
 ## [prm199-architecture-stats-autofill] Sitemap kiến trúc sống (Local + Global), mốc đặt lại thống kê và chặn autofill /backup

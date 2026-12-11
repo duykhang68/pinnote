@@ -366,9 +366,20 @@ lần sau phải tự mở lại template, chạy qua từng mục, không chờ
 - **I. Môi trường:** [I1] Config dev/staging/prod (feature flag, URL,
   secret) · [I2] Timezone, locale, encoding.
 
-### Phần 3 — Định dạng báo cáo
+### Phần 3 — Định dạng báo cáo ([RULE-TEST-REPORT], bắt buộc)
 
-Mỗi test case xuất theo format:
+Áp dụng ngay sau khi ghi `logs/test_intergration.log`; không có báo cáo
+này thì task test chưa hoàn thành. Báo cáo tổng hợp do agent xuất phải là
+**bảng ASCII thuần** (`+---+` và `|`, căn bằng space, không tab) —
+**không dùng markdown table**. Cột tối thiểu (được thêm, không được
+bớt): **Mã mục** (`[D3]`, `[E2]`…) · **Hạng mục** · **Trạng thái**
+(PASS/FAIL/SKIP) · **Bằng chứng** (HTTP code/dòng log/lý do SKIP) ·
+**Mức độ** (Critical/High/Medium/Low, chỉ khi FAIL) · **CWE** (nếu map
+được) · **Đề xuất fix** (bắt buộc — xem chất lượng bên dưới). Runner
+`ii` in bảng đủ 7 cột này cho các check HTTP của nó; agent bổ sung các
+chiều thủ công vào cùng một bảng khi báo cáo.
+
+Mỗi test case chi tiết (khi cần diễn giải FAIL/SKIP) xuất kèm:
 
 ```text
 [<mã mục>] <tên test case> → <PASS|FAIL|SKIP>
@@ -377,10 +388,22 @@ Mỗi test case xuất theo format:
   - Nếu FAIL: <mô tả lỗi> | CWE: <nếu map được> | Mức độ: <Critical/High/Medium/Low>
 ```
 
-Cuối báo cáo bắt buộc tổng hợp: **bảng coverage** (đã phủ mục nào, SKIP
-mục nào + lý do); **danh sách lỗ hổng** sắp xếp theo mức độ (kèm CWE khi
-map được); **đề xuất fix ngắn gọn** cho từng lỗi. Báo cáo `ii`/cuối task
-vẫn giữ bảng ASCII + khối LINK + tiêu chí Cloudflare DB như các mục trên.
+**Chất lượng cột "Đề xuất fix" (bắt buộc, không viết cho có):**
+(a) research trước khi đề xuất — đọc code thật trong repo (file,
+function, config), không phỏng đoán; (b) cụ thể tới mức hành động được:
+sửa ở đâu, sửa cái gì, ví dụ ngắn nếu cần — cấm câu chung chung kiểu
+“cần cải thiện bảo mật”/“nên thêm validation”/“cần xem lại”; (c) không
+đề xuất sai/rủi ro — chưa chắc ghi “cần research thêm: \<hướng\>” thay vì
+bịa; (d) Critical/High phải có fix cụ thể, Medium/Low ghi hướng + effort
+(S/M/L); (e) không tự ý sửa code để làm PASS — chỉ đề xuất.
+
+Cuối báo cáo bắt buộc tổng hợp: dòng `Tổng: <X> PASS · <Y> FAIL · <Z>
+SKIP`; **bảng coverage** (đã phủ mục nào, SKIP mục nào + lý do); **danh
+sách lỗ hổng FAIL** xếp theo mức độ giảm dần kèm CWE; đường dẫn
+`logs/test_intergration.log` + Run ID; đường dẫn báo cáo chi tiết nếu
+có. Báo cáo `ii`/cuối task vẫn giữ khối LINK + tiêu chí Cloudflare DB
+như các mục trên. Thiếu bảng ASCII hoặc cột Đề xuất fix trống/rỗng
+nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo done.
 
 ### Phần 4 — Quy tắc ghi nhớ
 

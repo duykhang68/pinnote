@@ -634,8 +634,39 @@ function codeForName(name) {
   return '';
 }
 
+function failureMetaFor(name) {
+  if (name.startsWith('Admin API')) {
+    return {
+      severity: 'High',
+      cwe: 'CWE-862',
+      fix: 'Kiểm tra verifyIdentity/needAuth ở worker/index.ts (và requireAdminSession ở server.ts); endpoint admin phải 401 khi chưa có Bearer hợp lệ.',
+    };
+  }
+  if (name.startsWith('HTTP route')) {
+    return {
+      severity: 'High',
+      cwe: 'CWE-400',
+      fix: 'Đọc log gốc của lượt chạy (gh run view --log-failed nếu là CI) + coding.md/techblog tìm nguyên nhân cũ; sửa đúng cơ chế đã dùng, không chế cách mới.',
+    };
+  }
+  if (name.startsWith('API ')) {
+    return {
+      severity: 'Medium',
+      cwe: 'CWE-400',
+      fix: 'Đối chiếu bảng dispatch ở worker/index.ts (và apiRouter ở server.ts) với method/path đang test; xem dòng log [run_id] tương ứng để truy vết.',
+    };
+  }
+  return {
+    severity: 'Medium',
+    cwe: '',
+    fix: 'Cần research thêm: đọc code liên quan tới hạng mục này trong repo trước khi đề xuất (RULE-TEST-REPORT mục 3) — không bịa fix.',
+  };
+}
+
 function row(name, env, status, detail) {
-  return { code: codeForName(name), name, env, status, detail };
+  const meta =
+    status === STATUS.FAIL ? failureMetaFor(name) : { severity: '-', cwe: name.startsWith('Admin API') || name.startsWith('API auth') ? 'CWE-862' : '-', fix: '-' };
+  return { code: codeForName(name), name, env, status, detail, ...meta };
 }
 
 async function checkPage(base, target, opts) {
@@ -898,12 +929,15 @@ async function checkApi(base, target, opts) {
 // Reporting
 // ---------------------------------------------------------------------------
 function renderTable(rows) {
-  const headers = ['Test case', 'Môi trường', 'Kết quả', 'Bằng chứng'];
+  const headers = ['Mã mục', 'Hạng mục', 'Trạng thái', 'Bằng chứng', 'Mức độ', 'CWE', 'Đề xuất fix'];
   const values = rows.map((entry) => [
-    truncate(entry.code ? `[${entry.code}] ${entry.name}` : entry.name, 26),
-    truncate(entry.env, 9),
+    entry.code || '-',
+    truncate(entry.name, 22),
     entry.status,
-    truncate(entry.detail, 78),
+    truncate(entry.detail, 36),
+    entry.severity ?? '-',
+    entry.cwe || '-',
+    truncate(entry.fix ?? '-', 36),
   ]);
   const widths = headers.map((header, index) =>
     Math.max(header.length, ...values.map((line) => String(line[index]).length)),
@@ -977,6 +1011,16 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
   console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
   console.log(renderTable(rows));
   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
+  if (failed > 0) {
+    const rank = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+    const fails = rows
+      .filter((entry) => entry.status === STATUS.FAIL)
+      .sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9));
+    console.log('\nLỗ hổng/FAIL theo mức độ giảm dần:');
+    for (const entry of fails) {
+      console.log(`- [${entry.code || '-'}] ${entry.name} → FAIL (${entry.severity}${entry.cwe ? ` · ${entry.cwe}` : ''}) [${entry.env}]`);
+    }
+  }
 
   if (notes.length || failed) {
     console.log('\n+-------------------------------- GHI CHÚ --------------------------------');
