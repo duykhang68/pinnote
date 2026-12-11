@@ -325,6 +325,24 @@
   animation: noticeTickerSlide 260ms ease-out;
 }
 
+/* Inner Peace lights-out overlay: tree ground/sun overrides on the dark stage
+   (ported from stillhere focus.ts lights-out CSS). */
+.ip-lights-tree .tree-ground {
+  fill: rgba(231, 229, 228, 0.24);
+}
+
+.ip-lights-tree[data-complete="0"] .tree-sun {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ip-lights-overlay,
+  .ip-lights-overlay * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 /* Printable A4 Electronic Receipt Isolation */
 @media print {
   @page {

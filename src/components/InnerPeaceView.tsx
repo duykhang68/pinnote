@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Pause, Play, RotateCcw, Sparkles, Square } from 'lucide-react';
 import type { SupportedLocale } from '../data/seoContent';
 import {
@@ -37,6 +38,26 @@ export interface InnerPeaceViewProps {
 
 const RING_CIRCUMFERENCE = 2 * Math.PI * 90;
 const LEADER_KEY = 'pinnote_inner_peace_leader_v1';
+
+/* Lights-out (ported from stillhere public/assets/lights-out.js): a display
+   layer only — it never touches session state, timers, or storage. */
+type WakeState = 'pending' | 'on' | 'off' | 'unsupported';
+interface WakeLockSentinelLike {
+  release: () => Promise<void>;
+  addEventListener?: (type: string, listener: () => void) => void;
+  removeEventListener?: (type: string, listener: () => void) => void;
+}
+type WakeLockNavigator = Navigator & {
+  wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
+};
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" className="shrink-0">
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="miter" />
+    </svg>
+  );
+}
 
 function formatVnDateTime(ms: number): string {
   const d = new Date(ms + 7 * 3600 * 1000);
@@ -89,6 +110,14 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
   const [confirmStop, setConfirmStop] = useState(false);
   const [isLeader, setIsLeader] = useState(true);
   const tabIdRef = useRef(`tab_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`);
+  const [lightsOut, setLightsOut] = useState(false);
+  const [wakeState, setWakeState] = useState<WakeState>('pending');
+  const lightsOutRef = useRef(false);
+  const wakeSentinelRef = useRef<WakeLockSentinelLike | null>(null);
+  const wakeRequestIdRef = useRef(0);
+  const lightsToggleRef = useRef<HTMLButtonElement | null>(null);
+  const lightsExitRef = useRef<HTMLButtonElement | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
 
   const active = stored.active;
   const derived = useMemo(() => (active ? deriveSession(active, nowTick) : null), [active, nowTick]);
@@ -157,6 +186,162 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
     };
   }, []);
 
+  /* Lights-out lifecycle — faithful port of stillhere lights-out.js. */
+  const onSentinelReleaseRef = useRef<() => void>(() => undefined);
+  const releaseSentinel = useCallback(() => {
+    const current = wakeSentinelRef.current;
+    wakeSentinelRef.current = null;
+    if (!current) return;
+    try {
+      current.removeEventListener?.('release', onSentinelReleaseRef.current);
+    } catch {
+      /* already gone */
+    }
+    try {
+      void current.release().catch(() => undefined);
+    } catch {
+      /* already gone */
+    }
+  }, []);
+
+  const onSentinelRelease = useCallback(() => {
+    wakeSentinelRef.current = null;
+    if (lightsOutRef.current) setWakeState('off');
+  }, []);
+  onSentinelReleaseRef.current = onSentinelRelease;
+
+  const requestWakeLock = useCallback(() => {
+    if (!lightsOutRef.current) return;
+    const nav = navigator as WakeLockNavigator;
+    if (!nav.wakeLock || typeof nav.wakeLock.request !== 'function') {
+      setWakeState('unsupported');
+      return;
+    }
+    const id = ++wakeRequestIdRef.current;
+    try {
+      void nav.wakeLock
+        .request('screen')
+        .then((lock) => {
+          if (!lock) {
+            if (lightsOutRef.current && id === wakeRequestIdRef.current) setWakeState('unsupported');
+            return;
+          }
+          if (!lightsOutRef.current || id !== wakeRequestIdRef.current) {
+            void lock.release().catch(() => undefined);
+            return;
+          }
+          if (wakeSentinelRef.current && wakeSentinelRef.current !== lock) releaseSentinel();
+          wakeSentinelRef.current = lock;
+          lock.addEventListener?.('release', () => onSentinelReleaseRef.current());
+          setWakeState('on');
+        })
+        .catch(() => {
+          if (lightsOutRef.current && id === wakeRequestIdRef.current) setWakeState('unsupported');
+        });
+    } catch {
+      if (lightsOutRef.current && id === wakeRequestIdRef.current) setWakeState('unsupported');
+    }
+  }, [releaseSentinel]);
+
+  const enterLights = useCallback(() => {
+    if (lightsOutRef.current) return;
+    lightsOutRef.current = true;
+    setLightsOut(true);
+    setWakeState('pending');
+    try {
+      const pending = document.documentElement.requestFullscreen?.();
+      if (pending && typeof pending.catch === 'function') pending.catch(() => undefined);
+    } catch {
+      /* fallback overlay */
+    }
+    requestWakeLock();
+  }, [requestWakeLock]);
+
+  const exitLights = useCallback(() => {
+    if (!lightsOutRef.current) return;
+    lightsOutRef.current = false;
+    wakeRequestIdRef.current++;
+    releaseSentinel();
+    setLightsOut(false);
+    if (document.fullscreenElement) {
+      try {
+        void document.exitFullscreen().catch(() => undefined);
+      } catch {
+        /* already gone */
+      }
+    }
+    lightsToggleRef.current?.focus();
+  }, [releaseSentinel]);
+
+  /* Scroll lock + inert background + focus into the overlay while lights are off. */
+  useEffect(() => {
+    if (!lightsOut) return;
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const page = pageRef.current;
+    page?.setAttribute('inert', '');
+    lightsExitRef.current?.focus();
+    return () => {
+      root.style.overflow = prevOverflow;
+      page?.removeAttribute('inert');
+    };
+  }, [lightsOut]);
+
+  /* Exit triggers + wake-lock lifecycle listeners (original behaviour). */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && lightsOutRef.current) {
+        event.preventDefault();
+        exitLights();
+      }
+    };
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement && lightsOutRef.current) exitLights();
+    };
+    const onVisibilityChange = () => {
+      if (!lightsOutRef.current) return;
+      if (document.hidden) {
+        wakeRequestIdRef.current++;
+        releaseSentinel();
+        setWakeState('off');
+      } else {
+        requestWakeLock();
+      }
+    };
+    const onPageHide = () => {
+      wakeRequestIdRef.current++;
+      releaseSentinel();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && lightsOutRef.current) requestWakeLock();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [exitLights, releaseSentinel, requestWakeLock]);
+
+  /* Unmount: release the wake lock, never leak a sentinel. */
+  useEffect(
+    () => () => {
+      wakeRequestIdRef.current++;
+      releaseSentinel();
+    },
+    [releaseSentinel],
+  );
+
+  const wakeLabel = t(wakeState === 'on' ? 'wakeOn' : wakeState === 'off' ? 'wakeOff' : wakeState === 'unsupported' ? 'wakeUnsupported' : 'wakePending');
+  const wakeDotColor = wakeState === 'on' ? '#34A853' : wakeState === 'off' ? '#80868B' : wakeState === 'unsupported' ? '#FBBC05' : '#4285F4';
+
   const controlsDisabled = !isLeader;
   const phase: 'ready' | 'focus' | 'break' = !active ? 'ready' : derived?.phase === 'break' ? 'break' : 'focus';
   const displaySec = active && derived
@@ -204,7 +389,7 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
   const insightsMax = Math.max(60, ...insights.recent.map((d) => d.seconds));
 
   return (
-    <div className="space-y-5" data-inner-peace>
+    <div className="space-y-5" data-inner-peace ref={pageRef}>
       <div>
         <button
           type="button"
@@ -232,8 +417,20 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
             <h2 id="ip-panel-title" className="text-base font-bold text-[#202124]">
               {active?.intent ? active.intent : phase === 'break' ? t('statusBreak') : t('panelReady')}
             </h2>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                ref={lightsToggleRef}
+                onClick={enterLights}
+                aria-pressed={false}
+                aria-label={t('lightsOutEnterAria')}
+                className="inline-flex items-center gap-1.5 h-[32px] px-2.5 bg-white text-[#3C4043] border border-[#DADCE0] text-xs font-bold cursor-pointer hover:border-[#4285F4] hover:text-[#202124]"
+              >
+                <MoonIcon />
+                {t('lightsOut')}
+              </button>
             <span
-              className={`px-2 py-1 text-[11px] font-bold ${
+              className={`inline-flex items-center h-[32px] px-2 text-[11px] font-bold ${
                 derived?.status === 'paused'
                   ? 'bg-[#FEF7E0] text-[#7A4E0D]'
                   : derived
@@ -244,6 +441,7 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
             >
               {statusText}
             </span>
+            </div>
           </div>
 
           <div className="relative h-[272px] mt-2 flex items-center justify-center">
@@ -635,6 +833,91 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
           )}
         </section>
       </div>
+
+      {lightsOut && createPortal(
+        <div
+          className="ip-lights-overlay fixed inset-0 h-[100dvh] w-full p-4 grid place-items-center overflow-hidden cursor-pointer"
+          style={{ background: 'rgb(17,16,14)', zIndex: 120 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('lightsOut')}
+          onClick={exitLights}
+        >
+          <button
+            type="button"
+            ref={lightsExitRef}
+            aria-pressed={true}
+            aria-label={t('lightsOutExitAria')}
+            onClick={(e) => {
+              e.stopPropagation();
+              exitLights();
+            }}
+            className="absolute top-4 right-4 z-[1] inline-flex items-center gap-2 min-h-[44px] px-[14px] bg-white/[0.06] border border-white/20 text-stone-200 text-[13px] font-semibold opacity-60 transition-opacity duration-200 hover:opacity-100 hover:bg-white/[0.12] hover:border-white/40 focus-visible:opacity-100 cursor-pointer"
+          >
+            <MoonIcon />
+            {t('lightsOnExit')}
+          </button>
+
+          <div
+            className="relative"
+            style={{ width: 'min(86vw, 76dvh, 430px)', height: 'min(86vw, 76dvh, 430px)' }}
+            aria-hidden="true"
+          >
+            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="90" fill="none" stroke="rgb(41,37,36)" strokeWidth="8" />
+              <circle
+                cx="100"
+                cy="100"
+                r="90"
+                fill="none"
+                stroke={phase === 'break' ? '#4285F4' : '#34A853'}
+                strokeWidth="8"
+                strokeLinecap="butt"
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={RING_CIRCUMFERENCE * (1 - progressPct / 100)}
+                transform="rotate(-90 100 100)"
+                opacity={!active ? 0 : derived?.status === 'paused' ? 0.55 : 1}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-[clamp(6px,1.2vw,10px)] p-[clamp(22px,5vw,38px)] text-center pointer-events-none">
+              <div
+                className="ip-lights-tree grid place-items-center shrink-0"
+                style={{ width: 'clamp(88px,12vmin,112px)', height: 'clamp(88px,12vmin,112px)' }}
+                data-complete={progressPct >= 100 && active ? '1' : '0'}
+              >
+                <svg
+                  viewBox="0 0 120 136"
+                  className="block w-full h-full"
+                  shapeRendering="crispEdges"
+                  dangerouslySetInnerHTML={{ __html: treeShape(stage) }}
+                />
+              </div>
+              <p
+                className="text-stone-200 font-bold tabular-nums leading-none"
+                style={{ fontSize: 'clamp(38px,7.5vw,56px)', letterSpacing: '-0.02em' }}
+              >
+                {formatClock(displaySec)}
+              </p>
+              <p className="text-[11px] font-semibold uppercase leading-[1.35] tracking-[0.08em] text-white/70">
+                {active && active.mode === 'rhythm'
+                  ? `${t('roundLabel')} ${Math.min(active.round, active.rounds)}/${active.rounds} · ${statusText}`
+                  : statusText}
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            data-wake-state={wakeState}
+            className="absolute left-1/2 bottom-[22px] -translate-x-1/2 flex items-center gap-2 max-w-[calc(100vw-32px)] px-3 py-1.5 border border-white/20 bg-[rgba(17,16,14,0.86)] text-stone-200/80 text-xs leading-[1.4] whitespace-nowrap pointer-events-none"
+          >
+            <span className="flex-none w-[6px] h-[6px]" style={{ background: wakeDotColor }} aria-hidden="true" />
+            {wakeLabel}
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };
