@@ -1,0 +1,19 @@
+# Nhật ký lập trình: Refactor NetLog V2 thành HSBC Sao Kê — đọc trực tiếp Sheet HSBC, gắn nhãn trên prod [PRM-185]
+
+## Vấn đề
+
+Sau khi khôi phục chuỗi HSBC (cấp lại quyền OAuth cho GAS watcher, backfill 7 giao dịch, D1 `saokett-db` từ 42 lên 49 dòng với mốc mới nhất 11/12/2026 18:01), yêu cầu là tận dụng nguồn dữ liệu đã thông này để biến app NetLog V2 trên `shday.app` thành HSBC Sao Kê, thay vì giữ kiến trúc VCB cũ (GAS đọc Sheet NetLog riêng). Ba ràng buộc cứng được chốt trong lúc bàn thiết kế: Sheet HSBC gốc **chỉ đọc, tuyệt đối không ghi**; email HSBC không có diễn giải giao dịch nên phân loại chỉ có thể là gắn nhãn thủ công; route canonical mới `/hsbc-sao-ke` với 301 từ `/net-log-v2`.
+
+## Điều tra & Terminal Log
+
+Khảo sát thực tế trong phiên: D1 `saokett-db` (`c6b63384...`) trên account `tamsudev.com@gmail.com` chứa bảng `transactions` đã có sẵn cột `category`/`category_source` và bảng `sync_logs` — dữ liệu HSBC sạch và khớp Sheet từng dòng. Trong thư viện Shortcuts của máy, việc lưu lại cách Apple chuẩn hoá action Send Email cho thấy mẫu đúng của trường người nhận là contact-field (`link.contentkit.emailaddress`, EntryType 2); hai cách đoán trước đó (mảng email trần, `SerializedEntry.EmailAddress`) đều bị Apple Mail bỏ qua và rơi thành Cc về tài khoản mặc định — bằng chứng là header email thật trong hộp Sent trên máy. Riêng với dữ liệu sao kê, kiểm tra header email test cho thấy mẫu contact-field đó gửi đúng `To: tamsudev.com@gmail.com` lúc 21:12.
+
+## Giải pháp & Kiến trúc
+
+Luồng mới giữ nguyên mọi hợp đồng cũ ở tầng biên (route API `/api/netlog/transactions`, Worker secret, shape JSON) và thay ruột phía nguồn: GAS NetLog viết lại thành **reader chỉ-đọc** Sheet HSBC — Script Property `SPREADSHEET_ID` được ưu tiên trên cả bound spreadsheet, chỉ dùng `getValues()`, sai schema thì trả lỗi chứ không tự tạo tab/header (grep khẳng định không còn lệnh ghi nào trong file). Summary dùng `balance_after` của dòng mới nhất làm số dư hiện tại thay vì tổng cộng dồn. Worker nay khóa endpoint sao kê theo chủ sở hữu (admin allowlist) và ghép nhãn phân loại từ bảng mới `pinnotedb.netlog_labels` — nhãn do người dùng chạm gắn ngay trên giao diện prod, lưu bằng endpoint riêng có validate danh mục, không bao giờ ghi ngược vào Sheet HSBC. Giao diện đổi thương hiệu thành HSBC Sao Kê (monogram HS, từ khóa HSBC Sao Kê Online), giữ ledger/filter/search của NetLog, bổ sung biểu đồ dòng tiền theo ngày hài hoà từ trang `/cashflow` của saokett và cột nhãn trên từng dòng. Route canonical `/hsbc-sao-ke` kèm 301 ở `_redirects` và parse alias trong `seoEngine`; code VCB cũ (parser pipe/thô, script sinh shortcut chuyển tiếp) bị xóa khỏi repo.
+
+## Kiểm chứng & Bài học
+
+Kiểm chứng chạy thật: harness Node giả lập môi trường GAS thực thi chính `doGet` mới — mở đúng Sheet theo `SPREADSHEET_ID`, map đúng số dư/tổng thu chi/thời gian dấu từ hai dòng HSBC mẫu, từ chối token sai, và mọi lệnh ghi vào Sheet đều bị chặn khi thử (không lệnh ghi nào tồn tại trong file). `tsc` xanh, `audit-locale` trên các file UI = 0 vi phạm (đã sửa 1 dòng chữ thương hiệu trần trong JSX; 5 cảnh báo trên `worker/index.ts` là nợ cũ đã đối chiếu với bản HEAD), `build:cloudflare` xanh với route/nhãn/biểu đồ có trong bundle. Quy trình đóng gói theo quy định dự án: `coding:update` PRM-185, append Sheet, commit `[PRM-185]` push thẳng `main`.
+
+Bài học: (1) khi một nguồn dữ liệu đã có chuỗi đồng bộ chạy ổn định (HSBC GAS → Sheet → D1), app mới nên đọc lại đúng nguồn đó thay vì dựng pipeline song song — giảm một lớp sao chép là giảm một nơi có thể lệch dữ liệu; (2) nguyên tắc read-only phải được thực thi bằng cấu trúc code (không tồn tại lệnh ghi, sai schema thì lỗi) chứ không chỉ bằng quy ước trong tài liệu; (3) dữ liệu ngân hàng không có diễn giải thì tính năng phân loại phải thiết kế từ đầu dưới dạng gắn nhãn thủ công có kho lưu riêng, thay vì giả vờ suy diễn tự động từ số tiền.
