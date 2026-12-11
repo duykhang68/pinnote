@@ -51,6 +51,69 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [rule-task-sequential] Rule tuần tự nhiều task [RULE-TASK-SEQUENTIAL] vào AGENTS.md
+<!-- coding-task id=rule-task-sequential -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 04:33:17 GMT+7 (2026-12-11T21:33:17.906Z)
+- **HEAD lúc ghi:** `9357f2a7fbbf17bcc8c149fbf51efcbe080cacfc` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +29 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Sequential multi-task rule [RULE-TASK-SEQUENTIAL] into AGENTS.md
+- **VI:** Thêm [RULE-TASK-SEQUENTIAL] vào AGENTS.md repo (section riêng sau template 9 chiều) và toàn cục: nhiều task cùng lúc xử lý tuần tự theo đúng thứ tự admin gửi, không song song/gộp commit/báo cáo/nhảy cóc; xong từng task mới sang task kế và báo rõ 'Task N hoàn thành'; báo cáo tách theo task + dòng Đã hoàn thành X/Y task; ngoại lệ duy nhất là admin override thứ tự thủ công rõ ràng (phải xác nhận lại + ghi log override, vẫn tuần tự); task block phải dừng hỏi admin, không tự nhảy task; vi phạm = làm lại tuần tự. Kèm [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc với cột Đề xuất fix phải research code thật.
+- **EN:** Adds [RULE-TASK-SEQUENTIAL] to repo AGENTS.md (own section after the 9-dimension template) and globally: multiple simultaneous tasks run strictly sequentially in the admin's order — no parallelism, no merged commits/reports, no skipped ordering; announce 'Task N complete' before starting N+1; per-task reports/run IDs plus an X/Y completion line; the sole exception is an explicit manual admin ordering override (confirm back, log the override, stay sequential); blocked tasks stop and ask the admin instead of jumping ahead; violations require redoing sequentially. Includes [RULE-TEST-REPORT] mandatory 7-column ASCII reports whose fix column must be researched from real code.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 29 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 367f660..d6d257e 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -419,6 +419,35 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo
+   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
+   kết quả trước sửa.)
+ 
++## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
++## Multiple tasks at once — STRICTLY sequential
++
++Áp dụng cho mọi trường hợp admin gửi nhiều task trong cùng một
++message/prompt/phiên, trong mọi dự án (người dùng đặt 12/12/2026).
++
++1. **Mặc định tuần tự theo thứ tự xuất hiện (Task 1 → 2 → 3…).** Không chạy
++   song song; không gộp nhiều task vào một lần sửa code/một commit/một báo
++   cáo; không nhảy cóc thứ tự không lý do; không bắt đầu Task N+1 khi Task
++   N chưa hoàn thành (đã fix + verify + báo cáo theo RULE-TEST-REPORT nếu
++   là test).
++2. **Task chỉ xong khi** đã trọn vẹn (research → implement → verify → báo
++   cáo nếu là test/fix), đã xuất báo cáo/kết quả cho admin theo đúng rule
++   của task đó, không còn bước treo. Xong Task N phải báo rõ **“Task N
++   hoàn thành”** rồi mới sang N+1 và ghi rõ đang bắt đầu task nào.
++3. **Báo cáo tách theo từng task:** mỗi task run ID/báo cáo riêng (hoặc
++   tách phần rõ ràng), không gộp nhiều task vào một bảng. Cuối cùng dòng
++   tổng kết `Đã hoàn thành X/Y task` + liệt kê task xong/còn treo.
++4. **Ngoại lệ duy nhất — admin override thứ tự thủ công rõ ràng** (ví dụ
++   “Ưu tiên task 3 trước”, “Đảo thứ tự: 3 → 1 → 2”, “Chỉ làm task 1
++   thôi”): agent xác nhận lại thứ tự mới bằng một dòng ngắn, ghi trong log
++   “thứ tự được admin override”, vẫn tuần tự (chỉ đổi thứ tự). Không tự suy
++   diễn ưu tiên từ độ quan trọng/độ dài/cảm tính — chỉ admin quyết định.
++5. **Task bị block:** dừng task đó, báo rõ lý do, hỏi admin “Task N bị
++   block vì \<lý do\>. Admin muốn bỏ qua làm N+1 hay chờ?” — chờ xác nhận
++   mới làm tiếp, không tự nhảy task.
++6. **Vi phạm = làm sai, phải làm lại tuần tự:** chạy song song, gộp task,
++   hoặc đổi thứ tự không có yêu cầu rõ ràng của admin.
++
+ ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
+ ## Mandatory: Auto-update `coding.md` after every coding task
+```
+
 ## [prm201-auth-rate-limit-cwe307] Fix [D6] CWE-307: rate-limit lượt xác thực thất bại theo IP + negative-cache token sai ở Worker
 <!-- coding-task id=prm201-auth-rate-limit-cwe307 -->
 

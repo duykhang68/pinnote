@@ -419,6 +419,35 @@ nghĩa/cùi = task chưa hoàn thành, agent tự sửa lại trước khi báo 
   người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
   kết quả trước sửa.)
 
+## [RULE-TASK-SEQUENTIAL] Nhiều task cùng lúc — BẮT BUỘC tuần tự /
+## Multiple tasks at once — STRICTLY sequential
+
+Áp dụng cho mọi trường hợp admin gửi nhiều task trong cùng một
+message/prompt/phiên, trong mọi dự án (người dùng đặt 12/12/2026).
+
+1. **Mặc định tuần tự theo thứ tự xuất hiện (Task 1 → 2 → 3…).** Không chạy
+   song song; không gộp nhiều task vào một lần sửa code/một commit/một báo
+   cáo; không nhảy cóc thứ tự không lý do; không bắt đầu Task N+1 khi Task
+   N chưa hoàn thành (đã fix + verify + báo cáo theo RULE-TEST-REPORT nếu
+   là test).
+2. **Task chỉ xong khi** đã trọn vẹn (research → implement → verify → báo
+   cáo nếu là test/fix), đã xuất báo cáo/kết quả cho admin theo đúng rule
+   của task đó, không còn bước treo. Xong Task N phải báo rõ **“Task N
+   hoàn thành”** rồi mới sang N+1 và ghi rõ đang bắt đầu task nào.
+3. **Báo cáo tách theo từng task:** mỗi task run ID/báo cáo riêng (hoặc
+   tách phần rõ ràng), không gộp nhiều task vào một bảng. Cuối cùng dòng
+   tổng kết `Đã hoàn thành X/Y task` + liệt kê task xong/còn treo.
+4. **Ngoại lệ duy nhất — admin override thứ tự thủ công rõ ràng** (ví dụ
+   “Ưu tiên task 3 trước”, “Đảo thứ tự: 3 → 1 → 2”, “Chỉ làm task 1
+   thôi”): agent xác nhận lại thứ tự mới bằng một dòng ngắn, ghi trong log
+   “thứ tự được admin override”, vẫn tuần tự (chỉ đổi thứ tự). Không tự suy
+   diễn ưu tiên từ độ quan trọng/độ dài/cảm tính — chỉ admin quyết định.
+5. **Task bị block:** dừng task đó, báo rõ lý do, hỏi admin “Task N bị
+   block vì \<lý do\>. Admin muốn bỏ qua làm N+1 hay chờ?” — chờ xác nhận
+   mới làm tiếp, không tự nhảy task.
+6. **Vi phạm = làm sai, phải làm lại tuần tự:** chạy song song, gộp task,
+   hoặc đổi thứ tự không có yêu cầu rõ ràng của admin.
+
 ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
 ## Mandatory: Auto-update `coding.md` after every coding task
 
