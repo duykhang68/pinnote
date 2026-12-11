@@ -51,51 +51,127 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
-## [prm181-blog-alt-lang-dedupe] Khử trùng lặp khối ngôn ngữ đối chiếu trong BlogView cho bài song ngữ identical VI/EN
+## [prm181-blog-alt-lang-dedupe] Bỏ hẳn khối ngôn ngữ đối chiếu trong BlogView, render song ngữ một lần như Notices
 <!-- coding-task id=prm181-blog-alt-lang-dedupe -->
 
-- **Thời điểm ghi nhận:** 2026-12-11 19:28:29 GMT+7 (2026-12-11T12:28:29.791Z)
-- **HEAD lúc ghi:** `dcf7e4ecbe67284a3506a96cad8a1c5e2912dd20` · thay đổi đang ở working tree (chưa commit — diff của task này)
-- **Quy mô task:** 1 file · +11 / −1 dòng
+- **Thời điểm ghi nhận:** 2026-12-11 19:29:20 GMT+7 (2026-12-11T12:29:20.288Z)
+- **HEAD lúc ghi:** `31f74deec0e54f19aae9689d983eeb898c3b9d77` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +5 / −53 dòng
 
 ### Tóm tắt task / Task summary
 
-- **EN:** Remove duplicated alt-language section in BlogView for identical paired VI/EN articles
-- **VI:** Bài blog PRM-180 có bodyVi và bodyEn identical (song ngữ sóng đôi), khiến khối gập Original Vietnamese version dán lại toàn bộ bài lần thứ hai. Sửa BlogView: khi bodyVi.trim() bằng bodyEn.trim() thì altBody rỗng, không render khối alt-lang; các bài VI/EN khác giữ nguyên. Đã kiểm tra BrandIdentityView chỉ render filteredNotices.map một lần nên #notices không trùng, giữ nguyên. tsc xanh, audit-locale BlogView 0 vi phạm, build:cloudflare xanh.
-- **EN:** The PRM-180 blog post has identical bodyVi and bodyEn (paired bilingual), so the collapsed Original Vietnamese version section pasted the whole article a second time. Fixed BlogView: when bodyVi.trim() equals bodyEn.trim(), altBody is empty and the alt-language section is not rendered; other VI/EN posts are unchanged. Verified BrandIdentityView renders filteredNotices.map only once, so #notices has no duplication and stays untouched. Green tsc, 0 audit-locale violations on BlogView, green build:cloudflare.
+- **EN:** Remove alt-language section from BlogView entirely, render bilingual content once like Notices
+- **VI:** Người dùng phản hồi bài blog PRM-180 bị double: thân bài song ngữ sóng đôi ở trên, bên dưới section Original Vietnamese version dán lại toàn bộ bài lần nữa vì bodyVi/bodyEn identical. Bản đầu PRM-181 chỉ ẩn khối khi identical; theo chỉ đạo dùng cơ chế song ngữ của /branding-identity#notices (một body render inline một lần), đã gỡ bỏ toàn bộ khối alt-lang khỏi BlogView (state/ref/smart-jump/altBody/JSX section) cho mọi bài, giữ nguyên sóng đôi VI ngay trên EN trong một body duy nhất. Notices chỉ render filteredNotices.map một lần nên không trùng, giữ nguyên. Grep Original Vietnamese version = 0 trong BlogView và bundle build; tsc xanh, audit-locale 0, build:cloudflare xanh.
+- **EN:** User reported the PRM-180 blog post was doubled: paired bilingual body on top, then an Original Vietnamese version section pasting the whole article again because bodyVi/bodyEn are identical. The first PRM-181 pass only hid the section when bodies matched; following the direction to use the /branding-identity#notices bilingual mechanism (one body rendered inline once), the entire alt-language block was removed from BlogView (state/ref/smart-jump/altBody/section JSX) for every post, keeping VI directly above EN within a single body. Notices render filteredNotices.map only once, so no duplication there and it stays untouched. Grep shows zero Original Vietnamese version in BlogView and in the built bundle; green tsc, 0 audit-locale violations, green build:cloudflare.
 
 ### File thay đổi
 
 | Trạng thái | File | + | − |
 |---|---|---:|---:|
-| M | `src/components/BlogView.tsx` | 11 | 1 |
+| M | `src/components/BlogView.tsx` | 5 | 53 |
 
 ### Nội dung code nguyên văn của task
 
 ```diff
 diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
-index 38dc6aa..0f255d1 100644
+index 0f255d1..e52cd71 100644
 --- a/src/components/BlogView.tsx
 +++ b/src/components/BlogView.tsx
-@@ -305,7 +305,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
+@@ -55,8 +55,11 @@ function extractMarkdownToc(markdown: string): TocHeading[] {
+ /**
+  * Trang Blog công khai của PinNote (`/blog`, `/blog/<slug>`).
+  * Tuân thủ đơn ngôn ngữ theo `locale` (VI mặc định, chuyển sang EN qua bộ chọn);
+- * các khối phụ (giới thiệu iPhone Duo, mục lục bài viết, bản ngôn ngữ đối chiếu)
+- * mặc định gập với nút mũi tên và tự bung khi được nhảy bằng smart jump.
++ * thân bài render một lần duy nhất như mục Notices ở `/branding-identity`
++ * (bài song ngữ sóng đôi VI/EN nằm trong cùng một body, không còn khối bản
++ * ngôn ngữ đối chiếu dán lại lần hai). Các khối phụ (giới thiệu iPhone Duo,
++ * mục lục bài viết) mặc định gập với nút mũi tên và tự bung khi được nhảy
++ * bằng smart jump.
+  */
+ export const BlogView: React.FC<BlogViewProps> = ({
+   posts,
+@@ -71,19 +74,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+   const [duoIntroOpen, setDuoIntroOpen] = useState(false);
+   const [tocOpen, setTocOpen] = useState(false);
+-  const [altLangOpen, setAltLangOpen] = useState(false);
+ 
+   const duoIntroRef = useRef<HTMLElement | null>(null);
+   const tocRef = useRef<HTMLElement | null>(null);
+-  const altLangRef = useRef<HTMLElement | null>(null);
+ 
+   useSmartJumpExpand('blog-iphone-duo-intro', () => setDuoIntroOpen(true), duoIntroRef);
+   useSmartJumpExpand('blog-toc', () => setTocOpen(true), tocRef);
+-  useSmartJumpExpand('blog-alt-lang', () => setAltLangOpen(true), altLangRef);
+ 
+   useEffect(() => {
+     setTocOpen(false);
+-    setAltLangOpen(false);
+   }, [slug]);
+ 
+   const sorted = useMemo(
+@@ -305,17 +304,6 @@ export const BlogView: React.FC<BlogViewProps> = ({
    const post = activePost;
    const postTitle = locale === 'en' ? post.titleEn || post.titleVi : post.titleVi;
    const postExcerpt = locale === 'en' ? post.excerptEn || post.excerptVi : post.excerptVi;
--  const altBody = locale === 'en' ? (post.bodyEn ? post.bodyVi : '') : post.bodyEn;
-+  // Identical VI/EN bodies (fully paired bilingual articles) must not repeat
-+  // the whole article in the alt-language section below.
-+  const bodiesIdentical =
-+    post.bodyVi.trim().length > 0 && post.bodyVi.trim() === (post.bodyEn ?? '').trim();
-+  const altBody = bodiesIdentical
-+    ? ''
-+    : locale === 'en'
-+      ? post.bodyEn
-+        ? post.bodyVi
-+        : ''
-+      : post.bodyEn;
+-  // Identical VI/EN bodies (fully paired bilingual articles) must not repeat
+-  // the whole article in the alt-language section below.
+-  const bodiesIdentical =
+-    post.bodyVi.trim().length > 0 && post.bodyVi.trim() === (post.bodyEn ?? '').trim();
+-  const altBody = bodiesIdentical
+-    ? ''
+-    : locale === 'en'
+-      ? post.bodyEn
+-        ? post.bodyVi
+-        : ''
+-      : post.bodyEn;
    const isShowingViFallbackInEn = locale === 'en' && !post.bodyEn;
  
    return (
+@@ -436,42 +424,6 @@ export const BlogView: React.FC<BlogViewProps> = ({
+           <MarkdownRenderer content={activeBody} />
+         </div>
+ 
+-        {altBody && (
+-          <section
+-            id="blog-alt-lang"
+-            ref={altLangRef}
+-            className="border border-[#DADCE0]"
+-            aria-label={t('Đọc bản tiếng Anh', 'Read Vietnamese original')}
+-          >
+-            <button
+-              type="button"
+-              onClick={() => setAltLangOpen((prev) => !prev)}
+-              aria-expanded={altLangOpen}
+-              aria-controls="blog-alt-lang-panel"
+-              className="w-full min-h-[44px] px-4 py-2.5 bg-[#F8F9FA] hover:bg-[#F1F3F4] flex items-center justify-between gap-2 text-left cursor-pointer"
+-            >
+-              <span className="text-xs font-bold text-[#202124]">
+-                {t('Bản dịch tiếng Anh của bài viết', 'Original Vietnamese version')}
+-              </span>
+-              <ChevronDown
+-                className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${
+-                  altLangOpen ? 'rotate-180' : ''
+-                }`}
+-              />
+-            </button>
+-            {altLangOpen && (
+-              <div
+-                id="blog-alt-lang-panel"
+-                className="border-t border-[#DADCE0] p-4 text-[13px] leading-relaxed text-[#3C4043]"
+-              >
+-                <div className="max-w-[75ch]">
+-                  <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
+-                </div>
+-              </div>
+-            )}
+-          </section>
+-        )}
+-
+         <div className="border-t border-[#DADCE0] pt-3 flex flex-wrap items-center justify-between gap-2">
+           <div className="flex flex-wrap items-center gap-2">
+             <button
 ```
 
 ## [prm180-pinnote-iphone-duo-content] Hai bài nội dung song ngữ PinNote cho iPhone Duo: blog tư vấn và thông cáo báo chí

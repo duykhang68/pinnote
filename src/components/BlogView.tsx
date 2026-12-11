@@ -55,8 +55,11 @@ function extractMarkdownToc(markdown: string): TocHeading[] {
 /**
  * Trang Blog công khai của PinNote (`/blog`, `/blog/<slug>`).
  * Tuân thủ đơn ngôn ngữ theo `locale` (VI mặc định, chuyển sang EN qua bộ chọn);
- * các khối phụ (giới thiệu iPhone Duo, mục lục bài viết, bản ngôn ngữ đối chiếu)
- * mặc định gập với nút mũi tên và tự bung khi được nhảy bằng smart jump.
+ * thân bài render một lần duy nhất như mục Notices ở `/branding-identity`
+ * (bài song ngữ sóng đôi VI/EN nằm trong cùng một body, không còn khối bản
+ * ngôn ngữ đối chiếu dán lại lần hai). Các khối phụ (giới thiệu iPhone Duo,
+ * mục lục bài viết) mặc định gập với nút mũi tên và tự bung khi được nhảy
+ * bằng smart jump.
  */
 export const BlogView: React.FC<BlogViewProps> = ({
   posts,
@@ -71,19 +74,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const [duoIntroOpen, setDuoIntroOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
-  const [altLangOpen, setAltLangOpen] = useState(false);
 
   const duoIntroRef = useRef<HTMLElement | null>(null);
   const tocRef = useRef<HTMLElement | null>(null);
-  const altLangRef = useRef<HTMLElement | null>(null);
 
   useSmartJumpExpand('blog-iphone-duo-intro', () => setDuoIntroOpen(true), duoIntroRef);
   useSmartJumpExpand('blog-toc', () => setTocOpen(true), tocRef);
-  useSmartJumpExpand('blog-alt-lang', () => setAltLangOpen(true), altLangRef);
 
   useEffect(() => {
     setTocOpen(false);
-    setAltLangOpen(false);
   }, [slug]);
 
   const sorted = useMemo(
@@ -305,17 +304,6 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const post = activePost;
   const postTitle = locale === 'en' ? post.titleEn || post.titleVi : post.titleVi;
   const postExcerpt = locale === 'en' ? post.excerptEn || post.excerptVi : post.excerptVi;
-  // Identical VI/EN bodies (fully paired bilingual articles) must not repeat
-  // the whole article in the alt-language section below.
-  const bodiesIdentical =
-    post.bodyVi.trim().length > 0 && post.bodyVi.trim() === (post.bodyEn ?? '').trim();
-  const altBody = bodiesIdentical
-    ? ''
-    : locale === 'en'
-      ? post.bodyEn
-        ? post.bodyVi
-        : ''
-      : post.bodyEn;
   const isShowingViFallbackInEn = locale === 'en' && !post.bodyEn;
 
   return (
@@ -435,42 +423,6 @@ export const BlogView: React.FC<BlogViewProps> = ({
         <div className="max-w-[75ch]">
           <MarkdownRenderer content={activeBody} />
         </div>
-
-        {altBody && (
-          <section
-            id="blog-alt-lang"
-            ref={altLangRef}
-            className="border border-[#DADCE0]"
-            aria-label={t('Đọc bản tiếng Anh', 'Read Vietnamese original')}
-          >
-            <button
-              type="button"
-              onClick={() => setAltLangOpen((prev) => !prev)}
-              aria-expanded={altLangOpen}
-              aria-controls="blog-alt-lang-panel"
-              className="w-full min-h-[44px] px-4 py-2.5 bg-[#F8F9FA] hover:bg-[#F1F3F4] flex items-center justify-between gap-2 text-left cursor-pointer"
-            >
-              <span className="text-xs font-bold text-[#202124]">
-                {t('Bản dịch tiếng Anh của bài viết', 'Original Vietnamese version')}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#5F6368] shrink-0 transition-transform ${
-                  altLangOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-            {altLangOpen && (
-              <div
-                id="blog-alt-lang-panel"
-                className="border-t border-[#DADCE0] p-4 text-[13px] leading-relaxed text-[#3C4043]"
-              >
-                <div className="max-w-[75ch]">
-                  <MarkdownRenderer content={altBody} headingIdPrefix="alt-" />
-                </div>
-              </div>
-            )}
-          </section>
-        )}
 
         <div className="border-t border-[#DADCE0] pt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
