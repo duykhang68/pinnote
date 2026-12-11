@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.77+294.3fdb65d] — 3 commits lên production
+<!-- deploy-entry sha=3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9 version=v2026.12.11.77+294.3fdb65d run=48806988695 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 21:52:37 GMT+7 (2026-12-11T14:52:37.484Z)
+- **Commit deploy:** `3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9` (ordinal 294)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48806988695 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +420 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `fefeb9e` (gas) standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]
+
+**docs**
+
+- `e9ca98c` (changelog) record successful Cloudflare deploy 0a6569e [PRM-185] [skip ci]
+- `3fdb65d` (techblog) diary source for HSBC changelog monitor [PRM-186]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| M | `coding.md` | 25 | 0 |
+| A | `content/internal-techblog/0033-hsbc-changelog-monitor-prm186.md` | 19 | 0 |
+| A | `gas/changelog.gs` | 191 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 145 | 1 |
+
 ## [v2026.12.11.76+291.0a6569e] — 3 commits lên production
 <!-- deploy-entry sha=0a6569e7d6c2cee2611395569ad4bc116c16d718 version=v2026.12.11.76+291.0a6569e run=48806591718 -->
 

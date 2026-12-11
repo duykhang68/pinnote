@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T14:50:24.276Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T14:52:37.519Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3fdb65d",
+  "version": "v2026.12.11.77+294.3fdb65d",
+  "publicVersion": "v2026.12.11.77",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 21:52:37 GMT+7",
+  "recordedAtIso": "2026-12-11T14:52:37.484Z",
+  "sha": "3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9",
+  "shortSha": "3fdb65d",
+  "ordinal": 294,
+  "runId": "48806988695",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48806988695",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 420,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "fefeb9e",
+    "type": "feat",
+    "scope": "gas",
+    "label": "standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]",
+    "body": ""
+   },
+   {
+    "shortSha": "e9ca98c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0a6569e [PRM-185] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3fdb65d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for HSBC changelog monitor [PRM-186]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0033-hsbc-changelog-monitor-prm186.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "gas/changelog.gs",
+    "additions": 191,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 145,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0a6569e7d6c2cee2611395569ad4bc116c16d718"
+ },
  {
   "id": "deploy-0a6569e",
   "version": "v2026.12.11.76+291.0a6569e",
@@ -12663,6 +12744,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3fdb65d",
+  "version": "v2026.12.11.77",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Gas — standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]",
+  "titleEn": "Gas — standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]",
+  "changesVi": [
+   "Gas — standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]"
+  ],
+  "changesEn": [
+   "Gas — standalone changelog monitor for HSBC sheet sync/edit history [PRM-186]"
+  ],
+  "sourceSha": "3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9",
+  "sourceShortSha": "3fdb65d"
+ },
  {
   "id": "auto-0a6569e",
   "version": "v2026.12.11.76",
