@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T14:52:37.519Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:02:03.075Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3486ad3",
+  "version": "v2026.12.11.78+297.3486ad3",
+  "publicVersion": "v2026.12.11.78",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:02:03 GMT+7",
+  "recordedAtIso": "2026-12-11T15:02:03.034Z",
+  "sha": "3486ad3a8f9909de13537fdd6949e70f897eeb76",
+  "shortSha": "3486ad3",
+  "ordinal": 297,
+  "runId": "48808723805",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48808723805",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 363,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "d5ec579",
+    "type": "feat",
+    "scope": "gas",
+    "label": "auto-format all HSBC sheet tabs in changelog monitor [PRM-187]",
+    "body": ""
+   },
+   {
+    "shortSha": "24c0ab0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3fdb65d [PRM-186] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3486ad3",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for HSBC sheet auto-format [PRM-187]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 136,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0034-changelog-beautify-all-tabs-prm187.md",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "gas/changelog.gs",
+    "additions": 83,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9"
+ },
  {
   "id": "deploy-3fdb65d",
   "version": "v2026.12.11.77+294.3fdb65d",
@@ -12744,6 +12825,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3486ad3",
+  "version": "v2026.12.11.78",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Gas — auto-format all HSBC sheet tabs in changelog monitor [PRM-187]",
+  "titleEn": "Gas — auto-format all HSBC sheet tabs in changelog monitor [PRM-187]",
+  "changesVi": [
+   "Gas — auto-format all HSBC sheet tabs in changelog monitor [PRM-187]"
+  ],
+  "changesEn": [
+   "Gas — auto-format all HSBC sheet tabs in changelog monitor [PRM-187]"
+  ],
+  "sourceSha": "3486ad3a8f9909de13537fdd6949e70f897eeb76",
+  "sourceShortSha": "3486ad3"
+ },
  {
   "id": "auto-3fdb65d",
   "version": "v2026.12.11.77",
