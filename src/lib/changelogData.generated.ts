@@ -6,9 +6,126 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:10:22.468Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:15:25.432Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2baaef2",
+  "version": "v2026.12.11.56+243.2baaef2",
+  "publicVersion": "v2026.12.11.56",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:15:25 GMT+7",
+  "recordedAtIso": "2026-12-11T00:15:25.363Z",
+  "sha": "2baaef2157a941b1dba4f09ee56fee38df8b5c9e",
+  "shortSha": "2baaef2",
+  "ordinal": 243,
+  "runId": "48679824608",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48679824608",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 11,
+  "additions": 1332,
+  "deletions": 60,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ef716f4",
+    "type": "fix",
+    "scope": "cache",
+    "label": "prevent and recover stale dynamic module chunk errors like WordBreakGame [PRM-172]",
+    "body": ""
+   },
+   {
+    "shortSha": "5a309bd",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2dcbf4d [PRM-155] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "2baaef2",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for stale chunk recovery [PRM-172]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 802,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0021-stale-chunk-recovery-prm172.md",
+    "additions": 67,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_headers",
+    "additions": 14,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/sw.js",
+    "additions": 19,
+    "deletions": 15
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 30,
+    "deletions": 18
+   },
+   {
+    "status": "A",
+    "path": "src/components/ChunkErrorBoundary.tsx",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/lazyChunk.ts",
+    "additions": 109,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/main.tsx",
+    "additions": 61,
+    "deletions": 26
+   },
+   {
+    "status": "M",
+    "path": "vite.config.ts",
+    "additions": 20,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "2dcbf4d1b6590b7eedb7fabf508e27beede6c71a"
+ },
  {
   "id": "deploy-2dcbf4d",
   "version": "v2026.12.11.55+240.2dcbf4d",
@@ -10968,6 +11085,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2baaef2",
+  "version": "v2026.12.11.56",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Cache — prevent and recover stale dynamic module chunk errors like WordBreakGame [PRM-172]",
+  "titleEn": "Cache — prevent and recover stale dynamic module chunk errors like WordBreakGame [PRM-172]",
+  "changesVi": [
+   "Cache — prevent and recover stale dynamic module chunk errors like WordBreakGame [PRM-172]"
+  ],
+  "changesEn": [
+   "Cache — prevent and recover stale dynamic module chunk errors like WordBreakGame [PRM-172]"
+  ],
+  "sourceSha": "2baaef2157a941b1dba4f09ee56fee38df8b5c9e",
+  "sourceShortSha": "2baaef2"
+ },
  {
   "id": "auto-2dcbf4d",
   "version": "v2026.12.11.55",
