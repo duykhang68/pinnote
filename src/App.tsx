@@ -75,6 +75,8 @@ import {
   type MenuVisitsMap,
 } from './lib/seoInsights';
 import { NoteCard } from './components/NoteCard';
+import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
+import { safeLazy } from './lib/lazyChunk';
 import { FocusCanvas } from './components/FocusCanvas';
 import { SponsorBanner } from './components/SponsorBanner';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
@@ -92,24 +94,27 @@ import { GoogleSignInButton } from './components/GoogleSignInButton';
 // first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
 // /focus route and its import must not change). Each lazy view renders
 // inside the fixed-height Suspense shell in <main> below (CLS = 0).
-const ThemesView = React.lazy(() => import('./components/ThemesView').then((m) => ({ default: m.ThemesView })));
-const BackupView = React.lazy(() => import('./components/BackupView').then((m) => ({ default: m.BackupView })));
-const ProUpgradeView = React.lazy(() => import('./components/ProUpgradeView').then((m) => ({ default: m.ProUpgradeView })));
-const CheckoutView = React.lazy(() => import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView })));
-const BrandIdentityView = React.lazy(() => import('./components/BrandIdentityView').then((m) => ({ default: m.BrandIdentityView })));
-const PetClubView = React.lazy(() => import('./components/PetClubView').then((m) => ({ default: m.PetClubView })));
-const InnerPeaceView = React.lazy(() => import('./components/InnerPeaceView').then((m) => ({ default: m.InnerPeaceView })));
-const WordBreakGame = React.lazy(() => import('./components/WordBreakGame').then((m) => ({ default: m.WordBreakGame })));
-const AdminZoneView = React.lazy(() => import('./components/AdminZoneView').then((m) => ({ default: m.AdminZoneView })));
-const ChangelogView = React.lazy(() => import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })));
-const DeveloperApiView = React.lazy(() => import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })));
-const BrandAdReportView = React.lazy(() => import('./components/BrandAdReportView').then((m) => ({ default: m.BrandAdReportView })));
-const BlogView = React.lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
-const UserGuideView = React.lazy(() => import('./components/UserGuideView').then((m) => ({ default: m.UserGuideView })));
-const PublicDiscoveryView = React.lazy(() => import('./components/PublicDiscoveryView').then((m) => ({ default: m.PublicDiscoveryView })));
-const ExtensionWelcomeView = React.lazy(() => import('./components/ExtensionWelcomeView').then((m) => ({ default: m.ExtensionWelcomeView })));
-const SyncStatusModal = React.lazy(() => import('./components/SyncStatusModal').then((m) => ({ default: m.SyncStatusModal })));
-const NotePrintModal = React.lazy(() => import('./components/NotePrintModal').then((m) => ({ default: m.NotePrintModal })));
+// PRM-172: safeLazy routes stale-chunk failures (previous deploy's hashes)
+// through the one-shot cache-clearing reload instead of surfacing
+// "Failed to fetch dynamically imported module" crashes.
+const ThemesView = safeLazy(() => import('./components/ThemesView'), (m) => m.ThemesView);
+const BackupView = safeLazy(() => import('./components/BackupView'), (m) => m.BackupView);
+const ProUpgradeView = safeLazy(() => import('./components/ProUpgradeView'), (m) => m.ProUpgradeView);
+const CheckoutView = safeLazy(() => import('./components/CheckoutView'), (m) => m.CheckoutView);
+const BrandIdentityView = safeLazy(() => import('./components/BrandIdentityView'), (m) => m.BrandIdentityView);
+const PetClubView = safeLazy(() => import('./components/PetClubView'), (m) => m.PetClubView);
+const InnerPeaceView = safeLazy(() => import('./components/InnerPeaceView'), (m) => m.InnerPeaceView);
+const WordBreakGame = safeLazy(() => import('./components/WordBreakGame'), (m) => m.WordBreakGame);
+const AdminZoneView = safeLazy(() => import('./components/AdminZoneView'), (m) => m.AdminZoneView);
+const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) => m.ChangelogView);
+const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
+const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
+const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
+const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
+const PublicDiscoveryView = safeLazy(() => import('./components/PublicDiscoveryView'), (m) => m.PublicDiscoveryView);
+const ExtensionWelcomeView = safeLazy(() => import('./components/ExtensionWelcomeView'), (m) => m.ExtensionWelcomeView);
+const SyncStatusModal = safeLazy(() => import('./components/SyncStatusModal'), (m) => m.SyncStatusModal);
+const NotePrintModal = safeLazy(() => import('./components/NotePrintModal'), (m) => m.NotePrintModal);
 import {
   fetchAdminGuideDownloadAnalytics,
   loadLocalGuideDownloadAnalytics,
@@ -4198,6 +4203,8 @@ export default function App() {
         {/* Main Scrollable Workspace Content */}
         <main className="flex-1 p-3 sm:p-4">
           {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
+          {/* PRM-172: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
+          <ChunkErrorBoundary locale={locale}>
           <React.Suspense
             fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
           >
@@ -5148,6 +5155,7 @@ export default function App() {
             />
           )}
           </React.Suspense>
+          </ChunkErrorBoundary>
         </main>
 
         {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
@@ -5468,6 +5476,7 @@ export default function App() {
       )}
       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
       {syncModalOpen && (
+        <ChunkErrorBoundary locale={locale}>
         <React.Suspense fallback={null}>
         <SyncStatusModal
           locale={locale}
@@ -5492,10 +5501,12 @@ export default function App() {
           onClose={() => setSyncModalOpen(false)}
         />
         </React.Suspense>
+        </ChunkErrorBoundary>
       )}
 
       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
       {printNoteTarget && (
+        <ChunkErrorBoundary locale={locale}>
         <React.Suspense fallback={null}>
         <NotePrintModal
           locale={locale}
@@ -5513,6 +5524,7 @@ export default function App() {
           onClose={() => setPrintNoteTarget(null)}
         />
         </React.Suspense>
+        </ChunkErrorBoundary>
       )}
     </div>
   );

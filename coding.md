@@ -51,6 +51,808 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm171-stale-chunk] Sửa dứt điểm lỗi chunk động cũ sau deploy (WordBreakGame) + tự phục hồi một lần [PRM-172]
+<!-- coding-task id=prm171-stale-chunk -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 07:13:52 GMT+7 (2026-12-11T00:13:52.313Z)
+- **HEAD lúc ghi:** `5a309bd6e00baf178740af1cb5f9916f586b2ba5` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 8 file · +539 / −59 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix stale dynamic-import chunk errors after deploy (WordBreakGame) with one-shot recovery [PRM-172]
+- **VI:** 18 lazy view (gồm WordBreakGame) chuyển sang safeLazy: lỗi Failed to fetch dynamically imported module do hash cũ sau deploy được nhận diện, dọn Service Worker + Cache Storage và tải lại đúng một lần trong cửa sổ 60 giây chống vòng lặp; thêm ChunkErrorBoundary cục bộ khung cố định 420px (CLS = 0, border-radius 0px, box-shadow none, một ngôn ngữ theo locale) quanh Suspense chính và 2 modal; lắng nghe vite:preloadError; RootErrorBoundary tự phục hồi lỗi chunk và đọc đúng locale đã lưu thay cho nhánh isVi hard-code. sw.js: CACHE_VERSION được đóng dấu lại mỗi build bằng hash index.html trong vite.config.ts (kèm version.json), navigation không còn lưu HTML vào runtime cache, precache shell theo bản mới; _headers đặt max-age=0 must-revalidate cho /index.html, /sw.js, /manifest.json, giữ /assets/* immutable; main.tsx kiểm tra cập nhật SW khi load và khi tab hiện lại. /focus và logic nghiệp vụ nguyên vẹn. tsc/build/audit-locale (App.tsx + file mới) đạt 0 lỗi, test logic nhận diện lỗi + guard đạt. Mã PRM-172 (không dùng 164 đã thuộc task lazy-load, không dùng 171 trong Sheet thuộc task banner landing).
+- **EN:** All 18 lazy views (incl. WordBreakGame) now use safeLazy: 'Failed to fetch dynamically imported module' failures from previous-deploy hashes are detected, Service Worker + Cache Storage are purged, and the page reloads exactly once within a 60-second loop guard; added a local ChunkErrorBoundary with a fixed 420px shell (CLS = 0, border-radius 0, box-shadow none, single language by locale) around the main Suspense and both modals; listens for vite:preloadError; RootErrorBoundary auto-recovers chunk errors and reads the saved locale instead of the hard-coded isVi branch. sw.js: CACHE_VERSION is re-stamped per build from the index.html hash in vite.config.ts (plus version.json), navigation responses are no longer written to the runtime cache, and the shell is precached per version; _headers sets max-age=0 must-revalidate for /index.html, /sw.js and /manifest.json while /assets/* stays immutable; main.tsx checks for SW updates on load and when the tab becomes visible. /focus and business logic untouched. tsc/build/audit-locale (App.tsx + new files) pass with 0 errors; chunk-error detection + guard logic tests pass. Prompt-ID PRM-172 (164 already belongs to the lazy-load task, 171 in the Sheet belongs to the landing-banner task).
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 395 | 0 |
+| M | `public/_headers` | 14 | 0 |
+| M | `public/sw.js` | 19 | 15 |
+| M | `src/App.tsx` | 30 | 18 |
+| M | `src/main.tsx` | 61 | 26 |
+| M | `vite.config.ts` | 20 | 0 |
+| A? | `src/components/ChunkErrorBoundary.tsx` | binary | binary |
+| A? | `src/lib/lazyChunk.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index d4d6d94..99ab0dd 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,401 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [prm171-stale-chunk] Sửa dứt điểm lỗi chunk động cũ sau deploy (WordBreakGame) + tự phục hồi một lần [PRM-171]
++<!-- coding-task id=prm171-stale-chunk -->
++
++- **Thời điểm ghi nhận:** 2026-12-11 07:13:19 GMT+7 (2026-12-11T00:13:19.328Z)
++- **HEAD lúc ghi:** `5a309bd6e00baf178740af1cb5f9916f586b2ba5` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 7 file · +144 / −59 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Fix stale dynamic-import chunk errors after deploy (WordBreakGame) with one-shot recovery [PRM-171]
++- **VI:** 18 lazy view (gồm WordBreakGame) chuyển sang safeLazy: lỗi Failed to fetch dynamically imported module do hash cũ sau deploy được nhận diện, dọn Service Worker + Cache Storage và tải lại đúng một lần trong cửa sổ 60 giây chống vòng lặp; thêm ChunkErrorBoundary cục bộ khung cố định 420px (CLS = 0, border-radius 0px, box-shadow none, một ngôn ngữ theo locale) quanh Suspense chính và 2 modal; lắng nghe vite:preloadError; RootErrorBoundary tự phục hồi lỗi chunk và đọc đúng locale đã lưu thay cho nhánh isVi hard-code. sw.js: CACHE_VERSION được đóng dấu lại mỗi build bằng hash index.html trong vite.config.ts (kèm version.json), navigation không còn lưu HTML vào runtime cache, precache shell theo bản mới; _headers đặt max-age=0 must-revalidate cho /index.html, /sw.js, /manifest.json, giữ /assets/* immutable; main.tsx kiểm tra cập nhật SW khi load và khi tab hiện lại. /focus và logic nghiệp vụ nguyên vẹn. tsc/build/audit-locale (App.tsx + file mới) đạt 0 lỗi, test logic nhận diện lỗi + guard đạt.
++- **EN:** All 18 lazy views (incl. WordBreakGame) now use safeLazy: 'Failed to fetch dynamically imported module' failures from previous-deploy hashes are detected, Service Worker + Cache Storage are purged, and the page reloads exactly once within a 60-second loop guard; added a local ChunkErrorBoundary with a fixed 420px shell (CLS = 0, border-radius 0, box-shadow none, single language by locale) around the main Suspense and both modals; listens for vite:preloadError; RootErrorBoundary auto-recovers chunk errors and reads the saved locale instead of the hard-coded isVi branch. sw.js: CACHE_VERSION is re-stamped per build from the index.html hash in vite.config.ts (plus version.json), navigation responses are no longer written to the runtime cache, and the shell is precached per version; _headers sets max-age=0 must-revalidate for /index.html, /sw.js and /manifest.json while /assets/* stays immutable; main.tsx checks for SW updates on load and when the tab becomes visible. /focus and business logic untouched. tsc/build/audit-locale (App.tsx + new files) pass with 0 errors; chunk-error detection + guard logic tests pass.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `public/_headers` | 14 | 0 |
++| M | `public/sw.js` | 19 | 15 |
++| M | `src/App.tsx` | 30 | 18 |
++| M | `src/main.tsx` | 61 | 26 |
++| M | `vite.config.ts` | 20 | 0 |
++| A? | `src/components/ChunkErrorBoundary.tsx` | binary | binary |
++| A? | `src/lib/lazyChunk.ts` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++```diff
++diff --git a/public/_headers b/public/_headers
++index f4311b5..e6739af 100644
++--- a/public/_headers
+++++ b/public/_headers
++@@ -11,3 +11,17 @@
++ 
++ /assets/*
++   Cache-Control: public, max-age=31536000, immutable
+++
+++# PRM-171: HTML shell, service worker and manifest must revalidate every
+++# load so a new deploy is picked up immediately instead of stranding tabs
+++# on the previous build's hashed chunks. Hashed /assets/* stays immutable.
+++# (Vietnamese: shell HTML, sw.js và manifest phải revalidate mỗi lần tải để
+++# bản deploy mới đến ngay thay vì kẹt tab ở chunk hash của bản trước.)
+++/index.html
+++  Cache-Control: public, max-age=0, must-revalidate
+++
+++/sw.js
+++  Cache-Control: public, max-age=0, must-revalidate
+++
+++/manifest.json
+++  Cache-Control: public, max-age=0, must-revalidate
++diff --git a/public/sw.js b/public/sw.js
++index 0427b1b..f301a09 100644
++--- a/public/sw.js
+++++ b/public/sw.js
++@@ -1,5 +1,11 @@
++ /* PinNote — Service Worker (Network-First Navigation + Safe Production Asset Cache) */
++-const CACHE_VERSION = 'v2.0.0';
+++// PRM-171: CACHE_VERSION được đóng dấu lại mỗi build trong vite.config.ts
+++// (closeBundle thay placeholder này bằng hash của index.html), nên mỗi lần
+++// deploy là một bản SW mới: activate sẽ purge toàn bộ cache của bản cũ —
+++// gồm cả các chunk đã đổi hash — thay vì giữ cache v2.0.0 vô hạn như trước.
+++// The build stamps a fresh CACHE_VERSION per deploy (see vite.config.ts),
+++// so activate purges every cache from the previous build.
+++const CACHE_VERSION = 'v2.1.0';
++ const STATIC_CACHE = `sticky-notes-pro-static-${CACHE_VERSION}`;
++ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
++ 
++@@ -7,6 +13,7 @@ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
++ // `/pinnote/` trên github.io) nên một file sw.js dùng được cho cả hai bản build.
++ const SCOPE_URL = new URL('./', self.location.href);
++ const APP_SHELL_URLS = [
+++  'index.html',
++   'manifest.json',
++   'icon.svg',
++   'pwa-192x192.png',
++@@ -68,22 +75,19 @@ self.addEventListener('fetch', (event) => {
++   if (url.origin !== self.location.origin) return;
++   if (shouldBypassCache(url)) return;
++ 
++-  // Network-First strategy for HTML navigation requests
+++  // Network-First strategy for HTML navigation requests.
+++  // PRM-171: navigation responses are NO LONGER written to the runtime
+++  // cache — a cached HTML shell keeps referencing the previous deploy's
+++  // hashed chunks, which is exactly the stale-chunk failure. Online always
+++  // gets the fresh shell; offline falls back to the precached shell that
+++  // was captured when this SW version installed.
++   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
++     event.respondWith(
++-      fetch(request)
++-        .then((networkResponse) => {
++-          if (networkResponse && networkResponse.ok) {
++-            const copy = networkResponse.clone();
++-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
++-          }
++-          return networkResponse;
++-        })
++-        .catch(async () => {
++-          const cached = await caches.match(request);
++-          if (cached) return cached;
++-          return caches.match(new URL('index.html', SCOPE_URL).href);
++-        })
+++      fetch(request).catch(async () => {
+++        const cached = await caches.match(request);
+++        if (cached) return cached;
+++        return caches.match(new URL('index.html', SCOPE_URL).href);
+++      })
++     );
++     return;
++   }
++diff --git a/src/App.tsx b/src/App.tsx
++index e45b05d..649225f 100644
++--- a/src/App.tsx
+++++ b/src/App.tsx
++@@ -75,6 +75,8 @@ import {
++   type MenuVisitsMap,
++ } from './lib/seoInsights';
++ import { NoteCard } from './components/NoteCard';
+++import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
+++import { safeLazy } from './lib/lazyChunk';
++ import { FocusCanvas } from './components/FocusCanvas';
++ import { SponsorBanner } from './components/SponsorBanner';
++ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
++@@ -92,24 +94,27 @@ import { GoogleSignInButton } from './components/GoogleSignInButton';
++ // first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
++ // /focus route and its import must not change). Each lazy view renders
++ // inside the fixed-height Suspense shell in <main> below (CLS = 0).
++-const ThemesView = React.lazy(() => import('./components/ThemesView').then((m) => ({ default: m.ThemesView })));
++-const BackupView = React.lazy(() => import('./components/BackupView').then((m) => ({ default: m.BackupView })));
++-const ProUpgradeView = React.lazy(() => import('./components/ProUpgradeView').then((m) => ({ default: m.ProUpgradeView })));
++-const CheckoutView = React.lazy(() => import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView })));
++-const BrandIdentityView = React.lazy(() => import('./components/BrandIdentityView').then((m) => ({ default: m.BrandIdentityView })));
++-const PetClubView = React.lazy(() => import('./components/PetClubView').then((m) => ({ default: m.PetClubView })));
++-const InnerPeaceView = React.lazy(() => import('./components/InnerPeaceView').then((m) => ({ default: m.InnerPeaceView })));
++-const WordBreakGame = React.lazy(() => import('./components/WordBreakGame').then((m) => ({ default: m.WordBreakGame })));
++-const AdminZoneView = React.lazy(() => import('./components/AdminZoneView').then((m) => ({ default: m.AdminZoneView })));
++-const ChangelogView = React.lazy(() => import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })));
++-const DeveloperApiView = React.lazy(() => import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })));
++-const BrandAdReportView = React.lazy(() => import('./components/BrandAdReportView').then((m) => ({ default: m.BrandAdReportView })));
++-const BlogView = React.lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
++-const UserGuideView = React.lazy(() => import('./components/UserGuideView').then((m) => ({ default: m.UserGuideView })));
++-const PublicDiscoveryView = React.lazy(() => import('./components/PublicDiscoveryView').then((m) => ({ default: m.PublicDiscoveryView })));
++-const ExtensionWelcomeView = React.lazy(() => import('./components/ExtensionWelcomeView').then((m) => ({ default: m.ExtensionWelcomeView })));
++-const SyncStatusModal = React.lazy(() => import('./components/SyncStatusModal').then((m) => ({ default: m.SyncStatusModal })));
++-const NotePrintModal = React.lazy(() => import('./components/NotePrintModal').then((m) => ({ default: m.NotePrintModal })));
+++// PRM-171: safeLazy routes stale-chunk failures (previous deploy's hashes)
+++// through the one-shot cache-clearing reload instead of surfacing
+++// "Failed to fetch dynamically imported module" crashes.
+++const ThemesView = safeLazy(() => import('./components/ThemesView'), (m) => m.ThemesView);
+++const BackupView = safeLazy(() => import('./components/BackupView'), (m) => m.BackupView);
+++const ProUpgradeView = safeLazy(() => import('./components/ProUpgradeView'), (m) => m.ProUpgradeView);
+++const CheckoutView = safeLazy(() => import('./components/CheckoutView'), (m) => m.CheckoutView);
+++const BrandIdentityView = safeLazy(() => import('./components/BrandIdentityView'), (m) => m.BrandIdentityView);
+++const PetClubView = safeLazy(() => import('./components/PetClubView'), (m) => m.PetClubView);
+++const InnerPeaceView = safeLazy(() => import('./components/InnerPeaceView'), (m) => m.InnerPeaceView);
+++const WordBreakGame = safeLazy(() => import('./components/WordBreakGame'), (m) => m.WordBreakGame);
+++const AdminZoneView = safeLazy(() => import('./components/AdminZoneView'), (m) => m.AdminZoneView);
+++const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) => m.ChangelogView);
+++const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
+++const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
+++const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
+++const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
+++const PublicDiscoveryView = safeLazy(() => import('./components/PublicDiscoveryView'), (m) => m.PublicDiscoveryView);
+++const ExtensionWelcomeView = safeLazy(() => import('./components/ExtensionWelcomeView'), (m) => m.ExtensionWelcomeView);
+++const SyncStatusModal = safeLazy(() => import('./components/SyncStatusModal'), (m) => m.SyncStatusModal);
+++const NotePrintModal = safeLazy(() => import('./components/NotePrintModal'), (m) => m.NotePrintModal);
++ import {
++   fetchAdminGuideDownloadAnalytics,
++   loadLocalGuideDownloadAnalytics,
++@@ -4198,6 +4203,8 @@ export default function App() {
++         {/* Main Scrollable Workspace Content */}
++         <main className="flex-1 p-3 sm:p-4">
++           {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
+++          {/* PRM-171: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
+++          <ChunkErrorBoundary locale={locale}>
++           <React.Suspense
++             fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
++           >
++@@ -5148,6 +5155,7 @@ export default function App() {
++             />
++           )}
++           </React.Suspense>
+++          </ChunkErrorBoundary>
++         </main>
++ 
++         {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
++@@ -5468,6 +5476,7 @@ export default function App() {
++       )}
++       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
++       {syncModalOpen && (
+++        <ChunkErrorBoundary locale={locale}>
++         <React.Suspense fallback={null}>
++         <SyncStatusModal
++           locale={locale}
++@@ -5492,10 +5501,12 @@ export default function App() {
++           onClose={() => setSyncModalOpen(false)}
++         />
++         </React.Suspense>
+++        </ChunkErrorBoundary>
++       )}
++ 
++       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
++       {printNoteTarget && (
+++        <ChunkErrorBoundary locale={locale}>
++         <React.Suspense fallback={null}>
++         <NotePrintModal
++           locale={locale}
++@@ -5513,6 +5524,7 @@ export default function App() {
++           onClose={() => setPrintNoteTarget(null)}
++         />
++         </React.Suspense>
+++        </ChunkErrorBoundary>
++       )}
++     </div>
++   );
++diff --git a/src/main.tsx b/src/main.tsx
++index 6ed457a..58f443c 100644
++--- a/src/main.tsx
+++++ b/src/main.tsx
++@@ -2,6 +2,17 @@ import React from 'react';
++ import { createRoot } from 'react-dom/client';
++ import App from './App.tsx';
++ import './index.css';
+++import {
+++  clearStaleCaches,
+++  isChunkLoadError,
+++  recoverFromChunkErrorOnce,
+++  registerChunkPreloadErrorHandler,
+++} from './lib/lazyChunk';
+++
+++// PRM-171: stale dynamic-import chunks (previous deploy's hashed URLs) are
+++// recovered automatically once per minute: purge SW + caches, then reload.
+++// Vite's `vite:preloadError` event gets the same treatment at startup.
+++registerChunkPreloadErrorHandler();
++ 
++ interface ErrorBoundaryState {
++   hasError: boolean;
++@@ -18,33 +29,31 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
++ 
++   componentDidCatch(error: unknown) {
++     console.error('[PinNote] Render recovery boundary caught error:', error);
+++    // PRM-171: a stale chunk is recoverable — clear caches and reload once
+++    // (guarded) instead of trapping the user on this screen.
+++    if (isChunkLoadError(error)) {
+++      void recoverFromChunkErrorOnce();
+++    }
++   }
++ 
++   handleHardReload = async () => {
++-    try {
++-      if ('serviceWorker' in navigator) {
++-        const regs = await navigator.serviceWorker.getRegistrations();
++-        await Promise.all(regs.map((r) => r.unregister()));
++-      }
++-      if ('caches' in window) {
++-        const keys = await caches.keys();
++-        await Promise.all(keys.map((k) => caches.delete(k)));
++-      }
++-    } catch {
++-      // Ignore cleanup errors and proceed to reload
++-    }
++-    window.location.reload();
+++    await clearStaleCaches();
+++    // Manual action bypasses the one-minute guard on purpose.
+++    void recoverFromChunkErrorOnce({ force: true });
++   };
++ 
++   render() {
++     if (!this.state.hasError) return this.props.children;
++-    const isVi = (() => {
+++    // PRM-171: single language matching the active locale (saved preference,
+++    // default en per PRM-170) instead of the previous hard-coded branch.
+++    const locale: 'vi' | 'en' = (() => {
++       try {
++-        return false;
+++        return window.localStorage.getItem('pinnote_ui_locale_v1') === 'vi' ? 'vi' : 'en';
++       } catch {
++-        return false;
+++        return 'en';
++       }
++     })();
+++    const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++ 
++     return (
++       <div className="min-h-screen bg-[#F8F9FA] text-[#202124] flex items-center justify-center p-4">
++@@ -54,15 +63,19 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
++           role="alert"
++         >
++           <h1 className="text-base font-bold text-[#202124]">
++-            {isVi ? 'PinNote gặp sự cố hiển thị' : 'PinNote hit a display issue'}
+++            {pick({
+++              vi: 'PinNote gặp sự cố hiển thị',
+++              en: 'PinNote hit a display issue',
+++            })}
++           </h1>
++           <p className="text-xs text-[#5F6368] leading-relaxed">
++-            {isVi
++-              ? 'Bộ nhớ đệm cũ của trình duyệt có thể đang xung đột với bản cập nhật mới. Nhấn tải lại để tự động dọn cache và mở lại ứng dụng.'
++-              : 'An outdated browser cache may conflict with the latest update. Reload to clear stale cache and reopen the app.'}
+++            {pick({
+++              vi: 'Bộ nhớ đệm cũ của trình duyệt có thể đang xung đột với bản cập nhật mới. Nhấn tải lại để tự động dọn cache và mở lại ứng dụng.',
+++              en: 'An outdated browser cache may conflict with the latest update. Reload to clear stale cache and reopen the app.',
+++            })}
++           </p>
++           {this.state.message && (
++-            <pre className="text-[11px] bg-[#F8F9FA] border border-[#DADCE0] p-2 overflow-x-auto text-[#B3261E] whitespace-pre-wrap break-words">
+++            <pre className="text-[11px] bg-[#F8F9FA] border border-[#DADCE0] p-2 overflow-x-auto text-[#B3261E] whitespace-pre-wrap break-words font-mono-num">
++               {this.state.message}
++             </pre>
++           )}
++@@ -70,9 +83,12 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
++             type="button"
++             onClick={this.handleHardReload}
++             className="h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer hover:bg-[#3C4043]"
++-            style={{ borderRadius: 0 }}
+++            style={{ borderRadius: 0, boxShadow: 'none' }}
++           >
++-            {isVi ? 'Dọn cache & tải lại ngay' : 'Clear cache & reload now'}
+++            {pick({
+++              vi: 'Dọn cache & tải lại ngay',
+++              en: 'Clear cache & reload now',
+++            })}
++           </button>
++         </div>
++       </div>
++@@ -113,9 +129,28 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
++     window.location.hostname === 'localhost'
++   ) {
++     window.addEventListener('load', () => {
++-      navigator.serviceWorker.register(`${BASE_URL}sw.js`, { scope: BASE_URL }).catch(() => {
++-        // Service worker registration silently ignored in restricted preview sandboxes
++-      });
+++      navigator.serviceWorker
+++        .register(`${BASE_URL}sw.js`, { scope: BASE_URL })
+++        .then((reg) => {
+++          // PRM-171: check for an updated service worker on load and whenever
+++          // the tab becomes visible again (throttled to once a minute), so a
+++          // long-lived tab picks up the per-build SW instead of serving
+++          // stale chunks from the previous deploy.
+++          let lastUpdateCheck = Date.now();
+++          const checkForUpdate = () => {
+++            const now = Date.now();
+++            if (now - lastUpdateCheck < 60_000) return;
+++            lastUpdateCheck = now;
+++            void reg.update().catch(() => undefined);
+++          };
+++          void reg.update().catch(() => undefined);
+++          document.addEventListener('visibilitychange', () => {
+++            if (document.visibilityState === 'visible') checkForUpdate();
+++          });
+++        })
+++        .catch(() => {
+++          // Service worker registration silently ignored in restricted preview sandboxes
+++        });
++     });
++   }
++ }
++diff --git a/vite.config.ts b/vite.config.ts
++index 33a5bf6..6964b71 100644
++--- a/vite.config.ts
+++++ b/vite.config.ts
++@@ -1,5 +1,6 @@
++ import tailwindcss from '@tailwindcss/vite';
++ import react from '@vitejs/plugin-react';
+++import { createHash } from 'crypto';
++ import fs from 'fs';
++ import path from 'path';
++ import {defineConfig} from 'vite';
++@@ -32,6 +33,25 @@ export default defineConfig(() => {
++           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
++             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
++           }
+++          // PRM-171: stamp a per-build CACHE_VERSION into dist/sw.js (hash of
+++          // the built index.html, which changes whenever any chunk hash
+++          // changes) and emit dist/version.json. Each deploy then installs
+++          // a new service worker whose activate step purges the previous
+++          // build's caches instead of stranding tabs on stale hashed chunks.
+++          const indexHtmlPath = path.join(distDir, 'index.html');
+++          const swPath = path.join(distDir, 'sw.js');
+++          if (fs.existsSync(indexHtmlPath) && fs.existsSync(swPath)) {
+++            const html = fs.readFileSync(indexHtmlPath, 'utf8');
+++            const version = `v${createHash('sha256').update(html).digest('hex').slice(0, 12)}`;
+++            const sw = fs
+++              .readFileSync(swPath, 'utf8')
+++              .replace(/const CACHE_VERSION = '[^']+';/, `const CACHE_VERSION = '${version}';`);
+++            fs.writeFileSync(swPath, sw);
+++            fs.writeFileSync(
+++              path.join(distDir, 'version.json'),
+++              `${JSON.stringify({ version, source: 'index.html sha256[:12]' }, null, 2)}\n`,
+++            );
+++          }
++         },
++       },
++     ],
++```
++
+ ## [the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877] Thêm 3 banner CTA sản phẩm nổi bật trên trang chủ / [PRM-155] [PRM-171]
+ <!-- coding-task id=the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877 -->
+ 
+diff --git a/public/_headers b/public/_headers
+index f4311b5..0476cfa 100644
+--- a/public/_headers
++++ b/public/_headers
+@@ -11,3 +11,17 @@
+ 
+ /assets/*
+   Cache-Control: public, max-age=31536000, immutable
++
++# PRM-172: HTML shell, service worker and manifest must revalidate every
++# load so a new deploy is picked up immediately instead of stranding tabs
++# on the previous build's hashed chunks. Hashed /assets/* stays immutable.
++# (Vietnamese: shell HTML, sw.js và manifest phải revalidate mỗi lần tải để
++# bản deploy mới đến ngay thay vì kẹt tab ở chunk hash của bản trước.)
++/index.html
++  Cache-Control: public, max-age=0, must-revalidate
++
++/sw.js
++  Cache-Control: public, max-age=0, must-revalidate
++
++/manifest.json
++  Cache-Control: public, max-age=0, must-revalidate
+diff --git a/public/sw.js b/public/sw.js
+index 0427b1b..2e11b5f 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,5 +1,11 @@
+ /* PinNote — Service Worker (Network-First Navigation + Safe Production Asset Cache) */
+-const CACHE_VERSION = 'v2.0.0';
++// PRM-172: CACHE_VERSION được đóng dấu lại mỗi build trong vite.config.ts
++// (closeBundle thay placeholder này bằng hash của index.html), nên mỗi lần
++// deploy là một bản SW mới: activate sẽ purge toàn bộ cache của bản cũ —
++// gồm cả các chunk đã đổi hash — thay vì giữ cache v2.0.0 vô hạn như trước.
++// The build stamps a fresh CACHE_VERSION per deploy (see vite.config.ts),
++// so activate purges every cache from the previous build.
++const CACHE_VERSION = 'v2.1.0';
+ const STATIC_CACHE = `sticky-notes-pro-static-${CACHE_VERSION}`;
+ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
+ 
+@@ -7,6 +13,7 @@ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
+ // `/pinnote/` trên github.io) nên một file sw.js dùng được cho cả hai bản build.
+ const SCOPE_URL = new URL('./', self.location.href);
+ const APP_SHELL_URLS = [
++  'index.html',
+   'manifest.json',
+   'icon.svg',
+   'pwa-192x192.png',
+@@ -68,22 +75,19 @@ self.addEventListener('fetch', (event) => {
+   if (url.origin !== self.location.origin) return;
+   if (shouldBypassCache(url)) return;
+ 
+-  // Network-First strategy for HTML navigation requests
++  // Network-First strategy for HTML navigation requests.
++  // PRM-172: navigation responses are NO LONGER written to the runtime
++  // cache — a cached HTML shell keeps referencing the previous deploy's
++  // hashed chunks, which is exactly the stale-chunk failure. Online always
++  // gets the fresh shell; offline falls back to the precached shell that
++  // was captured when this SW version installed.
+   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+     event.respondWith(
+-      fetch(request)
+-        .then((networkResponse) => {
+-          if (networkResponse && networkResponse.ok) {
+-            const copy = networkResponse.clone();
+-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
+-          }
+-          return networkResponse;
+-        })
+-        .catch(async () => {
+-          const cached = await caches.match(request);
+-          if (cached) return cached;
+-          return caches.match(new URL('index.html', SCOPE_URL).href);
+-        })
++      fetch(request).catch(async () => {
++        const cached = await caches.match(request);
++        if (cached) return cached;
++        return caches.match(new URL('index.html', SCOPE_URL).href);
++      })
+     );
+     return;
+   }
+diff --git a/src/App.tsx b/src/App.tsx
+index e45b05d..ecb28f5 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -75,6 +75,8 @@ import {
+   type MenuVisitsMap,
+ } from './lib/seoInsights';
+ import { NoteCard } from './components/NoteCard';
++import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
++import { safeLazy } from './lib/lazyChunk';
+ import { FocusCanvas } from './components/FocusCanvas';
+ import { SponsorBanner } from './components/SponsorBanner';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+@@ -92,24 +94,27 @@ import { GoogleSignInButton } from './components/GoogleSignInButton';
+ // first-paint chunk. FocusCanvas stays eager on purpose (guardrail: the
+ // /focus route and its import must not change). Each lazy view renders
+ // inside the fixed-height Suspense shell in <main> below (CLS = 0).
+-const ThemesView = React.lazy(() => import('./components/ThemesView').then((m) => ({ default: m.ThemesView })));
+-const BackupView = React.lazy(() => import('./components/BackupView').then((m) => ({ default: m.BackupView })));
+-const ProUpgradeView = React.lazy(() => import('./components/ProUpgradeView').then((m) => ({ default: m.ProUpgradeView })));
+-const CheckoutView = React.lazy(() => import('./components/CheckoutView').then((m) => ({ default: m.CheckoutView })));
+-const BrandIdentityView = React.lazy(() => import('./components/BrandIdentityView').then((m) => ({ default: m.BrandIdentityView })));
+-const PetClubView = React.lazy(() => import('./components/PetClubView').then((m) => ({ default: m.PetClubView })));
+-const InnerPeaceView = React.lazy(() => import('./components/InnerPeaceView').then((m) => ({ default: m.InnerPeaceView })));
+-const WordBreakGame = React.lazy(() => import('./components/WordBreakGame').then((m) => ({ default: m.WordBreakGame })));
+-const AdminZoneView = React.lazy(() => import('./components/AdminZoneView').then((m) => ({ default: m.AdminZoneView })));
+-const ChangelogView = React.lazy(() => import('./components/ChangelogView').then((m) => ({ default: m.ChangelogView })));
+-const DeveloperApiView = React.lazy(() => import('./components/DeveloperApiView').then((m) => ({ default: m.DeveloperApiView })));
+-const BrandAdReportView = React.lazy(() => import('./components/BrandAdReportView').then((m) => ({ default: m.BrandAdReportView })));
+-const BlogView = React.lazy(() => import('./components/BlogView').then((m) => ({ default: m.BlogView })));
+-const UserGuideView = React.lazy(() => import('./components/UserGuideView').then((m) => ({ default: m.UserGuideView })));
+-const PublicDiscoveryView = React.lazy(() => import('./components/PublicDiscoveryView').then((m) => ({ default: m.PublicDiscoveryView })));
+-const ExtensionWelcomeView = React.lazy(() => import('./components/ExtensionWelcomeView').then((m) => ({ default: m.ExtensionWelcomeView })));
+-const SyncStatusModal = React.lazy(() => import('./components/SyncStatusModal').then((m) => ({ default: m.SyncStatusModal })));
+-const NotePrintModal = React.lazy(() => import('./components/NotePrintModal').then((m) => ({ default: m.NotePrintModal })));
++// PRM-172: safeLazy routes stale-chunk failures (previous deploy's hashes)
++// through the one-shot cache-clearing reload instead of surfacing
++// "Failed to fetch dynamically imported module" crashes.
++const ThemesView = safeLazy(() => import('./components/ThemesView'), (m) => m.ThemesView);
++const BackupView = safeLazy(() => import('./components/BackupView'), (m) => m.BackupView);
++const ProUpgradeView = safeLazy(() => import('./components/ProUpgradeView'), (m) => m.ProUpgradeView);
++const CheckoutView = safeLazy(() => import('./components/CheckoutView'), (m) => m.CheckoutView);
++const BrandIdentityView = safeLazy(() => import('./components/BrandIdentityView'), (m) => m.BrandIdentityView);
++const PetClubView = safeLazy(() => import('./components/PetClubView'), (m) => m.PetClubView);
++const InnerPeaceView = safeLazy(() => import('./components/InnerPeaceView'), (m) => m.InnerPeaceView);
++const WordBreakGame = safeLazy(() => import('./components/WordBreakGame'), (m) => m.WordBreakGame);
++const AdminZoneView = safeLazy(() => import('./components/AdminZoneView'), (m) => m.AdminZoneView);
++const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) => m.ChangelogView);
++const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
++const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
++const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
++const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
++const PublicDiscoveryView = safeLazy(() => import('./components/PublicDiscoveryView'), (m) => m.PublicDiscoveryView);
++const ExtensionWelcomeView = safeLazy(() => import('./components/ExtensionWelcomeView'), (m) => m.ExtensionWelcomeView);
++const SyncStatusModal = safeLazy(() => import('./components/SyncStatusModal'), (m) => m.SyncStatusModal);
++const NotePrintModal = safeLazy(() => import('./components/NotePrintModal'), (m) => m.NotePrintModal);
+ import {
+   fetchAdminGuideDownloadAnalytics,
+   loadLocalGuideDownloadAnalytics,
+@@ -4198,6 +4203,8 @@ export default function App() {
+         {/* Main Scrollable Workspace Content */}
+         <main className="flex-1 p-3 sm:p-4">
+           {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
++          {/* PRM-172: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
++          <ChunkErrorBoundary locale={locale}>
+           <React.Suspense
+             fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
+           >
+@@ -5148,6 +5155,7 @@ export default function App() {
+             />
+           )}
+           </React.Suspense>
++          </ChunkErrorBoundary>
+         </main>
+ 
+         {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
+@@ -5468,6 +5476,7 @@ export default function App() {
+       )}
+       {/* Sharp 0px Modal: PWA ↔ Chrome Extension Sync Center & Quick-Capture Clipper */}
+       {syncModalOpen && (
++        <ChunkErrorBoundary locale={locale}>
+         <React.Suspense fallback={null}>
+         <SyncStatusModal
+           locale={locale}
+@@ -5492,10 +5501,12 @@ export default function App() {
+           onClose={() => setSyncModalOpen(false)}
+         />
+         </React.Suspense>
++        </ChunkErrorBoundary>
+       )}
+ 
+       {/* Sharp 0px Modal: A4 Markdown Print & Export PDF (with Google Sub ID + Barcode footer watermark for non-Lifetime) */}
+       {printNoteTarget && (
++        <ChunkErrorBoundary locale={locale}>
+         <React.Suspense fallback={null}>
+         <NotePrintModal
+           locale={locale}
+@@ -5513,6 +5524,7 @@ export default function App() {
+           onClose={() => setPrintNoteTarget(null)}
+         />
+         </React.Suspense>
++        </ChunkErrorBoundary>
+       )}
+     </div>
+   );
+diff --git a/src/main.tsx b/src/main.tsx
+index 6ed457a..fa4d6f9 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -2,6 +2,17 @@ import React from 'react';
+ import { createRoot } from 'react-dom/client';
+ import App from './App.tsx';
+ import './index.css';
++import {
++  clearStaleCaches,
++  isChunkLoadError,
++  recoverFromChunkErrorOnce,
++  registerChunkPreloadErrorHandler,
++} from './lib/lazyChunk';
++
++// PRM-172: stale dynamic-import chunks (previous deploy's hashed URLs) are
++// recovered automatically once per minute: purge SW + caches, then reload.
++// Vite's `vite:preloadError` event gets the same treatment at startup.
++registerChunkPreloadErrorHandler();
+ 
+ interface ErrorBoundaryState {
+   hasError: boolean;
+@@ -18,33 +29,31 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
+ 
+   componentDidCatch(error: unknown) {
+     console.error('[PinNote] Render recovery boundary caught error:', error);
++    // PRM-172: a stale chunk is recoverable — clear caches and reload once
++    // (guarded) instead of trapping the user on this screen.
++    if (isChunkLoadError(error)) {
++      void recoverFromChunkErrorOnce();
++    }
+   }
+ 
+   handleHardReload = async () => {
+-    try {
+-      if ('serviceWorker' in navigator) {
+-        const regs = await navigator.serviceWorker.getRegistrations();
+-        await Promise.all(regs.map((r) => r.unregister()));
+-      }
+-      if ('caches' in window) {
+-        const keys = await caches.keys();
+-        await Promise.all(keys.map((k) => caches.delete(k)));
+-      }
+-    } catch {
+-      // Ignore cleanup errors and proceed to reload
+-    }
+-    window.location.reload();
++    await clearStaleCaches();
++    // Manual action bypasses the one-minute guard on purpose.
++    void recoverFromChunkErrorOnce({ force: true });
+   };
+ 
+   render() {
+     if (!this.state.hasError) return this.props.children;
+-    const isVi = (() => {
++    // PRM-172: single language matching the active locale (saved preference,
++    // default en per PRM-170) instead of the previous hard-coded branch.
++    const locale: 'vi' | 'en' = (() => {
+       try {
+-        return false;
++        return window.localStorage.getItem('pinnote_ui_locale_v1') === 'vi' ? 'vi' : 'en';
+       } catch {
+-        return false;
++        return 'en';
+       }
+     })();
++    const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+ 
+     return (
+       <div className="min-h-screen bg-[#F8F9FA] text-[#202124] flex items-center justify-center p-4">
+@@ -54,15 +63,19 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
+           role="alert"
+         >
+           <h1 className="text-base font-bold text-[#202124]">
+-            {isVi ? 'PinNote gặp sự cố hiển thị' : 'PinNote hit a display issue'}
++            {pick({
++              vi: 'PinNote gặp sự cố hiển thị',
++              en: 'PinNote hit a display issue',
++            })}
+           </h1>
+           <p className="text-xs text-[#5F6368] leading-relaxed">
+-            {isVi
+-              ? 'Bộ nhớ đệm cũ của trình duyệt có thể đang xung đột với bản cập nhật mới. Nhấn tải lại để tự động dọn cache và mở lại ứng dụng.'
+-              : 'An outdated browser cache may conflict with the latest update. Reload to clear stale cache and reopen the app.'}
++            {pick({
++              vi: 'Bộ nhớ đệm cũ của trình duyệt có thể đang xung đột với bản cập nhật mới. Nhấn tải lại để tự động dọn cache và mở lại ứng dụng.',
++              en: 'An outdated browser cache may conflict with the latest update. Reload to clear stale cache and reopen the app.',
++            })}
+           </p>
+           {this.state.message && (
+-            <pre className="text-[11px] bg-[#F8F9FA] border border-[#DADCE0] p-2 overflow-x-auto text-[#B3261E] whitespace-pre-wrap break-words">
++            <pre className="text-[11px] bg-[#F8F9FA] border border-[#DADCE0] p-2 overflow-x-auto text-[#B3261E] whitespace-pre-wrap break-words font-mono-num">
+               {this.state.message}
+             </pre>
+           )}
+@@ -70,9 +83,12 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
+             type="button"
+             onClick={this.handleHardReload}
+             className="h-[44px] px-4 bg-[#202124] text-white text-xs font-bold cursor-pointer hover:bg-[#3C4043]"
+-            style={{ borderRadius: 0 }}
++            style={{ borderRadius: 0, boxShadow: 'none' }}
+           >
+-            {isVi ? 'Dọn cache & tải lại ngay' : 'Clear cache & reload now'}
++            {pick({
++              vi: 'Dọn cache & tải lại ngay',
++              en: 'Clear cache & reload now',
++            })}
+           </button>
+         </div>
+       </div>
+@@ -113,9 +129,28 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+     window.location.hostname === 'localhost'
+   ) {
+     window.addEventListener('load', () => {
+-      navigator.serviceWorker.register(`${BASE_URL}sw.js`, { scope: BASE_URL }).catch(() => {
+-        // Service worker registration silently ignored in restricted preview sandboxes
+-      });
++      navigator.serviceWorker
++        .register(`${BASE_URL}sw.js`, { scope: BASE_URL })
++        .then((reg) => {
++          // PRM-172: check for an updated service worker on load and whenever
++          // the tab becomes visible again (throttled to once a minute), so a
++          // long-lived tab picks up the per-build SW instead of serving
++          // stale chunks from the previous deploy.
++          let lastUpdateCheck = Date.now();
++          const checkForUpdate = () => {
++            const now = Date.now();
++            if (now - lastUpdateCheck < 60_000) return;
++            lastUpdateCheck = now;
++            void reg.update().catch(() => undefined);
++          };
++          void reg.update().catch(() => undefined);
++          document.addEventListener('visibilitychange', () => {
++            if (document.visibilityState === 'visible') checkForUpdate();
++          });
++        })
++        .catch(() => {
++          // Service worker registration silently ignored in restricted preview sandboxes
++        });
+     });
+   }
+ }
+diff --git a/vite.config.ts b/vite.config.ts
+index 33a5bf6..d90a732 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -1,5 +1,6 @@
+ import tailwindcss from '@tailwindcss/vite';
+ import react from '@vitejs/plugin-react';
++import { createHash } from 'crypto';
+ import fs from 'fs';
+ import path from 'path';
+ import {defineConfig} from 'vite';
+@@ -32,6 +33,25 @@ export default defineConfig(() => {
+           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+           }
++          // PRM-172: stamp a per-build CACHE_VERSION into dist/sw.js (hash of
++          // the built index.html, which changes whenever any chunk hash
++          // changes) and emit dist/version.json. Each deploy then installs
++          // a new service worker whose activate step purges the previous
++          // build's caches instead of stranding tabs on stale hashed chunks.
++          const indexHtmlPath = path.join(distDir, 'index.html');
++          const swPath = path.join(distDir, 'sw.js');
++          if (fs.existsSync(indexHtmlPath) && fs.existsSync(swPath)) {
++            const html = fs.readFileSync(indexHtmlPath, 'utf8');
++            const version = `v${createHash('sha256').update(html).digest('hex').slice(0, 12)}`;
++            const sw = fs
++              .readFileSync(swPath, 'utf8')
++              .replace(/const CACHE_VERSION = '[^']+';/, `const CACHE_VERSION = '${version}';`);
++            fs.writeFileSync(swPath, sw);
++            fs.writeFileSync(
++              path.join(distDir, 'version.json'),
++              `${JSON.stringify({ version, source: 'index.html sha256[:12]' }, null, 2)}\n`,
++            );
++          }
+         },
+       },
+     ],
+````
+
 ## [the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877] Thêm 3 banner CTA sản phẩm nổi bật trên trang chủ / [PRM-155] [PRM-171]
 <!-- coding-task id=the-m-3-banner-cta-sa-n-pha-m-no-i-ba-t-tre-n-tr-20261211-070853-dff1877 -->
 

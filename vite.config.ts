@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
@@ -31,6 +32,25 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          // PRM-172: stamp a per-build CACHE_VERSION into dist/sw.js (hash of
+          // the built index.html, which changes whenever any chunk hash
+          // changes) and emit dist/version.json. Each deploy then installs
+          // a new service worker whose activate step purges the previous
+          // build's caches instead of stranding tabs on stale hashed chunks.
+          const indexHtmlPath = path.join(distDir, 'index.html');
+          const swPath = path.join(distDir, 'sw.js');
+          if (fs.existsSync(indexHtmlPath) && fs.existsSync(swPath)) {
+            const html = fs.readFileSync(indexHtmlPath, 'utf8');
+            const version = `v${createHash('sha256').update(html).digest('hex').slice(0, 12)}`;
+            const sw = fs
+              .readFileSync(swPath, 'utf8')
+              .replace(/const CACHE_VERSION = '[^']+';/, `const CACHE_VERSION = '${version}';`);
+            fs.writeFileSync(swPath, sw);
+            fs.writeFileSync(
+              path.join(distDir, 'version.json'),
+              `${JSON.stringify({ version, source: 'index.html sha256[:12]' }, null, 2)}\n`,
+            );
           }
         },
       },

@@ -1,5 +1,11 @@
 /* PinNote — Service Worker (Network-First Navigation + Safe Production Asset Cache) */
-const CACHE_VERSION = 'v2.0.0';
+// PRM-172: CACHE_VERSION được đóng dấu lại mỗi build trong vite.config.ts
+// (closeBundle thay placeholder này bằng hash của index.html), nên mỗi lần
+// deploy là một bản SW mới: activate sẽ purge toàn bộ cache của bản cũ —
+// gồm cả các chunk đã đổi hash — thay vì giữ cache v2.0.0 vô hạn như trước.
+// The build stamps a fresh CACHE_VERSION per deploy (see vite.config.ts),
+// so activate purges every cache from the previous build.
+const CACHE_VERSION = 'v2.1.0';
 const STATIC_CACHE = `sticky-notes-pro-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
 
@@ -7,6 +13,7 @@ const RUNTIME_CACHE = `sticky-notes-pro-runtime-${CACHE_VERSION}`;
 // `/pinnote/` trên github.io) nên một file sw.js dùng được cho cả hai bản build.
 const SCOPE_URL = new URL('./', self.location.href);
 const APP_SHELL_URLS = [
+  'index.html',
   'manifest.json',
   'icon.svg',
   'pwa-192x192.png',
@@ -68,22 +75,19 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (shouldBypassCache(url)) return;
 
-  // Network-First strategy for HTML navigation requests
+  // Network-First strategy for HTML navigation requests.
+  // PRM-172: navigation responses are NO LONGER written to the runtime
+  // cache — a cached HTML shell keeps referencing the previous deploy's
+  // hashed chunks, which is exactly the stale-chunk failure. Online always
+  // gets the fresh shell; offline falls back to the precached shell that
+  // was captured when this SW version installed.
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
-            const copy = networkResponse.clone();
-            caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return networkResponse;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          return caches.match(new URL('index.html', SCOPE_URL).href);
-        })
+      fetch(request).catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        return caches.match(new URL('index.html', SCOPE_URL).href);
+      })
     );
     return;
   }
