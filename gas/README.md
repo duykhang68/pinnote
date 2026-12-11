@@ -41,8 +41,9 @@ không ghi ngược vào Sheet HSBC.
    - `API_TOKEN` — token hiện tại đang khớp với secret `NETLOG_GAS_TOKEN` trên Cloudflare
      (giữ nguyên nếu không rotate; rotate thì đặt lại cả hai nơi cùng một giá trị).
    - `SPREADSHEET_ID` — ID của Sheet **HSBC Balance Tracker**
-     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Đây là bước bắt buộc để reader
-     đọc Sheet HSBC thay cho Sheet NetLog cũ; giá trị cũ của property này (nếu có) phải đổi sang ID này.
+     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Nên đặt đúng giá trị này để
+     reader khóa đúng Sheet; nếu chưa đặt/sai, reader vẫn tự dò theo schema HSBC (`tx_id`):
+     bound sheet sai schema sẽ bị bỏ qua và nó tìm tiếp trong Drive folder NetLog.
 3. **Deploy → Manage deployments → bút chì (Edit deployment) → Version: New version → Deploy.**
    Cách này giữ nguyên Web app URL và token — Cloudflare không cần đổi secret nào.
    (Chỉ khi tạo deployment hoàn toàn mới thì URL mới khác, cần đặt lại secret `NETLOG_GAS_URL`.)

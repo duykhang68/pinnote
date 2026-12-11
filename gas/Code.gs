@@ -11,12 +11,14 @@
  * tab/schema is missing, doGet returns an error instead of "fixing"
  * the sheet.
  *
- * Spreadsheet resolution order:
+ * Spreadsheet resolution order (each candidate must also pass the
+ * HSBC schema check — first header cell "tx_id" — otherwise the next
+ * candidate is tried, so a legacy bound sheet can never shadow HSBC):
  *   1. Script property SPREADSHEET_ID (set it to the HSBC sheet id)
- *   2. Bound spreadsheet (only when no SPREADSHEET_ID is set)
+ *   2. Bound spreadsheet (only when its schema is the HSBC schema)
  *   3. Drive folder NETLOG_DRIVE_FOLDER_ID / built-in fallback folder:
- *      file named "HSBC Balance Tracker" first, else most recently
- *      modified Google Sheet in the folder.
+ *      file named "HSBC Balance Tracker" first, else the most recently
+ *      modified Google Sheet whose schema is the HSBC schema.
  */
 
 const SHEET_TAB_NAME = 'Transactions';
@@ -36,27 +38,48 @@ function jsonOutput_(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function sheetHasHsbcSchema_(ss) {
+  try {
+    const sheet = ss.getSheetByName(SHEET_TAB_NAME);
+    if (!sheet || sheet.getLastRow() < 1) return false;
+    const header = sheet.getRange(1, 1, 1, HSBC_COLUMN_COUNT).getValues()[0];
+    return String(header[0] || '').trim() === 'tx_id';
+  } catch (e) {
+    return false;
+  }
+}
+
 function getSpreadsheet_() {
   const props = PropertiesService.getScriptProperties();
   // 1) Exact spreadsheet pin wins — even over a bound spreadsheet, so a
   //    project originally bound to an older sheet still reads HSBC.
   const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
-  if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
-  // 2) Bound spreadsheet.
+  if (spreadsheetId) {
+    const pinned = SpreadsheetApp.openById(spreadsheetId);
+    if (sheetHasHsbcSchema_(pinned)) return pinned;
+    Logger.log('SPREADSHEET_ID tro toi sheet khong dung schema HSBC, thu nguon khac.');
+  }
+  // 2) Bound spreadsheet — only when it actually holds the HSBC schema
+  //    (a legacy bound sheet with the old NetLog schema is skipped).
   const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
+  if (active && sheetHasHsbcSchema_(active)) return active;
+  if (active) Logger.log('Bound sheet khong dung schema HSBC, bo qua.');
   // 3) Drive folder lookup: exact file name first, otherwise the most
-  //    recently modified Google Sheet in the folder.
+  //    recently modified Google Sheet with the HSBC schema.
   const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
   const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
-  let latest = null;
+  let latestValid = null;
   while (files.hasNext()) {
     const file = files.next();
-    if (file.getName() === SHEET_FILE_NAME) return SpreadsheetApp.openById(file.getId());
-    if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
+    const candidate = SpreadsheetApp.openById(file.getId());
+    if (!sheetHasHsbcSchema_(candidate)) continue;
+    if (file.getName() === SHEET_FILE_NAME) return candidate;
+    if (!latestValid || file.getLastUpdated() > latestValid.file.getLastUpdated()) {
+      latestValid = { file: file, spreadsheet: candidate };
+    }
   }
-  if (latest) return SpreadsheetApp.openById(latest.getId());
-  throw new Error('No Google Sheet found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
+  if (latestValid) return latestValid.spreadsheet;
+  throw new Error('No Google Sheet with HSBC schema found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
 }
 
 function getSheetReadOnly_() {

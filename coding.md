@@ -51,6 +51,128 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm188-gas-schema-autodetect] GAS reader tự nhận diện Sheet HSBC theo schema tx_id, bỏ qua bound sheet cũ sai schema
+<!-- coding-task id=prm188-gas-schema-autodetect -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:22:04 GMT+7 (2026-12-11T15:22:04.934Z)
+- **HEAD lúc ghi:** `3486ad3a8f9909de13537fdd6949e70f897eeb76` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +39 / −15 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** GAS reader auto-detects the HSBC sheet by tx_id schema, skipping legacy bound sheets
+- **VI:** Sau PRM-185 người dùng dán Code.gs mới nhưng /hsbc-sao-ke vẫn không thấy giao dịch HSBC thật. Đối chiếu production (route 200, /net-log-v2 301, API 401 khi chưa đăng nhập, D1 saokett-db đủ 49 dòng mới nhất 11/12) loại trừ lỗi Worker/UI/bundle; điểm còn lại nằm ở khâu GAS tìm Sheet: getSpreadsheet_ cũ ưu tiên bound sheet nên project gắn với Sheet NetLog cũ sẽ đọc nhầm sheet đó khi chưa đặt SPREADSHEET_ID. Nay thêm sheetHasHsbcSchema_() (tab Transactions tồn tại và ô header đầu tiên là tx_id) và áp cho mọi ứng viên theo thứ tự property -> bound -> folder: ứng viên sai schema bị bỏ qua kèm log, folder chỉ chấp nhận file đúng schema (ưu tiên tên HSBC Balance Tracker). Reader vẫn chỉ-đọc tuyệt đối. Đã kiểm chứng: node --check OK; harness Node giả lập GAS với bound sheet schema cũ + property trống + folder chứa cả sheet lạ lẫn HSBC Balance Tracker cho kết quả doGet ok:true, mở đúng HSBC_ID, map -6567008 đúng, không ghi ô nào lên Transactions. User vẫn cần dán bản Code.gs này vào project NetLog GAS và tạo Version mới cho Web App (đặt SPREADSHEET_ID đúng ID Sheet HSBC càng tốt) thì dữ liệu thật mới chảy lên prod.
+- **EN:** After PRM-185 the user pasted the new Code.gs but /hsbc-sao-ke still showed no real HSBC transactions. Production checks (route 200, /net-log-v2 301, API 401 unauthenticated, saokett-db holding all 49 rows latest 11/12) ruled out Worker/UI/bundle faults; the remaining fault sat in GAS sheet resolution: the old getSpreadsheet_ preferred the bound spreadsheet, so a project bound to the legacy NetLog sheet reads the wrong sheet whenever SPREADSHEET_ID is unset. Added sheetHasHsbcSchema_() (Transactions tab exists and first header cell is tx_id) applied to every candidate in property -> bound -> folder order: wrong-schema candidates are logged and skipped, and folder search only accepts schema-valid files (preferring the HSBC Balance Tracker name). The reader remains strictly read-only. Verified: node --check OK; Node GAS-emulation harness with a legacy-schema bound sheet, no SPREADSHEET_ID property, and a folder containing both an unrelated sheet and HSBC Balance Tracker returns ok:true from the HSBC sheet with the -6567008 row mapped correctly and zero writes to Transactions. The owner still needs to paste this Code.gs into the NetLog GAS project and publish a new Web App version (setting SPREADSHEET_ID to the HSBC sheet id is still recommended) before real data flows to production.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `gas/Code.gs` | 36 | 13 |
+| M | `gas/README.md` | 3 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/gas/Code.gs b/gas/Code.gs
+index 735969e..a45433b 100644
+--- a/gas/Code.gs
++++ b/gas/Code.gs
+@@ -11,12 +11,14 @@
+  * tab/schema is missing, doGet returns an error instead of "fixing"
+  * the sheet.
+  *
+- * Spreadsheet resolution order:
++ * Spreadsheet resolution order (each candidate must also pass the
++ * HSBC schema check — first header cell "tx_id" — otherwise the next
++ * candidate is tried, so a legacy bound sheet can never shadow HSBC):
+  *   1. Script property SPREADSHEET_ID (set it to the HSBC sheet id)
+- *   2. Bound spreadsheet (only when no SPREADSHEET_ID is set)
++ *   2. Bound spreadsheet (only when its schema is the HSBC schema)
+  *   3. Drive folder NETLOG_DRIVE_FOLDER_ID / built-in fallback folder:
+- *      file named "HSBC Balance Tracker" first, else most recently
+- *      modified Google Sheet in the folder.
++ *      file named "HSBC Balance Tracker" first, else the most recently
++ *      modified Google Sheet whose schema is the HSBC schema.
+  */
+ 
+ const SHEET_TAB_NAME = 'Transactions';
+@@ -36,27 +38,48 @@ function jsonOutput_(payload) {
+     .setMimeType(ContentService.MimeType.JSON);
+ }
+ 
++function sheetHasHsbcSchema_(ss) {
++  try {
++    const sheet = ss.getSheetByName(SHEET_TAB_NAME);
++    if (!sheet || sheet.getLastRow() < 1) return false;
++    const header = sheet.getRange(1, 1, 1, HSBC_COLUMN_COUNT).getValues()[0];
++    return String(header[0] || '').trim() === 'tx_id';
++  } catch (e) {
++    return false;
++  }
++}
++
+ function getSpreadsheet_() {
+   const props = PropertiesService.getScriptProperties();
+   // 1) Exact spreadsheet pin wins — even over a bound spreadsheet, so a
+   //    project originally bound to an older sheet still reads HSBC.
+   const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
+-  if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
+-  // 2) Bound spreadsheet.
++  if (spreadsheetId) {
++    const pinned = SpreadsheetApp.openById(spreadsheetId);
++    if (sheetHasHsbcSchema_(pinned)) return pinned;
++    Logger.log('SPREADSHEET_ID tro toi sheet khong dung schema HSBC, thu nguon khac.');
++  }
++  // 2) Bound spreadsheet — only when it actually holds the HSBC schema
++  //    (a legacy bound sheet with the old NetLog schema is skipped).
+   const active = SpreadsheetApp.getActiveSpreadsheet();
+-  if (active) return active;
++  if (active && sheetHasHsbcSchema_(active)) return active;
++  if (active) Logger.log('Bound sheet khong dung schema HSBC, bo qua.');
+   // 3) Drive folder lookup: exact file name first, otherwise the most
+-  //    recently modified Google Sheet in the folder.
++  //    recently modified Google Sheet with the HSBC schema.
+   const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
+   const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
+-  let latest = null;
++  let latestValid = null;
+   while (files.hasNext()) {
+     const file = files.next();
+-    if (file.getName() === SHEET_FILE_NAME) return SpreadsheetApp.openById(file.getId());
+-    if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
++    const candidate = SpreadsheetApp.openById(file.getId());
++    if (!sheetHasHsbcSchema_(candidate)) continue;
++    if (file.getName() === SHEET_FILE_NAME) return candidate;
++    if (!latestValid || file.getLastUpdated() > latestValid.file.getLastUpdated()) {
++      latestValid = { file: file, spreadsheet: candidate };
++    }
+   }
+-  if (latest) return SpreadsheetApp.openById(latest.getId());
+-  throw new Error('No Google Sheet found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
++  if (latestValid) return latestValid.spreadsheet;
++  throw new Error('No Google Sheet with HSBC schema found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
+ }
+ 
+ function getSheetReadOnly_() {
+diff --git a/gas/README.md b/gas/README.md
+index 524f645..2cb22be 100644
+--- a/gas/README.md
++++ b/gas/README.md
+@@ -41,8 +41,9 @@ không ghi ngược vào Sheet HSBC.
+    - `API_TOKEN` — token hiện tại đang khớp với secret `NETLOG_GAS_TOKEN` trên Cloudflare
+      (giữ nguyên nếu không rotate; rotate thì đặt lại cả hai nơi cùng một giá trị).
+    - `SPREADSHEET_ID` — ID của Sheet **HSBC Balance Tracker**
+-     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Đây là bước bắt buộc để reader
+-     đọc Sheet HSBC thay cho Sheet NetLog cũ; giá trị cũ của property này (nếu có) phải đổi sang ID này.
++     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Nên đặt đúng giá trị này để
++     reader khóa đúng Sheet; nếu chưa đặt/sai, reader vẫn tự dò theo schema HSBC (`tx_id`):
++     bound sheet sai schema sẽ bị bỏ qua và nó tìm tiếp trong Drive folder NetLog.
+ 3. **Deploy → Manage deployments → bút chì (Edit deployment) → Version: New version → Deploy.**
+    Cách này giữ nguyên Web app URL và token — Cloudflare không cần đổi secret nào.
+    (Chỉ khi tạo deployment hoàn toàn mới thì URL mới khác, cần đặt lại secret `NETLOG_GAS_URL`.)
+```
+
 ## [prm187-changelog-beautify-tabs] Changelog monitor tự co giãn mọi tab Sheet HSBC: cột theo loại dữ liệu, wrap văn bản dài, đóng băng header
 <!-- coding-task id=prm187-changelog-beautify-tabs -->
 
