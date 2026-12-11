@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.68+270.ccf6c10] — 2 commits lên production
+<!-- deploy-entry sha=ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0 version=v2026.12.11.68+270.ccf6c10 run=48784454684 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 19:40:14 GMT+7 (2026-12-11T12:40:14.091Z)
+- **Commit deploy:** `ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0` (ordinal 270)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48784454684 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +333 / −28 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `ccf6c10` (netlog) stage 4 API client sync panel loading error empty states [PRM-182]
+
+**docs**
+
+- `e56fa10` (changelog) record successful Cloudflare deploy aec6c84 [PRM-182] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 142 | 27 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+| A | `src/lib/netlogClient.ts` | 70 | 0 |
+
 ## [v2026.12.11.67+268.aec6c84] — 2 commits lên production
 <!-- deploy-entry sha=aec6c849c1746050e6444771e2c651826aae3dab version=v2026.12.11.67+268.aec6c84 run=48784090683 -->
 

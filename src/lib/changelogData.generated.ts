@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:37:55.285Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:40:14.128Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ccf6c10",
+  "version": "v2026.12.11.68+270.ccf6c10",
+  "publicVersion": "v2026.12.11.68",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:40:14 GMT+7",
+  "recordedAtIso": "2026-12-11T12:40:14.091Z",
+  "sha": "ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0",
+  "shortSha": "ccf6c10",
+  "ordinal": 270,
+  "runId": "48784454684",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48784454684",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 333,
+  "deletions": 28,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ccf6c10",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "stage 4 API client sync panel loading error empty states [PRM-182]",
+    "body": ""
+   },
+   {
+    "shortSha": "e56fa10",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy aec6c84 [PRM-182] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 142,
+    "deletions": 27
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/netlogClient.ts",
+    "additions": 70,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "aec6c849c1746050e6444771e2c651826aae3dab"
+ },
  {
   "id": "deploy-aec6c84",
   "version": "v2026.12.11.67+268.aec6c84",
@@ -11950,6 +12018,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ccf6c10",
+  "version": "v2026.12.11.68",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — stage 4 API client sync panel loading error empty states [PRM-182]",
+  "titleEn": "Netlog — stage 4 API client sync panel loading error empty states [PRM-182]",
+  "changesVi": [
+   "Netlog — stage 4 API client sync panel loading error empty states [PRM-182]"
+  ],
+  "changesEn": [
+   "Netlog — stage 4 API client sync panel loading error empty states [PRM-182]"
+  ],
+  "sourceSha": "ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0",
+  "sourceShortSha": "ccf6c10"
+ },
  {
   "id": "auto-aec6c84",
   "version": "v2026.12.11.67",
