@@ -51,6 +51,141 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm183-workflow-changelog-push-retry] Sửa race condition push changelog trong workflow deploy: retry fetch+rebase, bước phụ không làm đỏ run đã deploy thành công
+<!-- coding-task id=prm183-workflow-changelog-push-retry -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 19:44:43 GMT+7 (2026-12-11T12:44:43.301Z)
+- **HEAD lúc ghi:** `57f087d18fd15548b53226b35c2b5eabce77f7c7` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +88 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fix changelog push race in deploy workflow: fetch+rebase retry so ancillary step cannot fail a successful deploy
+- **VI:** Run 48784676798 (NetLog Stage 5, PRM-182) báo failure dù deploy Cloudflare đã thành công: bước bot push commit docs(changelog) bị reject non-fast-forward vì commit docs techblog đáp xuống main trong lúc run đang chạy. Sửa .github/workflows/cloudflare-pages.yml: thay git push trực tiếp bằng vòng retry 3 lượt fetch+rebase origin/main, xung đột/hết lượt thì warning + exit 0 vì changelog chỉ là bước phụ sau deploy thành công. Đã kiểm chứng YAML (ruby psych) và bash -n cho đoạn script trích xuất, tsc xanh. Run docs kế tiếp 48784732374 vốn đã success và phủ bản live Stage 5, bản fix này loại bỏ cause gốc của failure giả.
+- **EN:** Run 48784676798 (NetLog Stage 5, PRM-182) reported failure even though the Cloudflare deploy itself succeeded: the bot changelog commit push was rejected non-fast-forward because a docs techblog commit landed on main while the run was in flight. Fixed .github/workflows/cloudflare-pages.yml: replaced the direct push with a 3-attempt fetch+rebase retry against origin/main; on conflict or exhausted retries the step warns and exits 0 because changelog recording is ancillary to an already-successful deploy. Validated YAML (ruby psych), bash -n syntax of the extracted script, and green tsc. The follow-up docs run 48784732374 had already succeeded and deployed Stage 5 live; this fix removes the root cause of the false failure.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 27 | 1 |
+| M | `coding.md` | 61 | 0 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index 4d1e164..55abc57 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -125,7 +125,33 @@ jobs:
+           else
+             git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
+           fi
+-          git push origin HEAD:main
++          # Push có retry: một commit đáp xuống main trong lúc run đang chạy
++          # (vd push docs ngay sau commit tính năng) khiến push bị reject
++          # non-fast-forward dù deploy đã thành công — trước đây lỗi này làm
++          # đỏ cả run (run 48784676798, PRM-182 Stage 5). Fetch + rebase lên
++          # origin/main rồi thử lại; hết lượt hoặc xung đột thì bỏ qua bước
++          # phụ này (exit 0), không làm đỏ run đã deploy xong.
++          pushed=false
++          for attempt in 1 2 3; do
++            if git push origin HEAD:main; then
++              pushed=true
++              break
++            fi
++            echo "Push bị reject (lượt $attempt) — fetch + rebase lên origin/main rồi thử lại…"
++            if ! git fetch origin main; then
++              echo "::warning::Fetch thất bại — bỏ qua bước ghi changelog (deploy đã thành công)."
++              exit 0
++            fi
++            if ! git rebase origin/main; then
++              git rebase --abort || true
++              echo "::warning::Rebase commit changelog xung đột — bỏ qua bước ghi changelog (deploy đã thành công)."
++              exit 0
++            fi
++            sleep 3
++          done
++          if [ "$pushed" != "true" ]; then
++            echo "::warning::Không push được commit changelog sau 3 lượt — bỏ qua (deploy đã thành công)."
++          fi
+ 
+       # Báo cáo trạng thái deploy (SUCCESS/FAILED) về Google Sheet Prompt_Archive
+       # theo Prompt-ID trích từ commit message của lượt push ([PRM-XXX]).
+diff --git a/coding.md b/coding.md
+index 3f00e53..6419eb0 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,67 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [prm183-workflow-changelog-push-retry] Sửa race condition push changelog trong workflow deploy: retry fetch+rebase, bước phụ không làm đỏ run đã deploy thành công
++<!-- coding-task id=prm183-workflow-changelog-push-retry -->
++
++- **Thời điểm ghi nhận:** 2026-12-11 19:44:42 GMT+7 (2026-12-11T12:44:42.939Z)
++- **HEAD lúc ghi:** `57f087d18fd15548b53226b35c2b5eabce77f7c7` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 1 file · +27 / −1 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Fix changelog push race in deploy workflow: fetch+rebase retry so ancillary step cannot fail a successful deploy
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `.github/workflows/cloudflare-pages.yml` | 27 | 1 |
++
++### Nội dung code nguyên văn của task
++
++```diff
++diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
++index 4d1e164..55abc57 100644
++--- a/.github/workflows/cloudflare-pages.yml
+++++ b/.github/workflows/cloudflare-pages.yml
++@@ -125,7 +125,33 @@ jobs:
++           else
++             git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
++           fi
++-          git push origin HEAD:main
+++          # Push có retry: một commit đáp xuống main trong lúc run đang chạy
+++          # (vd push docs ngay sau commit tính năng) khiến push bị reject
+++          # non-fast-forward dù deploy đã thành công — trước đây lỗi này làm
+++          # đỏ cả run (run 48784676798, PRM-182 Stage 5). Fetch + rebase lên
+++          # origin/main rồi thử lại; hết lượt hoặc xung đột thì bỏ qua bước
+++          # phụ này (exit 0), không làm đỏ run đã deploy xong.
+++          pushed=false
+++          for attempt in 1 2 3; do
+++            if git push origin HEAD:main; then
+++              pushed=true
+++              break
+++            fi
+++            echo "Push bị reject (lượt $attempt) — fetch + rebase lên origin/main rồi thử lại…"
+++            if ! git fetch origin main; then
+++              echo "::warning::Fetch thất bại — bỏ qua bước ghi changelog (deploy đã thành công)."
+++              exit 0
+++            fi
+++            if ! git rebase origin/main; then
+++              git rebase --abort || true
+++              echo "::warning::Rebase commit changelog xung đột — bỏ qua bước ghi changelog (deploy đã thành công)."
+++              exit 0
+++            fi
+++            sleep 3
+++          done
+++          if [ "$pushed" != "true" ]; then
+++            echo "::warning::Không push được commit changelog sau 3 lượt — bỏ qua (deploy đã thành công)."
+++          fi
++ 
++       # Báo cáo trạng thái deploy (SUCCESS/FAILED) về Google Sheet Prompt_Archive
++       # theo Prompt-ID trích từ commit message của lượt push ([PRM-XXX]).
++```
++
+ ## [prm182-netlog-v2] NetLog V2 tại /net-log-v2: backend GAS, Worker proxy, SSO/Polar dùng chung và UI tài chính thật theo 5 stage deploy gate
+ <!-- coding-task id=prm182-netlog-v2 -->
+````
+
 ## [prm182-netlog-v2] NetLog V2 tại /net-log-v2: backend GAS, Worker proxy, SSO/Polar dùng chung và UI tài chính thật theo 5 stage deploy gate
 <!-- coding-task id=prm182-netlog-v2 -->
 

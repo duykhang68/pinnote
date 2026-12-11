@@ -125,7 +125,33 @@ jobs:
           else
             git commit -m "docs(changelog): record successful Cloudflare deploy ${GITHUB_SHA::7} [skip ci]"
           fi
-          git push origin HEAD:main
+          # Push có retry: một commit đáp xuống main trong lúc run đang chạy
+          # (vd push docs ngay sau commit tính năng) khiến push bị reject
+          # non-fast-forward dù deploy đã thành công — trước đây lỗi này làm
+          # đỏ cả run (run 48784676798, PRM-182 Stage 5). Fetch + rebase lên
+          # origin/main rồi thử lại; hết lượt hoặc xung đột thì bỏ qua bước
+          # phụ này (exit 0), không làm đỏ run đã deploy xong.
+          pushed=false
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              pushed=true
+              break
+            fi
+            echo "Push bị reject (lượt $attempt) — fetch + rebase lên origin/main rồi thử lại…"
+            if ! git fetch origin main; then
+              echo "::warning::Fetch thất bại — bỏ qua bước ghi changelog (deploy đã thành công)."
+              exit 0
+            fi
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::warning::Rebase commit changelog xung đột — bỏ qua bước ghi changelog (deploy đã thành công)."
+              exit 0
+            fi
+            sleep 3
+          done
+          if [ "$pushed" != "true" ]; then
+            echo "::warning::Không push được commit changelog sau 3 lượt — bỏ qua (deploy đã thành công)."
+          fi
 
       # Báo cáo trạng thái deploy (SUCCESS/FAILED) về Google Sheet Prompt_Archive
       # theo Prompt-ID trích từ commit message của lượt push ([PRM-XXX]).
