@@ -569,6 +569,36 @@ skipped. New-string pipeline: Vietnamese first → clean English →
 wired through the centralized dictionary/`pick`, with a 0-violation
 audit for every touched file.
 
+## Bắt buộc: phát hiện lỗi là tự sửa ngay, không chờ người dùng nhắc /
+## Mandatory: found a failure = fix it yourself, never wait to be told
+
+Bất cứ khi nào agent phát hiện một failure trong lúc làm việc, kiểm tra
+hay báo cáo (deploy run đỏ, bước CI fail, build/lint/test fail, API trả
+lỗi) thì **tự xử lý ngay trong cùng phiên, không chờ người dùng nói
+“fix đi”**: đọc log gốc (ví dụ `gh run view <id> --log-failed`) tìm nguyên
+nhân thật, sửa triệt để trong phạm vi an toàn của task, chạy lại kiểm
+chứng đến khi xanh — hoặc chứng minh được failure là giả (ví dụ bước phụ
+làm đỏ run dù deploy đã thành công, như race push changelog ở PRM-183)
+và sửa luôn cơ chế gây ra nó. Chỉ báo cáo kiểu “có lỗi nhưng chưa sửa”
+khi việc sửa cần secret/quyền agent không có, là thay đổi phá hủy/khó đảo
+ngược, nằm ngoài scope task, hoặc mơ hồ cần người dùng quyết định — khi
+đó phải nêu rõ nguyên nhân gốc, bằng chứng log và lý do cụ thể chưa tự
+sửa. Ghi nhận theo yêu cầu trực tiếp của người dùng ngày 11/12/2026.
+
+Whenever the agent spots a failure while working, verifying, or
+reporting (red deploy run, failed CI step, build/lint/test failure, API
+error), it must **fix it itself in the same session, never wait for the
+user to say “fix it”**: read the raw log (e.g. `gh run view <id>
+--log-failed`), find the real cause, fix it properly within the task's
+safe scope, and re-verify until green — or prove the failure is false
+(e.g. an ancillary step reddening a run whose deploy already succeeded,
+like the changelog push race in PRM-183) and fix that mechanism too.
+Only report-without-fixing when the fix needs a secret/permission the
+agent lacks, is destructive or hard to reverse, is out of scope, or
+needs a user decision — and then state the root cause, log evidence, and
+the specific reason it was not self-fixed. Recorded at the user's direct
+request on 2026-12-11.
+
 ## Quy ước thường trực / Standing conventions
 
 - Trả lời người dùng bằng tiếng Việt. / Answer the user in Vietnamese.
