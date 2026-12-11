@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:27:48.588Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:30:08.886Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-850f519",
+  "version": "v2026.12.12.10+343.850f519",
+  "publicVersion": "v2026.12.12.10",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:30:08 GMT+7",
+  "recordedAtIso": "2026-12-11T21:30:08.857Z",
+  "sha": "850f5190b4bd22fa2e1240f5c4ac6cfbe70bf704",
+  "shortSha": "850f519",
+  "ordinal": 343,
+  "runId": "48879740555",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48879740555",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 406,
+  "deletions": 596,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "850f519",
+    "type": "feat",
+    "scope": "tools",
+    "label": "template integration test 9 chiều [A1]–[I2] bắt buộc + gắn mã mục vào log ii [PRM-200]",
+    "body": ""
+   },
+   {
+    "shortSha": "ff8b830",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 98c83af [PRM-200] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".opencode/commands/ii.md",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 95,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 161,
+    "deletions": 591
+   },
+   {
+    "status": "M",
+    "path": "scripts/ii-test.mjs",
+    "additions": 13,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "98c83af63c2386a8af9a7e3f60ab3a27d62712aa"
+ },
  {
   "id": "deploy-98c83af",
   "version": "v2026.12.12.9+341.98c83af",
@@ -14447,6 +14527,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-850f519",
+  "version": "v2026.12.12.10",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Tools — template integration test 9 chiều [A1]–[I2] bắt buộc + gắn mã mục vào log ii [PRM-200]",
+  "titleEn": "Tools — template integration test 9 chiều [A1]–[I2] bắt buộc + gắn mã mục vào log ii [PRM-200]",
+  "changesVi": [
+   "Tools — template integration test 9 chiều [A1]–[I2] bắt buộc + gắn mã mục vào log ii [PRM-200]"
+  ],
+  "changesEn": [
+   "Tools — template integration test 9 chiều [A1]–[I2] bắt buộc + gắn mã mục vào log ii [PRM-200]"
+  ],
+  "sourceSha": "850f5190b4bd22fa2e1240f5c4ac6cfbe70bf704",
+  "sourceShortSha": "850f519"
+ },
  {
   "id": "auto-98c83af",
   "version": "v2026.12.12.9",
