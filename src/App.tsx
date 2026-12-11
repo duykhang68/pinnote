@@ -110,6 +110,7 @@ const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) =
 const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
 const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
 const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
+const NetLogV2View = safeLazy(() => import('./components/NetLogV2View'), (m) => m.NetLogV2View);
 const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
 const PublicDiscoveryView = safeLazy(() => import('./components/PublicDiscoveryView'), (m) => m.PublicDiscoveryView);
 const ExtensionWelcomeView = safeLazy(() => import('./components/ExtensionWelcomeView'), (m) => m.ExtensionWelcomeView);
@@ -4935,6 +4936,13 @@ export default function App() {
               locale={locale}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
+            />
+          )}
+
+          {state.activeTab === 'netlog-v2' && (
+            <NetLogV2View
+              locale={locale}
+              onBackToWorkspace={() => navigateToTab('notes')}
             />
           )}
 

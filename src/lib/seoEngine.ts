@@ -297,6 +297,15 @@ export function parseLocationRoute(
     };
   }
 
+  if (normalized === '/net-log-v2') {
+    return {
+      tab: 'netlog-v2',
+      slug: null,
+      pathname: '/net-log-v2',
+      isPrivateWorkspacePath: true,
+    };
+  }
+
   if (normalized === '/changelog') {
     return {
       tab: 'changelog',
@@ -401,6 +410,8 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
       return '/pet-club';
     case 'inner-peace':
       return '/inner-peace';
+    case 'netlog-v2':
+      return '/net-log-v2';
     case 'changelog':
       return '/changelog';
     case 'admin':
@@ -661,6 +672,32 @@ export function resolveRouteSeoMeta(
       indexable: true,
       ogType: 'website',
       jsonLdGraph: [baseApp],
+    };
+  }
+
+  if (tab === 'netlog-v2') {
+    const netlogUrl = `${origin}/net-log-v2`;
+    return {
+      title: 'NetLog — Quản lý tài chính cá nhân',
+      description:
+        'NetLog trên shday.app: quản lý tài chính cá nhân với số dư ròng, tổng thu, tổng chi và tỷ lệ tiết kiệm từ giao dịch ngân hàng qua email.',
+      canonicalPath: '/net-log-v2',
+      indexable: false,
+      ogType: 'website',
+      jsonLdGraph: [
+        baseApp,
+        {
+          '@type': 'WebApplication',
+          '@id': `${netlogUrl}#app`,
+          name: 'NetLog',
+          url: netlogUrl,
+          applicationCategory: 'FinanceApplication',
+          operatingSystem: 'Any',
+          inLanguage: ['vi', 'en'],
+          description:
+            'Quản lý tài chính cá nhân: số dư ròng, tổng thu, tổng chi, tỷ lệ tiết kiệm và sổ giao dịch ngân hàng.',
+        },
+      ],
     };
   }
 

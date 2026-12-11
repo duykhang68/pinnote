@@ -51,6 +51,7 @@ export type NavTab =
   | 'user-guide'
   | 'pet-club'
   | 'inner-peace'
+  | 'netlog-v2'
   | 'blog';
 
 export type DuoRightMode = 'folder' | 'focus' | 'break' | 'snapshots' | 'quick-tools';
