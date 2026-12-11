@@ -6,9 +6,103 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:42:04.339Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:46:10.006Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-df8bcae",
+  "version": "v2026.12.11.70+277.df8bcae",
+  "publicVersion": "v2026.12.11.70",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:46:09 GMT+7",
+  "recordedAtIso": "2026-12-11T12:46:09.977Z",
+  "sha": "df8bcae1b3c3052913f3fadbd0ccdfda78f21def",
+  "shortSha": "df8bcae",
+  "ordinal": 277,
+  "runId": "48785400577",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48785400577",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 4,
+  "fileCount": 6,
+  "additions": 340,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e7c86e8",
+    "type": "fix",
+    "scope": "ci",
+    "label": "retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]",
+    "body": ""
+   },
+   {
+    "shortSha": "3b8097e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 57f087d [PRM-182] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "8fd3c65",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for workflow changelog push race fix [PRM-183]",
+    "body": ""
+   },
+   {
+    "shortSha": "df8bcae",
+    "type": "docs",
+    "scope": "rules",
+    "label": "self-fix failures proactively, never wait for user reminder",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 27,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 135,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0030-fix-workflow-changelog-push-race-prm183.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "57f087d18fd15548b53226b35c2b5eabce77f7c7"
+ },
  {
   "id": "deploy-57f087d",
   "version": "v2026.12.11.69+273.57f087d",
@@ -12099,6 +12193,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-df8bcae",
+  "version": "v2026.12.11.70",
+  "releaseDate": "2026-12-11",
+  "titleVi": "CI — retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]",
+  "titleEn": "Ci — retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]",
+  "changesVi": [
+   "CI — retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]"
+  ],
+  "changesEn": [
+   "Ci — retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]"
+  ],
+  "sourceSha": "df8bcae1b3c3052913f3fadbd0ccdfda78f21def",
+  "sourceShortSha": "df8bcae"
+ },
  {
   "id": "auto-57f087d",
   "version": "v2026.12.11.69",

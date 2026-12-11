@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.70+277.df8bcae] — 4 commits lên production
+<!-- deploy-entry sha=df8bcae1b3c3052913f3fadbd0ccdfda78f21def version=v2026.12.11.70+277.df8bcae run=48785400577 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 19:46:09 GMT+7 (2026-12-11T12:46:09.977Z)
+- **Commit deploy:** `df8bcae1b3c3052913f3fadbd0ccdfda78f21def` (ordinal 277)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48785400577 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 4 commit · 6 file thay đổi · +340 / −2 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `e7c86e8` (ci) retry changelog push with rebase so ancillary step cannot fail successful deploy [PRM-183]
+
+**docs**
+
+- `3b8097e` (changelog) record successful Cloudflare deploy 57f087d [PRM-182] [skip ci]
+- `8fd3c65` (techblog) diary source for workflow changelog push race fix [PRM-183]
+- `df8bcae` (rules) self-fix failures proactively, never wait for user reminder
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 27 | 1 |
+| M | `AGENTS.md` | 30 | 0 |
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 135 | 0 |
+| A | `content/internal-techblog/0030-fix-workflow-changelog-push-race-prm183.md` | 19 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 97 | 1 |
+
 ## [v2026.12.11.69+273.57f087d] — 3 commits lên production
 <!-- deploy-entry sha=57f087d18fd15548b53226b35c2b5eabce77f7c7 version=v2026.12.11.69+273.57f087d run=48784732374 -->
 
