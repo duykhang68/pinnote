@@ -99,6 +99,66 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.6+335.bc116e5] — 2 commits lên production
+<!-- deploy-entry sha=bc116e56f19c003b7951105c869cd0d3a7416139 version=v2026.12.12.6+335.bc116e5 run=48875177283 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:03:40 GMT+7 (2026-12-11T21:03:40.893Z)
+- **Commit deploy:** `bc116e56f19c003b7951105c869cd0d3a7416139` (ordinal 335)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48875177283 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 24 file thay đổi · +2717 / −19 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `bc116e5` (platform) living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]
+
+**docs**
+
+- `56069bc` (changelog) record successful Cloudflare deploy e45788a [PRM-198] [skip ci]
+
+Chi tiết từ body commit `bc116e5`:
+
+- - scripts/sync-architecture.mjs derives architecture.md + worker/architecture.generated.ts from real sources; --check is the CI gate
+- - Worker: system_architecture_sync (one-time arch_init_scanned), Admin-only GET/POST /api/admin/architecture(+ /sync), /orangev2/api/* aliases, optional GitHub write-back
+- - Worker: stat_resets per scope; POST /api/netlog/stats-reset and /api/finpocket/stats-reset; cache keys embed the baseline
+- - Admin Zone: Architecture Sitemap module (Manual Sync, Copy Markdown, init/commit status)
+- - NetLog/FinPocket: datetime-local baseline, KPI/report/budget count from the baseline, ledger keeps full history
+- - Backup: autoComplete off/new-password with dedicated field names
+- - AGENTS.md: mandatory architecture.md read + arch:sync rule; CI arch check
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 4 | 0 |
+| M | `AGENTS.md` | 27 | 0 |
+| A | `architecture.md` | 177 | 0 |
+| M | `changelog.md` | 28 | 0 |
+| M | `coding.md` | 1136 | 0 |
+| A | `migrations/0009_system_architecture_sync.sql` | 15 | 0 |
+| A | `migrations/0010_stat_resets.sql` | 8 | 0 |
+| M | `opencode.json` | 1 | 0 |
+| M | `package.json` | 1 | 0 |
+| M | `public/_redirects` | 4 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| A | `scripts/sync-architecture.mjs` | 339 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 25 | 1 |
+| A | `src/components/ArchitectureSitemapView.tsx` | 277 | 0 |
+| M | `src/components/BackupView.tsx` | 9 | 1 |
+| M | `src/components/FinPocketView.tsx` | 127 | 5 |
+| M | `src/components/NetLogV2View.tsx` | 127 | 8 |
+| M | `src/lib/changelogData.generated.ts` | 75 | 1 |
+| M | `src/lib/finpocketClient.ts` | 17 | 0 |
+| M | `src/lib/netlogClient.ts` | 45 | 0 |
+| M | `src/types/finpocket.ts` | 2 | 0 |
+| M | `src/types/netlog.ts` | 2 | 0 |
+| A | `worker/architecture.generated.ts` | 8 | 0 |
+| M | `worker/index.ts` | 262 | 2 |
+
 ## [v2026.12.12.5+333.e45788a] — 2 commits lên production
 <!-- deploy-entry sha=e45788a5dce1592bbf5c9d9953916339e3adf2d4 version=v2026.12.12.5+333.e45788a run=48873585679 -->
 

@@ -6,9 +6,197 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T20:54:27.475Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:03:40.923Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-bc116e5",
+  "version": "v2026.12.12.6+335.bc116e5",
+  "publicVersion": "v2026.12.12.6",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:03:40 GMT+7",
+  "recordedAtIso": "2026-12-11T21:03:40.893Z",
+  "sha": "bc116e56f19c003b7951105c869cd0d3a7416139",
+  "shortSha": "bc116e5",
+  "ordinal": 335,
+  "runId": "48875177283",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48875177283",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 24,
+  "additions": 2717,
+  "deletions": 19,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "bc116e5",
+    "type": "feat",
+    "scope": "platform",
+    "label": "living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]",
+    "body": "- scripts/sync-architecture.mjs derives architecture.md + worker/architecture.generated.ts from real sources; --check is the CI gate\n- Worker: system_architecture_sync (one-time arch_init_scanned), Admin-only GET/POST /api/admin/architecture(+ /sync), /orangev2/api/* aliases, optional GitHub write-back\n- Worker: stat_resets per scope; POST /api/netlog/stats-reset and /api/finpocket/stats-reset; cache keys embed the baseline\n- Admin Zone: Architecture Sitemap module (Manual Sync, Copy Markdown, init/commit status)\n- NetLog/FinPocket: datetime-local baseline, KPI/report/budget count from the ba…"
+   },
+   {
+    "shortSha": "56069bc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e45788a [PRM-198] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/cloudflare-pages.yml",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "architecture.md",
+    "additions": 177,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1136,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0009_system_architecture_sync.sql",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0010_stat_resets.sql",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "opencode.json",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_redirects",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "scripts/sync-architecture.mjs",
+    "additions": 339,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 25,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/components/ArchitectureSitemapView.tsx",
+    "additions": 277,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BackupView.tsx",
+    "additions": 9,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/FinPocketView.tsx",
+    "additions": 127,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 127,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 75,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/finpocketClient.ts",
+    "additions": 17,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/netlogClient.ts",
+    "additions": 45,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/finpocket.ts",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/netlog.ts",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "worker/architecture.generated.ts",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 262,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "e45788a5dce1592bbf5c9d9953916339e3adf2d4"
+ },
  {
   "id": "deploy-e45788a",
   "version": "v2026.12.12.5+333.e45788a",
@@ -14007,6 +14195,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-bc116e5",
+  "version": "v2026.12.12.6",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Platform — living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]",
+  "titleEn": "Platform — living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]",
+  "changesVi": [
+   "Platform — living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]"
+  ],
+  "changesEn": [
+   "Platform — living architecture sitemap, stats reset baseline, backup autofill guard [PRM-199]"
+  ],
+  "sourceSha": "bc116e56f19c003b7951105c869cd0d3a7416139",
+  "sourceShortSha": "bc116e5"
+ },
  {
   "id": "auto-ca44fee",
   "version": "v2026.12.12.3",
