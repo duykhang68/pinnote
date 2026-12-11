@@ -51,6 +51,74 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm190-label-button-discoverability] Thêm nút gắn nhãn nhìn thấy được trên từng dòng giao dịch HSBC Sao Kê
+<!-- coding-task id=prm190-label-button-discoverability -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:30:32 GMT+7 (2026-12-11T15:30:32.021Z)
+- **HEAD lúc ghi:** `7c78a9853b0ba7b5a841172b4bba608e344f2beb` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +21 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add a visible per-row label button to HSBC Sao Kê transactions
+- **VI:** Người dùng báo chưa có tính năng chủ động gắn nhãn giao dịch. Kiểm tra production cho thấy khối chọn nhãn (PRM-185) đã có trong bundle live cùng endpoint lưu, nhưng chỉ xuất hiện sau khi chạm vào dòng nên khó phát hiện. Nay thêm nút gắn nhãn nhìn thấy ngay trên từng dòng (chưa nhãn hiện + Gắn nhãn, đã có nhãn hiện chính nhãn đó, chạm vào mở thanh chọn nhãn của đúng dòng đó và dừng lan truyền sự kiện chọn dòng) và dòng gợi ý chạm-để-gắn-nhãn trong khối điều khiển sổ giao dịch. Không đổi logic lưu nhãn optimistic/rollback đã có. Kèm theo: layout PRM-189 đưa Transaction ledger xuống hàng riêng tràn hết chiều ngang (Summary 2 cột + Sync ở hàng trên) đã được deploy cùng đợt. Kiểm chứng: tsc xanh, audit-locale NetLogV2View 0 vi phạm, build:cloudflare xanh, bundle chứa + Gắn nhãn và thanh chọn nhãn.
+- **EN:** The user reported no proactive transaction-labeling feature. Production checks showed the label picker from PRM-185 already existed in the live bundle with its save endpoint, but it only appeared after tapping a row, making it hard to discover. Added a visible per-row label button (shows + Label when unlabelled, or the current category chip when labelled; tapping it opens that row's picker without toggling row selection) and a tap-to-label hint line in the ledger controls. The existing optimistic-save/rollback labeling logic is unchanged. This release also carries PRM-189's full-width ledger row below the Summary/Sync row. Verified: green tsc, 0 audit-locale violations on NetLogV2View, green build:cloudflare, bundle contains the label button and picker.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 21 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 70ae806..63c6971 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -327,6 +327,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   ? `${filteredTransactions.length} / ${transactions.length}`
+                   : ''}
+               </div>
++              <p className="m-0 text-[11px] leading-snug text-[#5F6368]">
++                {t('Chạm vào một giao dịch để gắn nhãn phân loại', 'Tap a transaction to label it')}
++              </p>
+             </div>
+           )}
+           {selectedTx && isSignedIn && (
+@@ -407,11 +410,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       </span>
+                     )}
+                   </span>
+-                  <span
+-                    className="text-[13px] font-bold shrink-0"
+-                    style={{ ...MONO_STYLE, color: tx.amount > 0 ? '#34A853' : '#EA4335' }}
+-                  >
+-                    {formatSignedVnd(tx.amount)}
++                  <span className="flex flex-col items-end gap-1 shrink-0">
++                    <span
++                      className="text-[13px] font-bold"
++                      style={{ ...MONO_STYLE, color: tx.amount > 0 ? '#34A853' : '#EA4335' }}
++                    >
++                      {formatSignedVnd(tx.amount)}
++                    </span>
++                    <button
++                      type="button"
++                      onClick={(e) => {
++                        e.stopPropagation();
++                        setSelectedTxId(tx.messageId);
++                      }}
++                      aria-label={t('Gắn nhãn giao dịch này', 'Label this transaction')}
++                      className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
++                    >
++                      {tx.category ? tx.category : t('+ Gắn nhãn', '+ Label')}
++                    </button>
+                   </span>
+                 </li>
+               ))}
+```
+
 ## [prm189-ledger-full-width-layout] Đưa Transaction ledger xuống hàng riêng tràn hết chiều ngang trên /hsbc-sao-ke
 <!-- coding-task id=prm189-ledger-full-width-layout -->
 

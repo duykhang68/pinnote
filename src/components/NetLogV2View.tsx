@@ -327,6 +327,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   ? `${filteredTransactions.length} / ${transactions.length}`
                   : ''}
               </div>
+              <p className="m-0 text-[11px] leading-snug text-[#5F6368]">
+                {t('Chạm vào một giao dịch để gắn nhãn phân loại', 'Tap a transaction to label it')}
+              </p>
             </div>
           )}
           {selectedTx && isSignedIn && (
@@ -407,11 +410,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       </span>
                     )}
                   </span>
-                  <span
-                    className="text-[13px] font-bold shrink-0"
-                    style={{ ...MONO_STYLE, color: tx.amount > 0 ? '#34A853' : '#EA4335' }}
-                  >
-                    {formatSignedVnd(tx.amount)}
+                  <span className="flex flex-col items-end gap-1 shrink-0">
+                    <span
+                      className="text-[13px] font-bold"
+                      style={{ ...MONO_STYLE, color: tx.amount > 0 ? '#34A853' : '#EA4335' }}
+                    >
+                      {formatSignedVnd(tx.amount)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTxId(tx.messageId);
+                      }}
+                      aria-label={t('Gắn nhãn giao dịch này', 'Label this transaction')}
+                      className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
+                    >
+                      {tx.category ? tx.category : t('+ Gắn nhãn', '+ Label')}
+                    </button>
                   </span>
                 </li>
               ))}
