@@ -51,6 +51,117 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm191-category-colors-row-highlight] Màu riêng cho từng nhãn giao dịch và tô nền dòng được chọn trên HSBC Sao Kê
+<!-- coding-task id=prm191-category-colors-row-highlight -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:34:26 GMT+7 (2026-12-11T15:34:26.017Z)
+- **HEAD lúc ghi:** `c21b9d7b3353f1da66d445056ac2bea84f5a02dc` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +33 / −3 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Per-category colors and selected-row highlighting on HSBC Sao Kê
+- **VI:** Theo yêu cầu người dùng: mỗi nhãn phân loại một màu riêng và dòng giao dịch được chọn tô đậm nền hơn các dòng khác (kèm hover). Thêm NETLOG_CATEGORY_STYLES trong types/netlog (9 nhãn: Ăn uống đỏ nhạt, Di chuyển xanh dương, Hóa đơn vàng, Mua sắm hồng, Học tập indigo, Sức khỏe teal, Chuyển khoản tím, Thu nhập xanh lá, Khác xám — nền nhạt + chữ đậm dễ đọc + viền cùng tông). Chip nhãn trên dòng dùng màu của nhãn; chip trong thanh chọn nhãn dùng màu của từng nhãn, nhãn đang áp dụng được viền đậm màu chữ và chữ đậm. Dòng được chọn: nền #E8F0FE đậm hơn hẳn cộng vạch trái 3px #4285F4 cố định (transparent khi chưa chọn nên không xô layout); dòng thường hover:bg-[#F8F9FA]. Không đổi logic lưu nhãn/dữ liệu. Kiểm chứng: tsc xanh, audit-locale 0, build:cloudflare xanh, bundle chứa mã màu nhãn và nền chọn.
+- **EN:** Per user request: every category gets its own color and the selected transaction row is highlighted darker than the rest (with hover). Added NETLOG_CATEGORY_STYLES in types/netlog (9 categories: Ăn uống pale red, Di chuyển blue, Hóa đơn amber, Mua sắm pink, Học tập indigo, Sức khỏe teal, Chuyển khoản purple, Thu nhập green, Khác gray — light tint background + dark readable text + matching border). Row category chips and picker chips use their category colors; the active picker chip gets a bold border in its text color. The selected row uses a stronger #E8F0FE background plus a constant 3px #4285F4 left bar (transparent when unselected, so no layout shift), and unselected rows get hover:bg-[#F8F9FA]. Label persistence logic unchanged. Verified: green tsc, 0 audit-locale violations, green build:cloudflare, bundle contains the category colors and selected-row background.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 14 | 3 |
+| M | `src/types/netlog.ts` | 19 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 63c6971..9f19740 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -4,6 +4,7 @@ import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient
+ import {
+   EMPTY_NETLOG_SUMMARY,
+   NETLOG_CATEGORIES,
++  NETLOG_CATEGORY_STYLES,
+   type NetLogApiResponse,
+   type NetLogSummary,
+ } from '../types/netlog';
+@@ -108,6 +109,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     return true;
+   });
+   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
++  const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
+ 
+   const filterTabs = [
+     { id: 'ALL' as const, label: t('Tất cả', 'All') },
+@@ -346,7 +348,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       type="button"
+                       disabled={savingCategory}
+                       onClick={() => void applyCategory(selectedTx.messageId, category)}
+-                      className={`min-h-[36px] px-2.5 text-[11px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white border border-[#DADCE0] text-[#202124]'}`}
++                      style={{
++                        ...categoryStyleFor(category),
++                        border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
++                        fontWeight: active ? 700 : 600,
++                      }}
++                      className="min-h-[36px] px-2.5 text-[11px] cursor-pointer disabled:opacity-60"
+                     >
+                       {category}
+                     </button>
+@@ -394,7 +401,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   key={tx.messageId}
+                   onClick={() => setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
+                   title={t('Chạm để gắn nhãn phân loại', 'Tap to label this transaction')}
+-                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#F8F9FA]' : ''}`}
++                  style={{ borderLeft: selectedTxId === tx.messageId ? '3px solid #4285F4' : '3px solid transparent' }}
++                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#E8F0FE]' : 'hover:bg-[#F8F9FA]'}`}
+                 >
+                   <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
+                     {tx.bank}
+@@ -405,7 +413,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       {tx.time}
+                     </span>
+                     {tx.category && (
+-                      <span className="inline-block mt-1 px-1.5 py-0.5 bg-[#F1F3F4] border border-[#DADCE0] text-[10px] font-semibold text-[#202124]">
++                      <span
++                        style={categoryStyleFor(tx.category)}
++                        className="inline-block mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
++                      >
+                         {tx.category}
+                       </span>
+                     )}
+diff --git a/src/types/netlog.ts b/src/types/netlog.ts
+index 73f1c52..5990454 100644
+--- a/src/types/netlog.ts
++++ b/src/types/netlog.ts
+@@ -14,6 +14,25 @@ export const NETLOG_CATEGORIES = [
+ 
+ export type NetLogCategory = (typeof NETLOG_CATEGORIES)[number];
+ 
++export interface NetLogCategoryStyle {
++  backgroundColor: string;
++  color: string;
++  borderColor: string;
++}
++
++/** Flat per-category colors (light tint background + dark readable text). */
++export const NETLOG_CATEGORY_STYLES: Record<string, NetLogCategoryStyle> = {
++  'Ăn uống': { backgroundColor: '#FCE8E6', color: '#A50E0E', borderColor: '#F2B8B2' },
++  'Di chuyển': { backgroundColor: '#E8F0FE', color: '#174EA6', borderColor: '#AECBFA' },
++  'Hóa đơn': { backgroundColor: '#FEF7E0', color: '#B06000', borderColor: '#FDE08D' },
++  'Mua sắm': { backgroundColor: '#FCE8F3', color: '#A50E5A', borderColor: '#F8C8E3' },
++  'Học tập': { backgroundColor: '#E3E7FD', color: '#303F9F', borderColor: '#B8C2F5' },
++  'Sức khỏe': { backgroundColor: '#E0F2F1', color: '#00695C', borderColor: '#A7D8D2' },
++  'Chuyển khoản': { backgroundColor: '#F3E8FD', color: '#681DA8', borderColor: '#DEC3F5' },
++  'Thu nhập': { backgroundColor: '#E6F4EA', color: '#137333', borderColor: '#A8DAB5' },
++  'Khác': { backgroundColor: '#F1F3F4', color: '#5F6368', borderColor: '#DADCE0' },
++};
++
+ export interface NetLogTransaction {
+   messageId: string;
+   time: string;
+```
+
 ## [prm190-label-button-discoverability] Thêm nút gắn nhãn nhìn thấy được trên từng dòng giao dịch HSBC Sao Kê
 <!-- coding-task id=prm190-label-button-discoverability -->
 

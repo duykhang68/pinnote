@@ -14,6 +14,25 @@ export const NETLOG_CATEGORIES = [
 
 export type NetLogCategory = (typeof NETLOG_CATEGORIES)[number];
 
+export interface NetLogCategoryStyle {
+  backgroundColor: string;
+  color: string;
+  borderColor: string;
+}
+
+/** Flat per-category colors (light tint background + dark readable text). */
+export const NETLOG_CATEGORY_STYLES: Record<string, NetLogCategoryStyle> = {
+  'Ăn uống': { backgroundColor: '#FCE8E6', color: '#A50E0E', borderColor: '#F2B8B2' },
+  'Di chuyển': { backgroundColor: '#E8F0FE', color: '#174EA6', borderColor: '#AECBFA' },
+  'Hóa đơn': { backgroundColor: '#FEF7E0', color: '#B06000', borderColor: '#FDE08D' },
+  'Mua sắm': { backgroundColor: '#FCE8F3', color: '#A50E5A', borderColor: '#F8C8E3' },
+  'Học tập': { backgroundColor: '#E3E7FD', color: '#303F9F', borderColor: '#B8C2F5' },
+  'Sức khỏe': { backgroundColor: '#E0F2F1', color: '#00695C', borderColor: '#A7D8D2' },
+  'Chuyển khoản': { backgroundColor: '#F3E8FD', color: '#681DA8', borderColor: '#DEC3F5' },
+  'Thu nhập': { backgroundColor: '#E6F4EA', color: '#137333', borderColor: '#A8DAB5' },
+  'Khác': { backgroundColor: '#F1F3F4', color: '#5F6368', borderColor: '#DADCE0' },
+};
+
 export interface NetLogTransaction {
   messageId: string;
   time: string;

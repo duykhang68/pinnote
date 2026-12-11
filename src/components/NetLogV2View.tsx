@@ -4,6 +4,7 @@ import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient
 import {
   EMPTY_NETLOG_SUMMARY,
   NETLOG_CATEGORIES,
+  NETLOG_CATEGORY_STYLES,
   type NetLogApiResponse,
   type NetLogSummary,
 } from '../types/netlog';
@@ -108,6 +109,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     return true;
   });
   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
+  const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
 
   const filterTabs = [
     { id: 'ALL' as const, label: t('Tất cả', 'All') },
@@ -346,7 +348,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       type="button"
                       disabled={savingCategory}
                       onClick={() => void applyCategory(selectedTx.messageId, category)}
-                      className={`min-h-[36px] px-2.5 text-[11px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white border border-[#DADCE0] text-[#202124]'}`}
+                      style={{
+                        ...categoryStyleFor(category),
+                        border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
+                        fontWeight: active ? 700 : 600,
+                      }}
+                      className="min-h-[36px] px-2.5 text-[11px] cursor-pointer disabled:opacity-60"
                     >
                       {category}
                     </button>
@@ -394,7 +401,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   key={tx.messageId}
                   onClick={() => setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
                   title={t('Chạm để gắn nhãn phân loại', 'Tap to label this transaction')}
-                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#F8F9FA]' : ''}`}
+                  style={{ borderLeft: selectedTxId === tx.messageId ? '3px solid #4285F4' : '3px solid transparent' }}
+                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#E8F0FE]' : 'hover:bg-[#F8F9FA]'}`}
                 >
                   <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
                     {tx.bank}
@@ -405,7 +413,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       {tx.time}
                     </span>
                     {tx.category && (
-                      <span className="inline-block mt-1 px-1.5 py-0.5 bg-[#F1F3F4] border border-[#DADCE0] text-[10px] font-semibold text-[#202124]">
+                      <span
+                        style={categoryStyleFor(tx.category)}
+                        className="inline-block mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
+                      >
                         {tx.category}
                       </span>
                     )}
