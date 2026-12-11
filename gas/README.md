@@ -7,16 +7,29 @@ ghi vào tab `Transactions` của Google Sheet, và xuất JSON qua Web App cho 
 ## Định dạng email đầu vào
 
 - Subject hoặc dòng đầu tiên: `VCB | [Amount] | [Time] | [Raw_Content]`
-- Ví dụ Raw_Content: `Số dư TK VCB 0071000703486 +3,302 VND lúc 11-12-2026 18:33:04...`
+- Ví dụ Raw_Content: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04...`
 - Fallback regex khi parse theo `|` thất bại: `([+-][\d,]+)(?=\s*VND)`
+- **Văn bản thô từ notification/SMS được chuyển tiếp nguyên văn cũng được nhận:** khi email
+  không chứa `|`, script tự nhận diện bank `VCB`, trích số tiền bằng regex trên, và lấy mốc
+  `lúc dd-mm-yyyy hh:mm:ss` trong nội dung làm cột Time. Mẫu notification VCB thật:
+  - Thu: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04. Số dư 11,5xx,xxx VND.`
+  - Chi: `Số dư TK VCB 0071000703*** -10,000 VND lúc 11-12-2026 18:29:48. Số dư 11,557,008 VND. Ref MBVCB....`
 
 ## Các bước deploy (làm 1 lần)
 
-1. Tạo Google Sheet mới, đặt tên tab là `Transactions` (script tự tạo tab + header nếu thiếu).
-2. Mở **Extensions → Apps Script**, xóa nội dung mặc định, dán toàn bộ `Code.gs`. Nếu script
-   không gắn với Sheet ở bước 1, gắn qua **Extensions → Apps Script** từ chính Sheet đó
-   (script dùng `SpreadsheetApp.getActiveSpreadsheet()`).
-3. **Project Settings → Script properties**: thêm `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên.
+1. Tạo Google Sheet mới trong Drive folder dành cho NetLog, đặt tên file là `NetLog Transactions`.
+   Không cần tự tạo tab: script tự tạo tab `Transactions` kèm header khi chạy `setupTriggers`.
+2. Gắn project với Sheet bằng một trong hai cách (script tìm Sheet theo thứ tự này):
+   - Mở **Extensions → Apps Script** từ chính Sheet đó (script gắn kết dùng sheet đang mở), hoặc
+   - Dùng project rời và đặt Script Property `SPREADSHEET_ID` = ID của Sheet
+     (lấy từ URL `.../spreadsheets/d/<ID>/edit`).
+   Cách thứ ba làm phương án dự phòng: script property `NETLOG_DRIVE_FOLDER_ID` = ID Drive folder
+   chứa Sheet — script tìm file tên `NetLog Transactions` trong folder (không có thì lấy Sheet
+   được sửa gần nhất). Đã có sẵn folder mặc định trong code, ghi đè bằng property nếu cần.
+   Xóa nội dung mặc định trong `Code.gs`, dán toàn bộ `Code.gs` mới nhất → Save.
+3. **Project Settings → Script properties**:
+   - `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên (sinh bằng `openssl rand -hex 32`).
+   - `SPREADSHEET_ID` = ID của Sheet ở bước 1 (chỉ khi dùng project rời; bound script bỏ qua).
 4. Chọn hàm `setupTriggers` → **Run** và cấp quyền Gmail/Sheet/Trigger khi được hỏi.
    Hàm này đăng ký trigger chạy `ingestBankEmails` mỗi 5 phút (idempotent: chạy lại không tạo trùng).
 5. **Deploy → New deployment → Web app**:
@@ -46,8 +59,12 @@ Chưa đặt secret → `GET /api/netlog/transactions` trả
 
 ## Chuyển tiếp email từ điện thoại
 
-- **iPhone Shortcuts:** nhận SMS/macro chuyển tiếp → gửi email tới Gmail đích với subject
-  `VCB | <số tiền có dấu> | <thời gian> | <nội dung gốc>`.
+- **iPhone (Pushcut + Shortcuts):** Shortcuts gốc không có trigger đọc notification của app
+  khác; dùng Pushcut (trigger Notification từ VCB Digibank) → Run Shortcut `NetLog Forward`
+  (Send Email tới hộp thư gắn script, Subject/Body = Shortcut Input là nguyên văn notification).
+  File shortcut được sinh bởi `scripts/build-netlog-forward-shortcut.py` ở thư mục gốc repo.
+- **iPhone Shortcuts (SMS):** automation Message chứa `VCB` → gửi email tới Gmail đích; nội dung
+  SMS thô được parser xử lý như mục “văn bản thô” ở trên.
 - **Android MacroDroid:** bắt Push Notification ngân hàng → gửi email tương tự tới cùng hộp thư.
 - Script quét `is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")` mỗi 5 phút,
   dedupe theo `Message_ID`, gắn nhãn `NetLog_Processed` và đánh dấu đã đọc sau xử lý.

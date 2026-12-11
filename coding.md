@@ -51,6 +51,192 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm184-gas-lookup-raw-parser] GAS NetLog: tìm Sheet theo SPREADSHEET_ID/folder Drive và parser nhận văn bản thô từ notification VCB, kèm script sinh shortcut
+<!-- coding-task id=prm184-gas-lookup-raw-parser -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 21:22:49 GMT+7 (2026-12-11T14:22:49.271Z)
+- **HEAD lúc ghi:** `e4a57331c9a658bfcd79a8588ae23a9800f47047` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +87 / −15 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** NetLog GAS: spreadsheet lookup by SPREADSHEET_ID/Drive folder and raw VCB notification parser, plus shortcut generator script
+- **VI:** Trước đây gas/Code.gs chỉ chạy với bound script (getActiveSpreadsheet) và format pipe VCB|amount|time|raw, nên project rời không tìm được Sheet và notification VCB thô chuyển tiếp nguyên văn không parse được. Nay getSpreadsheet_() tìm Sheet theo bound script, Script Property SPREADSHEET_ID, rồi Drive folder NETLOG_DRIVE_FOLDER_ID (fallback folder NetLog, ưu tiên file NetLog Transactions, không có lấy Sheet sửa gần nhất); parseMessage_ thêm nhánh văn bản thô: bank VCB qua marker, amount regex [+-][digits](?= VND), time trích mốc lúc dd-mm-yyyy hh:mm:ss, rawContent từ body. Cập nhật gas/README.md với format notification VCB thật (che số tài khoản) và các bước deploy theo project rời. Thêm scripts/build-netlog-forward-shortcut.py sinh file .shortcut đúng mẫu đã chạy thành công trên Mac (To dạng WFContactFieldValue SerializedEntry link.contentkit.emailaddress EntryType 2, Subject ExtensionInput range 8,1, InputAttachments, WFWorkflowNoInputBehaviorAskForInput, client version 2605.0.5), ký anyone ra AEA1. Đã kiểm chứng: node --check GAS OK, harness parser 3 ca (pipe/thô thu/thô chi) đúng cả amount/bank/time, generator chạy thật và ký thành công.
+- **EN:** Previously gas/Code.gs only worked as a bound script (getActiveSpreadsheet) and with the pipe format VCB|amount|time|raw, so standalone projects could not find the sheet and forwarded raw VCB notifications could not be parsed. Now getSpreadsheet_() resolves the sheet via bound script, the SPREADSHEET_ID script property, then Drive folder NETLOG_DRIVE_FOLDER_ID (built-in NetLog folder fallback, preferring the NetLog Transactions file, else the most recently modified sheet); parseMessage_ gained a raw-text branch: VCB bank marker, signed-VND regex amount, time from the luc dd-mm-yyyy hh:mm:ss clause, raw content from the body. Updated gas/README.md with the real VCB notification formats (account masked) and standalone-project deployment steps. Added scripts/build-netlog-forward-shortcut.py generating the shortcut in the exact form proven on this Mac (contact-field recipient with link.contentkit.emailaddress EntryType 2, ExtensionInput subject at range 8,1, InputAttachments, WFWorkflowNoInputBehaviorAskForInput, client version 2605.0.5), signing to AEA1 in anyone mode. Verified: GAS node --check OK, parser harness passes all 3 cases (pipe/raw income/raw expense amounts, bank, times), generator executed and signed successfully.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `gas/Code.gs` | 62 | 7 |
+| M | `gas/README.md` | 25 | 8 |
+| A? | `scripts/build-netlog-forward-shortcut.py` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/gas/Code.gs b/gas/Code.gs
+index b129937..3bc6f0e 100644
+--- a/gas/Code.gs
++++ b/gas/Code.gs
+@@ -13,6 +13,12 @@ const SHEET_NAME = 'Transactions';
+ const HEADERS = ['Message_ID', 'Time', 'Amount', 'Type', 'Raw_Content', 'Bank', 'Ingested_At'];
+ const PROCESSED_LABEL = 'NetLog_Processed';
+ const API_TOKEN_PROPERTY = 'API_TOKEN';
++const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
++const FOLDER_ID_PROPERTY = 'NETLOG_DRIVE_FOLDER_ID';
++// Drive folder holding the NetLog sheet (owner-configured; override via
++// script property NETLOG_DRIVE_FOLDER_ID).
++const FALLBACK_FOLDER_ID = '1PyBbQW8b2Mz7dmyg3nX_sXHADiz4mFYp';
++const SHEET_FILE_NAME = 'NetLog Transactions';
+ const SEARCH_QUERY = 'is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")';
+ const MAX_SCAN_PER_RUN = 100;
+ 
+@@ -21,8 +27,31 @@ function jsonOutput_(payload) {
+     .setMimeType(ContentService.MimeType.JSON);
+ }
+ 
++function getSpreadsheet_() {
++  // 1) Bound script (opened from inside the Sheet) always wins.
++  const active = SpreadsheetApp.getActiveSpreadsheet();
++  if (active) return active;
++  const props = PropertiesService.getScriptProperties();
++  // 2) Exact spreadsheet id pin (most deterministic).
++  const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
++  if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
++  // 3) Find the sheet inside the Drive folder: exact file name first,
++  //    otherwise the most recently modified Google Sheet in the folder.
++  const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
++  const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
++  let latest = null;
++  while (files.hasNext()) {
++    const file = files.next();
++    if (file.getName() === SHEET_FILE_NAME) return SpreadsheetApp.openById(file.getId());
++    if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
++  }
++  if (latest) return SpreadsheetApp.openById(latest.getId());
++  throw new Error('No Google Sheet found in NetLog folder ' + folderId +
++    '. Create one there or set script property ' + SPREADSHEET_ID_PROPERTY + '.');
++}
++
+ function getSheet_() {
+-  const ss = SpreadsheetApp.getActiveSpreadsheet();
++  const ss = getSpreadsheet_();
+   return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+ }
+ 
+@@ -58,9 +87,19 @@ function parseAmount_(parts, fullText) {
+   return 0;
+ }
+ 
++function extractNotificationTime_(text) {
++  // VCB notification/SMS format: "lúc 11-12-2026 18:33:04" (dd-MM-yyyy).
++  const lucMatch = String(text).match(/lúc\s+(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2})/);
++  if (lucMatch) return lucMatch[1];
++  const slashMatch = String(text).match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/);
++  return slashMatch ? slashMatch[1] : '';
++}
++
+ function parseMessage_(message) {
+   const subject = String(message.getSubject() || '');
+   const body = String(message.getBody() || '');
++  const fullText = subject + '\n' + body;
++
+   let payloadLine = '';
+   if (subject.indexOf('|') !== -1) {
+     payloadLine = subject;
+@@ -72,12 +111,28 @@ function parseMessage_(message) {
+     if (!payloadLine) payloadLine = lines[0] || '';
+   }
+ 
+-  const parts = payloadLine.split('|');
+-  const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
+-  const amount = parseAmount_(parts, subject + '\n' + body);
+-  const time = parts[2] && parts[2].trim() ? parts[2].trim() : message.getDate().toISOString();
+-  let rawContent = parts.slice(3).join('|').trim();
+-  if (!rawContent) rawContent = body.trim().slice(0, 500);
++  if (payloadLine.indexOf('|') !== -1) {
++    // Standardized format: BANK | AMOUNT | TIME | RAW_CONTENT
++    const parts = payloadLine.split('|');
++    const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
++    const amount = parseAmount_(parts, fullText);
++    const time = parts[2] && parts[2].trim()
++      ? parts[2].trim()
++      : (extractNotificationTime_(fullText) || message.getDate().toISOString());
++    let rawContent = parts.slice(3).join('|').trim();
++    if (!rawContent) rawContent = body.trim().slice(0, 500);
++    return { bank: bank, amount: amount, time: time, rawContent: rawContent };
++  }
++
++  // Raw notification/SMS text forwarded verbatim (e.g. subject
++  // "NetLog: Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04..."):
++  // bank from the VCB marker, amount via the signed-VND regex fallback,
++  // time from the "lúc ..." clause, raw content = body (preferred) or subject.
++  const bank = /VCB/.test(fullText) ? 'VCB' : 'UNKNOWN';
++  const amount = parseAmount_(null, fullText);
++  const time = extractNotificationTime_(fullText) || message.getDate().toISOString();
++  const rawSource = body.trim() ? body : subject;
++  const rawContent = rawSource.replace(/\s+/g, ' ').trim().slice(0, 500);
+   return { bank: bank, amount: amount, time: time, rawContent: rawContent };
+ }
+ 
+diff --git a/gas/README.md b/gas/README.md
+index a3054cf..4353f9e 100644
+--- a/gas/README.md
++++ b/gas/README.md
+@@ -7,16 +7,29 @@ ghi vào tab `Transactions` của Google Sheet, và xuất JSON qua Web App cho
+ ## Định dạng email đầu vào
+ 
+ - Subject hoặc dòng đầu tiên: `VCB | [Amount] | [Time] | [Raw_Content]`
+-- Ví dụ Raw_Content: `Số dư TK VCB 0071000703486 +3,302 VND lúc 11-12-2026 18:33:04...`
++- Ví dụ Raw_Content: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04...`
+ - Fallback regex khi parse theo `|` thất bại: `([+-][\d,]+)(?=\s*VND)`
++- **Văn bản thô từ notification/SMS được chuyển tiếp nguyên văn cũng được nhận:** khi email
++  không chứa `|`, script tự nhận diện bank `VCB`, trích số tiền bằng regex trên, và lấy mốc
++  `lúc dd-mm-yyyy hh:mm:ss` trong nội dung làm cột Time. Mẫu notification VCB thật:
++  - Thu: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04. Số dư 11,5xx,xxx VND.`
++  - Chi: `Số dư TK VCB 0071000703*** -10,000 VND lúc 11-12-2026 18:29:48. Số dư 11,557,008 VND. Ref MBVCB....`
+ 
+ ## Các bước deploy (làm 1 lần)
+ 
+-1. Tạo Google Sheet mới, đặt tên tab là `Transactions` (script tự tạo tab + header nếu thiếu).
+-2. Mở **Extensions → Apps Script**, xóa nội dung mặc định, dán toàn bộ `Code.gs`. Nếu script
+-   không gắn với Sheet ở bước 1, gắn qua **Extensions → Apps Script** từ chính Sheet đó
+-   (script dùng `SpreadsheetApp.getActiveSpreadsheet()`).
+-3. **Project Settings → Script properties**: thêm `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên.
++1. Tạo Google Sheet mới trong Drive folder dành cho NetLog, đặt tên file là `NetLog Transactions`.
++   Không cần tự tạo tab: script tự tạo tab `Transactions` kèm header khi chạy `setupTriggers`.
++2. Gắn project với Sheet bằng một trong hai cách (script tìm Sheet theo thứ tự này):
++   - Mở **Extensions → Apps Script** từ chính Sheet đó (script gắn kết dùng sheet đang mở), hoặc
++   - Dùng project rời và đặt Script Property `SPREADSHEET_ID` = ID của Sheet
++     (lấy từ URL `.../spreadsheets/d/<ID>/edit`).
++   Cách thứ ba làm phương án dự phòng: script property `NETLOG_DRIVE_FOLDER_ID` = ID Drive folder
++   chứa Sheet — script tìm file tên `NetLog Transactions` trong folder (không có thì lấy Sheet
++   được sửa gần nhất). Đã có sẵn folder mặc định trong code, ghi đè bằng property nếu cần.
++   Xóa nội dung mặc định trong `Code.gs`, dán toàn bộ `Code.gs` mới nhất → Save.
++3. **Project Settings → Script properties**:
++   - `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên (sinh bằng `openssl rand -hex 32`).
++   - `SPREADSHEET_ID` = ID của Sheet ở bước 1 (chỉ khi dùng project rời; bound script bỏ qua).
+ 4. Chọn hàm `setupTriggers` → **Run** và cấp quyền Gmail/Sheet/Trigger khi được hỏi.
+    Hàm này đăng ký trigger chạy `ingestBankEmails` mỗi 5 phút (idempotent: chạy lại không tạo trùng).
+ 5. **Deploy → New deployment → Web app**:
+@@ -46,8 +59,12 @@ Chưa đặt secret → `GET /api/netlog/transactions` trả
+ 
+ ## Chuyển tiếp email từ điện thoại
+ 
+-- **iPhone Shortcuts:** nhận SMS/macro chuyển tiếp → gửi email tới Gmail đích với subject
+-  `VCB | <số tiền có dấu> | <thời gian> | <nội dung gốc>`.
++- **iPhone (Pushcut + Shortcuts):** Shortcuts gốc không có trigger đọc notification của app
++  khác; dùng Pushcut (trigger Notification từ VCB Digibank) → Run Shortcut `NetLog Forward`
++  (Send Email tới hộp thư gắn script, Subject/Body = Shortcut Input là nguyên văn notification).
++  File shortcut được sinh bởi `scripts/build-netlog-forward-shortcut.py` ở thư mục gốc repo.
++- **iPhone Shortcuts (SMS):** automation Message chứa `VCB` → gửi email tới Gmail đích; nội dung
++  SMS thô được parser xử lý như mục “văn bản thô” ở trên.
+ - **Android MacroDroid:** bắt Push Notification ngân hàng → gửi email tương tự tới cùng hộp thư.
+ - Script quét `is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")` mỗi 5 phút,
+   dedupe theo `Message_ID`, gắn nhãn `NetLog_Processed` và đánh dấu đã đọc sau xử lý.
+```
+
 ## [xoa-hero-banner-pro-va-ng-va-cta-en-cuo-i-trang--20261211-211455-0d97228] Xoá hero, banner Pro vàng và CTA đen cuối trang chủ [PRM-165]
 <!-- coding-task id=xoa-hero-banner-pro-va-ng-va-cta-en-cuo-i-trang--20261211-211455-0d97228 -->
 

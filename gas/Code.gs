@@ -13,6 +13,12 @@ const SHEET_NAME = 'Transactions';
 const HEADERS = ['Message_ID', 'Time', 'Amount', 'Type', 'Raw_Content', 'Bank', 'Ingested_At'];
 const PROCESSED_LABEL = 'NetLog_Processed';
 const API_TOKEN_PROPERTY = 'API_TOKEN';
+const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
+const FOLDER_ID_PROPERTY = 'NETLOG_DRIVE_FOLDER_ID';
+// Drive folder holding the NetLog sheet (owner-configured; override via
+// script property NETLOG_DRIVE_FOLDER_ID).
+const FALLBACK_FOLDER_ID = '1PyBbQW8b2Mz7dmyg3nX_sXHADiz4mFYp';
+const SHEET_FILE_NAME = 'NetLog Transactions';
 const SEARCH_QUERY = 'is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")';
 const MAX_SCAN_PER_RUN = 100;
 
@@ -21,8 +27,31 @@ function jsonOutput_(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function getSpreadsheet_() {
+  // 1) Bound script (opened from inside the Sheet) always wins.
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  const props = PropertiesService.getScriptProperties();
+  // 2) Exact spreadsheet id pin (most deterministic).
+  const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
+  if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
+  // 3) Find the sheet inside the Drive folder: exact file name first,
+  //    otherwise the most recently modified Google Sheet in the folder.
+  const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
+  const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
+  let latest = null;
+  while (files.hasNext()) {
+    const file = files.next();
+    if (file.getName() === SHEET_FILE_NAME) return SpreadsheetApp.openById(file.getId());
+    if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
+  }
+  if (latest) return SpreadsheetApp.openById(latest.getId());
+  throw new Error('No Google Sheet found in NetLog folder ' + folderId +
+    '. Create one there or set script property ' + SPREADSHEET_ID_PROPERTY + '.');
+}
+
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = getSpreadsheet_();
   return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
 }
 
@@ -58,9 +87,19 @@ function parseAmount_(parts, fullText) {
   return 0;
 }
 
+function extractNotificationTime_(text) {
+  // VCB notification/SMS format: "lúc 11-12-2026 18:33:04" (dd-MM-yyyy).
+  const lucMatch = String(text).match(/lúc\s+(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2})/);
+  if (lucMatch) return lucMatch[1];
+  const slashMatch = String(text).match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/);
+  return slashMatch ? slashMatch[1] : '';
+}
+
 function parseMessage_(message) {
   const subject = String(message.getSubject() || '');
   const body = String(message.getBody() || '');
+  const fullText = subject + '\n' + body;
+
   let payloadLine = '';
   if (subject.indexOf('|') !== -1) {
     payloadLine = subject;
@@ -72,12 +111,28 @@ function parseMessage_(message) {
     if (!payloadLine) payloadLine = lines[0] || '';
   }
 
-  const parts = payloadLine.split('|');
-  const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
-  const amount = parseAmount_(parts, subject + '\n' + body);
-  const time = parts[2] && parts[2].trim() ? parts[2].trim() : message.getDate().toISOString();
-  let rawContent = parts.slice(3).join('|').trim();
-  if (!rawContent) rawContent = body.trim().slice(0, 500);
+  if (payloadLine.indexOf('|') !== -1) {
+    // Standardized format: BANK | AMOUNT | TIME | RAW_CONTENT
+    const parts = payloadLine.split('|');
+    const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
+    const amount = parseAmount_(parts, fullText);
+    const time = parts[2] && parts[2].trim()
+      ? parts[2].trim()
+      : (extractNotificationTime_(fullText) || message.getDate().toISOString());
+    let rawContent = parts.slice(3).join('|').trim();
+    if (!rawContent) rawContent = body.trim().slice(0, 500);
+    return { bank: bank, amount: amount, time: time, rawContent: rawContent };
+  }
+
+  // Raw notification/SMS text forwarded verbatim (e.g. subject
+  // "NetLog: Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04..."):
+  // bank from the VCB marker, amount via the signed-VND regex fallback,
+  // time from the "lúc ..." clause, raw content = body (preferred) or subject.
+  const bank = /VCB/.test(fullText) ? 'VCB' : 'UNKNOWN';
+  const amount = parseAmount_(null, fullText);
+  const time = extractNotificationTime_(fullText) || message.getDate().toISOString();
+  const rawSource = body.trim() ? body : subject;
+  const rawContent = rawSource.replace(/\s+/g, ' ').trim().slice(0, 500);
   return { bank: bank, amount: amount, time: time, rawContent: rawContent };
 }
 
