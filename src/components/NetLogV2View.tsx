@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
-import { fetchNetLogTransactions } from '../lib/netlogClient';
+import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient';
 import {
   EMPTY_NETLOG_SUMMARY,
+  NETLOG_CATEGORIES,
   type NetLogApiResponse,
   type NetLogSummary,
 } from '../types/netlog';
@@ -58,6 +59,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
   const [searchText, setSearchText] = useState('');
+  const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState('');
+  const [savingCategory, setSavingCategory] = useState(false);
 
   const refreshedEntitlementForRef = useRef<string | null>(null);
   useEffect(() => {
@@ -103,6 +107,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     }
     return true;
   });
+  const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
+
   const filterTabs = [
     { id: 'ALL' as const, label: t('Tất cả', 'All') },
     { id: 'IN' as const, label: t('Tiền vào (+)', 'Money in (+)') },
@@ -125,8 +131,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           ? t('Chưa cấu hình', 'Not configured')
           : t('Đã kết nối', 'Connected');
 
+  const applyCategory = async (txId: string, category: string) => {
+    if (!data || savingCategory) return;
+    const previous = data;
+    setCategoryError('');
+    setSavingCategory(true);
+    setData({
+      ...data,
+      transactions: data.transactions.map((tx) => (tx.messageId === txId ? { ...tx, category } : tx)),
+    });
+    try {
+      await saveNetLogCategory(txId, category);
+    } catch (err) {
+      setData(previous);
+      setCategoryError(err instanceof Error ? err.message : t('Không lưu được nhãn — thử lại sau.', 'Could not save the label — retry later.'));
+    } finally {
+      setSavingCategory(false);
+    }
+  };
+
+  const dailyCashflow = (() => {
+    const byDay = new Map<string, { sortKey: string; label: string; income: number; expense: number }>();
+    for (const tx of transactions) {
+      const datePart = tx.time.slice(0, 10); // dd-MM-yyyy
+      if (!/^\d{2}-\d{2}-\d{4}$/.test(datePart)) continue;
+      const sortKey = `${datePart.slice(6, 10)}-${datePart.slice(3, 5)}-${datePart.slice(0, 2)}`;
+      const entry = byDay.get(datePart) ?? { sortKey, label: `${datePart.slice(0, 2)}/${datePart.slice(3, 5)}`, income: 0, expense: 0 };
+      if (tx.amount >= 0) entry.income += tx.amount;
+      else entry.expense += Math.abs(tx.amount);
+      byDay.set(datePart, entry);
+    }
+    return [...byDay.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey)).slice(-14);
+  })();
+  const dailyMaxAbs = dailyCashflow.reduce((max, d) => Math.max(max, Math.abs(d.income - d.expense)), 0);
+
   const kpis = [
-    { id: 'net', label: t('Số dư ròng', 'Net balance'), value: formatVnd(summary.netBalance), color: '#202124' },
+    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(summary.netBalance), color: '#202124' },
     { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(summary.totalIncome), color: '#34A853' },
     { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(summary.totalExpense), color: '#EA4335' },
     {
@@ -150,12 +190,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
             className="inline-flex items-center justify-center w-[28px] h-[28px] shrink-0 bg-[#4285F4] text-white text-[12px] font-bold"
             style={MONO_STYLE}
           >
-            NL
+            HS
           </span>
           <span className="min-w-0">
-            <span className="block text-[15px] font-bold leading-tight">NetLog</span>
+            <span className="block text-[15px] font-bold leading-tight">{t('HSBC Sao Kê', 'HSBC Sao Kê')}</span>
             <span className="block text-[11px] leading-tight text-[#5F6368]">
-              {t('Quản lý tài chính cá nhân', 'Personal finance management')}
+              {t('HSBC Sao Kê Online — sao kê tự động từ email biến động số dư', 'HSBC Statement Online — automatic from balance-change emails')}
             </span>
           </span>
           <span className="ml-auto" />
@@ -182,6 +222,45 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       </header>
 
       <main className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-3 sm:p-4 items-start">
+        <section
+          id="netlog-cashflow"
+          aria-label={t('Dòng tiền theo ngày', 'Daily cash flow')}
+          className="bg-white border border-[#DADCE0] md:col-span-2 xl:col-span-3 scroll-mt-4"
+        >
+          <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+            {t('Dòng tiền theo ngày', 'Daily cash flow')}
+          </h2>
+          {dailyCashflow.length === 0 ? (
+            <div className="h-[130px] flex items-center justify-center px-4">
+              <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
+            </div>
+          ) : (
+            <div className="h-[130px] flex items-end gap-1 px-3.5 pt-3 pb-2 overflow-x-auto">
+              {dailyCashflow.map((day) => {
+                const net = day.income - day.expense;
+                const height = dailyMaxAbs > 0 ? Math.max(6, Math.round((Math.abs(net) / dailyMaxAbs) * 84)) : 6;
+                return (
+                  <div
+                    key={day.sortKey}
+                    title={`${day.label}: +${formatVnd(day.income)} / -${formatVnd(day.expense)}`}
+                    className="flex-1 min-w-[30px] flex flex-col items-center gap-1"
+                  >
+                    <div className="w-full h-[84px] flex items-end justify-center">
+                      <div
+                        className="w-full max-w-[28px]"
+                        style={{ height, backgroundColor: net >= 0 ? '#34A853' : '#EA4335' }}
+                      />
+                    </div>
+                    <span className="text-[10px] text-[#5F6368] whitespace-nowrap" style={MONO_STYLE}>
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
         <section
           id="netlog-summary"
           aria-label={t('Tổng quan', 'Summary')}
@@ -250,6 +329,34 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
               </div>
             </div>
           )}
+          {selectedTx && isSignedIn && (
+            <div className="px-3.5 py-2.5 border-b border-[#DADCE0]">
+              <div className="text-[11px] font-semibold mb-1.5">
+                {t('Gắn nhãn cho giao dịch đã chọn', 'Label the selected transaction')}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {NETLOG_CATEGORIES.map((category) => {
+                  const active = selectedTx.category === category;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      disabled={savingCategory}
+                      onClick={() => void applyCategory(selectedTx.messageId, category)}
+                      className={`min-h-[36px] px-2.5 text-[11px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white border border-[#DADCE0] text-[#202124]'}`}
+                    >
+                      {category}
+                    </button>
+                  );
+                })}
+              </div>
+              {categoryError && (
+                <p role="alert" className="m-0 mt-1.5 text-[11px] leading-snug text-[#EA4335]">
+                  {categoryError}
+                </p>
+              )}
+            </div>
+          )}
           {loadState === 'error' && !isLoading ? (
             <div role="alert" className="m-3 border border-[#EA4335] border-l-[3px] px-3.5 py-3">
               <p className="m-0 text-xs leading-relaxed text-[#202124]">{errorMessage}</p>
@@ -282,7 +389,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
               {filteredTransactions.map((tx) => (
                 <li
                   key={tx.messageId}
-                  className="flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0"
+                  onClick={() => setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
+                  title={t('Chạm để gắn nhãn phân loại', 'Tap to label this transaction')}
+                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#F8F9FA]' : ''}`}
                 >
                   <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
                     {tx.bank}
@@ -292,6 +401,11 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                     <span className="block mt-0.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
                       {tx.time}
                     </span>
+                    {tx.category && (
+                      <span className="inline-block mt-1 px-1.5 py-0.5 bg-[#F1F3F4] border border-[#DADCE0] text-[10px] font-semibold text-[#202124]">
+                        {tx.category}
+                      </span>
+                    )}
                   </span>
                   <span
                     className="text-[13px] font-bold shrink-0"
@@ -376,6 +490,13 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           </div>
         </section>
       </main>
+
+      <p className="px-4 pb-3 text-center text-[11px] leading-snug text-[#5F6368]">
+        {t(
+          'Ứng dụng cá nhân để theo dõi sao kê, không liên kết với HSBC.',
+          'Personal statement tracker, not affiliated with HSBC.'
+        )}
+      </p>
 
       <nav
         aria-label="NetLog"

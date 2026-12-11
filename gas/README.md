@@ -1,70 +1,65 @@
-# NetLog (V2) — Google Apps Script backend
+# HSBC Sao Kê — NetLog reader GAS (READ-ONLY)
 
-`Code.gs` thu thập email cảnh báo ngân hàng (chuyển tiếp qua iPhone Shortcuts hoặc Android MacroDroid),
-ghi vào tab `Transactions` của Google Sheet, và xuất JSON qua Web App cho Cloudflare Worker proxy
-(`GET /api/netlog/transactions` trên `https://shday.app/net-log-v2`) đọc.
+`Code.gs` trong thư mục này là **reader** cho `/hsbc-sao-ke` (tên nội bộ trong code vẫn là
+NetLog V2): nó đọc **trực tiếp** Google Sheet sao kê HSBC và trả JSON cho Cloudflare Worker
+proxy (`GET /api/netlog/transactions`).
 
-## Định dạng email đầu vào
+**Nguyên tắc cứng: reader chỉ đọc, tuyệt đối không ghi vào Sheet HSBC.** Không append dòng,
+không tạo tab, không tạo/sửa header — thiếu tab hay sai schema thì trả lỗi rõ ràng thay vì tự sửa Sheet.
+Writer duy nhất của Sheet HSBC là project Apps Script HSBC Balance Watcher hiện có bên ngoài repo này
+(nó cũng đồng bộ Sheet → D1 `saokett-db` cho site saokett như cũ).
 
-- Subject hoặc dòng đầu tiên: `VCB | [Amount] | [Time] | [Raw_Content]`
-- Ví dụ Raw_Content: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04...`
-- Fallback regex khi parse theo `|` thất bại: `([+-][\d,]+)(?=\s*VND)`
-- **Văn bản thô từ notification/SMS được chuyển tiếp nguyên văn cũng được nhận:** khi email
-  không chứa `|`, script tự nhận diện bank `VCB`, trích số tiền bằng regex trên, và lấy mốc
-  `lúc dd-mm-yyyy hh:mm:ss` trong nội dung làm cột Time. Mẫu notification VCB thật:
-  - Thu: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04. Số dư 11,5xx,xxx VND.`
-  - Chi: `Số dư TK VCB 0071000703*** -10,000 VND lúc 11-12-2026 18:29:48. Số dư 11,557,008 VND. Ref MBVCB....`
+## Sheet được đọc
 
-## Các bước deploy (làm 1 lần)
+- File: **HSBC Balance Tracker** — mở bằng Script Property `SPREADSHEET_ID` (ưu tiên số 1),
+  fallback bound spreadsheet, cuối cùng mới tìm trong Drive folder `NETLOG_DRIVE_FOLDER_ID`
+  (mặc định folder NetLog trong code; file tên `HSBC Balance Tracker` được ưu tiên).
+- Tab: `Transactions` với header:
+  `tx_id | occurred_at | account_masked | direction | amount | currency | balance_after | raw_message | status | synced_at`
+- Ánh xạ sang JSON cũ của UI:
+  - `messageId` = `tx_id`; `time` = `occurred_at` đổi sang `dd-MM-yyyy HH:mm:ss` (Asia/Ho_Chi_Minh)
+  - `amount` = số tiền có dấu theo `direction` (`in` → +, `out` → −); `type` = `IN`/`OUT`
+  - `rawContent` = `raw_message`; `bank` = `HSBC`; `ingestedAt` = `synced_at`
+  - Summary: `netBalance` = `balance_after` của dòng mới nhất (số dư hiện tại),
+    `totalIncome`/`totalExpense` cộng toàn bộ dòng, `savingsRate` theo (thu − chi)/thu.
 
-1. Tạo Google Sheet mới trong Drive folder dành cho NetLog, đặt tên file là `NetLog Transactions`.
-   Không cần tự tạo tab: script tự tạo tab `Transactions` kèm header khi chạy `setupTriggers`.
-2. Gắn project với Sheet bằng một trong hai cách (script tìm Sheet theo thứ tự này):
-   - Mở **Extensions → Apps Script** từ chính Sheet đó (script gắn kết dùng sheet đang mở), hoặc
-   - Dùng project rời và đặt Script Property `SPREADSHEET_ID` = ID của Sheet
-     (lấy từ URL `.../spreadsheets/d/<ID>/edit`).
-   Cách thứ ba làm phương án dự phòng: script property `NETLOG_DRIVE_FOLDER_ID` = ID Drive folder
-   chứa Sheet — script tìm file tên `NetLog Transactions` trong folder (không có thì lấy Sheet
-   được sửa gần nhất). Đã có sẵn folder mặc định trong code, ghi đè bằng property nếu cần.
-   Xóa nội dung mặc định trong `Code.gs`, dán toàn bộ `Code.gs` mới nhất → Save.
-3. **Project Settings → Script properties**:
-   - `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên (sinh bằng `openssl rand -hex 32`).
-   - `SPREADSHEET_ID` = ID của Sheet ở bước 1 (chỉ khi dùng project rời; bound script bỏ qua).
-4. Chọn hàm `setupTriggers` → **Run** và cấp quyền Gmail/Sheet/Trigger khi được hỏi.
-   Hàm này đăng ký trigger chạy `ingestBankEmails` mỗi 5 phút (idempotent: chạy lại không tạo trùng).
-5. **Deploy → New deployment → Web app**:
-   - Execute as: **Me**
-   - Who has access: **Anyone** (bắt buộc với GAS Web App; API vẫn được bảo vệ bằng `API_TOKEN`,
-     và Worker chỉ gọi GAS từ phía server)
-   - Sao chép **Web app URL** (`https://script.google.com/macros/s/.../exec`).
-6. Kiểm tra nhanh: mở `https://script.google.com/.../exec?token=<API_TOKEN>` trên trình duyệt →
-   thấy JSON `{"ok":true,...}`. Sai/thiếu token → `{"ok":false,"error":"Unauthorized"}`.
+Mẫu `raw_message` HSBC thật (che số tài khoản):
 
-## Nối vào Cloudflare Worker (bắt buộc để UI đọc được dữ liệu)
+- Thu: `Tài khoản 090****41001 của Quý Khách đã phát sinh biến động số dư +100.000 VND vào ngày 2026-11-25. Số dư khả dụng hiện tại là 100.000 VND`
+- Chi: `Tài khoản 090****41001 của Quý Khách đã phát sinh biến động số dư -6.567.008 VND vào ngày 2026-12-11. Số dư khả dụng hiện tại là 0 VND`
 
-Frontend không bao giờ giữ token. Worker `worker/index.ts` yêu cầu phiên đăng nhập
-(Firebase Bearer, cùng cơ chế Polar checkout) rồi mới gọi GAS bằng secret phía server.
-Đặt 2 secret trên Pages project `pinnote` (không commit giá trị thật vào repo):
+Lưu ý: email HSBC chỉ chứa biến động số dư và số dư sau giao dịch, **không có diễn giải/người
+nhận** do bảo mật ngân hàng. Vì vậy app không tự phân loại giao dịch; nhãn phân loại do người dùng
+chạm gắn trực tiếp trên giao diện `/hsbc-sao-ke` và lưu ở `pinnotedb.netlog_labels` phía Worker —
+không ghi ngược vào Sheet HSBC.
 
-```bash
-wrangler pages secret put NETLOG_GAS_URL --project-name=pinnote
-wrangler pages secret put NETLOG_GAS_TOKEN --project-name=pinnote
-```
+## Deploy (làm 1 lần khi đổi code reader)
 
-- `NETLOG_GAS_URL` = Web app URL ở bước 5.
-- `NETLOG_GAS_TOKEN` = giá trị `API_TOKEN` ở bước 3.
+1. Mở **project Apps Script của NetLog reader** (project đang giữ Web App URL mà Cloudflare secret
+   `NETLOG_GAS_URL` đang trỏ tới). Xóa nội dung `Code.gs` cũ, dán toàn bộ `Code.gs` trong thư mục này.
+2. **Project Settings → Script properties** — đảm bảo có đúng các property sau (gõ đúng từng chữ):
+   - `API_TOKEN` — token hiện tại đang khớp với secret `NETLOG_GAS_TOKEN` trên Cloudflare
+     (giữ nguyên nếu không rotate; rotate thì đặt lại cả hai nơi cùng một giá trị).
+   - `SPREADSHEET_ID` — ID của Sheet **HSBC Balance Tracker**
+     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Đây là bước bắt buộc để reader
+     đọc Sheet HSBC thay cho Sheet NetLog cũ; giá trị cũ của property này (nếu có) phải đổi sang ID này.
+3. **Deploy → Manage deployments → bút chì (Edit deployment) → Version: New version → Deploy.**
+   Cách này giữ nguyên Web app URL và token — Cloudflare không cần đổi secret nào.
+   (Chỉ khi tạo deployment hoàn toàn mới thì URL mới khác, cần đặt lại secret `NETLOG_GAS_URL`.)
+4. Kiểm tra: mở `<Web app URL>?token=<API_TOKEN>` → thấy
+   `{"ok":true,"configured":true,"summary":{...},"transactions":[...]}` với giao dịch thật.
+   Token sai → `{"ok":false,"error":"Unauthorized"}`.
 
-Chưa đặt secret → `GET /api/netlog/transactions` trả
-`{ ok: true, configured: false, summary: <số 0>, transactions: [] }` và UI hiện empty state.
+## Kết nối với Cloudflare Worker
 
-## Chuyển tiếp email từ điện thoại
+Frontend không bao giờ giữ token. Worker `worker/index.ts` yêu cầu phiên đăng nhập chủ sở hữu
+(Firebase Bearer + admin allowlist) rồi mới gọi GAS bằng secret phía server
+(`NETLOG_GAS_URL`, `NETLOG_GAS_TOKEN` đặt bằng `wrangler pages secret put` trên project `pinnote`).
+Chưa đặt secret → API trả `configured:false` + summary rỗng, UI hiện empty state — không có dữ liệu mẫu.
 
-- **iPhone (Pushcut + Shortcuts):** Shortcuts gốc không có trigger đọc notification của app
-  khác; dùng Pushcut (trigger Notification từ VCB Digibank) → Run Shortcut `NetLog Forward`
-  (Send Email tới hộp thư gắn script, Subject/Body = Shortcut Input là nguyên văn notification).
-  File shortcut được sinh bởi `scripts/build-netlog-forward-shortcut.py` ở thư mục gốc repo.
-- **iPhone Shortcuts (SMS):** automation Message chứa `VCB` → gửi email tới Gmail đích; nội dung
-  SMS thô được parser xử lý như mục “văn bản thô” ở trên.
-- **Android MacroDroid:** bắt Push Notification ngân hàng → gửi email tương tự tới cùng hộp thư.
-- Script quét `is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")` mỗi 5 phút,
-  dedupe theo `Message_ID`, gắn nhãn `NetLog_Processed` và đánh dấu đã đọc sau xử lý.
+Sau khi đặt/đổi secret, cần một lượt deploy mới để secret có hiệu lực (một commit rỗng là đủ).
+
+## Sheet NetLog cũ (1CvW...)
+
+Sheet của NetLog VCB trước đây **không còn được hệ thống đọc hay ghi**. Giữ lại làm lưu trữ tùy ý;
+mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader này.

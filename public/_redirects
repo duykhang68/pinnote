@@ -2,6 +2,9 @@
 # Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
 # The technical deploy log used to live at /changelog.md — now Admin-Zone only.
 /changelog.md /changelog 301
+# HSBC Sao Kê: canonical route is /hsbc-sao-ke; the former NetLog V2 path 301s to it.
+/net-log-v2 /hsbc-sao-ke 301
+/net-log-v2/* /hsbc-sao-ke 301
 # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
 # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
 # Single canonical URL per view: legacy Game aliases 301 → /word-break.

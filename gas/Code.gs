@@ -1,26 +1,35 @@
 /**
- * NetLog (V2) backend — Google Apps Script.
+ * NetLog reader — Google Apps Script (READ-ONLY).
  *
- * Ingests bank-alert emails forwarded via iPhone Shortcuts / Android
- * MacroDroid into the `Transactions` tab of a bound Google Sheet, and
- * serves them as token-protected JSON for the Cloudflare Worker proxy
+ * Reads the HSBC statement sheet (Transactions tab) and serves it as
+ * token-protected JSON for the Cloudflare Worker proxy
  * (`GET /api/netlog/transactions` on shday.app).
  *
- * Deployment: see gas/README.md.
+ * STRICTLY READ-ONLY: this script never writes to the HSBC sheet —
+ * no appends, no header creation, no tab creation. The HSBC watcher
+ * GAS project remains the only writer of that sheet. If the expected
+ * tab/schema is missing, doGet returns an error instead of "fixing"
+ * the sheet.
+ *
+ * Spreadsheet resolution order:
+ *   1. Script property SPREADSHEET_ID (set it to the HSBC sheet id)
+ *   2. Bound spreadsheet (only when no SPREADSHEET_ID is set)
+ *   3. Drive folder NETLOG_DRIVE_FOLDER_ID / built-in fallback folder:
+ *      file named "HSBC Balance Tracker" first, else most recently
+ *      modified Google Sheet in the folder.
  */
 
-const SHEET_NAME = 'Transactions';
-const HEADERS = ['Message_ID', 'Time', 'Amount', 'Type', 'Raw_Content', 'Bank', 'Ingested_At'];
-const PROCESSED_LABEL = 'NetLog_Processed';
+const SHEET_TAB_NAME = 'Transactions';
 const API_TOKEN_PROPERTY = 'API_TOKEN';
 const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
 const FOLDER_ID_PROPERTY = 'NETLOG_DRIVE_FOLDER_ID';
-// Drive folder holding the NetLog sheet (owner-configured; override via
-// script property NETLOG_DRIVE_FOLDER_ID).
-const FALLBACK_FOLDER_ID = '1PyBbQW8b2Mz7dmyg3nX_sXHADiz4mFYp';
-const SHEET_FILE_NAME = 'NetLog Transactions';
-const SEARCH_QUERY = 'is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")';
-const MAX_SCAN_PER_RUN = 100;
+const FALLBACK_FOLDER_ID = '1KU7-BUjnaLubhNqQ0ZEJ1MyHOKDhL5I0';
+const SHEET_FILE_NAME = 'HSBC Balance Tracker';
+const TIMEZONE = 'Asia/Ho_Chi_Minh';
+// HSBC sheet columns:
+// tx_id | occurred_at | account_masked | direction | amount | currency |
+// balance_after | raw_message | status | synced_at
+const HSBC_COLUMN_COUNT = 10;
 
 function jsonOutput_(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload))
@@ -28,15 +37,16 @@ function jsonOutput_(payload) {
 }
 
 function getSpreadsheet_() {
-  // 1) Bound script (opened from inside the Sheet) always wins.
-  const active = SpreadsheetApp.getActiveSpreadsheet();
-  if (active) return active;
   const props = PropertiesService.getScriptProperties();
-  // 2) Exact spreadsheet id pin (most deterministic).
+  // 1) Exact spreadsheet pin wins — even over a bound spreadsheet, so a
+  //    project originally bound to an older sheet still reads HSBC.
   const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
   if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
-  // 3) Find the sheet inside the Drive folder: exact file name first,
-  //    otherwise the most recently modified Google Sheet in the folder.
+  // 2) Bound spreadsheet.
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  // 3) Drive folder lookup: exact file name first, otherwise the most
+  //    recently modified Google Sheet in the folder.
   const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
   const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
   let latest = null;
@@ -46,177 +56,55 @@ function getSpreadsheet_() {
     if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
   }
   if (latest) return SpreadsheetApp.openById(latest.getId());
-  throw new Error('No Google Sheet found in NetLog folder ' + folderId +
-    '. Create one there or set script property ' + SPREADSHEET_ID_PROPERTY + '.');
+  throw new Error('No Google Sheet found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
 }
 
-function getSheet_() {
+function getSheetReadOnly_() {
   const ss = getSpreadsheet_();
-  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  const sheet = ss.getSheetByName(SHEET_TAB_NAME);
+  if (!sheet) {
+    throw new Error('Tab "' + SHEET_TAB_NAME + '" not found. Reader is read-only and will not create it.');
+  }
+  return sheet;
 }
 
-function ensureSheetSchema() {
-  const sheet = getSheet_();
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-    return;
-  }
-  const firstRow = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
-  const matches = HEADERS.every(function (h, i) { return String(firstRow[i]).trim() === h; });
-  if (!matches) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
-  }
-}
-
-function processedLabel_() {
-  return GmailApp.getUserLabelByName(PROCESSED_LABEL) ||
-    GmailApp.createLabel(PROCESSED_LABEL);
-}
-
-function parseAmount_(parts, fullText) {
-  if (parts && parts.length > 1) {
-    const cleaned = String(parts[1]).replace(/,/g, '').replace(/\s+/g, '');
-    const parsed = parseInt(cleaned, 10);
-    if (!isNaN(parsed) && parsed !== 0) return parsed;
-  }
-  const match = String(fullText || '').match(/([+-][\d,]+)(?=\s*VND)/);
-  if (match) {
-    const fallback = parseInt(match[1].replace(/,/g, ''), 10);
-    if (!isNaN(fallback) && fallback !== 0) return fallback;
-  }
-  return 0;
-}
-
-function extractNotificationTime_(text) {
-  // VCB notification/SMS format: "lúc 11-12-2026 18:33:04" (dd-MM-yyyy).
-  const lucMatch = String(text).match(/lúc\s+(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2})/);
-  if (lucMatch) return lucMatch[1];
-  const slashMatch = String(text).match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/);
-  return slashMatch ? slashMatch[1] : '';
-}
-
-function parseMessage_(message) {
-  const subject = String(message.getSubject() || '');
-  const body = String(message.getBody() || '');
-  const fullText = subject + '\n' + body;
-
-  let payloadLine = '';
-  if (subject.indexOf('|') !== -1) {
-    payloadLine = subject;
-  } else {
-    const lines = body.split(/\r?\n/);
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].indexOf('|') !== -1) { payloadLine = lines[i]; break; }
-    }
-    if (!payloadLine) payloadLine = lines[0] || '';
-  }
-
-  if (payloadLine.indexOf('|') !== -1) {
-    // Standardized format: BANK | AMOUNT | TIME | RAW_CONTENT
-    const parts = payloadLine.split('|');
-    const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
-    const amount = parseAmount_(parts, fullText);
-    const time = parts[2] && parts[2].trim()
-      ? parts[2].trim()
-      : (extractNotificationTime_(fullText) || message.getDate().toISOString());
-    let rawContent = parts.slice(3).join('|').trim();
-    if (!rawContent) rawContent = body.trim().slice(0, 500);
-    return { bank: bank, amount: amount, time: time, rawContent: rawContent };
-  }
-
-  // Raw notification/SMS text forwarded verbatim (e.g. subject
-  // "NetLog: Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04..."):
-  // bank from the VCB marker, amount via the signed-VND regex fallback,
-  // time from the "lúc ..." clause, raw content = body (preferred) or subject.
-  const bank = /VCB/.test(fullText) ? 'VCB' : 'UNKNOWN';
-  const amount = parseAmount_(null, fullText);
-  const time = extractNotificationTime_(fullText) || message.getDate().toISOString();
-  const rawSource = body.trim() ? body : subject;
-  const rawContent = rawSource.replace(/\s+/g, ' ').trim().slice(0, 500);
-  return { bank: bank, amount: amount, time: time, rawContent: rawContent };
-}
-
-function ingestBankEmails() {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { ok: false, skipped: 'locked' };
+function formatOccurred_(isoValue) {
+  const raw = String(isoValue || '').trim();
+  if (!raw) return '';
+  const parsed = new Date(raw);
+  if (isNaN(parsed.getTime())) return raw;
   try {
-    ensureSheetSchema();
-    const sheet = getSheet_();
-    const label = processedLabel_();
-
-    const existingIds = {};
-    const lastRow = sheet.getLastRow();
-    if (lastRow > 1) {
-      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-      for (let i = 0; i < ids.length; i++) existingIds[String(ids[i][0])] = true;
-    }
-
-    const threads = GmailApp.search(SEARCH_QUERY, 0, MAX_SCAN_PER_RUN);
-    const newRows = [];
-    let processed = 0;
-
-    for (let t = 0; t < threads.length; t++) {
-      const messages = threads[t].getMessages();
-      for (let m = 0; m < messages.length; m++) {
-        const message = messages[m];
-        if (typeof message.isUnread === 'function' && !message.isUnread()) continue;
-        const messageId = message.getId();
-        const parsed = parseMessage_(message);
-
-        if (!existingIds[messageId] && parsed.amount !== 0) {
-          newRows.push([
-            messageId,
-            parsed.time,
-            parsed.amount,
-            parsed.amount > 0 ? 'IN' : 'OUT',
-            parsed.rawContent,
-            parsed.bank,
-            new Date().toISOString(),
-          ]);
-          existingIds[messageId] = true;
-        }
-        message.addLabel(label);
-        message.markRead();
-        processed++;
-      }
-    }
-
-    if (newRows.length > 0) sheet.appendRows(newRows);
-    return { ok: true, processed: processed, appended: newRows.length };
-  } finally {
-    lock.releaseLock();
+    return Utilities.formatDate(parsed, TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
+  } catch (e) {
+    return raw;
   }
 }
 
-function setupTriggers() {
-  const triggers = ScriptApp.getProjectTriggers();
-  for (let i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'ingestBankEmails') {
-      ScriptApp.deleteTrigger(triggers[i]);
-    }
-  }
-  ScriptApp.newTrigger('ingestBankEmails').timeBased().everyMinutes(5).create();
-  ensureSheetSchema();
-}
-
-function readAllTransactions_() {
-  ensureSheetSchema();
-  const sheet = getSheet_();
+function readAllHsbcTransactions_() {
+  const sheet = getSheetReadOnly_();
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
-  const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+  const header = sheet.getRange(1, 1, 1, HSBC_COLUMN_COUNT).getValues()[0];
+  if (String(header[0] || '').trim() !== 'tx_id') {
+    throw new Error('Unexpected sheet schema: first header cell is not "tx_id". Reader is read-only and will not modify the sheet.');
+  }
+  const values = sheet.getRange(2, 1, lastRow - 1, HSBC_COLUMN_COUNT).getValues();
   const rows = [];
   for (let i = 0; i < values.length; i++) {
-    const amount = Number(values[i][2]);
-    if (isNaN(amount)) continue;
+    const txId = String(values[i][0] || '').trim();
+    if (!txId) continue;
+    const directionRaw = String(values[i][3] || '').trim().toLowerCase();
+    const amountAbs = Math.abs(Number(values[i][4]) || 0);
+    const occurredIso = String(values[i][1] || '').trim();
     rows.push({
-      messageId: String(values[i][0]),
-      time: String(values[i][1]),
-      amount: amount,
-      type: String(values[i][3]),
-      rawContent: String(values[i][4]),
-      bank: String(values[i][5]),
-      ingestedAt: String(values[i][6]),
+      messageId: txId,
+      occurredIso: occurredIso,
+      occurredTs: Date.parse(occurredIso) || 0,
+      direction: directionRaw === 'out' ? 'out' : 'in',
+      amountAbs: amountAbs,
+      balanceAfter: Number(values[i][6]) || 0,
+      rawContent: String(values[i][7] || '').trim(),
+      syncedAt: String(values[i][9] || '').trim(),
     });
   }
   return rows;
@@ -229,22 +117,41 @@ function doGet(e) {
     return jsonOutput_({ ok: false, error: 'Unauthorized' });
   }
 
-  const allRows = readAllTransactions_();
+  let allRows;
+  try {
+    allRows = readAllHsbcTransactions_();
+  } catch (err) {
+    return jsonOutput_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
 
   let totalIncome = 0;
   let totalExpense = 0;
+  let latestBalanceAfter = 0;
+  let latestTs = -Infinity;
+  let lastSyncedAt = null;
   for (let i = 0; i < allRows.length; i++) {
-    if (allRows[i].amount > 0) totalIncome += allRows[i].amount;
-    if (allRows[i].amount < 0) totalExpense += Math.abs(allRows[i].amount);
+    const row = allRows[i];
+    if (row.direction === 'in') totalIncome += row.amountAbs;
+    else totalExpense += row.amountAbs;
+    if (row.occurredTs >= latestTs) {
+      latestTs = row.occurredTs;
+      latestBalanceAfter = row.balanceAfter;
+    }
+    if (row.syncedAt && (!lastSyncedAt || row.syncedAt > lastSyncedAt)) {
+      lastSyncedAt = row.syncedAt;
+    }
   }
-  const netBalance = totalIncome - totalExpense;
+  const netBalance = allRows.length > 0 ? latestBalanceAfter : totalIncome - totalExpense;
   const summary = {
+    // Semantics for /hsbc-sao-ke: netBalance = current balance from the
+    // latest statement row's balance_after (kept in the legacy field name
+    // so the existing UI contract does not change).
     netBalance: netBalance,
     totalIncome: totalIncome,
     totalExpense: totalExpense,
-    savingsRate: totalIncome > 0 ? Math.round((netBalance / totalIncome) * 1000) / 10 : 0,
+    savingsRate: totalIncome > 0 ? Math.round(((totalIncome - totalExpense) / totalIncome) * 1000) / 10 : 0,
     transactionCount: allRows.length,
-    lastSyncedAt: allRows.length > 0 ? allRows[allRows.length - 1].ingestedAt : null,
+    lastSyncedAt: lastSyncedAt,
   };
 
   const typeFilter = String(params.type || 'ALL').toUpperCase();
@@ -254,19 +161,33 @@ function doGet(e) {
   if (limit > 500) limit = 500;
 
   const filtered = allRows.filter(function (row) {
-    if ((typeFilter === 'IN' || typeFilter === 'OUT') && row.type !== typeFilter) return false;
+    const type = row.direction === 'out' ? 'OUT' : 'IN';
+    if ((typeFilter === 'IN' || typeFilter === 'OUT') && type !== typeFilter) return false;
     if (search && row.rawContent.toLowerCase().indexOf(search) === -1 &&
-        row.bank.toLowerCase().indexOf(search) === -1) return false;
+        row.messageId.toLowerCase().indexOf(search) === -1) return false;
     return true;
   });
 
-  // Newest first: ingestion order (later rows are newer).
-  filtered.reverse();
+  // Newest first by actual occurred time.
+  filtered.sort(function (a, b) { return b.occurredTs - a.occurredTs; });
+
+  const transactions = filtered.slice(0, limit).map(function (row) {
+    const isOut = row.direction === 'out';
+    return {
+      messageId: row.messageId,
+      time: formatOccurred_(row.occurredIso),
+      amount: isOut ? -row.amountAbs : row.amountAbs,
+      type: isOut ? 'OUT' : 'IN',
+      rawContent: row.rawContent,
+      bank: 'HSBC',
+      ingestedAt: row.syncedAt,
+    };
+  });
 
   return jsonOutput_({
     ok: true,
     configured: true,
     summary: summary,
-    transactions: filtered.slice(0, limit),
+    transactions: transactions,
   });
 }

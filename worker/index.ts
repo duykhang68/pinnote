@@ -27,6 +27,7 @@
  */
 import firebaseConfig from '../firebase-applet-config.json';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+import { NETLOG_CATEGORIES } from '../src/types/netlog';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -406,13 +407,22 @@ const NETLOG_EMPTY_SUMMARY = {
 };
 
 /**
- * NetLog (V2) data proxy: signed-in browser → this Worker (Firebase Bearer,
- * same check as Polar checkout) → GAS Web App with the server-side token.
- * The GAS URL/token never reach the frontend bundle.
+ * HSBC Sao Kê (formerly NetLog V2) data proxy: signed-in owner browser →
+ * this Worker (Firebase Bearer, owner-admin only) → GAS reader Web App
+ * (server-side token) → HSBC statement sheet (READ-ONLY). Manual category
+ * labels live in pinnotedb.netlog_labels and are merged into each response;
+ * the source sheet is never written by this app.
  */
+const NETLOG_LABELS_TABLE_DDL =
+  'CREATE TABLE IF NOT EXISTS netlog_labels (tx_id TEXT PRIMARY KEY, category TEXT NOT NULL, updated_at TEXT NOT NULL)';
+
 async function handleNetlogTransactions(request: Request, env: Env, url: URL): Promise<Response> {
+  const lang = requestLang(request);
   const who = await verifyIdentity(request, env);
-  if (!who) return needAuth();
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) {
+    return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền xem sao kê.', 'This account cannot view statements.', lang);
+  }
   const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
   const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
   if (!gasUrl || !gasToken) {
@@ -430,7 +440,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   try {
     target = new URL(gasUrl);
   } catch {
-    return err(503, 'NETLOG_NOT_CONFIGURED', 'Nguồn dữ liệu NetLog chưa cấu hình đúng.', 'NetLog data source is misconfigured.');
+    return err(503, 'NETLOG_NOT_CONFIGURED', 'Nguồn dữ liệu sao kê chưa cấu hình đúng.', 'Statement data source is misconfigured.', lang);
   }
   target.searchParams.set('token', gasToken);
   target.searchParams.set('type', type);
@@ -445,26 +455,90 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
       headers: { accept: 'application/json' },
     });
   } catch {
-    return err(502, 'NETLOG_UPSTREAM_UNREACHABLE', 'Không kết nối được nguồn dữ liệu NetLog — thử lại sau.', 'Could not reach the NetLog data source — retry later.');
+    return err(502, 'NETLOG_UPSTREAM_UNREACHABLE', 'Không kết nối được nguồn dữ liệu sao kê — thử lại sau.', 'Could not reach the statement data source — retry later.', lang);
   }
   if (!upstream.ok) {
-    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
+    return err(
+      502,
+      'NETLOG_UPSTREAM_ERROR',
+      `Nguồn dữ liệu sao kê trả lỗi (HTTP ${upstream.status}) — thử lại sau.`,
+      `Statement data source returned an error (HTTP ${upstream.status}) — retry later.`,
+      lang
+    );
   }
   const data = await upstream.json().catch(() => null) as {
     ok?: boolean;
     configured?: boolean;
     summary?: unknown;
     transactions?: unknown;
+    error?: unknown;
   } | null;
   if (!data || data.ok !== true) {
-    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
+    const upstreamError = typeof data?.error === 'string' ? data.error.slice(0, 60) : '';
+    return err(
+      502,
+      'NETLOG_UPSTREAM_ERROR',
+      `Nguồn dữ liệu sao kê từ chối yêu cầu${upstreamError ? ` (${upstreamError})` : ''} — thử lại sau.`,
+      `Statement data source rejected the request${upstreamError ? ` (${upstreamError})` : ''} — retry later.`,
+      lang
+    );
   }
+
+  const rawTransactions = (Array.isArray(data.transactions) ? data.transactions : []) as Array<Record<string, unknown>>;
+  let transactions = rawTransactions;
+  if (env.PINNOTE_DB && rawTransactions.length > 0) {
+    try {
+      await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
+      const labelRows = await env.PINNOTE_DB.prepare('SELECT tx_id, category FROM netlog_labels').all<{ tx_id: string; category: string }>();
+      const labels = new Map<string, string>();
+      for (const row of labelRows.results ?? []) labels.set(String(row.tx_id), String(row.category));
+      if (labels.size > 0) {
+        transactions = rawTransactions.map((tx) => {
+          const category = typeof tx.messageId === 'string' ? labels.get(tx.messageId) : undefined;
+          return category ? { ...tx, category } : tx;
+        });
+      }
+    } catch {
+      // Labels are optional enrichment — never fail the statement read.
+    }
+  }
+
   return json({
     ok: true,
     configured: data.configured !== false,
     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
-    transactions: Array.isArray(data.transactions) ? data.transactions : [],
+    transactions,
   });
+}
+
+async function handleNetlogCategory(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) {
+    return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền gắn nhãn sao kê.', 'This account cannot label statements.', lang);
+  }
+  if (!env.PINNOTE_DB) return noDb(lang);
+  let body: { txId?: unknown; category?: unknown };
+  try {
+    body = JSON.parse(await request.text()) as { txId?: unknown; category?: unknown };
+  } catch {
+    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
+  }
+  const txId = String(body.txId || '').trim();
+  const category = String(body.category || '').trim();
+  if (!txId || txId.length > 128) {
+    return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
+  }
+  if (!(NETLOG_CATEGORIES as readonly string[]).includes(category)) {
+    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ.', 'Invalid category.', lang);
+  }
+  await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
+  await env.PINNOTE_DB.prepare(
+    'INSERT INTO netlog_labels (tx_id, category, updated_at) VALUES (?, ?, ?) ' +
+    'ON CONFLICT(tx_id) DO UPDATE SET category = excluded.category, updated_at = excluded.updated_at'
+  ).bind(txId, category, new Date().toISOString()).run();
+  return json({ ok: true, data: { txId, category } });
 }
 
 async function handlePolarCheckout(request: Request, env: Env): Promise<Response> {
@@ -1625,6 +1699,7 @@ export default {
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+      if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);

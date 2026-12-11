@@ -1,5 +1,19 @@
 export type NetLogTransactionType = 'IN' | 'OUT';
 
+export const NETLOG_CATEGORIES = [
+  'Ăn uống',
+  'Di chuyển',
+  'Hóa đơn',
+  'Mua sắm',
+  'Học tập',
+  'Sức khỏe',
+  'Chuyển khoản',
+  'Thu nhập',
+  'Khác',
+] as const;
+
+export type NetLogCategory = (typeof NETLOG_CATEGORIES)[number];
+
 export interface NetLogTransaction {
   messageId: string;
   time: string;
@@ -8,6 +22,7 @@ export interface NetLogTransaction {
   rawContent: string;
   bank: string;
   ingestedAt: string;
+  category?: string;
 }
 
 export interface NetLogSummary {

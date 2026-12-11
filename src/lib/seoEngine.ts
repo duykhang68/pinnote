@@ -297,11 +297,13 @@ export function parseLocationRoute(
     };
   }
 
-  if (normalized === '/net-log-v2') {
+  // HSBC Sao Kê canonical route; /net-log-v2 is the legacy alias (301 in
+  // public/_redirects at the edge, same tab here for PWA/deep-link fallback).
+  if (normalized === '/hsbc-sao-ke' || normalized === '/net-log-v2') {
     return {
       tab: 'netlog-v2',
       slug: null,
-      pathname: '/net-log-v2',
+      pathname: '/hsbc-sao-ke',
       isPrivateWorkspacePath: true,
     };
   }
@@ -411,7 +413,7 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
     case 'inner-peace':
       return '/inner-peace';
     case 'netlog-v2':
-      return '/net-log-v2';
+      return '/hsbc-sao-ke';
     case 'changelog':
       return '/changelog';
     case 'admin':
@@ -676,12 +678,12 @@ export function resolveRouteSeoMeta(
   }
 
   if (tab === 'netlog-v2') {
-    const netlogUrl = `${origin}/net-log-v2`;
+    const netlogUrl = `${origin}/hsbc-sao-ke`;
     return {
-      title: 'NetLog — Quản lý tài chính cá nhân',
+      title: 'HSBC Sao Kê Online — Sao Kê Tự Động & Dòng Tiền Cá Nhân',
       description:
-        'NetLog trên shday.app: quản lý tài chính cá nhân với số dư ròng, tổng thu, tổng chi và tỷ lệ tiết kiệm từ giao dịch ngân hàng qua email.',
-      canonicalPath: '/net-log-v2',
+        'HSBC Sao Kê Online trên shday.app: sao kê tự động từ email biến động số dư HSBC, theo dõi số dư hiện tại, thu chi và dòng tiền cá nhân tức thì. Ứng dụng cá nhân, không liên kết với HSBC.',
+      canonicalPath: '/hsbc-sao-ke',
       indexable: false,
       ogType: 'website',
       jsonLdGraph: [
@@ -689,13 +691,13 @@ export function resolveRouteSeoMeta(
         {
           '@type': 'WebApplication',
           '@id': `${netlogUrl}#app`,
-          name: 'NetLog',
+          name: 'HSBC Sao Kê',
           url: netlogUrl,
           applicationCategory: 'FinanceApplication',
           operatingSystem: 'Any',
           inLanguage: ['vi', 'en'],
           description:
-            'Quản lý tài chính cá nhân: số dư ròng, tổng thu, tổng chi, tỷ lệ tiết kiệm và sổ giao dịch ngân hàng.',
+            'Sao kê HSBC online: số dư hiện tại, tổng thu, tổng chi và sổ giao dịch từ email biến động số dư. Ứng dụng cá nhân, không liên kết với HSBC.',
         },
       ],
     };

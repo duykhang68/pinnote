@@ -51,6 +51,1211 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm185-hsbc-sao-ke-direct-read] Refactor NetLog V2 thành HSBC Sao Kê: GAS đọc trực tiếp Sheet HSBC (chỉ đọc), nhãn phân loại lưu pinnotedb, route /hsbc-sao-ke
+<!-- coding-task id=prm185-hsbc-sao-ke-direct-read -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 21:48:58 GMT+7 (2026-12-11T14:48:58.811Z)
+- **HEAD lúc ghi:** `44a68574b808c50aa424e7e8e2a0d77827a72bc6` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 9 file · +454 / −382 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Refactor NetLog V2 into HSBC Sao Kê: GAS reads the HSBC sheet directly (read-only), category labels in pinnotedb, /hsbc-sao-ke route
+- **VI:** Bỏ kiến trúc VCB cũ (GAS NetLog đọc Sheet NetLog riêng + parser pipe/thô + script sinh shortcut VCB). GAS reader nay đọc trực tiếp Sheet HSBC Balance Tracker bằng Script Property SPREADSHEET_ID (ưu tiên trên bound script), chỉ dùng getValues - không append/setValues/insertSheet, sai schema thì báo lỗi thay vì tự sửa Sheet; map tx_id/occurred_at/direction/amount/balance_after/raw_message sang shape NetLog cũ, summary dùng balance_after dòng mới nhất làm số dư hiện tại. Worker khóa endpoint sao kê theo chủ sở hữu (isAdmin), ghép nhãn phân loại từ bảng mới pinnotedb.netlog_labels, thêm POST /api/netlog/transactions/category (owner-only, validate theo NETLOG_CATEGORIES). Frontend: thương hiệu HSBC Sao Kê (monogram HS, từ khóa HSBC Sao Kê Online), KPI số dư hiện tại, biểu đồ dòng tiền theo ngày (mới, hài hoà từ saokett cashflow), chạm dòng giao dịch để gắn nhãn ngay trên prod (lưu optimistic + rollback khi lỗi), disclaimer không liên kết HSBC. Route canonical /hsbc-sao-ke với 301 từ /net-log-v2 trong _redirects và parse alias trong seoEngine. Xóa scripts/build-netlog-forward-shortcut.py. Kiểm chứng: harness Node giả lập GAS chạy doGet thật (mở đúng SPREADSHEET_ID, map 2 dòng mẫu đúng số dư/tổng thu chi/thời gian, chặn mọi lệnh ghi, sai token Unauthorized), tsc xanh, audit-locale UI 0 vi phạm, build:cloudflare xanh, bundle chứa route/nhãn/biểu đồ. Chủ dự án cần dán gas/Code.gs mới vào project NetLog GAS, đặt SPREADSHEET_ID = ID Sheet HSBC, tạo Version mới cho Web App rồi dữ liệu thật mới chảy lên /hsbc-sao-ke.
+- **EN:** Removed the old VCB architecture (NetLog GAS reading its own sheet with pipe/raw parsers plus the VCB shortcut generator script). The GAS reader now reads the HSBC Balance Tracker sheet directly via the SPREADSHEET_ID script property (taking precedence over a bound spreadsheet) using getValues only — no appends, setValues, or sheet/tab creation; wrong schema returns an error instead of modifying the sheet. It maps tx_id/occurred_at/direction/amount/balance_after/raw_message into the existing NetLog JSON shape, with summary netBalance taken from the latest row balance_after. The Worker now gates statement endpoints to the owner-admin identity, merges manual category labels from the new pinnotedb.netlog_labels table, and exposes POST /api/netlog/transactions/category (owner-only, validated against NETLOG_CATEGORIES). Frontend rebrands to HSBC Sao Kê (HS monogram, HSBC Sao Kê Online keyword), current-balance KPI, a new daily-cashflow chart harmonized from saokett cashflow, tap-a-row category labeling with optimistic save and rollback, and a not-affiliated-with-HSBC disclaimer. Canonical route /hsbc-sao-ke with a 301 from /net-log-v2 in _redirects plus SPA alias parsing in seoEngine. Deleted scripts/build-netlog-forward-shortcut.py. Verified: Node GAS harness executes real doGet (opens the SPREADSHEET_ID sheet, maps sample rows incl. latest balance and signed amounts, blocks every write attempt, rejects bad tokens), green tsc, 0 audit-locale violations on UI files, green build:cloudflare, bundle contains the new route/labels/chart. The project owner still needs to paste the new gas/Code.gs into the NetLog GAS project, set SPREADSHEET_ID to the HSBC sheet, and publish a new Web App version before real HSBC data flows to /hsbc-sao-ke.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `gas/Code.gs` | 108 | 187 |
+| M | `gas/README.md` | 53 | 58 |
+| M | `public/_redirects` | 3 | 0 |
+| D | `scripts/build-netlog-forward-shortcut.py` | 0 | 108 |
+| M | `src/components/NetLogV2View.tsx` | 127 | 6 |
+| M | `src/lib/netlogClient.ts` | 53 | 5 |
+| M | `src/lib/seoEngine.ts` | 11 | 9 |
+| M | `src/types/netlog.ts` | 15 | 0 |
+| M | `worker/index.ts` | 84 | 9 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/gas/Code.gs b/gas/Code.gs
+index 3bc6f0e..735969e 100644
+--- a/gas/Code.gs
++++ b/gas/Code.gs
+@@ -1,26 +1,35 @@
+ /**
+- * NetLog (V2) backend — Google Apps Script.
++ * NetLog reader — Google Apps Script (READ-ONLY).
+  *
+- * Ingests bank-alert emails forwarded via iPhone Shortcuts / Android
+- * MacroDroid into the `Transactions` tab of a bound Google Sheet, and
+- * serves them as token-protected JSON for the Cloudflare Worker proxy
++ * Reads the HSBC statement sheet (Transactions tab) and serves it as
++ * token-protected JSON for the Cloudflare Worker proxy
+  * (`GET /api/netlog/transactions` on shday.app).
+  *
+- * Deployment: see gas/README.md.
++ * STRICTLY READ-ONLY: this script never writes to the HSBC sheet —
++ * no appends, no header creation, no tab creation. The HSBC watcher
++ * GAS project remains the only writer of that sheet. If the expected
++ * tab/schema is missing, doGet returns an error instead of "fixing"
++ * the sheet.
++ *
++ * Spreadsheet resolution order:
++ *   1. Script property SPREADSHEET_ID (set it to the HSBC sheet id)
++ *   2. Bound spreadsheet (only when no SPREADSHEET_ID is set)
++ *   3. Drive folder NETLOG_DRIVE_FOLDER_ID / built-in fallback folder:
++ *      file named "HSBC Balance Tracker" first, else most recently
++ *      modified Google Sheet in the folder.
+  */
+ 
+-const SHEET_NAME = 'Transactions';
+-const HEADERS = ['Message_ID', 'Time', 'Amount', 'Type', 'Raw_Content', 'Bank', 'Ingested_At'];
+-const PROCESSED_LABEL = 'NetLog_Processed';
++const SHEET_TAB_NAME = 'Transactions';
+ const API_TOKEN_PROPERTY = 'API_TOKEN';
+ const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
+ const FOLDER_ID_PROPERTY = 'NETLOG_DRIVE_FOLDER_ID';
+-// Drive folder holding the NetLog sheet (owner-configured; override via
+-// script property NETLOG_DRIVE_FOLDER_ID).
+-const FALLBACK_FOLDER_ID = '1PyBbQW8b2Mz7dmyg3nX_sXHADiz4mFYp';
+-const SHEET_FILE_NAME = 'NetLog Transactions';
+-const SEARCH_QUERY = 'is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")';
+-const MAX_SCAN_PER_RUN = 100;
++const FALLBACK_FOLDER_ID = '1KU7-BUjnaLubhNqQ0ZEJ1MyHOKDhL5I0';
++const SHEET_FILE_NAME = 'HSBC Balance Tracker';
++const TIMEZONE = 'Asia/Ho_Chi_Minh';
++// HSBC sheet columns:
++// tx_id | occurred_at | account_masked | direction | amount | currency |
++// balance_after | raw_message | status | synced_at
++const HSBC_COLUMN_COUNT = 10;
+ 
+ function jsonOutput_(payload) {
+   return ContentService.createTextOutput(JSON.stringify(payload))
+@@ -28,15 +37,16 @@ function jsonOutput_(payload) {
+ }
+ 
+ function getSpreadsheet_() {
+-  // 1) Bound script (opened from inside the Sheet) always wins.
+-  const active = SpreadsheetApp.getActiveSpreadsheet();
+-  if (active) return active;
+   const props = PropertiesService.getScriptProperties();
+-  // 2) Exact spreadsheet id pin (most deterministic).
++  // 1) Exact spreadsheet pin wins — even over a bound spreadsheet, so a
++  //    project originally bound to an older sheet still reads HSBC.
+   const spreadsheetId = props.getProperty(SPREADSHEET_ID_PROPERTY);
+   if (spreadsheetId) return SpreadsheetApp.openById(spreadsheetId);
+-  // 3) Find the sheet inside the Drive folder: exact file name first,
+-  //    otherwise the most recently modified Google Sheet in the folder.
++  // 2) Bound spreadsheet.
++  const active = SpreadsheetApp.getActiveSpreadsheet();
++  if (active) return active;
++  // 3) Drive folder lookup: exact file name first, otherwise the most
++  //    recently modified Google Sheet in the folder.
+   const folderId = props.getProperty(FOLDER_ID_PROPERTY) || FALLBACK_FOLDER_ID;
+   const files = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
+   let latest = null;
+@@ -46,177 +56,55 @@ function getSpreadsheet_() {
+     if (!latest || file.getLastUpdated() > latest.getLastUpdated()) latest = file;
+   }
+   if (latest) return SpreadsheetApp.openById(latest.getId());
+-  throw new Error('No Google Sheet found in NetLog folder ' + folderId +
+-    '. Create one there or set script property ' + SPREADSHEET_ID_PROPERTY + '.');
++  throw new Error('No Google Sheet found. Set script property SPREADSHEET_ID to the HSBC sheet id.');
+ }
+ 
+-function getSheet_() {
++function getSheetReadOnly_() {
+   const ss = getSpreadsheet_();
+-  return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+-}
+-
+-function ensureSheetSchema() {
+-  const sheet = getSheet_();
+-  if (sheet.getLastRow() === 0) {
+-    sheet.appendRow(HEADERS);
+-    return;
+-  }
+-  const firstRow = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+-  const matches = HEADERS.every(function (h, i) { return String(firstRow[i]).trim() === h; });
+-  if (!matches) {
+-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
++  const sheet = ss.getSheetByName(SHEET_TAB_NAME);
++  if (!sheet) {
++    throw new Error('Tab "' + SHEET_TAB_NAME + '" not found. Reader is read-only and will not create it.');
+   }
++  return sheet;
+ }
+ 
+-function processedLabel_() {
+-  return GmailApp.getUserLabelByName(PROCESSED_LABEL) ||
+-    GmailApp.createLabel(PROCESSED_LABEL);
+-}
+-
+-function parseAmount_(parts, fullText) {
+-  if (parts && parts.length > 1) {
+-    const cleaned = String(parts[1]).replace(/,/g, '').replace(/\s+/g, '');
+-    const parsed = parseInt(cleaned, 10);
+-    if (!isNaN(parsed) && parsed !== 0) return parsed;
+-  }
+-  const match = String(fullText || '').match(/([+-][\d,]+)(?=\s*VND)/);
+-  if (match) {
+-    const fallback = parseInt(match[1].replace(/,/g, ''), 10);
+-    if (!isNaN(fallback) && fallback !== 0) return fallback;
+-  }
+-  return 0;
+-}
+-
+-function extractNotificationTime_(text) {
+-  // VCB notification/SMS format: "lúc 11-12-2026 18:33:04" (dd-MM-yyyy).
+-  const lucMatch = String(text).match(/lúc\s+(\d{2}-\d{2}-\d{4}\s+\d{2}:\d{2}:\d{2})/);
+-  if (lucMatch) return lucMatch[1];
+-  const slashMatch = String(text).match(/(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2})/);
+-  return slashMatch ? slashMatch[1] : '';
+-}
+-
+-function parseMessage_(message) {
+-  const subject = String(message.getSubject() || '');
+-  const body = String(message.getBody() || '');
+-  const fullText = subject + '\n' + body;
+-
+-  let payloadLine = '';
+-  if (subject.indexOf('|') !== -1) {
+-    payloadLine = subject;
+-  } else {
+-    const lines = body.split(/\r?\n/);
+-    for (let i = 0; i < lines.length; i++) {
+-      if (lines[i].indexOf('|') !== -1) { payloadLine = lines[i]; break; }
+-    }
+-    if (!payloadLine) payloadLine = lines[0] || '';
+-  }
+-
+-  if (payloadLine.indexOf('|') !== -1) {
+-    // Standardized format: BANK | AMOUNT | TIME | RAW_CONTENT
+-    const parts = payloadLine.split('|');
+-    const bank = parts[0] && parts[0].trim() ? parts[0].trim() : 'VCB';
+-    const amount = parseAmount_(parts, fullText);
+-    const time = parts[2] && parts[2].trim()
+-      ? parts[2].trim()
+-      : (extractNotificationTime_(fullText) || message.getDate().toISOString());
+-    let rawContent = parts.slice(3).join('|').trim();
+-    if (!rawContent) rawContent = body.trim().slice(0, 500);
+-    return { bank: bank, amount: amount, time: time, rawContent: rawContent };
+-  }
+-
+-  // Raw notification/SMS text forwarded verbatim (e.g. subject
+-  // "NetLog: Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04..."):
+-  // bank from the VCB marker, amount via the signed-VND regex fallback,
+-  // time from the "lúc ..." clause, raw content = body (preferred) or subject.
+-  const bank = /VCB/.test(fullText) ? 'VCB' : 'UNKNOWN';
+-  const amount = parseAmount_(null, fullText);
+-  const time = extractNotificationTime_(fullText) || message.getDate().toISOString();
+-  const rawSource = body.trim() ? body : subject;
+-  const rawContent = rawSource.replace(/\s+/g, ' ').trim().slice(0, 500);
+-  return { bank: bank, amount: amount, time: time, rawContent: rawContent };
+-}
+-
+-function ingestBankEmails() {
+-  const lock = LockService.getScriptLock();
+-  if (!lock.tryLock(10000)) return { ok: false, skipped: 'locked' };
++function formatOccurred_(isoValue) {
++  const raw = String(isoValue || '').trim();
++  if (!raw) return '';
++  const parsed = new Date(raw);
++  if (isNaN(parsed.getTime())) return raw;
+   try {
+-    ensureSheetSchema();
+-    const sheet = getSheet_();
+-    const label = processedLabel_();
+-
+-    const existingIds = {};
+-    const lastRow = sheet.getLastRow();
+-    if (lastRow > 1) {
+-      const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+-      for (let i = 0; i < ids.length; i++) existingIds[String(ids[i][0])] = true;
+-    }
+-
+-    const threads = GmailApp.search(SEARCH_QUERY, 0, MAX_SCAN_PER_RUN);
+-    const newRows = [];
+-    let processed = 0;
+-
+-    for (let t = 0; t < threads.length; t++) {
+-      const messages = threads[t].getMessages();
+-      for (let m = 0; m < messages.length; m++) {
+-        const message = messages[m];
+-        if (typeof message.isUnread === 'function' && !message.isUnread()) continue;
+-        const messageId = message.getId();
+-        const parsed = parseMessage_(message);
+-
+-        if (!existingIds[messageId] && parsed.amount !== 0) {
+-          newRows.push([
+-            messageId,
+-            parsed.time,
+-            parsed.amount,
+-            parsed.amount > 0 ? 'IN' : 'OUT',
+-            parsed.rawContent,
+-            parsed.bank,
+-            new Date().toISOString(),
+-          ]);
+-          existingIds[messageId] = true;
+-        }
+-        message.addLabel(label);
+-        message.markRead();
+-        processed++;
+-      }
+-    }
+-
+-    if (newRows.length > 0) sheet.appendRows(newRows);
+-    return { ok: true, processed: processed, appended: newRows.length };
+-  } finally {
+-    lock.releaseLock();
++    return Utilities.formatDate(parsed, TIMEZONE, 'dd-MM-yyyy HH:mm:ss');
++  } catch (e) {
++    return raw;
+   }
+ }
+ 
+-function setupTriggers() {
+-  const triggers = ScriptApp.getProjectTriggers();
+-  for (let i = 0; i < triggers.length; i++) {
+-    if (triggers[i].getHandlerFunction() === 'ingestBankEmails') {
+-      ScriptApp.deleteTrigger(triggers[i]);
+-    }
+-  }
+-  ScriptApp.newTrigger('ingestBankEmails').timeBased().everyMinutes(5).create();
+-  ensureSheetSchema();
+-}
+-
+-function readAllTransactions_() {
+-  ensureSheetSchema();
+-  const sheet = getSheet_();
++function readAllHsbcTransactions_() {
++  const sheet = getSheetReadOnly_();
+   const lastRow = sheet.getLastRow();
+   if (lastRow < 2) return [];
+-  const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
++  const header = sheet.getRange(1, 1, 1, HSBC_COLUMN_COUNT).getValues()[0];
++  if (String(header[0] || '').trim() !== 'tx_id') {
++    throw new Error('Unexpected sheet schema: first header cell is not "tx_id". Reader is read-only and will not modify the sheet.');
++  }
++  const values = sheet.getRange(2, 1, lastRow - 1, HSBC_COLUMN_COUNT).getValues();
+   const rows = [];
+   for (let i = 0; i < values.length; i++) {
+-    const amount = Number(values[i][2]);
+-    if (isNaN(amount)) continue;
++    const txId = String(values[i][0] || '').trim();
++    if (!txId) continue;
++    const directionRaw = String(values[i][3] || '').trim().toLowerCase();
++    const amountAbs = Math.abs(Number(values[i][4]) || 0);
++    const occurredIso = String(values[i][1] || '').trim();
+     rows.push({
+-      messageId: String(values[i][0]),
+-      time: String(values[i][1]),
+-      amount: amount,
+-      type: String(values[i][3]),
+-      rawContent: String(values[i][4]),
+-      bank: String(values[i][5]),
+-      ingestedAt: String(values[i][6]),
++      messageId: txId,
++      occurredIso: occurredIso,
++      occurredTs: Date.parse(occurredIso) || 0,
++      direction: directionRaw === 'out' ? 'out' : 'in',
++      amountAbs: amountAbs,
++      balanceAfter: Number(values[i][6]) || 0,
++      rawContent: String(values[i][7] || '').trim(),
++      syncedAt: String(values[i][9] || '').trim(),
+     });
+   }
+   return rows;
+@@ -229,22 +117,41 @@ function doGet(e) {
+     return jsonOutput_({ ok: false, error: 'Unauthorized' });
+   }
+ 
+-  const allRows = readAllTransactions_();
++  let allRows;
++  try {
++    allRows = readAllHsbcTransactions_();
++  } catch (err) {
++    return jsonOutput_({ ok: false, error: String(err && err.message ? err.message : err) });
++  }
+ 
+   let totalIncome = 0;
+   let totalExpense = 0;
++  let latestBalanceAfter = 0;
++  let latestTs = -Infinity;
++  let lastSyncedAt = null;
+   for (let i = 0; i < allRows.length; i++) {
+-    if (allRows[i].amount > 0) totalIncome += allRows[i].amount;
+-    if (allRows[i].amount < 0) totalExpense += Math.abs(allRows[i].amount);
++    const row = allRows[i];
++    if (row.direction === 'in') totalIncome += row.amountAbs;
++    else totalExpense += row.amountAbs;
++    if (row.occurredTs >= latestTs) {
++      latestTs = row.occurredTs;
++      latestBalanceAfter = row.balanceAfter;
++    }
++    if (row.syncedAt && (!lastSyncedAt || row.syncedAt > lastSyncedAt)) {
++      lastSyncedAt = row.syncedAt;
++    }
+   }
+-  const netBalance = totalIncome - totalExpense;
++  const netBalance = allRows.length > 0 ? latestBalanceAfter : totalIncome - totalExpense;
+   const summary = {
++    // Semantics for /hsbc-sao-ke: netBalance = current balance from the
++    // latest statement row's balance_after (kept in the legacy field name
++    // so the existing UI contract does not change).
+     netBalance: netBalance,
+     totalIncome: totalIncome,
+     totalExpense: totalExpense,
+-    savingsRate: totalIncome > 0 ? Math.round((netBalance / totalIncome) * 1000) / 10 : 0,
++    savingsRate: totalIncome > 0 ? Math.round(((totalIncome - totalExpense) / totalIncome) * 1000) / 10 : 0,
+     transactionCount: allRows.length,
+-    lastSyncedAt: allRows.length > 0 ? allRows[allRows.length - 1].ingestedAt : null,
++    lastSyncedAt: lastSyncedAt,
+   };
+ 
+   const typeFilter = String(params.type || 'ALL').toUpperCase();
+@@ -254,19 +161,33 @@ function doGet(e) {
+   if (limit > 500) limit = 500;
+ 
+   const filtered = allRows.filter(function (row) {
+-    if ((typeFilter === 'IN' || typeFilter === 'OUT') && row.type !== typeFilter) return false;
++    const type = row.direction === 'out' ? 'OUT' : 'IN';
++    if ((typeFilter === 'IN' || typeFilter === 'OUT') && type !== typeFilter) return false;
+     if (search && row.rawContent.toLowerCase().indexOf(search) === -1 &&
+-        row.bank.toLowerCase().indexOf(search) === -1) return false;
++        row.messageId.toLowerCase().indexOf(search) === -1) return false;
+     return true;
+   });
+ 
+-  // Newest first: ingestion order (later rows are newer).
+-  filtered.reverse();
++  // Newest first by actual occurred time.
++  filtered.sort(function (a, b) { return b.occurredTs - a.occurredTs; });
++
++  const transactions = filtered.slice(0, limit).map(function (row) {
++    const isOut = row.direction === 'out';
++    return {
++      messageId: row.messageId,
++      time: formatOccurred_(row.occurredIso),
++      amount: isOut ? -row.amountAbs : row.amountAbs,
++      type: isOut ? 'OUT' : 'IN',
++      rawContent: row.rawContent,
++      bank: 'HSBC',
++      ingestedAt: row.syncedAt,
++    };
++  });
+ 
+   return jsonOutput_({
+     ok: true,
+     configured: true,
+     summary: summary,
+-    transactions: filtered.slice(0, limit),
++    transactions: transactions,
+   });
+ }
+diff --git a/gas/README.md b/gas/README.md
+index 4353f9e..524f645 100644
+--- a/gas/README.md
++++ b/gas/README.md
+@@ -1,70 +1,65 @@
+-# NetLog (V2) — Google Apps Script backend
++# HSBC Sao Kê — NetLog reader GAS (READ-ONLY)
+ 
+-`Code.gs` thu thập email cảnh báo ngân hàng (chuyển tiếp qua iPhone Shortcuts hoặc Android MacroDroid),
+-ghi vào tab `Transactions` của Google Sheet, và xuất JSON qua Web App cho Cloudflare Worker proxy
+-(`GET /api/netlog/transactions` trên `https://shday.app/net-log-v2`) đọc.
++`Code.gs` trong thư mục này là **reader** cho `/hsbc-sao-ke` (tên nội bộ trong code vẫn là
++NetLog V2): nó đọc **trực tiếp** Google Sheet sao kê HSBC và trả JSON cho Cloudflare Worker
++proxy (`GET /api/netlog/transactions`).
+ 
+-## Định dạng email đầu vào
++**Nguyên tắc cứng: reader chỉ đọc, tuyệt đối không ghi vào Sheet HSBC.** Không append dòng,
++không tạo tab, không tạo/sửa header — thiếu tab hay sai schema thì trả lỗi rõ ràng thay vì tự sửa Sheet.
++Writer duy nhất của Sheet HSBC là project Apps Script HSBC Balance Watcher hiện có bên ngoài repo này
++(nó cũng đồng bộ Sheet → D1 `saokett-db` cho site saokett như cũ).
+ 
+-- Subject hoặc dòng đầu tiên: `VCB | [Amount] | [Time] | [Raw_Content]`
+-- Ví dụ Raw_Content: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04...`
+-- Fallback regex khi parse theo `|` thất bại: `([+-][\d,]+)(?=\s*VND)`
+-- **Văn bản thô từ notification/SMS được chuyển tiếp nguyên văn cũng được nhận:** khi email
+-  không chứa `|`, script tự nhận diện bank `VCB`, trích số tiền bằng regex trên, và lấy mốc
+-  `lúc dd-mm-yyyy hh:mm:ss` trong nội dung làm cột Time. Mẫu notification VCB thật:
+-  - Thu: `Số dư TK VCB 0071000703*** +3,302 VND lúc 11-12-2026 18:33:04. Số dư 11,5xx,xxx VND.`
+-  - Chi: `Số dư TK VCB 0071000703*** -10,000 VND lúc 11-12-2026 18:29:48. Số dư 11,557,008 VND. Ref MBVCB....`
++## Sheet được đọc
+ 
+-## Các bước deploy (làm 1 lần)
++- File: **HSBC Balance Tracker** — mở bằng Script Property `SPREADSHEET_ID` (ưu tiên số 1),
++  fallback bound spreadsheet, cuối cùng mới tìm trong Drive folder `NETLOG_DRIVE_FOLDER_ID`
++  (mặc định folder NetLog trong code; file tên `HSBC Balance Tracker` được ưu tiên).
++- Tab: `Transactions` với header:
++  `tx_id | occurred_at | account_masked | direction | amount | currency | balance_after | raw_message | status | synced_at`
++- Ánh xạ sang JSON cũ của UI:
++  - `messageId` = `tx_id`; `time` = `occurred_at` đổi sang `dd-MM-yyyy HH:mm:ss` (Asia/Ho_Chi_Minh)
++  - `amount` = số tiền có dấu theo `direction` (`in` → +, `out` → −); `type` = `IN`/`OUT`
++  - `rawContent` = `raw_message`; `bank` = `HSBC`; `ingestedAt` = `synced_at`
++  - Summary: `netBalance` = `balance_after` của dòng mới nhất (số dư hiện tại),
++    `totalIncome`/`totalExpense` cộng toàn bộ dòng, `savingsRate` theo (thu − chi)/thu.
+ 
+-1. Tạo Google Sheet mới trong Drive folder dành cho NetLog, đặt tên file là `NetLog Transactions`.
+-   Không cần tự tạo tab: script tự tạo tab `Transactions` kèm header khi chạy `setupTriggers`.
+-2. Gắn project với Sheet bằng một trong hai cách (script tìm Sheet theo thứ tự này):
+-   - Mở **Extensions → Apps Script** từ chính Sheet đó (script gắn kết dùng sheet đang mở), hoặc
+-   - Dùng project rời và đặt Script Property `SPREADSHEET_ID` = ID của Sheet
+-     (lấy từ URL `.../spreadsheets/d/<ID>/edit`).
+-   Cách thứ ba làm phương án dự phòng: script property `NETLOG_DRIVE_FOLDER_ID` = ID Drive folder
+-   chứa Sheet — script tìm file tên `NetLog Transactions` trong folder (không có thì lấy Sheet
+-   được sửa gần nhất). Đã có sẵn folder mặc định trong code, ghi đè bằng property nếu cần.
+-   Xóa nội dung mặc định trong `Code.gs`, dán toàn bộ `Code.gs` mới nhất → Save.
+-3. **Project Settings → Script properties**:
+-   - `API_TOKEN` = một chuỗi bí mật dài, ngẫu nhiên (sinh bằng `openssl rand -hex 32`).
+-   - `SPREADSHEET_ID` = ID của Sheet ở bước 1 (chỉ khi dùng project rời; bound script bỏ qua).
+-4. Chọn hàm `setupTriggers` → **Run** và cấp quyền Gmail/Sheet/Trigger khi được hỏi.
+-   Hàm này đăng ký trigger chạy `ingestBankEmails` mỗi 5 phút (idempotent: chạy lại không tạo trùng).
+-5. **Deploy → New deployment → Web app**:
+-   - Execute as: **Me**
+-   - Who has access: **Anyone** (bắt buộc với GAS Web App; API vẫn được bảo vệ bằng `API_TOKEN`,
+-     và Worker chỉ gọi GAS từ phía server)
+-   - Sao chép **Web app URL** (`https://script.google.com/macros/s/.../exec`).
+-6. Kiểm tra nhanh: mở `https://script.google.com/.../exec?token=<API_TOKEN>` trên trình duyệt →
+-   thấy JSON `{"ok":true,...}`. Sai/thiếu token → `{"ok":false,"error":"Unauthorized"}`.
++Mẫu `raw_message` HSBC thật (che số tài khoản):
+ 
+-## Nối vào Cloudflare Worker (bắt buộc để UI đọc được dữ liệu)
++- Thu: `Tài khoản 090****41001 của Quý Khách đã phát sinh biến động số dư +100.000 VND vào ngày 2026-11-25. Số dư khả dụng hiện tại là 100.000 VND`
++- Chi: `Tài khoản 090****41001 của Quý Khách đã phát sinh biến động số dư -6.567.008 VND vào ngày 2026-12-11. Số dư khả dụng hiện tại là 0 VND`
+ 
+-Frontend không bao giờ giữ token. Worker `worker/index.ts` yêu cầu phiên đăng nhập
+-(Firebase Bearer, cùng cơ chế Polar checkout) rồi mới gọi GAS bằng secret phía server.
+-Đặt 2 secret trên Pages project `pinnote` (không commit giá trị thật vào repo):
++Lưu ý: email HSBC chỉ chứa biến động số dư và số dư sau giao dịch, **không có diễn giải/người
++nhận** do bảo mật ngân hàng. Vì vậy app không tự phân loại giao dịch; nhãn phân loại do người dùng
++chạm gắn trực tiếp trên giao diện `/hsbc-sao-ke` và lưu ở `pinnotedb.netlog_labels` phía Worker —
++không ghi ngược vào Sheet HSBC.
+ 
+-```bash
+-wrangler pages secret put NETLOG_GAS_URL --project-name=pinnote
+-wrangler pages secret put NETLOG_GAS_TOKEN --project-name=pinnote
+-```
++## Deploy (làm 1 lần khi đổi code reader)
+ 
+-- `NETLOG_GAS_URL` = Web app URL ở bước 5.
+-- `NETLOG_GAS_TOKEN` = giá trị `API_TOKEN` ở bước 3.
++1. Mở **project Apps Script của NetLog reader** (project đang giữ Web App URL mà Cloudflare secret
++   `NETLOG_GAS_URL` đang trỏ tới). Xóa nội dung `Code.gs` cũ, dán toàn bộ `Code.gs` trong thư mục này.
++2. **Project Settings → Script properties** — đảm bảo có đúng các property sau (gõ đúng từng chữ):
++   - `API_TOKEN` — token hiện tại đang khớp với secret `NETLOG_GAS_TOKEN` trên Cloudflare
++     (giữ nguyên nếu không rotate; rotate thì đặt lại cả hai nơi cùng một giá trị).
++   - `SPREADSHEET_ID` — ID của Sheet **HSBC Balance Tracker**
++     (phần giữa trong URL dạng `.../spreadsheets/d/<ID>/edit...`). Đây là bước bắt buộc để reader
++     đọc Sheet HSBC thay cho Sheet NetLog cũ; giá trị cũ của property này (nếu có) phải đổi sang ID này.
++3. **Deploy → Manage deployments → bút chì (Edit deployment) → Version: New version → Deploy.**
++   Cách này giữ nguyên Web app URL và token — Cloudflare không cần đổi secret nào.
++   (Chỉ khi tạo deployment hoàn toàn mới thì URL mới khác, cần đặt lại secret `NETLOG_GAS_URL`.)
++4. Kiểm tra: mở `<Web app URL>?token=<API_TOKEN>` → thấy
++   `{"ok":true,"configured":true,"summary":{...},"transactions":[...]}` với giao dịch thật.
++   Token sai → `{"ok":false,"error":"Unauthorized"}`.
+ 
+-Chưa đặt secret → `GET /api/netlog/transactions` trả
+-`{ ok: true, configured: false, summary: <số 0>, transactions: [] }` và UI hiện empty state.
++## Kết nối với Cloudflare Worker
+ 
+-## Chuyển tiếp email từ điện thoại
++Frontend không bao giờ giữ token. Worker `worker/index.ts` yêu cầu phiên đăng nhập chủ sở hữu
++(Firebase Bearer + admin allowlist) rồi mới gọi GAS bằng secret phía server
++(`NETLOG_GAS_URL`, `NETLOG_GAS_TOKEN` đặt bằng `wrangler pages secret put` trên project `pinnote`).
++Chưa đặt secret → API trả `configured:false` + summary rỗng, UI hiện empty state — không có dữ liệu mẫu.
+ 
+-- **iPhone (Pushcut + Shortcuts):** Shortcuts gốc không có trigger đọc notification của app
+-  khác; dùng Pushcut (trigger Notification từ VCB Digibank) → Run Shortcut `NetLog Forward`
+-  (Send Email tới hộp thư gắn script, Subject/Body = Shortcut Input là nguyên văn notification).
+-  File shortcut được sinh bởi `scripts/build-netlog-forward-shortcut.py` ở thư mục gốc repo.
+-- **iPhone Shortcuts (SMS):** automation Message chứa `VCB` → gửi email tới Gmail đích; nội dung
+-  SMS thô được parser xử lý như mục “văn bản thô” ở trên.
+-- **Android MacroDroid:** bắt Push Notification ngân hàng → gửi email tương tự tới cùng hộp thư.
+-- Script quét `is:unread -label:NetLog_Processed ("VCB |" OR "Số dư TK VCB")` mỗi 5 phút,
+-  dedupe theo `Message_ID`, gắn nhãn `NetLog_Processed` và đánh dấu đã đọc sau xử lý.
++Sau khi đặt/đổi secret, cần một lượt deploy mới để secret có hiệu lực (một commit rỗng là đủ).
++
++## Sheet NetLog cũ (1CvW...)
++
++Sheet của NetLog VCB trước đây **không còn được hệ thống đọc hay ghi**. Giữ lại làm lưu trữ tùy ý;
++mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader này.
+diff --git a/public/_redirects b/public/_redirects
+index 6941f7d..7b79514 100644
+--- a/public/_redirects
++++ b/public/_redirects
+@@ -2,6 +2,9 @@
+ # Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
+ # The technical deploy log used to live at /changelog.md — now Admin-Zone only.
+ /changelog.md /changelog 301
++# HSBC Sao Kê: canonical route is /hsbc-sao-ke; the former NetLog V2 path 301s to it.
++/net-log-v2 /hsbc-sao-ke 301
++/net-log-v2/* /hsbc-sao-ke 301
+ # Cloudflare Pages SPA fallback: serve the app shell for client-side routes
+ # (equivalent of the old GitHub Pages 404.html trick, without the 404 status).
+ # Single canonical URL per view: legacy Game aliases 301 → /word-break.
+diff --git a/scripts/build-netlog-forward-shortcut.py b/scripts/build-netlog-forward-shortcut.py
+deleted file mode 100644
+index edf7a99..0000000
+--- a/scripts/build-netlog-forward-shortcut.py
++++ /dev/null
+@@ -1,108 +0,0 @@
+-#!/usr/bin/env python3
+-"""Build the NetLog Forward iOS shortcut (Send Email, recipient prefilled).
+-
+-Structure follows the current Shortcuts serialization:
+-- To:    WFSendEmailActionToRecipients (WFContactFieldValue, EntryType 2,
+-         SerializedEntry {"link.contentkit.emailaddress": <to>})
+-- Subject: "NetLog: " + Shortcut Input (ExtensionInput attachment at {8, 1})
+-- Body/attachments: WFSendEmailActionInputAttachments = ExtensionInput
+-
+-Usage:
+-    python3 scripts/build-netlog-forward-shortcut.py [--to EMAIL] [--output PATH]
+-    shortcuts sign --mode anyone --input <unsigned> --output "NetLog Forward.shortcut"
+-
+-The signed file imports on iPhone by tapping it (AirDrop / Files).
+-When run with no input from the Shortcuts home screen it asks for text
+-(WFWorkflowNoInputBehaviorAskForInput); from Pushcut it receives the
+-notification text as Shortcut Input.
+-"""
+-
+-import argparse
+-import plistlib
+-import uuid
+-
+-PLACEHOLDER = "\ufffc"
+-
+-
+-def build_shortcut(recipient: str) -> dict:
+-    return {
+-        "WFQuickActionSurfaces": [],
+-        "WFWorkflowActions": [
+-            {
+-                "WFWorkflowActionIdentifier": "is.workflow.actions.sendemail",
+-                "WFWorkflowActionParameters": {
+-                    "UUID": str(uuid.uuid4()).upper(),
+-                    "WFSendEmailActionInputAttachments": {
+-                        "Value": {"Type": "ExtensionInput"},
+-                        "WFSerializationType": "WFTextTokenAttachment",
+-                    },
+-                    "WFSendEmailActionShowComposeSheet": False,
+-                    "WFSendEmailActionSubject": {
+-                        "Value": {
+-                            "attachmentsByRange": {
+-                                "{8, 1}": {"Type": "ExtensionInput"}
+-                            },
+-                            "string": "NetLog: " + PLACEHOLDER,
+-                        },
+-                        "WFSerializationType": "WFTextTokenString",
+-                    },
+-                    "WFSendEmailActionToRecipients": {
+-                        "Value": {
+-                            "WFContactFieldValues": [
+-                                {
+-                                    "EntryType": 2,
+-                                    "SerializedEntry": {
+-                                        "link.contentkit.emailaddress": recipient
+-                                    },
+-                                }
+-                            ]
+-                        },
+-                        "WFSerializationType": "WFContactFieldValue",
+-                    },
+-                },
+-            }
+-        ],
+-        "WFWorkflowClientVersion": "2605.0.5",
+-        "WFWorkflowHasOutputFallback": False,
+-        "WFWorkflowHasShortcutInputVariables": True,
+-        "WFWorkflowIcon": {
+-            "WFWorkflowIconGlyphNumber": 59771,
+-            "WFWorkflowIconStartColor": 4282601983,
+-        },
+-        "WFWorkflowImportQuestions": [],
+-        "WFWorkflowInputContentItemClasses": [
+-            "WFStringContentItem",
+-            "WFRichTextContentItem",
+-            "WFGenericFileContentItem",
+-        ],
+-        "WFWorkflowMinimumClientVersion": 900,
+-        "WFWorkflowMinimumClientVersionString": "900",
+-        "WFWorkflowNoInputBehavior": {
+-            "Name": "WFWorkflowNoInputBehaviorAskForInput",
+-            "Parameters": {"ItemClass": "WFStringContentItem"},
+-        },
+-        "WFWorkflowOutputContentItemClasses": [],
+-        "WFWorkflowTypes": ["ActionExtension"],
+-    }
+-
+-
+-def main() -> None:
+-    parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--to", default="tamsudev.com@gmail.com", help="Recipient email")
+-    parser.add_argument(
+-        "--output",
+-        default="NetLog Forward.unsigned.shortcut",
+-        help="Unsigned .shortcut output path",
+-    )
+-    args = parser.parse_args()
+-
+-    data = plistlib.dumps(build_shortcut(args.to), fmt=plistlib.FMT_BINARY, sort_keys=False)
+-    with open(args.output, "wb") as fh:
+-        fh.write(data)
+-    print(f"wrote {args.output} ({len(data)} bytes, to={args.to})")
+-    print("next: shortcuts sign --mode anyone "
+-          f"--input \"{args.output}\" --output \"NetLog Forward.shortcut\"")
+-
+-
+-if __name__ == "__main__":
+-    main()
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 56212ed..01af7af 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -1,8 +1,9 @@
+ import React, { useCallback, useEffect, useRef, useState } from 'react';
+ import type { SupportedLocale } from '../data/seoContent';
+-import { fetchNetLogTransactions } from '../lib/netlogClient';
++import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient';
+ import {
+   EMPTY_NETLOG_SUMMARY,
++  NETLOG_CATEGORIES,
+   type NetLogApiResponse,
+   type NetLogSummary,
+ } from '../types/netlog';
+@@ -58,6 +59,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [refreshNonce, setRefreshNonce] = useState(0);
+   const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
+   const [searchText, setSearchText] = useState('');
++  const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
++  const [categoryError, setCategoryError] = useState('');
++  const [savingCategory, setSavingCategory] = useState(false);
+ 
+   const refreshedEntitlementForRef = useRef<string | null>(null);
+   useEffect(() => {
+@@ -103,6 +107,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     }
+     return true;
+   });
++  const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
++
+   const filterTabs = [
+     { id: 'ALL' as const, label: t('Tất cả', 'All') },
+     { id: 'IN' as const, label: t('Tiền vào (+)', 'Money in (+)') },
+@@ -125,8 +131,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+           ? t('Chưa cấu hình', 'Not configured')
+           : t('Đã kết nối', 'Connected');
+ 
++  const applyCategory = async (txId: string, category: string) => {
++    if (!data || savingCategory) return;
++    const previous = data;
++    setCategoryError('');
++    setSavingCategory(true);
++    setData({
++      ...data,
++      transactions: data.transactions.map((tx) => (tx.messageId === txId ? { ...tx, category } : tx)),
++    });
++    try {
++      await saveNetLogCategory(txId, category);
++    } catch (err) {
++      setData(previous);
++      setCategoryError(err instanceof Error ? err.message : t('Không lưu được nhãn — thử lại sau.', 'Could not save the label — retry later.'));
++    } finally {
++      setSavingCategory(false);
++    }
++  };
++
++  const dailyCashflow = (() => {
++    const byDay = new Map<string, { sortKey: string; label: string; income: number; expense: number }>();
++    for (const tx of transactions) {
++      const datePart = tx.time.slice(0, 10); // dd-MM-yyyy
++      if (!/^\d{2}-\d{2}-\d{4}$/.test(datePart)) continue;
++      const sortKey = `${datePart.slice(6, 10)}-${datePart.slice(3, 5)}-${datePart.slice(0, 2)}`;
++      const entry = byDay.get(datePart) ?? { sortKey, label: `${datePart.slice(0, 2)}/${datePart.slice(3, 5)}`, income: 0, expense: 0 };
++      if (tx.amount >= 0) entry.income += tx.amount;
++      else entry.expense += Math.abs(tx.amount);
++      byDay.set(datePart, entry);
++    }
++    return [...byDay.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey)).slice(-14);
++  })();
++  const dailyMaxAbs = dailyCashflow.reduce((max, d) => Math.max(max, Math.abs(d.income - d.expense)), 0);
++
+   const kpis = [
+-    { id: 'net', label: t('Số dư ròng', 'Net balance'), value: formatVnd(summary.netBalance), color: '#202124' },
++    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(summary.netBalance), color: '#202124' },
+     { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(summary.totalIncome), color: '#34A853' },
+     { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(summary.totalExpense), color: '#EA4335' },
+     {
+@@ -150,12 +190,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+             className="inline-flex items-center justify-center w-[28px] h-[28px] shrink-0 bg-[#4285F4] text-white text-[12px] font-bold"
+             style={MONO_STYLE}
+           >
+-            NL
++            HS
+           </span>
+           <span className="min-w-0">
+-            <span className="block text-[15px] font-bold leading-tight">NetLog</span>
++            <span className="block text-[15px] font-bold leading-tight">{t('HSBC Sao Kê', 'HSBC Sao Kê')}</span>
+             <span className="block text-[11px] leading-tight text-[#5F6368]">
+-              {t('Quản lý tài chính cá nhân', 'Personal finance management')}
++              {t('HSBC Sao Kê Online — sao kê tự động từ email biến động số dư', 'HSBC Statement Online — automatic from balance-change emails')}
+             </span>
+           </span>
+           <span className="ml-auto" />
+@@ -182,6 +222,45 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+       </header>
+ 
+       <main className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-3 sm:p-4 items-start">
++        <section
++          id="netlog-cashflow"
++          aria-label={t('Dòng tiền theo ngày', 'Daily cash flow')}
++          className="bg-white border border-[#DADCE0] md:col-span-2 xl:col-span-3 scroll-mt-4"
++        >
++          <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
++            {t('Dòng tiền theo ngày', 'Daily cash flow')}
++          </h2>
++          {dailyCashflow.length === 0 ? (
++            <div className="h-[130px] flex items-center justify-center px-4">
++              <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
++            </div>
++          ) : (
++            <div className="h-[130px] flex items-end gap-1 px-3.5 pt-3 pb-2 overflow-x-auto">
++              {dailyCashflow.map((day) => {
++                const net = day.income - day.expense;
++                const height = dailyMaxAbs > 0 ? Math.max(6, Math.round((Math.abs(net) / dailyMaxAbs) * 84)) : 6;
++                return (
++                  <div
++                    key={day.sortKey}
++                    title={`${day.label}: +${formatVnd(day.income)} / -${formatVnd(day.expense)}`}
++                    className="flex-1 min-w-[30px] flex flex-col items-center gap-1"
++                  >
++                    <div className="w-full h-[84px] flex items-end justify-center">
++                      <div
++                        className="w-full max-w-[28px]"
++                        style={{ height, backgroundColor: net >= 0 ? '#34A853' : '#EA4335' }}
++                      />
++                    </div>
++                    <span className="text-[10px] text-[#5F6368] whitespace-nowrap" style={MONO_STYLE}>
++                      {day.label}
++                    </span>
++                  </div>
++                );
++              })}
++            </div>
++          )}
++        </section>
++
+         <section
+           id="netlog-summary"
+           aria-label={t('Tổng quan', 'Summary')}
+@@ -250,6 +329,34 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+               </div>
+             </div>
+           )}
++          {selectedTx && isSignedIn && (
++            <div className="px-3.5 py-2.5 border-b border-[#DADCE0]">
++              <div className="text-[11px] font-semibold mb-1.5">
++                {t('Gắn nhãn cho giao dịch đã chọn', 'Label the selected transaction')}
++              </div>
++              <div className="flex flex-wrap gap-1.5">
++                {NETLOG_CATEGORIES.map((category) => {
++                  const active = selectedTx.category === category;
++                  return (
++                    <button
++                      key={category}
++                      type="button"
++                      disabled={savingCategory}
++                      onClick={() => void applyCategory(selectedTx.messageId, category)}
++                      className={`min-h-[36px] px-2.5 text-[11px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white border border-[#DADCE0] text-[#202124]'}`}
++                    >
++                      {category}
++                    </button>
++                  );
++                })}
++              </div>
++              {categoryError && (
++                <p role="alert" className="m-0 mt-1.5 text-[11px] leading-snug text-[#EA4335]">
++                  {categoryError}
++                </p>
++              )}
++            </div>
++          )}
+           {loadState === 'error' && !isLoading ? (
+             <div role="alert" className="m-3 border border-[#EA4335] border-l-[3px] px-3.5 py-3">
+               <p className="m-0 text-xs leading-relaxed text-[#202124]">{errorMessage}</p>
+@@ -282,7 +389,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+               {filteredTransactions.map((tx) => (
+                 <li
+                   key={tx.messageId}
+-                  className="flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0"
++                  onClick={() => setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
++                  title={t('Chạm để gắn nhãn phân loại', 'Tap to label this transaction')}
++                  className={`flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0 cursor-pointer ${selectedTxId === tx.messageId ? 'bg-[#F8F9FA]' : ''}`}
+                 >
+                   <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
+                     {tx.bank}
+@@ -292,6 +401,11 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                     <span className="block mt-0.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                       {tx.time}
+                     </span>
++                    {tx.category && (
++                      <span className="inline-block mt-1 px-1.5 py-0.5 bg-[#F1F3F4] border border-[#DADCE0] text-[10px] font-semibold text-[#202124]">
++                        {tx.category}
++                      </span>
++                    )}
+                   </span>
+                   <span
+                     className="text-[13px] font-bold shrink-0"
+@@ -377,6 +491,13 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+         </section>
+       </main>
+ 
++      <p className="px-4 pb-3 text-center text-[11px] leading-snug text-[#5F6368]">
++        {t(
++          'Ứng dụng cá nhân để theo dõi sao kê, không liên kết với HSBC.',
++          'Personal statement tracker, not affiliated with HSBC.'
++        )}
++      </p>
++
+       <nav
+         aria-label="NetLog"
+         className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#DADCE0] flex"
+diff --git a/src/lib/netlogClient.ts b/src/lib/netlogClient.ts
+index 57975b0..f71f1b2 100644
+--- a/src/lib/netlogClient.ts
++++ b/src/lib/netlogClient.ts
+@@ -42,6 +42,7 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
+   try {
+     resp = await fetch(`/api/netlog/transactions?${params.toString()}`, {
+       method: 'GET',
++      cache: 'no-store',
+       headers: { Authorization: `Bearer ${token}` },
+     });
+   } catch {
+@@ -53,13 +54,19 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
+     configured?: boolean;
+     summary?: NetLogApiResponse['summary'];
+     transactions?: NetLogApiResponse['transactions'];
+-    error?: { code?: string; message?: string };
++    error?: { code?: string; message?: string } | string;
+   } | null;
+   if (!resp.ok || !json?.ok) {
+-    const message =
+-      json?.error?.message ||
+-      'Không tải được dữ liệu NetLog — thử lại sau. · Could not load NetLog data — retry later.';
+-    throw new Error(message);
++    const code = json && typeof json.error === 'object' ? json.error?.code : undefined;
++    const serverMessage =
++      typeof json?.error === 'string' ? json.error : json?.error?.message;
++    throw new Error(
++      serverMessage
++        ? code
++          ? `${serverMessage} (${code})`
++          : serverMessage
++        : `Không tải được dữ liệu sao kê (HTTP ${resp.status}) — thử lại sau. · Could not load statement data (HTTP ${resp.status}) — retry later.`
++    );
+   }
+   return {
+     ok: true,
+@@ -68,3 +75,44 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
+     transactions: Array.isArray(json.transactions) ? json.transactions : [],
+   };
+ }
++
++/**
++ * Saves a manual category label for one transaction. Labels live in
++ * pinnotedb (netlog_labels) via the Worker — the HSBC source sheet is
++ * read-only and never written by this app.
++ */
++export async function saveNetLogCategory(txId: string, category: string): Promise<void> {
++  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
++    throw new Error('Không lưu được nhãn ngoài trình duyệt web. · Cannot save labels outside the web browser.');
++  }
++  const token = await getFirebaseIdToken();
++  if (!token) {
++    throw new Error('Vui lòng đăng nhập Google để gắn nhãn. · Please sign in with Google to label transactions.');
++  }
++  let resp: Response;
++  try {
++    resp = await fetch('/api/netlog/transactions/category', {
++      method: 'POST',
++      cache: 'no-store',
++      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
++      body: JSON.stringify({ txId, category }),
++    });
++  } catch {
++    throw new Error('Không kết nối được máy chủ sao kê — thử lại sau. · Could not reach the statement server — retry later.');
++  }
++  const json = (await resp.json().catch(() => null)) as {
++    ok?: boolean;
++    error?: { code?: string; message?: string } | string;
++  } | null;
++  if (!resp.ok || !json?.ok) {
++    const code = json && typeof json.error === 'object' ? json.error?.code : undefined;
++    const serverMessage = typeof json?.error === 'string' ? json.error : json?.error?.message;
++    throw new Error(
++      serverMessage
++        ? code
++          ? `${serverMessage} (${code})`
++          : serverMessage
++        : `Không lưu được nhãn (HTTP ${resp.status}) — thử lại sau. · Could not save the label (HTTP ${resp.status}) — retry later.`
++    );
++  }
++}
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 68e1d54..84f0d5a 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -297,11 +297,13 @@ export function parseLocationRoute(
+     };
+   }
+ 
+-  if (normalized === '/net-log-v2') {
++  // HSBC Sao Kê canonical route; /net-log-v2 is the legacy alias (301 in
++  // public/_redirects at the edge, same tab here for PWA/deep-link fallback).
++  if (normalized === '/hsbc-sao-ke' || normalized === '/net-log-v2') {
+     return {
+       tab: 'netlog-v2',
+       slug: null,
+-      pathname: '/net-log-v2',
++      pathname: '/hsbc-sao-ke',
+       isPrivateWorkspacePath: true,
+     };
+   }
+@@ -411,7 +413,7 @@ function buildPathForTabInternal(tab: NavTab, slug?: string | null): string {
+     case 'inner-peace':
+       return '/inner-peace';
+     case 'netlog-v2':
+-      return '/net-log-v2';
++      return '/hsbc-sao-ke';
+     case 'changelog':
+       return '/changelog';
+     case 'admin':
+@@ -676,12 +678,12 @@ export function resolveRouteSeoMeta(
+   }
+ 
+   if (tab === 'netlog-v2') {
+-    const netlogUrl = `${origin}/net-log-v2`;
++    const netlogUrl = `${origin}/hsbc-sao-ke`;
+     return {
+-      title: 'NetLog — Quản lý tài chính cá nhân',
++      title: 'HSBC Sao Kê Online — Sao Kê Tự Động & Dòng Tiền Cá Nhân',
+       description:
+-        'NetLog trên shday.app: quản lý tài chính cá nhân với số dư ròng, tổng thu, tổng chi và tỷ lệ tiết kiệm từ giao dịch ngân hàng qua email.',
+-      canonicalPath: '/net-log-v2',
++        'HSBC Sao Kê Online trên shday.app: sao kê tự động từ email biến động số dư HSBC, theo dõi số dư hiện tại, thu chi và dòng tiền cá nhân tức thì. Ứng dụng cá nhân, không liên kết với HSBC.',
++      canonicalPath: '/hsbc-sao-ke',
+       indexable: false,
+       ogType: 'website',
+       jsonLdGraph: [
+@@ -689,13 +691,13 @@ export function resolveRouteSeoMeta(
+         {
+           '@type': 'WebApplication',
+           '@id': `${netlogUrl}#app`,
+-          name: 'NetLog',
++          name: 'HSBC Sao Kê',
+           url: netlogUrl,
+           applicationCategory: 'FinanceApplication',
+           operatingSystem: 'Any',
+           inLanguage: ['vi', 'en'],
+           description:
+-            'Quản lý tài chính cá nhân: số dư ròng, tổng thu, tổng chi, tỷ lệ tiết kiệm và sổ giao dịch ngân hàng.',
++            'Sao kê HSBC online: số dư hiện tại, tổng thu, tổng chi và sổ giao dịch từ email biến động số dư. Ứng dụng cá nhân, không liên kết với HSBC.',
+         },
+       ],
+     };
+diff --git a/src/types/netlog.ts b/src/types/netlog.ts
+index f09b3d5..73f1c52 100644
+--- a/src/types/netlog.ts
++++ b/src/types/netlog.ts
+@@ -1,5 +1,19 @@
+ export type NetLogTransactionType = 'IN' | 'OUT';
+ 
++export const NETLOG_CATEGORIES = [
++  'Ăn uống',
++  'Di chuyển',
++  'Hóa đơn',
++  'Mua sắm',
++  'Học tập',
++  'Sức khỏe',
++  'Chuyển khoản',
++  'Thu nhập',
++  'Khác',
++] as const;
++
++export type NetLogCategory = (typeof NETLOG_CATEGORIES)[number];
++
+ export interface NetLogTransaction {
+   messageId: string;
+   time: string;
+@@ -8,6 +22,7 @@ export interface NetLogTransaction {
+   rawContent: string;
+   bank: string;
+   ingestedAt: string;
++  category?: string;
+ }
+ 
+ export interface NetLogSummary {
+diff --git a/worker/index.ts b/worker/index.ts
+index 86aaae9..4d0e6f8 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -27,6 +27,7 @@
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
++import { NETLOG_CATEGORIES } from '../src/types/netlog';
+ 
+ interface D1Result<T = unknown> { results?: T[] }
+ interface D1PreparedStatement {
+@@ -406,13 +407,22 @@ const NETLOG_EMPTY_SUMMARY = {
+ };
+ 
+ /**
+- * NetLog (V2) data proxy: signed-in browser → this Worker (Firebase Bearer,
+- * same check as Polar checkout) → GAS Web App with the server-side token.
+- * The GAS URL/token never reach the frontend bundle.
++ * HSBC Sao Kê (formerly NetLog V2) data proxy: signed-in owner browser →
++ * this Worker (Firebase Bearer, owner-admin only) → GAS reader Web App
++ * (server-side token) → HSBC statement sheet (READ-ONLY). Manual category
++ * labels live in pinnotedb.netlog_labels and are merged into each response;
++ * the source sheet is never written by this app.
+  */
++const NETLOG_LABELS_TABLE_DDL =
++  'CREATE TABLE IF NOT EXISTS netlog_labels (tx_id TEXT PRIMARY KEY, category TEXT NOT NULL, updated_at TEXT NOT NULL)';
++
+ async function handleNetlogTransactions(request: Request, env: Env, url: URL): Promise<Response> {
++  const lang = requestLang(request);
+   const who = await verifyIdentity(request, env);
+-  if (!who) return needAuth();
++  if (!who) return needAuth(lang);
++  if (!who.isAdmin) {
++    return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền xem sao kê.', 'This account cannot view statements.', lang);
++  }
+   const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
+   const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
+   if (!gasUrl || !gasToken) {
+@@ -430,7 +440,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   try {
+     target = new URL(gasUrl);
+   } catch {
+-    return err(503, 'NETLOG_NOT_CONFIGURED', 'Nguồn dữ liệu NetLog chưa cấu hình đúng.', 'NetLog data source is misconfigured.');
++    return err(503, 'NETLOG_NOT_CONFIGURED', 'Nguồn dữ liệu sao kê chưa cấu hình đúng.', 'Statement data source is misconfigured.', lang);
+   }
+   target.searchParams.set('token', gasToken);
+   target.searchParams.set('type', type);
+@@ -445,28 +455,92 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+       headers: { accept: 'application/json' },
+     });
+   } catch {
+-    return err(502, 'NETLOG_UPSTREAM_UNREACHABLE', 'Không kết nối được nguồn dữ liệu NetLog — thử lại sau.', 'Could not reach the NetLog data source — retry later.');
++    return err(502, 'NETLOG_UPSTREAM_UNREACHABLE', 'Không kết nối được nguồn dữ liệu sao kê — thử lại sau.', 'Could not reach the statement data source — retry later.', lang);
+   }
+   if (!upstream.ok) {
+-    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
++    return err(
++      502,
++      'NETLOG_UPSTREAM_ERROR',
++      `Nguồn dữ liệu sao kê trả lỗi (HTTP ${upstream.status}) — thử lại sau.`,
++      `Statement data source returned an error (HTTP ${upstream.status}) — retry later.`,
++      lang
++    );
+   }
+   const data = await upstream.json().catch(() => null) as {
+     ok?: boolean;
+     configured?: boolean;
+     summary?: unknown;
+     transactions?: unknown;
++    error?: unknown;
+   } | null;
+   if (!data || data.ok !== true) {
+-    return err(502, 'NETLOG_UPSTREAM_ERROR', 'Nguồn dữ liệu NetLog trả lỗi — thử lại sau.', 'NetLog data source returned an error — retry later.');
++    const upstreamError = typeof data?.error === 'string' ? data.error.slice(0, 60) : '';
++    return err(
++      502,
++      'NETLOG_UPSTREAM_ERROR',
++      `Nguồn dữ liệu sao kê từ chối yêu cầu${upstreamError ? ` (${upstreamError})` : ''} — thử lại sau.`,
++      `Statement data source rejected the request${upstreamError ? ` (${upstreamError})` : ''} — retry later.`,
++      lang
++    );
++  }
++
++  const rawTransactions = (Array.isArray(data.transactions) ? data.transactions : []) as Array<Record<string, unknown>>;
++  let transactions = rawTransactions;
++  if (env.PINNOTE_DB && rawTransactions.length > 0) {
++    try {
++      await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
++      const labelRows = await env.PINNOTE_DB.prepare('SELECT tx_id, category FROM netlog_labels').all<{ tx_id: string; category: string }>();
++      const labels = new Map<string, string>();
++      for (const row of labelRows.results ?? []) labels.set(String(row.tx_id), String(row.category));
++      if (labels.size > 0) {
++        transactions = rawTransactions.map((tx) => {
++          const category = typeof tx.messageId === 'string' ? labels.get(tx.messageId) : undefined;
++          return category ? { ...tx, category } : tx;
++        });
++      }
++    } catch {
++      // Labels are optional enrichment — never fail the statement read.
++    }
+   }
++
+   return json({
+     ok: true,
+     configured: data.configured !== false,
+     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
+-    transactions: Array.isArray(data.transactions) ? data.transactions : [],
++    transactions,
+   });
+ }
+ 
++async function handleNetlogCategory(request: Request, env: Env): Promise<Response> {
++  const lang = requestLang(request);
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth(lang);
++  if (!who.isAdmin) {
++    return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền gắn nhãn sao kê.', 'This account cannot label statements.', lang);
++  }
++  if (!env.PINNOTE_DB) return noDb(lang);
++  let body: { txId?: unknown; category?: unknown };
++  try {
++    body = JSON.parse(await request.text()) as { txId?: unknown; category?: unknown };
++  } catch {
++    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
++  }
++  const txId = String(body.txId || '').trim();
++  const category = String(body.category || '').trim();
++  if (!txId || txId.length > 128) {
++    return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
++  }
++  if (!(NETLOG_CATEGORIES as readonly string[]).includes(category)) {
++    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ.', 'Invalid category.', lang);
++  }
++  await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
++  await env.PINNOTE_DB.prepare(
++    'INSERT INTO netlog_labels (tx_id, category, updated_at) VALUES (?, ?, ?) ' +
++    'ON CONFLICT(tx_id) DO UPDATE SET category = excluded.category, updated_at = excluded.updated_at'
++  ).bind(txId, category, new Date().toISOString()).run();
++  return json({ ok: true, data: { txId, category } });
++}
++
+ async function handlePolarCheckout(request: Request, env: Env): Promise<Response> {
+   const who = await verifyIdentity(request, env);
+   if (!who) return needAuth();
+@@ -1625,6 +1699,7 @@ export default {
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
++      if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+````
+
 ## [prm184-gas-lookup-raw-parser] GAS NetLog: tìm Sheet theo SPREADSHEET_ID/folder Drive và parser nhận văn bản thô từ notification VCB, kèm script sinh shortcut
 <!-- coding-task id=prm184-gas-lookup-raw-parser -->
 
