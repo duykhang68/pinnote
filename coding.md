@@ -51,6 +51,31 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm186-hsbc-changelog-monitor] Thêm gas/changelog.gs: monitor chỉ-đọc Sheet HSBC, ghi lịch sử sync và chỉnh sửa vào tab Changelog
+<!-- coding-task id=prm186-hsbc-changelog-monitor -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 21:51:24 GMT+7 (2026-12-11T14:51:24.268Z)
+- **HEAD lúc ghi:** `0a6569e7d6c2cee2611395569ad4bc116c16d718` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +0 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add gas/changelog.gs: read-only HSBC sheet monitor logging sync/edit history into a Changelog tab
+- **VI:** Theo yêu cầu chủ dự án: không đụng vào Apps Script watcher hiện có và không sửa tab Transactions của Sheet HSBC. File mới gas/changelog.gs là file độc lập dán thêm vào cùng project HSBC watcher, chỉ đọc tab Transactions: setupChangelogMonitor() tạo tab Changelog (header logged_at/event_type/tx_id/field/old_value/new_value/details) và trigger 5 phút; monitorChangelog() so snapshot toàn bộ dòng theo tx_id lưu trong Script Properties với trạng thái hiện tại, ghi các sự kiện BASELINE (lần đầu, không spam từng dòng), ROW_ADDED, ROW_REMOVED, ROW_CHANGED theo từng ô, và SYNCED khi cột synced_at thay đổi (lịch sử sync lên Cloudflare) - mọi lệnh ghi chỉ vào tab Changelog, tab Transactions chỉ getValues. Đã kiểm chứng bằng node --check và harness Node giả lập GAS: baseline 2 dòng, sửa amount + điền synced_at + xoá 1 dòng + thêm 1 dòng tạo đúng 4 sự kiện ROW_CHANGED/SYNCED/ROW_REMOVED/ROW_ADDED, không phát sinh lệnh ghi nào lên Transactions. Chủ dự án dán file này thành file riêng trong project, chạy setupChangelogMonitor() một lần để cấp quyền Drive/Sheets và tạo trigger.
+- **EN:** At the project owner's request: without touching the existing HSBC watcher Apps Script or modifying the Transactions tab of the HSBC sheet. The new gas/changelog.gs file is standalone, to be pasted as an additional file into the same watcher project, reading the Transactions tab only: setupChangelogMonitor() creates the Changelog tab (logged_at/event_type/tx_id/field/old_value/new_value/details headers) and a 5-minute trigger; monitorChangelog() diffs a full by-tx_id snapshot kept in Script Properties against current state, recording BASELINE (first run, no per-row spam), ROW_ADDED, ROW_REMOVED, per-field ROW_CHANGED, and SYNCED when synced_at changes (Cloudflare sync history) — every write goes to the Changelog tab only, Transactions is getValues-only. Verified with node --check and a Node GAS-emulation harness: baseline of 2 rows, then an amount edit + synced_at fill + one deletion + one addition produced exactly ROW_CHANGED/SYNCED/ROW_REMOVED/ROW_ADDED events with zero write attempts against Transactions. The owner pastes this file into the watcher project and runs setupChangelogMonitor() once to grant Drive/Sheets permissions and create the trigger.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A? | `gas/changelog.gs` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+(không có diff — file nhị phân hoặc task rỗng)
+```
+
 ## [prm185-hsbc-sao-ke-direct-read] Refactor NetLog V2 thành HSBC Sao Kê: GAS đọc trực tiếp Sheet HSBC (chỉ đọc), nhãn phân loại lưu pinnotedb, route /hsbc-sao-ke
 <!-- coding-task id=prm185-hsbc-sao-ke-direct-read -->
 
