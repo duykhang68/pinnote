@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:05:49.534Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:06:41.022Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-dff1877",
+  "version": "v2026.12.11.54+237.dff1877",
+  "publicVersion": "v2026.12.11.54",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:06:40 GMT+7",
+  "recordedAtIso": "2026-12-11T00:06:40.981Z",
+  "sha": "dff18777644fdc1a311273445c5818a7bd54de97",
+  "shortSha": "dff1877",
+  "ordinal": 237,
+  "runId": "48678532111",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48678532111",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 518,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "42ac934",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy fea5ae2 [PRM-170] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "dff1877",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary sources for Lights restore and English-first press release [PRM-169][PRM-170]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 76,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0023-lights-on-off-restore-prm169.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0024-english-first-press-release-prm170.md",
+    "additions": 42,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 360,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941"
+ },
  {
   "id": "deploy-fea5ae2",
   "version": "v2026.12.11.53+235.fea5ae2",

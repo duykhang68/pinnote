@@ -99,6 +99,33 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.54+237.dff1877] — 2 commits lên production
+<!-- deploy-entry sha=dff18777644fdc1a311273445c5818a7bd54de97 version=v2026.12.11.54+237.dff1877 run=48678532111 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:06:40 GMT+7 (2026-12-11T00:06:40.981Z)
+- **Commit deploy:** `dff18777644fdc1a311273445c5818a7bd54de97` (ordinal 237)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48678532111 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +518 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `42ac934` (changelog) record successful Cloudflare deploy fea5ae2 [PRM-170] [skip ci]
+- `dff1877` (techblog) diary sources for Lights restore and English-first press release [PRM-169][PRM-170]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 76 | 0 |
+| A | `content/internal-techblog/0023-lights-on-off-restore-prm169.md` | 40 | 0 |
+| A | `content/internal-techblog/0024-english-first-press-release-prm170.md` | 42 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 360 | 1 |
+
 ## [v2026.12.11.53+235.fea5ae2] — 2 commits lên production
 <!-- deploy-entry sha=fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941 version=v2026.12.11.53+235.fea5ae2 run=48678386928 -->
 
