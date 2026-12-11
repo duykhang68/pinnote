@@ -2,7 +2,7 @@
 
 ## Bắt buộc: Đọc `architecture.md` trước khi code / Mandatory: read `architecture.md` before coding
 
-**Ưu tiên cao nhất.** Mọi AI agent **phải đọc toàn bộ `./architecture.md`**
+**Ưu tiên cao nhất sau RULE-CORE.** Mọi AI agent **phải đọc toàn bộ `./architecture.md`**
 trước khi lập kế hoạch, tạo route, sửa Worker, thêm bảng D1/R2/KV, hay thêm
 tích hợp ngoài. Sitemap đó là nguồn sự thật về kiến trúc đang chạy (route
 công khai, Admin Zone, API Worker, redirect legacy, bindings, bảng D1, GAS).
