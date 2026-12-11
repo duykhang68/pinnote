@@ -75,7 +75,7 @@ execFileSync(
 );
 writeFileSync(
   path.join(dist, '_routes.json'),
-  JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }, null, 2) + '\n'
+  JSON.stringify({ version: 1, include: ['/api/*', '/orangev2/api/*'], exclude: [] }, null, 2) + '\n'
 );
 if (!existsSync(path.join(dist, '_worker.js'))) {
   console.error('[cloudflare-pages] build không sinh dist/_worker.js');

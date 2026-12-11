@@ -91,3 +91,20 @@ export async function saveFinpocketChecklist(itemId: string, done: boolean): Pro
   });
   await parseJsonOrThrow(resp, 'Không lưu được checklist — thử lại sau. · Could not save the checklist — retry later.');
 }
+
+/**
+ * Moves the statistics baseline for FinPocket. Ledger rows are never
+ * deleted; `since = null` clears the baseline back to all-time figures.
+ */
+export async function resetFinpocketStats(since: string | null): Promise<string | null> {
+  const resp = await authedFetch('/api/finpocket/stats-reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ since }),
+  });
+  const json = (await parseJsonOrThrow(
+    resp,
+    'Không đặt lại được thống kê — thử lại sau. · Could not reset statistics — retry later.'
+  )) as { data?: { statsSince?: string | null } };
+  return typeof json.data?.statsSince === 'string' ? json.data.statsSince : null;
+}

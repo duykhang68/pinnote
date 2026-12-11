@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
-import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient';
+import { fetchNetLogTransactions, resetNetLogStats, saveNetLogCategory } from '../lib/netlogClient';
 import {
   EMPTY_NETLOG_SUMMARY,
   NETLOG_CATEGORIES,
@@ -81,6 +81,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [categoryError, setCategoryError] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
+  const [baselineDraft, setBaselineDraft] = useState('');
+  const [savingBaseline, setSavingBaseline] = useState(false);
+  const [baselineError, setBaselineError] = useState('');
 
   const refreshedEntitlementForRef = useRef<string | null>(null);
   useEffect(() => {
@@ -128,6 +131,43 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const summary: NetLogSummary = data?.summary ?? EMPTY_NETLOG_SUMMARY;
   const transactions = data?.transactions ?? [];
   const isLoading = loadState === 'loading';
+
+  // Statistics baseline: KPI + report figures count from `statsSince` onward.
+  // The ledger below still lists every transaction (nothing is deleted); a
+  // fresh reset therefore shows 0 totals while history stays auditable.
+  const statsSince = data?.statsSince ?? null;
+  const statsSinceMs = useMemo(() => {
+    if (!statsSince) return null;
+    const ms = new Date(statsSince).getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }, [statsSince]);
+  const statsTransactions = useMemo(() => {
+    if (!statsSinceMs) return transactions;
+    // NetLog times have day precision (dd-MM-yyyy), so the baseline compares
+    // whole local days: a reset mid-day includes that entire day.
+    const sinceDay = startOfLocalDay(new Date(statsSinceMs)).getTime();
+    return transactions.filter((tx) => {
+      const date = parseNetLogDate(tx.time);
+      return date ? startOfLocalDay(date).getTime() >= sinceDay : true;
+    });
+  }, [transactions, statsSinceMs]);
+  const statsSummary: NetLogSummary = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    for (const tx of statsTransactions) {
+      if (tx.amount >= 0) income += tx.amount;
+      else expense += Math.abs(tx.amount);
+    }
+    const net = income - expense;
+    return {
+      netBalance: net,
+      totalIncome: income,
+      totalExpense: expense,
+      savingsRate: income > 0 ? Math.round((net / income) * 100) : 0,
+      transactionCount: statsTransactions.length,
+      lastSyncedAt: summary.lastSyncedAt,
+    };
+  }, [statsTransactions, summary.lastSyncedAt]);
 
   const searchNeedle = searchText.trim().toLowerCase();
   const filteredTransactions = transactions.filter((tx) => {
@@ -186,13 +226,14 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   };
 
   // Financial report: all figures are period-scoped and derived from the
-  // signed transactions, so every insight line is reproducible math.
+  // signed transactions (post-baseline only), so every insight line is
+  // reproducible math.
   const report = useMemo(() => {
     const today = startOfLocalDay(new Date());
     let anchorDay = today;
     let earliestDay: Date | null = null;
     const dated: { tx: NetLogTransaction; date: Date }[] = [];
-    for (const tx of transactions) {
+    for (const tx of statsTransactions) {
       const date = parseNetLogDate(tx.time);
       if (!date) continue;
       dated.push({ tx, date });
@@ -272,7 +313,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       periodStart,
       anchor,
     };
-  }, [transactions, reportPeriod]);
+  }, [statsTransactions, reportPeriod]);
 
   const reportPeriodLabel = report.periodStart
     ? `${formatDayMonth(report.periodStart)} – ${formatDayMonth(report.anchor)}`
@@ -393,16 +434,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   } as const;
 
   const kpis = [
-    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(summary.netBalance), color: '#202124' },
-    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(summary.totalIncome), color: '#34A853' },
-    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(summary.totalExpense), color: '#EA4335' },
+    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(statsSummary.netBalance), color: '#202124' },
+    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(statsSummary.totalIncome), color: '#34A853' },
+    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(statsSummary.totalExpense), color: '#EA4335' },
     {
       id: 'save',
       label: t('Tỷ lệ tiết kiệm', 'Savings rate'),
-      value: `${summary.savingsRate}%`,
+      value: `${statsSummary.savingsRate}%`,
       color: '#4285F4',
     },
   ];
+
+  const applyStatsBaseline = async (since: string | null) => {
+    if (savingBaseline) return;
+    setSavingBaseline(true);
+    setBaselineError('');
+    try {
+      const next = await resetNetLogStats(since);
+      setData((prev) => (prev ? { ...prev, statsSince: next } : prev));
+      setRefreshNonce((n) => n + 1);
+    } catch (err) {
+      setBaselineError(
+        err instanceof Error ? err.message : t('Không đặt lại được thống kê.', 'Could not reset statistics.')
+      );
+    } finally {
+      setSavingBaseline(false);
+    }
+  };
+
+  const resetFromDraft = () => {
+    const parsed = baselineDraft ? new Date(baselineDraft) : new Date();
+    if (Number.isNaN(parsed.getTime())) {
+      setBaselineError(t('Mốc thời gian không hợp lệ.', 'Invalid baseline time.'));
+      return;
+    }
+    void applyStatsBaseline(parsed.toISOString());
+  };
 
   return (
     <div
@@ -470,6 +537,58 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                 )}
               </div>
             ))}
+          </div>
+
+          {/* Statistics baseline — resets aggregate figures without deleting
+              ledger rows. The ledger below keeps every transaction. */}
+          <div className="border-t border-[#DADCE0] px-3.5 py-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[#202124]">{t('Mốc thống kê', 'Statistics baseline')}</span>
+              <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                {statsSince
+                  ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
+                  : t('Toàn bộ thời gian', 'All time')}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="datetime-local"
+                value={baselineDraft}
+                onChange={(event) => setBaselineDraft(event.target.value)}
+                aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
+                className="min-h-[44px] border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
+                style={MONO_STYLE}
+              />
+              <button
+                type="button"
+                onClick={resetFromDraft}
+                disabled={savingBaseline}
+                className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              >
+                {savingBaseline
+                  ? t('Đang đặt lại…', 'Resetting…')
+                  : baselineDraft
+                    ? t('Đặt lại từ mốc này', 'Reset from this time')
+                    : t('Đặt lại từ bây giờ', 'Reset from now')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void applyStatsBaseline(null)}
+                disabled={savingBaseline || !statsSince}
+                className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
+              >
+                {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
+              </button>
+            </div>
+            <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+              {t(
+                'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp đếm từ mốc này.',
+                'The ledger keeps full history; only aggregate figures count from this baseline.'
+              )}
+            </p>
+            {baselineError && (
+              <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
+            )}
           </div>
         </section>
 

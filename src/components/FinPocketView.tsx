@@ -4,6 +4,7 @@ import {
   createFinpocketTransaction,
   deleteFinpocketTransaction,
   fetchFinpocketBootstrap,
+  resetFinpocketStats,
   saveFinpocketBudget,
   saveFinpocketChecklist,
 } from '../lib/finpocketClient';
@@ -35,6 +36,28 @@ const MONO_STYLE: React.CSSProperties = {
 function formatMoney(value: number, hide = false): string {
   if (hide) return '•••••• ₫';
   return `${Math.abs(Math.round(value)).toLocaleString('en-US')} ₫`;
+}
+
+/**
+ * FinPocket ledger times use dd-MM-yyyy (optionally with HH:mm:ss). Parse
+ * locally so the statistics baseline compares in the user's timezone.
+ */
+function parseFinTransactionTime(value: string): number | null {
+  const match = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if (match) {
+    const date = new Date(
+      Number(match[3]),
+      Number(match[2]) - 1,
+      Number(match[1]),
+      Number(match[4] || 0),
+      Number(match[5] || 0),
+      Number(match[6] || 0)
+    );
+    const ms = date.getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  const fallback = new Date(value);
+  return Number.isNaN(fallback.getTime()) ? null : fallback.getTime();
 }
 
 function formatSigned(value: number): string {
@@ -127,6 +150,9 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
   const [modalNote, setModalNote] = useState('');
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [baselineDraft, setBaselineDraft] = useState('');
+  const [savingBaseline, setSavingBaseline] = useState(false);
+  const [baselineError, setBaselineError] = useState('');
 
   // Refresh budget: the bootstrap endpoint fans out to the HSBC sheet reader,
   // so one in-flight guard and a minimum gap between focus-triggered refetches
@@ -198,17 +224,33 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
   const transactions = useMemo(() => bootstrap?.transactions ?? [], [bootstrap]);
   const isLoading = loadState === 'loading';
 
+  // Statistics baseline: totals + budget spend count from `statsSince`; the
+  // ledger list keeps every transaction so history is never destroyed.
+  const statsSince = bootstrap?.statsSince ?? null;
+  const statsSinceMs = useMemo(() => {
+    if (!statsSince) return null;
+    const ms = new Date(statsSince).getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }, [statsSince]);
+  const statsTransactions = useMemo(() => {
+    if (!statsSinceMs) return transactions;
+    return transactions.filter((tx) => {
+      const ms = parseFinTransactionTime(tx.time);
+      return ms === null ? true : ms >= statsSinceMs;
+    });
+  }, [transactions, statsSinceMs]);
+
   const totals = useMemo(() => {
     let totalIn = 0;
     let totalOut = 0;
-    for (const tx of transactions) {
+    for (const tx of statsTransactions) {
       if (tx.amount >= 0) totalIn += tx.amount;
       else totalOut += Math.abs(tx.amount);
     }
-    const net = transactions.reduce((sum, tx) => sum + tx.amount, 0);
+    const net = statsTransactions.reduce((sum, tx) => sum + tx.amount, 0);
     const savingsRate = totalIn > 0 ? Math.round(((totalIn - totalOut) / totalIn) * 100) : 0;
     return { totalIn, totalOut, net, savingsRate };
-  }, [transactions]);
+  }, [statsTransactions]);
 
   const nowMonthKey = (() => {
     const now = new Date();
@@ -217,7 +259,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
 
   const budgetRows = useMemo(() => {
     const spentByKey = new Map<string, number>();
-    for (const tx of transactions) {
+    for (const tx of statsTransactions) {
       if (tx.amount >= 0) continue;
       const datePart = tx.time.slice(0, 10); // dd-MM-yyyy
       const monthKey = `${datePart.slice(6, 10)}-${datePart.slice(3, 5)}`;
@@ -231,7 +273,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
       const limit = budgets[cat.key] ?? cat.defaultLimit;
       return { ...cat, spent, limit };
     });
-  }, [transactions, budgets, nowMonthKey]);
+  }, [statsTransactions, budgets, nowMonthKey]);
 
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -245,6 +287,32 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
       return true;
     });
   }, [transactions, filterType, searchQuery]);
+
+  const applyStatsBaseline = async (since: string | null) => {
+    if (savingBaseline) return;
+    setSavingBaseline(true);
+    setBaselineError('');
+    try {
+      const next = await resetFinpocketStats(since);
+      setBootstrap((prev) => (prev ? { ...prev, statsSince: next } : prev));
+      setRefreshNonce((n) => n + 1);
+    } catch (err) {
+      setBaselineError(
+        err instanceof Error ? err.message : t('Không đặt lại được thống kê.', 'Could not reset statistics.')
+      );
+    } finally {
+      setSavingBaseline(false);
+    }
+  };
+
+  const resetFromDraft = () => {
+    const parsed = baselineDraft ? new Date(baselineDraft) : new Date();
+    if (Number.isNaN(parsed.getTime())) {
+      setBaselineError(t('Mốc thời gian không hợp lệ.', 'Invalid baseline time.'));
+      return;
+    }
+    void applyStatsBaseline(parsed.toISOString());
+  };
 
   const handleDelete = async (tx: FinPocketTransaction) => {
     const previous = bootstrap;
@@ -473,6 +541,60 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Statistics baseline — resets aggregate figures, never deletes
+                ledger rows. Budget spend also counts from this point. */}
+            <div className="px-4 py-3 border-t border-[#DADCE0] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">
+                  {t('MỐC THỐNG KÊ', 'STATISTICS BASELINE')}
+                </span>
+                <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                  {statsSince
+                    ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
+                    : t('Toàn bộ thời gian', 'All time')}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="datetime-local"
+                  value={baselineDraft}
+                  onChange={(event) => setBaselineDraft(event.target.value)}
+                  aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
+                  className="min-h-[44px] border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
+                  style={MONO_STYLE}
+                />
+                <button
+                  type="button"
+                  onClick={resetFromDraft}
+                  disabled={savingBaseline}
+                  className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {savingBaseline
+                    ? t('Đang đặt lại…', 'Resetting…')
+                    : baselineDraft
+                      ? t('Đặt lại từ mốc này', 'Reset from this time')
+                      : t('Đặt lại từ bây giờ', 'Reset from now')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void applyStatsBaseline(null)}
+                  disabled={savingBaseline || !statsSince}
+                  className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
+                </button>
+              </div>
+              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+                {t(
+                  'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp và ngân sách đếm từ mốc này.',
+                  'The ledger keeps full history; aggregate figures and budgets count from this baseline.'
+                )}
+              </p>
+              {baselineError && (
+                <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
+              )}
             </div>
 
             <div className="p-4 border-t border-[#DADCE0] bg-white">

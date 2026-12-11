@@ -59,6 +59,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
 import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+import { ArchitectureSitemapView } from './ArchitectureSitemapView';
 import type { NavTab } from '../types/notes';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
@@ -71,7 +72,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
 
@@ -355,6 +356,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setActivePillar('api-dashboard');
         setApiView('route-tracking');
         break;
+      case 'architecture':
+      case 'api/architecture':
+        setActivePillar('api-dashboard');
+        setApiView('architecture');
+        break;
       case 'people':
       case 'users':
         setActivePillar('people');
@@ -575,6 +581,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     { id: 'analytics', label: pick('Phân tích & SEO', 'Analytics & SEO'), keywords: 'phan tich analytics seo traffic', action: () => { setActivePillar('api-dashboard'); setApiView('analytics'); pushAdminSlug('api/analytics'); } },
     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+    { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
     { id: 'audit', label: pick('Nhật ký kiểm toán (Audit Log)', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
     { id: 'api-keys', label: pick('API Keys, Quota & Tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
@@ -985,6 +992,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <Link2 className="w-3.5 h-3.5" />
               <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
+              aria-pressed={apiView === 'architecture'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'architecture'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Network className="w-3.5 h-3.5" />
+              <span>{pick('Sitemap kiến trúc', 'Architecture Sitemap')}</span>
+            </button>
           </>
         )}
 
@@ -1201,6 +1221,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             blogVisits={blogVisits ?? {}}
             onToast={onToast}
           />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'architecture' && (
+          <ArchitectureSitemapView locale={locale} onToast={onToast} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'audit' && (

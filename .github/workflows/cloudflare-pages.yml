@@ -53,6 +53,10 @@ jobs:
       - name: Audit single-language UI surface (i18n guard)
         run: node scripts/audit-locale.mjs src/components/*.tsx src/components/admin/*.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
 
+      # Living architecture sitemap must match the real sources (PRM-199).
+      - name: Check architecture.md is in sync
+        run: node scripts/sync-architecture.mjs --check
+
       - name: Check Cloudflare secrets are configured
         id: cf-secrets
         env:

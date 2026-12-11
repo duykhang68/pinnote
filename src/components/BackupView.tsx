@@ -210,14 +210,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
               </span>
             </div>
 
-            <form onSubmit={handleCreateSnapshot} className="p-3.5 space-y-2.5">
+            <form onSubmit={handleCreateSnapshot} autoComplete="off" className="p-3.5 space-y-2.5">
               <div>
                 <label htmlFor="snap-label" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
                   {pick({ vi: 'Nhãn snapshot', en: 'Snapshot Label' })}
                 </label>
                 <input
                   id="snap-label"
+                  name="pn-snapshot-label"
                   type="text"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder={pick({ vi: 'Ví dụ: Sao lưu rà soát Sprint', en: 'e.g. Sprint Review Backup' })}
@@ -231,7 +234,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
                 </label>
                 <input
                   id="snap-pass"
+                  name="pn-snapshot-passphrase"
                   type="password"
+                  autoComplete="new-password"
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
                   placeholder={pick({ vi: 'Để trống để lưu JSON định dạng thường', en: 'Leave blank for plain formatted JSON' })}
@@ -430,6 +435,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
         >
           <form
             onSubmit={handleDecryptRestore}
+            autoComplete="off"
             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
           >
             <div className="p-4">
@@ -440,7 +446,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
             </div>
             <div className="p-4 space-y-2.5">
               <input
+                name="pn-snapshot-decrypt-passphrase"
                 type="password"
+                autoComplete="new-password"
                 autoFocus
                 value={decryptPass}
                 onChange={(e) => setDecryptPass(e.target.value)}

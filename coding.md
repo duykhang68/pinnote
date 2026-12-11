@@ -51,6 +51,1142 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm199-architecture-stats-autofill] Sitemap kiến trúc sống (Local + Global), mốc đặt lại thống kê và chặn autofill /backup
+<!-- coding-task id=prm199-architecture-stats-autofill -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 04:02:30 GMT+7 (2026-12-11T21:02:30.338Z)
+- **HEAD lúc ghi:** `e45788a5dce1592bbf5c9d9953916339e3adf2d4` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 21 file · +654 / −18 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Living architecture sitemap (Local + Global), statistics baseline reset and /backup autofill guard
+- **VI:** Thêm hệ thống sitemap kiến trúc sinh tự động từ mã nguồn thật: scripts/sync-architecture.mjs quét route frontend, route Admin, Worker API, redirect legacy, bindings, bảng D1, pipeline GAS, script; ghi architecture.md + worker/architecture.generated.ts và chặn CI khi lệch (--check). Worker thêm bảng D1 system_architecture_sync với cờ one-time arch_init_scanned, API Admin-only GET/POST /api/admin/architecture(+ /sync) và alias /orangev2/api/*, tự một lần init rồi chỉ đọc; Manual Sync ghi D1 và tuỳ chọn write-back GitHub khi có PAT. Admin Zone thêm module Sitemap kiến trúc (Manual Sync, Copy Markdown, trạng thái init/commit, JetBrains Mono). Hoàn thiện tính năng đặt lại thống kê: bảng stat_resets theo scope netlog/finpocket, endpoint POST /api/netlog/stats-reset và /api/finpocket/stats-reset, client + UI chọn mốc datetime-local, KPI/báo cáo/ngân sách chỉ đếm từ mốc, sổ giao dịch giữ nguyên toàn bộ lịch sử. Chặn autofill ở /backup bằng autoComplete off/new-password và tên trường riêng.
+- **EN:** Add an auto-generated architecture sitemap sourced from real code: scripts/sync-architecture.mjs scans frontend routes, Admin routes, Worker APIs, legacy redirects, bindings, D1 tables, GAS pipelines and scripts; writes architecture.md + worker/architecture.generated.ts and fails CI when stale (--check). Worker adds D1 system_architecture_sync with the one-time arch_init_scanned flag, Admin-only GET/POST /api/admin/architecture(+ /sync) with /orangev2/api/* aliases, bootstraps exactly once then only reads; Manual Sync persists to D1 and optionally writes back to GitHub when a PAT is configured. Admin Zone gains an Architecture Sitemap module (Manual Sync, Copy Markdown, init/commit status, JetBrains Mono). Complete the statistics reset feature: per-scope stat_resets table, POST /api/netlog/stats-reset and /api/finpocket/stats-reset, client + UI datetime-local baseline, KPI/report/budget figures count from the baseline while the ledger keeps full history. Suppress autofill on /backup with autoComplete off/new-password and dedicated field names.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/cloudflare-pages.yml` | 4 | 0 |
+| M | `AGENTS.md` | 27 | 0 |
+| M | `opencode.json` | 1 | 0 |
+| M | `package.json` | 1 | 0 |
+| M | `public/_redirects` | 4 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `src/components/AdminZoneView.tsx` | 25 | 1 |
+| M | `src/components/BackupView.tsx` | 9 | 1 |
+| M | `src/components/FinPocketView.tsx` | 127 | 5 |
+| M | `src/components/NetLogV2View.tsx` | 127 | 8 |
+| M | `src/lib/finpocketClient.ts` | 17 | 0 |
+| M | `src/lib/netlogClient.ts` | 45 | 0 |
+| M | `src/types/finpocket.ts` | 2 | 0 |
+| M | `src/types/netlog.ts` | 2 | 0 |
+| M | `worker/index.ts` | 262 | 2 |
+| A? | `architecture.md` | binary | binary |
+| A? | `migrations/0009_system_architecture_sync.sql` | binary | binary |
+| A? | `migrations/0010_stat_resets.sql` | binary | binary |
+| A? | `scripts/sync-architecture.mjs` | binary | binary |
+| A? | `src/components/ArchitectureSitemapView.tsx` | binary | binary |
+| A? | `worker/architecture.generated.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/.github/workflows/cloudflare-pages.yml b/.github/workflows/cloudflare-pages.yml
+index 55abc57..4ff7911 100644
+--- a/.github/workflows/cloudflare-pages.yml
++++ b/.github/workflows/cloudflare-pages.yml
+@@ -53,6 +53,10 @@ jobs:
+       - name: Audit single-language UI surface (i18n guard)
+         run: node scripts/audit-locale.mjs src/components/*.tsx src/components/admin/*.tsx src/lib/pricingCatalog.ts src/lib/promoCodes.ts
+ 
++      # Living architecture sitemap must match the real sources (PRM-199).
++      - name: Check architecture.md is in sync
++        run: node scripts/sync-architecture.mjs --check
++
+       - name: Check Cloudflare secrets are configured
+         id: cf-secrets
+         env:
+diff --git a/AGENTS.md b/AGENTS.md
+index c5658ef..fcd2a6a 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,5 +1,32 @@
+ # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
+ 
++## Bắt buộc: Đọc `architecture.md` trước khi code / Mandatory: read `architecture.md` before coding
++
++**Ưu tiên cao nhất.** Mọi AI agent **phải đọc toàn bộ `./architecture.md`**
++trước khi lập kế hoạch, tạo route, sửa Worker, thêm bảng D1/R2/KV, hay thêm
++tích hợp ngoài. Sitemap đó là nguồn sự thật về kiến trúc đang chạy (route
++công khai, Admin Zone, API Worker, redirect legacy, bindings, bảng D1, GAS).
++
++Khi agent thêm/đổi tên/xoá route, mini-app, bảng D1, bucket R2, binding hay
++tích hợp ngoài, agent **bắt buộc chạy `npm run arch:sync`** và commit
++`architecture.md` + `worker/architecture.generated.ts` **cùng commit của
++task** trước khi push `main`. `node scripts/sync-architecture.mjs --check`
++là cổng CI: sitemap lệch nguồn = build đỏ. Không sửa tay nội dung sinh tự
++động; sửa scanner rồi chạy lại.
++
++**Highest priority.** Every AI agent **must read all of `./architecture.md`**
++before planning, creating routes, editing Workers, adding D1/R2/KV tables,
++or adding external integrations. That sitemap is the source of truth for the
++running architecture (public routes, Admin Zone, Worker APIs, legacy
++redirects, bindings, D1 tables, GAS pipelines).
++
++When the agent adds/renames/removes a route, mini-app, D1 table, R2 bucket,
++binding, or external integration, it **must run `npm run arch:sync`** and
++commit `architecture.md` + `worker/architecture.generated.ts` **with the
++task's commit** before pushing `main`. `node scripts/sync-architecture.mjs
++--check` is the CI gate: a sitemap out of sync fails the build. Never hand-
++edit generated content; fix the scanner and re-run it.
++
+ ## Phạm vi công việc — không có khu vực cấm / Task scope — no protected surfaces
+ 
+ **Không route, trang hay component nào bị cấm sửa theo mặc định.** Nguồn
+diff --git a/opencode.json b/opencode.json
+index 2afc181..c3b4526 100644
+--- a/opencode.json
++++ b/opencode.json
+@@ -1,4 +1,5 @@
+ {
++  "$schema": "https://app.kilo.ai/config.json",
+   "mcp": {
+     "servers": {
+       "polar": {
+diff --git a/package.json b/package.json
+index 04c9d75..787edea 100644
+--- a/package.json
++++ b/package.json
+@@ -11,6 +11,7 @@
+     "changelog": "node scripts/update-changelog.mjs",
+     "changelog:data": "node scripts/generate-changelog-data.mjs",
+     "coding:update": "node scripts/update-coding.mjs",
++    "arch:sync": "node scripts/sync-architecture.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+     "og:generate": "python3 scripts/generate_og_images.py",
+diff --git a/public/_redirects b/public/_redirects
+index 7b79514..03bc577 100644
+--- a/public/_redirects
++++ b/public/_redirects
+@@ -2,6 +2,10 @@
+ # Admin Zone /admin/internal-changelog; redirect URL cũ về trang public /changelog.
+ # The technical deploy log used to live at /changelog.md — now Admin-Zone only.
+ /changelog.md /changelog 301
++# Architecture sitemap module: legacy /orangev2 entry lands on the Admin Zone
++# module (the API alias /orangev2/api/* is routed to the Worker separately).
++/orangev2 /admin/api/architecture 301
++/orangev2/ /admin/api/architecture 301
+ # HSBC Sao Kê: canonical route is /hsbc-sao-ke; the former NetLog V2 path 301s to it.
+ /net-log-v2 /hsbc-sao-ke 301
+ /net-log-v2/* /hsbc-sao-ke 301
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 4894da9..d45099b 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -75,7 +75,7 @@ execFileSync(
+ );
+ writeFileSync(
+   path.join(dist, '_routes.json'),
+-  JSON.stringify({ version: 1, include: ['/api/*'], exclude: [] }, null, 2) + '\n'
++  JSON.stringify({ version: 1, include: ['/api/*', '/orangev2/api/*'], exclude: [] }, null, 2) + '\n'
+ );
+ if (!existsSync(path.join(dist, '_worker.js'))) {
+   console.error('[cloudflare-pages] build không sinh dist/_worker.js');
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 56041d3..f7ed021 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -59,6 +59,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
+ import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+ import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
++import { ArchitectureSitemapView } from './ArchitectureSitemapView';
+ import type { NavTab } from '../types/notes';
+ import type { MenuVisitsMap } from '../lib/seoInsights';
+ import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
+@@ -71,7 +72,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+ type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking';
++type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ 
+@@ -355,6 +356,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('api-dashboard');
+         setApiView('route-tracking');
+         break;
++      case 'architecture':
++      case 'api/architecture':
++        setActivePillar('api-dashboard');
++        setApiView('architecture');
++        break;
+       case 'people':
+       case 'users':
+         setActivePillar('people');
+@@ -575,6 +581,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     { id: 'analytics', label: pick('Phân tích & SEO', 'Analytics & SEO'), keywords: 'phan tich analytics seo traffic', action: () => { setActivePillar('api-dashboard'); setApiView('analytics'); pushAdminSlug('api/analytics'); } },
+     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
+     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
++    { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
+     { id: 'audit', label: pick('Nhật ký kiểm toán (Audit Log)', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
+     { id: 'api-keys', label: pick('API Keys, Quota & Tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
+     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
+@@ -985,6 +992,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <Link2 className="w-3.5 h-3.5" />
+               <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
++              aria-pressed={apiView === 'architecture'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                apiView === 'architecture'
++                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <Network className="w-3.5 h-3.5" />
++              <span>{pick('Sitemap kiến trúc', 'Architecture Sitemap')}</span>
++            </button>
+           </>
+         )}
+ 
+@@ -1203,6 +1223,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           />
+         )}
+ 
++        {activePillar === 'api-dashboard' && apiView === 'architecture' && (
++          <ArchitectureSitemapView locale={locale} onToast={onToast} />
++        )}
++
+         {activePillar === 'api-dashboard' && apiView === 'audit' && (
+           <div className="bg-white border border-[#DADCE0] divide-y divide-[#DADCE0]">
+             <div className="p-3 bg-[#F8F9FA] flex flex-wrap items-center justify-between gap-2">
+diff --git a/src/components/BackupView.tsx b/src/components/BackupView.tsx
+index f58003e..3c088e8 100644
+--- a/src/components/BackupView.tsx
++++ b/src/components/BackupView.tsx
+@@ -210,14 +210,17 @@ export const BackupView: React.FC<BackupViewProps> = ({
+               </span>
+             </div>
+ 
+-            <form onSubmit={handleCreateSnapshot} className="p-3.5 space-y-2.5">
++            <form onSubmit={handleCreateSnapshot} autoComplete="off" className="p-3.5 space-y-2.5">
+               <div>
+                 <label htmlFor="snap-label" className="block text-[11px] font-semibold text-[var(--ws-muted)] mb-1">
+                   {pick({ vi: 'Nhãn snapshot', en: 'Snapshot Label' })}
+                 </label>
+                 <input
+                   id="snap-label"
++                  name="pn-snapshot-label"
+                   type="text"
++                  autoComplete="off"
++                  spellCheck={false}
+                   value={label}
+                   onChange={(e) => setLabel(e.target.value)}
+                   placeholder={pick({ vi: 'Ví dụ: Sao lưu rà soát Sprint', en: 'e.g. Sprint Review Backup' })}
+@@ -231,7 +234,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                 </label>
+                 <input
+                   id="snap-pass"
++                  name="pn-snapshot-passphrase"
+                   type="password"
++                  autoComplete="new-password"
+                   value={passphrase}
+                   onChange={(e) => setPassphrase(e.target.value)}
+                   placeholder={pick({ vi: 'Để trống để lưu JSON định dạng thường', en: 'Leave blank for plain formatted JSON' })}
+@@ -430,6 +435,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+         >
+           <form
+             onSubmit={handleDecryptRestore}
++            autoComplete="off"
+             className="w-full max-w-[360px] bg-white border border-[#202124] divide-y divide-[#DADCE0]"
+           >
+             <div className="p-4">
+@@ -440,7 +446,9 @@ export const BackupView: React.FC<BackupViewProps> = ({
+             </div>
+             <div className="p-4 space-y-2.5">
+               <input
++                name="pn-snapshot-decrypt-passphrase"
+                 type="password"
++                autoComplete="new-password"
+                 autoFocus
+                 value={decryptPass}
+                 onChange={(e) => setDecryptPass(e.target.value)}
+diff --git a/src/components/FinPocketView.tsx b/src/components/FinPocketView.tsx
+index e2013d5..b0e7006 100644
+--- a/src/components/FinPocketView.tsx
++++ b/src/components/FinPocketView.tsx
+@@ -4,6 +4,7 @@ import {
+   createFinpocketTransaction,
+   deleteFinpocketTransaction,
+   fetchFinpocketBootstrap,
++  resetFinpocketStats,
+   saveFinpocketBudget,
+   saveFinpocketChecklist,
+ } from '../lib/finpocketClient';
+@@ -37,6 +38,28 @@ function formatMoney(value: number, hide = false): string {
+   return `${Math.abs(Math.round(value)).toLocaleString('en-US')} ₫`;
+ }
+ 
++/**
++ * FinPocket ledger times use dd-MM-yyyy (optionally with HH:mm:ss). Parse
++ * locally so the statistics baseline compares in the user's timezone.
++ */
++function parseFinTransactionTime(value: string): number | null {
++  const match = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
++  if (match) {
++    const date = new Date(
++      Number(match[3]),
++      Number(match[2]) - 1,
++      Number(match[1]),
++      Number(match[4] || 0),
++      Number(match[5] || 0),
++      Number(match[6] || 0)
++    );
++    const ms = date.getTime();
++    return Number.isFinite(ms) ? ms : null;
++  }
++  const fallback = new Date(value);
++  return Number.isNaN(fallback.getTime()) ? null : fallback.getTime();
++}
++
+ function formatSigned(value: number): string {
+   let sign = '';
+   if (value > 0) sign = '+';
+@@ -127,6 +150,9 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+   const [modalNote, setModalNote] = useState('');
+   const [modalError, setModalError] = useState('');
+   const [saving, setSaving] = useState(false);
++  const [baselineDraft, setBaselineDraft] = useState('');
++  const [savingBaseline, setSavingBaseline] = useState(false);
++  const [baselineError, setBaselineError] = useState('');
+ 
+   // Refresh budget: the bootstrap endpoint fans out to the HSBC sheet reader,
+   // so one in-flight guard and a minimum gap between focus-triggered refetches
+@@ -198,17 +224,33 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+   const transactions = useMemo(() => bootstrap?.transactions ?? [], [bootstrap]);
+   const isLoading = loadState === 'loading';
+ 
++  // Statistics baseline: totals + budget spend count from `statsSince`; the
++  // ledger list keeps every transaction so history is never destroyed.
++  const statsSince = bootstrap?.statsSince ?? null;
++  const statsSinceMs = useMemo(() => {
++    if (!statsSince) return null;
++    const ms = new Date(statsSince).getTime();
++    return Number.isFinite(ms) ? ms : null;
++  }, [statsSince]);
++  const statsTransactions = useMemo(() => {
++    if (!statsSinceMs) return transactions;
++    return transactions.filter((tx) => {
++      const ms = parseFinTransactionTime(tx.time);
++      return ms === null ? true : ms >= statsSinceMs;
++    });
++  }, [transactions, statsSinceMs]);
++
+   const totals = useMemo(() => {
+     let totalIn = 0;
+     let totalOut = 0;
+-    for (const tx of transactions) {
++    for (const tx of statsTransactions) {
+       if (tx.amount >= 0) totalIn += tx.amount;
+       else totalOut += Math.abs(tx.amount);
+     }
+-    const net = transactions.reduce((sum, tx) => sum + tx.amount, 0);
++    const net = statsTransactions.reduce((sum, tx) => sum + tx.amount, 0);
+     const savingsRate = totalIn > 0 ? Math.round(((totalIn - totalOut) / totalIn) * 100) : 0;
+     return { totalIn, totalOut, net, savingsRate };
+-  }, [transactions]);
++  }, [statsTransactions]);
+ 
+   const nowMonthKey = (() => {
+     const now = new Date();
+@@ -217,7 +259,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+ 
+   const budgetRows = useMemo(() => {
+     const spentByKey = new Map<string, number>();
+-    for (const tx of transactions) {
++    for (const tx of statsTransactions) {
+       if (tx.amount >= 0) continue;
+       const datePart = tx.time.slice(0, 10); // dd-MM-yyyy
+       const monthKey = `${datePart.slice(6, 10)}-${datePart.slice(3, 5)}`;
+@@ -231,7 +273,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+       const limit = budgets[cat.key] ?? cat.defaultLimit;
+       return { ...cat, spent, limit };
+     });
+-  }, [transactions, budgets, nowMonthKey]);
++  }, [statsTransactions, budgets, nowMonthKey]);
+ 
+   const filteredTransactions = useMemo(() => {
+     const q = searchQuery.trim().toLowerCase();
+@@ -246,6 +288,32 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+     });
+   }, [transactions, filterType, searchQuery]);
+ 
++  const applyStatsBaseline = async (since: string | null) => {
++    if (savingBaseline) return;
++    setSavingBaseline(true);
++    setBaselineError('');
++    try {
++      const next = await resetFinpocketStats(since);
++      setBootstrap((prev) => (prev ? { ...prev, statsSince: next } : prev));
++      setRefreshNonce((n) => n + 1);
++    } catch (err) {
++      setBaselineError(
++        err instanceof Error ? err.message : t('Không đặt lại được thống kê.', 'Could not reset statistics.')
++      );
++    } finally {
++      setSavingBaseline(false);
++    }
++  };
++
++  const resetFromDraft = () => {
++    const parsed = baselineDraft ? new Date(baselineDraft) : new Date();
++    if (Number.isNaN(parsed.getTime())) {
++      setBaselineError(t('Mốc thời gian không hợp lệ.', 'Invalid baseline time.'));
++      return;
++    }
++    void applyStatsBaseline(parsed.toISOString());
++  };
++
+   const handleDelete = async (tx: FinPocketTransaction) => {
+     const previous = bootstrap;
+     if (bootstrap) {
+@@ -475,6 +543,60 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
+               </div>
+             </div>
+ 
++            {/* Statistics baseline — resets aggregate figures, never deletes
++                ledger rows. Budget spend also counts from this point. */}
++            <div className="px-4 py-3 border-t border-[#DADCE0] space-y-2">
++              <div className="flex flex-wrap items-center justify-between gap-2">
++                <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">
++                  {t('MỐC THỐNG KÊ', 'STATISTICS BASELINE')}
++                </span>
++                <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
++                  {statsSince
++                    ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
++                    : t('Toàn bộ thời gian', 'All time')}
++                </span>
++              </div>
++              <div className="flex flex-wrap items-center gap-2">
++                <input
++                  type="datetime-local"
++                  value={baselineDraft}
++                  onChange={(event) => setBaselineDraft(event.target.value)}
++                  aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
++                  className="min-h-[44px] border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
++                  style={MONO_STYLE}
++                />
++                <button
++                  type="button"
++                  onClick={resetFromDraft}
++                  disabled={savingBaseline}
++                  className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
++                >
++                  {savingBaseline
++                    ? t('Đang đặt lại…', 'Resetting…')
++                    : baselineDraft
++                      ? t('Đặt lại từ mốc này', 'Reset from this time')
++                      : t('Đặt lại từ bây giờ', 'Reset from now')}
++                </button>
++                <button
++                  type="button"
++                  onClick={() => void applyStatsBaseline(null)}
++                  disabled={savingBaseline || !statsSince}
++                  className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
++                >
++                  {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
++                </button>
++              </div>
++              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
++                {t(
++                  'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp và ngân sách đếm từ mốc này.',
++                  'The ledger keeps full history; aggregate figures and budgets count from this baseline.'
++                )}
++              </p>
++              {baselineError && (
++                <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
++              )}
++            </div>
++
+             <div className="p-4 border-t border-[#DADCE0] bg-white">
+               <div className="flex items-center justify-between mb-2">
+                 <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">{t('NGÂN SÁCH DANH MỤC (3PX BARS)', 'CATEGORY BUDGETS (3PX BARS)')}</span>
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index c079e0d..2b26f69 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -1,6 +1,6 @@
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import type { SupportedLocale } from '../data/seoContent';
+-import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient';
++import { fetchNetLogTransactions, resetNetLogStats, saveNetLogCategory } from '../lib/netlogClient';
+ import {
+   EMPTY_NETLOG_SUMMARY,
+   NETLOG_CATEGORIES,
+@@ -81,6 +81,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [categoryError, setCategoryError] = useState('');
+   const [savingCategory, setSavingCategory] = useState(false);
+   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
++  const [baselineDraft, setBaselineDraft] = useState('');
++  const [savingBaseline, setSavingBaseline] = useState(false);
++  const [baselineError, setBaselineError] = useState('');
+ 
+   const refreshedEntitlementForRef = useRef<string | null>(null);
+   useEffect(() => {
+@@ -129,6 +132,43 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const transactions = data?.transactions ?? [];
+   const isLoading = loadState === 'loading';
+ 
++  // Statistics baseline: KPI + report figures count from `statsSince` onward.
++  // The ledger below still lists every transaction (nothing is deleted); a
++  // fresh reset therefore shows 0 totals while history stays auditable.
++  const statsSince = data?.statsSince ?? null;
++  const statsSinceMs = useMemo(() => {
++    if (!statsSince) return null;
++    const ms = new Date(statsSince).getTime();
++    return Number.isFinite(ms) ? ms : null;
++  }, [statsSince]);
++  const statsTransactions = useMemo(() => {
++    if (!statsSinceMs) return transactions;
++    // NetLog times have day precision (dd-MM-yyyy), so the baseline compares
++    // whole local days: a reset mid-day includes that entire day.
++    const sinceDay = startOfLocalDay(new Date(statsSinceMs)).getTime();
++    return transactions.filter((tx) => {
++      const date = parseNetLogDate(tx.time);
++      return date ? startOfLocalDay(date).getTime() >= sinceDay : true;
++    });
++  }, [transactions, statsSinceMs]);
++  const statsSummary: NetLogSummary = useMemo(() => {
++    let income = 0;
++    let expense = 0;
++    for (const tx of statsTransactions) {
++      if (tx.amount >= 0) income += tx.amount;
++      else expense += Math.abs(tx.amount);
++    }
++    const net = income - expense;
++    return {
++      netBalance: net,
++      totalIncome: income,
++      totalExpense: expense,
++      savingsRate: income > 0 ? Math.round((net / income) * 100) : 0,
++      transactionCount: statsTransactions.length,
++      lastSyncedAt: summary.lastSyncedAt,
++    };
++  }, [statsTransactions, summary.lastSyncedAt]);
++
+   const searchNeedle = searchText.trim().toLowerCase();
+   const filteredTransactions = transactions.filter((tx) => {
+     if (typeFilter !== 'ALL' && tx.type !== typeFilter) return false;
+@@ -186,13 +226,14 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   };
+ 
+   // Financial report: all figures are period-scoped and derived from the
+-  // signed transactions, so every insight line is reproducible math.
++  // signed transactions (post-baseline only), so every insight line is
++  // reproducible math.
+   const report = useMemo(() => {
+     const today = startOfLocalDay(new Date());
+     let anchorDay = today;
+     let earliestDay: Date | null = null;
+     const dated: { tx: NetLogTransaction; date: Date }[] = [];
+-    for (const tx of transactions) {
++    for (const tx of statsTransactions) {
+       const date = parseNetLogDate(tx.time);
+       if (!date) continue;
+       dated.push({ tx, date });
+@@ -272,7 +313,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+       periodStart,
+       anchor,
+     };
+-  }, [transactions, reportPeriod]);
++  }, [statsTransactions, reportPeriod]);
+ 
+   const reportPeriodLabel = report.periodStart
+     ? `${formatDayMonth(report.periodStart)} – ${formatDayMonth(report.anchor)}`
+@@ -393,17 +434,43 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   } as const;
+ 
+   const kpis = [
+-    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(summary.netBalance), color: '#202124' },
+-    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(summary.totalIncome), color: '#34A853' },
+-    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(summary.totalExpense), color: '#EA4335' },
++    { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(statsSummary.netBalance), color: '#202124' },
++    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(statsSummary.totalIncome), color: '#34A853' },
++    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(statsSummary.totalExpense), color: '#EA4335' },
+     {
+       id: 'save',
+       label: t('Tỷ lệ tiết kiệm', 'Savings rate'),
+-      value: `${summary.savingsRate}%`,
++      value: `${statsSummary.savingsRate}%`,
+       color: '#4285F4',
+     },
+   ];
+ 
++  const applyStatsBaseline = async (since: string | null) => {
++    if (savingBaseline) return;
++    setSavingBaseline(true);
++    setBaselineError('');
++    try {
++      const next = await resetNetLogStats(since);
++      setData((prev) => (prev ? { ...prev, statsSince: next } : prev));
++      setRefreshNonce((n) => n + 1);
++    } catch (err) {
++      setBaselineError(
++        err instanceof Error ? err.message : t('Không đặt lại được thống kê.', 'Could not reset statistics.')
++      );
++    } finally {
++      setSavingBaseline(false);
++    }
++  };
++
++  const resetFromDraft = () => {
++    const parsed = baselineDraft ? new Date(baselineDraft) : new Date();
++    if (Number.isNaN(parsed.getTime())) {
++      setBaselineError(t('Mốc thời gian không hợp lệ.', 'Invalid baseline time.'));
++      return;
++    }
++    void applyStatsBaseline(parsed.toISOString());
++  };
++
+   return (
+     <div
+       className="min-h-[100dvh] bg-[#F8F9FA] text-[#202124] pb-[calc(56px+env(safe-area-inset-bottom))] md:pb-0"
+@@ -471,6 +538,58 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+               </div>
+             ))}
+           </div>
++
++          {/* Statistics baseline — resets aggregate figures without deleting
++              ledger rows. The ledger below keeps every transaction. */}
++          <div className="border-t border-[#DADCE0] px-3.5 py-3 space-y-2">
++            <div className="flex flex-wrap items-center justify-between gap-2">
++              <span className="text-[11px] font-bold text-[#202124]">{t('Mốc thống kê', 'Statistics baseline')}</span>
++              <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
++                {statsSince
++                  ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
++                  : t('Toàn bộ thời gian', 'All time')}
++              </span>
++            </div>
++            <div className="flex flex-wrap items-center gap-2">
++              <input
++                type="datetime-local"
++                value={baselineDraft}
++                onChange={(event) => setBaselineDraft(event.target.value)}
++                aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
++                className="min-h-[44px] border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
++                style={MONO_STYLE}
++              />
++              <button
++                type="button"
++                onClick={resetFromDraft}
++                disabled={savingBaseline}
++                className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
++              >
++                {savingBaseline
++                  ? t('Đang đặt lại…', 'Resetting…')
++                  : baselineDraft
++                    ? t('Đặt lại từ mốc này', 'Reset from this time')
++                    : t('Đặt lại từ bây giờ', 'Reset from now')}
++              </button>
++              <button
++                type="button"
++                onClick={() => void applyStatsBaseline(null)}
++                disabled={savingBaseline || !statsSince}
++                className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
++              >
++                {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
++              </button>
++            </div>
++            <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
++              {t(
++                'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp đếm từ mốc này.',
++                'The ledger keeps full history; only aggregate figures count from this baseline.'
++              )}
++            </p>
++            {baselineError && (
++              <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
++            )}
++          </div>
+         </section>
+ 
+         <section
+diff --git a/src/lib/finpocketClient.ts b/src/lib/finpocketClient.ts
+index 9e12746..35531b3 100644
+--- a/src/lib/finpocketClient.ts
++++ b/src/lib/finpocketClient.ts
+@@ -91,3 +91,20 @@ export async function saveFinpocketChecklist(itemId: string, done: boolean): Pro
+   });
+   await parseJsonOrThrow(resp, 'Không lưu được checklist — thử lại sau. · Could not save the checklist — retry later.');
+ }
++
++/**
++ * Moves the statistics baseline for FinPocket. Ledger rows are never
++ * deleted; `since = null` clears the baseline back to all-time figures.
++ */
++export async function resetFinpocketStats(since: string | null): Promise<string | null> {
++  const resp = await authedFetch('/api/finpocket/stats-reset', {
++    method: 'POST',
++    headers: { 'Content-Type': 'application/json' },
++    body: JSON.stringify({ since }),
++  });
++  const json = (await parseJsonOrThrow(
++    resp,
++    'Không đặt lại được thống kê — thử lại sau. · Could not reset statistics — retry later.'
++  )) as { data?: { statsSince?: string | null } };
++  return typeof json.data?.statsSince === 'string' ? json.data.statsSince : null;
++}
+diff --git a/src/lib/netlogClient.ts b/src/lib/netlogClient.ts
+index f71f1b2..bc3bf53 100644
+--- a/src/lib/netlogClient.ts
++++ b/src/lib/netlogClient.ts
+@@ -52,6 +52,7 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
+   const json = (await resp.json().catch(() => null)) as {
+     ok?: boolean;
+     configured?: boolean;
++    statsSince?: unknown;
+     summary?: NetLogApiResponse['summary'];
+     transactions?: NetLogApiResponse['transactions'];
+     error?: { code?: string; message?: string } | string;
+@@ -71,11 +72,55 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
+   return {
+     ok: true,
+     configured: json.configured !== false,
++    statsSince: typeof json.statsSince === 'string' ? json.statsSince : null,
+     summary: json.summary ?? EMPTY_NETLOG_SUMMARY,
+     transactions: Array.isArray(json.transactions) ? json.transactions : [],
+   };
+ }
+ 
++/**
++ * Moves the statistics baseline for the statement surface. Ledger rows are
++ * never deleted — only the aggregation start point changes. `since = null`
++ * clears the baseline (back to all-time figures).
++ */
++export async function resetNetLogStats(since: string | null): Promise<string | null> {
++  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
++    throw new Error('Không đặt lại thống kê ngoài trình duyệt web. · Cannot reset statistics outside the web browser.');
++  }
++  const token = await getFirebaseIdToken();
++  if (!token) {
++    throw new Error('Vui lòng đăng nhập Google để đặt lại thống kê. · Please sign in with Google to reset statistics.');
++  }
++  let resp: Response;
++  try {
++    resp = await fetch('/api/netlog/stats-reset', {
++      method: 'POST',
++      cache: 'no-store',
++      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
++      body: JSON.stringify({ since }),
++    });
++  } catch {
++    throw new Error('Không kết nối được máy chủ sao kê — thử lại sau. · Could not reach the statement server — retry later.');
++  }
++  const json = (await resp.json().catch(() => null)) as {
++    ok?: boolean;
++    data?: { statsSince?: string | null };
++    error?: { code?: string; message?: string } | string;
++  } | null;
++  if (!resp.ok || !json?.ok) {
++    const code = json && typeof json.error === 'object' ? json.error?.code : undefined;
++    const serverMessage = typeof json?.error === 'string' ? json.error : json?.error?.message;
++    throw new Error(
++      serverMessage
++        ? code
++          ? `${serverMessage} (${code})`
++          : serverMessage
++        : `Không đặt lại được thống kê (HTTP ${resp.status}) — thử lại sau. · Could not reset statistics (HTTP ${resp.status}) — retry later.`
++    );
++  }
++  return typeof json.data?.statsSince === 'string' ? json.data.statsSince : null;
++}
++
+ /**
+  * Saves a manual category label for one transaction. Labels live in
+  * pinnotedb (netlog_labels) via the Worker — the HSBC source sheet is
+diff --git a/src/types/finpocket.ts b/src/types/finpocket.ts
+index e36ce77..633b66a 100644
+--- a/src/types/finpocket.ts
++++ b/src/types/finpocket.ts
+@@ -81,6 +81,8 @@ export const FINPOCKET_CHECKLIST_ITEMS: FinPocketChecklistItem[] = [
+ export interface FinPocketBootstrap {
+   ok: boolean;
+   configured: boolean;
++  /** Aggregation baseline (ISO). null/undefined = count all time. */
++  statsSince?: string | null;
+   transactions: FinPocketTransaction[];
+   budgets: Record<string, number>;
+   checklist: Record<string, boolean>;
+diff --git a/src/types/netlog.ts b/src/types/netlog.ts
+index b451693..14945f3 100644
+--- a/src/types/netlog.ts
++++ b/src/types/netlog.ts
+@@ -61,6 +61,8 @@ export interface NetLogApiResponse {
+   ok: boolean;
+   error?: string;
+   configured?: boolean;
++  /** Aggregation baseline (ISO). null/undefined = count all time. */
++  statsSince?: string | null;
+   summary: NetLogSummary;
+   transactions: NetLogTransaction[];
+ }
+diff --git a/worker/index.ts b/worker/index.ts
+index ee0bc1c..c1b524d 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -29,6 +29,10 @@ import firebaseConfig from '../firebase-applet-config.json';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+ import { NETLOG_CATEGORIES } from '../src/types/netlog';
+ import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEMS } from '../src/types/finpocket';
++// Build-time snapshot produced by `npm run arch:sync`. The Worker cannot read
++// the repo filesystem, so this embedded copy is what the one-time INIT_AUTO
++// bootstrap and Manual Sync persist into D1.
++import { ARCHITECTURE_MARKDOWN, ARCHITECTURE_META } from './architecture.generated';
+ 
+ interface D1Result<T = unknown> { results?: T[] }
+ interface D1PreparedStatement {
+@@ -86,6 +90,12 @@ export interface Env {
+   // Unset either value = NetLog data source not configured (empty state).
+   NETLOG_GAS_URL?: string;
+   NETLOG_GAS_TOKEN?: string;
++  // Architecture sync (optional): when a GitHub fine-grained PAT is set, the
++  // Manual Sync endpoint also writes architecture.md back to the repo so the
++  // local file and the D1 snapshot stay identical. Unset = D1-only sync.
++  ARCH_SYNC_GITHUB_TOKEN?: string;
++  ARCH_SYNC_GITHUB_REPO?: string;
++  ARCH_SYNC_GITHUB_BRANCH?: string;
+ }
+ 
+ const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
+@@ -424,10 +434,11 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   if (!who.isAdmin) {
+     return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền xem sao kê.', 'This account cannot view statements.', lang);
+   }
++  const statsSince = await readStatReset(env, 'netlog');
+   const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
+   const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
+   if (!gasUrl || !gasToken) {
+-    return json({ ok: true, configured: false, summary: NETLOG_EMPTY_SUMMARY, transactions: [] });
++    return json({ ok: true, configured: false, statsSince, summary: NETLOG_EMPTY_SUMMARY, transactions: [] });
+   }
+ 
+   const typeParam = String(url.searchParams.get('type') || 'ALL').toUpperCase();
+@@ -444,6 +455,9 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   const cache = (caches as unknown as { default: Cache }).default;
+   const cacheKey = new URL(request.url);
+   cacheKey.searchParams.set('_owner', who.sub);
++  // The reset baseline is part of the cache key so a fresh reset can never be
++  // served from an entry created before it (old entries age out in 60s).
++  cacheKey.searchParams.set('_stat', statsSince || 'none');
+   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
+   if (cached) return cached;
+ 
+@@ -517,6 +531,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   const payload = {
+     ok: true,
+     configured: data.configured !== false,
++    statsSince,
+     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
+     transactions,
+   };
+@@ -585,6 +600,72 @@ async function ensureFinpocketTables(env: Env): Promise<void> {
+   finpocketTablesReady = true;
+ }
+ 
++// Statistics reset baseline per surface. A row means "count figures from
++// reset_at onward"; no row means all-time statistics. Ledger rows are never
++// deleted — this only moves the aggregation start point.
++const STAT_RESETS_DDL =
++  'CREATE TABLE IF NOT EXISTS stat_resets (scope TEXT PRIMARY KEY, reset_at TEXT NOT NULL, updated_at TEXT NOT NULL)';
++let statResetsReady = false;
++
++async function ensureStatResets(env: Env): Promise<void> {
++  if (statResetsReady || !env.PINNOTE_DB) return;
++  await env.PINNOTE_DB.prepare(STAT_RESETS_DDL).run();
++  statResetsReady = true;
++}
++
++async function readStatReset(env: Env, scope: 'netlog' | 'finpocket'): Promise<string | null> {
++  if (!env.PINNOTE_DB) return null;
++  try {
++    await ensureStatResets(env);
++    const row = await env.PINNOTE_DB.prepare('SELECT reset_at FROM stat_resets WHERE scope = ?')
++      .bind(scope)
++      .first<{ reset_at: string }>();
++    return row && typeof row.reset_at === 'string' ? row.reset_at : null;
++  } catch {
++    return null;
++  }
++}
++
++async function handleStatsReset(request: Request, env: Env, scope: 'netlog' | 'finpocket'): Promise<Response> {
++  const lang = requestLang(request);
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth(lang);
++  if (!who.isAdmin) {
++    return err(403, 'STATS_FORBIDDEN', 'Tài khoản này không có quyền đặt lại thống kê.', 'This account cannot reset statistics.', lang);
++  }
++  if (!env.PINNOTE_DB) return noDb(lang);
++  let body: { since?: unknown };
++  try {
++    body = JSON.parse(await request.text()) as { since?: unknown };
++  } catch {
++    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
++  }
++  const raw = body?.since;
++  let since: string | null = null;
++  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
++    const parsed = new Date(String(raw));
++    if (Number.isNaN(parsed.getTime())) {
++      return err(400, 'INVALID_SINCE', 'Mốc thời gian không hợp lệ.', 'Invalid reset time.', lang);
++    }
++    const year = parsed.getFullYear();
++    if (year < 2000 || year > 2100) {
++      return err(400, 'INVALID_SINCE', 'Mốc thời gian nằm ngoài phạm vi cho phép.', 'Reset time is outside the allowed range.', lang);
++    }
++    since = parsed.toISOString();
++  }
++  await ensureStatResets(env);
++  if (since) {
++    const nowIso = new Date().toISOString();
++    await env.PINNOTE_DB.prepare(
++      'INSERT INTO stat_resets (scope, reset_at, updated_at) VALUES (?, ?, ?) ' +
++      'ON CONFLICT(scope) DO UPDATE SET reset_at = excluded.reset_at, updated_at = excluded.updated_at'
++    ).bind(scope, since, nowIso).run();
++  } else {
++    await env.PINNOTE_DB.prepare('DELETE FROM stat_resets WHERE scope = ?').bind(scope).run();
++  }
++  return json({ ok: true, data: { scope, statsSince: since } });
++}
++
+ function finpocketDisplayTime(isoValue: string): string {
+   const date = new Date(isoValue);
+   if (isNaN(date.getTime())) return isoValue;
+@@ -612,9 +693,13 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
+   }
+   if (!env.PINNOTE_DB) return noDb(lang);
+ 
++  const statsSince = await readStatReset(env, 'finpocket');
+   const cache = (caches as unknown as { default: Cache }).default;
+   const cacheKey = new URL(request.url);
+   cacheKey.searchParams.set('_owner', who.sub);
++  // Reset baseline participates in the cache key so a just-saved reset is
++  // never masked by an entry created before it.
++  cacheKey.searchParams.set('_stat', statsSince || 'none');
+   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
+   if (cached) return cached;
+   await ensureFinpocketTables(env);
+@@ -689,7 +774,7 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
+   const checklist: Record<string, boolean> = {};
+   for (const row of checklistRows.results ?? []) checklist[String(row.item_id)] = Number(row.done) === 1;
+ 
+-  const payload = { ok: true, configured, transactions: merged, budgets, checklist };
++  const payload = { ok: true, configured, statsSince, transactions: merged, budgets, checklist };
+   const response = json(payload);
+   void cache.put(
+     new Request(cacheKey.toString(), { method: 'GET' }),
+@@ -1448,6 +1533,177 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
+   return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.');
+ }
+ 
++// ---------------------------------------------------------------------------
++// Living architecture sitemap — Admin-only D1 snapshot + Manual Sync.
++//
++// One-time bootstrap: the FIRST authenticated admin GET persists the
++// build-time snapshot with arch_init_scanned = 1 and never auto-scans again
++// (subsequent GETs are a single SELECT). Manual Sync re-persists the current
++// build snapshot with sync_source = MANUAL. No cron, no scheduled trigger,
++// no request-time filesystem scanning — zero recurring CPU/IO.
++// ---------------------------------------------------------------------------
++const ARCHITECTURE_DDL =
++  'CREATE TABLE IF NOT EXISTS system_architecture_sync (' +
++  'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
++  'arch_init_scanned INTEGER NOT NULL DEFAULT 0, ' +
++  'init_scanned_at TEXT, ' +
++  'last_synced_at TEXT NOT NULL, ' +
++  'sync_source TEXT NOT NULL, ' +
++  'commit_sha TEXT NOT NULL, ' +
++  'markdown_content TEXT NOT NULL)';
++let architectureTableReady = false;
++
++interface ArchitectureRow {
++  arch_init_scanned: number;
++  init_scanned_at: string | null;
++  last_synced_at: string;
++  sync_source: string;
++  commit_sha: string;
++  markdown_content: string;
++}
++
++async function ensureArchitectureTable(env: Env): Promise<void> {
++  if (architectureTableReady || !env.PINNOTE_DB) return;
++  await env.PINNOTE_DB.prepare(ARCHITECTURE_DDL).run();
++  architectureTableReady = true;
++}
++
++function architecturePayload(row: ArchitectureRow) {
++  return {
++    archInitScanned: Number(row.arch_init_scanned) === 1,
++    initScannedAt: row.init_scanned_at,
++    lastSyncedAt: row.last_synced_at,
++    syncSource: row.sync_source,
++    commitSha: row.commit_sha,
++    markdownContent: row.markdown_content,
++  };
++}
++
++async function readArchitectureRow(env: Env): Promise<ArchitectureRow | null> {
++  if (!env.PINNOTE_DB) return null;
++  return await env.PINNOTE_DB.prepare(
++    'SELECT arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content ' +
++    'FROM system_architecture_sync WHERE id = 1'
++  ).first<ArchitectureRow>();
++}
++
++/** Persist the build snapshot. INIT_AUTO never overwrites an existing init time. */
++async function persistArchitecture(env: Env, source: 'INIT_AUTO' | 'MANUAL'): Promise<ArchitectureRow | null> {
++  if (!env.PINNOTE_DB) return null;
++  await ensureArchitectureTable(env);
++  const nowIso = new Date().toISOString();
++  const commitSha = ARCHITECTURE_META.commitSha || 'unknown';
++  if (source === 'INIT_AUTO') {
++    await env.PINNOTE_DB.prepare(
++      'INSERT INTO system_architecture_sync ' +
++      '(id, arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content) ' +
++      'VALUES (1, 1, ?, ?, ?, ?, ?) ' +
++      'ON CONFLICT(id) DO UPDATE SET ' +
++      'arch_init_scanned = 1, ' +
++      'init_scanned_at = COALESCE(system_architecture_sync.init_scanned_at, excluded.init_scanned_at), ' +
++      'last_synced_at = excluded.last_synced_at, ' +
++      'sync_source = excluded.sync_source, ' +
++      'commit_sha = excluded.commit_sha, ' +
++      'markdown_content = excluded.markdown_content'
++    ).bind(nowIso, nowIso, source, commitSha, ARCHITECTURE_MARKDOWN).run();
++  } else {
++    await env.PINNOTE_DB.prepare(
++      'INSERT INTO system_architecture_sync ' +
++      '(id, arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content) ' +
++      'VALUES (1, 1, ?, ?, ?, ?, ?) ' +
++      'ON CONFLICT(id) DO UPDATE SET ' +
++      'arch_init_scanned = 1, ' +
++      'last_synced_at = excluded.last_synced_at, ' +
++      'sync_source = excluded.sync_source, ' +
++      'commit_sha = excluded.commit_sha, ' +
++      'markdown_content = excluded.markdown_content'
++    ).bind(nowIso, nowIso, source, commitSha, ARCHITECTURE_MARKDOWN).run();
++  }
++  return await readArchitectureRow(env);
++}
++
++function bytesToBase64(bytes: Uint8Array): string {
++  let binary = '';
++  for (let i = 0; i < bytes.length; i += 0x8000) {
++    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
++  }
++  return btoa(binary);
++}
++
++/**
++ * Optional GitHub write-back (only when ARCH_SYNC_GITHUB_TOKEN is configured).
++ * Uses the contents API on the deploy branch; [skip ci] prevents a deploy loop.
++ */
++async function pushArchitectureToGitHub(env: Env): Promise<{ synced: boolean; reason?: string }> {
++  const token = env.ARCH_SYNC_GITHUB_TOKEN?.trim();
++  if (!token) return { synced: false, reason: 'PAT_NOT_CONFIGURED' };
++  const repo = (env.ARCH_SYNC_GITHUB_REPO || 'duykhang68/pinnote').trim();
++  const branch = (env.ARCH_SYNC_GITHUB_BRANCH || 'main').trim();
++  const api = `https://api.github.com/repos/${repo}/contents/architecture.md`;
++  const headers = {
++    authorization: `Bearer ${token}`,
++    accept: 'application/vnd.github+json',
++    'content-type': 'application/json',
++    'user-agent': 'pinnote-arch-sync',
++  };
++  try {
++    let sha: string | undefined;
++    const head = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers });
++    if (head.ok) {
++      const data = (await head.json()) as { sha?: string };
++      sha = data.sha;
++    } else if (head.status !== 404) {
++      return { synced: false, reason: `GITHUB_${head.status}` };
++    }
++    const put = await fetch(api, {
++      method: 'PUT',
++      headers,
++      body: JSON.stringify({
++        message: `docs(architecture): manual sync ${ARCHITECTURE_META.commitSha} [skip ci]`,
++        content: bytesToBase64(new TextEncoder().encode(ARCHITECTURE_MARKDOWN)),
++        branch,
++        ...(sha ? { sha } : {}),
++      }),
++    });
++    if (!put.ok) return { synced: false, reason: `GITHUB_${put.status}` };
++    return { synced: true };
++  } catch {
++    return { synced: false, reason: 'GITHUB_REQUEST_FAILED' };
++  }
++}
++
++async function handleArchitecture(request: Request, env: Env): Promise<Response> {
++  const lang = requestLang(request);
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth(lang);
++  if (!who.isAdmin) {
++    return err(403, 'ARCHITECTURE_FORBIDDEN', 'Tài khoản này không có quyền xem sitemap kiến trúc.', 'This account cannot view the architecture sitemap.', lang);
++  }
++  if (!env.PINNOTE_DB) return noDb(lang);
++  try {
++    await ensureArchitectureTable(env);
++    if (request.method === 'GET') {
++      let row = await readArchitectureRow(env);
++      if (!row || Number(row.arch_init_scanned) !== 1) {
++        // Strict one-time bootstrap: runs only while the persistent flag is
++        // unset. Once arch_init_scanned = 1 this branch never executes again.
++        row = await persistArchitecture(env, 'INIT_AUTO');
++      }
++      if (!row) return err(500, 'ARCHITECTURE_UNAVAILABLE', 'Không đọc được sitemap kiến trúc.', 'Could not read the architecture sitemap.', lang);
++      return json({ ok: true, data: architecturePayload(row) });
++    }
++    if (request.method === 'POST') {
++      const row = await persistArchitecture(env, 'MANUAL');
++      if (!row) return err(500, 'ARCHITECTURE_SYNC_FAILED', 'Không ghi được sitemap kiến trúc.', 'Could not persist the architecture sitemap.', lang);
++      const github = await pushArchitectureToGitHub(env);
++      return json({ ok: true, data: { ...architecturePayload(row), github } });
++    }
++    return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.', lang);
++  } catch {
++    return err(500, 'ARCHITECTURE_ERROR', 'Lỗi đồng bộ sitemap kiến trúc.', 'Architecture sync error.', lang);
++  }
++}
++
+ // ---------------------------------------------------------------------------
+ // Silent role hydration — GET /api/auth/me
+ // Authoritative identity + role payload for the frontend global role store.
+@@ -1965,11 +2221,15 @@ export default {
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
++      if (url.pathname === '/api/netlog/stats-reset' && request.method === 'POST') return await handleStatsReset(request, env, 'netlog');
+       if (url.pathname === '/api/finpocket/bootstrap' && request.method === 'GET') return await handleFinpocketBootstrap(request, env);
+       if (url.pathname === '/api/finpocket/transactions' && request.method === 'POST') return await handleFinpocketCreateTransaction(request, env);
+       if (url.pathname.startsWith('/api/finpocket/transactions/') && request.method === 'DELETE') return await handleFinpocketDeleteTransaction(request, env, url.pathname.slice('/api/finpocket/transactions/'.length));
+       if (url.pathname === '/api/finpocket/budgets' && request.method === 'PUT') return await handleFinpocketBudget(request, env);
+       if (url.pathname === '/api/finpocket/checklist' && request.method === 'PUT') return await handleFinpocketChecklist(request, env);
++      if (url.pathname === '/api/finpocket/stats-reset' && request.method === 'POST') return await handleStatsReset(request, env, 'finpocket');
++      if ((url.pathname === '/api/admin/architecture' || url.pathname === '/orangev2/api/architecture') && (request.method === 'GET' || request.method === 'POST')) return await handleArchitecture(request, env);
++      if ((url.pathname === '/api/admin/architecture/sync' || url.pathname === '/orangev2/api/architecture/sync') && request.method === 'POST') return await handleArchitecture(request, env);
+       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+```
+
 ## [prm198-agents-scope-cleanup] AGENTS.md: xoá toàn bộ rule vùng cấm, chỉ giữ quy tắc phạm vi theo prompt admin
 <!-- coding-task id=prm198-agents-scope-cleanup -->
 

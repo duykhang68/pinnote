@@ -81,6 +81,8 @@ export const FINPOCKET_CHECKLIST_ITEMS: FinPocketChecklistItem[] = [
 export interface FinPocketBootstrap {
   ok: boolean;
   configured: boolean;
+  /** Aggregation baseline (ISO). null/undefined = count all time. */
+  statsSince?: string | null;
   transactions: FinPocketTransaction[];
   budgets: Record<string, number>;
   checklist: Record<string, boolean>;

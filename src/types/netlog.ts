@@ -61,6 +61,8 @@ export interface NetLogApiResponse {
   ok: boolean;
   error?: string;
   configured?: boolean;
+  /** Aggregation baseline (ISO). null/undefined = count all time. */
+  statsSince?: string | null;
   summary: NetLogSummary;
   transactions: NetLogTransaction[];
 }

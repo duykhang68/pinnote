@@ -52,6 +52,7 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
   const json = (await resp.json().catch(() => null)) as {
     ok?: boolean;
     configured?: boolean;
+    statsSince?: unknown;
     summary?: NetLogApiResponse['summary'];
     transactions?: NetLogApiResponse['transactions'];
     error?: { code?: string; message?: string } | string;
@@ -71,9 +72,53 @@ export async function fetchNetLogTransactions(query: NetLogQuery = {}): Promise<
   return {
     ok: true,
     configured: json.configured !== false,
+    statsSince: typeof json.statsSince === 'string' ? json.statsSince : null,
     summary: json.summary ?? EMPTY_NETLOG_SUMMARY,
     transactions: Array.isArray(json.transactions) ? json.transactions : [],
   };
+}
+
+/**
+ * Moves the statistics baseline for the statement surface. Ledger rows are
+ * never deleted — only the aggregation start point changes. `since = null`
+ * clears the baseline (back to all-time figures).
+ */
+export async function resetNetLogStats(since: string | null): Promise<string | null> {
+  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+    throw new Error('Không đặt lại thống kê ngoài trình duyệt web. · Cannot reset statistics outside the web browser.');
+  }
+  const token = await getFirebaseIdToken();
+  if (!token) {
+    throw new Error('Vui lòng đăng nhập Google để đặt lại thống kê. · Please sign in with Google to reset statistics.');
+  }
+  let resp: Response;
+  try {
+    resp = await fetch('/api/netlog/stats-reset', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ since }),
+    });
+  } catch {
+    throw new Error('Không kết nối được máy chủ sao kê — thử lại sau. · Could not reach the statement server — retry later.');
+  }
+  const json = (await resp.json().catch(() => null)) as {
+    ok?: boolean;
+    data?: { statsSince?: string | null };
+    error?: { code?: string; message?: string } | string;
+  } | null;
+  if (!resp.ok || !json?.ok) {
+    const code = json && typeof json.error === 'object' ? json.error?.code : undefined;
+    const serverMessage = typeof json?.error === 'string' ? json.error : json?.error?.message;
+    throw new Error(
+      serverMessage
+        ? code
+          ? `${serverMessage} (${code})`
+          : serverMessage
+        : `Không đặt lại được thống kê (HTTP ${resp.status}) — thử lại sau. · Could not reset statistics (HTTP ${resp.status}) — retry later.`
+    );
+  }
+  return typeof json.data?.statsSince === 'string' ? json.data.statsSince : null;
 }
 
 /**

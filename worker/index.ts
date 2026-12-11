@@ -29,6 +29,10 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
 import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEMS } from '../src/types/finpocket';
+// Build-time snapshot produced by `npm run arch:sync`. The Worker cannot read
+// the repo filesystem, so this embedded copy is what the one-time INIT_AUTO
+// bootstrap and Manual Sync persist into D1.
+import { ARCHITECTURE_MARKDOWN, ARCHITECTURE_META } from './architecture.generated';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -86,6 +90,12 @@ export interface Env {
   // Unset either value = NetLog data source not configured (empty state).
   NETLOG_GAS_URL?: string;
   NETLOG_GAS_TOKEN?: string;
+  // Architecture sync (optional): when a GitHub fine-grained PAT is set, the
+  // Manual Sync endpoint also writes architecture.md back to the repo so the
+  // local file and the D1 snapshot stay identical. Unset = D1-only sync.
+  ARCH_SYNC_GITHUB_TOKEN?: string;
+  ARCH_SYNC_GITHUB_REPO?: string;
+  ARCH_SYNC_GITHUB_BRANCH?: string;
 }
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
@@ -424,10 +434,11 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   if (!who.isAdmin) {
     return err(403, 'NETLOG_FORBIDDEN', 'Tài khoản này không có quyền xem sao kê.', 'This account cannot view statements.', lang);
   }
+  const statsSince = await readStatReset(env, 'netlog');
   const gasUrl = env.NETLOG_GAS_URL?.trim() ?? '';
   const gasToken = env.NETLOG_GAS_TOKEN?.trim() ?? '';
   if (!gasUrl || !gasToken) {
-    return json({ ok: true, configured: false, summary: NETLOG_EMPTY_SUMMARY, transactions: [] });
+    return json({ ok: true, configured: false, statsSince, summary: NETLOG_EMPTY_SUMMARY, transactions: [] });
   }
 
   const typeParam = String(url.searchParams.get('type') || 'ALL').toUpperCase();
@@ -444,6 +455,9 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   const cache = (caches as unknown as { default: Cache }).default;
   const cacheKey = new URL(request.url);
   cacheKey.searchParams.set('_owner', who.sub);
+  // The reset baseline is part of the cache key so a fresh reset can never be
+  // served from an entry created before it (old entries age out in 60s).
+  cacheKey.searchParams.set('_stat', statsSince || 'none');
   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
   if (cached) return cached;
 
@@ -517,6 +531,7 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   const payload = {
     ok: true,
     configured: data.configured !== false,
+    statsSince,
     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
     transactions,
   };
@@ -585,6 +600,72 @@ async function ensureFinpocketTables(env: Env): Promise<void> {
   finpocketTablesReady = true;
 }
 
+// Statistics reset baseline per surface. A row means "count figures from
+// reset_at onward"; no row means all-time statistics. Ledger rows are never
+// deleted — this only moves the aggregation start point.
+const STAT_RESETS_DDL =
+  'CREATE TABLE IF NOT EXISTS stat_resets (scope TEXT PRIMARY KEY, reset_at TEXT NOT NULL, updated_at TEXT NOT NULL)';
+let statResetsReady = false;
+
+async function ensureStatResets(env: Env): Promise<void> {
+  if (statResetsReady || !env.PINNOTE_DB) return;
+  await env.PINNOTE_DB.prepare(STAT_RESETS_DDL).run();
+  statResetsReady = true;
+}
+
+async function readStatReset(env: Env, scope: 'netlog' | 'finpocket'): Promise<string | null> {
+  if (!env.PINNOTE_DB) return null;
+  try {
+    await ensureStatResets(env);
+    const row = await env.PINNOTE_DB.prepare('SELECT reset_at FROM stat_resets WHERE scope = ?')
+      .bind(scope)
+      .first<{ reset_at: string }>();
+    return row && typeof row.reset_at === 'string' ? row.reset_at : null;
+  } catch {
+    return null;
+  }
+}
+
+async function handleStatsReset(request: Request, env: Env, scope: 'netlog' | 'finpocket'): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) {
+    return err(403, 'STATS_FORBIDDEN', 'Tài khoản này không có quyền đặt lại thống kê.', 'This account cannot reset statistics.', lang);
+  }
+  if (!env.PINNOTE_DB) return noDb(lang);
+  let body: { since?: unknown };
+  try {
+    body = JSON.parse(await request.text()) as { since?: unknown };
+  } catch {
+    return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.', lang);
+  }
+  const raw = body?.since;
+  let since: string | null = null;
+  if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+    const parsed = new Date(String(raw));
+    if (Number.isNaN(parsed.getTime())) {
+      return err(400, 'INVALID_SINCE', 'Mốc thời gian không hợp lệ.', 'Invalid reset time.', lang);
+    }
+    const year = parsed.getFullYear();
+    if (year < 2000 || year > 2100) {
+      return err(400, 'INVALID_SINCE', 'Mốc thời gian nằm ngoài phạm vi cho phép.', 'Reset time is outside the allowed range.', lang);
+    }
+    since = parsed.toISOString();
+  }
+  await ensureStatResets(env);
+  if (since) {
+    const nowIso = new Date().toISOString();
+    await env.PINNOTE_DB.prepare(
+      'INSERT INTO stat_resets (scope, reset_at, updated_at) VALUES (?, ?, ?) ' +
+      'ON CONFLICT(scope) DO UPDATE SET reset_at = excluded.reset_at, updated_at = excluded.updated_at'
+    ).bind(scope, since, nowIso).run();
+  } else {
+    await env.PINNOTE_DB.prepare('DELETE FROM stat_resets WHERE scope = ?').bind(scope).run();
+  }
+  return json({ ok: true, data: { scope, statsSince: since } });
+}
+
 function finpocketDisplayTime(isoValue: string): string {
   const date = new Date(isoValue);
   if (isNaN(date.getTime())) return isoValue;
@@ -612,9 +693,13 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
   }
   if (!env.PINNOTE_DB) return noDb(lang);
 
+  const statsSince = await readStatReset(env, 'finpocket');
   const cache = (caches as unknown as { default: Cache }).default;
   const cacheKey = new URL(request.url);
   cacheKey.searchParams.set('_owner', who.sub);
+  // Reset baseline participates in the cache key so a just-saved reset is
+  // never masked by an entry created before it.
+  cacheKey.searchParams.set('_stat', statsSince || 'none');
   const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
   if (cached) return cached;
   await ensureFinpocketTables(env);
@@ -689,7 +774,7 @@ async function handleFinpocketBootstrap(request: Request, env: Env): Promise<Res
   const checklist: Record<string, boolean> = {};
   for (const row of checklistRows.results ?? []) checklist[String(row.item_id)] = Number(row.done) === 1;
 
-  const payload = { ok: true, configured, transactions: merged, budgets, checklist };
+  const payload = { ok: true, configured, statsSince, transactions: merged, budgets, checklist };
   const response = json(payload);
   void cache.put(
     new Request(cacheKey.toString(), { method: 'GET' }),
@@ -1449,6 +1534,177 @@ async function handleInternalTechblog(request: Request, env: Env, url: URL): Pro
 }
 
 // ---------------------------------------------------------------------------
+// Living architecture sitemap — Admin-only D1 snapshot + Manual Sync.
+//
+// One-time bootstrap: the FIRST authenticated admin GET persists the
+// build-time snapshot with arch_init_scanned = 1 and never auto-scans again
+// (subsequent GETs are a single SELECT). Manual Sync re-persists the current
+// build snapshot with sync_source = MANUAL. No cron, no scheduled trigger,
+// no request-time filesystem scanning — zero recurring CPU/IO.
+// ---------------------------------------------------------------------------
+const ARCHITECTURE_DDL =
+  'CREATE TABLE IF NOT EXISTS system_architecture_sync (' +
+  'id INTEGER PRIMARY KEY CHECK (id = 1), ' +
+  'arch_init_scanned INTEGER NOT NULL DEFAULT 0, ' +
+  'init_scanned_at TEXT, ' +
+  'last_synced_at TEXT NOT NULL, ' +
+  'sync_source TEXT NOT NULL, ' +
+  'commit_sha TEXT NOT NULL, ' +
+  'markdown_content TEXT NOT NULL)';
+let architectureTableReady = false;
+
+interface ArchitectureRow {
+  arch_init_scanned: number;
+  init_scanned_at: string | null;
+  last_synced_at: string;
+  sync_source: string;
+  commit_sha: string;
+  markdown_content: string;
+}
+
+async function ensureArchitectureTable(env: Env): Promise<void> {
+  if (architectureTableReady || !env.PINNOTE_DB) return;
+  await env.PINNOTE_DB.prepare(ARCHITECTURE_DDL).run();
+  architectureTableReady = true;
+}
+
+function architecturePayload(row: ArchitectureRow) {
+  return {
+    archInitScanned: Number(row.arch_init_scanned) === 1,
+    initScannedAt: row.init_scanned_at,
+    lastSyncedAt: row.last_synced_at,
+    syncSource: row.sync_source,
+    commitSha: row.commit_sha,
+    markdownContent: row.markdown_content,
+  };
+}
+
+async function readArchitectureRow(env: Env): Promise<ArchitectureRow | null> {
+  if (!env.PINNOTE_DB) return null;
+  return await env.PINNOTE_DB.prepare(
+    'SELECT arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content ' +
+    'FROM system_architecture_sync WHERE id = 1'
+  ).first<ArchitectureRow>();
+}
+
+/** Persist the build snapshot. INIT_AUTO never overwrites an existing init time. */
+async function persistArchitecture(env: Env, source: 'INIT_AUTO' | 'MANUAL'): Promise<ArchitectureRow | null> {
+  if (!env.PINNOTE_DB) return null;
+  await ensureArchitectureTable(env);
+  const nowIso = new Date().toISOString();
+  const commitSha = ARCHITECTURE_META.commitSha || 'unknown';
+  if (source === 'INIT_AUTO') {
+    await env.PINNOTE_DB.prepare(
+      'INSERT INTO system_architecture_sync ' +
+      '(id, arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content) ' +
+      'VALUES (1, 1, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET ' +
+      'arch_init_scanned = 1, ' +
+      'init_scanned_at = COALESCE(system_architecture_sync.init_scanned_at, excluded.init_scanned_at), ' +
+      'last_synced_at = excluded.last_synced_at, ' +
+      'sync_source = excluded.sync_source, ' +
+      'commit_sha = excluded.commit_sha, ' +
+      'markdown_content = excluded.markdown_content'
+    ).bind(nowIso, nowIso, source, commitSha, ARCHITECTURE_MARKDOWN).run();
+  } else {
+    await env.PINNOTE_DB.prepare(
+      'INSERT INTO system_architecture_sync ' +
+      '(id, arch_init_scanned, init_scanned_at, last_synced_at, sync_source, commit_sha, markdown_content) ' +
+      'VALUES (1, 1, ?, ?, ?, ?, ?) ' +
+      'ON CONFLICT(id) DO UPDATE SET ' +
+      'arch_init_scanned = 1, ' +
+      'last_synced_at = excluded.last_synced_at, ' +
+      'sync_source = excluded.sync_source, ' +
+      'commit_sha = excluded.commit_sha, ' +
+      'markdown_content = excluded.markdown_content'
+    ).bind(nowIso, nowIso, source, commitSha, ARCHITECTURE_MARKDOWN).run();
+  }
+  return await readArchitectureRow(env);
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Optional GitHub write-back (only when ARCH_SYNC_GITHUB_TOKEN is configured).
+ * Uses the contents API on the deploy branch; [skip ci] prevents a deploy loop.
+ */
+async function pushArchitectureToGitHub(env: Env): Promise<{ synced: boolean; reason?: string }> {
+  const token = env.ARCH_SYNC_GITHUB_TOKEN?.trim();
+  if (!token) return { synced: false, reason: 'PAT_NOT_CONFIGURED' };
+  const repo = (env.ARCH_SYNC_GITHUB_REPO || 'duykhang68/pinnote').trim();
+  const branch = (env.ARCH_SYNC_GITHUB_BRANCH || 'main').trim();
+  const api = `https://api.github.com/repos/${repo}/contents/architecture.md`;
+  const headers = {
+    authorization: `Bearer ${token}`,
+    accept: 'application/vnd.github+json',
+    'content-type': 'application/json',
+    'user-agent': 'pinnote-arch-sync',
+  };
+  try {
+    let sha: string | undefined;
+    const head = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (head.ok) {
+      const data = (await head.json()) as { sha?: string };
+      sha = data.sha;
+    } else if (head.status !== 404) {
+      return { synced: false, reason: `GITHUB_${head.status}` };
+    }
+    const put = await fetch(api, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        message: `docs(architecture): manual sync ${ARCHITECTURE_META.commitSha} [skip ci]`,
+        content: bytesToBase64(new TextEncoder().encode(ARCHITECTURE_MARKDOWN)),
+        branch,
+        ...(sha ? { sha } : {}),
+      }),
+    });
+    if (!put.ok) return { synced: false, reason: `GITHUB_${put.status}` };
+    return { synced: true };
+  } catch {
+    return { synced: false, reason: 'GITHUB_REQUEST_FAILED' };
+  }
+}
+
+async function handleArchitecture(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  if (!who.isAdmin) {
+    return err(403, 'ARCHITECTURE_FORBIDDEN', 'Tài khoản này không có quyền xem sitemap kiến trúc.', 'This account cannot view the architecture sitemap.', lang);
+  }
+  if (!env.PINNOTE_DB) return noDb(lang);
+  try {
+    await ensureArchitectureTable(env);
+    if (request.method === 'GET') {
+      let row = await readArchitectureRow(env);
+      if (!row || Number(row.arch_init_scanned) !== 1) {
+        // Strict one-time bootstrap: runs only while the persistent flag is
+        // unset. Once arch_init_scanned = 1 this branch never executes again.
+        row = await persistArchitecture(env, 'INIT_AUTO');
+      }
+      if (!row) return err(500, 'ARCHITECTURE_UNAVAILABLE', 'Không đọc được sitemap kiến trúc.', 'Could not read the architecture sitemap.', lang);
+      return json({ ok: true, data: architecturePayload(row) });
+    }
+    if (request.method === 'POST') {
+      const row = await persistArchitecture(env, 'MANUAL');
+      if (!row) return err(500, 'ARCHITECTURE_SYNC_FAILED', 'Không ghi được sitemap kiến trúc.', 'Could not persist the architecture sitemap.', lang);
+      const github = await pushArchitectureToGitHub(env);
+      return json({ ok: true, data: { ...architecturePayload(row), github } });
+    }
+    return err(405, 'METHOD_NOT_ALLOWED', 'Phương thức này không được hỗ trợ.', 'Method not allowed.', lang);
+  } catch {
+    return err(500, 'ARCHITECTURE_ERROR', 'Lỗi đồng bộ sitemap kiến trúc.', 'Architecture sync error.', lang);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Silent role hydration — GET /api/auth/me
 // Authoritative identity + role payload for the frontend global role store.
 // Identity/admin come from the verified Firebase token (same allowlist as
@@ -1965,11 +2221,15 @@ export default {
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+      if (url.pathname === '/api/netlog/stats-reset' && request.method === 'POST') return await handleStatsReset(request, env, 'netlog');
       if (url.pathname === '/api/finpocket/bootstrap' && request.method === 'GET') return await handleFinpocketBootstrap(request, env);
       if (url.pathname === '/api/finpocket/transactions' && request.method === 'POST') return await handleFinpocketCreateTransaction(request, env);
       if (url.pathname.startsWith('/api/finpocket/transactions/') && request.method === 'DELETE') return await handleFinpocketDeleteTransaction(request, env, url.pathname.slice('/api/finpocket/transactions/'.length));
       if (url.pathname === '/api/finpocket/budgets' && request.method === 'PUT') return await handleFinpocketBudget(request, env);
       if (url.pathname === '/api/finpocket/checklist' && request.method === 'PUT') return await handleFinpocketChecklist(request, env);
+      if (url.pathname === '/api/finpocket/stats-reset' && request.method === 'POST') return await handleStatsReset(request, env, 'finpocket');
+      if ((url.pathname === '/api/admin/architecture' || url.pathname === '/orangev2/api/architecture') && (request.method === 'GET' || request.method === 'POST')) return await handleArchitecture(request, env);
+      if ((url.pathname === '/api/admin/architecture/sync' || url.pathname === '/orangev2/api/architecture/sync') && request.method === 'POST') return await handleArchitecture(request, env);
       if (url.pathname === '/api/admin/internal-techblog') return await handleInternalTechblog(request, env, url);
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);

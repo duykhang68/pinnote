@@ -1,5 +1,32 @@
 # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
 
+## Bắt buộc: Đọc `architecture.md` trước khi code / Mandatory: read `architecture.md` before coding
+
+**Ưu tiên cao nhất.** Mọi AI agent **phải đọc toàn bộ `./architecture.md`**
+trước khi lập kế hoạch, tạo route, sửa Worker, thêm bảng D1/R2/KV, hay thêm
+tích hợp ngoài. Sitemap đó là nguồn sự thật về kiến trúc đang chạy (route
+công khai, Admin Zone, API Worker, redirect legacy, bindings, bảng D1, GAS).
+
+Khi agent thêm/đổi tên/xoá route, mini-app, bảng D1, bucket R2, binding hay
+tích hợp ngoài, agent **bắt buộc chạy `npm run arch:sync`** và commit
+`architecture.md` + `worker/architecture.generated.ts` **cùng commit của
+task** trước khi push `main`. `node scripts/sync-architecture.mjs --check`
+là cổng CI: sitemap lệch nguồn = build đỏ. Không sửa tay nội dung sinh tự
+động; sửa scanner rồi chạy lại.
+
+**Highest priority.** Every AI agent **must read all of `./architecture.md`**
+before planning, creating routes, editing Workers, adding D1/R2/KV tables,
+or adding external integrations. That sitemap is the source of truth for the
+running architecture (public routes, Admin Zone, Worker APIs, legacy
+redirects, bindings, D1 tables, GAS pipelines).
+
+When the agent adds/renames/removes a route, mini-app, D1 table, R2 bucket,
+binding, or external integration, it **must run `npm run arch:sync`** and
+commit `architecture.md` + `worker/architecture.generated.ts` **with the
+task's commit** before pushing `main`. `node scripts/sync-architecture.mjs
+--check` is the CI gate: a sitemap out of sync fails the build. Never hand-
+edit generated content; fix the scanner and re-run it.
+
 ## Phạm vi công việc — không có khu vực cấm / Task scope — no protected surfaces
 
 **Không route, trang hay component nào bị cấm sửa theo mặc định.** Nguồn
