@@ -19,6 +19,8 @@ import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pi
 import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
 import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
 import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
+import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
+import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -465,6 +467,25 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-11T07:00:00.000Z',
         updatedAt: '2026-12-11T07:00:00.000Z',
+      },
+      {
+        id: 'blog-vibecode-plan-build',
+        slug: 'vibecode-khong-bug-voi-plan-mode-build-mode-opencode',
+        titleVi: 'Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode',
+        titleEn: 'Bug-Free Vibe Coding: Master Plan Mode & Build Mode in OpenCode',
+        excerptVi:
+          'Làm sao vibe code bằng AI Coding Agent trên terminal không bị sửa nhầm hay sinh bug? Khám phá quy trình Plan Mode kiểm chứng trước, Build Mode thực thi sau với OpenCode.',
+        excerptEn:
+          "Stop AI coding agents from breaking your repo. Learn how to vibe code bug-free in the terminal using OpenCode's read-only Plan Mode before switching to Build Mode.",
+        bodyVi: blogVibeCodeViBody,
+        bodyEn: blogVibeCodeEnBody,
+        tags: ['Vibe Coding', 'OpenCode', 'AI Coding Agent', 'Terminal', 'Productivity'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-12',
+        author: 'PinNote Team',
+        createdAt: '2026-12-12T00:00:00.000Z',
+        updatedAt: '2026-12-12T00:00:00.000Z',
       },
     ],
     promoCodes: [],

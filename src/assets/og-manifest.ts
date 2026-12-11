@@ -34,5 +34,6 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
   "user-guide/free": "/og/user-guide-free.png",
   "user-guide/guest": "/og/user-guide-guest.png",
   "user-guide/paid": "/og/user-guide-paid.png",
+  "vibecode-khong-bug-voi-plan-mode-build-mode-opencode": "/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png",
   "word-break": "/og/word-break.png",
 };

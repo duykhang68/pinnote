@@ -340,6 +340,16 @@
     "indexable": true
   },
   {
+    "path": "/blog/vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
+    "key": "vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
+    "image": "https://shday.app/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png?v=2",
+    "title": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode | PinNote Tech Blog",
+    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo của chính bạn. Bài viết này chia sẻ quy t",
+    "alt": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
     "path": "/blog/google-sign-in-unauthorized-domain-production",
     "key": "google-sign-in-unauthorized-domain-production",
     "image": "https://shday.app/og/google-sign-in-unauthorized-domain-production.png?v=2",

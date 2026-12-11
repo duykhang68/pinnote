@@ -51,6 +51,157 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm205-vibecode-blog-0047] Bài Public Blog 'Vibe Code Không Bug' (Plan Mode → Build Mode trên OpenCode) + bản sao Internal Techblog 0047
+<!-- coding-task id=prm205-vibecode-blog-0047 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 06:54:04 GMT+7 (2026-12-11T23:54:04.427Z)
+- **HEAD lúc ghi:** `6262d172116f72a98b60b924e87567e89b5c1b55` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +43 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Public Blog post 'Bug-Free Vibe Code' (Plan Mode → Build Mode in OpenCode) + Internal Techblog copy 0047
+- **VI:** Viết và xuất bản bài Public Blog song ngữ VI/EN slug vibecode-khong-bug-voi-plan-mode-build-mode-opencode (file src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md + .en.md) theo dàn ý bắt buộc: nỗi đau vibe code mù quáng, Plan Mode chỉ đọc là Senior Reviewer, quy trình 3 bước Plan Mode → Verify → Build Mode (Tab), bảng so sánh 4 tiêu chí, mẹo thực chiến với AGENTS.md/architecture.md và CTA PinNote cuối bài. Đăng ký trong techBlogPosts ở src/lib/adminStore.ts đúng pattern cũ, thêm entry public/sitemap.xml, sinh OG image 1200x630 + og-manifest + og-routes bằng scripts/generate_og_images.py, chạy arch:sync. Đồng thời tạo bản sao nhật kí nội bộ content/internal-techblog/0047-vibecode-khong-bug-plan-build-mode.md để publish lên D1 internal_techblog_posts sau khi có commit SHA. Cổng kiểm tra: tsc --noEmit xanh, npm run build xanh, audit-locale 0 vi phạm trên file đã chạm, og:check đạt WCAG AAA.
+- **EN:** Wrote and published a bilingual VI/EN public blog post slug vibecode-khong-bug-voi-plan-mode-build-mode-opencode (src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md + .en.md) following the mandated outline: blind vibe-coding pain, read-only Plan Mode as Senior Reviewer, the 3-step Plan Mode → Verify → Build Mode (Tab) workflow, a 4-criterion comparison table, and practical tips with AGENTS.md/architecture.md plus a PinNote CTA at the end. Registered in techBlogPosts in src/lib/adminStore.ts following the existing pattern, added a public/sitemap.xml entry, generated the 1200x630 OG image + og-manifest + og-routes via scripts/generate_og_images.py, ran arch:sync. Also created the internal diary copy content/internal-techblog/0047-vibecode-khong-bug-plan-build-mode.md to publish to D1 internal_techblog_posts once the commit SHA exists. Gates: tsc --noEmit green, npm run build green, audit-locale 0 violations on touched files, og:check WCAG AAA pass.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+| A? | `content/internal-techblog/0047-vibecode-khong-bug-plan-build-mode.md` | binary | binary |
+| A? | `public/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png` | binary | binary |
+| A? | `src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md` | binary | binary |
+| A? | `src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index d68d598..3afc82f 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,9 +3,9 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-11T23:42:53.405Z
++Last Synced At: 2026-12-11T23:53:47.812Z
+ Sync Mode: MANUAL
+-Commit SHA: 7d5b609dcc60
++Commit SHA: 6262d172116f
+ Scope: LOCAL + GLOBAL
+ Content Hash: 6d6685b804f1337e
+ 
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index 5941a28..0dfe80c 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -204,4 +204,10 @@
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/blog/vibecode-khong-bug-voi-plan-mode-build-mode-opencode</loc>
++    <lastmod>2026-12-12</lastmod>
++    <changefreq>monthly</changefreq>
++    <priority>0.8</priority>
++  </url>
+ </urlset>
+diff --git a/scripts/og-routes.json b/scripts/og-routes.json
+index b6e5c07..1e63a33 100644
+--- a/scripts/og-routes.json
++++ b/scripts/og-routes.json
+@@ -339,6 +339,16 @@
+     "ogType": "article",
+     "indexable": true
+   },
++  {
++    "path": "/blog/vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
++    "key": "vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
++    "image": "https://shday.app/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png?v=2",
++    "title": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode | PinNote Tech Blog",
++    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo của chính bạn. Bài viết này chia sẻ quy t",
++    "alt": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode",
++    "ogType": "article",
++    "indexable": true
++  },
+   {
+     "path": "/blog/google-sign-in-unauthorized-domain-production",
+     "key": "google-sign-in-unauthorized-domain-production",
+diff --git a/src/assets/og-manifest.ts b/src/assets/og-manifest.ts
+index 0db924f..577c8e5 100644
+--- a/src/assets/og-manifest.ts
++++ b/src/assets/og-manifest.ts
+@@ -34,5 +34,6 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
+   "user-guide/free": "/og/user-guide-free.png",
+   "user-guide/guest": "/og/user-guide-guest.png",
+   "user-guide/paid": "/og/user-guide-paid.png",
++  "vibecode-khong-bug-voi-plan-mode-build-mode-opencode": "/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png",
+   "word-break": "/og/word-break.png",
+ };
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 95140fb..ff0a951 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -19,6 +19,8 @@ import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pi
+ import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
+ import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
+ import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
++import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
++import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
+ 
+ export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
+ export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
+@@ -466,6 +468,25 @@ export function createInitialAdminState(): AdminStoreState {
+         createdAt: '2026-12-11T07:00:00.000Z',
+         updatedAt: '2026-12-11T07:00:00.000Z',
+       },
++      {
++        id: 'blog-vibecode-plan-build',
++        slug: 'vibecode-khong-bug-voi-plan-mode-build-mode-opencode',
++        titleVi: 'Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode',
++        titleEn: 'Bug-Free Vibe Coding: Master Plan Mode & Build Mode in OpenCode',
++        excerptVi:
++          'Làm sao vibe code bằng AI Coding Agent trên terminal không bị sửa nhầm hay sinh bug? Khám phá quy trình Plan Mode kiểm chứng trước, Build Mode thực thi sau với OpenCode.',
++        excerptEn:
++          "Stop AI coding agents from breaking your repo. Learn how to vibe code bug-free in the terminal using OpenCode's read-only Plan Mode before switching to Build Mode.",
++        bodyVi: blogVibeCodeViBody,
++        bodyEn: blogVibeCodeEnBody,
++        tags: ['Vibe Coding', 'OpenCode', 'AI Coding Agent', 'Terminal', 'Productivity'],
++        status: 'published',
++        featured: false,
++        publishDate: '2026-12-12',
++        author: 'PinNote Team',
++        createdAt: '2026-12-12T00:00:00.000Z',
++        updatedAt: '2026-12-12T00:00:00.000Z',
++      },
+     ],
+     promoCodes: [],
+     promoRedemptions: [],
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index af5624f..e70f98f 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-11T23:42:53.405Z",
++  "generatedAt": "2026-12-11T23:53:47.812Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "7d5b609dcc60",
++  "commitSha": "6262d172116f",
+   "contentHash": "6d6685b804f1337e"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T23:42:53.405Z\nSync Mode: MANUAL\nCommit SHA: 7d5b609dcc60\nScope: LOCAL + GLOBAL\nContent Hash: 6d6685b804f1337e\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T23:53:47.812Z\nSync Mode: MANUAL\nCommit SHA: 6262d172116f\nScope: LOCAL + GLOBAL\nContent Hash: 6d6685b804f1337e\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+````
+
 ## [prm204-kien-truc-monetization-0046] Publish bài Internal Techblog 0046: Kiến trúc PinNote & Chiến lược Monetization Hybrid (bản đã hiệu chỉnh khớp code)
 <!-- coding-task id=prm204-kien-truc-monetization-0046 -->
 
