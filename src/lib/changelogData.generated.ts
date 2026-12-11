@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:27:00.447Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:27:44.095Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4f36439",
+  "version": "v2026.12.11.60+252.4f36439",
+  "publicVersion": "v2026.12.11.60",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:27:44 GMT+7",
+  "recordedAtIso": "2026-12-11T00:27:44.066Z",
+  "sha": "4f36439f74a1d489b263e7df42d2e3dbbc995782",
+  "shortSha": "4f36439",
+  "ordinal": 252,
+  "runId": "48681688502",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48681688502",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 146,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "36d6ec8",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e243b26 [PRM-179] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "4f36439",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for checkout default daily-limit [PRM-179]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0026-checkout-default-daily-limit-prm179.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "e243b261a32d231dc6479da8341f6f77df8aef7c"
+ },
  {
   "id": "deploy-e243b26",
   "version": "v2026.12.11.59+250.e243b26",
