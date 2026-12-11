@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:29:21.953Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:30:25.883Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3d09e28",
+  "version": "v2026.12.11.64+262.3d09e28",
+  "publicVersion": "v2026.12.11.64",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:30:25 GMT+7",
+  "recordedAtIso": "2026-12-11T12:30:25.855Z",
+  "sha": "3d09e281e246a4b810f5bcfa59cac9e2194a746f",
+  "shortSha": "3d09e28",
+  "ordinal": 262,
+  "runId": "48782888021",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48782888021",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 240,
+  "deletions": 76,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "1abf898",
+    "type": "fix",
+    "scope": "blog",
+    "label": "remove alt-language section entirely, render once like notices [PRM-181]",
+    "body": ""
+   },
+   {
+    "shortSha": "b0ab3b0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 31f74de [PRM-181] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3d09e28",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for alt-lang double removal [PRM-181]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 98,
+    "deletions": 22
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0028-remove-blog-alt-lang-double-prm181.md",
+    "additions": 23,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 5,
+    "deletions": 53
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "31f74deec0e54f19aae9689d983eeb898c3b9d77"
+ },
  {
   "id": "deploy-31f74de",
   "version": "v2026.12.11.63+259.31f74de",
@@ -11641,6 +11722,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3d09e28",
+  "version": "v2026.12.11.64",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Blog — remove alt-language section entirely, render once like notices [PRM-181]",
+  "titleEn": "Blog — remove alt-language section entirely, render once like notices [PRM-181]",
+  "changesVi": [
+   "Blog — remove alt-language section entirely, render once like notices [PRM-181]"
+  ],
+  "changesEn": [
+   "Blog — remove alt-language section entirely, render once like notices [PRM-181]"
+  ],
+  "sourceSha": "3d09e281e246a4b810f5bcfa59cac9e2194a746f",
+  "sourceShortSha": "3d09e28"
+ },
  {
   "id": "auto-31f74de",
   "version": "v2026.12.11.63",
