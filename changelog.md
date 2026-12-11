@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.52+233.2f43b9c] — 2 commits lên production
+<!-- deploy-entry sha=2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1 version=v2026.12.11.52+233.2f43b9c run=48677697952 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:01:21 GMT+7 (2026-12-11T00:01:21.256Z)
+- **Commit deploy:** `2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1` (ordinal 233)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48677697952 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +829 / −4 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `2f43b9c` (inner-peace) restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]
+
+**docs**
+
+- `694ef38` (changelog) record successful Cloudflare deploy 3512808 [PRM-168] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 421 | 0 |
+| M | `src/components/InnerPeaceView.tsx` | 286 | 3 |
+| M | `src/index.css` | 18 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+| M | `src/lib/innerPeace/copy.ts` | 8 | 0 |
+
 ## [v2026.12.11.51+231.3512808] — 2 commits lên production
 <!-- deploy-entry sha=3512808eb58ad4e415b496b042850ec0244db9b3 version=v2026.12.11.51+231.3512808 run=48677418662 -->
 

@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-10T23:59:28.696Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:01:21.281Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2f43b9c",
+  "version": "v2026.12.11.52+233.2f43b9c",
+  "publicVersion": "v2026.12.11.52",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:01:21 GMT+7",
+  "recordedAtIso": "2026-12-11T00:01:21.256Z",
+  "sha": "2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1",
+  "shortSha": "2f43b9c",
+  "ordinal": 233,
+  "runId": "48677697952",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48677697952",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 829,
+  "deletions": 4,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "2f43b9c",
+    "type": "feat",
+    "scope": "inner-peace",
+    "label": "restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]",
+    "body": ""
+   },
+   {
+    "shortSha": "694ef38",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3512808 [PRM-168] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 421,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/InnerPeaceView.tsx",
+    "additions": 286,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 18,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/innerPeace/copy.ts",
+    "additions": 8,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "3512808eb58ad4e415b496b042850ec0244db9b3"
+ },
  {
   "id": "deploy-3512808",
   "version": "v2026.12.11.51+231.3512808",
@@ -10395,6 +10475,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2f43b9c",
+  "version": "v2026.12.11.52",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Inner-peace — restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]",
+  "titleEn": "Inner-peace — restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]",
+  "changesVi": [
+   "Inner-peace — restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]"
+  ],
+  "changesEn": [
+   "Inner-peace — restore legacy Lights On/Off feature from Desktop/stillhere [PRM-169]"
+  ],
+  "sourceSha": "2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1",
+  "sourceShortSha": "2f43b9c"
+ },
  {
   "id": "auto-3ff9a38",
   "version": "v2026.12.11.47",
