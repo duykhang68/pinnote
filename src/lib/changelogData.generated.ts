@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:34:54.650Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:36:20.142Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e014e65",
+  "version": "v2026.12.11.66+266.e014e65",
+  "publicVersion": "v2026.12.11.66",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:36:20 GMT+7",
+  "recordedAtIso": "2026-12-11T12:36:20.114Z",
+  "sha": "e014e65fd0fe17a3135b6c001c00ee0bc9f942be",
+  "shortSha": "e014e65",
+  "ordinal": 266,
+  "runId": "48783854243",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48783854243",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 220,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e014e65",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "stage 2 shared SSO session and Polar plan wiring [PRM-182]",
+    "body": ""
+   },
+   {
+    "shortSha": "df5cfe5",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy cd7efef [PRM-182] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 77,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "cd7efefaa5ddfd7f46827670cdba86bea038ba1c"
+ },
  {
   "id": "deploy-cd7efef",
   "version": "v2026.12.11.65+264.cd7efef",
@@ -11808,6 +11876,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e014e65",
+  "version": "v2026.12.11.66",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — stage 2 shared SSO session and Polar plan wiring [PRM-182]",
+  "titleEn": "Netlog — stage 2 shared SSO session and Polar plan wiring [PRM-182]",
+  "changesVi": [
+   "Netlog — stage 2 shared SSO session and Polar plan wiring [PRM-182]"
+  ],
+  "changesEn": [
+   "Netlog — stage 2 shared SSO session and Polar plan wiring [PRM-182]"
+  ],
+  "sourceSha": "e014e65fd0fe17a3135b6c001c00ee0bc9f942be",
+  "sourceShortSha": "e014e65"
+ },
  {
   "id": "auto-cd7efef",
   "version": "v2026.12.11.65",

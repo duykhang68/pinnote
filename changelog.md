@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.66+266.e014e65] — 2 commits lên production
+<!-- deploy-entry sha=e014e65fd0fe17a3135b6c001c00ee0bc9f942be version=v2026.12.11.66+266.e014e65 run=48783854243 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 19:36:20 GMT+7 (2026-12-11T12:36:20.114Z)
+- **Commit deploy:** `e014e65fd0fe17a3135b6c001c00ee0bc9f942be` (ordinal 266)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48783854243 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +220 / −5 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e014e65` (netlog) stage 2 shared SSO session and Polar plan wiring [PRM-182]
+
+**docs**
+
+- `df5cfe5` (changelog) record successful Cloudflare deploy cd7efef [PRM-182] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| M | `src/App.tsx` | 8 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 77 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 102 | 1 |
+
 ## [v2026.12.11.65+264.cd7efef] — 2 commits lên production
 <!-- deploy-entry sha=cd7efefaa5ddfd7f46827670cdba86bea038ba1c version=v2026.12.11.65+264.cd7efef run=48783630555 -->
 
