@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T14:16:27.840Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T14:24:14.474Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-44a6857",
+  "version": "v2026.12.11.75+288.44a6857",
+  "publicVersion": "v2026.12.11.75",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 21:24:14 GMT+7",
+  "recordedAtIso": "2026-12-11T14:24:14.445Z",
+  "sha": "44a68574b808c50aa424e7e8e2a0d77827a72bc6",
+  "shortSha": "44a6857",
+  "ordinal": 288,
+  "runId": "48801824247",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48801824247",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 513,
+  "deletions": 16,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "a950edc",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]",
+    "body": ""
+   },
+   {
+    "shortSha": "8e3ad5e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e4a5733 [PRM-165] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "44a6857",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for GAS lookup and raw VCB parser [PRM-184]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 186,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0031-gas-sheet-lookup-raw-vcb-parser-prm184.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "gas/Code.gs",
+    "additions": 62,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "gas/README.md",
+    "additions": 25,
+    "deletions": 8
+   },
+   {
+    "status": "A",
+    "path": "scripts/build-netlog-forward-shortcut.py",
+    "additions": 108,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 81,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "e4a57331c9a658bfcd79a8588ae23a9800f47047"
+ },
  {
   "id": "deploy-e4a5733",
   "version": "v2026.12.11.74+285.e4a5733",
@@ -12441,6 +12534,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-44a6857",
+  "version": "v2026.12.11.75",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]",
+  "titleEn": "Netlog — GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]",
+  "changesVi": [
+   "Netlog — GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]"
+  ],
+  "changesEn": [
+   "Netlog — GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]"
+  ],
+  "sourceSha": "44a68574b808c50aa424e7e8e2a0d77827a72bc6",
+  "sourceShortSha": "44a6857"
+ },
  {
   "id": "auto-df8bcae",
   "version": "v2026.12.11.70",

@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.75+288.44a6857] — 3 commits lên production
+<!-- deploy-entry sha=44a68574b808c50aa424e7e8e2a0d77827a72bc6 version=v2026.12.11.75+288.44a6857 run=48801824247 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 21:24:14 GMT+7 (2026-12-11T14:24:14.445Z)
+- **Commit deploy:** `44a68574b808c50aa424e7e8e2a0d77827a72bc6` (ordinal 288)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48801824247 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +513 / −16 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `a950edc` (netlog) GAS spreadsheet lookup, raw VCB notification parser, shortcut generator [PRM-184]
+
+**docs**
+
+- `8e3ad5e` (changelog) record successful Cloudflare deploy e4a5733 [PRM-165] [skip ci]
+- `44a6857` (techblog) diary source for GAS lookup and raw VCB parser [PRM-184]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 186 | 0 |
+| A | `content/internal-techblog/0031-gas-sheet-lookup-raw-vcb-parser-prm184.md` | 19 | 0 |
+| M | `gas/Code.gs` | 62 | 7 |
+| M | `gas/README.md` | 25 | 8 |
+| A | `scripts/build-netlog-forward-shortcut.py` | 108 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 81 | 1 |
+
 ## [v2026.12.11.74+285.e4a5733] — 2 commits lên production
 <!-- deploy-entry sha=e4a57331c9a658bfcd79a8588ae23a9800f47047 version=v2026.12.11.74+285.e4a5733 run=48800487154 -->
 
