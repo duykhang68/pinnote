@@ -61,7 +61,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [codeText, setCodeText] = useState('');
   const [prefix, setPrefix] = useState('DAILY');
   const [discountType, setDiscountType] = useState<DiscountType>('percent');
@@ -253,7 +253,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             {fieldLabel('Thời lượng hiệu lực', 'Validity duration')}
             <select value={durationKey} onChange={(e) => setDurationKey(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
               {DURATION_PRESETS.map((p) => (
-                <option key={p.key} value={p.key}>{locale === 'vi' ? p.vi : p.en}</option>
+                <option key={p.key} value={p.key}>{p.en}</option>
               ))}
               <option value="custom">{pick({ vi: 'Tuỳ chỉnh ngày', en: 'Custom days' })}</option>
             </select>
@@ -268,7 +268,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
             {fieldLabel('Loại người dùng áp dụng', 'Target user type')}
             <select value={targetUserType} onChange={(e) => setTargetUserType(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
               {PROMO_TARGET_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{locale === 'vi' ? o.vi : o.en}</option>
+                <option key={o.value} value={o.value}>{o.en}</option>
               ))}
             </select>
           </label>
@@ -373,7 +373,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
                     <span>
-                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (locale === 'vi' ? targetLabel.vi : targetLabel.en) : code.targetUserType}</strong>
+                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (targetLabel.en) : code.targetUserType}</strong>
                     </span>
                     <span className="font-mono-num tabular-nums">
                       {pick({ vi: 'Hết hạn', en: 'Expires' })} {formatGmt7(code.expiresAt)}

@@ -56,7 +56,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
   onOpenUpgrade,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const containerRef = useRef<HTMLElement | null>(null);
   const impressionLoggedRef = useRef<string | null>(null);
   const spotLockedHeightPx = getAdSpotById(adsState, slotId)?.lockedHeightPx;

@@ -67,7 +67,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   onBackToWorkspace,
   onOpenFeatures,
 }) => {
-  const t = (vi: string, en: string) => (locale === 'en' ? en : vi);
+  const t = (vi: string, en: string) => en;
 
   const [duoIntroOpen, setDuoIntroOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);

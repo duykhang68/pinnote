@@ -98,7 +98,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   onRefreshRole,
   locale = 'vi',
 }) => {
-  const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: BilingualText) => (text.en);
   const [planId, setPlanId] = useState<PricingPlanId>(() => readPlanFromUrl());
   const [successMode] = useState(() => readSuccessFromUrl());
   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
@@ -560,7 +560,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             )}
             {promoMessage && (
               <p role={promoMessage.ok ? 'status' : 'alert'} className={`m-0 text-[11px] px-2.5 py-2 border ${promoMessage.ok ? 'text-[#137333] bg-[#E6F4EA] border-[#137333]' : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'}`}>
-                {locale === 'vi' ? promoMessage.vi : promoMessage.en}
+                {promoMessage.en}
               </p>
             )}
           </form>

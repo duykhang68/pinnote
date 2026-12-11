@@ -408,7 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
   const isVi = locale === 'vi';
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [showNewSpot, setShowNewSpot] = useState(false);
   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
   const [spotForm, setSpotForm] = useState({
@@ -1302,7 +1302,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
                 <LayoutGrid className="w-4 h-4 text-[#4285F4]" />
                 <span>
-                  AD Spot Manage · Quản lý vị trí quảng cáo
+                  AD Spot Manage
                   <span className="block text-[9px] font-medium text-[#5F6368]">
                     Ad spots: id, surface, locked height (CLS = 0), routes, status, priority and campaign bindings
                   </span>

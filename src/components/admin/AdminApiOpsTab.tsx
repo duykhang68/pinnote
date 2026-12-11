@@ -59,7 +59,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [query, setQuery] = useState('');
   const [guideSearch, setGuideSearch] = useState('');
   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');

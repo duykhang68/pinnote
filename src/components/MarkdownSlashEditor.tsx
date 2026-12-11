@@ -154,7 +154,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
   onCursorChange,
   editorRef,
 }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const parsedLines = useMemo(() => parseLinesWithContext(value), [value]);
   const rawLines = useMemo(() => value.split('\n'), [value]);
 

@@ -132,7 +132,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   onBackToWorkspace,
   onToast,
 }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
@@ -391,7 +391,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
                 </div>
                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] space-y-1">
                   <div className="text-sm font-bold text-[var(--ws-ink)]">
-                    Aa Bb Cc · Ghi chú siêu tốc 2 màn hình
+                    Aa Bb Cc · Dual-screen quick notes
                   </div>
                   <div className="text-xs font-medium text-[var(--ws-muted)]">
                     Regular 400 · Medium 500 · SemiBold 600 · Bold 700
@@ -1034,7 +1034,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
               </span>
             </div>
             <p className="text-xs text-[#5F6368]">
-              Thông cáo báo chí &amp; Thông báo từ Ban Quản Trị
+              Official press releases and notices from the PinNote team
             </p>
           </div>
 

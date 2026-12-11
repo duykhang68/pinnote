@@ -335,7 +335,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
 
   return (
     <nav
-      aria-label="Đường dẫn điều hướng · Breadcrumb"
+      aria-label="Breadcrumb"
       className="relative z-20 flex h-[40px] shrink-0 items-center gap-1 border-b border-[#DADCE0] bg-white px-2.5 sm:px-3 print:hidden"
     >
       {parentSegment && (
@@ -365,7 +365,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
                   <ChevronRight className="w-3 h-3 shrink-0 text-[#BDC1C6]" aria-hidden="true" />
                   <button
                     type="button"
-                    aria-label="Thêm cấp đường dẫn · More trail levels"
+                    aria-label="More trail levels"
                     aria-expanded={openMenuKey === '__ellipsis'}
                     onClick={() => setOpenMenuKey(openMenuKey === '__ellipsis' ? null : '__ellipsis')}
                     className="flex h-[40px] items-center px-1.5 font-mono-num text-[11px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer"
@@ -382,8 +382,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       {onCopyCurrentLink && (
         <button
           type="button"
-          aria-label="Sao chép link trang này · Copy this page link"
-          title="Sao chép link trang này · Copy this page link"
+          aria-label="Copy this page link"
+          title="Copy this page link"
           onClick={() => {
             onCopyCurrentLink();
             setCopied(true);

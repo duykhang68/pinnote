@@ -55,7 +55,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [label, setLabel] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);

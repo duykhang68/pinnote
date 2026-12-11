@@ -32,7 +32,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
   onUpgradeLifetime,
   onClose,
 }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
   const { words, chars } = countWordsAndChars(note.content);
   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —

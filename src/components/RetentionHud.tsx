@@ -28,7 +28,7 @@ interface RetentionHudProps {
 }
 
 export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, paused = false }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [displaySeconds, setDisplaySeconds] = useState(0);
   const [isActive, setIsActive] = useState(false);
   const [loaded, setLoaded] = useState(false);

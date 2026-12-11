@@ -89,7 +89,7 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
   const t = (key: string): string => {
     const entry = IP_COPY[key];
     if (!entry) return key;
-    return locale === 'vi' ? entry.vi : entry.en;
+    return entry.en;
   };
   const [stored, setStored] = useState<StoredState>(() => loadInnerPeaceState());
   const [nowTick, setNowTick] = useState(() => Date.now());

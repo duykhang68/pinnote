@@ -65,7 +65,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   // Separate system notices (notice/urgent) vs Press Releases (press)
   const systemNotices = notices.filter((n) => n.category !== 'press');
   const pressReleases = notices.filter((n) => n.category === 'press');

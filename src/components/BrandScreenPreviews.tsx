@@ -21,7 +21,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
   viewport,
   locale = 'vi',
 }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const isV1 = version === 'v1';
   const isDuo = viewport === 'duo';
 

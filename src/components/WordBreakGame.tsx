@@ -188,7 +188,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
   locale = 'vi',
   showRetentionHud = false,
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
   const [lifetimePoints, setLifetimePoints] = useState<number>(
     () => loadWordBreakScore(googleSub).lifetimePoints

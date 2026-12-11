@@ -51,7 +51,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
   onExitFocus,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
   // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user

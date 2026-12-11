@@ -19,7 +19,7 @@ import {
 const BucketBar: React.FC<{ bucket: DemographicBucket; locale?: 'vi' | 'en' }> = ({ bucket, locale = 'vi' }) => (
   <div className="flex items-center gap-2 text-[11px]">
     <span className="w-[118px] shrink-0 truncate text-[#3C4043]">
-      {locale === 'vi' ? bucket.vi : bucket.en}
+      {bucket.en}
     </span>
     <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
       <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
@@ -50,7 +50,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const insights = computeSmartInsights(adminState);
   const demographicSummary = aggregateDemographics(
     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
@@ -210,7 +210,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
               </div>
             ) : (
               <div className="h-[88px] flex items-center justify-center border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
-                Chưa có doanh thu thật · No real revenue yet
+                No real revenue yet
               </div>
             )}
           </div>

@@ -33,7 +33,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
   onShowIOSModal,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [completedSteps, setCompletedSteps] = useState<number[]>([1]);
 
   const toggleStep = (step: number) => {

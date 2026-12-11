@@ -76,7 +76,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
   onClose,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [activeView, setActiveView] = useState<'controls' | 'audit'>('controls');
   const [clipTitle, setClipTitle] = useState('');
   const [clipText, setClipText] = useState('');

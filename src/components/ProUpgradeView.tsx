@@ -76,7 +76,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: BilingualText) => (text.en);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
   const [activationProof, setActivationProof] = useState('');
   const [activationError, setActivationError] = useState('');
@@ -530,7 +530,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                           : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'
                       }`}
                     >
-                      <span>{locale === 'vi' ? promoResult.vi : promoResult.en}</span>
+                      <span>{promoResult.en}</span>
                     </p>
                   )}
                 </form>

@@ -14,13 +14,13 @@ function resolvePreferredLocale(locale?: 'vi' | 'en'): 'vi' | 'en' {
   if (locale === 'vi' || locale === 'en') return locale;
   if (typeof window !== 'undefined') {
     const param = new URLSearchParams(window.location.search).get('lang');
-    if (param === 'vi' || param === 'en') return param;
+    if (param === 'en') return 'en';
     try {
       const saved = window.localStorage.getItem('pinnote_ui_locale_v1');
-      if (saved === 'vi' || saved === 'en') return saved;
+      if (saved === 'en') return 'en';
     } catch { /* ignore */ }
   }
-  return 'vi';
+  return 'en';
 }
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({

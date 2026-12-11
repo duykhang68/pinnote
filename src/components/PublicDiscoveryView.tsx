@@ -77,7 +77,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
   const faqSectionRef = useRef<HTMLElement | null>(null);
   const guideTocRef = useRef<HTMLElement | null>(null);
   const copy = LOCALE_COPY[locale];
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
 
   useSmartJumpExpand('discovery-faq', () => setFaqSectionOpen(true), faqSectionRef);
   useSmartJumpExpand('guide-toc', () => setGuideTocOpen(true), guideTocRef);

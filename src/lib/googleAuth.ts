@@ -456,7 +456,7 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
   }
 
   const pair = AUTH_ERROR_COPY[code];
-  if (pair) return locale === 'vi' ? pair.vi : pair.en;
+  if (pair) return pair.en;
   // PRM-167: surface the technical code in the default branch, e.g.
   // "(auth/argument-error)", so unknown Firebase failures stay diagnosable.
   const codeSuffix = code ? ` (${code})` : '';

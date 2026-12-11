@@ -40,9 +40,9 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
     if (!this.state.hasError) return this.props.children;
     const isVi = (() => {
       try {
-        return window.localStorage.getItem('pinnote_ui_locale_v1') !== 'en';
+        return false;
       } catch {
-        return true;
+        return false;
       }
     })();
 

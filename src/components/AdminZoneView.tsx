@@ -270,7 +270,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
   const [adminSearch, setAdminSearch] = useState('');
   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
-  const pick = useCallback((vi: string, en: string) => (locale === 'vi' ? vi : en), [locale]);
+  const pick = useCallback((vi: string, en: string) => en, [locale]);
   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
@@ -1057,7 +1057,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <LayoutGrid className="w-3.5 h-3.5" />
               <span>
                 AD Spot Manage
-                <span className="block text-[9px] font-medium opacity-80">Quản lý vị trí quảng cáo ({directAdsState.spots?.length ?? 3})</span>
+                <span className="block text-[9px] font-medium opacity-80">Manage ad placements ({directAdsState.spots?.length ?? 3})</span>
               </span>
             </button>
             <button

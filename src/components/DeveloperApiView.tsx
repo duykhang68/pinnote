@@ -138,7 +138,7 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
   onActivateAddOn,
   onRefreshState,
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   // Vietnamese renderings for lib-sourced catalog copy (apiTierPolicy stays
   // the English canonical source; these maps localize display only).
   const TIER_API_LABEL_VI: Record<string, string> = {

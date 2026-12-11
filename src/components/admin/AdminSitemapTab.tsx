@@ -40,7 +40,7 @@ function truncateMiddle(path: string, budget: number): string {
  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
  */
 export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [entries, setEntries] = useState<SitemapEntry[]>([]);
   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
   const [loading, setLoading] = useState(true);

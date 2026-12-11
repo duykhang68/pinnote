@@ -249,7 +249,7 @@ export function buildBrandDemographicReport(opts: {
   };
 
   const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
-  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
+  const topLine = (b: DemographicBucket) => `${b.en} ${b.count} (${b.pct}%)`;
   const lines: string[] = [
     opts.locale === 'vi'
       ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`

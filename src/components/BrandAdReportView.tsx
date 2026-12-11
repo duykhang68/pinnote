@@ -1049,13 +1049,13 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
                     <UserRound className="w-3.5 h-3.5" /> {t.ageGroups}
                   </div>
                   {demographicReport.summary.ageBreakdown.map((b) => (
-                    <BucketBar key={`age-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
+                    <BucketBar key={`age-${b.key}`} bucket={b} label={b.en} />
                   ))}
                 </div>
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-bold uppercase text-[#5F6368]">{t.gender}</div>
                   {demographicReport.summary.genderBreakdown.map((b) => (
-                    <BucketBar key={`gender-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
+                    <BucketBar key={`gender-${b.key}`} bucket={b} label={b.en} />
                   ))}
                 </div>
                 <div className="space-y-1.5">

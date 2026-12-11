@@ -30,7 +30,7 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
   onClose,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   return (
     <div
       role="region"

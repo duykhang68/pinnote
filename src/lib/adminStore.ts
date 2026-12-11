@@ -151,13 +151,57 @@ export function isTechBlogPubliclyVisible(
   return true;
 }
 
+export const OFFICIAL_PRESS_RELEASE_ID = 'ntc-press-english-first-2026';
+
+/**
+ * Official US English-first press release (PRM-170), published on the public
+ * Notices & Press Releases surface at /branding-identity#notices. Merged by
+ * fixed id at load time so it is always visible regardless of stored state.
+ */
+export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
+  id: OFFICIAL_PRESS_RELEASE_ID,
+  category: 'press',
+  headline: 'PinNote Goes English-First: One Quiet, Dual-Screen Workspace for Notes, Words, and Stillness',
+  subtitle:
+    'shday.app launches its US English-first experience across the full product suite — dual-screen notes, word games, Pet Club, and Inner Peace with a new lights-out focus mode.',
+  body: [
+    '## PinNote today: English-first, everywhere',
+    '',
+    'PinNote (shday.app) is an offline-first quick-notes platform built around a simple discipline: **flat 0px design, zero shadows, and zero layout shift (CLS = 0)** — on every screen, from iPhone Duo to desktop.',
+    '',
+    'Today, the entire product speaks one clear language: **US English**. Every screen, label, and message now ships in crisp, 1-second-scannable English, so nothing stands between you and your thought.',
+    '',
+    '## The product suite',
+    '',
+    '- **[PinNote Notes](/pinnote)** — dual-screen (780px) scratchpad notes with instant capture, Markdown slash commands, offline-first storage, and encrypted cross-device backup.',
+    '- **[Word Break](/word-break)** — a fast daily word game for a one-minute reset between deep-work blocks.',
+    '- **[Pet Club](/pet-club)** — collectible pixel companions that grow with your quiet minutes, earned through presence, never grind.',
+    '- **[Inner Peace](/inner-peace)** — guided quiet sessions with a growing peace-tree, gentle 25/5 rhythm or one still stretch, and a new **lights-out mode** that dims everything except the clock, the tree, and the time remaining.',
+    '',
+    '## Why English-first',
+    '',
+    'PinNote was born bilingual. Every surface carried two languages at once — and something was always lost in the stack. Going English-first means one voice, instantly understood by the largest audience, with the same calm engineering underneath: no rounded corners, no drop shadows, no layout shift, and screens that keep your place through a reload or a sleeping tab.',
+    '',
+    '## Availability',
+    '',
+    'The English-first experience is live now for everyone at [shday.app](https://shday.app) — as a PWA and a Chrome extension (Manifest V3), with no account required for local notes. Paid plans, Polar checkout, and VietQR payment continue exactly as before; only the language changed — and everything got clearer.',
+    '',
+    '> "One language. Zero clutter. Your notes, at the speed of thought." — PinNote',
+  ].join('\n'),
+  publishDate: '2026-12-11',
+  status: 'published',
+  pinnedToHeader: false,
+  author: 'PinNote Corporate Communications',
+  markdownEnabled: true,
+};
+
 export function createInitialAdminState(): AdminStoreState {
   return {
     version: 1,
     users: [],
     orders: [],
     changelogs: [],
-    notices: [],
+    notices: [OFFICIAL_PRESS_RELEASE],
     brandingKit: {
       brandName: 'PinNote',
       monogram: 'PN',
@@ -404,9 +448,11 @@ export function loadAdminStateSync(): AdminStoreState {
       changelogs: (Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs).filter(
         (entry) => !LEGACY_SEED_CHANGELOG_IDS.has(entry.id)
       ),
-      notices: (Array.isArray(parsed.notices) ? parsed.notices : fallback.notices).filter(
-        (notice) => !LEGACY_SEED_NOTICE_IDS.has(notice.id)
-      ),
+      notices: [OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
+        .filter(
+          (notice, idx, arr) =>
+            !LEGACY_SEED_NOTICE_IDS.has(notice.id) && arr.findIndex((n) => n.id === notice.id) === idx
+        ),
       brandingKit: parsed.brandingKit
         ? {
             ...fallback.brandingKit,

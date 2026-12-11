@@ -46,7 +46,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
  * menu visit-frequency ranking measured on this device.
  */
 export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
@@ -271,7 +271,7 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
             {menuRanking.map((row) => (
               <div key={row.tab} className="flex items-center gap-2 text-[11px]">
                 <span className="w-[132px] shrink-0 min-w-0">
-                  <span className="block truncate font-semibold text-[#202124]">{locale === 'vi' ? row.vi : row.en}</span>
+                  <span className="block truncate font-semibold text-[#202124]">{row.en}</span>
                 </span>
                 <span className="flex-1 h-[12px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
                   <span

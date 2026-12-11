@@ -9,7 +9,7 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose, locale = 'vi' }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const receiptNo = order.receiptNumber || `RCP-${order.orderCode.replace(/^PN-/, '')}`;
   const issuedDate = order.processedAt
     ? new Date(order.processedAt).toLocaleString('en-US', {

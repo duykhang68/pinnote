@@ -25,7 +25,7 @@ export const PricingLivePreview: React.FC<PricingLivePreviewProps> = ({
   sectionId = 'pricing-sandbox',
   defaultOpen = false,
 }) => {
-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pick = (vi: string, en: string) => en;
   const [expanded, setExpanded] = useState(defaultOpen);
   const [value, setValue] = useState(() => (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN));
   const toastedRef = useRef(false);

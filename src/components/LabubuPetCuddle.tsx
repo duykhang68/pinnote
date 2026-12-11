@@ -90,7 +90,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   onOpenUpgrade,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const accountKey = `${googleSub ?? 'guest'}:${isPaidLoggedIn ? 'paid' : 'ephemeral'}`;
   const [sanctuary, setSanctuary] = useState<LabubuSanctuaryState>(() =>
     isPaidLoggedIn && googleSub ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub) : createEmptySanctuary(googleSub ?? 'guest')

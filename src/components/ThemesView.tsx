@@ -19,7 +19,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
   onOpenUpgrade,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   // PRM-153: contextual upsell — tapping a locked theme shows an inline
   // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);

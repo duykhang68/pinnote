@@ -53,7 +53,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [demoAgeGroup, setDemoAgeGroup] = useState('');
   const [demoGender, setDemoGender] = useState('');
   const [demoLocation, setDemoLocation] = useState('');
@@ -270,7 +270,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 <select value={demoGender} onChange={(e) => setDemoGender(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
                   <option value="">{pick({ vi: 'Chưa cập nhật', en: 'Unspecified' })}</option>
                   {GENDER_OPTIONS.map((g) => (
-                    <option key={g.value} value={g.value}>{locale === 'vi' ? g.vi : g.en}</option>
+                    <option key={g.value} value={g.value}>{g.en}</option>
                   ))}
                 </select>
               </label>

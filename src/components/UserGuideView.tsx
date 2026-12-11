@@ -60,7 +60,7 @@ const BilingualBlock: React.FC<{
   className?: string;
   locale?: SupportedLocale;
 }> = ({ text, variant = 'body', className = '', locale = 'vi' }) => {
-  const active = locale === 'en' ? text.en : text.vi;
+  const active = text.en;
   if (variant === 'hero') {
     return (
       <div className={className}>
@@ -123,7 +123,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [activeRole, setActiveRole] = useState<UserGuideRoleId>(() =>
     resolveValidRole(initialRole)
   );

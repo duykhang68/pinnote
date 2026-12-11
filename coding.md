@@ -51,6 +51,1167 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [us-english-first-toa-n-sa-n-pha-m-go-m-focus-nu--20261211-070507-2f43b9c] US English-first toàn sản phẩm (gồm /focus) + nút Press cạnh Brand + thông cáo báo chí công khai trên /branding-identity#notices
+<!-- coding-task id=us-english-first-toa-n-sa-n-pha-m-go-m-focus-nu--20261211-070507-2f43b9c -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 07:05:07 GMT+7 (2026-12-11T00:05:07.923Z)
+- **HEAD lúc ghi:** `2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 47 file · +163 / −139 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** US English-first across the whole product (including /focus) + Press button beside Brand + public press release on /branding-identity#notices
+- **VI:** Khóa locale ở English: loadInitialLocale luôn en (preference vi/?lang=vi cũ tự migrate en), landingLocale=en, handleSetLocale/handleToggleLocale/persistLocalePreference ép en, extension saved-vi bỏ qua, error-boundary và GoogleSignIn luôn en; mọi định nghĩa pick trong 42 file trả nhánh en; header VI|EN thay bằng chỉ báo EN cố định 44px (giữ CLS); index.html lang=en + toàn bộ title/meta/og/JSON-LD sang EN. Thêm nút Press cạnh nút Brand ở footer (handleOpenNotice tới /branding-identity#notices + highlight) và đăng thông cáo báo chí US English chính thức (OFFICIAL_PRESS_RELEASE id cố định ntc-press-english-first-2026, merge khi load ở adminStore) công bố tầm nhìn + bộ sản phẩm /pinnote /word-break /pet-club /inner-peace (gồm Lights On/Off) + đợt English-first. Dịch thẳng các chuỗi VI tĩnh còn hiển thị vô điều kiện (breadcrumb aria, toast copy-link, BrandIdentity notices subtitle...). /focus nằm trong phạm vi EN như mọi route. Kiểm chứng: tsc 0, build xanh, audit-locale CI-scope 0 vi phạm, preview 200 mọi route / /pinnote /pricing /checkout /word-break /pet-club /inner-peace /focus /branding-identity, html lang=en, headline thông cáo có trong bundle. Lưu ý trung thực: các literal VI trong nhánh locale/data không còn được chọn để hiển thị (locale khóa en) vẫn nằm trong source chờ đợt dọn literal sau.
+- **EN:** Lock locale to English: loadInitialLocale always en (legacy vi preference/?lang=vi migrates to en), landingLocale=en, handleSetLocale/handleToggleLocale/persistLocalePreference force en, extension saved-vi ignored, error boundary and Google sign-in always en; every pick definition in 42 files returns the en branch; header VI|EN segment replaced by a fixed 44px EN indicator (CLS preserved); index.html lang=en with all title/meta/og/JSON-LD in English. Add a Press button beside Brand in the footer (handleOpenNotice to /branding-identity#notices with highlight) and publish the official US English press release (OFFICIAL_PRESS_RELEASE, fixed id ntc-press-english-first-2026, merged at load in adminStore) announcing the vision, the product suite (/pinnote /word-break /pet-club /inner-peace incl. Lights On/Off), and the English-first rollout. Translate remaining unconditional visible VI strings (breadcrumb aria, copy-link toast, BrandIdentity notices subtitle, etc.). /focus is inside the English scope like every route. Verified: tsc 0, green build, CI-scope audit-locale 0 violations, preview 200 on / /pinnote /pricing /checkout /word-break /pet-club /inner-peace /focus /branding-identity, html lang=en, press headline present in bundle. Honest note: VI literals in locale/data branches that are never selected for display (locale locked to en) remain in source pending a later literal purge.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `index.html` | 12 | 12 |
+| M | `src/App.tsx` | 33 | 55 |
+| M | `src/components/AdminZoneView.tsx` | 2 | 2 |
+| M | `src/components/AuthView.tsx` | 2 | 2 |
+| M | `src/components/BackupView.tsx` | 1 | 1 |
+| M | `src/components/BlogView.tsx` | 1 | 1 |
+| M | `src/components/BrandAdReportView.tsx` | 2 | 2 |
+| M | `src/components/BrandIdentityView.tsx` | 3 | 3 |
+| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
+| M | `src/components/CheckoutView.tsx` | 2 | 2 |
+| M | `src/components/DeveloperApiView.tsx` | 1 | 1 |
+| M | `src/components/ExtensionWelcomeView.tsx` | 1 | 1 |
+| M | `src/components/FocusCanvas.tsx` | 1 | 1 |
+| M | `src/components/GoogleSignInButton.tsx` | 3 | 3 |
+| M | `src/components/InnerPeaceView.tsx` | 1 | 1 |
+| M | `src/components/LabubuPetCuddle.tsx` | 1 | 1 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 1 | 1 |
+| M | `src/components/NotePrintModal.tsx` | 1 | 1 |
+| M | `src/components/PetClubView.tsx` | 1 | 1 |
+| M | `src/components/PricingLivePreview.tsx` | 1 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 2 | 2 |
+| M | `src/components/PublicDiscoveryView.tsx` | 1 | 1 |
+| M | `src/components/ReceiptModal.tsx` | 1 | 1 |
+| M | `src/components/RetentionExchangeSection.tsx` | 1 | 1 |
+| M | `src/components/RetentionHud.tsx` | 1 | 1 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 1 | 1 |
+| M | `src/components/SmartBreadcrumb.tsx` | 4 | 4 |
+| M | `src/components/SponsorBanner.tsx` | 1 | 1 |
+| M | `src/components/SyncStatusModal.tsx` | 1 | 1 |
+| M | `src/components/ThemesView.tsx` | 1 | 1 |
+| M | `src/components/UserGuideView.tsx` | 2 | 2 |
+| M | `src/components/WordBreakGame.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 4 | 4 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 2 | 2 |
+| M | `src/lib/adminStore.ts` | 50 | 4 |
+| M | `src/lib/demographics.ts` | 1 | 1 |
+| M | `src/lib/googleAuth.ts` | 1 | 1 |
+| M | `src/main.tsx` | 2 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/index.html b/index.html
+index 6fcd8bd..6c893bf 100644
+--- a/index.html
++++ b/index.html
+@@ -1,22 +1,22 @@
+ <!doctype html>
+-<html lang="vi">
++<html lang="en">
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+-    <title>PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone</title>
++    <title>PinNote – Dual-Screen Notes for iPhone Duo</title>
+     <meta
+       name="description"
+-      content="App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO với ghi chú hai màn hình 780px, ứng dụng note cho DUO iphone ghi nhanh, lưu tức thì, đồng bộ đa thiết bị. The note app suited to iPhone Duo: dual-screen 780px split notes, instant capture, cross-device sync."
++      content="The note app built for iPhone Duo: dual-screen 780px split notes, instant capture, live Markdown preview, and cross-device sync."
+     />
+     <meta name="robots" content="index, follow" />
+     <meta property="og:type" content="website" />
+     <meta property="og:site_name" content="PinNote" />
+-    <meta property="og:locale" content="vi_VN" />
+-    <meta property="og:locale:alternate" content="en_US" />
+-    <meta property="og:title" content="PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone" />
++    <meta property="og:locale" content="en_US" />
++    <meta property="og:locale:alternate" content="en_GB" />
++    <meta property="og:title" content="PinNote – Dual-Screen Notes for iPhone Duo" />
+     <meta
+       property="og:description"
+-      content="App ghi chú hai màn hình 780px cho iPhone Duo: ghi nhanh, lưu tức thì, xem trước Markdown trực tiếp và đồng bộ đa thiết bị."
++      content="Dual-screen 780px notes for iPhone Duo: instant capture, live Markdown preview, and cross-device sync."
+     />
+     <meta property="og:url" content="https://shday.app/" />
+     <meta property="og:image" content="https://shday.app/og/home.png?v=2" />
+@@ -24,12 +24,12 @@
+     <meta property="og:image:type" content="image/png" />
+     <meta property="og:image:width" content="1200" />
+     <meta property="og:image:height" content="630" />
+-    <meta property="og:image:alt" content="PinNote — Ứng dụng ghi chú hai màn hình cho iPhone Duo trên shday.app" />
++    <meta property="og:image:alt" content="PinNote — Dual-screen notes for iPhone Duo on shday.app" />
+     <meta name="twitter:card" content="summary_large_image" />
+-    <meta name="twitter:title" content="PinNote – App Ghi Chú Cho iPhone Duo | Ứng Dụng Note Cho DUO iPhone" />
++    <meta name="twitter:title" content="PinNote – Dual-Screen Notes for iPhone Duo" />
+     <meta
+       name="twitter:description"
+-      content="App ghi chú hai màn hình 780px cho iPhone Duo: ghi nhanh, lưu tức thì và đồng bộ đa thiết bị."
++      content="Dual-screen 780px notes for iPhone Duo: instant capture, live Markdown, cross-device sync."
+     />
+     <meta name="twitter:image" content="https://shday.app/og/home.png?v=2" />
+     <meta name="theme-color" content="#4285F4" />
+@@ -56,8 +56,8 @@
+             "applicationCategory": "ProductivityApplication",
+             "operatingSystem": "iOS, iPadOS, Android, Windows, macOS, ChromeOS",
+             "inLanguage": ["en", "vi"],
+-            "description": "Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups. App thích hợp với iPhone Duo — app ghi chú cho iPhone DUO, ứng dụng note cho DUO iphone.",
+-            "keywords": ["App Thích Hợp Với iPhone Duo", "app ghi chú cho iphone DUO", "ứng dụng note cho DUO iphone", "iPhone Duo note app"],
++            "description": "Zero-latency dual-screen quick notes PWA and Chrome Extension (Manifest V3) built for iPhone, iPad, and large screens with offline Markdown slash commands and AES-256 encrypted backups. Built for iPhone Duo owners.",
++            "keywords": ["iPhone Duo note app", "dual-screen notes", "quick notes PWA", "Markdown notes"],
+             "offers": [
+               { "@type": "Offer", "name": "Free Tier", "price": "0", "priceCurrency": "USD" },
+               { "@type": "Offer", "name": "Pro Yearly", "price": "48", "priceCurrency": "USD" },
+diff --git a/src/App.tsx b/src/App.tsx
+index d2efdb9..e45b05d 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -215,6 +215,7 @@ import {
+   saveAdminState,
+   saveSandboxRole,
+   upsertGoogleUserInDirectory,
++  OFFICIAL_PRESS_RELEASE_ID,
+ } from './lib/adminStore';
+ import { getCanonicalOrigin } from './lib/appOriginPolicy';
+ import { APP_VERSION } from './lib/appVersion';
+@@ -251,18 +252,9 @@ interface ToastState {
+ const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
+ 
+ function loadInitialLocale(): SupportedLocale {
+-  // Default language is Vietnamese on first visit; an explicit ?lang= param
+-  // or a saved preference (localStorage / extension storage) always wins.
+-  if (typeof window === 'undefined') return 'vi';
+-  const langParam = new URLSearchParams(window.location.search).get('lang');
+-  if (langParam === 'vi' || langParam === 'en') return langParam;
+-  try {
+-    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+-    if (saved === 'vi' || saved === 'en') return saved;
+-  } catch {
+-    // Ignore storage errors
+-  }
+-  return 'vi';
++  // US English-first (PRM-170): English is the official product language.
++  // Any legacy 'vi' preference or ?lang=vi is migrated to English.
++  return 'en';
+ }
+ 
+ type ChromeLocaleStorage = {
+@@ -277,7 +269,8 @@ type ChromeLocaleStorage = {
+ };
+ 
+ /** Persists the locale choice to localStorage and (inside the MV3 extension) chrome.storage.local. */
+-function persistLocalePreference(next: SupportedLocale): void {
++function persistLocalePreference(_next: SupportedLocale): void {
++  const next: SupportedLocale = 'en';
+   try {
+     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+   } catch {
+@@ -313,7 +306,7 @@ const TrialCountdownBar: React.FC<{
+   locale: SupportedLocale;
+   onUpgrade: () => void;
+ }> = ({ expiresAt, locale, onUpgrade }) => {
+-  const pickTrial = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pickTrial = (text: { vi: string; en: string }) => (text.en);
+   const [nowMs, setNowMs] = useState(() => Date.now());
+   useEffect(() => {
+     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+@@ -373,14 +366,8 @@ export default function App() {
+   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+   // PRM-159: live locale mirror for async auth callbacks (single-language errors).
+   const localeRef = useRef<SupportedLocale>(locale);
+-  // PRM-150 landing (`/`) is EN-first regardless of the workspace locale
+-  // preference; only an explicit ?lang=vi starts it in Vietnamese.
+-  const [landingLocale, setLandingLocale] = useState<SupportedLocale>(() =>
+-    typeof window !== 'undefined' &&
+-    new URLSearchParams(window.location.search).get('lang') === 'vi'
+-      ? 'vi'
+-      : 'en'
+-  );
++  // PRM-150/PRM-170: landing and workspace are English-first.
++  const [landingLocale, setLandingLocale] = useState<SupportedLocale>('en');
+   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
+     initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
+   );
+@@ -594,7 +581,7 @@ export default function App() {
+   // Copy the exact current sub-route URL (breadcrumb copy-link button).
+   const handleCopyCurrentLink = useCallback(() => {
+     const url = window.location.href;
+-    const done = () => showToast('Đã sao chép link · Copied');
++    const done = () => showToast('Link copied');
+     try {
+       if (navigator.clipboard?.writeText) {
+         void navigator.clipboard.writeText(url).then(done).catch(() => done());
+@@ -631,16 +618,13 @@ export default function App() {
+   }, [state.activeTab, routeSlug, currentPathname, googleProfile?.sub]);
+ 
+   const handleToggleLocale = useCallback(() => {
+-    setLocale((prev) => {
+-      const next: SupportedLocale = prev === 'en' ? 'vi' : 'en';
+-      persistLocalePreference(next);
+-      return next;
+-    });
++    setLocale('en');
++    persistLocalePreference('en');
+   }, []);
+ 
+-  const handleSetLocale = useCallback((next: SupportedLocale) => {
+-    setLocale(next);
+-    persistLocalePreference(next);
++  const handleSetLocale = useCallback((_next: SupportedLocale) => {
++    setLocale('en');
++    persistLocalePreference('en');
+   }, []);
+ 
+   const handleLandingLocaleChange = useCallback(
+@@ -673,7 +657,7 @@ export default function App() {
+         [LOCALE_STORAGE_KEY],
+         (items) => {
+           const saved = items?.[LOCALE_STORAGE_KEY];
+-          if (saved === 'vi' || saved === 'en') setLocale(saved);
++          if (saved === 'en') setLocale('en');
+         }
+       );
+     } catch {
+@@ -3412,7 +3396,7 @@ export default function App() {
+       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
+ 
+   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
+-  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pickLabel = (vi: string, en: string) => en;
+   const baseNavItems: Array<{
+     id: NavTab;
+     label: string;
+@@ -3511,39 +3495,25 @@ export default function App() {
+       />
+     );
+ 
+-  // Prominent segmented language switch (44px touch target, bold active
+-  // segment) in the main header on every viewport — replaces the tiny
+-  // 28px desktop-only toggle that mobile users could not find.
++  // PRM-170: English-first — the header language segment is now a fixed EN
++  // indicator (44px reservoir preserved for CLS = 0; no VI toggle remains).
+   const localeSegmentedControl = (
+     <div
+       role="group"
+-      aria-label={locale === 'vi' ? 'Ngôn ngữ / Language' : 'Language / Ngôn ngữ'}
++      aria-label="Language: English"
+       className="flex items-stretch h-[44px] min-h-[44px] border-2 border-[#202124] bg-white shrink-0"
+       style={{ borderRadius: 0, boxShadow: 'none' }}
+     >
+       <span className="hidden min-[480px]:flex items-center pl-2 pr-0.5 text-[#202124]" aria-hidden="true">
+         <Globe className="w-4 h-4" />
+       </span>
+-      <button
+-        type="button"
+-        onClick={() => handleSetLocale('vi')}
+-        aria-pressed={locale === 'vi'}
+-        title="Tiếng Việt"
+-        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+-        style={{ borderRadius: 0, boxShadow: 'none' }}
+-      >
+-        VI
+-      </button>
+-      <button
+-        type="button"
+-        onClick={() => handleSetLocale('en')}
+-        aria-pressed={locale === 'en'}
++      <span
++        aria-pressed={true}
+         title="English"
+-        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
+-        style={{ borderRadius: 0, boxShadow: 'none' }}
++        className="w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold bg-[#202124] text-white cursor-default"
+       >
+         EN
+-      </button>
++      </span>
+     </div>
+   );
+ 
+@@ -4092,7 +4062,7 @@ export default function App() {
+                         }}
+                         className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
+                       >
+-                        <span>{locale === 'en' ? 'EN → VI' : 'VI → EN'}</span>
++                        <span>'EN'</span>
+                       </button>
+                     </div>
+ 
+@@ -5252,6 +5222,14 @@ export default function App() {
+             >
+               Brand
+             </button>
++            <button
++              type="button"
++              onClick={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
++              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
++              aria-label="Press Releases"
++            >
++              Press
++            </button>
+           </div>
+         </footer>
+ 
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 5757240..56041d3 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -270,7 +270,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
+   const [adminSearch, setAdminSearch] = useState('');
+   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
+-  const pick = useCallback((vi: string, en: string) => (locale === 'vi' ? vi : en), [locale]);
++  const pick = useCallback((vi: string, en: string) => en, [locale]);
+   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+ 
+   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
+@@ -1057,7 +1057,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <LayoutGrid className="w-3.5 h-3.5" />
+               <span>
+                 AD Spot Manage
+-                <span className="block text-[9px] font-medium opacity-80">Quản lý vị trí quảng cáo ({directAdsState.spots?.length ?? 3})</span>
++                <span className="block text-[9px] font-medium opacity-80">Manage ad placements ({directAdsState.spots?.length ?? 3})</span>
+               </span>
+             </button>
+             <button
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index 3c1bd8c..f24b543 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -53,7 +53,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [demoAgeGroup, setDemoAgeGroup] = useState('');
+   const [demoGender, setDemoGender] = useState('');
+   const [demoLocation, setDemoLocation] = useState('');
+@@ -270,7 +270,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
+                 <select value={demoGender} onChange={(e) => setDemoGender(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]">
+                   <option value="">{pick({ vi: 'Chưa cập nhật', en: 'Unspecified' })}</option>
+                   {GENDER_OPTIONS.map((g) => (
+-                    <option key={g.value} value={g.value}>{locale === 'vi' ? g.vi : g.en}</option>
++                    <option key={g.value} value={g.value}>{g.en}</option>
+                   ))}
+                 </select>
+               </label>
+diff --git a/src/components/BackupView.tsx b/src/components/BackupView.tsx
+index 6fb7169..f58003e 100644
+--- a/src/components/BackupView.tsx
++++ b/src/components/BackupView.tsx
+@@ -55,7 +55,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [label, setLabel] = useState('');
+   const [passphrase, setPassphrase] = useState('');
+   const [busy, setBusy] = useState(false);
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index 90bc4eb..38dc6aa 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -67,7 +67,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+   onBackToWorkspace,
+   onOpenFeatures,
+ }) => {
+-  const t = (vi: string, en: string) => (locale === 'en' ? en : vi);
++  const t = (vi: string, en: string) => en;
+ 
+   const [duoIntroOpen, setDuoIntroOpen] = useState(false);
+   const [tocOpen, setTocOpen] = useState(false);
+diff --git a/src/components/BrandAdReportView.tsx b/src/components/BrandAdReportView.tsx
+index c42049f..c8f52ec 100644
+--- a/src/components/BrandAdReportView.tsx
++++ b/src/components/BrandAdReportView.tsx
+@@ -1049,13 +1049,13 @@ export const BrandAdReportView: React.FC<BrandAdReportViewProps> = ({
+                     <UserRound className="w-3.5 h-3.5" /> {t.ageGroups}
+                   </div>
+                   {demographicReport.summary.ageBreakdown.map((b) => (
+-                    <BucketBar key={`age-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                    <BucketBar key={`age-${b.key}`} bucket={b} label={b.en} />
+                   ))}
+                 </div>
+                 <div className="space-y-1.5">
+                   <div className="text-[10px] font-bold uppercase text-[#5F6368]">{t.gender}</div>
+                   {demographicReport.summary.genderBreakdown.map((b) => (
+-                    <BucketBar key={`gender-${b.key}`} bucket={b} label={locale === 'vi' ? b.vi : b.en} />
++                    <BucketBar key={`gender-${b.key}`} bucket={b} label={b.en} />
+                   ))}
+                 </div>
+                 <div className="space-y-1.5">
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index 8a9a435..90e1a9b 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -132,7 +132,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+   onBackToWorkspace,
+   onToast,
+ }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
+   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
+   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
+@@ -391,7 +391,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+                 </div>
+                 <div className="p-2.5 bg-[var(--ws-canvas)] border border-[var(--ws-border)] space-y-1">
+                   <div className="text-sm font-bold text-[var(--ws-ink)]">
+-                    Aa Bb Cc · Ghi chú siêu tốc 2 màn hình
++                    Aa Bb Cc · Dual-screen quick notes
+                   </div>
+                   <div className="text-xs font-medium text-[var(--ws-muted)]">
+                     Regular 400 · Medium 500 · SemiBold 600 · Bold 700
+@@ -1034,7 +1034,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+               </span>
+             </div>
+             <p className="text-xs text-[#5F6368]">
+-              Thông cáo báo chí &amp; Thông báo từ Ban Quản Trị
++              Official press releases and notices from the PinNote team
+             </p>
+           </div>
+ 
+diff --git a/src/components/BrandScreenPreviews.tsx b/src/components/BrandScreenPreviews.tsx
+index 94c7c6d..3f5257a 100644
+--- a/src/components/BrandScreenPreviews.tsx
++++ b/src/components/BrandScreenPreviews.tsx
+@@ -21,7 +21,7 @@ export const BrandScreenPreview: React.FC<BrandScreenPreviewProps> = ({
+   viewport,
+   locale = 'vi',
+ }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const isV1 = version === 'v1';
+   const isDuo = viewport === 'duo';
+ 
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index f735591..32e2d28 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -98,7 +98,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   onRefreshRole,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: BilingualText) => (text.en);
+   const [planId, setPlanId] = useState<PricingPlanId>(() => readPlanFromUrl());
+   const [successMode] = useState(() => readSuccessFromUrl());
+   const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+@@ -560,7 +560,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             )}
+             {promoMessage && (
+               <p role={promoMessage.ok ? 'status' : 'alert'} className={`m-0 text-[11px] px-2.5 py-2 border ${promoMessage.ok ? 'text-[#137333] bg-[#E6F4EA] border-[#137333]' : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'}`}>
+-                {locale === 'vi' ? promoMessage.vi : promoMessage.en}
++                {promoMessage.en}
+               </p>
+             )}
+           </form>
+diff --git a/src/components/DeveloperApiView.tsx b/src/components/DeveloperApiView.tsx
+index 3def177..68b8c4d 100644
+--- a/src/components/DeveloperApiView.tsx
++++ b/src/components/DeveloperApiView.tsx
+@@ -138,7 +138,7 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+   onActivateAddOn,
+   onRefreshState,
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   // Vietnamese renderings for lib-sourced catalog copy (apiTierPolicy stays
+   // the English canonical source; these maps localize display only).
+   const TIER_API_LABEL_VI: Record<string, string> = {
+diff --git a/src/components/ExtensionWelcomeView.tsx b/src/components/ExtensionWelcomeView.tsx
+index 87d89a2..b5d4f1b 100644
+--- a/src/components/ExtensionWelcomeView.tsx
++++ b/src/components/ExtensionWelcomeView.tsx
+@@ -33,7 +33,7 @@ export const ExtensionWelcomeView: React.FC<ExtensionWelcomeViewProps> = ({
+   onShowIOSModal,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [completedSteps, setCompletedSteps] = useState<number[]>([1]);
+ 
+   const toggleStep = (step: number) => {
+diff --git a/src/components/FocusCanvas.tsx b/src/components/FocusCanvas.tsx
+index f82b3b6..756934a 100644
+--- a/src/components/FocusCanvas.tsx
++++ b/src/components/FocusCanvas.tsx
+@@ -51,7 +51,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+   onExitFocus,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [copied, setCopied] = useState(false);
+   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
+   // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user
+diff --git a/src/components/GoogleSignInButton.tsx b/src/components/GoogleSignInButton.tsx
+index 7c97902..6b7d860 100644
+--- a/src/components/GoogleSignInButton.tsx
++++ b/src/components/GoogleSignInButton.tsx
+@@ -14,13 +14,13 @@ function resolvePreferredLocale(locale?: 'vi' | 'en'): 'vi' | 'en' {
+   if (locale === 'vi' || locale === 'en') return locale;
+   if (typeof window !== 'undefined') {
+     const param = new URLSearchParams(window.location.search).get('lang');
+-    if (param === 'vi' || param === 'en') return param;
++    if (param === 'en') return 'en';
+     try {
+       const saved = window.localStorage.getItem('pinnote_ui_locale_v1');
+-      if (saved === 'vi' || saved === 'en') return saved;
++      if (saved === 'en') return 'en';
+     } catch { /* ignore */ }
+   }
+-  return 'vi';
++  return 'en';
+ }
+ 
+ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
+diff --git a/src/components/InnerPeaceView.tsx b/src/components/InnerPeaceView.tsx
+index 215b929..07b2fc8 100644
+--- a/src/components/InnerPeaceView.tsx
++++ b/src/components/InnerPeaceView.tsx
+@@ -89,7 +89,7 @@ export const InnerPeaceView: React.FC<InnerPeaceViewProps> = ({ locale, onBackTo
+   const t = (key: string): string => {
+     const entry = IP_COPY[key];
+     if (!entry) return key;
+-    return locale === 'vi' ? entry.vi : entry.en;
++    return entry.en;
+   };
+   const [stored, setStored] = useState<StoredState>(() => loadInnerPeaceState());
+   const [nowTick, setNowTick] = useState(() => Date.now());
+diff --git a/src/components/LabubuPetCuddle.tsx b/src/components/LabubuPetCuddle.tsx
+index 7a599b1..bef35b6 100644
+--- a/src/components/LabubuPetCuddle.tsx
++++ b/src/components/LabubuPetCuddle.tsx
+@@ -90,7 +90,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+   onOpenUpgrade,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const accountKey = `${googleSub ?? 'guest'}:${isPaidLoggedIn ? 'paid' : 'ephemeral'}`;
+   const [sanctuary, setSanctuary] = useState<LabubuSanctuaryState>(() =>
+     isPaidLoggedIn && googleSub ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub) : createEmptySanctuary(googleSub ?? 'guest')
+diff --git a/src/components/MarkdownSlashEditor.tsx b/src/components/MarkdownSlashEditor.tsx
+index cc607d7..4886437 100644
+--- a/src/components/MarkdownSlashEditor.tsx
++++ b/src/components/MarkdownSlashEditor.tsx
+@@ -154,7 +154,7 @@ export const MarkdownSlashEditor: React.FC<MarkdownSlashEditorProps> = ({
+   onCursorChange,
+   editorRef,
+ }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const parsedLines = useMemo(() => parseLinesWithContext(value), [value]);
+   const rawLines = useMemo(() => value.split('\n'), [value]);
+ 
+diff --git a/src/components/NotePrintModal.tsx b/src/components/NotePrintModal.tsx
+index 7f93f9d..177c80b 100644
+--- a/src/components/NotePrintModal.tsx
++++ b/src/components/NotePrintModal.tsx
+@@ -32,7 +32,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+   onUpgradeLifetime,
+   onClose,
+ }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
+   const { words, chars } = countWordsAndChars(note.content);
+   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+index 820cd6a..6d2adc1 100644
+--- a/src/components/PetClubView.tsx
++++ b/src/components/PetClubView.tsx
+@@ -100,7 +100,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   onSignInGoogle,
+   onRefreshPetPass,
+ }) => {
+-  const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const t = (vi: string, en: string) => en;
+   const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
+   const [nowTick, setNowTick] = useState(() => Date.now());
+   const [mood, setMood] = useState<string | null>(null);
+diff --git a/src/components/PricingLivePreview.tsx b/src/components/PricingLivePreview.tsx
+index 5db9973..4eb7e0d 100644
+--- a/src/components/PricingLivePreview.tsx
++++ b/src/components/PricingLivePreview.tsx
+@@ -25,7 +25,7 @@ export const PricingLivePreview: React.FC<PricingLivePreviewProps> = ({
+   sectionId = 'pricing-sandbox',
+   defaultOpen = false,
+ }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const [expanded, setExpanded] = useState(defaultOpen);
+   const [value, setValue] = useState(() => (locale === 'vi' ? SAMPLE_VI : SAMPLE_EN));
+   const toastedRef = useRef(false);
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 5e905ba..be2000a 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -76,7 +76,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: BilingualText) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: BilingualText) => (text.en);
+   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
+   const [activationProof, setActivationProof] = useState('');
+   const [activationError, setActivationError] = useState('');
+@@ -530,7 +530,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                           : 'text-[#C5221F] bg-[#FCE8E6] border-[#EA4335]'
+                       }`}
+                     >
+-                      <span>{locale === 'vi' ? promoResult.vi : promoResult.en}</span>
++                      <span>{promoResult.en}</span>
+                     </p>
+                   )}
+                 </form>
+diff --git a/src/components/PublicDiscoveryView.tsx b/src/components/PublicDiscoveryView.tsx
+index 0fbb379..4037074 100644
+--- a/src/components/PublicDiscoveryView.tsx
++++ b/src/components/PublicDiscoveryView.tsx
+@@ -77,7 +77,7 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+   const faqSectionRef = useRef<HTMLElement | null>(null);
+   const guideTocRef = useRef<HTMLElement | null>(null);
+   const copy = LOCALE_COPY[locale];
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+ 
+   useSmartJumpExpand('discovery-faq', () => setFaqSectionOpen(true), faqSectionRef);
+   useSmartJumpExpand('guide-toc', () => setGuideTocOpen(true), guideTocRef);
+diff --git a/src/components/ReceiptModal.tsx b/src/components/ReceiptModal.tsx
+index d420918..683ed0f 100644
+--- a/src/components/ReceiptModal.tsx
++++ b/src/components/ReceiptModal.tsx
+@@ -9,7 +9,7 @@ interface ReceiptModalProps {
+ }
+ 
+ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ order, onClose, locale = 'vi' }) => {
+-  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const pick = (vi: string, en: string) => en;
+   const receiptNo = order.receiptNumber || `RCP-${order.orderCode.replace(/^PN-/, '')}`;
+   const issuedDate = order.processedAt
+     ? new Date(order.processedAt).toLocaleString('en-US', {
+diff --git a/src/components/RetentionExchangeSection.tsx b/src/components/RetentionExchangeSection.tsx
+index ff73881..a0b836f 100644
+--- a/src/components/RetentionExchangeSection.tsx
++++ b/src/components/RetentionExchangeSection.tsx
+@@ -23,7 +23,7 @@ interface RetentionExchangeSectionProps {
+ }
+ 
+ export const RetentionExchangeSection: React.FC<RetentionExchangeSectionProps> = ({ locale, onToast }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [status, setStatus] = useState<RetentionStatus | null>(null);
+   const [busyTierId, setBusyTierId] = useState<string | null>(null);
+   const [notice, setNotice] = useState('');
+diff --git a/src/components/RetentionHud.tsx b/src/components/RetentionHud.tsx
+index 020519e..05d1c77 100644
+--- a/src/components/RetentionHud.tsx
++++ b/src/components/RetentionHud.tsx
+@@ -28,7 +28,7 @@ interface RetentionHudProps {
+ }
+ 
+ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, paused = false }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [displaySeconds, setDisplaySeconds] = useState(0);
+   const [isActive, setIsActive] = useState(false);
+   const [loaded, setLoaded] = useState(false);
+diff --git a/src/components/SandboxRoleSwitcher.tsx b/src/components/SandboxRoleSwitcher.tsx
+index 5de9eca..c0fa5d7 100644
+--- a/src/components/SandboxRoleSwitcher.tsx
++++ b/src/components/SandboxRoleSwitcher.tsx
+@@ -30,7 +30,7 @@ export const SandboxRoleSwitcher: React.FC<SandboxRoleSwitcherProps> = ({
+   onClose,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   return (
+     <div
+       role="region"
+diff --git a/src/components/SmartBreadcrumb.tsx b/src/components/SmartBreadcrumb.tsx
+index b83b40e..db0bddd 100644
+--- a/src/components/SmartBreadcrumb.tsx
++++ b/src/components/SmartBreadcrumb.tsx
+@@ -335,7 +335,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+ 
+   return (
+     <nav
+-      aria-label="Đường dẫn điều hướng · Breadcrumb"
++      aria-label="Breadcrumb"
+       className="relative z-20 flex h-[40px] shrink-0 items-center gap-1 border-b border-[#DADCE0] bg-white px-2.5 sm:px-3 print:hidden"
+     >
+       {parentSegment && (
+@@ -365,7 +365,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+                   <ChevronRight className="w-3 h-3 shrink-0 text-[#BDC1C6]" aria-hidden="true" />
+                   <button
+                     type="button"
+-                    aria-label="Thêm cấp đường dẫn · More trail levels"
++                    aria-label="More trail levels"
+                     aria-expanded={openMenuKey === '__ellipsis'}
+                     onClick={() => setOpenMenuKey(openMenuKey === '__ellipsis' ? null : '__ellipsis')}
+                     className="flex h-[40px] items-center px-1.5 font-mono-num text-[11px] font-bold text-[#5F6368] hover:text-[#137333] cursor-pointer"
+@@ -382,8 +382,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
+       {onCopyCurrentLink && (
+         <button
+           type="button"
+-          aria-label="Sao chép link trang này · Copy this page link"
+-          title="Sao chép link trang này · Copy this page link"
++          aria-label="Copy this page link"
++          title="Copy this page link"
+           onClick={() => {
+             onCopyCurrentLink();
+             setCopied(true);
+diff --git a/src/components/SponsorBanner.tsx b/src/components/SponsorBanner.tsx
+index 5fd7b6d..b0ad695 100644
+--- a/src/components/SponsorBanner.tsx
++++ b/src/components/SponsorBanner.tsx
+@@ -56,7 +56,7 @@ export const SponsorBanner: React.FC<DirectBrandAdSlotProps> = ({
+   onOpenUpgrade,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const containerRef = useRef<HTMLElement | null>(null);
+   const impressionLoggedRef = useRef<string | null>(null);
+   const spotLockedHeightPx = getAdSpotById(adsState, slotId)?.lockedHeightPx;
+diff --git a/src/components/SyncStatusModal.tsx b/src/components/SyncStatusModal.tsx
+index 6faf061..93f5e5d 100644
+--- a/src/components/SyncStatusModal.tsx
++++ b/src/components/SyncStatusModal.tsx
+@@ -76,7 +76,7 @@ export const SyncStatusModal: React.FC<SyncStatusModalProps> = ({
+   onClose,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [activeView, setActiveView] = useState<'controls' | 'audit'>('controls');
+   const [clipTitle, setClipTitle] = useState('');
+   const [clipText, setClipText] = useState('');
+diff --git a/src/components/ThemesView.tsx b/src/components/ThemesView.tsx
+index 34bdcc7..0f25384 100644
+--- a/src/components/ThemesView.tsx
++++ b/src/components/ThemesView.tsx
+@@ -19,7 +19,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+   onOpenUpgrade,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   // PRM-153: contextual upsell — tapping a locked theme shows an inline
+   // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
+   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+diff --git a/src/components/UserGuideView.tsx b/src/components/UserGuideView.tsx
+index 1b7fec8..6f376a5 100644
+--- a/src/components/UserGuideView.tsx
++++ b/src/components/UserGuideView.tsx
+@@ -60,7 +60,7 @@ const BilingualBlock: React.FC<{
+   className?: string;
+   locale?: SupportedLocale;
+ }> = ({ text, variant = 'body', className = '', locale = 'vi' }) => {
+-  const active = locale === 'en' ? text.en : text.vi;
++  const active = text.en;
+   if (variant === 'hero') {
+     return (
+       <div className={className}>
+@@ -123,7 +123,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'en' ? text.en : text.vi);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [activeRole, setActiveRole] = useState<UserGuideRoleId>(() =>
+     resolveValidRole(initialRole)
+   );
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 67caf6d..b45b0a7 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -188,7 +188,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+   locale = 'vi',
+   showRetentionHud = false,
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [gameState, setGameState] = useState<WordBreakState>(() => loadGameState());
+   const [lifetimePoints, setLifetimePoints] = useState<number>(
+     () => loadWordBreakScore(googleSub).lifetimePoints
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index c41bb52..334182c 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -19,7 +19,7 @@ import {
+ const BucketBar: React.FC<{ bucket: DemographicBucket; locale?: 'vi' | 'en' }> = ({ bucket, locale = 'vi' }) => (
+   <div className="flex items-center gap-2 text-[11px]">
+     <span className="w-[118px] shrink-0 truncate text-[#3C4043]">
+-      {locale === 'vi' ? bucket.vi : bucket.en}
++      {bucket.en}
+     </span>
+     <span className="flex-1 h-[10px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
+       <span className="block h-full bg-[#34A853]" style={{ width: `${Math.min(100, bucket.pct)}%` }} />
+@@ -50,7 +50,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const insights = computeSmartInsights(adminState);
+   const demographicSummary = aggregateDemographics(
+     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
+@@ -210,7 +210,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+               </div>
+             ) : (
+               <div className="h-[88px] flex items-center justify-center border border-dashed border-[#DADCE0] text-[11px] text-[#5F6368]">
+-                Chưa có doanh thu thật · No real revenue yet
++                No real revenue yet
+               </div>
+             )}
+           </div>
+diff --git a/src/components/admin/AdminApiOpsTab.tsx b/src/components/admin/AdminApiOpsTab.tsx
+index 5f39d69..356151e 100644
+--- a/src/components/admin/AdminApiOpsTab.tsx
++++ b/src/components/admin/AdminApiOpsTab.tsx
+@@ -59,7 +59,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [query, setQuery] = useState('');
+   const [guideSearch, setGuideSearch] = useState('');
+   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 623344c..141b3b3 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -54,7 +54,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+   onOpenInternalChangelog,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [editingId, setEditingId] = useState<string | null>(null);
+   const [editVersion, setEditVersion] = useState('');
+   const [editDate, setEditDate] = useState('');
+@@ -305,7 +305,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [filterText, setFilterText] = useState('');
+   const [showAddForm, setShowAddForm] = useState(false);
+   const [versionTag, setVersionTag] = useState('v2.4.1');
+@@ -573,7 +573,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const fileInputRef = useRef<HTMLInputElement | null>(null);
+   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
+     adminState.gameEconomy.minutesPerLabubu
+diff --git a/src/components/admin/AdminContentStudioTab.tsx b/src/components/admin/AdminContentStudioTab.tsx
+index 24b5cf8..714b76e 100644
+--- a/src/components/admin/AdminContentStudioTab.tsx
++++ b/src/components/admin/AdminContentStudioTab.tsx
+@@ -65,7 +65,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   // Separate system notices (notice/urgent) vs Press Releases (press)
+   const systemNotices = notices.filter((n) => n.category !== 'press');
+   const pressReleases = notices.filter((n) => n.category === 'press');
+diff --git a/src/components/admin/AdminDirectAdsTab.tsx b/src/components/admin/AdminDirectAdsTab.tsx
+index dd56975..1405efe 100644
+--- a/src/components/admin/AdminDirectAdsTab.tsx
++++ b/src/components/admin/AdminDirectAdsTab.tsx
+@@ -408,7 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
+   const isVi = locale === 'vi';
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [showNewSpot, setShowNewSpot] = useState(false);
+   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+   const [spotForm, setSpotForm] = useState({
+@@ -1302,7 +1302,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+               <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+                 <LayoutGrid className="w-4 h-4 text-[#4285F4]" />
+                 <span>
+-                  AD Spot Manage · Quản lý vị trí quảng cáo
++                  AD Spot Manage
+                   <span className="block text-[9px] font-medium text-[#5F6368]">
+                     Ad spots: id, surface, locked height (CLS = 0), routes, status, priority and campaign bindings
+                   </span>
+diff --git a/src/components/admin/AdminPromoCodesTab.tsx b/src/components/admin/AdminPromoCodesTab.tsx
+index 47ad024..c551aa3 100644
+--- a/src/components/admin/AdminPromoCodesTab.tsx
++++ b/src/components/admin/AdminPromoCodesTab.tsx
+@@ -61,7 +61,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [codeText, setCodeText] = useState('');
+   const [prefix, setPrefix] = useState('DAILY');
+   const [discountType, setDiscountType] = useState<DiscountType>('percent');
+@@ -253,7 +253,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             {fieldLabel('Thời lượng hiệu lực', 'Validity duration')}
+             <select value={durationKey} onChange={(e) => setDurationKey(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+               {DURATION_PRESETS.map((p) => (
+-                <option key={p.key} value={p.key}>{locale === 'vi' ? p.vi : p.en}</option>
++                <option key={p.key} value={p.key}>{p.en}</option>
+               ))}
+               <option value="custom">{pick({ vi: 'Tuỳ chỉnh ngày', en: 'Custom days' })}</option>
+             </select>
+@@ -268,7 +268,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+             {fieldLabel('Loại người dùng áp dụng', 'Target user type')}
+             <select value={targetUserType} onChange={(e) => setTargetUserType(e.target.value)} className="w-full min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] border border-[#DADCE0]">
+               {PROMO_TARGET_OPTIONS.map((o) => (
+-                <option key={o.value} value={o.value}>{locale === 'vi' ? o.vi : o.en}</option>
++                <option key={o.value} value={o.value}>{o.en}</option>
+               ))}
+             </select>
+           </label>
+@@ -373,7 +373,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+                   </div>
+                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+                     <span>
+-                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (locale === 'vi' ? targetLabel.vi : targetLabel.en) : code.targetUserType}</strong>
++                      {pick({ vi: 'Đối tượng:', en: 'Target:' })} <strong className="text-[#202124]">{targetLabel ? (targetLabel.en) : code.targetUserType}</strong>
+                     </span>
+                     <span className="font-mono-num tabular-nums">
+                       {pick({ vi: 'Hết hạn', en: 'Expires' })} {formatGmt7(code.expiresAt)}
+diff --git a/src/components/admin/AdminRouteTrackingTab.tsx b/src/components/admin/AdminRouteTrackingTab.tsx
+index 584027c..acd1b41 100644
+--- a/src/components/admin/AdminRouteTrackingTab.tsx
++++ b/src/components/admin/AdminRouteTrackingTab.tsx
+@@ -27,7 +27,7 @@ interface AdminRouteTrackingTabProps {
+  * are aggregated here per code with sessions, users, and last-visit times.
+  */
+ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
+   const [localTick, setLocalTick] = useState(0);
+   const [query, setQuery] = useState('');
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index 2819957..5b58416 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -46,7 +46,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
+  * menu visit-frequency ranking measured on this device.
+  */
+ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
+   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+@@ -271,7 +271,7 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+             {menuRanking.map((row) => (
+               <div key={row.tab} className="flex items-center gap-2 text-[11px]">
+                 <span className="w-[132px] shrink-0 min-w-0">
+-                  <span className="block truncate font-semibold text-[#202124]">{locale === 'vi' ? row.vi : row.en}</span>
++                  <span className="block truncate font-semibold text-[#202124]">{row.en}</span>
+                 </span>
+                 <span className="flex-1 h-[12px] border border-[#DADCE0] bg-[#F8F9FA] min-w-0">
+                   <span
+diff --git a/src/components/admin/AdminSitemapTab.tsx b/src/components/admin/AdminSitemapTab.tsx
+index f0bcf74..9b35148 100644
+--- a/src/components/admin/AdminSitemapTab.tsx
++++ b/src/components/admin/AdminSitemapTab.tsx
+@@ -40,7 +40,7 @@ function truncateMiddle(path: string, budget: number): string {
+  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
+  */
+ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [entries, setEntries] = useState<SitemapEntry[]>([]);
+   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
+   const [loading, setLoading] = useState(true);
+diff --git a/src/components/admin/AdminTechBlogTab.tsx b/src/components/admin/AdminTechBlogTab.tsx
+index f2a9cdc..eef9c88 100644
+--- a/src/components/admin/AdminTechBlogTab.tsx
++++ b/src/components/admin/AdminTechBlogTab.tsx
+@@ -90,7 +90,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [search, setSearch] = useState('');
+   const [formOpen, setFormOpen] = useState(false);
+   const [editingId, setEditingId] = useState<string | null>(null);
+diff --git a/src/components/admin/AdminUsersPayments.tsx b/src/components/admin/AdminUsersPayments.tsx
+index f3fd7dc..e1980fe 100644
+--- a/src/components/admin/AdminUsersPayments.tsx
++++ b/src/components/admin/AdminUsersPayments.tsx
+@@ -45,7 +45,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [query, setQuery] = useState('');
+   const [tierFilter, setTierFilter] = useState<'ALL' | PlanTier>('ALL');
+   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked'>('ALL');
+@@ -412,7 +412,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
+   onViewReceipt,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const pick = (text: { vi: string; en: string }) => (text.en);
+   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
+   const [searchQuery, setSearchQuery] = useState('');
+   const [noteByOrderId, setNoteByOrderId] = useState<Record<string, string>>({});
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 0092e62..d81f722 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -151,13 +151,57 @@ export function isTechBlogPubliclyVisible(
+   return true;
+ }
+ 
++export const OFFICIAL_PRESS_RELEASE_ID = 'ntc-press-english-first-2026';
++
++/**
++ * Official US English-first press release (PRM-170), published on the public
++ * Notices & Press Releases surface at /branding-identity#notices. Merged by
++ * fixed id at load time so it is always visible regardless of stored state.
++ */
++export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
++  id: OFFICIAL_PRESS_RELEASE_ID,
++  category: 'press',
++  headline: 'PinNote Goes English-First: One Quiet, Dual-Screen Workspace for Notes, Words, and Stillness',
++  subtitle:
++    'shday.app launches its US English-first experience across the full product suite — dual-screen notes, word games, Pet Club, and Inner Peace with a new lights-out focus mode.',
++  body: [
++    '## PinNote today: English-first, everywhere',
++    '',
++    'PinNote (shday.app) is an offline-first quick-notes platform built around a simple discipline: **flat 0px design, zero shadows, and zero layout shift (CLS = 0)** — on every screen, from iPhone Duo to desktop.',
++    '',
++    'Today, the entire product speaks one clear language: **US English**. Every screen, label, and message now ships in crisp, 1-second-scannable English, so nothing stands between you and your thought.',
++    '',
++    '## The product suite',
++    '',
++    '- **[PinNote Notes](/pinnote)** — dual-screen (780px) scratchpad notes with instant capture, Markdown slash commands, offline-first storage, and encrypted cross-device backup.',
++    '- **[Word Break](/word-break)** — a fast daily word game for a one-minute reset between deep-work blocks.',
++    '- **[Pet Club](/pet-club)** — collectible pixel companions that grow with your quiet minutes, earned through presence, never grind.',
++    '- **[Inner Peace](/inner-peace)** — guided quiet sessions with a growing peace-tree, gentle 25/5 rhythm or one still stretch, and a new **lights-out mode** that dims everything except the clock, the tree, and the time remaining.',
++    '',
++    '## Why English-first',
++    '',
++    'PinNote was born bilingual. Every surface carried two languages at once — and something was always lost in the stack. Going English-first means one voice, instantly understood by the largest audience, with the same calm engineering underneath: no rounded corners, no drop shadows, no layout shift, and screens that keep your place through a reload or a sleeping tab.',
++    '',
++    '## Availability',
++    '',
++    'The English-first experience is live now for everyone at [shday.app](https://shday.app) — as a PWA and a Chrome extension (Manifest V3), with no account required for local notes. Paid plans, Polar checkout, and VietQR payment continue exactly as before; only the language changed — and everything got clearer.',
++    '',
++    '> "One language. Zero clutter. Your notes, at the speed of thought." — PinNote',
++  ].join('\n'),
++  publishDate: '2026-12-11',
++  status: 'published',
++  pinnedToHeader: false,
++  author: 'PinNote Corporate Communications',
++  markdownEnabled: true,
++};
++
+ export function createInitialAdminState(): AdminStoreState {
+   return {
+     version: 1,
+     users: [],
+     orders: [],
+     changelogs: [],
+-    notices: [],
++    notices: [OFFICIAL_PRESS_RELEASE],
+     brandingKit: {
+       brandName: 'PinNote',
+       monogram: 'PN',
+@@ -404,9 +448,11 @@ export function loadAdminStateSync(): AdminStoreState {
+       changelogs: (Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs).filter(
+         (entry) => !LEGACY_SEED_CHANGELOG_IDS.has(entry.id)
+       ),
+-      notices: (Array.isArray(parsed.notices) ? parsed.notices : fallback.notices).filter(
+-        (notice) => !LEGACY_SEED_NOTICE_IDS.has(notice.id)
+-      ),
++      notices: [OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
++        .filter(
++          (notice, idx, arr) =>
++            !LEGACY_SEED_NOTICE_IDS.has(notice.id) && arr.findIndex((n) => n.id === notice.id) === idx
++        ),
+       brandingKit: parsed.brandingKit
+         ? {
+             ...fallback.brandingKit,
+diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
+index 02fcc88..3330ce3 100644
+--- a/src/lib/demographics.ts
++++ b/src/lib/demographics.ts
+@@ -249,7 +249,7 @@ export function buildBrandDemographicReport(opts: {
+   };
+ 
+   const routeEngagement = (opts.routeEngagement ?? []).slice(0, 6);
+-  const topLine = (b: DemographicBucket) => `${opts.locale === 'vi' ? b.vi : b.en} ${b.count} (${b.pct}%)`;
++  const topLine = (b: DemographicBucket) => `${b.en} ${b.count} (${b.pct}%)`;
+   const lines: string[] = [
+     opts.locale === 'vi'
+       ? `Thống kê nhân khẩu học — ${opts.campaignLabel ?? 'Chiến dịch brand'}${opts.periodLabel ? ` (${opts.periodLabel})` : ''}`
+diff --git a/src/lib/googleAuth.ts b/src/lib/googleAuth.ts
+index 8f76a71..6069d93 100644
+--- a/src/lib/googleAuth.ts
++++ b/src/lib/googleAuth.ts
+@@ -456,7 +456,7 @@ export function mapGoogleAuthError(error: unknown, locale: AuthErrorLocale = 'en
+   }
+ 
+   const pair = AUTH_ERROR_COPY[code];
+-  if (pair) return locale === 'vi' ? pair.vi : pair.en;
++  if (pair) return pair.en;
+   // PRM-167: surface the technical code in the default branch, e.g.
+   // "(auth/argument-error)", so unknown Firebase failures stay diagnosable.
+   const codeSuffix = code ? ` (${code})` : '';
+diff --git a/src/main.tsx b/src/main.tsx
+index a1dd2a1..6ed457a 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -40,9 +40,9 @@ class RootErrorBoundary extends React.Component<{ children: React.ReactNode }, E
+     if (!this.state.hasError) return this.props.children;
+     const isVi = (() => {
+       try {
+-        return window.localStorage.getItem('pinnote_ui_locale_v1') !== 'en';
++        return false;
+       } catch {
+-        return true;
++        return false;
+       }
+     })();
+```
+
 ## [kho-i-phu-c-ti-nh-na-ng-ta-t-e-n-lights-on-off-c-20261211-070039-3512808] Khôi phục tính năng Tắt đèn (Lights On/Off) cho /inner-peace từ Desktop/stillhere
 <!-- coding-task id=kho-i-phu-c-ti-nh-na-ng-ta-t-e-n-lights-on-off-c-20261211-070039-3512808 -->
 

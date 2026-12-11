@@ -23,7 +23,7 @@ interface RetentionExchangeSectionProps {
 }
 
 export const RetentionExchangeSection: React.FC<RetentionExchangeSectionProps> = ({ locale, onToast }) => {
-  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pick = (text: { vi: string; en: string }) => (text.en);
   const [status, setStatus] = useState<RetentionStatus | null>(null);
   const [busyTierId, setBusyTierId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');

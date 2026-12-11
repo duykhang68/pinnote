@@ -215,6 +215,7 @@ import {
   saveAdminState,
   saveSandboxRole,
   upsertGoogleUserInDirectory,
+  OFFICIAL_PRESS_RELEASE_ID,
 } from './lib/adminStore';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { APP_VERSION } from './lib/appVersion';
@@ -251,18 +252,9 @@ interface ToastState {
 const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
 
 function loadInitialLocale(): SupportedLocale {
-  // Default language is Vietnamese on first visit; an explicit ?lang= param
-  // or a saved preference (localStorage / extension storage) always wins.
-  if (typeof window === 'undefined') return 'vi';
-  const langParam = new URLSearchParams(window.location.search).get('lang');
-  if (langParam === 'vi' || langParam === 'en') return langParam;
-  try {
-    const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (saved === 'vi' || saved === 'en') return saved;
-  } catch {
-    // Ignore storage errors
-  }
-  return 'vi';
+  // US English-first (PRM-170): English is the official product language.
+  // Any legacy 'vi' preference or ?lang=vi is migrated to English.
+  return 'en';
 }
 
 type ChromeLocaleStorage = {
@@ -277,7 +269,8 @@ type ChromeLocaleStorage = {
 };
 
 /** Persists the locale choice to localStorage and (inside the MV3 extension) chrome.storage.local. */
-function persistLocalePreference(next: SupportedLocale): void {
+function persistLocalePreference(_next: SupportedLocale): void {
+  const next: SupportedLocale = 'en';
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
   } catch {
@@ -313,7 +306,7 @@ const TrialCountdownBar: React.FC<{
   locale: SupportedLocale;
   onUpgrade: () => void;
 }> = ({ expiresAt, locale, onUpgrade }) => {
-  const pickTrial = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
+  const pickTrial = (text: { vi: string; en: string }) => (text.en);
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -373,14 +366,8 @@ export default function App() {
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
   // PRM-159: live locale mirror for async auth callbacks (single-language errors).
   const localeRef = useRef<SupportedLocale>(locale);
-  // PRM-150 landing (`/`) is EN-first regardless of the workspace locale
-  // preference; only an explicit ?lang=vi starts it in Vietnamese.
-  const [landingLocale, setLandingLocale] = useState<SupportedLocale>(() =>
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('lang') === 'vi'
-      ? 'vi'
-      : 'en'
-  );
+  // PRM-150/PRM-170: landing and workspace are English-first.
+  const [landingLocale, setLandingLocale] = useState<SupportedLocale>('en');
   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
     initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
   );
@@ -594,7 +581,7 @@ export default function App() {
   // Copy the exact current sub-route URL (breadcrumb copy-link button).
   const handleCopyCurrentLink = useCallback(() => {
     const url = window.location.href;
-    const done = () => showToast('Đã sao chép link · Copied');
+    const done = () => showToast('Link copied');
     try {
       if (navigator.clipboard?.writeText) {
         void navigator.clipboard.writeText(url).then(done).catch(() => done());
@@ -631,16 +618,13 @@ export default function App() {
   }, [state.activeTab, routeSlug, currentPathname, googleProfile?.sub]);
 
   const handleToggleLocale = useCallback(() => {
-    setLocale((prev) => {
-      const next: SupportedLocale = prev === 'en' ? 'vi' : 'en';
-      persistLocalePreference(next);
-      return next;
-    });
+    setLocale('en');
+    persistLocalePreference('en');
   }, []);
 
-  const handleSetLocale = useCallback((next: SupportedLocale) => {
-    setLocale(next);
-    persistLocalePreference(next);
+  const handleSetLocale = useCallback((_next: SupportedLocale) => {
+    setLocale('en');
+    persistLocalePreference('en');
   }, []);
 
   const handleLandingLocaleChange = useCallback(
@@ -673,7 +657,7 @@ export default function App() {
         [LOCALE_STORAGE_KEY],
         (items) => {
           const saved = items?.[LOCALE_STORAGE_KEY];
-          if (saved === 'vi' || saved === 'en') setLocale(saved);
+          if (saved === 'en') setLocale('en');
         }
       );
     } catch {
@@ -3412,7 +3396,7 @@ export default function App() {
       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
 
   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
-  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const pickLabel = (vi: string, en: string) => en;
   const baseNavItems: Array<{
     id: NavTab;
     label: string;
@@ -3511,39 +3495,25 @@ export default function App() {
       />
     );
 
-  // Prominent segmented language switch (44px touch target, bold active
-  // segment) in the main header on every viewport — replaces the tiny
-  // 28px desktop-only toggle that mobile users could not find.
+  // PRM-170: English-first — the header language segment is now a fixed EN
+  // indicator (44px reservoir preserved for CLS = 0; no VI toggle remains).
   const localeSegmentedControl = (
     <div
       role="group"
-      aria-label={locale === 'vi' ? 'Ngôn ngữ / Language' : 'Language / Ngôn ngữ'}
+      aria-label="Language: English"
       className="flex items-stretch h-[44px] min-h-[44px] border-2 border-[#202124] bg-white shrink-0"
       style={{ borderRadius: 0, boxShadow: 'none' }}
     >
       <span className="hidden min-[480px]:flex items-center pl-2 pr-0.5 text-[#202124]" aria-hidden="true">
         <Globe className="w-4 h-4" />
       </span>
-      <button
-        type="button"
-        onClick={() => handleSetLocale('vi')}
-        aria-pressed={locale === 'vi'}
-        title="Tiếng Việt"
-        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer transition-colors ${locale === 'vi' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
-        style={{ borderRadius: 0, boxShadow: 'none' }}
-      >
-        VI
-      </button>
-      <button
-        type="button"
-        onClick={() => handleSetLocale('en')}
-        aria-pressed={locale === 'en'}
+      <span
+        aria-pressed={true}
         title="English"
-        className={`w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold cursor-pointer border-l-2 border-[#202124] transition-colors ${locale === 'en' ? 'bg-[#202124] text-white' : 'bg-white text-[#202124] hover:bg-[#F8F9FA]'}`}
-        style={{ borderRadius: 0, boxShadow: 'none' }}
+        className="w-[44px] min-w-[44px] flex items-center justify-center tabular-nums text-[12px] font-bold bg-[#202124] text-white cursor-default"
       >
         EN
-      </button>
+      </span>
     </div>
   );
 
@@ -4092,7 +4062,7 @@ export default function App() {
                         }}
                         className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
                       >
-                        <span>{locale === 'en' ? 'EN → VI' : 'VI → EN'}</span>
+                        <span>'EN'</span>
                       </button>
                     </div>
 
@@ -5251,6 +5221,14 @@ export default function App() {
               className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
             >
               Brand
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
+              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+              aria-label="Press Releases"
+            >
+              Press
             </button>
           </div>
         </footer>

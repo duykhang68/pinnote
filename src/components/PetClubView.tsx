@@ -100,7 +100,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
   onSignInGoogle,
   onRefreshPetPass,
 }) => {
-  const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
+  const t = (vi: string, en: string) => en;
   const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [mood, setMood] = useState<string | null>(null);
