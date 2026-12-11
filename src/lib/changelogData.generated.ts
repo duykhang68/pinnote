@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:30:25.883Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:34:54.650Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-cd7efef",
+  "version": "v2026.12.11.65+264.cd7efef",
+  "publicVersion": "v2026.12.11.65",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:34:54 GMT+7",
+  "recordedAtIso": "2026-12-11T12:34:54.625Z",
+  "sha": "cd7efefaa5ddfd7f46827670cdba86bea038ba1c",
+  "shortSha": "cd7efef",
+  "ordinal": 264,
+  "runId": "48783630555",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48783630555",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 368,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "cd7efef",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "stage 1 route shell types and empty state for /net-log-v2 [PRM-182]",
+    "body": ""
+   },
+   {
+    "shortSha": "472a36e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3d09e28 [PRM-181] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 156,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/types/netlog.ts",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/types/notes.ts",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "3d09e281e246a4b810f5bcfa59cac9e2194a746f"
+ },
  {
   "id": "deploy-3d09e28",
   "version": "v2026.12.11.64+262.3d09e28",
@@ -11722,6 +11808,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-cd7efef",
+  "version": "v2026.12.11.65",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — stage 1 route shell types and empty state for /net-log-v2 [PRM-182]",
+  "titleEn": "Netlog — stage 1 route shell types and empty state for /net-log-v2 [PRM-182]",
+  "changesVi": [
+   "Netlog — stage 1 route shell types and empty state for /net-log-v2 [PRM-182]"
+  ],
+  "changesEn": [
+   "Netlog — stage 1 route shell types and empty state for /net-log-v2 [PRM-182]"
+  ],
+  "sourceSha": "cd7efefaa5ddfd7f46827670cdba86bea038ba1c",
+  "sourceShortSha": "cd7efef"
+ },
  {
   "id": "auto-3d09e28",
   "version": "v2026.12.11.64",
