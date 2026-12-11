@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T17:02:49.849Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T20:34:36.021Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ca44fee",
+  "version": "v2026.12.12.3+329.ca44fee",
+  "publicVersion": "v2026.12.12.3",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 03:34:35 GMT+7",
+  "recordedAtIso": "2026-12-11T20:34:35.982Z",
+  "sha": "ca44fee4991e052f68feae1567542bbd2ae700a0",
+  "shortSha": "ca44fee",
+  "ordinal": 329,
+  "runId": "48870157646",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48870157646",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 585,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ca44fee",
+    "type": "feat",
+    "scope": "home",
+    "label": "add Other apps directory for every public and admin surface [PRM-197]",
+    "body": ""
+   },
+   {
+    "shortSha": "323ea38",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e52abbc [PRM-196] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 299,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 196,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "e52abbcaeb3301ecf70d9859b409d362433e852b"
+ },
  {
   "id": "deploy-e52abbc",
   "version": "v2026.12.12.2+327.e52abbc",
@@ -13797,6 +13871,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ca44fee",
+  "version": "v2026.12.12.3",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Home — add Other apps directory for every public and admin surface [PRM-197]",
+  "titleEn": "Home — add Other apps directory for every public and admin surface [PRM-197]",
+  "changesVi": [
+   "Home — add Other apps directory for every public and admin surface [PRM-197]"
+  ],
+  "changesEn": [
+   "Home — add Other apps directory for every public and admin surface [PRM-197]"
+  ],
+  "sourceSha": "ca44fee4991e052f68feae1567542bbd2ae700a0",
+  "sourceShortSha": "ca44fee"
+ },
  {
   "id": "auto-0fa1d84",
   "version": "v2026.12.12.1",
