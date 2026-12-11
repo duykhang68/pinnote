@@ -51,6 +51,138 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm182-netlog-v2] NetLog V2 tại /net-log-v2: backend GAS, Worker proxy, SSO/Polar dùng chung và UI tài chính thật theo 5 stage deploy gate
+<!-- coding-task id=prm182-netlog-v2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 19:40:50 GMT+7 (2026-12-11T12:40:50.756Z)
+- **HEAD lúc ghi:** `ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +65 / −3 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** NetLog V2 at /net-log-v2: GAS backend, Worker proxy, shared SSO/Polar and real finance UI across five deploy-gated stages
+- **VI:** Stage 1: route /net-log-v2 (NavTab netlog-v2, seoEngine noindex + WebApplication schema), shell V2 tokens chính xác, types netlog, empty state thật không mock. Stage 2: SSO phiên Google dùng chung (nút đăng nhập, header identity khi đã vào) và Polar entitlement từ accountEntitlement về /pricing. Stage 3 theo kiến trúc thật: GAS gas/Code.gs (ensureSheetSchema, ingestBankEmails Lock+Set dedupe Message_ID, split/slice(3), regex fallback, setupTriggers 5 phút, doGet token+KPIs) + gas/README.md; Worker proxy GET /api/netlog/transactions verifyIdentity Bearer, GAS URL/token là Pages secret phía server, chưa cấu hình trả configured:false. Stage 4: netlogClient same-origin Bearer, binding KPI/ledger thật, skeleton CLS=0, banner lỗi đỏ + retry, Sync Settings theo trạng thái kết nối không form token. Stage 5: filter Tất cả/Tiền vào/Tiền ra, search tức thì Raw_Content, đếm kết quả, responsive mobile/tablet/desktop giữ nguyên, audit cuối 0 mock/0 shadow/0 dev artifacts, /focus và legacy không đụng. Mỗi stage một deploy gate riêng lên main. Kiểm chứng: tsc xanh, audit-locale 0 trên file UI đã chạm, build:cloudflare xanh mỗi stage; API chưa đăng nhập trả 401 AUTH_REQUIRED trên production.
+- **EN:** Stage 1: /net-log-v2 route (netlog-v2 NavTab, seoEngine noindex + WebApplication schema), exact V2 shell tokens, netlog types, genuine empty state with zero mock data. Stage 2: shared Google SSO session (sign-in button, identity in header once signed in) and Polar entitlement from accountEntitlement into /pricing. Stage 3 per real architecture: GAS gas/Code.gs (ensureSheetSchema, ingestBankEmails with Lock + Set Message_ID dedupe, split/slice(3), regex fallback, 5-minute setupTriggers, token-protected doGet with KPIs) + gas/README.md; Worker proxy GET /api/netlog/transactions behind verifyIdentity Bearer with GAS URL/token as server-side Pages secrets, returning configured:false when unset. Stage 4: same-origin Bearer netlogClient, real KPI/ledger binding, CLS=0 skeletons, red error banner with retry, connection-status Sync Settings without a token form. Stage 5: All/Money in/Money out filters, instant Raw_Content search with result count, responsive mobile/tablet/desktop preserved, final audit at zero mock/shadow/dev artifacts, /focus and legacy untouched. One deploy gate per stage on main. Verified: green tsc, 0 audit-locale violations on touched UI files, green build:cloudflare at every stage; unauthenticated production API returns 401 AUTH_REQUIRED.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 65 | 3 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index f4e3921..56212ed 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -56,6 +56,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [data, setData] = useState<NetLogApiResponse | null>(null);
+   const [errorMessage, setErrorMessage] = useState('');
+   const [refreshNonce, setRefreshNonce] = useState(0);
++  const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
++  const [searchText, setSearchText] = useState('');
+ 
+   const refreshedEntitlementForRef = useRef<string | null>(null);
+   useEffect(() => {
+@@ -89,6 +91,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const transactions = data?.transactions ?? [];
+   const isLoading = loadState === 'loading';
+ 
++  const searchNeedle = searchText.trim().toLowerCase();
++  const filteredTransactions = transactions.filter((tx) => {
++    if (typeFilter !== 'ALL' && tx.type !== typeFilter) return false;
++    if (
++      searchNeedle &&
++      tx.rawContent.toLowerCase().indexOf(searchNeedle) === -1 &&
++      tx.bank.toLowerCase().indexOf(searchNeedle) === -1
++    ) {
++      return false;
++    }
++    return true;
++  });
++  const filterTabs = [
++    { id: 'ALL' as const, label: t('Tất cả', 'All') },
++    { id: 'IN' as const, label: t('Tiền vào (+)', 'Money in (+)') },
++    { id: 'OUT' as const, label: t('Tiền ra (-)', 'Money out (-)') },
++  ];
++
+   const planLabel = !isSignedIn
+     ? '—'
+     : !planTier || planTier === 'Free'
+@@ -177,7 +197,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                 {isLoading ? (
+                   <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
+                 ) : (
+-                  <div className="mt-1 text-[17px] font-bold leading-tight" style={{ ...MONO_STYLE, color: kpi.color }}>
++                  <div className="mt-1 text-[16px] xl:text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden" style={{ ...MONO_STYLE, color: kpi.color }}>
+                     {kpi.value}
+                   </div>
+                 )}
+@@ -194,6 +214,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Sổ giao dịch', 'Transaction ledger')}
+           </h2>
++          {isSignedIn && loadState !== 'error' && (
++            <div className="px-3.5 pt-3 pb-2.5 border-b border-[#DADCE0]">
++              <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
++                {filterTabs.map((tab) => {
++                  const active = typeFilter === tab.id;
++                  return (
++                    <button
++                      key={tab.id}
++                      type="button"
++                      role="tab"
++                      aria-selected={active}
++                      disabled={isLoading}
++                      onClick={() => setTypeFilter(tab.id)}
++                      className={`flex-1 min-h-[40px] px-2 text-[12px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
++                    >
++                      {tab.label}
++                    </button>
++                  );
++                })}
++              </div>
++              <input
++                type="search"
++                value={searchText}
++                disabled={isLoading}
++                onChange={(e) => setSearchText(e.target.value)}
++                placeholder={t('Tìm trong nội dung giao dịch…', 'Search transaction content…')}
++                aria-label={t('Tìm trong nội dung giao dịch', 'Search transaction content')}
++                className="mt-2 w-full h-[44px] px-3 bg-white border border-[#DADCE0] text-xs text-[#202124] outline-none focus:border-[#4285F4] disabled:opacity-60"
++              />
++              <div className="h-5 mt-1 text-[11px] text-[#5F6368]" style={MONO_STYLE} aria-live="polite">
++                {loadState === 'ready' && (typeFilter !== 'ALL' || searchNeedle)
++                  ? `${filteredTransactions.length} / ${transactions.length}`
++                  : ''}
++              </div>
++            </div>
++          )}
+           {loadState === 'error' && !isLoading ? (
+             <div role="alert" className="m-3 border border-[#EA4335] border-l-[3px] px-3.5 py-3">
+               <p className="m-0 text-xs leading-relaxed text-[#202124]">{errorMessage}</p>
+@@ -215,9 +271,15 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+             <div className="min-h-[240px] flex items-center justify-center px-4">
+               <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
+             </div>
++          ) : filteredTransactions.length === 0 ? (
++            <div className="min-h-[240px] flex items-center justify-center px-4">
++              <p className="m-0 text-xs text-[#5F6368] text-center">
++                {t('Không tìm thấy giao dịch phù hợp', 'No matching transactions')}
++              </p>
++            </div>
+           ) : (
+-            <ul className="m-0 p-0 list-none">
+-              {transactions.map((tx) => (
++            <ul className="m-0 p-0 list-none max-h-[560px] overflow-y-auto">
++              {filteredTransactions.map((tx) => (
+                 <li
+                   key={tx.messageId}
+                   className="flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0"
+```
+
 ## [prm181-blog-alt-lang-dedupe] Bỏ hẳn khối ngôn ngữ đối chiếu trong BlogView, render song ngữ một lần như Notices
 <!-- coding-task id=prm181-blog-alt-lang-dedupe -->
 

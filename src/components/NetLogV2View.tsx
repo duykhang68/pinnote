@@ -56,6 +56,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [data, setData] = useState<NetLogApiResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [refreshNonce, setRefreshNonce] = useState(0);
+  const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT'>('ALL');
+  const [searchText, setSearchText] = useState('');
 
   const refreshedEntitlementForRef = useRef<string | null>(null);
   useEffect(() => {
@@ -88,6 +90,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const summary: NetLogSummary = data?.summary ?? EMPTY_NETLOG_SUMMARY;
   const transactions = data?.transactions ?? [];
   const isLoading = loadState === 'loading';
+
+  const searchNeedle = searchText.trim().toLowerCase();
+  const filteredTransactions = transactions.filter((tx) => {
+    if (typeFilter !== 'ALL' && tx.type !== typeFilter) return false;
+    if (
+      searchNeedle &&
+      tx.rawContent.toLowerCase().indexOf(searchNeedle) === -1 &&
+      tx.bank.toLowerCase().indexOf(searchNeedle) === -1
+    ) {
+      return false;
+    }
+    return true;
+  });
+  const filterTabs = [
+    { id: 'ALL' as const, label: t('Tất cả', 'All') },
+    { id: 'IN' as const, label: t('Tiền vào (+)', 'Money in (+)') },
+    { id: 'OUT' as const, label: t('Tiền ra (-)', 'Money out (-)') },
+  ];
 
   const planLabel = !isSignedIn
     ? '—'
@@ -177,7 +197,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                 {isLoading ? (
                   <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
                 ) : (
-                  <div className="mt-1 text-[17px] font-bold leading-tight" style={{ ...MONO_STYLE, color: kpi.color }}>
+                  <div className="mt-1 text-[16px] xl:text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden" style={{ ...MONO_STYLE, color: kpi.color }}>
                     {kpi.value}
                   </div>
                 )}
@@ -194,6 +214,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Sổ giao dịch', 'Transaction ledger')}
           </h2>
+          {isSignedIn && loadState !== 'error' && (
+            <div className="px-3.5 pt-3 pb-2.5 border-b border-[#DADCE0]">
+              <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
+                {filterTabs.map((tab) => {
+                  const active = typeFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      disabled={isLoading}
+                      onClick={() => setTypeFilter(tab.id)}
+                      className={`flex-1 min-h-[40px] px-2 text-[12px] font-semibold cursor-pointer disabled:opacity-60 ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                type="search"
+                value={searchText}
+                disabled={isLoading}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={t('Tìm trong nội dung giao dịch…', 'Search transaction content…')}
+                aria-label={t('Tìm trong nội dung giao dịch', 'Search transaction content')}
+                className="mt-2 w-full h-[44px] px-3 bg-white border border-[#DADCE0] text-xs text-[#202124] outline-none focus:border-[#4285F4] disabled:opacity-60"
+              />
+              <div className="h-5 mt-1 text-[11px] text-[#5F6368]" style={MONO_STYLE} aria-live="polite">
+                {loadState === 'ready' && (typeFilter !== 'ALL' || searchNeedle)
+                  ? `${filteredTransactions.length} / ${transactions.length}`
+                  : ''}
+              </div>
+            </div>
+          )}
           {loadState === 'error' && !isLoading ? (
             <div role="alert" className="m-3 border border-[#EA4335] border-l-[3px] px-3.5 py-3">
               <p className="m-0 text-xs leading-relaxed text-[#202124]">{errorMessage}</p>
@@ -215,9 +271,15 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
             <div className="min-h-[240px] flex items-center justify-center px-4">
               <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
             </div>
+          ) : filteredTransactions.length === 0 ? (
+            <div className="min-h-[240px] flex items-center justify-center px-4">
+              <p className="m-0 text-xs text-[#5F6368] text-center">
+                {t('Không tìm thấy giao dịch phù hợp', 'No matching transactions')}
+              </p>
+            </div>
           ) : (
-            <ul className="m-0 p-0 list-none">
-              {transactions.map((tx) => (
+            <ul className="m-0 p-0 list-none max-h-[560px] overflow-y-auto">
+              {filteredTransactions.map((tx) => (
                 <li
                   key={tx.messageId}
                   className="flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0"
