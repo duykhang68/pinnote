@@ -301,6 +301,101 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
   hiện trong lúc test tuân theo quy tắc “phát hiện lỗi là tự sửa ngay” ở
   dưới, trong phạm vi an toàn của task.
 
+## Bắt buộc: Template integration test 9 chiều [A1]–[I2] cho MỌI chức năng /
+## Mandatory: 9-dimension integration-test template [A1]–[I2] for EVERY feature
+
+Áp dụng cho **mọi** integration test về sau (mọi lần chạy `ii`, mọi chức
+năng), không chỉ task hiện tại. Người dùng yêu cầu lưu template này vào
+rules file (12/12/2026) — agent xác nhận đã lưu và khi bắt đầu mỗi test
+lần sau phải tự mở lại template, chạy qua từng mục, không chờ nhắc.
+
+### Phần 1 — Quy tắc bắt buộc (làm trước khi test)
+
+- Sinh Run ID duy nhất mỗi lần chạy: `RUN-<YYYYMMDD-HHmmss>-<4 ký tự
+  random>` (tự sinh trong runner, không nhập tay).
+- Ghi log nối tiếp (append, không ghi đè) vào `logs/test_intergration.log`.
+  Mỗi block gồm: Header `[<run_id>] === BẮT ĐẦU INTEGRATION TEST: <tên
+  chức năng> ===`; dòng thời gian bắt đầu (ISO); danh sách task gạch đầu
+  dòng kèm trạng thái PASS/FAIL/SKIP + ghi chú lỗi nếu FAIL; Footer
+  `[<run_id>] === KẾT THÚC: <PASS>/<TOTAL> PASS — <thời gian kết thúc>
+  ===` (runner hiện ghi `KẾT THÚC INTEGRATION TEST: <PASS>/<tổng>` kèm
+  thời gian kết thúc — giữ nguyên định dạng đã được xác nhận).
+- **Mỗi task trong log phải map với một mục trong template Phần 2, ghi kèm
+  mã mục** (ví dụ `[D3]`, `[E2]`) để biết đã phủ chiều nào, còn thiếu
+  chiều nào. Runner HTTP tự gắn mã cho các check của nó (A1/B1/D1/G1/I2);
+  các chiều runner không bao phủ do agent bổ sung thủ công.
+- Chiều nào không áp dụng được cho chức năng đang test → vẫn ghi dòng
+  **SKIP kèm lý do**, không lặng lẽ bỏ qua.
+
+### Phần 2 — Template kịch bản (9 nhóm chiều; ưu tiên failure/abuse trước happy path)
+
+- **A. Chức năng:** [A1] Happy path · [A2] Boundary/edge (biên, rỗng, max
+  length, null, unicode, số âm/0) · [A3] Negative (input sai, thiếu field,
+  sai kiểu → lỗi rõ ràng, không crash) · [A4] State transition (thứ tự
+  bước, gọi lại bước đã qua, nhảy cóc).
+- **B. Tích hợp & hợp đồng:** [B1] API contract (schema request/response
+  đúng tài liệu, không thiếu/thừa field) · [B2] Tích hợp bên thứ 3 (SSO,
+  payment, email, queue: thành công/thất bại/timeout) · [B3] Timeout/retry/
+  fallback khi dependency chậm hoặc chết · [B4] Thứ tự thao tác (sequencing:
+  đảo thứ tự request có gây sai trạng thái không).
+- **C. Xung đột & hồi quy:** [C1] Tương tác chức năng (A+B cùng bật) · [C2]
+  Tương thích ngược (client/API version cũ) · [C3] Shared state (session,
+  cache, DB, queue dùng chung: ghi đè/race) · [C4] Side effect làm hỏng
+  chức năng khác.
+- **D. Bảo mật:** [D1] AuthN/AuthZ bypass, privilege escalation, IDOR ·
+  [D2] Input validation (SQLi, XSS, command, template, header injection) ·
+  [D3] Token/session: fixation, expiry, revocation sau logout, chữ ký giả,
+  `alg: none` · [D4] CSRF, SSRF, open redirect (`redirect_uri`, `state`) ·
+  [D5] Lộ dữ liệu nhạy cảm (log, response, enumeration) · [D6] Rate
+  limiting / brute force / lockout · [D7] Crypto (thuật toán, độ dài khóa,
+  so sánh hằng thời gian).
+- **E. Khai thác & gian lận:** [E1] Business-logic abuse (giá/khối lượng
+  âm, vòng lặp reward, coupon stack, hoàn tiền 2 lần) · [E2] Bypass flow
+  (bỏ qua MFA/xác nhận/thanh toán) · [E3] Replay request/token/nonce/OTP ·
+  [E4] Race condition (double-spend/double-claim) · [E5] Enumeration (dò
+  user/ID/endpoint ẩn) · [E6] Spoofing (header, IP, user-agent, referer,
+  chữ ký) · [E7] Automation abuse (script/crawler có bị chặn không).
+- **F. Độ tin cậy:** [F1] Concurrency · [F2] Idempotency (gọi lặp không
+  gây side effect 2 lần) · [F3] Partial failure → rollback/compensate.
+- **G. Toàn vẹn dữ liệu:** [G1] Transaction commit/rollback · [G2]
+  Consistency giữa service/DB/cache · [G3] Cleanup (test xong không để
+  lại rác: user/record/file tạm test). Lưu ý: dữ liệu test do agent tạo
+  trên production phải dọn theo luật dọn dữ liệu test sẵn có.
+- **H. Quan sát:** [H1] Log đủ debug, không lộ secret · [H2] Error message
+  rõ cho dev, không lộ chi tiết cho user cuối · [H3] Metrics/alert khi có.
+- **I. Môi trường:** [I1] Config dev/staging/prod (feature flag, URL,
+  secret) · [I2] Timezone, locale, encoding.
+
+### Phần 3 — Định dạng báo cáo
+
+Mỗi test case xuất theo format:
+
+```text
+[<mã mục>] <tên test case> → <PASS|FAIL|SKIP>
+  - Kỳ vọng: <...>
+  - Thực tế: <...>
+  - Nếu FAIL: <mô tả lỗi> | CWE: <nếu map được> | Mức độ: <Critical/High/Medium/Low>
+```
+
+Cuối báo cáo bắt buộc tổng hợp: **bảng coverage** (đã phủ mục nào, SKIP
+mục nào + lý do); **danh sách lỗ hổng** sắp xếp theo mức độ (kèm CWE khi
+map được); **đề xuất fix ngắn gọn** cho từng lỗi. Báo cáo `ii`/cuối task
+vẫn giữ bảng ASCII + khối LINK + tiêu chí Cloudflare DB như các mục trên.
+
+### Phần 4 — Quy tắc ghi nhớ
+
+- Template này bắt buộc cho **mọi** integration test về sau, không chỉ lần
+  này. Nhận task test chức năng mới → tự động mở lại template, chạy qua
+  từng mục [A1]–[I2].
+- Không được “happy-path only”. Báo cáo chỉ toàn PASS mà không có bất kỳ
+  FAIL/SKIP nào ở nhóm C, D, E → tự đánh giá lại vì khả năng cao đã bỏ
+  sót.
+- **Không tự ý sửa code để test PASS** trừ khi được yêu cầu rõ ràng.
+  Nhiệm vụ là phát hiện, không phải che giấu — không nới lỏng assertion
+  hay bỏ bước kiểm tra để làm xanh báo cáo. (Sửa code thử nghiệm chỉ khi
+  người dùng giao riêng task sửa lỗi đó; khi đó vẫn báo cáo nguyên trạng
+  kết quả trước sửa.)
+
 ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
 ## Mandatory: Auto-update `coding.md` after every coding task
 

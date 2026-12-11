@@ -625,8 +625,17 @@ async function resolveLocalRuntime(opts) {
 // ---------------------------------------------------------------------------
 // Checks
 // ---------------------------------------------------------------------------
+function codeForName(name) {
+  if (name.startsWith('HTTP route') || name.startsWith('Title + mount') || name.startsWith('UI interaction') || name.startsWith('Đọc HTML')) return 'A1';
+  if (name.startsWith('Content-Type') || name.startsWith('Assets') || name.startsWith('Redirect legacy') || name.startsWith('API body') || name.startsWith('API semantics')) return 'B1';
+  if (name.startsWith('HTML lang')) return 'I2';
+  if (name.startsWith('Admin API') || name.startsWith('API auth')) return 'D1';
+  if (name.startsWith('API ')) return 'B1';
+  return '';
+}
+
 function row(name, env, status, detail) {
-  return { name, env, status, detail };
+  return { code: codeForName(name), name, env, status, detail };
 }
 
 async function checkPage(base, target, opts) {
@@ -891,7 +900,7 @@ async function checkApi(base, target, opts) {
 function renderTable(rows) {
   const headers = ['Test case', 'Môi trường', 'Kết quả', 'Bằng chứng'];
   const values = rows.map((entry) => [
-    truncate(entry.name, 26),
+    truncate(entry.code ? `[${entry.code}] ${entry.name}` : entry.name, 26),
     truncate(entry.env, 9),
     entry.status,
     truncate(entry.detail, 78),
@@ -1081,7 +1090,7 @@ function createRunLogger({ opts, target, envLabels }) {
         `[${runId}] Các task đã thực hiện:`,
         ...rows.map(
           (entry) =>
-            `  - [${entry.env}] ${entry.name} → ${entry.status}${entry.detail ? ` (${truncate(entry.detail, 140)})` : ''}`,
+            `  - [${entry.env}]${entry.code ? ` [${entry.code}]` : ''} ${entry.name} → ${entry.status}${entry.detail ? ` (${truncate(entry.detail, 140)})` : ''}`,
         ),
         ...notes.map((note) => `  - GHI CHÚ: ${truncate(note, 140)}`),
         ...(error ? [`  - LỖI: ${truncate(error?.message ?? String(error), 200)}`] : []),
@@ -1161,6 +1170,7 @@ async function main() {
 
     const failed = rows.filter((entry) => entry.status === STATUS.FAIL);
     if (failed.length) notes.push(`${failed.length} test FAIL — xem bằng chứng và cân nhắc sửa theo quy tắc failure-fix.`);
+    notes.push('Template [A1]–[I2]: runner HTTP bao phủ trực tiếp A1/B1/D1 [+ G1 dạng SKIP an toàn]; các chiều còn lại do agent bổ sung thủ công kèm SKIP có lý do khi áp dụng được.');
 
     const logInfo = runLogger ? runLogger.write(rows, notes) : null;
 

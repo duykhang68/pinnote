@@ -16,7 +16,8 @@ npm run ii -- --target="<target>" --env=local
 - `--env=prod`: test `https://shday.app`.
 - `--env=both`: local trước, prod sau.
 - Xem route map: `npm run ii -- --list`.
-- Mỗi lần chạy tự sinh **Run ID** (`RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>`) và ghi một block append-only vào `logs/test_intergration.log` (header BẮT ĐẦU, thời gian bắt đầu, danh sách task PASS/FAIL/SKIP gạch đầu dòng, footer KẾT THÚC + thời gian kết thúc, tách block bằng dòng trống). Tắt bằng `--no-log`, đổi đường dẫn bằng `--log <path>`.
+- Mỗi lần chạy tự sinh **Run ID** (`RUN-<YYYYMMDD-HHmmss GMT+7>-<4 hex>`) và ghi một block append-only vào `logs/test_intergration.log` (header BẮT ĐẦU, thời gian bắt đầu, danh sách task PASS/FAIL/SKIP gạch đầu dòng gắn mã template như `[A1]`/`[D3]`, footer KẾT THÚC + thời gian kết thúc, tách block bằng dòng trống). Tắt bằng `--no-log`, đổi đường dẫn bằng `--log <path>`.
+- **Template 9 chiều bắt buộc:** đi qua toàn bộ [A1]–[I2] trong `AGENTS.md` (mục "Template integration test 9 chiều"), ưu tiên failure/abuse trước happy path; chiều không áp dụng → SKIP kèm lý do. Báo cáo cuối gồm bảng coverage + danh sách lỗ hổng theo mức độ (CWE) + đề xuất fix. Không tự sửa code để test PASS khi chưa được yêu cầu riêng.
 
 Phạm vi kiểm tra: routing + redirect legacy, HTML `lang`/title/mount, asset JS/CSS, auth/SSO gate (admin API phải 401/403 khi chưa đăng nhập), API response/shape, phát hiện 5xx. UI/DB state chỉ read-only khi có browser/session; nếu không ghi SKIP kèm lý do.
 
