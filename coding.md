@@ -51,6 +51,742 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609] Phễu Monetization 7 ngày + dashboard /admin/funnel
+<!-- coding-task id=phe-u-monetization-7-nga-y-dashboard-admin-funne-20261212-064302-7d5b609 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 06:43:02 GMT+7 (2026-12-11T23:43:02.145Z)
+- **HEAD lúc ghi:** `7d5b609dcc6098fea551a386207dd4468f8d885d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 18 file · +325 / −18 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** 7-day monetization funnel tracking + /admin/funnel dashboard
+- **VI:** Thêm bảng D1 monetization_events (migration 0012), endpoint POST /api/track/monetization (204, waitUntil, allowlist, silent-fail) và GET /api/admin/monetization-funnel; gắn tracking paywall/checkout_start/trial_expire tại Focus/Themes/Backup/API/PDF/Checkout/ProUpgrade + App trial countdown; checkout_complete ghi server-side (Polar webhook, retention exchange cho trial_redeem, admin duyệt VietQR); dashboard AdminMonetizationFunnelTab tại /admin/funnel với cửa sổ 7/14/30 ngày + Refresh; thêm quy tắc Monetization & Funnel Telemetry vào AGENTS.md; chạy arch:sync.
+- **EN:** Add D1 monetization_events (migration 0012), POST /api/track/monetization (204, waitUntil, strict allowlist, silent-fail) and GET /api/admin/monetization-funnel; wire paywall/checkout_start/trial_expire tracking at Focus/Themes/Backup/API/PDF/Checkout/ProUpgrade + App trial countdown; checkout_complete recorded server-side (Polar webhook, retention exchange for trial_redeem, admin-approved VietQR); AdminMonetizationFunnelTab dashboard at /admin/funnel with 7/14/30-day windows + Refresh; add Monetization & Funnel Telemetry rules to AGENTS.md; run arch:sync.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 8 | 0 |
+| M | `architecture.md` | 7 | 3 |
+| M | `src/App.tsx` | 6 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 36 | 1 |
+| M | `src/components/BackupView.tsx` | 9 | 2 |
+| M | `src/components/CheckoutView.tsx` | 4 | 0 |
+| M | `src/components/DeveloperApiView.tsx` | 8 | 1 |
+| M | `src/components/FocusCanvas.tsx` | 10 | 2 |
+| M | `src/components/NotePrintModal.tsx` | 9 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 2 | 0 |
+| M | `src/components/ThemesView.tsx` | 15 | 3 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 207 | 1 |
+| A? | `LOCALE.tsv` | binary | binary |
+| A? | `migrations/0012_monetization_funnel.sql` | binary | binary |
+| A? | `money.md` | binary | binary |
+| A? | `src/components/admin/AdminMonetizationFunnelTab.tsx` | binary | binary |
+| A? | `src/lib/monetizationTracking.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 299ef61..5937608 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -803,6 +803,14 @@ say so in the final report (Production URL + rows cleaned) instead of
+ bulk-deleting. Real business records (Polar `pending/paid` orders, real
+ users' demographics) are out of scope.
+ 
++## Bắt buộc: Quy tắc Monetization & Funnel Telemetry / Mandatory: Monetization & Funnel Telemetry Rules
++
++1. **Nguồn sự thật dữ liệu phễu:** Mọi sự kiện đo lường chuyển đổi kiếm tiền (paywall, checkout, trial) ghi tập trung vào bảng D1 `pinnotedb · monetization_events` với allowlist chặt ở server (`POST /api/track/monetization`).
++2. **Không bao giờ chặn luồng tiền (Non-blocking & Silent-fail):** Tracking phía client bắt buộc dùng `navigator.sendBeacon` (fallback `fetch` với `keepalive: true`), nuốt lỗi im lặng; phía Worker bắt buộc dùng `ctx.waitUntil(...)` và trả `204 No Content` ngay lập tức. Lỗi tracking tuyệt đối không được làm vỡ UI hay gián đoạn thanh toán.
++3. **Server-side Truth cho sự kiện chốt tiền:** Các sự kiện tạo doanh thu/quyền lợi (`checkout_complete`, `trial_redeem`) bắt buộc ghi từ phía server (Polar webhook, Admin duyệt VietQR, Retention exchange endpoint) — không tin payload từ client để tính doanh thu.
++4. **Quyền riêng tư & Dọn rác test:** Không bao giờ ghi PII nhạy cảm (email, IP thô, thông tin thẻ) vào `meta_json`. Sau khi verify production, tự động xóa đúng các dòng test probe trong `monetization_events` theo quy tắc dọn dữ liệu test.
++5. **Đồng bộ kiến trúc:** Khi thêm route/endpoint/bảng D1 liên quan tới đo lường (như `/admin/funnel`, `/api/track/monetization`, `/api/admin/monetization-funnel`), bắt buộc chạy `npm run arch:sync` cùng commit.
++
+ ## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định US English /
+ ## Mandatory: Single-locale UI, default US English
+ 
+diff --git a/architecture.md b/architecture.md
+index dcc8680..d68d598 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-11T21:36:46.186Z
++Last Synced At: 2026-12-11T23:42:53.405Z
+ Sync Mode: MANUAL
+-Commit SHA: fc4b13616653
++Commit SHA: 7d5b609dcc60
+ Scope: LOCAL + GLOBAL
+-Content Hash: 5f6a209c5d8f9a4c
++Content Hash: 6d6685b804f1337e
+ 
+ ## ASCII Sitemap
+ 
+@@ -54,6 +54,7 @@ Admin-only routes
+   /admin/api/route-tracking
+   /admin/api/seo-insights
+   /admin/changelog
++  /admin/funnel
+   /admin/internal-changelog
+   /admin/internal-techblog
+   /admin/ops
+@@ -70,6 +71,7 @@ Worker API routes
+   GET    /api/admin/architecture
+   POST   /api/admin/architecture/sync
+   ANY    /api/admin/internal-techblog
++  GET    /api/admin/monetization-funnel
+   GET    /api/analytics/brand
+   GET    /api/analytics/routes
+   GET    /api/auth/me
+@@ -88,6 +90,7 @@ Worker API routes
+   GET    /api/retention/status
+   POST   /api/retention/sync
+   POST   /api/track
++  POST   /api/track/monetization
+   GET    /api/v1/health
+   ANY    /api/v1/media
+   POST   /api/v1/media
+@@ -138,6 +141,7 @@ D1 tables (pinnotedb)
+   internal_techblog_posts
+   manual_sync_usage
+   media_assets
++  monetization_events
+   netlog_labels
+   polar_payments
+   polar_payments_new
+diff --git a/src/App.tsx b/src/App.tsx
+index e099985..3d7549c 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -57,6 +57,7 @@ import { useActiveRetention } from './hooks/useActiveRetention';
+ import { grantProWelcomeGiftBox } from './lib/labubuGame';
+ import { loadWordBreakScore } from './lib/wordBreakScore';
+ import { recordRouteVisit } from './lib/routeTracking';
++import { setMonetizationUserSub, trackTrialExpireIfDue } from './lib/monetizationTracking';
+ import {
+   DAILY_LIMIT_PRICE_USD,
+   DAILY_LIMIT_WINDOW_END_ISO,
+@@ -319,6 +320,10 @@ const TrialCountdownBar: React.FC<{
+     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+     return () => window.clearInterval(id);
+   }, []);
++  // Client-side trial_expire (deduped per expiresAt in localStorage).
++  useEffect(() => {
++    trackTrialExpireIfDue(expiresAt);
++  }, [expiresAt, nowMs]);
+   const remainingMs = Math.max(0, Date.parse(expiresAt) - nowMs);
+   const totalSeconds = Math.floor(remainingMs / 1000);
+   const days = Math.floor(totalSeconds / 86400);
+@@ -611,6 +616,7 @@ export default function App() {
+   const googleSubRef = useRef<string | null>(null);
+   useEffect(() => {
+     googleSubRef.current = googleProfile?.sub ?? null;
++    setMonetizationUserSub(googleProfile?.sub ?? null);
+   }, [googleProfile?.sub]);
+ 
+   // Route tracking: record each distinct (tab, slug, pathname) landing once
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index f7ed021..8ffb459 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -58,6 +58,8 @@ import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
+ import { AdminSitemapTab } from './admin/AdminSitemapTab';
+ import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+ import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
++import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
++import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+ import { ArchitectureSitemapView } from './ArchitectureSitemapView';
+ import type { NavTab } from '../types/notes';
+@@ -72,7 +74,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+ type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture';
++type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ 
+@@ -356,6 +358,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('api-dashboard');
+         setApiView('route-tracking');
+         break;
++      case 'funnel':
++      case 'api/funnel':
++      case 'monetization-funnel':
++        setActivePillar('api-dashboard');
++        setApiView('funnel');
++        break;
+       case 'architecture':
+       case 'api/architecture':
+         setActivePillar('api-dashboard');
+@@ -412,6 +420,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
+       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
+       'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
++      funnel: { vi: 'Phễu Monetization', en: 'Monetization Funnel' },
+       users: { vi: 'Người dùng', en: 'Users' },
+       payments: { vi: 'Thanh toán', en: 'Payments' },
+       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
+@@ -600,6 +609,15 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     const approved = onApproveOrder(orderId, adminNote);
+     if (approved) {
+       setReceiptOrder(approved);
++      // Server-side truth (admin-verified): record the VietQR completion in
++      // monetization_events. Fire-and-forget; the Worker only accepts
++      // checkout_complete from a verified admin Bearer token.
++      void trackAdminVietQrCheckoutComplete({
++        userSub: approved.googleSub ?? null,
++        planId: approved.pricingPlanId ?? null,
++        amountUsd: approved.amountUsd,
++        refCode: approved.receiptNumber ?? approved.orderCode ?? null,
++      });
+     }
+   };
+ 
+@@ -992,6 +1010,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <Link2 className="w-3.5 h-3.5" />
+               <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setApiView('funnel'); pushAdminSlug('funnel'); }}
++              aria-pressed={apiView === 'funnel'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                apiView === 'funnel'
++                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <BarChart3 className="w-3.5 h-3.5" />
++              <span>{pick('Phễu Monetization', 'Monetization Funnel')}</span>
++            </button>
+             <button
+               type="button"
+               onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
+@@ -1213,6 +1244,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} locale={locale} />
+         )}
+ 
++        {activePillar === 'api-dashboard' && apiView === 'funnel' && (
++          <AdminMonetizationFunnelTab locale={locale} />
++        )}
++
+         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
+           <AdminSeoInsightsTab
+             locale={locale}
+diff --git a/src/components/BackupView.tsx b/src/components/BackupView.tsx
+index 3c088e8..d10eb4d 100644
+--- a/src/components/BackupView.tsx
++++ b/src/components/BackupView.tsx
+@@ -1,4 +1,5 @@
+-import React, { useRef, useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ import {
+   Check,
+   Copy,
+@@ -56,6 +57,12 @@ export const BackupView: React.FC<BackupViewProps> = ({
+   locale = 'vi',
+ }) => {
+   const pick = (text: { vi: string; en: string }) => (text.en);
++  const snapshotImpressionTrackedRef = useRef(false);
++  useEffect(() => {
++    if (isPro || snapshotImpressionTrackedRef.current) return;
++    snapshotImpressionTrackedRef.current = true;
++    trackMonetizationEvent('paywall_impression', { gate: 'snapshot' });
++  }, [isPro]);
+   const [label, setLabel] = useState('');
+   const [passphrase, setPassphrase] = useState('');
+   const [busy, setBusy] = useState(false);
+@@ -288,7 +295,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
+                   </p>
+                   <button
+                     type="button"
+-                    onClick={onOpenUpgrade}
++                    onClick={() => { trackMonetizationEvent('paywall_click', { gate: 'snapshot' }); onOpenUpgrade(); }}
+                     className="w-full min-h-[38px] bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+                   >
+                     {pick({ vi: 'Nâng cấp Pro', en: 'Upgrade to Pro' })}
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 462d8c2..ba33262 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -29,6 +29,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ 
+ interface CheckoutViewProps {
+   license: ProLicense;
+@@ -310,6 +311,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+         setActivationError(pick({ vi: 'Nhập mã tham chiếu thanh toán, ghi chú chuyển khoản hoặc số hoá đơn.', en: 'Enter your payment reference, transfer note, or invoice ID.' }));
+         return;
+       }
++      trackMonetizationEvent('checkout_start', { planId, provider: 'vietqr', meta: { amount_usd: totalUsd } });
+       onSubmitActivationRequest({
+         pricingPlanId: planId,
+         planTier: tier.mappedAdminTier,
+@@ -325,6 +327,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+       setPromoMessage({ ok: result.ok, vi: result.messageVi, en: result.messageEn });
+       return;
+     }
++    trackMonetizationEvent('checkout_start', { planId, provider: 'vietqr', meta: { amount_usd: 0 } });
+     onSubmitActivationRequest({
+       pricingPlanId: planId,
+       planTier: tier.mappedAdminTier,
+@@ -334,6 +337,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   };
+ 
+   const handlePolarPay = () => {
++    trackMonetizationEvent('checkout_start', { planId, provider: 'polar', meta: { amount_usd: totalUsd } });
+     setPolarBusy(true);
+     setPolarError('');
+     createPolarCheckout(planId as PolarPlanId)
+diff --git a/src/components/DeveloperApiView.tsx b/src/components/DeveloperApiView.tsx
+index 68b8c4d..b64f7cc 100644
+--- a/src/components/DeveloperApiView.tsx
++++ b/src/components/DeveloperApiView.tsx
+@@ -1,4 +1,5 @@
+-import React, { useMemo, useState } from 'react';
++import React, { useEffect, useMemo, useRef, useState } from 'react';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ import {
+   ArrowLeft,
+   Check,
+@@ -176,6 +177,12 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
+     'export:read': 'Lấy JSON, Markdown hoặc feed sẵn sàng RSS cho blog tĩnh (Astro, Next.js, Hugo).',
+     'webhooks:manage': 'Kích hoạt & quản lý webhook HTTPS đã ký trên sự kiện ghim/cập nhật/đồng bộ ghi chú.',
+   };
++  const apiImpressionTrackedRef = useRef(false);
++  useEffect(() => {
++    if (entitlement.apiEnabled || apiImpressionTrackedRef.current) return;
++    apiImpressionTrackedRef.current = true;
++    trackMonetizationEvent('paywall_impression', { gate: 'api' });
++  }, [entitlement.apiEnabled]);
+   const [subTab, setSubTab] = useState<DevSubTab>('overview');
+   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+   const [copiedId, setCopiedId] = useState<string | null>(null);
+diff --git a/src/components/FocusCanvas.tsx b/src/components/FocusCanvas.tsx
+index 756934a..c8ce13e 100644
+--- a/src/components/FocusCanvas.tsx
++++ b/src/components/FocusCanvas.tsx
+@@ -1,4 +1,4 @@
+-import React, { useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
+ import {
+   Check,
+   Columns2,
+@@ -17,6 +17,7 @@ import { MarkdownSlashEditor } from './MarkdownSlashEditor';
+ import { MarkdownRenderer } from './MarkdownRenderer';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { createNoteSlots } from '../lib/storageAdapter';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ 
+ type FocusViewMode = 'edit' | 'split' | 'preview';
+ 
+@@ -52,6 +53,13 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+   locale = 'vi',
+ }) => {
+   const pick = (text: { vi: string; en: string }) => (text.en);
++  // Monetization telemetry only — no visual/behaviour change to /focus.
++  const focusImpressionTrackedRef = useRef(false);
++  useEffect(() => {
++    if (isPro || focusImpressionTrackedRef.current) return;
++    focusImpressionTrackedRef.current = true;
++    trackMonetizationEvent('paywall_impression', { gate: 'focus' });
++  }, [isPro]);
+   const [copied, setCopied] = useState(false);
+   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
+   // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user
+@@ -328,7 +336,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
+             <div className="p-3 bg-[#F8F9FA]">
+               <button
+                 type="button"
+-                onClick={onOpenUpgrade}
++                onClick={() => { trackMonetizationEvent('paywall_click', { gate: 'focus' }); onOpenUpgrade(); }}
+                 className="w-full min-h-[40px] px-4 flex items-center justify-center gap-2 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer whitespace-nowrap"
+               >
+                 <Sparkles className="w-4 h-4" />
+diff --git a/src/components/NotePrintModal.tsx b/src/components/NotePrintModal.tsx
+index 177c80b..904656b 100644
+--- a/src/components/NotePrintModal.tsx
++++ b/src/components/NotePrintModal.tsx
+@@ -1,4 +1,5 @@
+-import React, { useMemo } from 'react';
++import React, { useEffect, useMemo, useRef } from 'react';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ import { Crown, Printer, ShieldCheck, X } from 'lucide-react';
+ import type { NoteSlot } from '../types/notes';
+ import type { UserRole } from '../types/admin';
+@@ -34,6 +35,12 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+ }) => {
+   const pick = (vi: string, en: string) => en;
+   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
++  const pdfImpressionTrackedRef = useRef(false);
++  useEffect(() => {
++    if (isLifetime || pdfImpressionTrackedRef.current) return;
++    pdfImpressionTrackedRef.current = true;
++    trackMonetizationEvent('paywall_impression', { gate: 'pdf' });
++  }, [isLifetime]);
+   const { words, chars } = countWordsAndChars(note.content);
+   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
+   // resolution never blocks printing/exporting).
+@@ -87,6 +94,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
+               <button
+                 type="button"
+                 onClick={() => {
++                  trackMonetizationEvent('paywall_click', { gate: 'pdf' });
+                   onClose();
+                   onUpgradeLifetime();
+                 }}
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index 0ad3887..defa50f 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -29,6 +29,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
+ import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { GoogleSignInButton } from './GoogleSignInButton';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ import { COMPARISON_COLUMNS, COMPARISON_ROWS, formatPlanTierLabel, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+ import { PricingLivePreview } from './PricingLivePreview';
+ import { smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
+@@ -941,6 +942,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                       type="button"
+                       disabled={polarBusy}
+                       onClick={() => {
++                        trackMonetizationEvent('checkout_start', { planId: selectedPlan, provider: 'polar', meta: { amount_usd: activeTier.amountUsd } });
+                         setPolarBusy(true);
+                         setPolarError('');
+                         createPolarCheckout(selectedPlan as PolarPlanId)
+diff --git a/src/components/ThemesView.tsx b/src/components/ThemesView.tsx
+index 0f25384..d7cd76a 100644
+--- a/src/components/ThemesView.tsx
++++ b/src/components/ThemesView.tsx
+@@ -1,4 +1,5 @@
+-import React, { useState } from 'react';
++import React, { useEffect, useRef, useState } from 'react';
++import { trackMonetizationEvent } from '../lib/monetizationTracking';
+ import { Check, Lock, Palette } from 'lucide-react';
+ import type { ThemeId } from '../types/notes';
+ import { THEME_LIST } from '../lib/themes';
+@@ -23,6 +24,16 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+   // PRM-153: contextual upsell — tapping a locked theme shows an inline
+   // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
+   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
++  const themesImpressionTrackedRef = useRef(false);
++  useEffect(() => {
++    if (isPro || themesImpressionTrackedRef.current) return;
++    themesImpressionTrackedRef.current = true;
++    trackMonetizationEvent('paywall_impression', { gate: 'themes' });
++  }, [isPro]);
++  const openUpgradeTracked = () => {
++    trackMonetizationEvent('paywall_click', { gate: 'themes' });
++    onOpenUpgrade();
++  };
+   return (
+     <div className="space-y-4">
+       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
+@@ -39,7 +50,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+         {!isPro && (
+           <button
+             type="button"
+-            onClick={onOpenUpgrade}
++            onClick={openUpgradeTracked}
+             className="min-h-[38px] px-3.5 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold whitespace-nowrap cursor-pointer"
+           >
+             {pick({ vi: 'Mở khoá cả 6 giao diện', en: 'Unlock All 6 Themes' })}
+@@ -57,7 +68,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+               </span>
+               <button
+                 type="button"
+-                onClick={onOpenUpgrade}
++                onClick={openUpgradeTracked}
+                 className="min-h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+               >
+                 {pick({ vi: 'Nâng cấp Pro năm $48 →', en: 'Upgrade to Pro Yearly $48 →' })}
+@@ -78,6 +89,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
+               type="button"
+               onClick={() => {
+                 if (isLocked) {
++                  trackMonetizationEvent('paywall_click', { gate: 'themes' });
+                   setLockedNotice(item.name);
+                 } else {
+                   setLockedNotice(null);
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 1605f90..af5624f 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-11T21:36:46.186Z",
++  "generatedAt": "2026-12-11T23:42:53.405Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "fc4b13616653",
+-  "contentHash": "5f6a209c5d8f9a4c"
++  "commitSha": "7d5b609dcc60",
++  "contentHash": "6d6685b804f1337e"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T21:36:46.186Z\nSync Mode: MANUAL\nCommit SHA: fc4b13616653\nScope: LOCAL + GLOBAL\nContent Hash: 5f6a209c5d8f9a4c\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T23:42:53.405Z\nSync Mode: MANUAL\nCommit SHA: 7d5b609dcc60\nScope: LOCAL + GLOBAL\nContent Hash: 6d6685b804f1337e\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index d06d4ee..2778483 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1207,6 +1207,18 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+       await db.prepare('UPDATE account_vaults SET plan_tier = ?, email = CASE WHEN ? <> \'\' THEN ? ELSE email END, updated_at = ? WHERE google_sub = ?')
+         .bind('pro', email, email, nowIso, sub).run();
+       granted = true;
++      // Server-side truth: revenue event recorded here (webhook), never from
++      // client payloads. Best-effort — insertMonetizationEvent swallows errors.
++      await insertMonetizationEvent(env, {
++        eventName: 'checkout_complete',
++        userSub: sub || null,
++        anonId: null,
++        gate: null,
++        planId: monetizationPlanId(planId),
++        provider: 'polar',
++        route: planId.startsWith('petclub-') ? '/pet-club' : '/checkout',
++        metaJson: sanitiseMonetizationMeta({ amount_usd: amountUsd }),
++      });
+     } catch { return dbFailed(); }
+   } else if (db && sub && (isRevoked || isRefunded)) {
+     try {
+@@ -1520,6 +1532,184 @@ async function requireAdmin(request: Request, env: Env): Promise<Response | null
+   if (!who.isAdmin) return err(403, 'FORBIDDEN', 'Chỉ Admin mới xem được báo cáo analytics.', 'Only admins can view analytics reports.');
+   return null;
+ }
++
++// --- Monetization funnel telemetry (AGENTS.md: Monetization & Funnel Telemetry) ---
++// Client events are non-blocking/silent-fail: insert is deferred via
++// ctx.waitUntil and the client always gets an immediate 204. Revenue events
++// (`checkout_complete`, `trial_redeem`) are server-side truth only: Polar
++// webhook, retention exchange, and admin-verified VietQR approval.
++const MONETIZATION_CLIENT_EVENTS = new Set(['paywall_impression', 'paywall_click', 'checkout_start', 'trial_expire']);
++const MONETIZATION_ALL_EVENTS = new Set([...MONETIZATION_CLIENT_EVENTS, 'checkout_complete', 'trial_redeem']);
++const MONETIZATION_GATES = new Set(['focus', 'themes', 'snapshot', 'api', 'pdf', 'note_limit', 'ads']);
++const MONETIZATION_PLANS = new Set(['monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit', 'petclub-half', 'petclub-full']);
++const MONETIZATION_PROVIDERS = new Set(['polar', 'vietqr', 'retention']);
++const MONETIZATION_META_DENY = /email|ip|card|token|secret|password|passwd|name|phone/i;
++
++function monetizationSafeId(value: unknown): string | null {
++  const s = typeof value === 'string' ? value.trim() : '';
++  return /^[A-Za-z0-9._-]{1,128}$/.test(s) ? s : null;
++}
++
++function monetizationPlanId(value: unknown): string | null {
++  const s = typeof value === 'string' ? value.trim() : '';
++  const normalized = s === 'petclub-half-year' ? 'petclub-half' : s === 'petclub-full-year' ? 'petclub-full' : s;
++  return MONETIZATION_PLANS.has(normalized) ? normalized : null;
++}
++
++function sanitiseMonetizationMeta(value: unknown): string | null {
++  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
++  const out: Record<string, string | number | boolean> = {};
++  for (const [k, v] of Object.entries(value as Record<string, unknown>).slice(0, 20)) {
++    if (MONETIZATION_META_DENY.test(k)) continue;
++    if (typeof v === 'string') out[k] = v.slice(0, 120);
++    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
++    else if (typeof v === 'boolean') out[k] = v;
++  }
++  const json = JSON.stringify(out);
++  return json.length > 1000 ? json.slice(0, 1000) : json;
++}
++
++interface MonetizationEventRow {
++  eventName: string;
++  userSub: string | null;
++  anonId: string | null;
++  gate: string | null;
++  planId: string | null;
++  provider: string | null;
++  route: string | null;
++  metaJson: string | null;
++}
++
++async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Promise<void> {
++  if (!env.PINNOTE_DB) return;
++  try {
++    await env.PINNOTE_DB.prepare(
++      `INSERT INTO monetization_events (event_name, user_sub, anon_id, gate, plan_id, provider, route, meta_json)
++       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
++    ).bind(ev.eventName, ev.userSub, ev.anonId, ev.gate, ev.planId, ev.provider, ev.route, ev.metaJson).run();
++  } catch {
++    // Best-effort telemetry: never break payment/grant flows.
++  }
++}
++
++async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
++  let body: Record<string, unknown> = {};
++  try {
++    body = JSON.parse(await request.text()) as Record<string, unknown>;
++  } catch {
++    return new Response(null, { status: 204 });
++  }
++  const eventName = typeof body.eventName === 'string' ? body.eventName : '';
++  if (!MONETIZATION_ALL_EVENTS.has(eventName)) return new Response(null, { status: 204 });
++
++  // Optional identity: a verified Bearer token pins user_sub to the token
++  // subject; `checkout_complete` from the client endpoint additionally
++  // requires a verified ADMIN (the VietQR approval path sends the admin
++  // token together with the buyer sub it approves).
++  let verifiedSub: string | null = null;
++  let verifiedAdmin = false;
++  if (request.headers.get('Authorization')) {
++    try {
++      const who = await verifyIdentity(request, env);
++      if (who) {
++        verifiedSub = who.sub;
++        verifiedAdmin = who.isAdmin;
++      }
++    } catch {
++      // Unverified token: fall back to the sanitised payload ids below.
++    }
++  }
++  if (eventName === 'trial_redeem') return new Response(null, { status: 204 });
++  if (eventName === 'checkout_complete' && !verifiedAdmin) return new Response(null, { status: 204 });
++
++  const gateRaw = typeof body.gate === 'string' ? body.gate : '';
++  const providerRaw = typeof body.provider === 'string' ? body.provider : '';
++  const ev: MonetizationEventRow = {
++    eventName,
++    userSub: verifiedSub ?? monetizationSafeId(body.userSub),
++    anonId: monetizationSafeId(body.anonId),
++    gate: MONETIZATION_GATES.has(gateRaw) ? gateRaw : null,
++    planId: monetizationPlanId(body.planId),
++    provider: MONETIZATION_PROVIDERS.has(providerRaw) ? providerRaw : null,
++    route: typeof body.route === 'string' ? body.route.slice(0, 200) : null,
++    metaJson: sanitiseMonetizationMeta(body.meta),
++  };
++  const insertPromise = insertMonetizationEvent(env, ev);
++  if (ctx) ctx.waitUntil(insertPromise);
++  else await insertPromise;
++  return new Response(null, { status: 204 });
++}
++
++async function handleAdminMonetizationFunnel(request: Request, env: Env, url: URL): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  if (!env.PINNOTE_DB) return noDb();
++  const daysRaw = Number(url.searchParams.get('days') || '7');
++  const days = daysRaw === 14 || daysRaw === 30 ? daysRaw : 7;
++  const since = new Date(Date.now() - days * 86400000).toISOString();
++  const db = env.PINNOTE_DB;
++  const uidExpr = 'COALESCE(user_sub, anon_id)';
++  try {
++    const totals = await db.prepare(
++      `SELECT event_name, COUNT(*) AS n, COUNT(DISTINCT ${uidExpr}) AS users
++       FROM monetization_events WHERE created_at >= ? GROUP BY event_name ORDER BY event_name`
++    ).bind(since).all<{ event_name: string; n: number; users: number }>();
++    const byGate = await db.prepare(
++      `SELECT COALESCE(gate, '(none)') AS gate, event_name, COUNT(*) AS n
++       FROM monetization_events WHERE created_at >= ? GROUP BY gate, event_name ORDER BY n DESC LIMIT 100`
++    ).bind(since).all<{ gate: string; event_name: string; n: number }>();
++    const byPlan = await db.prepare(
++      `SELECT COALESCE(plan_id, '(none)') AS plan_id, event_name, COUNT(*) AS n
++       FROM monetization_events WHERE created_at >= ? GROUP BY plan_id, event_name ORDER BY n DESC LIMIT 100`
++    ).bind(since).all<{ plan_id: string; event_name: string; n: number }>();
++    const byProvider = await db.prepare(
++      `SELECT COALESCE(provider, '(none)') AS provider, event_name, COUNT(*) AS n
++       FROM monetization_events WHERE created_at >= ? GROUP BY provider, event_name ORDER BY n DESC LIMIT 100`
++    ).bind(since).all<{ provider: string; event_name: string; n: number }>();
++    const daily = await db.prepare(
++      `SELECT date(created_at) AS day, event_name, COUNT(*) AS n
++       FROM monetization_events WHERE created_at >= ? GROUP BY day, event_name ORDER BY day, event_name`
++    ).bind(since).all<{ day: string; event_name: string; n: number }>();
++    // Trial cohort: redeemed users, how many later expired, how many later
++    // paid (checkout_complete after their first trial_redeem). Join prefers
++    // user_sub (same COALESCE uid) with anon_id fallback via the expression.
++    const trialRow = await db.prepare(
++      `WITH redeemed AS (
++         SELECT ${uidExpr} AS uid, MIN(created_at) AS first_trial
++         FROM monetization_events
++         WHERE event_name = 'trial_redeem' AND created_at >= ? AND ${uidExpr} IS NOT NULL
++         GROUP BY uid
++       )
++       SELECT
++         (SELECT COUNT(*) FROM redeemed) AS redeemed_users,
++         (SELECT COUNT(*) FROM redeemed r WHERE EXISTS (
++           SELECT 1 FROM monetization_events e
++           WHERE e.event_name = 'trial_expire' AND ${uidExpr} = r.uid)) AS expired_users,
++         (SELECT COUNT(*) FROM redeemed r WHERE EXISTS (
++           SELECT 1 FROM monetization_events e
++           WHERE e.event_name = 'checkout_complete' AND ${uidExpr} = r.uid AND e.created_at >= r.first_trial)) AS converted_users`
++    ).bind(since).first<{ redeemed_users: number; expired_users: number; converted_users: number }>();
++    return json({
++      ok: true,
++      data: {
++        days,
++        since,
++        totals: totals.results,
++        byGate: byGate.results,
++        byPlan: byPlan.results,
++        byProvider: byProvider.results,
++        daily: daily.results,
++        trial: {
++          redeemedUsers: trialRow?.redeemed_users ?? 0,
++          expiredUsers: trialRow?.expired_users ?? 0,
++          convertedUsers: trialRow?.converted_users ?? 0,
++        },
++      },
++    });
++  } catch {
++    return err(500, 'MONETIZATION_FUNNEL_FAILED', 'Không đọc được dữ liệu phễu monetization.', 'Could not read monetization funnel data.');
++  }
++}
+ interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
+ 
+ // ---------------------------------------------------------------------------
+@@ -2293,6 +2483,20 @@ async function handleRetentionExchange(request: Request, env: Env): Promise<Resp
+     ).bind(cost, cost, tier.reward_key, tier.reward_key === 'hint_bonus' ? value : 0, nowIso, who.sub).run();
+     return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: true } });
+   }
++  if (tier.reward_key === 'pro_trial_days') {
++    // Server-side truth for trial conversion: recorded at the exchange
++    // endpoint (post-deduction), never from client payloads.
++    await insertMonetizationEvent(env, {
++      eventName: 'trial_redeem',
++      userSub: who.sub,
++      anonId: null,
++      gate: null,
++      planId: null,
++      provider: 'retention',
++      route: '/word-break/labubu',
++      metaJson: sanitiseMonetizationMeta({ tier_days: value, tier_id: tier.id }),
++    });
++  }
+   return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: false, grantedTierId: tier.id } });
+ }
+ 
+@@ -2322,7 +2526,7 @@ async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Resp
+ }
+ 
+ export default {
+-  async fetch(request: Request, env: Env): Promise<Response> {
++  async fetch(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+     const url = new URL(request.url);
+     try {
+       if (url.pathname === '/api/health') {
+@@ -2336,6 +2540,8 @@ export default {
+       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
+       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
++      if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
++      if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+````
+
 ## [prm201-auth-rate-limit-cwe307] Fix [D6] CWE-307: rate-limit lượt xác thực thất bại theo IP qua D1 + negative-cache
 <!-- coding-task id=prm201-auth-rate-limit-cwe307 -->
 

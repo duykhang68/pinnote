@@ -29,6 +29,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
 import type { SupportedLocale } from '../data/seoContent';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import { COMPARISON_COLUMNS, COMPARISON_ROWS, formatPlanTierLabel, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
 import { PricingLivePreview } from './PricingLivePreview';
 import { smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
@@ -941,6 +942,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                       type="button"
                       disabled={polarBusy}
                       onClick={() => {
+                        trackMonetizationEvent('checkout_start', { planId: selectedPlan, provider: 'polar', meta: { amount_usd: activeTier.amountUsd } });
                         setPolarBusy(true);
                         setPolarError('');
                         createPolarCheckout(selectedPlan as PolarPlanId)

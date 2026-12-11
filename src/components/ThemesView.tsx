@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import { Check, Lock, Palette } from 'lucide-react';
 import type { ThemeId } from '../types/notes';
 import { THEME_LIST } from '../lib/themes';
@@ -23,6 +24,16 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
   // PRM-153: contextual upsell — tapping a locked theme shows an inline
   // notice in a permanently reserved slot (CLS = 0) instead of navigating away.
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
+  const themesImpressionTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isPro || themesImpressionTrackedRef.current) return;
+    themesImpressionTrackedRef.current = true;
+    trackMonetizationEvent('paywall_impression', { gate: 'themes' });
+  }, [isPro]);
+  const openUpgradeTracked = () => {
+    trackMonetizationEvent('paywall_click', { gate: 'themes' });
+    onOpenUpgrade();
+  };
   return (
     <div className="space-y-4">
       <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -39,7 +50,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
         {!isPro && (
           <button
             type="button"
-            onClick={onOpenUpgrade}
+            onClick={openUpgradeTracked}
             className="min-h-[38px] px-3.5 bg-[#34A853] hover:bg-[#2B8A44] text-white border border-[#34A853] text-xs font-semibold whitespace-nowrap cursor-pointer"
           >
             {pick({ vi: 'Mở khoá cả 6 giao diện', en: 'Unlock All 6 Themes' })}
@@ -57,7 +68,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
               </span>
               <button
                 type="button"
-                onClick={onOpenUpgrade}
+                onClick={openUpgradeTracked}
                 className="min-h-[34px] px-3 bg-[#34A853] hover:bg-[#2B8A44] text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
               >
                 {pick({ vi: 'Nâng cấp Pro năm $48 →', en: 'Upgrade to Pro Yearly $48 →' })}
@@ -78,6 +89,7 @@ export const ThemesView: React.FC<ThemesViewProps> = ({
               type="button"
               onClick={() => {
                 if (isLocked) {
+                  trackMonetizationEvent('paywall_click', { gate: 'themes' });
                   setLockedNotice(item.name);
                 } else {
                   setLockedNotice(null);

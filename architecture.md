@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-11T21:36:46.186Z
+Last Synced At: 2026-12-11T23:42:53.405Z
 Sync Mode: MANUAL
-Commit SHA: fc4b13616653
+Commit SHA: 7d5b609dcc60
 Scope: LOCAL + GLOBAL
-Content Hash: 5f6a209c5d8f9a4c
+Content Hash: 6d6685b804f1337e
 
 ## ASCII Sitemap
 
@@ -54,6 +54,7 @@ Admin-only routes
   /admin/api/route-tracking
   /admin/api/seo-insights
   /admin/changelog
+  /admin/funnel
   /admin/internal-changelog
   /admin/internal-techblog
   /admin/ops
@@ -70,6 +71,7 @@ Worker API routes
   GET    /api/admin/architecture
   POST   /api/admin/architecture/sync
   ANY    /api/admin/internal-techblog
+  GET    /api/admin/monetization-funnel
   GET    /api/analytics/brand
   GET    /api/analytics/routes
   GET    /api/auth/me
@@ -88,6 +90,7 @@ Worker API routes
   GET    /api/retention/status
   POST   /api/retention/sync
   POST   /api/track
+  POST   /api/track/monetization
   GET    /api/v1/health
   ANY    /api/v1/media
   POST   /api/v1/media
@@ -138,6 +141,7 @@ D1 tables (pinnotedb)
   internal_techblog_posts
   manual_sync_usage
   media_assets
+  monetization_events
   netlog_labels
   polar_payments
   polar_payments_new

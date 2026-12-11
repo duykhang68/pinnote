@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import {
   ArrowLeft,
   Check,
@@ -176,6 +177,12 @@ export const DeveloperApiView: React.FC<DeveloperApiViewProps> = ({
     'export:read': 'Lấy JSON, Markdown hoặc feed sẵn sàng RSS cho blog tĩnh (Astro, Next.js, Hugo).',
     'webhooks:manage': 'Kích hoạt & quản lý webhook HTTPS đã ký trên sự kiện ghim/cập nhật/đồng bộ ghi chú.',
   };
+  const apiImpressionTrackedRef = useRef(false);
+  useEffect(() => {
+    if (entitlement.apiEnabled || apiImpressionTrackedRef.current) return;
+    apiImpressionTrackedRef.current = true;
+    trackMonetizationEvent('paywall_impression', { gate: 'api' });
+  }, [entitlement.apiEnabled]);
   const [subTab, setSubTab] = useState<DevSubTab>('overview');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);

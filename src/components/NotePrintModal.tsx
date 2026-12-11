@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import { Crown, Printer, ShieldCheck, X } from 'lucide-react';
 import type { NoteSlot } from '../types/notes';
 import type { UserRole } from '../types/admin';
@@ -34,6 +35,12 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
 }) => {
   const pick = (vi: string, en: string) => en;
   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
+  const pdfImpressionTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isLifetime || pdfImpressionTrackedRef.current) return;
+    pdfImpressionTrackedRef.current = true;
+    trackMonetizationEvent('paywall_impression', { gate: 'pdf' });
+  }, [isLifetime]);
   const { words, chars } = countWordsAndChars(note.content);
   // Device/caller IP for the print footer (cached lookup, "N/A" fallback —
   // resolution never blocks printing/exporting).
@@ -87,6 +94,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  trackMonetizationEvent('paywall_click', { gate: 'pdf' });
                   onClose();
                   onUpgradeLifetime();
                 }}

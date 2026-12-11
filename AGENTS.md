@@ -803,6 +803,14 @@ say so in the final report (Production URL + rows cleaned) instead of
 bulk-deleting. Real business records (Polar `pending/paid` orders, real
 users' demographics) are out of scope.
 
+## Bắt buộc: Quy tắc Monetization & Funnel Telemetry / Mandatory: Monetization & Funnel Telemetry Rules
+
+1. **Nguồn sự thật dữ liệu phễu:** Mọi sự kiện đo lường chuyển đổi kiếm tiền (paywall, checkout, trial) ghi tập trung vào bảng D1 `pinnotedb · monetization_events` với allowlist chặt ở server (`POST /api/track/monetization`).
+2. **Không bao giờ chặn luồng tiền (Non-blocking & Silent-fail):** Tracking phía client bắt buộc dùng `navigator.sendBeacon` (fallback `fetch` với `keepalive: true`), nuốt lỗi im lặng; phía Worker bắt buộc dùng `ctx.waitUntil(...)` và trả `204 No Content` ngay lập tức. Lỗi tracking tuyệt đối không được làm vỡ UI hay gián đoạn thanh toán.
+3. **Server-side Truth cho sự kiện chốt tiền:** Các sự kiện tạo doanh thu/quyền lợi (`checkout_complete`, `trial_redeem`) bắt buộc ghi từ phía server (Polar webhook, Admin duyệt VietQR, Retention exchange endpoint) — không tin payload từ client để tính doanh thu.
+4. **Quyền riêng tư & Dọn rác test:** Không bao giờ ghi PII nhạy cảm (email, IP thô, thông tin thẻ) vào `meta_json`. Sau khi verify production, tự động xóa đúng các dòng test probe trong `monetization_events` theo quy tắc dọn dữ liệu test.
+5. **Đồng bộ kiến trúc:** Khi thêm route/endpoint/bảng D1 liên quan tới đo lường (như `/admin/funnel`, `/api/track/monetization`, `/api/admin/monetization-funnel`), bắt buộc chạy `npm run arch:sync` cùng commit.
+
 ## Bắt buộc: Giao diện một ngôn ngữ theo locale, mặc định US English /
 ## Mandatory: Single-locale UI, default US English
 

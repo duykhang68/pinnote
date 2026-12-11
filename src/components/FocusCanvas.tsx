@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Columns2,
@@ -17,6 +17,7 @@ import { MarkdownSlashEditor } from './MarkdownSlashEditor';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import type { SupportedLocale } from '../data/seoContent';
 import { createNoteSlots } from '../lib/storageAdapter';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 
 type FocusViewMode = 'edit' | 'split' | 'preview';
 
@@ -52,6 +53,13 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
   locale = 'vi',
 }) => {
   const pick = (text: { vi: string; en: string }) => (text.en);
+  // Monetization telemetry only — no visual/behaviour change to /focus.
+  const focusImpressionTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isPro || focusImpressionTrackedRef.current) return;
+    focusImpressionTrackedRef.current = true;
+    trackMonetizationEvent('paywall_impression', { gate: 'focus' });
+  }, [isPro]);
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState<FocusViewMode>('edit');
   // SECURITY (PRM-146): without Pro the canvas must NEVER mount real user
@@ -328,7 +336,7 @@ export const FocusCanvas: React.FC<FocusCanvasProps> = ({
             <div className="p-3 bg-[#F8F9FA]">
               <button
                 type="button"
-                onClick={onOpenUpgrade}
+                onClick={() => { trackMonetizationEvent('paywall_click', { gate: 'focus' }); onOpenUpgrade(); }}
                 className="w-full min-h-[40px] px-4 flex items-center justify-center gap-2 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer whitespace-nowrap"
               >
                 <Sparkles className="w-4 h-4" />

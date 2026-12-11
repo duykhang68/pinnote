@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import {
   Check,
   Copy,
@@ -56,6 +57,12 @@ export const BackupView: React.FC<BackupViewProps> = ({
   locale = 'vi',
 }) => {
   const pick = (text: { vi: string; en: string }) => (text.en);
+  const snapshotImpressionTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isPro || snapshotImpressionTrackedRef.current) return;
+    snapshotImpressionTrackedRef.current = true;
+    trackMonetizationEvent('paywall_impression', { gate: 'snapshot' });
+  }, [isPro]);
   const [label, setLabel] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
@@ -288,7 +295,7 @@ export const BackupView: React.FC<BackupViewProps> = ({
                   </p>
                   <button
                     type="button"
-                    onClick={onOpenUpgrade}
+                    onClick={() => { trackMonetizationEvent('paywall_click', { gate: 'snapshot' }); onOpenUpgrade(); }}
                     className="w-full min-h-[38px] bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
                   >
                     {pick({ vi: 'Nâng cấp Pro', en: 'Upgrade to Pro' })}

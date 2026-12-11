@@ -57,6 +57,7 @@ import { useActiveRetention } from './hooks/useActiveRetention';
 import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { loadWordBreakScore } from './lib/wordBreakScore';
 import { recordRouteVisit } from './lib/routeTracking';
+import { setMonetizationUserSub, trackTrialExpireIfDue } from './lib/monetizationTracking';
 import {
   DAILY_LIMIT_PRICE_USD,
   DAILY_LIMIT_WINDOW_END_ISO,
@@ -319,6 +320,10 @@ const TrialCountdownBar: React.FC<{
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
+  // Client-side trial_expire (deduped per expiresAt in localStorage).
+  useEffect(() => {
+    trackTrialExpireIfDue(expiresAt);
+  }, [expiresAt, nowMs]);
   const remainingMs = Math.max(0, Date.parse(expiresAt) - nowMs);
   const totalSeconds = Math.floor(remainingMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
@@ -611,6 +616,7 @@ export default function App() {
   const googleSubRef = useRef<string | null>(null);
   useEffect(() => {
     googleSubRef.current = googleProfile?.sub ?? null;
+    setMonetizationUserSub(googleProfile?.sub ?? null);
   }, [googleProfile?.sub]);
 
   // Route tracking: record each distinct (tab, slug, pathname) landing once

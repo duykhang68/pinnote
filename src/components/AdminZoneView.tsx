@@ -58,6 +58,8 @@ import { AdminTechBlogTab } from './admin/AdminTechBlogTab';
 import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
 import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
+import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
+import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import { ArchitectureSitemapView } from './ArchitectureSitemapView';
 import type { NavTab } from '../types/notes';
@@ -72,7 +74,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
 
@@ -356,6 +358,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setActivePillar('api-dashboard');
         setApiView('route-tracking');
         break;
+      case 'funnel':
+      case 'api/funnel':
+      case 'monetization-funnel':
+        setActivePillar('api-dashboard');
+        setApiView('funnel');
+        break;
       case 'architecture':
       case 'api/architecture':
         setActivePillar('api-dashboard');
@@ -412,6 +420,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
       'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
+      funnel: { vi: 'Phễu Monetization', en: 'Monetization Funnel' },
       users: { vi: 'Người dùng', en: 'Users' },
       payments: { vi: 'Thanh toán', en: 'Payments' },
       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
@@ -600,6 +609,15 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     const approved = onApproveOrder(orderId, adminNote);
     if (approved) {
       setReceiptOrder(approved);
+      // Server-side truth (admin-verified): record the VietQR completion in
+      // monetization_events. Fire-and-forget; the Worker only accepts
+      // checkout_complete from a verified admin Bearer token.
+      void trackAdminVietQrCheckoutComplete({
+        userSub: approved.googleSub ?? null,
+        planId: approved.pricingPlanId ?? null,
+        amountUsd: approved.amountUsd,
+        refCode: approved.receiptNumber ?? approved.orderCode ?? null,
+      });
     }
   };
 
@@ -994,6 +1012,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => { setApiView('funnel'); pushAdminSlug('funnel'); }}
+              aria-pressed={apiView === 'funnel'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'funnel'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>{pick('Phễu Monetization', 'Monetization Funnel')}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
               aria-pressed={apiView === 'architecture'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
@@ -1211,6 +1242,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'api-dashboard' && apiView === 'route-tracking' && (
           <AdminRouteTrackingTab posts={adminState.techBlogPosts} onToast={onToast} locale={locale} />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'funnel' && (
+          <AdminMonetizationFunnelTab locale={locale} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (

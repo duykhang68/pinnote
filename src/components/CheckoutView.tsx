@@ -29,6 +29,7 @@ import type { GoogleUserProfile } from '../lib/googleAuth';
 import type { AccountEntitlementSnapshot } from '../lib/syncEngine';
 import type { SupportedLocale } from '../data/seoContent';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { trackMonetizationEvent } from '../lib/monetizationTracking';
 
 interface CheckoutViewProps {
   license: ProLicense;
@@ -310,6 +311,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         setActivationError(pick({ vi: 'Nhập mã tham chiếu thanh toán, ghi chú chuyển khoản hoặc số hoá đơn.', en: 'Enter your payment reference, transfer note, or invoice ID.' }));
         return;
       }
+      trackMonetizationEvent('checkout_start', { planId, provider: 'vietqr', meta: { amount_usd: totalUsd } });
       onSubmitActivationRequest({
         pricingPlanId: planId,
         planTier: tier.mappedAdminTier,
@@ -325,6 +327,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       setPromoMessage({ ok: result.ok, vi: result.messageVi, en: result.messageEn });
       return;
     }
+    trackMonetizationEvent('checkout_start', { planId, provider: 'vietqr', meta: { amount_usd: 0 } });
     onSubmitActivationRequest({
       pricingPlanId: planId,
       planTier: tier.mappedAdminTier,
@@ -334,6 +337,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   };
 
   const handlePolarPay = () => {
+    trackMonetizationEvent('checkout_start', { planId, provider: 'polar', meta: { amount_usd: totalUsd } });
     setPolarBusy(true);
     setPolarError('');
     createPolarCheckout(planId as PolarPlanId)

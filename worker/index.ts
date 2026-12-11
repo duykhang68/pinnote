@@ -1207,6 +1207,18 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
       await db.prepare('UPDATE account_vaults SET plan_tier = ?, email = CASE WHEN ? <> \'\' THEN ? ELSE email END, updated_at = ? WHERE google_sub = ?')
         .bind('pro', email, email, nowIso, sub).run();
       granted = true;
+      // Server-side truth: revenue event recorded here (webhook), never from
+      // client payloads. Best-effort — insertMonetizationEvent swallows errors.
+      await insertMonetizationEvent(env, {
+        eventName: 'checkout_complete',
+        userSub: sub || null,
+        anonId: null,
+        gate: null,
+        planId: monetizationPlanId(planId),
+        provider: 'polar',
+        route: planId.startsWith('petclub-') ? '/pet-club' : '/checkout',
+        metaJson: sanitiseMonetizationMeta({ amount_usd: amountUsd }),
+      });
     } catch { return dbFailed(); }
   } else if (db && sub && (isRevoked || isRefunded)) {
     try {
@@ -1519,6 +1531,184 @@ async function requireAdmin(request: Request, env: Env): Promise<Response | null
   if (!who) return needAuth();
   if (!who.isAdmin) return err(403, 'FORBIDDEN', 'Chỉ Admin mới xem được báo cáo analytics.', 'Only admins can view analytics reports.');
   return null;
+}
+
+// --- Monetization funnel telemetry (AGENTS.md: Monetization & Funnel Telemetry) ---
+// Client events are non-blocking/silent-fail: insert is deferred via
+// ctx.waitUntil and the client always gets an immediate 204. Revenue events
+// (`checkout_complete`, `trial_redeem`) are server-side truth only: Polar
+// webhook, retention exchange, and admin-verified VietQR approval.
+const MONETIZATION_CLIENT_EVENTS = new Set(['paywall_impression', 'paywall_click', 'checkout_start', 'trial_expire']);
+const MONETIZATION_ALL_EVENTS = new Set([...MONETIZATION_CLIENT_EVENTS, 'checkout_complete', 'trial_redeem']);
+const MONETIZATION_GATES = new Set(['focus', 'themes', 'snapshot', 'api', 'pdf', 'note_limit', 'ads']);
+const MONETIZATION_PLANS = new Set(['monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit', 'petclub-half', 'petclub-full']);
+const MONETIZATION_PROVIDERS = new Set(['polar', 'vietqr', 'retention']);
+const MONETIZATION_META_DENY = /email|ip|card|token|secret|password|passwd|name|phone/i;
+
+function monetizationSafeId(value: unknown): string | null {
+  const s = typeof value === 'string' ? value.trim() : '';
+  return /^[A-Za-z0-9._-]{1,128}$/.test(s) ? s : null;
+}
+
+function monetizationPlanId(value: unknown): string | null {
+  const s = typeof value === 'string' ? value.trim() : '';
+  const normalized = s === 'petclub-half-year' ? 'petclub-half' : s === 'petclub-full-year' ? 'petclub-full' : s;
+  return MONETIZATION_PLANS.has(normalized) ? normalized : null;
+}
+
+function sanitiseMonetizationMeta(value: unknown): string | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const out: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>).slice(0, 20)) {
+    if (MONETIZATION_META_DENY.test(k)) continue;
+    if (typeof v === 'string') out[k] = v.slice(0, 120);
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+  }
+  const json = JSON.stringify(out);
+  return json.length > 1000 ? json.slice(0, 1000) : json;
+}
+
+interface MonetizationEventRow {
+  eventName: string;
+  userSub: string | null;
+  anonId: string | null;
+  gate: string | null;
+  planId: string | null;
+  provider: string | null;
+  route: string | null;
+  metaJson: string | null;
+}
+
+async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Promise<void> {
+  if (!env.PINNOTE_DB) return;
+  try {
+    await env.PINNOTE_DB.prepare(
+      `INSERT INTO monetization_events (event_name, user_sub, anon_id, gate, plan_id, provider, route, meta_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(ev.eventName, ev.userSub, ev.anonId, ev.gate, ev.planId, ev.provider, ev.route, ev.metaJson).run();
+  } catch {
+    // Best-effort telemetry: never break payment/grant flows.
+  }
+}
+
+async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+  let body: Record<string, unknown> = {};
+  try {
+    body = JSON.parse(await request.text()) as Record<string, unknown>;
+  } catch {
+    return new Response(null, { status: 204 });
+  }
+  const eventName = typeof body.eventName === 'string' ? body.eventName : '';
+  if (!MONETIZATION_ALL_EVENTS.has(eventName)) return new Response(null, { status: 204 });
+
+  // Optional identity: a verified Bearer token pins user_sub to the token
+  // subject; `checkout_complete` from the client endpoint additionally
+  // requires a verified ADMIN (the VietQR approval path sends the admin
+  // token together with the buyer sub it approves).
+  let verifiedSub: string | null = null;
+  let verifiedAdmin = false;
+  if (request.headers.get('Authorization')) {
+    try {
+      const who = await verifyIdentity(request, env);
+      if (who) {
+        verifiedSub = who.sub;
+        verifiedAdmin = who.isAdmin;
+      }
+    } catch {
+      // Unverified token: fall back to the sanitised payload ids below.
+    }
+  }
+  if (eventName === 'trial_redeem') return new Response(null, { status: 204 });
+  if (eventName === 'checkout_complete' && !verifiedAdmin) return new Response(null, { status: 204 });
+
+  const gateRaw = typeof body.gate === 'string' ? body.gate : '';
+  const providerRaw = typeof body.provider === 'string' ? body.provider : '';
+  const ev: MonetizationEventRow = {
+    eventName,
+    userSub: verifiedSub ?? monetizationSafeId(body.userSub),
+    anonId: monetizationSafeId(body.anonId),
+    gate: MONETIZATION_GATES.has(gateRaw) ? gateRaw : null,
+    planId: monetizationPlanId(body.planId),
+    provider: MONETIZATION_PROVIDERS.has(providerRaw) ? providerRaw : null,
+    route: typeof body.route === 'string' ? body.route.slice(0, 200) : null,
+    metaJson: sanitiseMonetizationMeta(body.meta),
+  };
+  const insertPromise = insertMonetizationEvent(env, ev);
+  if (ctx) ctx.waitUntil(insertPromise);
+  else await insertPromise;
+  return new Response(null, { status: 204 });
+}
+
+async function handleAdminMonetizationFunnel(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return noDb();
+  const daysRaw = Number(url.searchParams.get('days') || '7');
+  const days = daysRaw === 14 || daysRaw === 30 ? daysRaw : 7;
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const db = env.PINNOTE_DB;
+  const uidExpr = 'COALESCE(user_sub, anon_id)';
+  try {
+    const totals = await db.prepare(
+      `SELECT event_name, COUNT(*) AS n, COUNT(DISTINCT ${uidExpr}) AS users
+       FROM monetization_events WHERE created_at >= ? GROUP BY event_name ORDER BY event_name`
+    ).bind(since).all<{ event_name: string; n: number; users: number }>();
+    const byGate = await db.prepare(
+      `SELECT COALESCE(gate, '(none)') AS gate, event_name, COUNT(*) AS n
+       FROM monetization_events WHERE created_at >= ? GROUP BY gate, event_name ORDER BY n DESC LIMIT 100`
+    ).bind(since).all<{ gate: string; event_name: string; n: number }>();
+    const byPlan = await db.prepare(
+      `SELECT COALESCE(plan_id, '(none)') AS plan_id, event_name, COUNT(*) AS n
+       FROM monetization_events WHERE created_at >= ? GROUP BY plan_id, event_name ORDER BY n DESC LIMIT 100`
+    ).bind(since).all<{ plan_id: string; event_name: string; n: number }>();
+    const byProvider = await db.prepare(
+      `SELECT COALESCE(provider, '(none)') AS provider, event_name, COUNT(*) AS n
+       FROM monetization_events WHERE created_at >= ? GROUP BY provider, event_name ORDER BY n DESC LIMIT 100`
+    ).bind(since).all<{ provider: string; event_name: string; n: number }>();
+    const daily = await db.prepare(
+      `SELECT date(created_at) AS day, event_name, COUNT(*) AS n
+       FROM monetization_events WHERE created_at >= ? GROUP BY day, event_name ORDER BY day, event_name`
+    ).bind(since).all<{ day: string; event_name: string; n: number }>();
+    // Trial cohort: redeemed users, how many later expired, how many later
+    // paid (checkout_complete after their first trial_redeem). Join prefers
+    // user_sub (same COALESCE uid) with anon_id fallback via the expression.
+    const trialRow = await db.prepare(
+      `WITH redeemed AS (
+         SELECT ${uidExpr} AS uid, MIN(created_at) AS first_trial
+         FROM monetization_events
+         WHERE event_name = 'trial_redeem' AND created_at >= ? AND ${uidExpr} IS NOT NULL
+         GROUP BY uid
+       )
+       SELECT
+         (SELECT COUNT(*) FROM redeemed) AS redeemed_users,
+         (SELECT COUNT(*) FROM redeemed r WHERE EXISTS (
+           SELECT 1 FROM monetization_events e
+           WHERE e.event_name = 'trial_expire' AND ${uidExpr} = r.uid)) AS expired_users,
+         (SELECT COUNT(*) FROM redeemed r WHERE EXISTS (
+           SELECT 1 FROM monetization_events e
+           WHERE e.event_name = 'checkout_complete' AND ${uidExpr} = r.uid AND e.created_at >= r.first_trial)) AS converted_users`
+    ).bind(since).first<{ redeemed_users: number; expired_users: number; converted_users: number }>();
+    return json({
+      ok: true,
+      data: {
+        days,
+        since,
+        totals: totals.results,
+        byGate: byGate.results,
+        byPlan: byPlan.results,
+        byProvider: byProvider.results,
+        daily: daily.results,
+        trial: {
+          redeemedUsers: trialRow?.redeemed_users ?? 0,
+          expiredUsers: trialRow?.expired_users ?? 0,
+          convertedUsers: trialRow?.converted_users ?? 0,
+        },
+      },
+    });
+  } catch {
+    return err(500, 'MONETIZATION_FUNNEL_FAILED', 'Không đọc được dữ liệu phễu monetization.', 'Could not read monetization funnel data.');
+  }
 }
 interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
 
@@ -2293,6 +2483,20 @@ async function handleRetentionExchange(request: Request, env: Env): Promise<Resp
     ).bind(cost, cost, tier.reward_key, tier.reward_key === 'hint_bonus' ? value : 0, nowIso, who.sub).run();
     return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: true } });
   }
+  if (tier.reward_key === 'pro_trial_days') {
+    // Server-side truth for trial conversion: recorded at the exchange
+    // endpoint (post-deduction), never from client payloads.
+    await insertMonetizationEvent(env, {
+      eventName: 'trial_redeem',
+      userSub: who.sub,
+      anonId: null,
+      gate: null,
+      planId: null,
+      provider: 'retention',
+      route: '/word-break/labubu',
+      metaJson: sanitiseMonetizationMeta({ tier_days: value, tier_id: tier.id }),
+    });
+  }
   return json({ ok: true, data: { ...(await retentionPayload(env, who.sub)), duplicate: false, grantedTierId: tier.id } });
 }
 
@@ -2322,7 +2526,7 @@ async function proxyToOrigin(request: Request, env: Env, url: URL): Promise<Resp
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
     const url = new URL(request.url);
     try {
       if (url.pathname === '/api/health') {
@@ -2336,6 +2540,8 @@ export default {
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+      if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+      if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
