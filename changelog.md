@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.59+250.e243b26] — 2 commits lên production
+<!-- deploy-entry sha=e243b261a32d231dc6479da8341f6f77df8aef7c version=v2026.12.11.59+250.e243b26 run=48681587384 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:27:00 GMT+7 (2026-12-11T00:27:00.421Z)
+- **Commit deploy:** `e243b261a32d231dc6479da8341f6f77df8aef7c` (ordinal 250)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48681587384 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +234 / −3 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e243b26` (checkout) default to daily-limit while flash window is open and surface admin entitlement [PRM-179]
+
+**docs**
+
+- `e78ea15` (changelog) record successful Cloudflare deploy 8655bb6 [PRM-179] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 73 | 0 |
+| M | `src/components/CheckoutView.tsx` | 18 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 109 | 1 |
+
 ## [v2026.12.11.58+248.8655bb6] — 3 commits lên production
 <!-- deploy-entry sha=8655bb685ab2ed7fa61f46ebae09b8cfd47240ca version=v2026.12.11.58+248.8655bb6 run=48681326384 -->
 

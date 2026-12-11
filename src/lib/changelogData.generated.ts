@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:25:25.011Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:27:00.447Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e243b26",
+  "version": "v2026.12.11.59+250.e243b26",
+  "publicVersion": "v2026.12.11.59",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:27:00 GMT+7",
+  "recordedAtIso": "2026-12-11T00:27:00.421Z",
+  "sha": "e243b261a32d231dc6479da8341f6f77df8aef7c",
+  "shortSha": "e243b26",
+  "ordinal": 250,
+  "runId": "48681587384",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48681587384",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 234,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e243b26",
+    "type": "feat",
+    "scope": "checkout",
+    "label": "default to daily-limit while flash window is open and surface admin entitlement [PRM-179]",
+    "body": ""
+   },
+   {
+    "shortSha": "e78ea15",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 8655bb6 [PRM-179] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 73,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 18,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 109,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "8655bb685ab2ed7fa61f46ebae09b8cfd47240ca"
+ },
  {
   "id": "deploy-8655bb6",
   "version": "v2026.12.11.58+248.8655bb6",
@@ -11240,6 +11308,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e243b26",
+  "version": "v2026.12.11.59",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Checkout — default to daily-limit while flash window is open and surface admin entitlement [PRM-179]",
+  "titleEn": "Checkout — default to daily-limit while flash window is open and surface admin entitlement [PRM-179]",
+  "changesVi": [
+   "Checkout — default to daily-limit while flash window is open and surface admin entitlement [PRM-179]"
+  ],
+  "changesEn": [
+   "Checkout — default to daily-limit while flash window is open and surface admin entitlement [PRM-179]"
+  ],
+  "sourceSha": "e243b261a32d231dc6479da8341f6f77df8aef7c",
+  "sourceShortSha": "e243b26"
+ },
  {
   "id": "auto-8655bb6",
   "version": "v2026.12.11.58",
