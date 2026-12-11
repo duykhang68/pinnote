@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:36:20.142Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:37:55.285Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-aec6c84",
+  "version": "v2026.12.11.67+268.aec6c84",
+  "publicVersion": "v2026.12.11.67",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:37:55 GMT+7",
+  "recordedAtIso": "2026-12-11T12:37:55.245Z",
+  "sha": "aec6c849c1746050e6444771e2c651826aae3dab",
+  "shortSha": "aec6c84",
+  "ordinal": 268,
+  "runId": "48784090683",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48784090683",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 461,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "aec6c84",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "stage 3 GAS backend and worker proxy for /net-log-v2 [PRM-182]",
+    "body": ""
+   },
+   {
+    "shortSha": "4ab3152",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e014e65 [PRM-182] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "gas/Code.gs",
+    "additions": 217,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "gas/README.md",
+    "additions": 53,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 77,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "e014e65fd0fe17a3135b6c001c00ee0bc9f942be"
+ },
  {
   "id": "deploy-e014e65",
   "version": "v2026.12.11.66+266.e014e65",
@@ -11876,6 +11950,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-aec6c84",
+  "version": "v2026.12.11.67",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — stage 3 GAS backend and worker proxy for /net-log-v2 [PRM-182]",
+  "titleEn": "Netlog — stage 3 GAS backend and worker proxy for /net-log-v2 [PRM-182]",
+  "changesVi": [
+   "Netlog — stage 3 GAS backend and worker proxy for /net-log-v2 [PRM-182]"
+  ],
+  "changesEn": [
+   "Netlog — stage 3 GAS backend and worker proxy for /net-log-v2 [PRM-182]"
+  ],
+  "sourceSha": "aec6c849c1746050e6444771e2c651826aae3dab",
+  "sourceShortSha": "aec6c84"
+ },
  {
   "id": "auto-e014e65",
   "version": "v2026.12.11.66",
