@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T16:12:18.901Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T16:18:52.787Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c95fca0",
+  "version": "v2026.12.11.88+321.c95fca0",
+  "publicVersion": "v2026.12.11.88",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 23:18:52 GMT+7",
+  "recordedAtIso": "2026-12-11T16:18:52.760Z",
+  "sha": "c95fca05d65239305e9899e783e3c047c612a525",
+  "shortSha": "c95fca0",
+  "ordinal": 321,
+  "runId": "48823435104",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48823435104",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 1081,
+  "deletions": 58,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c95fca0",
+    "type": "feat",
+    "scope": "hsbc-sao-ke",
+    "label": "add period financial report with KPI bars and insights [PRM-195]",
+    "body": ""
+   },
+   {
+    "shortSha": "83e859a",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy a29bedb [PRM-194] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 576,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 416,
+    "deletions": 57
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "a29bedbb5782449b843a6410d300dab690cb205f"
+ },
  {
   "id": "deploy-a29bedb",
   "version": "v2026.12.11.87+319.a29bedb",
@@ -13531,6 +13599,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c95fca0",
+  "version": "v2026.12.11.88",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — add period financial report with KPI bars and insights [PRM-195]",
+  "titleEn": "Hsbc-sao-ke — add period financial report with KPI bars and insights [PRM-195]",
+  "changesVi": [
+   "Hsbc-sao-ke — add period financial report with KPI bars and insights [PRM-195]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — add period financial report with KPI bars and insights [PRM-195]"
+  ],
+  "sourceSha": "c95fca05d65239305e9899e783e3c047c612a525",
+  "sourceShortSha": "c95fca0"
+ },
  {
   "id": "auto-2bf0d25",
   "version": "v2026.12.11.86",
