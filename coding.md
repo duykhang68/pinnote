@@ -51,6 +51,343 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [la-m-sa-ch-mo-ta-go-i-pinnote-pro-hook-1-do-ng-b-20261211-072336-c752c1f] Làm sạch mô tả gói PinNote Pro: hook 1 dòng, bullets gọn, note PDF tách riêng [PRM-179]
+<!-- coding-task id=la-m-sa-ch-mo-ta-go-i-pinnote-pro-hook-1-do-ng-b-20261211-072336-c752c1f -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 07:23:36 GMT+7 (2026-12-11T00:23:36.030Z)
+- **HEAD lúc ghi:** `c752c1f2dd7faccc1a74c91b692027b58443788f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +104 / −79 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Clean PinNote Pro plan copy: 1-line hooks, concise bullets, separated PDF note [PRM-179]
+- **VI:** pricingCatalog thành nguồn duy nhất copy gói: thêm hook/bullets/pdfNote cho cả 6 gói PinNote Pro (Monthly, Yearly, 3-Devices, Student, Lifetime, Daily Limit); thẻ pricing hiện hook + bullets ở cả hero lẫn compact, note Free/A4 PDF tách riêng trên thẻ; bỏ caveat nội bộ 'not technically enforced' khỏi notes + FAQ 3-Devices; Checkout dùng chung hook từ catalog. Chỉ copy + render — không đụng logic thanh toán/entitlement, không đụng /focus. audit-locale 0 vi phạm trên file đã chạm, tsc + build xanh.
+- **EN:** pricingCatalog is now the single source for plan copy: hook/bullets/pdfNote added for all 6 PinNote Pro plans (Monthly, Yearly, 3-Devices, Student, Lifetime, Daily Limit); pricing cards show hook + bullets on hero and compact cards alike, with a separated Free/A4 PDF note per card; internal caveats ('not technically enforced') removed from comparison notes and the 3-Devices FAQ; Checkout reuses the catalog hook. Copy and rendering only — payment/entitlement logic untouched, /focus untouched. audit-locale clean on touched files, tsc + build green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/CheckoutView.tsx` | 2 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 43 | 68 |
+| M | `src/lib/pricingCatalog.ts` | 59 | 11 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 32e2d28..81822d5 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -581,6 +581,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+             </dl>
+             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 space-y-1">
+               <div className="text-[11px] font-bold text-[var(--ws-ink)]">{pick({ vi: 'Mở khoá ngay sau thanh toán:', en: 'Unlocks immediately after payment:' })}</div>
++              {/* PRM-179: same per-plan hook as the Pricing cards (single source in pricingCatalog). */}
++              <p className="m-0 text-[11px] font-semibold leading-snug text-[var(--ws-ink)]">{pick(tier.hook)}</p>
+               <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
+                 {unlockItems.map((item) => (
+                   <li key={item.en} className="flex items-start gap-1.5">
+diff --git a/src/components/ProUpgradeView.tsx b/src/components/ProUpgradeView.tsx
+index be2000a..0ad3887 100644
+--- a/src/components/ProUpgradeView.tsx
++++ b/src/components/ProUpgradeView.tsx
+@@ -166,42 +166,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         : entitlement.planTier === 'Pro Monthly'
+           ? tierId === 'monthly'
+           : false;
+-  const tierBullets = (tierId: PricingPlanId): BilingualText[] =>
+-    tierId === 'lifetime'
+-      ? [
+-          { vi: 'Toàn bộ quyền lợi Pro mãi mãi', en: 'Every Pro benefit forever' },
+-          { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF, no watermark' },
+-          { vi: 'Paid Sync API 150K req/tháng', en: 'Paid Sync API 150K req/mo' },
+-        ]
+-      : tierId === 'daily-limit'
+-        ? [
+-            { vi: 'Flash $1 — thẻ Polar hoặc mã promo', en: '$1 flash — Polar card or promo code' },
+-            { vi: 'Mở khoá Pro trong cửa sổ flash', en: 'Unlocks Pro inside the flash window' },
+-            { vi: 'Không quảng cáo · Focus Mode · 6 themes', en: 'Ad-free · Focus Mode · 6 themes' },
+-          ]
+-        : tierId === 'pack-3'
+-          ? [
+-              { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
+-              { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
+-              { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+-            ]
+-          : tierId === 'student'
+-            ? [
+-                { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
+-                { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
+-                { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
+-              ]
+-            : tierId === 'monthly'
+-              ? [
+-                  { vi: 'Huỷ bất cứ lúc nào', en: 'Cancel anytime' },
+-                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
+-                  { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
+-                ]
+-              : [
+-                  { vi: 'Tiết kiệm 20% so với gói hằng tháng', en: 'Save 20% vs Monthly' },
+-                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
+-                  { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+-                ];
++  // PRM-179: per-plan hook/bullets/pdfNote now live in pricingCatalog.ts
++  // (single source shared with CheckoutView); this view only renders them.
+   const goCheckout = (planId: PricingPlanId) => {
+     if (onGoCheckout) onGoCheckout(planId);
+     else window.location.assign(`/checkout?plan=${planId}`);
+@@ -255,7 +221,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+         style={{ borderColor: selected ? '#4285F4' : 'var(--ws-border)' }}
+       >
+         <div className="h-[3px] w-full" style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }} />
+-        <div className={`p-3.5 flex-1 flex flex-col ${hero ? 'space-y-2.5 min-h-[218px]' : 'space-y-2 min-h-[148px]'}`}>
++        <div className="p-3.5 flex-1 flex flex-col space-y-2.5 min-h-[252px]">
+           <div>
+             <div className="flex items-center justify-between gap-2">
+               <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
+@@ -284,32 +250,41 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+               </span>
+             </div>
+           </div>
++          {/* PRM-179: 1-line hook first, then billing line, then benefit bullets on every card. */}
++          <p className="m-0 text-[11px] font-bold leading-snug text-[var(--ws-ink)]">
++            {pick(tier.hook)}
++          </p>
+           <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
+             {pick(tier.billingNote)}
+           </p>
+-          {hero && (
+-            <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
+-              {tierBullets(tier.id).map((b) => (
+-                <li key={b.en} className="flex items-start gap-1.5">
+-                  <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
+-                  <span>{pick(b)}</span>
+-                </li>
+-              ))}
+-            </ul>
+-          )}
+-          <button
+-            type="button"
+-            disabled={closed}
+-            onClick={(e) => {
+-              e.stopPropagation();
+-              goCheckout(tier.id);
+-            }}
+-            className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+-          >
+-            {closed
+-              ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
+-              : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
+-          </button>
++          <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
++            {tier.bullets.map((b) => (
++              <li key={b.en} className="flex items-start gap-1.5">
++                <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
++                <span>{pick(b)}</span>
++              </li>
++            ))}
++          </ul>
++          {/* PRM-179: separated Free / A4 PDF note pinned above the CTA so it
++              never buries the core Pro benefits; mt-auto keeps CLS = 0. */}
++          <div className="mt-auto space-y-2">
++            <p className="m-0 border-t border-[var(--ws-border)] pt-1.5 text-[10px] leading-snug text-[var(--ws-muted)]">
++              {pick(tier.pdfNote)}
++            </p>
++            <button
++              type="button"
++              disabled={closed}
++              onClick={(e) => {
++                e.stopPropagation();
++                goCheckout(tier.id);
++              }}
++              className="w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
++            >
++              {closed
++                ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
++                : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
++            </button>
++          </div>
+         </div>
+       </div>
+     );
+@@ -735,20 +710,20 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+             <ul className="m-0 space-y-1 pl-4 text-[10px] leading-relaxed text-[var(--ws-muted)]">
+               <li>
+                 {pick({
+-                  vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho gói Trọn đời; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
+-                  en: 'Clean watermark-free A4 PDF export is Lifetime License only; every other plan (including paid Pro) can still print/PDF with the verification footer.',
++                  vi: 'Xuất PDF A4 sạch không watermark đi kèm gói Trọn đời. Mọi gói khác — kể cả Pro trả phí — vẫn in ra PDF được, với footer xác thực.',
++                  en: 'Watermark-free A4 PDF export comes with Lifetime License. Every other plan — including paid Pro — can still print to PDF, with a verification footer.',
+                 })}
+               </li>
+               <li>
+                 {pick({
+-                  vi: 'Gói 3 thiết bị/hồ sơ cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
+-                  en: 'The 3-Devices/Profiles plan licenses 3 profiles — entitlement binds to your signed-in Google account (PWA + Chrome Extension sync); device count is not technically enforced in the current build.',
++                  vi: 'Gói 3 thiết bị/hồ sơ áp dụng cho 3 hồ sơ trên tài khoản Google đã đăng nhập. Quyền lợi đồng bộ qua PWA và Chrome Extension — đăng nhập ở đâu, gói theo bạn đến đó.',
++                  en: 'The 3-Devices/Profiles plan covers 3 profiles on your signed-in Google account. Your entitlement syncs across the PWA and Chrome Extension, so it follows you wherever you sign in.',
+                 })}
+               </li>
+               <li>
+                 {pick({
+-                  vi: 'Học sinh / Giáo viên áp dụng xác thực email học thuật khi kích hoạt; đợt Flash $1 đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
+-                  en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
++                  vi: 'Học sinh / Giáo viên được xác thực bằng email học thuật khi kích hoạt. Đợt Flash $1 kết thúc 23:59 ngày 11/12/2026 (GMT+7) — thanh toán bằng thẻ hoặc đổi mã promo sau khi đăng nhập Google.',
++                  en: 'Student/Educator is verified with an academic email at activation. The Daily Limit flash sale ends 23:59 on 11 Dec 2026 (GMT+7) — pay by card, or redeem a promo code after signing in with Google.',
+                 })}
+               </li>
+             </ul>
+@@ -801,8 +776,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
+                 {
+                   q: { vi: 'Gói 3 thiết bị / hồ sơ dùng được mấy nơi?', en: 'How many devices/profiles does the 3-device plan cover?' },
+                   a: {
+-                    vi: 'Gói này cấp phép 3 hồ sơ gắn với tài khoản Google của bạn (đồng bộ PWA + Extension). Bản hiện tại chưa chặn kỹ thuật số thiết bị — quyền lợi đi theo tài khoản đã đăng nhập.',
+-                    en: 'This plan licenses 3 profiles tied to your Google account (PWA + Extension sync). The current build does not technically block device count — entitlement follows your signed-in account.',
++                    vi: 'Gói này áp dụng cho 3 hồ sơ trên tài khoản Google của bạn, đồng bộ qua PWA + Chrome Extension. Chỉ cần đăng nhập ở thiết bị bất kỳ là quyền lợi đã sẵn sàng.',
++                    en: 'This plan covers 3 profiles on your Google account, synced across the PWA and Chrome Extension. Simply sign in on any device and your plan is already there.',
+                   },
+                 },
+                 {
+diff --git a/src/lib/pricingCatalog.ts b/src/lib/pricingCatalog.ts
+index c257a6c..0e36abd 100644
+--- a/src/lib/pricingCatalog.ts
++++ b/src/lib/pricingCatalog.ts
+@@ -15,6 +15,12 @@ export interface PricingTier {
+   price: string;
+   period: BilingualText;
+   billingNote: BilingualText;
++  /** One-line value hook, readable in ~1 second (PRM-179). */
++  hook: BilingualText;
++  /** Concise benefit bullets, shared by Pricing cards and Checkout summary. */
++  bullets: BilingualText[];
++  /** Separated Free / A4 PDF note so core Pro benefits stay scannable. */
++  pdfNote: BilingualText;
+   amountUsd: number;
+   mappedAdminTier: Exclude<PlanTier, 'Free'>;
+   tag?: { text: BilingualText; bg: string; color: string };
+@@ -29,6 +35,13 @@ export const PRICING_TIERS: PricingTier[] = [
+     price: '$4',
+     period: { vi: '/tháng', en: '/mo' },
+     billingNote: { vi: '$48 thanh toán theo năm · Tiết kiệm 20%', en: '$48 billed yearly · Save 20%' },
++    hook: { vi: 'Trọn bộ Pro cả năm với giá tốt nhất.', en: 'Full Pro for the year, at our best price.' },
++    bullets: [
++      { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
++      { vi: '6 giao diện · snapshot mã hoá AES-256', en: '6 themes · AES-256 encrypted snapshots' },
++      { vi: 'Không quảng cáo · Paid Sync API 50K req/tháng', en: 'Ad-free · Paid Sync API 50K req/mo' },
++    ],
++    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
+     amountUsd: 48,
+      mappedAdminTier: 'Pro Yearly',
+     category: 'subscription',
+@@ -39,7 +52,14 @@ export const PRICING_TIERS: PricingTier[] = [
+     name: { vi: 'Hằng tháng', en: 'Monthly' },
+     price: '$5',
+     period: { vi: '/tháng', en: '/mo' },
+-    billingNote: { vi: 'Thanh toán hằng tháng · Huỷ bất cứ lúc nào', en: 'Billed monthly · Cancel anytime' },
++    billingNote: { vi: 'Thanh toán hằng tháng', en: 'Billed monthly' },
++    hook: { vi: 'Trọn bộ Pro theo tháng, huỷ bất cứ lúc nào.', en: 'Full Pro by the month. Cancel anytime.' },
++    bullets: [
++      { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
++      { vi: '6 giao diện · snapshot mã hoá AES-256', en: '6 themes · AES-256 encrypted snapshots' },
++      { vi: 'Không quảng cáo · Paid Sync API 10K req/tháng', en: 'Ad-free · Paid Sync API 10K req/mo' },
++    ],
++    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
+     amountUsd: 5,
+      mappedAdminTier: 'Pro Monthly',
+     category: 'subscription',
+@@ -50,6 +70,13 @@ export const PRICING_TIERS: PricingTier[] = [
+     price: '$5',
+     period: { vi: '/tháng', en: '/mo' },
+     billingNote: { vi: '$60 thanh toán theo năm · 3 hồ sơ', en: '$60 billed yearly · 3 profiles' },
++    hook: { vi: 'Pro cả năm cho 3 hồ sơ trên một tài khoản Google.', en: 'Pro Yearly for 3 profiles on one Google account.' },
++    bullets: [
++      { vi: 'Cấp phép 3 hồ sơ theo tài khoản của bạn', en: 'Licenses 3 profiles tied to your account' },
++      { vi: 'Toàn bộ quyền lợi Pro cả năm', en: 'Every Pro Yearly benefit' },
++      { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++    ],
++    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
+     amountUsd: 60,
+      mappedAdminTier: 'Pro Yearly',
+     category: 'subscription',
+@@ -60,7 +87,14 @@ export const PRICING_TIERS: PricingTier[] = [
+     name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' },
+     price: '$18',
+     period: { vi: '/năm', en: '/yr' },
+-    billingNote: { vi: 'Xác thực email học thuật', en: 'Academic email verification' },
++    billingNote: { vi: 'Thanh toán theo năm', en: 'Billed yearly' },
++    hook: { vi: 'Trọn bộ Pro cả năm với giá học thuật $18/năm.', en: 'Every Pro Yearly benefit at the $18/yr academic price.' },
++    bullets: [
++      { vi: 'Toàn bộ quyền lợi Pro cả năm', en: 'Every Pro Yearly benefit' },
++      { vi: 'Xác thực bằng email *.edu / *.edu.vn', en: 'Verified with a *.edu / *.edu.vn email' },
++      { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
++    ],
++    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
+     amountUsd: 18,
+      mappedAdminTier: 'Pro Yearly',
+     category: 'subscription',
+@@ -70,7 +104,14 @@ export const PRICING_TIERS: PricingTier[] = [
+     name: { vi: 'Flash $1', en: 'Daily Limit' },
+     price: '$1',
+     period: { vi: '/flash', en: '/flash' },
+-    billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
++    billingNote: { vi: 'Thanh toán một lần · Đến 23:59 11-12-2026 GMT+7', en: 'One-time payment · Until 23:59 11-12-2026 GMT+7' },
++    hook: { vi: 'Flash $1 — mở khoá trọn bộ Pro trong cửa sổ khuyến mãi.', en: '$1 flash — unlock full Pro while the window is open.' },
++    bullets: [
++      { vi: 'Trọn bộ quyền lợi Pro trong đợt flash', en: 'Full Pro benefits during the flash window' },
++      { vi: 'Không quảng cáo · Focus Mode · 6 giao diện', en: 'Ad-free · Focus Mode · 6 themes' },
++      { vi: 'Thanh toán thẻ Polar hoặc đổi mã promo', en: 'Pay by Polar card or redeem a promo code' },
++    ],
++    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
+     amountUsd: 1,
+      mappedAdminTier: 'Pro Monthly',
+     category: 'one-time-promo',
+@@ -82,6 +123,13 @@ export const PRICING_TIERS: PricingTier[] = [
+     price: '$99',
+     period: { vi: 'một lần', en: 'once' },
+     billingNote: { vi: 'Thanh toán một lần · Pro vĩnh viễn', en: 'One-time · Permanent Pro' },
++    hook: { vi: 'Mọi quyền lợi Pro — trả một lần, dùng mãi mãi.', en: 'Every Pro benefit — pay once, yours forever.' },
++    bullets: [
++      { vi: 'Trọn bộ quyền lợi Pro vĩnh viễn', en: 'Every Pro benefit, forever' },
++      { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF with no watermark' },
++      { vi: 'Paid Sync API 150K req/tháng — đầy đủ', en: 'Paid Sync API 150K req/mo — full access' },
++    ],
++    pdfNote: { vi: 'PDF A4 sạch không watermark đã bao gồm trong gói Lifetime.', en: 'Watermark-free A4 PDF is included with Lifetime.' },
+     amountUsd: 99,
+      mappedAdminTier: 'Lifetime',
+     category: 'one-time-promo',
+@@ -106,7 +154,7 @@ export const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price:
+  * workspaces, Word-Break and direct TXT/JSON export are free for everyone;
+  * Focus Mode + Split Preview, 6 themes, AES-256 snapshots, ad-free and the
+  * Paid Sync API are the real Pro gates; clean (watermark-free) A4 PDF is
+- * Lifetime-only; there is no Pomodoro timer in the current build.
++ * Lifetime-only; no Pomodoro timer is included.
+  */
+ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, BilingualText> }> = [
+   {
+@@ -172,13 +220,13 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
+   {
+     feature: { vi: 'Hẹn giờ Pomodoro', en: 'Pomodoro Focus Timer' },
+     cells: {
+-      free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      monthly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      student: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      yearly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      'pack-3': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+-      lifetime: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
++      free: { vi: '— Chưa bao gồm', en: '— Not included' },
++      'daily-limit': { vi: '— Chưa bao gồm', en: '— Not included' },
++      monthly: { vi: '— Chưa bao gồm', en: '— Not included' },
++      student: { vi: '— Chưa bao gồm', en: '— Not included' },
++      yearly: { vi: '— Chưa bao gồm', en: '— Not included' },
++      'pack-3': { vi: '— Chưa bao gồm', en: '— Not included' },
++      lifetime: { vi: '— Chưa bao gồm', en: '— Not included' },
+     },
+   },
+   {
+```
+
 ## [prm171-stale-chunk] Sửa dứt điểm lỗi chunk động cũ sau deploy (WordBreakGame) + tự phục hồi một lần [PRM-172]
 <!-- coding-task id=prm171-stale-chunk -->
 

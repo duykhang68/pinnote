@@ -166,42 +166,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
         : entitlement.planTier === 'Pro Monthly'
           ? tierId === 'monthly'
           : false;
-  const tierBullets = (tierId: PricingPlanId): BilingualText[] =>
-    tierId === 'lifetime'
-      ? [
-          { vi: 'Toàn bộ quyền lợi Pro mãi mãi', en: 'Every Pro benefit forever' },
-          { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF, no watermark' },
-          { vi: 'Paid Sync API 150K req/tháng', en: 'Paid Sync API 150K req/mo' },
-        ]
-      : tierId === 'daily-limit'
-        ? [
-            { vi: 'Flash $1 — thẻ Polar hoặc mã promo', en: '$1 flash — Polar card or promo code' },
-            { vi: 'Mở khoá Pro trong cửa sổ flash', en: 'Unlocks Pro inside the flash window' },
-            { vi: 'Không quảng cáo · Focus Mode · 6 themes', en: 'Ad-free · Focus Mode · 6 themes' },
-          ]
-        : tierId === 'pack-3'
-          ? [
-              { vi: 'Cấp phép 3 hồ sơ / thiết bị', en: 'Licenses 3 profiles / devices' },
-              { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
-              { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
-            ]
-          : tierId === 'student'
-            ? [
-                { vi: 'Giá học thuật $18/năm', en: 'Academic price $18/yr' },
-                { vi: 'Xác thực email *.edu / *.edu.vn', en: '*.edu / *.edu.vn email verification' },
-                { vi: 'Toàn bộ quyền lợi Pro theo năm', en: 'Every Pro Yearly benefit' },
-              ]
-            : tierId === 'monthly'
-              ? [
-                  { vi: 'Huỷ bất cứ lúc nào', en: 'Cancel anytime' },
-                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
-                  { vi: 'Paid Sync API 10K req/tháng', en: 'Paid Sync API 10K req/mo' },
-                ]
-              : [
-                  { vi: 'Tiết kiệm 20% so với gói hằng tháng', en: 'Save 20% vs Monthly' },
-                  { vi: 'Focus Mode · 6 themes · AES-256', en: 'Focus Mode · 6 themes · AES-256' },
-                  { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
-                ];
+  // PRM-179: per-plan hook/bullets/pdfNote now live in pricingCatalog.ts
+  // (single source shared with CheckoutView); this view only renders them.
   const goCheckout = (planId: PricingPlanId) => {
     if (onGoCheckout) onGoCheckout(planId);
     else window.location.assign(`/checkout?plan=${planId}`);
@@ -255,7 +221,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
         style={{ borderColor: selected ? '#4285F4' : 'var(--ws-border)' }}
       >
         <div className="h-[3px] w-full" style={{ backgroundColor: selected ? '#4285F4' : 'transparent' }} />
-        <div className={`p-3.5 flex-1 flex flex-col ${hero ? 'space-y-2.5 min-h-[218px]' : 'space-y-2 min-h-[148px]'}`}>
+        <div className="p-3.5 flex-1 flex flex-col space-y-2.5 min-h-[252px]">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[var(--ws-ink)]">{pick(tier.name)}</span>
@@ -284,32 +250,41 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               </span>
             </div>
           </div>
+          {/* PRM-179: 1-line hook first, then billing line, then benefit bullets on every card. */}
+          <p className="m-0 text-[11px] font-bold leading-snug text-[var(--ws-ink)]">
+            {pick(tier.hook)}
+          </p>
           <p className="m-0 text-[11px] text-[var(--ws-muted)] leading-snug">
             {pick(tier.billingNote)}
           </p>
-          {hero && (
-            <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
-              {tierBullets(tier.id).map((b) => (
-                <li key={b.en} className="flex items-start gap-1.5">
-                  <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
-                  <span>{pick(b)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button
-            type="button"
-            disabled={closed}
-            onClick={(e) => {
-              e.stopPropagation();
-              goCheckout(tier.id);
-            }}
-            className="mt-auto w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {closed
-              ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
-              : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
-          </button>
+          <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
+            {tier.bullets.map((b) => (
+              <li key={b.en} className="flex items-start gap-1.5">
+                <Check className="w-3.5 h-3.5 mt-px shrink-0 text-[#34A853]" />
+                <span>{pick(b)}</span>
+              </li>
+            ))}
+          </ul>
+          {/* PRM-179: separated Free / A4 PDF note pinned above the CTA so it
+              never buries the core Pro benefits; mt-auto keeps CLS = 0. */}
+          <div className="mt-auto space-y-2">
+            <p className="m-0 border-t border-[var(--ws-border)] pt-1.5 text-[10px] leading-snug text-[var(--ws-muted)]">
+              {pick(tier.pdfNote)}
+            </p>
+            <button
+              type="button"
+              disabled={closed}
+              onClick={(e) => {
+                e.stopPropagation();
+                goCheckout(tier.id);
+              }}
+              className="w-full min-h-[42px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {closed
+                ? pick({ vi: 'Flash đã đóng', en: 'Flash ended' })
+                : pick({ vi: 'Chọn gói & Thanh toán →', en: 'Get Started →' })}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -735,20 +710,20 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             <ul className="m-0 space-y-1 pl-4 text-[10px] leading-relaxed text-[var(--ws-muted)]">
               <li>
                 {pick({
-                  vi: 'Xuất PDF A4 sạch không watermark chỉ áp dụng cho gói Trọn đời; các gói còn lại (kể cả Pro trả phí) vẫn in được PDF với footer xác thực.',
-                  en: 'Clean watermark-free A4 PDF export is Lifetime License only; every other plan (including paid Pro) can still print/PDF with the verification footer.',
+                  vi: 'Xuất PDF A4 sạch không watermark đi kèm gói Trọn đời. Mọi gói khác — kể cả Pro trả phí — vẫn in ra PDF được, với footer xác thực.',
+                  en: 'Watermark-free A4 PDF export comes with Lifetime License. Every other plan — including paid Pro — can still print to PDF, with a verification footer.',
                 })}
               </li>
               <li>
                 {pick({
-                  vi: 'Gói 3 thiết bị/hồ sơ cấp phép 3 hồ sơ — quyền lợi gắn với tài khoản Google đã đăng nhập (đồng bộ PWA + Chrome Extension); số thiết bị chưa bị chặn kỹ thuật trong bản hiện tại.',
-                  en: 'The 3-Devices/Profiles plan licenses 3 profiles — entitlement binds to your signed-in Google account (PWA + Chrome Extension sync); device count is not technically enforced in the current build.',
+                  vi: 'Gói 3 thiết bị/hồ sơ áp dụng cho 3 hồ sơ trên tài khoản Google đã đăng nhập. Quyền lợi đồng bộ qua PWA và Chrome Extension — đăng nhập ở đâu, gói theo bạn đến đó.',
+                  en: 'The 3-Devices/Profiles plan covers 3 profiles on your signed-in Google account. Your entitlement syncs across the PWA and Chrome Extension, so it follows you wherever you sign in.',
                 })}
               </li>
               <li>
                 {pick({
-                  vi: 'Học sinh / Giáo viên áp dụng xác thực email học thuật khi kích hoạt; đợt Flash $1 đến 23:59 ngày 11/12/2026 GMT+7 — mua bằng thẻ Polar hoặc đổi mã promo sau khi đăng nhập Google SSO, hết cửa sổ gói tự đóng như cũ.',
-                  en: 'Student / Educator uses academic email verification at activation; Daily Limit flash sale ends 23:59 on 11 Dec 2026 GMT+7 — buy by Polar card or redeem a promo code after Google SSO sign-in; when the window closes the plan closes as before.',
+                  vi: 'Học sinh / Giáo viên được xác thực bằng email học thuật khi kích hoạt. Đợt Flash $1 kết thúc 23:59 ngày 11/12/2026 (GMT+7) — thanh toán bằng thẻ hoặc đổi mã promo sau khi đăng nhập Google.',
+                  en: 'Student/Educator is verified with an academic email at activation. The Daily Limit flash sale ends 23:59 on 11 Dec 2026 (GMT+7) — pay by card, or redeem a promo code after signing in with Google.',
                 })}
               </li>
             </ul>
@@ -801,8 +776,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 {
                   q: { vi: 'Gói 3 thiết bị / hồ sơ dùng được mấy nơi?', en: 'How many devices/profiles does the 3-device plan cover?' },
                   a: {
-                    vi: 'Gói này cấp phép 3 hồ sơ gắn với tài khoản Google của bạn (đồng bộ PWA + Extension). Bản hiện tại chưa chặn kỹ thuật số thiết bị — quyền lợi đi theo tài khoản đã đăng nhập.',
-                    en: 'This plan licenses 3 profiles tied to your Google account (PWA + Extension sync). The current build does not technically block device count — entitlement follows your signed-in account.',
+                    vi: 'Gói này áp dụng cho 3 hồ sơ trên tài khoản Google của bạn, đồng bộ qua PWA + Chrome Extension. Chỉ cần đăng nhập ở thiết bị bất kỳ là quyền lợi đã sẵn sàng.',
+                    en: 'This plan covers 3 profiles on your Google account, synced across the PWA and Chrome Extension. Simply sign in on any device and your plan is already there.',
                   },
                 },
                 {

@@ -15,6 +15,12 @@ export interface PricingTier {
   price: string;
   period: BilingualText;
   billingNote: BilingualText;
+  /** One-line value hook, readable in ~1 second (PRM-179). */
+  hook: BilingualText;
+  /** Concise benefit bullets, shared by Pricing cards and Checkout summary. */
+  bullets: BilingualText[];
+  /** Separated Free / A4 PDF note so core Pro benefits stay scannable. */
+  pdfNote: BilingualText;
   amountUsd: number;
   mappedAdminTier: Exclude<PlanTier, 'Free'>;
   tag?: { text: BilingualText; bg: string; color: string };
@@ -29,6 +35,13 @@ export const PRICING_TIERS: PricingTier[] = [
     price: '$4',
     period: { vi: '/tháng', en: '/mo' },
     billingNote: { vi: '$48 thanh toán theo năm · Tiết kiệm 20%', en: '$48 billed yearly · Save 20%' },
+    hook: { vi: 'Trọn bộ Pro cả năm với giá tốt nhất.', en: 'Full Pro for the year, at our best price.' },
+    bullets: [
+      { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
+      { vi: '6 giao diện · snapshot mã hoá AES-256', en: '6 themes · AES-256 encrypted snapshots' },
+      { vi: 'Không quảng cáo · Paid Sync API 50K req/tháng', en: 'Ad-free · Paid Sync API 50K req/mo' },
+    ],
+    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
     amountUsd: 48,
      mappedAdminTier: 'Pro Yearly',
     category: 'subscription',
@@ -39,7 +52,14 @@ export const PRICING_TIERS: PricingTier[] = [
     name: { vi: 'Hằng tháng', en: 'Monthly' },
     price: '$5',
     period: { vi: '/tháng', en: '/mo' },
-    billingNote: { vi: 'Thanh toán hằng tháng · Huỷ bất cứ lúc nào', en: 'Billed monthly · Cancel anytime' },
+    billingNote: { vi: 'Thanh toán hằng tháng', en: 'Billed monthly' },
+    hook: { vi: 'Trọn bộ Pro theo tháng, huỷ bất cứ lúc nào.', en: 'Full Pro by the month. Cancel anytime.' },
+    bullets: [
+      { vi: 'Focus Mode + Split Preview', en: 'Focus Mode + Split Preview' },
+      { vi: '6 giao diện · snapshot mã hoá AES-256', en: '6 themes · AES-256 encrypted snapshots' },
+      { vi: 'Không quảng cáo · Paid Sync API 10K req/tháng', en: 'Ad-free · Paid Sync API 10K req/mo' },
+    ],
+    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
     amountUsd: 5,
      mappedAdminTier: 'Pro Monthly',
     category: 'subscription',
@@ -50,6 +70,13 @@ export const PRICING_TIERS: PricingTier[] = [
     price: '$5',
     period: { vi: '/tháng', en: '/mo' },
     billingNote: { vi: '$60 thanh toán theo năm · 3 hồ sơ', en: '$60 billed yearly · 3 profiles' },
+    hook: { vi: 'Pro cả năm cho 3 hồ sơ trên một tài khoản Google.', en: 'Pro Yearly for 3 profiles on one Google account.' },
+    bullets: [
+      { vi: 'Cấp phép 3 hồ sơ theo tài khoản của bạn', en: 'Licenses 3 profiles tied to your account' },
+      { vi: 'Toàn bộ quyền lợi Pro cả năm', en: 'Every Pro Yearly benefit' },
+      { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+    ],
+    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
     amountUsd: 60,
      mappedAdminTier: 'Pro Yearly',
     category: 'subscription',
@@ -60,7 +87,14 @@ export const PRICING_TIERS: PricingTier[] = [
     name: { vi: 'Học sinh / Giáo viên', en: 'Student / Educator' },
     price: '$18',
     period: { vi: '/năm', en: '/yr' },
-    billingNote: { vi: 'Xác thực email học thuật', en: 'Academic email verification' },
+    billingNote: { vi: 'Thanh toán theo năm', en: 'Billed yearly' },
+    hook: { vi: 'Trọn bộ Pro cả năm với giá học thuật $18/năm.', en: 'Every Pro Yearly benefit at the $18/yr academic price.' },
+    bullets: [
+      { vi: 'Toàn bộ quyền lợi Pro cả năm', en: 'Every Pro Yearly benefit' },
+      { vi: 'Xác thực bằng email *.edu / *.edu.vn', en: 'Verified with a *.edu / *.edu.vn email' },
+      { vi: 'Paid Sync API 50K req/tháng', en: 'Paid Sync API 50K req/mo' },
+    ],
+    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
     amountUsd: 18,
      mappedAdminTier: 'Pro Yearly',
     category: 'subscription',
@@ -70,7 +104,14 @@ export const PRICING_TIERS: PricingTier[] = [
     name: { vi: 'Flash $1', en: 'Daily Limit' },
     price: '$1',
     period: { vi: '/flash', en: '/flash' },
-    billingNote: { vi: 'Flash sale thẻ Polar + mã promo · Đến 23:59 11-12-2026 GMT+7', en: 'Polar card & promo flash sale · Until 23:59 11-12-2026 GMT+7' },
+    billingNote: { vi: 'Thanh toán một lần · Đến 23:59 11-12-2026 GMT+7', en: 'One-time payment · Until 23:59 11-12-2026 GMT+7' },
+    hook: { vi: 'Flash $1 — mở khoá trọn bộ Pro trong cửa sổ khuyến mãi.', en: '$1 flash — unlock full Pro while the window is open.' },
+    bullets: [
+      { vi: 'Trọn bộ quyền lợi Pro trong đợt flash', en: 'Full Pro benefits during the flash window' },
+      { vi: 'Không quảng cáo · Focus Mode · 6 giao diện', en: 'Ad-free · Focus Mode · 6 themes' },
+      { vi: 'Thanh toán thẻ Polar hoặc đổi mã promo', en: 'Pay by Polar card or redeem a promo code' },
+    ],
+    pdfNote: { vi: 'PDF A4 có footer xác thực — bản sạch không watermark chỉ ở Lifetime.', en: 'A4 PDF comes with a verification footer — watermark-free export is Lifetime only.' },
     amountUsd: 1,
      mappedAdminTier: 'Pro Monthly',
     category: 'one-time-promo',
@@ -82,6 +123,13 @@ export const PRICING_TIERS: PricingTier[] = [
     price: '$99',
     period: { vi: 'một lần', en: 'once' },
     billingNote: { vi: 'Thanh toán một lần · Pro vĩnh viễn', en: 'One-time · Permanent Pro' },
+    hook: { vi: 'Mọi quyền lợi Pro — trả một lần, dùng mãi mãi.', en: 'Every Pro benefit — pay once, yours forever.' },
+    bullets: [
+      { vi: 'Trọn bộ quyền lợi Pro vĩnh viễn', en: 'Every Pro benefit, forever' },
+      { vi: 'Xuất PDF A4 sạch, không watermark', en: 'Clean A4 PDF with no watermark' },
+      { vi: 'Paid Sync API 150K req/tháng — đầy đủ', en: 'Paid Sync API 150K req/mo — full access' },
+    ],
+    pdfNote: { vi: 'PDF A4 sạch không watermark đã bao gồm trong gói Lifetime.', en: 'Watermark-free A4 PDF is included with Lifetime.' },
     amountUsd: 99,
      mappedAdminTier: 'Lifetime',
     category: 'one-time-promo',
@@ -106,7 +154,7 @@ export const COMPARISON_COLUMNS: Array<{ id: string; name: BilingualText; price:
  * workspaces, Word-Break and direct TXT/JSON export are free for everyone;
  * Focus Mode + Split Preview, 6 themes, AES-256 snapshots, ad-free and the
  * Paid Sync API are the real Pro gates; clean (watermark-free) A4 PDF is
- * Lifetime-only; there is no Pomodoro timer in the current build.
+ * Lifetime-only; no Pomodoro timer is included.
  */
 export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<string, BilingualText> }> = [
   {
@@ -172,13 +220,13 @@ export const COMPARISON_ROWS: Array<{ feature: BilingualText; cells: Record<stri
   {
     feature: { vi: 'Hẹn giờ Pomodoro', en: 'Pomodoro Focus Timer' },
     cells: {
-      free: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      'daily-limit': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      monthly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      student: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      yearly: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      'pack-3': { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
-      lifetime: { vi: 'Chưa có trong bản hiện tại', en: 'Not in current build' },
+      free: { vi: '— Chưa bao gồm', en: '— Not included' },
+      'daily-limit': { vi: '— Chưa bao gồm', en: '— Not included' },
+      monthly: { vi: '— Chưa bao gồm', en: '— Not included' },
+      student: { vi: '— Chưa bao gồm', en: '— Not included' },
+      yearly: { vi: '— Chưa bao gồm', en: '— Not included' },
+      'pack-3': { vi: '— Chưa bao gồm', en: '— Not included' },
+      lifetime: { vi: '— Chưa bao gồm', en: '— Not included' },
     },
   },
   {

@@ -581,6 +581,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </dl>
             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 space-y-1">
               <div className="text-[11px] font-bold text-[var(--ws-ink)]">{pick({ vi: 'Mở khoá ngay sau thanh toán:', en: 'Unlocks immediately after payment:' })}</div>
+              {/* PRM-179: same per-plan hook as the Pricing cards (single source in pricingCatalog). */}
+              <p className="m-0 text-[11px] font-semibold leading-snug text-[var(--ws-ink)]">{pick(tier.hook)}</p>
               <ul className="m-0 space-y-1 pl-0 list-none text-[11px] leading-snug text-[var(--ws-ink)]">
                 {unlockItems.map((item) => (
                   <li key={item.en} className="flex items-start gap-1.5">
