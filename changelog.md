@@ -99,6 +99,34 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.71+279.73cf1af] — 2 commits lên production
+<!-- deploy-entry sha=73cf1af1a338a2f02355bd0fec7b933770b3df51 version=v2026.12.11.71+279.73cf1af run=48788097694 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 20:03:17 GMT+7 (2026-12-11T13:03:17.101Z)
+- **Commit deploy:** `73cf1af1a338a2f02355bd0fec7b933770b3df51` (ordinal 279)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48788097694 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 2 file thay đổi · +144 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `a096216` (changelog) record successful Cloudflare deploy df8bcae [skip ci]
+
+**chore**
+
+- `73cf1af` redeploy to apply NetLog GAS secrets
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 110 | 1 |
+
 ## [v2026.12.11.70+277.df8bcae] — 4 commits lên production
 <!-- deploy-entry sha=df8bcae1b3c3052913f3fadbd0ccdfda78f21def version=v2026.12.11.70+277.df8bcae run=48785400577 -->
 
