@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:23:46.200Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:27:48.588Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-98c83af",
+  "version": "v2026.12.12.9+341.98c83af",
+  "publicVersion": "v2026.12.12.9",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:27:48 GMT+7",
+  "recordedAtIso": "2026-12-11T21:27:48.545Z",
+  "sha": "98c83af63c2386a8af9a7e3f60ab3a27d62712aa",
+  "shortSha": "98c83af",
+  "ordinal": 341,
+  "runId": "48879351328",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48879351328",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 870,
+  "deletions": 290,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "98c83af",
+    "type": "feat",
+    "scope": "tools",
+    "label": "báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-200]",
+    "body": ""
+   },
+   {
+    "shortSha": "fb4c490",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ca1c5fb [PRM-200] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".opencode/commands/ii.md",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 60,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 593,
+    "deletions": 287
+   },
+   {
+    "status": "A",
+    "path": "docs/security-sso-assessment-2026-12-12.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/ii-test.mjs",
+    "additions": 27,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 120,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac"
+ },
  {
   "id": "deploy-ca1c5fb",
   "version": "v2026.12.12.8+339.ca1c5fb",
@@ -14361,6 +14447,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-98c83af",
+  "version": "v2026.12.12.9",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Tools — báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-2…",
+  "titleEn": "Tools — báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-2…",
+  "changesVi": [
+   "Tools — báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-200]"
+  ],
+  "changesEn": [
+   "Tools — báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-200]"
+  ],
+  "sourceSha": "98c83af63c2386a8af9a7e3f60ab3a27d62712aa",
+  "sourceShortSha": "98c83af"
+ },
  {
   "id": "auto-ca1c5fb",
   "version": "v2026.12.12.8",

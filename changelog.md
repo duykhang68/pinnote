@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.9+341.98c83af] — 2 commits lên production
+<!-- deploy-entry sha=98c83af63c2386a8af9a7e3f60ab3a27d62712aa version=v2026.12.12.9+341.98c83af run=48879351328 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:27:48 GMT+7 (2026-12-11T21:27:48.545Z)
+- **Commit deploy:** `98c83af63c2386a8af9a7e3f60ab3a27d62712aa` (ordinal 341)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48879351328 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +870 / −290 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `98c83af` (tools) báo cáo ii thêm Cloudflare DB criterion + luật CI đỏ tự sửa tới xanh, kèm đánh giá bảo mật SSO [PRM-200]
+
+**docs**
+
+- `fb4c490` (changelog) record successful Cloudflare deploy ca1c5fb [PRM-200] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.opencode/commands/ii.md` | 1 | 1 |
+| M | `AGENTS.md` | 60 | 0 |
+| M | `changelog.md` | 36 | 0 |
+| M | `coding.md` | 593 | 287 |
+| A | `docs/security-sso-assessment-2026-12-12.md` | 33 | 0 |
+| M | `scripts/ii-test.mjs` | 27 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 120 | 1 |
+
 ## [v2026.12.12.8+339.ca1c5fb] — 2 commits lên production
 <!-- deploy-entry sha=ca1c5fbdd30d5c6f95ce600a5230a7c8c778b7ac version=v2026.12.12.8+339.ca1c5fb run=48878667653 -->
 
