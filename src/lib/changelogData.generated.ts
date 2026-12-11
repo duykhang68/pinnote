@@ -6,9 +6,131 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T23:49:26.788Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T23:54:42.860Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-8707335",
+  "version": "v2026.12.12.17+359.8707335",
+  "publicVersion": "v2026.12.12.17",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 06:54:42 GMT+7",
+  "recordedAtIso": "2026-12-11T23:54:42.820Z",
+  "sha": "87073352d44abf8213e7111d51945e4a33241882",
+  "shortSha": "8707335",
+  "ordinal": 359,
+  "runId": "48901644826",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48901644826",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 13,
+  "additions": 568,
+  "deletions": 6,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "8707335",
+    "type": "feat",
+    "scope": "blog",
+    "label": "publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]",
+    "body": ""
+   },
+   {
+    "shortSha": "6262d17",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2a40c9f [PRM-204] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 151,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0047-vibecode-khong-bug-plan-build-mode.md",
+    "additions": 116,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 21,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 3,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "2a40c9fb32eee986484b7b40a5efb4d0a302fedc"
+ },
  {
   "id": "deploy-2a40c9f",
   "version": "v2026.12.12.16+357.2a40c9f",
@@ -15075,6 +15197,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-8707335",
+  "version": "v2026.12.12.17",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]",
+  "titleEn": "Blog — publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]",
+  "changesVi": [
+   "Blog — publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]"
+  ],
+  "changesEn": [
+   "Blog — publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]"
+  ],
+  "sourceSha": "87073352d44abf8213e7111d51945e4a33241882",
+  "sourceShortSha": "8707335"
+ },
  {
   "id": "auto-5268297",
   "version": "v2026.12.12.15",

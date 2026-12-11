@@ -99,6 +99,45 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.17+359.8707335] — 2 commits lên production
+<!-- deploy-entry sha=87073352d44abf8213e7111d51945e4a33241882 version=v2026.12.12.17+359.8707335 run=48901644826 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 06:54:42 GMT+7 (2026-12-11T23:54:42.820Z)
+- **Commit deploy:** `87073352d44abf8213e7111d51945e4a33241882` (ordinal 359)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48901644826 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 13 file thay đổi · +568 / −6 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `8707335` (blog) publish 'Vibe Code Không Bug' Plan/Build Mode post (VI+EN) + internal 0047 [PRM-205]
+
+**docs**
+
+- `6262d17` (changelog) record successful Cloudflare deploy 2a40c9f [PRM-204] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 151 | 0 |
+| A | `content/internal-techblog/0047-vibecode-khong-bug-plan-build-mode.md` | 116 | 0 |
+| A | `public/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| A | `src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md` | 81 | 0 |
+| A | `src/content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md` | 81 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+
 ## [v2026.12.12.16+357.2a40c9f] — 2 commits lên production
 <!-- deploy-entry sha=2a40c9fb32eee986484b7b40a5efb4d0a302fedc version=v2026.12.12.16+357.2a40c9f run=48900953538 -->
 
