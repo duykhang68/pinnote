@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T23:44:06.312Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T23:49:26.788Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2a40c9f",
+  "version": "v2026.12.12.16+357.2a40c9f",
+  "publicVersion": "v2026.12.12.16",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 06:49:26 GMT+7",
+  "recordedAtIso": "2026-12-11T23:49:26.755Z",
+  "sha": "2a40c9fb32eee986484b7b40a5efb4d0a302fedc",
+  "shortSha": "2a40c9f",
+  "ordinal": 357,
+  "runId": "48900953538",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48900953538",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 357,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "b94cd68",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5268297 [PRM-181] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "2a40c9f",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0046 PinNote architecture & hybrid monetization audit (corrected) [PRM-204]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 46,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 62,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md",
+    "additions": 68,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 181,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "526829740df10f63c6c1f5ab6b4024bd4f68545b"
+ },
  {
   "id": "deploy-5268297",
   "version": "v2026.12.12.15+355.5268297",

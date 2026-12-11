@@ -99,6 +99,33 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.16+357.2a40c9f] — 2 commits lên production
+<!-- deploy-entry sha=2a40c9fb32eee986484b7b40a5efb4d0a302fedc version=v2026.12.12.16+357.2a40c9f run=48900953538 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 06:49:26 GMT+7 (2026-12-11T23:49:26.755Z)
+- **Commit deploy:** `2a40c9fb32eee986484b7b40a5efb4d0a302fedc` (ordinal 357)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48900953538 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +357 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `b94cd68` (changelog) record successful Cloudflare deploy 5268297 [PRM-181] [skip ci]
+- `2a40c9f` (techblog) publish 0046 PinNote architecture & hybrid monetization audit (corrected) [PRM-204]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 46 | 0 |
+| M | `coding.md` | 62 | 0 |
+| A | `content/internal-techblog/0046-kien-truc-pinnote-va-chien-luoc-monetization.md` | 68 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 181 | 1 |
+
 ## [v2026.12.12.15+355.5268297] — 3 commits lên production
 <!-- deploy-entry sha=526829740df10f63c6c1f5ab6b4024bd4f68545b version=v2026.12.12.15+355.5268297 run=48900229607 -->
 
