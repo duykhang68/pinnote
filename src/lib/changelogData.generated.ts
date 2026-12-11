@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T20:34:36.021Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T20:36:58.353Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-441a67d",
+  "version": "v2026.12.12.4+331.441a67d",
+  "publicVersion": "v2026.12.12.4",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 03:36:58 GMT+7",
+  "recordedAtIso": "2026-12-11T20:36:58.312Z",
+  "sha": "441a67d985f418227d01ceacf80528bafa3b1a9c",
+  "shortSha": "441a67d",
+  "ordinal": 331,
+  "runId": "48870574851",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48870574851",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 196,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "0ae12f4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ca44fee [PRM-197] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "441a67d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for homepage Other apps section [PRM-197]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0043-home-other-apps-prm197.md",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ca44fee4991e052f68feae1567542bbd2ae700a0"
+ },
  {
   "id": "deploy-ca44fee",
   "version": "v2026.12.12.3+329.ca44fee",
