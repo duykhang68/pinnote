@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T16:18:52.787Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T16:20:29.633Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-d24da57",
+  "version": "v2026.12.11.89+323.d24da57",
+  "publicVersion": "v2026.12.11.89",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 23:20:29 GMT+7",
+  "recordedAtIso": "2026-12-11T16:20:29.596Z",
+  "sha": "d24da57ab5632bbda8a386eb3986b8a06c00ab45",
+  "shortSha": "d24da57",
+  "ordinal": 323,
+  "runId": "48823708071",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48823708071",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 162,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "08adbdc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c95fca0 [PRM-195] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "d24da57",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for financial report [PRM-195]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0041-financial-report-prm195.md",
+    "additions": 48,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "c95fca05d65239305e9899e783e3c047c612a525"
+ },
  {
   "id": "deploy-c95fca0",
   "version": "v2026.12.11.88+321.c95fca0",
