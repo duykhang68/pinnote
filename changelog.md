@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.74+285.e4a5733] — 2 commits lên production
+<!-- deploy-entry sha=e4a57331c9a658bfcd79a8588ae23a9800f47047 version=v2026.12.11.74+285.e4a5733 run=48800487154 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 21:16:27 GMT+7 (2026-12-11T14:16:27.804Z)
+- **Commit deploy:** `e4a57331c9a658bfcd79a8588ae23a9800f47047` (ordinal 285)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48800487154 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +415 / −141 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**refactor**
+
+- `e4a5733` (ui) remove PinNote hero and dark footer CTA blocks while preserving CLS=0 [PRM-165]
+
+**docs**
+
+- `7491299` (changelog) record successful Cloudflare deploy 0d97228 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 28 | 0 |
+| M | `coding.md` | 251 | 0 |
+| A | `content/internal-techblog/0031-remove-home-hero-cta-prm165.md` | 77 | 0 |
+| M | `src/App.tsx` | 0 | 1 |
+| M | `src/components/HomeLandingView.tsx` | 2 | 139 |
+| M | `src/lib/changelogData.generated.ts` | 57 | 1 |
+
 ## [v2026.12.11.73+283.0d97228] — 2 commits lên production
 <!-- deploy-entry sha=0d9722849c6251c550a1f98590c5551f7f2847a1 version=v2026.12.11.73+283.0d97228 run=48791226988 -->
 

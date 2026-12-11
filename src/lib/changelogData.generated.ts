@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T13:22:02.601Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T14:16:27.840Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e4a5733",
+  "version": "v2026.12.11.74+285.e4a5733",
+  "publicVersion": "v2026.12.11.74",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 21:16:27 GMT+7",
+  "recordedAtIso": "2026-12-11T14:16:27.804Z",
+  "sha": "e4a57331c9a658bfcd79a8588ae23a9800f47047",
+  "shortSha": "e4a5733",
+  "ordinal": 285,
+  "runId": "48800487154",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48800487154",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 415,
+  "deletions": 141,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e4a5733",
+    "type": "refactor",
+    "scope": "ui",
+    "label": "remove PinNote hero and dark footer CTA blocks while preserving CLS=0 [PRM-165]",
+    "body": ""
+   },
+   {
+    "shortSha": "7491299",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0d97228 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 28,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 251,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0031-remove-home-hero-cta-prm165.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 0,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 2,
+    "deletions": 139
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 57,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0d9722849c6251c550a1f98590c5551f7f2847a1"
+ },
  {
   "id": "deploy-0d97228",
   "version": "v2026.12.11.73+283.0d97228",
