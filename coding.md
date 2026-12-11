@@ -51,6 +51,79 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-179-checkout-default-daily-limit] Mặc định gói daily-limit tại /checkout khi cửa sổ flash còn mở + hiển thị quyền lợi admin
+<!-- coding-task id=prm-179-checkout-default-daily-limit -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 07:25:42 GMT+7 (2026-12-11T00:25:42.865Z)
+- **HEAD lúc ghi:** `8655bb685ab2ed7fa61f46ebae09b8cfd47240ca` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +18 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Default daily-limit plan at /checkout while the flash window is open + surface admin entitlement
+- **VI:** CheckoutView: readPlanFromUrl không còn rơi về yearly cứng khi thiếu/sai ?plan=; fallback mới getDefaultCheckoutPlan() chọn daily-limit khi getDailyLimitWindowState() đang open và yearly khi đã đóng (cửa sổ flash kết thúc 23:59:59 11/12/2026 GMT+7), ?plan= hợp lệ trên URL luôn thắng. Thêm dải trạng thái admin trong identity card khi googleProfile.isAdmin (ShieldCheck, emerald #137333, border-radius 0, box-shadow none, min-h cố định): quyền lợi Lifetime/admin đã kích hoạt, không cần thanh toán, không chặn luồng mua để admin tự test. Quyền admin tamsudev.com@gmail.com đã có sẵn ở googleAuth.ts/worker resolveEntitlement (isPro, hết hạn null)/server.ts nên không thêm allowlist, không ghi D1, không deploy lại Worker. Kiểm chứng: tsc --noEmit xanh, npm run build xanh (bundle CheckoutView chứa cả chuỗi VI+EN mới), audit-locale CheckoutView 0 vi phạm, production Polar status daily-limit enabled true trong cửa sổ flash. /focus không đụng.
+- **EN:** CheckoutView: readPlanFromUrl no longer hard-falls back to yearly when ?plan= is missing/invalid; new getDefaultCheckoutPlan() fallback picks daily-limit while getDailyLimitWindowState() is open and yearly once closed (flash window ends 23:59:59 11 Dec 2026 GMT+7), a valid ?plan= on the URL always wins. Adds an admin status strip in the identity card when googleProfile.isAdmin (ShieldCheck, emerald #137333, border-radius 0, box-shadow none, fixed min-height): Lifetime/admin entitlement active, no payment needed, purchase flow stays usable for admin testing. Admin tamsudev.com@gmail.com entitlement already existed in googleAuth.ts / Worker resolveEntitlement (isPro, no expiry) / server.ts, so no new allowlist entry, no D1 write, no Worker redeploy. Verified: tsc --noEmit green, npm run build green (CheckoutView bundle contains both new VI+EN strings), audit-locale CheckoutView 0 violations, production Polar status daily-limit enabled true inside the flash window. /focus untouched.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/CheckoutView.tsx` | 18 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 81822d5..462d8c2 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -65,12 +65,17 @@ interface AppliedPromo {
+   coversFully: boolean;
+ }
+ 
++/** Default checkout plan: Daily Limit while its flash window is open, else Yearly. */
++function getDefaultCheckoutPlan(): PricingPlanId {
++  return getDailyLimitWindowState().status === 'open' ? 'daily-limit' : 'yearly';
++}
++
+ function readPlanFromUrl(): PricingPlanId {
+   try {
+     const plan = new URLSearchParams(window.location.search).get('plan');
+-    return isPricingPlanId(plan) ? plan : 'yearly';
++    return isPricingPlanId(plan) ? plan : getDefaultCheckoutPlan();
+   } catch {
+-    return 'yearly';
++    return getDefaultCheckoutPlan();
+   }
+ }
+ 
+@@ -445,6 +450,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+           {/* Google SSO identity card */}
+           <div className="p-3.5 space-y-2">
+             {googleProfile ? (
++              <>
+               <div className="flex items-center gap-2.5 min-w-0">
+                 {googleProfile.picture ? (
+                   <img src={googleProfile.picture} alt="" width={36} height={36} className="w-9 h-9 border border-[#DADCE0] shrink-0" referrerPolicy="no-referrer" />
+@@ -470,6 +476,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                   {formatPlanTierLabel(entitlement.planTier, locale).toUpperCase()}
+                 </span>
+               </div>
++              {googleProfile.isAdmin && (
++                <p
++                  className="m-0 flex min-h-[28px] items-center gap-1.5 border border-[#137333] bg-[#E6F4EA] px-2 py-1 text-[11px] font-bold text-[#137333]"
++                  style={{ borderRadius: 0, boxShadow: 'none' }}
++                >
++                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
++                  {pick({ vi: 'Tài khoản admin — quyền lợi Lifetime/admin đã kích hoạt, không cần thanh toán.', en: 'Admin account — Lifetime/admin entitlement is active; no payment needed.' })}
++                </p>
++              )}
++              </>
+             ) : (
+               <div className="space-y-2">
+                 <p className="m-0 text-xs leading-relaxed text-[var(--ws-ink)]">
+```
+
 ## [la-m-sa-ch-mo-ta-go-i-pinnote-pro-hook-1-do-ng-b-20261211-072336-c752c1f] Làm sạch mô tả gói PinNote Pro: hook 1 dòng, bullets gọn, note PDF tách riêng [PRM-179]
 <!-- coding-task id=la-m-sa-ch-mo-ta-go-i-pinnote-pro-hook-1-do-ng-b-20261211-072336-c752c1f -->
 
