@@ -6,9 +6,138 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T14:24:14.474Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T14:50:24.276Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0a6569e",
+  "version": "v2026.12.11.76+291.0a6569e",
+  "publicVersion": "v2026.12.11.76",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 21:50:24 GMT+7",
+  "recordedAtIso": "2026-12-11T14:50:24.234Z",
+  "sha": "0a6569e7d6c2cee2611395569ad4bc116c16d718",
+  "shortSha": "0a6569e",
+  "ordinal": 291,
+  "runId": "48806591718",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48806591718",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 13,
+  "additions": 1821,
+  "deletions": 383,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "b638f0b",
+    "type": "feat",
+    "scope": "hsbc-sao-ke",
+    "label": "direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]",
+    "body": ""
+   },
+   {
+    "shortSha": "b1d368d",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 44a6857 [PRM-184] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0a6569e",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for HSBC Sao Ke direct-read refactor [PRM-185]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1205,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0032-hsbc-sao-ke-direct-read-refactor-prm185.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "gas/Code.gs",
+    "additions": 108,
+    "deletions": 187
+   },
+   {
+    "status": "M",
+    "path": "gas/README.md",
+    "additions": 53,
+    "deletions": 58
+   },
+   {
+    "status": "M",
+    "path": "public/_redirects",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "D",
+    "path": "scripts/build-netlog-forward-shortcut.py",
+    "additions": 0,
+    "deletions": 108
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 127,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 109,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/netlogClient.ts",
+    "additions": 53,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 11,
+    "deletions": 9
+   },
+   {
+    "status": "M",
+    "path": "src/types/netlog.ts",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 84,
+    "deletions": 9
+   }
+  ],
+  "previousSha": "44a68574b808c50aa424e7e8e2a0d77827a72bc6"
+ },
  {
   "id": "deploy-44a6857",
   "version": "v2026.12.11.75+288.44a6857",
@@ -12534,6 +12663,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-0a6569e",
+  "version": "v2026.12.11.76",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]",
+  "titleEn": "Hsbc-sao-ke — direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]",
+  "changesVi": [
+   "Hsbc-sao-ke — direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]"
+  ],
+  "sourceSha": "0a6569e7d6c2cee2611395569ad4bc116c16d718",
+  "sourceShortSha": "0a6569e"
+ },
  {
   "id": "auto-44a6857",
   "version": "v2026.12.11.75",

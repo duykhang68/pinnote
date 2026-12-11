@@ -99,6 +99,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.76+291.0a6569e] — 3 commits lên production
+<!-- deploy-entry sha=0a6569e7d6c2cee2611395569ad4bc116c16d718 version=v2026.12.11.76+291.0a6569e run=48806591718 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 21:50:24 GMT+7 (2026-12-11T14:50:24.234Z)
+- **Commit deploy:** `0a6569e7d6c2cee2611395569ad4bc116c16d718` (ordinal 291)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48806591718 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 13 file thay đổi · +1821 / −383 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `b638f0b` (hsbc-sao-ke) direct read-only HSBC sheet access, manual labels, canonical route [PRM-185]
+
+**docs**
+
+- `b1d368d` (changelog) record successful Cloudflare deploy 44a6857 [PRM-184] [skip ci]
+- `0a6569e` (techblog) diary source for HSBC Sao Ke direct-read refactor [PRM-185]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 1205 | 0 |
+| A | `content/internal-techblog/0032-hsbc-sao-ke-direct-read-refactor-prm185.md` | 19 | 0 |
+| M | `gas/Code.gs` | 108 | 187 |
+| M | `gas/README.md` | 53 | 58 |
+| M | `public/_redirects` | 3 | 0 |
+| D | `scripts/build-netlog-forward-shortcut.py` | 0 | 108 |
+| M | `src/components/NetLogV2View.tsx` | 127 | 6 |
+| M | `src/lib/changelogData.generated.ts` | 109 | 1 |
+| M | `src/lib/netlogClient.ts` | 53 | 5 |
+| M | `src/lib/seoEngine.ts` | 11 | 9 |
+| M | `src/types/netlog.ts` | 15 | 0 |
+| M | `worker/index.ts` | 84 | 9 |
+
 ## [v2026.12.11.75+288.44a6857] — 3 commits lên production
 <!-- deploy-entry sha=44a68574b808c50aa424e7e8e2a0d77827a72bc6 version=v2026.12.11.75+288.44a6857 run=48801824247 -->
 
