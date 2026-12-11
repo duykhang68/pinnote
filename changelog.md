@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.14+352.76294b7] — 2 commits lên production
+<!-- deploy-entry sha=76294b75b9a2937d10b4113a50c0847c95834961 version=v2026.12.12.14+352.76294b7 run=48880992896 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:37:24 GMT+7 (2026-12-11T21:37:24.080Z)
+- **Commit deploy:** `76294b75b9a2937d10b4113a50c0847c95834961` (ordinal 352)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48880992896 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +301 / −328 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `76294b7` (security) đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]
+
+**docs**
+
+- `e6cf30f` (changelog) record successful Cloudflare deploy fc4b136 [PRM-203] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 146 | 293 |
+| A | `migrations/0011_auth_fail_counts.sql` | 10 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 41 | 27 |
+
 ## [v2026.12.12.13+350.fc4b136] — 2 commits lên production
 <!-- deploy-entry sha=fc4b1361665399db15b8c3418212fb4a8475cf4e version=v2026.12.12.13+350.fc4b136 run=48880884151 -->
 

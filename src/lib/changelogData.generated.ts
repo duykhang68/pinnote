@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:36:48.817Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:37:24.106Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-76294b7",
+  "version": "v2026.12.12.14+352.76294b7",
+  "publicVersion": "v2026.12.12.14",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:37:24 GMT+7",
+  "recordedAtIso": "2026-12-11T21:37:24.080Z",
+  "sha": "76294b75b9a2937d10b4113a50c0847c95834961",
+  "shortSha": "76294b7",
+  "ordinal": 352,
+  "runId": "48880992896",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48880992896",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 301,
+  "deletions": 328,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "76294b7",
+    "type": "fix",
+    "scope": "security",
+    "label": "đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]",
+    "body": ""
+   },
+   {
+    "shortSha": "e6cf30f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy fc4b136 [PRM-203] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 146,
+    "deletions": 293
+   },
+   {
+    "status": "A",
+    "path": "migrations/0011_auth_fail_counts.sql",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 41,
+    "deletions": 27
+   }
+  ],
+  "previousSha": "fc4b1361665399db15b8c3418212fb4a8475cf4e"
+ },
  {
   "id": "deploy-fc4b136",
   "version": "v2026.12.12.13+350.fc4b136",
@@ -14756,6 +14842,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-76294b7",
+  "version": "v2026.12.12.14",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Security — đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]",
+  "titleEn": "Security — đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]",
+  "changesVi": [
+   "Security — đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]"
+  ],
+  "changesEn": [
+   "Security — đếm lượt auth fail toàn cục qua D1 để chặn flood [D6][PRM-201]"
+  ],
+  "sourceSha": "76294b75b9a2937d10b4113a50c0847c95834961",
+  "sourceShortSha": "76294b7"
+ },
  {
   "id": "auto-8a5f3a2",
   "version": "v2026.12.12.12",
