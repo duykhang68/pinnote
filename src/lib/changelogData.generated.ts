@@ -6,9 +6,174 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:37:24.106Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T23:44:06.312Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5268297",
+  "version": "v2026.12.12.15+355.5268297",
+  "publicVersion": "v2026.12.12.15",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 06:44:06 GMT+7",
+  "recordedAtIso": "2026-12-11T23:44:06.285Z",
+  "sha": "526829740df10f63c6c1f5ab6b4024bd4f68545b",
+  "shortSha": "5268297",
+  "ordinal": 355,
+  "runId": "48900229607",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48900229607",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 19,
+  "additions": 1631,
+  "deletions": 20,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5268297",
+    "type": "feat",
+    "scope": "monetization",
+    "label": "7-day funnel tracking + /admin/funnel dashboard [PRM-181]",
+    "body": ""
+   },
+   {
+    "shortSha": "3aaf1e4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 76294b7 [PRM-201] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "7d5b609",
+    "type": "docs",
+    "scope": "agents",
+    "label": "resolve priority conflict with RULE-CORE",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 9,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 7,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 736,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0012_monetization_funnel.sql",
+    "additions": 16,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 36,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BackupView.tsx",
+    "additions": 9,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/DeveloperApiView.tsx",
+    "additions": 8,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/FocusCanvas.tsx",
+    "additions": 10,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/NotePrintModal.tsx",
+    "additions": 9,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/ThemesView.tsx",
+    "additions": 15,
+    "deletions": 3
+   },
+   {
+    "status": "A",
+    "path": "src/components/admin/AdminMonetizationFunnelTab.tsx",
+    "additions": 234,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 102,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/monetizationTracking.ts",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 207,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "76294b75b9a2937d10b4113a50c0847c95834961"
+ },
  {
   "id": "deploy-76294b7",
   "version": "v2026.12.12.14+352.76294b7",
@@ -14842,6 +15007,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5268297",
+  "version": "v2026.12.12.15",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Monetization — 7-day funnel tracking + /admin/funnel dashboard [PRM-181]",
+  "titleEn": "Monetization — 7-day funnel tracking + /admin/funnel dashboard [PRM-181]",
+  "changesVi": [
+   "Monetization — 7-day funnel tracking + /admin/funnel dashboard [PRM-181]"
+  ],
+  "changesEn": [
+   "Monetization — 7-day funnel tracking + /admin/funnel dashboard [PRM-181]"
+  ],
+  "sourceSha": "526829740df10f63c6c1f5ab6b4024bd4f68545b",
+  "sourceShortSha": "5268297"
+ },
  {
   "id": "auto-76294b7",
   "version": "v2026.12.12.14",

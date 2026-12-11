@@ -99,6 +99,52 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.15+355.5268297] — 3 commits lên production
+<!-- deploy-entry sha=526829740df10f63c6c1f5ab6b4024bd4f68545b version=v2026.12.12.15+355.5268297 run=48900229607 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 06:44:06 GMT+7 (2026-12-11T23:44:06.285Z)
+- **Commit deploy:** `526829740df10f63c6c1f5ab6b4024bd4f68545b` (ordinal 355)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48900229607 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 19 file thay đổi · +1631 / −20 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `5268297` (monetization) 7-day funnel tracking + /admin/funnel dashboard [PRM-181]
+
+**docs**
+
+- `3aaf1e4` (changelog) record successful Cloudflare deploy 76294b7 [PRM-201] [skip ci]
+- `7d5b609` (agents) resolve priority conflict with RULE-CORE
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 9 | 1 |
+| M | `architecture.md` | 7 | 3 |
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 736 | 0 |
+| A | `migrations/0012_monetization_funnel.sql` | 16 | 0 |
+| M | `src/App.tsx` | 6 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 36 | 1 |
+| M | `src/components/BackupView.tsx` | 9 | 2 |
+| M | `src/components/CheckoutView.tsx` | 4 | 0 |
+| M | `src/components/DeveloperApiView.tsx` | 8 | 1 |
+| M | `src/components/FocusCanvas.tsx` | 10 | 2 |
+| M | `src/components/NotePrintModal.tsx` | 9 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 2 | 0 |
+| M | `src/components/ThemesView.tsx` | 15 | 3 |
+| A | `src/components/admin/AdminMonetizationFunnelTab.tsx` | 234 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 102 | 1 |
+| A | `src/lib/monetizationTracking.ts` | 184 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 207 | 1 |
+
 ## [v2026.12.12.14+352.76294b7] — 2 commits lên production
 <!-- deploy-entry sha=76294b75b9a2937d10b4113a50c0847c95834961 version=v2026.12.12.14+352.76294b7 run=48880992896 -->
 
