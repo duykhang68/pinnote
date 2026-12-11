@@ -99,6 +99,48 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.61+255.45eb260] — 3 commits lên production
+<!-- deploy-entry sha=45eb260c9266f15540551935bfa7f30d7e155660 version=v2026.12.11.61+255.45eb260 run=48779925556 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 19:11:34 GMT+7 (2026-12-11T12:11:34.522Z)
+- **Commit deploy:** `45eb260c9266f15540551935bfa7f30d7e155660` (ordinal 255)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48779925556 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 15 file thay đổi · +1369 / −10 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `d4025bc` (content) add bilingual iPhone Duo blog and press release for PinNote [PRM-180]
+
+**docs**
+
+- `b3a5967` (changelog) record successful Cloudflare deploy 4f36439 [PRM-179] [skip ci]
+- `45eb260` (techblog) diary source for iPhone Duo bilingual content [PRM-180]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 415 | 0 |
+| A | `content/blog/pinnote-iphone-duo-note-taking-app.vi-en.md` | 189 | 0 |
+| A | `content/internal-techblog/0027-pinnote-iphone-duo-bilingual-content-prm180.md` | 29 | 0 |
+| A | `content/notices/pinnote-iphone-duo-press-release.vi-en.md` | 97 | 0 |
+| A | `public/og/pinnote-iphone-duo-note-taking-app.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| A | `src/content/blog-pinnote-iphone-duo-note-taking-app.en.md` | 152 | 0 |
+| A | `src/content/blog-pinnote-iphone-duo-note-taking-app.md` | 152 | 0 |
+| M | `src/lib/adminStore.ts` | 110 | 7 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/seoEngine.ts` | 118 | 2 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+
 ## [v2026.12.11.60+252.4f36439] — 2 commits lên production
 <!-- deploy-entry sha=4f36439f74a1d489b263e7df42d2e3dbbc995782 version=v2026.12.11.60+252.4f36439 run=48681688502 -->
 

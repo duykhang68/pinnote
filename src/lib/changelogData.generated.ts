@@ -6,9 +6,150 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:27:44.095Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:11:34.560Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-45eb260",
+  "version": "v2026.12.11.61+255.45eb260",
+  "publicVersion": "v2026.12.11.61",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:11:34 GMT+7",
+  "recordedAtIso": "2026-12-11T12:11:34.522Z",
+  "sha": "45eb260c9266f15540551935bfa7f30d7e155660",
+  "shortSha": "45eb260",
+  "ordinal": 255,
+  "runId": "48779925556",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48779925556",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 15,
+  "additions": 1369,
+  "deletions": 10,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "d4025bc",
+    "type": "feat",
+    "scope": "content",
+    "label": "add bilingual iPhone Duo blog and press release for PinNote [PRM-180]",
+    "body": ""
+   },
+   {
+    "shortSha": "b3a5967",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4f36439 [PRM-179] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "45eb260",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for iPhone Duo bilingual content [PRM-180]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 415,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/blog/pinnote-iphone-duo-note-taking-app.vi-en.md",
+    "additions": 189,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0027-pinnote-iphone-duo-bilingual-content-prm180.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/notices/pinnote-iphone-duo-press-release.vi-en.md",
+    "additions": 97,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/og/pinnote-iphone-duo-note-taking-app.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-pinnote-iphone-duo-note-taking-app.en.md",
+    "additions": 152,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-pinnote-iphone-duo-note-taking-app.md",
+    "additions": 152,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 110,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 118,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/sitemapTree.ts",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "4f36439f74a1d489b263e7df42d2e3dbbc995782"
+ },
  {
   "id": "deploy-4f36439",
   "version": "v2026.12.11.60+252.4f36439",
@@ -11370,6 +11511,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-45eb260",
+  "version": "v2026.12.11.61",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Content — add bilingual iPhone Duo blog and press release for PinNote [PRM-180]",
+  "titleEn": "Content — add bilingual iPhone Duo blog and press release for PinNote [PRM-180]",
+  "changesVi": [
+   "Content — add bilingual iPhone Duo blog and press release for PinNote [PRM-180]"
+  ],
+  "changesEn": [
+   "Content — add bilingual iPhone Duo blog and press release for PinNote [PRM-180]"
+  ],
+  "sourceSha": "45eb260c9266f15540551935bfa7f30d7e155660",
+  "sourceShortSha": "45eb260"
+ },
  {
   "id": "auto-e243b26",
   "version": "v2026.12.11.59",
