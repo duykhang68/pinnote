@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:49:21.201Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:52:15.826Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7fd72c8",
+  "version": "v2026.12.11.85+315.7fd72c8",
+  "publicVersion": "v2026.12.11.85",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:52:15 GMT+7",
+  "recordedAtIso": "2026-12-11T15:52:15.797Z",
+  "sha": "7fd72c80f8f95f41133fb259e133a7064938695f",
+  "shortSha": "7fd72c8",
+  "ordinal": 315,
+  "runId": "48818340852",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48818340852",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 154,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f1a0cb3",
+    "type": "feat",
+    "scope": "hsbc-sao-ke",
+    "label": "add HSBC and Sacombank credit-debt repayment labels [PRM-193]",
+    "body": ""
+   },
+   {
+    "shortSha": "7dda3af",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9b58c4c [PRM-192] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "7fd72c8",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for credit-debt labels [PRM-193]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 46,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0039-hsbc-credit-debt-labels-prm193.md",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/types/netlog.ts",
+    "additions": 4,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "9b58c4c43bdbdd934ca183dd2e5c86e2e932210f"
+ },
  {
   "id": "deploy-9b58c4c",
   "version": "v2026.12.11.84+312.9b58c4c",
@@ -13284,6 +13365,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-7fd72c8",
+  "version": "v2026.12.11.85",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — add HSBC and Sacombank credit-debt repayment labels [PRM-193]",
+  "titleEn": "Hsbc-sao-ke — add HSBC and Sacombank credit-debt repayment labels [PRM-193]",
+  "changesVi": [
+   "Hsbc-sao-ke — add HSBC and Sacombank credit-debt repayment labels [PRM-193]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — add HSBC and Sacombank credit-debt repayment labels [PRM-193]"
+  ],
+  "sourceSha": "7fd72c80f8f95f41133fb259e133a7064938695f",
+  "sourceShortSha": "7fd72c8"
+ },
  {
   "id": "auto-f9d3410",
   "version": "v2026.12.11.83",

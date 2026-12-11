@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.85+315.7fd72c8] — 3 commits lên production
+<!-- deploy-entry sha=7fd72c80f8f95f41133fb259e133a7064938695f version=v2026.12.11.85+315.7fd72c8 run=48818340852 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:52:15 GMT+7 (2026-12-11T15:52:15.797Z)
+- **Commit deploy:** `7fd72c80f8f95f41133fb259e133a7064938695f` (ordinal 315)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48818340852 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +154 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `f1a0cb3` (hsbc-sao-ke) add HSBC and Sacombank credit-debt repayment labels [PRM-193]
+
+**docs**
+
+- `7dda3af` (changelog) record successful Cloudflare deploy 9b58c4c [PRM-192] [skip ci]
+- `7fd72c8` (techblog) diary source for credit-debt labels [PRM-193]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 46 | 0 |
+| A | `content/internal-techblog/0039-hsbc-credit-debt-labels-prm193.md` | 15 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/types/netlog.ts` | 4 | 0 |
+
 ## [v2026.12.11.84+312.9b58c4c] — 2 commits lên production
 <!-- deploy-entry sha=9b58c4c43bdbdd934ca183dd2e5c86e2e932210f version=v2026.12.11.84+312.9b58c4c run=48817819189 -->
 
