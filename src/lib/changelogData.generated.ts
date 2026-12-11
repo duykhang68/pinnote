@@ -6,9 +6,96 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:31:47.411Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:35:41.841Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-00a4680",
+  "version": "v2026.12.11.82+308.00a4680",
+  "publicVersion": "v2026.12.11.82",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:35:41 GMT+7",
+  "recordedAtIso": "2026-12-11T15:35:41.803Z",
+  "sha": "00a4680187358e9a5048231b2ed7f07fd59e1d1e",
+  "shortSha": "00a4680",
+  "ordinal": 308,
+  "runId": "48815158035",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48815158035",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 6,
+  "additions": 288,
+  "deletions": 4,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "1a533fb",
+    "type": "feat",
+    "scope": "hsbc-sao-ke",
+    "label": "per-category colors and selected-row highlighting [PRM-191]",
+    "body": ""
+   },
+   {
+    "shortSha": "59e99ab",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c21b9d7 [PRM-189] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "00a4680",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for category colors and row highlight [PRM-191]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 111,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0037-category-colors-row-highlight-prm191.md",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 14,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/types/netlog.ts",
+    "additions": 19,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "c21b9d7b3353f1da66d445056ac2bea84f5a02dc"
+ },
  {
   "id": "deploy-c21b9d7",
   "version": "v2026.12.11.81+305.c21b9d7",
@@ -13061,6 +13148,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-00a4680",
+  "version": "v2026.12.11.82",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — per-category colors and selected-row highlighting [PRM-191]",
+  "titleEn": "Hsbc-sao-ke — per-category colors and selected-row highlighting [PRM-191]",
+  "changesVi": [
+   "Hsbc-sao-ke — per-category colors and selected-row highlighting [PRM-191]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — per-category colors and selected-row highlighting [PRM-191]"
+  ],
+  "sourceSha": "00a4680187358e9a5048231b2ed7f07fd59e1d1e",
+  "sourceShortSha": "00a4680"
+ },
  {
   "id": "auto-c21b9d7",
   "version": "v2026.12.11.81",

@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.82+308.00a4680] — 3 commits lên production
+<!-- deploy-entry sha=00a4680187358e9a5048231b2ed7f07fd59e1d1e version=v2026.12.11.82+308.00a4680 run=48815158035 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:35:41 GMT+7 (2026-12-11T15:35:41.803Z)
+- **Commit deploy:** `00a4680187358e9a5048231b2ed7f07fd59e1d1e` (ordinal 308)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48815158035 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 6 file thay đổi · +288 / −4 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `1a533fb` (hsbc-sao-ke) per-category colors and selected-row highlighting [PRM-191]
+
+**docs**
+
+- `59e99ab` (changelog) record successful Cloudflare deploy c21b9d7 [PRM-189] [skip ci]
+- `00a4680` (techblog) diary source for category colors and row highlight [PRM-191]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 111 | 0 |
+| A | `content/internal-techblog/0037-category-colors-row-highlight-prm191.md` | 15 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 14 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 97 | 1 |
+| M | `src/types/netlog.ts` | 19 | 0 |
+
 ## [v2026.12.11.81+305.c21b9d7] — 3 commits lên production
 <!-- deploy-entry sha=c21b9d7b3353f1da66d445056ac2bea84f5a02dc version=v2026.12.11.81+305.c21b9d7 run=48814417642 -->
 
