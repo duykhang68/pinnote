@@ -2,6 +2,12 @@
 # Conservative set that cannot break Firebase/Google Fonts: no CSP yet
 # (CSP needs a staged report-only rollout - see
 # docs/audit-security-sso-perf-prm163.md, finding P1-SEC-04).
+#
+# PRM-172: HTML shell, service worker and manifest must revalidate every
+# load so a new deploy is picked up immediately instead of stranding tabs
+# on the previous build's hashed chunks. Hashed /assets/* stays immutable.
+# (Vietnamese: shell HTML, sw.js và manifest phải revalidate mỗi lần tải để
+# bản deploy mới đến ngay thay vì kẹt tab ở chunk hash của bản trước.)
 
 /*
   X-Content-Type-Options: nosniff
@@ -9,18 +15,13 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Permitted-Cross-Domain-Policies: none
 
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# PRM-172: HTML shell, service worker and manifest must revalidate every
-# load so a new deploy is picked up immediately instead of stranding tabs
-# on the previous build's hashed chunks. Hashed /assets/* stays immutable.
-# (Vietnamese: shell HTML, sw.js và manifest phải revalidate mỗi lần tải để
-# bản deploy mới đến ngay thay vì kẹt tab ở chunk hash của bản trước.)
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
-
-/sw.js
   Cache-Control: public, max-age=0, must-revalidate
 
 /manifest.json
