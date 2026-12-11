@@ -6,9 +6,353 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:01:21.281Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:05:49.534Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-fea5ae2",
+  "version": "v2026.12.11.53+235.fea5ae2",
+  "publicVersion": "v2026.12.11.53",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:05:49 GMT+7",
+  "recordedAtIso": "2026-12-11T00:05:49.503Z",
+  "sha": "fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941",
+  "shortSha": "fea5ae2",
+  "ordinal": 235,
+  "runId": "48678386928",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48678386928",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 50,
+  "additions": 1452,
+  "deletions": 140,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "fea5ae2",
+    "type": "feat",
+    "scope": "copy",
+    "label": "US English-first product scope and official press release [PRM-170]",
+    "body": ""
+   },
+   {
+    "shortSha": "dd4b988",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2f43b9c [PRM-169] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1161,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "index.html",
+    "additions": 12,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 33,
+    "deletions": 55
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/BackupView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandAdReportView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandScreenPreviews.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/DeveloperApiView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ExtensionWelcomeView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/FocusCanvas.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/GoogleSignInButton.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/InnerPeaceView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/LabubuPetCuddle.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownSlashEditor.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/NotePrintModal.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/PricingLivePreview.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/PublicDiscoveryView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ReceiptModal.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/RetentionExchangeSection.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/RetentionHud.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/SandboxRoleSwitcher.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/SponsorBanner.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/SyncStatusModal.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ThemesView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/UserGuideView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminApiOpsTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminContentStudioTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminDirectAdsTab.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminPromoCodesTab.tsx",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminRouteTrackingTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSitemapTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminTechBlogTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminUsersPayments.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 50,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/demographics.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleAuth.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/main.tsx",
+    "additions": 2,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1"
+ },
  {
   "id": "deploy-2f43b9c",
   "version": "v2026.12.11.52+233.2f43b9c",
@@ -10475,6 +10819,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-fea5ae2",
+  "version": "v2026.12.11.53",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Copy — US English-first product scope and official press release [PRM-170]",
+  "titleEn": "Copy — US English-first product scope and official press release [PRM-170]",
+  "changesVi": [
+   "Copy — US English-first product scope and official press release [PRM-170]"
+  ],
+  "changesEn": [
+   "Copy — US English-first product scope and official press release [PRM-170]"
+  ],
+  "sourceSha": "fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941",
+  "sourceShortSha": "fea5ae2"
+ },
  {
   "id": "auto-2f43b9c",
   "version": "v2026.12.11.52",

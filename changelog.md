@@ -99,6 +99,82 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.53+235.fea5ae2] — 2 commits lên production
+<!-- deploy-entry sha=fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941 version=v2026.12.11.53+235.fea5ae2 run=48678386928 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:05:49 GMT+7 (2026-12-11T00:05:49.503Z)
+- **Commit deploy:** `fea5ae22e41e4c8f8cab911a79cfcf1c70b6e941` (ordinal 235)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48678386928 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 50 file thay đổi · +1452 / −140 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `fea5ae2` (copy) US English-first product scope and official press release [PRM-170]
+
+**docs**
+
+- `dd4b988` (changelog) record successful Cloudflare deploy 2f43b9c [PRM-169] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 1161 | 0 |
+| M | `index.html` | 12 | 12 |
+| M | `src/App.tsx` | 33 | 55 |
+| M | `src/components/AdminZoneView.tsx` | 2 | 2 |
+| M | `src/components/AuthView.tsx` | 2 | 2 |
+| M | `src/components/BackupView.tsx` | 1 | 1 |
+| M | `src/components/BlogView.tsx` | 1 | 1 |
+| M | `src/components/BrandAdReportView.tsx` | 2 | 2 |
+| M | `src/components/BrandIdentityView.tsx` | 3 | 3 |
+| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
+| M | `src/components/CheckoutView.tsx` | 2 | 2 |
+| M | `src/components/DeveloperApiView.tsx` | 1 | 1 |
+| M | `src/components/ExtensionWelcomeView.tsx` | 1 | 1 |
+| M | `src/components/FocusCanvas.tsx` | 1 | 1 |
+| M | `src/components/GoogleSignInButton.tsx` | 3 | 3 |
+| M | `src/components/InnerPeaceView.tsx` | 1 | 1 |
+| M | `src/components/LabubuPetCuddle.tsx` | 1 | 1 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 1 | 1 |
+| M | `src/components/NotePrintModal.tsx` | 1 | 1 |
+| M | `src/components/PetClubView.tsx` | 1 | 1 |
+| M | `src/components/PricingLivePreview.tsx` | 1 | 1 |
+| M | `src/components/ProUpgradeView.tsx` | 2 | 2 |
+| M | `src/components/PublicDiscoveryView.tsx` | 1 | 1 |
+| M | `src/components/ReceiptModal.tsx` | 1 | 1 |
+| M | `src/components/RetentionExchangeSection.tsx` | 1 | 1 |
+| M | `src/components/RetentionHud.tsx` | 1 | 1 |
+| M | `src/components/SandboxRoleSwitcher.tsx` | 1 | 1 |
+| M | `src/components/SmartBreadcrumb.tsx` | 4 | 4 |
+| M | `src/components/SponsorBanner.tsx` | 1 | 1 |
+| M | `src/components/SyncStatusModal.tsx` | 1 | 1 |
+| M | `src/components/ThemesView.tsx` | 1 | 1 |
+| M | `src/components/UserGuideView.tsx` | 2 | 2 |
+| M | `src/components/WordBreakGame.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 4 | 4 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 2 | 2 |
+| M | `src/lib/adminStore.ts` | 50 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+| M | `src/lib/demographics.ts` | 1 | 1 |
+| M | `src/lib/googleAuth.ts` | 1 | 1 |
+| M | `src/main.tsx` | 2 | 2 |
+
 ## [v2026.12.11.52+233.2f43b9c] — 2 commits lên production
 <!-- deploy-entry sha=2f43b9c75a32d5388f7d53f2c82eee2ee3f424f1 version=v2026.12.11.52+233.2f43b9c run=48677697952 -->
 
