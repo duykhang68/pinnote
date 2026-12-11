@@ -1,10 +1,18 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
 import { EMPTY_NETLOG_SUMMARY } from '../types/netlog';
 
 interface NetLogV2ViewProps {
   locale?: SupportedLocale;
   onBackToWorkspace?: () => void;
+  isSignedIn?: boolean;
+  authLoading?: boolean;
+  userName?: string | null;
+  userEmail?: string | null;
+  planTier?: string | null;
+  onSignInGoogle?: () => void;
+  onOpenPricing?: () => void;
+  onRefreshEntitlement?: () => void;
 }
 
 const MONO_STYLE: React.CSSProperties = {
@@ -16,9 +24,35 @@ function formatVnd(value: number): string {
   return `${value.toLocaleString('en-US')} ₫`;
 }
 
-export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({ locale = 'vi', onBackToWorkspace }) => {
+export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+  locale = 'vi',
+  onBackToWorkspace,
+  isSignedIn = false,
+  authLoading = false,
+  userName,
+  userEmail,
+  planTier,
+  onSignInGoogle,
+  onOpenPricing,
+  onRefreshEntitlement,
+}) => {
   const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const sum = EMPTY_NETLOG_SUMMARY;
+
+  const refreshedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isSignedIn || !onRefreshEntitlement) return;
+    const key = userEmail || 'signed-in';
+    if (refreshedForRef.current === key) return;
+    refreshedForRef.current = key;
+    onRefreshEntitlement();
+  }, [isSignedIn, userEmail, onRefreshEntitlement]);
+
+  const planLabel = !isSignedIn
+    ? '—'
+    : !planTier || planTier === 'Free'
+      ? t('Miễn phí', 'Free')
+      : planTier;
 
   const kpis = [
     { id: 'net', label: t('Số dư ròng', 'Net balance'), value: formatVnd(sum.netBalance), color: '#202124' },
@@ -54,6 +88,16 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({ locale = 'vi', onBac
             </span>
           </span>
           <span className="ml-auto" />
+          {isSignedIn && (userName || userEmail) && (
+            <span className="hidden sm:block min-w-0 text-right shrink-0">
+              <span className="block text-[12px] font-semibold leading-tight truncate max-w-[180px]">
+                {userName || userEmail}
+              </span>
+              {userName && userEmail && (
+                <span className="block text-[11px] leading-tight text-[#5F6368] truncate max-w-[180px]">{userEmail}</span>
+              )}
+            </span>
+          )}
           {onBackToWorkspace && (
             <button
               type="button"
@@ -115,13 +159,42 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({ locale = 'vi', onBac
             </div>
             <div className="flex items-center justify-between gap-3 min-h-[32px] border-t border-[#DADCE0] pt-2.5">
               <span className="font-medium text-[#5F6368]">{t('Tài khoản', 'Account')}</span>
-              <span className="font-semibold">{t('Chưa đăng nhập', 'Not signed in')}</span>
+              <span className="font-semibold truncate">
+                {authLoading
+                  ? t('Đang tải…', 'Loading…')
+                  : isSignedIn
+                    ? userName || userEmail || t('Đã đăng nhập', 'Signed in')
+                    : t('Chưa đăng nhập', 'Not signed in')}
+              </span>
             </div>
             <div className="flex items-center justify-between gap-3 min-h-[32px] border-t border-[#DADCE0] pt-2.5">
               <span className="font-medium text-[#5F6368]">{t('Gói hiện tại', 'Current plan')}</span>
               <span className="font-semibold" style={MONO_STYLE}>
-                —
+                {planLabel}
               </span>
+            </div>
+            <div className="border-t border-[#DADCE0] pt-3">
+              {authLoading ? (
+                <div aria-hidden="true" className="h-[44px] bg-[#F1F3F4]" />
+              ) : isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  className="w-full min-h-[44px] bg-[#4285F4] text-white text-[13px] font-bold cursor-pointer"
+                >
+                  {planTier && planTier !== 'Free'
+                    ? t('Quản lý gói', 'Manage plan')
+                    : t('Nâng cấp Pro', 'Upgrade to Pro')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onSignInGoogle}
+                  className="w-full min-h-[44px] bg-[#4285F4] text-white text-[13px] font-bold cursor-pointer"
+                >
+                  {t('Đăng nhập bằng Google', 'Sign in with Google')}
+                </button>
+              )}
             </div>
           </div>
         </section>

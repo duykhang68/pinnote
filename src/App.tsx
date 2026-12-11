@@ -4943,6 +4943,14 @@ export default function App() {
             <NetLogV2View
               locale={locale}
               onBackToWorkspace={() => navigateToTab('notes')}
+              isSignedIn={Boolean(googleProfile)}
+              authLoading={authLoading}
+              userName={googleProfile?.name ?? null}
+              userEmail={googleProfile?.email ?? null}
+              planTier={accountEntitlement.planTier}
+              onSignInGoogle={handleGoogleSignIn}
+              onOpenPricing={() => navigateToTab('pro')}
+              onRefreshEntitlement={refreshRoleHydration}
             />
           )}
 
