@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:17:14.581Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:25:25.011Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-8655bb6",
+  "version": "v2026.12.11.58+248.8655bb6",
+  "publicVersion": "v2026.12.11.58",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:25:24 GMT+7",
+  "recordedAtIso": "2026-12-11T00:25:24.971Z",
+  "sha": "8655bb685ab2ed7fa61f46ebae09b8cfd47240ca",
+  "shortSha": "8655bb6",
+  "ordinal": 248,
+  "runId": "48681326384",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48681326384",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 581,
+  "deletions": 80,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "bf66408",
+    "type": "feat",
+    "scope": "pricing",
+    "label": "polish scannable US English descriptions across all PinNote Pro plans [PRM-179]",
+    "body": ""
+   },
+   {
+    "shortSha": "9e10389",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c752c1f [PRM-172] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "8655bb6",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for PinNote Pro plan copy polish [PRM-179]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 337,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0025-plan-copy-polish-prm179.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 43,
+    "deletions": 68
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 78,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/pricingCatalog.ts",
+    "additions": 59,
+    "deletions": 11
+   }
+  ],
+  "previousSha": "c752c1f2dd7faccc1a74c91b692027b58443788f"
+ },
  {
   "id": "deploy-c752c1f",
   "version": "v2026.12.11.57+245.c752c1f",
@@ -11147,6 +11240,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-8655bb6",
+  "version": "v2026.12.11.58",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Pricing — polish scannable US English descriptions across all PinNote Pro plans [PRM-179]",
+  "titleEn": "Pricing — polish scannable US English descriptions across all PinNote Pro plans [PRM-179]",
+  "changesVi": [
+   "Pricing — polish scannable US English descriptions across all PinNote Pro plans [PRM-179]"
+  ],
+  "changesEn": [
+   "Pricing — polish scannable US English descriptions across all PinNote Pro plans [PRM-179]"
+  ],
+  "sourceSha": "8655bb685ab2ed7fa61f46ebae09b8cfd47240ca",
+  "sourceShortSha": "8655bb6"
+ },
  {
   "id": "auto-c752c1f",
   "version": "v2026.12.11.57",

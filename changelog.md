@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.58+248.8655bb6] — 3 commits lên production
+<!-- deploy-entry sha=8655bb685ab2ed7fa61f46ebae09b8cfd47240ca version=v2026.12.11.58+248.8655bb6 run=48681326384 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:25:24 GMT+7 (2026-12-11T00:25:24.971Z)
+- **Commit deploy:** `8655bb685ab2ed7fa61f46ebae09b8cfd47240ca` (ordinal 248)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48681326384 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +581 / −80 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `bf66408` (pricing) polish scannable US English descriptions across all PinNote Pro plans [PRM-179]
+
+**docs**
+
+- `9e10389` (changelog) record successful Cloudflare deploy c752c1f [PRM-172] [skip ci]
+- `8655bb6` (techblog) diary source for PinNote Pro plan copy polish [PRM-179]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 29 | 0 |
+| M | `coding.md` | 337 | 0 |
+| A | `content/internal-techblog/0025-plan-copy-polish-prm179.md` | 33 | 0 |
+| M | `src/components/CheckoutView.tsx` | 2 | 0 |
+| M | `src/components/ProUpgradeView.tsx` | 43 | 68 |
+| M | `src/lib/changelogData.generated.ts` | 78 | 1 |
+| M | `src/lib/pricingCatalog.ts` | 59 | 11 |
+
 ## [v2026.12.11.57+245.c752c1f] — 2 commits lên production
 <!-- deploy-entry sha=c752c1f2dd7faccc1a74c91b692027b58443788f version=v2026.12.11.57+245.c752c1f run=48680129309 -->
 
