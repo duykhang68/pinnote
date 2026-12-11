@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:06:41.022Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:10:22.468Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2dcbf4d",
+  "version": "v2026.12.11.55+240.2dcbf4d",
+  "publicVersion": "v2026.12.11.55",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:10:22 GMT+7",
+  "recordedAtIso": "2026-12-11T00:10:22.435Z",
+  "sha": "2dcbf4d1b6590b7eedb7fabf508e27beede6c71a",
+  "shortSha": "2dcbf4d",
+  "ordinal": 240,
+  "runId": "48679055646",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48679055646",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 322,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "0741c06",
+    "type": "feat",
+    "scope": "home",
+    "label": "add 3 featured product CTA banners on landing page [PRM-155][PRM-171]",
+    "body": ""
+   },
+   {
+    "shortSha": "cd2bb04",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy dff1877 [PRM-169] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "2dcbf4d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for 3 product CTA banners [PRM-155][PRM-171]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 128,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0023-three-product-cta-banners-prm155.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 58,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "dff18777644fdc1a311273445c5818a7bd54de97"
+ },
  {
   "id": "deploy-dff1877",
   "version": "v2026.12.11.54+237.dff1877",
@@ -10887,6 +10968,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2dcbf4d",
+  "version": "v2026.12.11.55",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Home — add 3 featured product CTA banners on landing page [PRM-155][PRM-171]",
+  "titleEn": "Home — add 3 featured product CTA banners on landing page [PRM-155][PRM-171]",
+  "changesVi": [
+   "Home — add 3 featured product CTA banners on landing page [PRM-155][PRM-171]"
+  ],
+  "changesEn": [
+   "Home — add 3 featured product CTA banners on landing page [PRM-155][PRM-171]"
+  ],
+  "sourceSha": "2dcbf4d1b6590b7eedb7fabf508e27beede6c71a",
+  "sourceShortSha": "2dcbf4d"
+ },
  {
   "id": "auto-fea5ae2",
   "version": "v2026.12.11.53",

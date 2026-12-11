@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.55+240.2dcbf4d] — 3 commits lên production
+<!-- deploy-entry sha=2dcbf4d1b6590b7eedb7fabf508e27beede6c71a version=v2026.12.11.55+240.2dcbf4d run=48679055646 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:10:22 GMT+7 (2026-12-11T00:10:22.435Z)
+- **Commit deploy:** `2dcbf4d1b6590b7eedb7fabf508e27beede6c71a` (ordinal 240)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48679055646 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +322 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `0741c06` (home) add 3 featured product CTA banners on landing page [PRM-155][PRM-171]
+
+**docs**
+
+- `cd2bb04` (changelog) record successful Cloudflare deploy dff1877 [PRM-169] [skip ci]
+- `2dcbf4d` (techblog) diary source for 3 product CTA banners [PRM-155][PRM-171]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 128 | 0 |
+| A | `content/internal-techblog/0023-three-product-cta-banners-prm155.md` | 40 | 0 |
+| M | `src/components/HomeLandingView.tsx` | 58 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.11.54+237.dff1877] — 2 commits lên production
 <!-- deploy-entry sha=dff18777644fdc1a311273445c5818a7bd54de97 version=v2026.12.11.54+237.dff1877 run=48678532111 -->
 
