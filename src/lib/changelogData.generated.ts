@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:30:20.410Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:31:47.411Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c21b9d7",
+  "version": "v2026.12.11.81+305.c21b9d7",
+  "publicVersion": "v2026.12.11.81",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:31:47 GMT+7",
+  "recordedAtIso": "2026-12-11T15:31:47.371Z",
+  "sha": "c21b9d7b3353f1da66d445056ac2bea84f5a02dc",
+  "shortSha": "c21b9d7",
+  "ordinal": 305,
+  "runId": "48814417642",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48814417642",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 222,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e103c9e",
+    "type": "feat",
+    "scope": "hsbc-sao-ke",
+    "label": "visible per-row label button for transactions [PRM-190]",
+    "body": ""
+   },
+   {
+    "shortSha": "b47c1fa",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7c78a98 [PRM-189] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "c21b9d7",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for ledger layout and label button [PRM-189/PRM-190]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 68,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0036-hsbc-ledger-layout-and-label-button-prm189-prm190.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 21,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "7c78a9853b0ba7b5a841172b4bba608e344f2beb"
+ },
  {
   "id": "deploy-7c78a98",
   "version": "v2026.12.11.80+302.7c78a98",
@@ -12980,6 +13061,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c21b9d7",
+  "version": "v2026.12.11.81",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — visible per-row label button for transactions [PRM-190]",
+  "titleEn": "Hsbc-sao-ke — visible per-row label button for transactions [PRM-190]",
+  "changesVi": [
+   "Hsbc-sao-ke — visible per-row label button for transactions [PRM-190]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — visible per-row label button for transactions [PRM-190]"
+  ],
+  "sourceSha": "c21b9d7b3353f1da66d445056ac2bea84f5a02dc",
+  "sourceShortSha": "c21b9d7"
+ },
  {
   "id": "auto-7c78a98",
   "version": "v2026.12.11.80",

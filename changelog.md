@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.81+305.c21b9d7] — 3 commits lên production
+<!-- deploy-entry sha=c21b9d7b3353f1da66d445056ac2bea84f5a02dc version=v2026.12.11.81+305.c21b9d7 run=48814417642 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:31:47 GMT+7 (2026-12-11T15:31:47.371Z)
+- **Commit deploy:** `c21b9d7b3353f1da66d445056ac2bea84f5a02dc` (ordinal 305)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48814417642 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +222 / −6 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e103c9e` (hsbc-sao-ke) visible per-row label button for transactions [PRM-190]
+
+**docs**
+
+- `b47c1fa` (changelog) record successful Cloudflare deploy 7c78a98 [PRM-189] [skip ci]
+- `c21b9d7` (techblog) diary source for ledger layout and label button [PRM-189/PRM-190]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 68 | 0 |
+| A | `content/internal-techblog/0036-hsbc-ledger-layout-and-label-button-prm189-prm190.md` | 19 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 21 | 5 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.11.80+302.7c78a98] — 2 commits lên production
 <!-- deploy-entry sha=7c78a9853b0ba7b5a841172b4bba608e344f2beb version=v2026.12.11.80+302.7c78a98 run=48814159583 -->
 
