@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T00:15:25.432Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T00:17:14.581Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c752c1f",
+  "version": "v2026.12.11.57+245.c752c1f",
+  "publicVersion": "v2026.12.11.57",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 07:17:14 GMT+7",
+  "recordedAtIso": "2026-12-11T00:17:14.548Z",
+  "sha": "c752c1f2dd7faccc1a74c91b692027b58443788f",
+  "shortSha": "c752c1f",
+  "ordinal": 245,
+  "runId": "48680129309",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48680129309",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 180,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "c752c1f",
+    "type": "fix",
+    "scope": "cache",
+    "label": "enforce no-cache header for sw.js shell [PRM-172]",
+    "body": ""
+   },
+   {
+    "shortSha": "7bfec29",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2baaef2 [PRM-172] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_headers",
+    "additions": 9,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 133,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "2baaef2157a941b1dba4f09ee56fee38df8b5c9e"
+ },
  {
   "id": "deploy-2baaef2",
   "version": "v2026.12.11.56+243.2baaef2",
@@ -11085,6 +11147,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c752c1f",
+  "version": "v2026.12.11.57",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Cache — enforce no-cache header for sw.js shell [PRM-172]",
+  "titleEn": "Cache — enforce no-cache header for sw.js shell [PRM-172]",
+  "changesVi": [
+   "Cache — enforce no-cache header for sw.js shell [PRM-172]"
+  ],
+  "changesEn": [
+   "Cache — enforce no-cache header for sw.js shell [PRM-172]"
+  ],
+  "sourceSha": "c752c1f2dd7faccc1a74c91b692027b58443788f",
+  "sourceShortSha": "c752c1f"
+ },
  {
   "id": "auto-2baaef2",
   "version": "v2026.12.11.56",

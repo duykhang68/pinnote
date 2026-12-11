@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.57+245.c752c1f] — 2 commits lên production
+<!-- deploy-entry sha=c752c1f2dd7faccc1a74c91b692027b58443788f version=v2026.12.11.57+245.c752c1f run=48680129309 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 07:17:14 GMT+7 (2026-12-11T00:17:14.548Z)
+- **Commit deploy:** `c752c1f2dd7faccc1a74c91b692027b58443788f` (ordinal 245)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48680129309 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +180 / −9 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `c752c1f` (cache) enforce no-cache header for sw.js shell [PRM-172]
+
+**docs**
+
+- `7bfec29` (changelog) record successful Cloudflare deploy 2baaef2 [PRM-172] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| M | `public/_headers` | 9 | 8 |
+| M | `src/lib/changelogData.generated.ts` | 133 | 1 |
+
 ## [v2026.12.11.56+243.2baaef2] — 3 commits lên production
 <!-- deploy-entry sha=2baaef2157a941b1dba4f09ee56fee38df8b5c9e version=v2026.12.11.56+243.2baaef2 run=48679824608 -->
 
