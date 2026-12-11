@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:35:41.841Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:48:32.919Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f9d3410",
+  "version": "v2026.12.11.83+310.f9d3410",
+  "publicVersion": "v2026.12.11.83",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:48:32 GMT+7",
+  "recordedAtIso": "2026-12-11T15:48:32.874Z",
+  "sha": "f9d3410679473bfa68890bc3e6d47cb6129b601e",
+  "shortSha": "f9d3410",
+  "ordinal": 310,
+  "runId": "48817678516",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48817678516",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 276,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f9d3410",
+    "type": "perf",
+    "scope": "hsbc-sao-ke",
+    "label": "30s owner-scoped edge cache and 60s auto-refresh [PRM-192]",
+    "body": ""
+   },
+   {
+    "shortSha": "99662f5",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 00a4680 [PRM-191] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 100,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 15,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 103,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 25,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "00a4680187358e9a5048231b2ed7f07fd59e1d1e"
+ },
  {
   "id": "deploy-00a4680",
   "version": "v2026.12.11.82+308.00a4680",
@@ -13148,6 +13222,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f9d3410",
+  "version": "v2026.12.11.83",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Hsbc-sao-ke — 30s owner-scoped edge cache and 60s auto-refresh [PRM-192]",
+  "titleEn": "Hsbc-sao-ke — 30s owner-scoped edge cache and 60s auto-refresh [PRM-192]",
+  "changesVi": [
+   "Hsbc-sao-ke — 30s owner-scoped edge cache and 60s auto-refresh [PRM-192]"
+  ],
+  "changesEn": [
+   "Hsbc-sao-ke — 30s owner-scoped edge cache and 60s auto-refresh [PRM-192]"
+  ],
+  "sourceSha": "f9d3410679473bfa68890bc3e6d47cb6129b601e",
+  "sourceShortSha": "f9d3410"
+ },
  {
   "id": "auto-00a4680",
   "version": "v2026.12.11.82",
