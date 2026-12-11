@@ -1,6 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
-import { EMPTY_NETLOG_SUMMARY } from '../types/netlog';
+import { fetchNetLogTransactions } from '../lib/netlogClient';
+import {
+  EMPTY_NETLOG_SUMMARY,
+  type NetLogApiResponse,
+  type NetLogSummary,
+} from '../types/netlog';
 
 interface NetLogV2ViewProps {
   locale?: SupportedLocale;
@@ -24,6 +29,15 @@ function formatVnd(value: number): string {
   return `${value.toLocaleString('en-US')} ₫`;
 }
 
+function formatSignedVnd(value: number): string {
+  let sign = '';
+  if (value > 0) sign = '+';
+  if (value < 0) sign = '-';
+  return `${sign}${Math.abs(value).toLocaleString('en-US')} ₫`;
+}
+
+type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+
 export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   locale = 'vi',
   onBackToWorkspace,
@@ -37,16 +51,43 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   onRefreshEntitlement,
 }) => {
   const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
-  const sum = EMPTY_NETLOG_SUMMARY;
 
-  const refreshedForRef = useRef<string | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>('idle');
+  const [data, setData] = useState<NetLogApiResponse | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
+  const refreshedEntitlementForRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isSignedIn || !onRefreshEntitlement) return;
     const key = userEmail || 'signed-in';
-    if (refreshedForRef.current === key) return;
-    refreshedForRef.current = key;
+    if (refreshedEntitlementForRef.current === key) return;
+    refreshedEntitlementForRef.current = key;
     onRefreshEntitlement();
   }, [isSignedIn, userEmail, onRefreshEntitlement]);
+
+  const load = useCallback(async () => {
+    setLoadState('loading');
+    setErrorMessage('');
+    try {
+      const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
+      setData(result);
+      setLoadState('ready');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
+      setLoadState('error');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!isSignedIn || authLoading) return;
+    void load();
+  }, [isSignedIn, authLoading, userEmail, refreshNonce, load]);
+
+  const summary: NetLogSummary = data?.summary ?? EMPTY_NETLOG_SUMMARY;
+  const transactions = data?.transactions ?? [];
+  const isLoading = loadState === 'loading';
 
   const planLabel = !isSignedIn
     ? '—'
@@ -54,14 +95,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       ? t('Miễn phí', 'Free')
       : planTier;
 
+  const connectionLabel = authLoading || isLoading
+    ? t('Đang kết nối…', 'Connecting…')
+    : !isSignedIn
+      ? '—'
+      : loadState === 'error'
+        ? t('Lỗi kết nối', 'Connection error')
+        : data?.configured === false
+          ? t('Chưa cấu hình', 'Not configured')
+          : t('Đã kết nối', 'Connected');
+
   const kpis = [
-    { id: 'net', label: t('Số dư ròng', 'Net balance'), value: formatVnd(sum.netBalance), color: '#202124' },
-    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(sum.totalIncome), color: '#34A853' },
-    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(sum.totalExpense), color: '#EA4335' },
+    { id: 'net', label: t('Số dư ròng', 'Net balance'), value: formatVnd(summary.netBalance), color: '#202124' },
+    { id: 'in', label: t('Tổng thu', 'Total income'), value: formatVnd(summary.totalIncome), color: '#34A853' },
+    { id: 'out', label: t('Tổng chi', 'Total expenses'), value: formatVnd(summary.totalExpense), color: '#EA4335' },
     {
       id: 'save',
       label: t('Tỷ lệ tiết kiệm', 'Savings rate'),
-      value: `${sum.savingsRate}%`,
+      value: `${summary.savingsRate}%`,
       color: '#4285F4',
     },
   ];
@@ -123,9 +174,13 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
             {kpis.map((kpi) => (
               <div key={kpi.id} className="h-[76px] px-3.5 py-3 border-b border-r border-[#DADCE0] last:border-b-0">
                 <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
-                <div className="mt-1 text-[17px] font-bold leading-tight" style={{ ...MONO_STYLE, color: kpi.color }}>
-                  {kpi.value}
-                </div>
+                {isLoading ? (
+                  <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
+                ) : (
+                  <div className="mt-1 text-[17px] font-bold leading-tight" style={{ ...MONO_STYLE, color: kpi.color }}>
+                    {kpi.value}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -139,9 +194,53 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Sổ giao dịch', 'Transaction ledger')}
           </h2>
-          <div className="min-h-[240px] flex items-center justify-center px-4">
-            <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
-          </div>
+          {loadState === 'error' && !isLoading ? (
+            <div role="alert" className="m-3 border border-[#EA4335] border-l-[3px] px-3.5 py-3">
+              <p className="m-0 text-xs leading-relaxed text-[#202124]">{errorMessage}</p>
+              <button
+                type="button"
+                onClick={() => setRefreshNonce((n) => n + 1)}
+                className="mt-2.5 min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer"
+              >
+                {t('Thử lại', 'Retry')}
+              </button>
+            </div>
+          ) : isLoading ? (
+            <div aria-hidden="true" className="min-h-[240px] px-3.5 py-3 space-y-2.5">
+              <div className="h-[52px] bg-[#F1F3F4]" />
+              <div className="h-[52px] bg-[#F1F3F4]" />
+              <div className="h-[52px] bg-[#F1F3F4]" />
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="min-h-[240px] flex items-center justify-center px-4">
+              <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
+            </div>
+          ) : (
+            <ul className="m-0 p-0 list-none">
+              {transactions.map((tx) => (
+                <li
+                  key={tx.messageId}
+                  className="flex items-start gap-2.5 px-3.5 py-2.5 border-b border-[#DADCE0] last:border-b-0"
+                >
+                  <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
+                    {tx.bank}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs leading-snug break-words">{tx.rawContent}</span>
+                    <span className="block mt-0.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                      {tx.time}
+                    </span>
+                  </span>
+                  <span
+                    className="text-[13px] font-bold shrink-0"
+                    style={{ ...MONO_STYLE, color: tx.amount > 0 ? '#34A853' : '#EA4335' }}
+                  >
+                    {formatSignedVnd(tx.amount)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section
@@ -155,7 +254,13 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           <div className="px-3.5 py-3 space-y-2.5 text-xs">
             <div className="flex items-center justify-between gap-3 min-h-[32px]">
               <span className="font-medium text-[#5F6368]">{t('Kết nối dữ liệu', 'Data connection')}</span>
-              <span className="font-semibold">{t('Chưa cấu hình', 'Not configured')}</span>
+              <span className="font-semibold">{connectionLabel}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3 min-h-[32px] border-t border-[#DADCE0] pt-2.5">
+              <span className="font-medium text-[#5F6368]">{t('Đồng bộ lần cuối', 'Last synced')}</span>
+              <span className="font-semibold text-right" style={MONO_STYLE}>
+                {summary.lastSyncedAt || '—'}
+              </span>
             </div>
             <div className="flex items-center justify-between gap-3 min-h-[32px] border-t border-[#DADCE0] pt-2.5">
               <span className="font-medium text-[#5F6368]">{t('Tài khoản', 'Account')}</span>
@@ -173,19 +278,29 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                 {planLabel}
               </span>
             </div>
-            <div className="border-t border-[#DADCE0] pt-3">
+            <div className="border-t border-[#DADCE0] pt-3 space-y-2">
               {authLoading ? (
                 <div aria-hidden="true" className="h-[44px] bg-[#F1F3F4]" />
               ) : isSignedIn ? (
-                <button
-                  type="button"
-                  onClick={onOpenPricing}
-                  className="w-full min-h-[44px] bg-[#4285F4] text-white text-[13px] font-bold cursor-pointer"
-                >
-                  {planTier && planTier !== 'Free'
-                    ? t('Quản lý gói', 'Manage plan')
-                    : t('Nâng cấp Pro', 'Upgrade to Pro')}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => setRefreshNonce((n) => n + 1)}
+                    className="w-full min-h-[44px] bg-[#4285F4] text-white text-[13px] font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {isLoading ? t('Đang đồng bộ…', 'Syncing…') : t('Làm mới / Đồng bộ', 'Refresh / Sync')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenPricing}
+                    className="w-full min-h-[44px] bg-white border border-[#4285F4] text-[#4285F4] text-[13px] font-bold cursor-pointer"
+                  >
+                    {planTier && planTier !== 'Free'
+                      ? t('Quản lý gói', 'Manage plan')
+                      : t('Nâng cấp Pro', 'Upgrade to Pro')}
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
