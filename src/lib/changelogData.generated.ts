@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T15:48:32.919Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T15:49:21.201Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-9b58c4c",
+  "version": "v2026.12.11.84+312.9b58c4c",
+  "publicVersion": "v2026.12.11.84",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 22:49:21 GMT+7",
+  "recordedAtIso": "2026-12-11T15:49:21.171Z",
+  "sha": "9b58c4c43bdbdd934ca183dd2e5c86e2e932210f",
+  "shortSha": "9b58c4c",
+  "ordinal": 312,
+  "runId": "48817819189",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48817819189",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 140,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "94cf674",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f9d3410 [PRM-192] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "9b58c4c",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for HSBC perf cache and polling [PRM-192]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0038-hsbc-perf-cache-polling-prm192.md",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f9d3410679473bfa68890bc3e6d47cb6129b601e"
+ },
  {
   "id": "deploy-f9d3410",
   "version": "v2026.12.11.83+310.f9d3410",

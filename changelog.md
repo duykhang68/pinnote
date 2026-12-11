@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.84+312.9b58c4c] — 2 commits lên production
+<!-- deploy-entry sha=9b58c4c43bdbdd934ca183dd2e5c86e2e932210f version=v2026.12.11.84+312.9b58c4c run=48817819189 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 22:49:21 GMT+7 (2026-12-11T15:49:21.171Z)
+- **Commit deploy:** `9b58c4c43bdbdd934ca183dd2e5c86e2e932210f` (ordinal 312)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48817819189 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +140 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `94cf674` (changelog) record successful Cloudflare deploy f9d3410 [PRM-192] [skip ci]
+- `9b58c4c` (techblog) diary source for HSBC perf cache and polling [PRM-192]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| A | `content/internal-techblog/0038-hsbc-perf-cache-polling-prm192.md` | 19 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.11.83+310.f9d3410] — 2 commits lên production
 <!-- deploy-entry sha=f9d3410679473bfa68890bc3e6d47cb6129b601e version=v2026.12.11.83+310.f9d3410 run=48817678516 -->
 
