@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupportedLocale } from '../data/seoContent';
 import { fetchNetLogTransactions, saveNetLogCategory } from '../lib/netlogClient';
 import {
@@ -7,6 +7,7 @@ import {
   NETLOG_CATEGORY_STYLES,
   type NetLogApiResponse,
   type NetLogSummary,
+  type NetLogTransaction,
 } from '../types/netlog';
 
 interface NetLogV2ViewProps {
@@ -39,6 +40,22 @@ function formatSignedVnd(value: number): string {
 }
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
+type ReportPeriod = '7d' | '30d' | 'month' | 'all';
+
+function parseNetLogDate(time: string): Date | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})/.exec(time);
+  if (!match) return null;
+  const parsed = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function startOfLocalDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function formatDayMonth(date: Date): string {
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   locale = 'vi',
@@ -63,6 +80,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [categoryError, setCategoryError] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
 
   const refreshedEntitlementForRef = useRef<string | null>(null);
   useEffect(() => {
@@ -167,20 +185,212 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     }
   };
 
-  const dailyCashflow = (() => {
-    const byDay = new Map<string, { sortKey: string; label: string; income: number; expense: number }>();
+  // Financial report: all figures are period-scoped and derived from the
+  // signed transactions, so every insight line is reproducible math.
+  const report = useMemo(() => {
+    const today = startOfLocalDay(new Date());
+    let anchorDay = today;
+    let earliestDay: Date | null = null;
+    const dated: { tx: NetLogTransaction; date: Date }[] = [];
     for (const tx of transactions) {
-      const datePart = tx.time.slice(0, 10); // dd-MM-yyyy
-      if (!/^\d{2}-\d{2}-\d{4}$/.test(datePart)) continue;
-      const sortKey = `${datePart.slice(6, 10)}-${datePart.slice(3, 5)}-${datePart.slice(0, 2)}`;
-      const entry = byDay.get(datePart) ?? { sortKey, label: `${datePart.slice(0, 2)}/${datePart.slice(3, 5)}`, income: 0, expense: 0 };
-      if (tx.amount >= 0) entry.income += tx.amount;
-      else entry.expense += Math.abs(tx.amount);
-      byDay.set(datePart, entry);
+      const date = parseNetLogDate(tx.time);
+      if (!date) continue;
+      dated.push({ tx, date });
+      if (date > anchorDay) anchorDay = date;
+      if (!earliestDay || date < earliestDay) earliestDay = date;
     }
-    return [...byDay.values()].sort((a, b) => a.sortKey.localeCompare(b.sortKey)).slice(-14);
-  })();
-  const dailyMaxAbs = dailyCashflow.reduce((max, d) => Math.max(max, Math.abs(d.income - d.expense)), 0);
+    const anchor = startOfLocalDay(anchorDay);
+    let periodStart: Date | null = null;
+    if (reportPeriod === '7d') {
+      periodStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 6);
+    } else if (reportPeriod === '30d') {
+      periodStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - 29);
+    } else if (reportPeriod === 'month') {
+      periodStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    }
+    const periodEnd = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + 1);
+
+    let income = 0;
+    let expense = 0;
+    let txCount = 0;
+    const byDay = new Map<string, { date: Date; income: number; expense: number }>();
+    const byCategory = new Map<string, number>();
+    for (const { tx, date } of dated) {
+      if (periodStart && (date < periodStart || date >= periodEnd)) continue;
+      txCount += 1;
+      const amount = tx.amount;
+      const dayKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+      const day = byDay.get(dayKey) ?? { date: startOfLocalDay(date), income: 0, expense: 0 };
+      if (amount >= 0) {
+        income += amount;
+        day.income += amount;
+      } else {
+        expense += Math.abs(amount);
+        day.expense += Math.abs(amount);
+        const category = tx.category || '';
+        byCategory.set(category, (byCategory.get(category) ?? 0) + Math.abs(amount));
+      }
+      byDay.set(dayKey, day);
+    }
+    const net = income - expense;
+    const savingsRate = income > 0 ? Math.round((net / income) * 100) : 0;
+    const daily = [...byDay.values()].sort((a, b) => a.date.getTime() - b.date.getTime()).slice(-30);
+    const dailyMaxAbs = daily.reduce((max, d) => Math.max(max, Math.abs(d.income - d.expense)), 0);
+    let topKey = '';
+    let topAmount = 0;
+    for (const [key, amount] of byCategory) {
+      if (amount > topAmount) {
+        topKey = key;
+        topAmount = amount;
+      }
+    }
+    const topShare = expense > 0 ? Math.round((topAmount / expense) * 100) : 0;
+    let daySpan = 1;
+    if (reportPeriod === '7d') {
+      daySpan = 7;
+    } else if (reportPeriod === '30d') {
+      daySpan = 30;
+    } else if (reportPeriod === 'month') {
+      daySpan = anchor.getDate();
+    } else {
+      const first = earliestDay ? startOfLocalDay(earliestDay) : anchor;
+      daySpan = Math.max(1, Math.round((anchor.getTime() - first.getTime()) / 86400000) + 1);
+    }
+    const avgDailyExpense = expense > 0 ? Math.round(expense / Math.max(1, daySpan)) : 0;
+    return {
+      income,
+      expense,
+      net,
+      savingsRate,
+      txCount,
+      daily,
+      dailyMaxAbs,
+      topKey,
+      topAmount,
+      topShare,
+      avgDailyExpense,
+      periodStart,
+      anchor,
+    };
+  }, [transactions, reportPeriod]);
+
+  const reportPeriodLabel = report.periodStart
+    ? `${formatDayMonth(report.periodStart)} – ${formatDayMonth(report.anchor)}`
+    : t('Toàn bộ dữ liệu', 'All data');
+  const reportPeriodTabs = [
+    { id: '7d' as const, label: t('7 ngày', '7 days') },
+    { id: '30d' as const, label: t('30 ngày', '30 days') },
+    { id: 'month' as const, label: t('Tháng này', 'This month') },
+    { id: 'all' as const, label: t('Tất cả', 'All') },
+  ];
+  const reportMaxScale = Math.max(report.income, report.expense);
+  const reportBars = [
+    {
+      id: 'in',
+      label: t('Thu vào', 'Income'),
+      value: report.income,
+      color: '#34C759',
+      textColor: '#06351A',
+      percent: reportMaxScale > 0 ? Math.round((report.income / reportMaxScale) * 100) : 0,
+    },
+    {
+      id: 'out',
+      label: t('Chi ra', 'Expenses'),
+      value: report.expense,
+      color: '#FF6B61',
+      textColor: '#4A0E08',
+      percent: reportMaxScale > 0 ? Math.round((report.expense / reportMaxScale) * 100) : 0,
+    },
+  ];
+  const reportKpis = [
+    { id: 'in', label: t('Thu vào', 'Income'), value: formatVnd(report.income), color: '#34A853' },
+    { id: 'out', label: t('Chi ra', 'Expenses'), value: formatVnd(report.expense), color: '#EA4335' },
+    {
+      id: 'net',
+      label: t('Chênh lệch', 'Net'),
+      value: formatSignedVnd(report.net),
+      color: report.net >= 0 ? '#137333' : '#EA4335',
+    },
+    { id: 'rate', label: t('Tỷ lệ tiết kiệm', 'Savings rate'), value: `${report.savingsRate}%`, color: '#4285F4' },
+  ];
+  const topCategoryName = report.topKey || t('Chưa gắn nhãn', 'Unlabeled');
+  const topCategoryStyle = categoryStyleFor(report.topKey || 'Khác');
+
+  const adviceLines: { tone: 'good' | 'warn' | 'info'; text: string }[] = [];
+  if (report.income <= 0) {
+    adviceLines.push({
+      tone: 'info',
+      text: t(
+        'Chưa có thu nhập trong kỳ nên chưa tính được tỷ lệ tiết kiệm.',
+        'No income in this period, so the savings rate cannot be computed.'
+      ),
+    });
+  } else if (report.savingsRate >= 20) {
+    adviceLines.push({
+      tone: 'good',
+      text: t(
+        `Tỷ lệ tiết kiệm ${report.savingsRate}% — vượt mốc an toàn 20%.`,
+        `Savings rate ${report.savingsRate}% — above the healthy 20% mark.`
+      ),
+    });
+  } else if (report.savingsRate >= 0) {
+    adviceLines.push({
+      tone: 'warn',
+      text: t(
+        `Tỷ lệ tiết kiệm ${report.savingsRate}% — nên hướng tới mốc 20%.`,
+        `Savings rate ${report.savingsRate}% — aim for the 20% mark.`
+      ),
+    });
+  } else {
+    adviceLines.push({
+      tone: 'warn',
+      text: t(
+        `Chi vượt thu ${formatVnd(-report.net)} trong kỳ — cần cân đối lại.`,
+        `Spending exceeds income by ${formatVnd(-report.net)} this period — rebalance.`
+      ),
+    });
+  }
+  if (report.expense <= 0) {
+    adviceLines.push({
+      tone: 'info',
+      text: t('Chưa có khoản chi nào trong kỳ.', 'No expenses in this period.'),
+    });
+  } else if (report.topShare >= 40) {
+    adviceLines.push({
+      tone: 'warn',
+      text: t(
+        `Danh mục ${topCategoryName} chiếm ${report.topShare}% tổng chi — nên rà soát lại.`,
+        `${topCategoryName} accounts for ${report.topShare}% of expenses — review it.`
+      ),
+    });
+  } else {
+    adviceLines.push({
+      tone: 'info',
+      text: t(
+        `Danh mục chi lớn nhất: ${topCategoryName} (${report.topShare}% tổng chi).`,
+        `Largest expense category: ${topCategoryName} (${report.topShare}% of expenses).`
+      ),
+    });
+  }
+  if (report.expense <= 0) {
+    adviceLines.push({
+      tone: 'info',
+      text: t('Chưa phát sinh chi tiêu trong kỳ.', 'No spending recorded in this period.'),
+    });
+  } else {
+    adviceLines.push({
+      tone: 'info',
+      text: t(
+        `Chi trung bình ${formatVnd(report.avgDailyExpense)}/ngày; 30 ngày tương đương ${formatVnd(report.avgDailyExpense * 30)}.`,
+        `Average spend ${formatVnd(report.avgDailyExpense)}/day; about ${formatVnd(report.avgDailyExpense * 30)} per 30 days.`
+      ),
+    });
+  }
+  const adviceToneStyles = {
+    good: { backgroundColor: '#E6F4EA', borderColor: '#A8DAB5', color: '#137333' },
+    warn: { backgroundColor: '#FEF7E0', borderColor: '#FDE08D', color: '#B06000' },
+    info: { backgroundColor: '#F8F9FA', borderColor: '#DADCE0', color: '#5F6368' },
+  } as const;
 
   const kpis = [
     { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(summary.netBalance), color: '#202124' },
@@ -240,45 +450,6 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
 
       <main className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-3 sm:p-4 items-start">
         <section
-          id="netlog-cashflow"
-          aria-label={t('Dòng tiền theo ngày', 'Daily cash flow')}
-          className="bg-white border border-[#DADCE0] md:col-span-2 xl:col-span-3 scroll-mt-4"
-        >
-          <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
-            {t('Dòng tiền theo ngày', 'Daily cash flow')}
-          </h2>
-          {dailyCashflow.length === 0 ? (
-            <div className="h-[130px] flex items-center justify-center px-4">
-              <p className="m-0 text-xs text-[#5F6368] text-center">{t('Chưa có giao dịch nào', 'No transactions yet')}</p>
-            </div>
-          ) : (
-            <div className="h-[130px] flex items-end gap-1 px-3.5 pt-3 pb-2 overflow-x-auto">
-              {dailyCashflow.map((day) => {
-                const net = day.income - day.expense;
-                const height = dailyMaxAbs > 0 ? Math.max(6, Math.round((Math.abs(net) / dailyMaxAbs) * 84)) : 6;
-                return (
-                  <div
-                    key={day.sortKey}
-                    title={`${day.label}: +${formatVnd(day.income)} / -${formatVnd(day.expense)}`}
-                    className="flex-1 min-w-[30px] flex flex-col items-center gap-1"
-                  >
-                    <div className="w-full h-[84px] flex items-end justify-center">
-                      <div
-                        className="w-full max-w-[28px]"
-                        style={{ height, backgroundColor: net >= 0 ? '#34A853' : '#EA4335' }}
-                      />
-                    </div>
-                    <span className="text-[10px] text-[#5F6368] whitespace-nowrap" style={MONO_STYLE}>
-                      {day.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section
           id="netlog-summary"
           aria-label={t('Tổng quan', 'Summary')}
           className="bg-white border border-[#DADCE0] scroll-mt-4 order-1 xl:col-span-2"
@@ -303,9 +474,191 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
         </section>
 
         <section
+          id="netlog-report"
+          aria-label={t('Báo cáo tài chính', 'Financial report')}
+          className="bg-white border border-[#DADCE0] scroll-mt-4 order-2 md:order-3 md:col-span-2 xl:col-span-3"
+        >
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 border-b border-[#DADCE0]">
+            <h2 className="m-0 text-[13px] font-bold flex-1">{t('Báo cáo tài chính', 'Financial report')}</h2>
+            <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+              {reportPeriodLabel}
+            </span>
+          </div>
+
+          <div className="px-3.5 pt-3">
+            <div
+              role="tablist"
+              aria-label={t('Kỳ báo cáo', 'Report period')}
+              className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]"
+            >
+              {reportPeriodTabs.map((tab) => {
+                const active = reportPeriod === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setReportPeriod(tab.id)}
+                    className={`flex-1 min-h-[40px] px-1 text-[11px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border-y border-[#DADCE0]">
+            {reportKpis.map((kpi) => (
+              <div key={kpi.id} className="bg-white h-[76px] px-3.5 py-3">
+                <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
+                {isLoading ? (
+                  <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
+                ) : (
+                  <div
+                    className="mt-1 text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden"
+                    style={{ ...MONO_STYLE, color: kpi.color }}
+                  >
+                    {kpi.value}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3">
+            <div className="p-3.5 space-y-4 border-b border-[#DADCE0] lg:border-b-0 lg:border-r lg:col-span-2">
+              <div>
+                <h3 className="m-0 mb-2 text-[12px] font-bold">{t('Thu vào vs Chi ra', 'Income vs expenses')}</h3>
+                <div className="space-y-2">
+                  {reportBars.map((bar) => (
+                    <div
+                      key={bar.id}
+                      className="grid grid-cols-[56px_1fr_auto] sm:grid-cols-[64px_1fr_auto] items-center gap-2"
+                    >
+                      <span className="text-[11px] font-semibold text-[#5F6368]">{bar.label}</span>
+                      <div className="h-7 bg-[#F1F3F4]" aria-hidden="true">
+                        <div className="h-7" style={{ width: `${bar.percent}%`, backgroundColor: bar.color }} />
+                      </div>
+                      <span
+                        className="text-right text-[11px] sm:text-[12px] font-bold whitespace-nowrap"
+                        style={{ ...MONO_STYLE, color: bar.textColor }}
+                      >
+                        {formatVnd(bar.value)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="m-0 mb-2 text-[12px] font-bold">{t('Dòng tiền theo ngày', 'Daily cash flow')}</h3>
+                {report.daily.length === 0 ? (
+                  <div className="h-[110px] flex items-center justify-center px-4">
+                    <p className="m-0 text-xs text-[#5F6368] text-center">
+                      {t('Chưa có giao dịch nào trong kỳ', 'No transactions in this period')}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="h-[110px] flex items-end gap-1 overflow-x-auto pb-1">
+                    {report.daily.map((day) => {
+                      const dayNet = day.income - day.expense;
+                      const height =
+                        report.dailyMaxAbs > 0
+                          ? Math.max(6, Math.round((Math.abs(dayNet) / report.dailyMaxAbs) * 72))
+                          : 6;
+                      return (
+                        <div
+                          key={day.date.getTime()}
+                          title={`${formatDayMonth(day.date)}: +${formatVnd(day.income)} / -${formatVnd(day.expense)}`}
+                          className="flex-1 min-w-[30px] flex flex-col items-center gap-1"
+                        >
+                          <div className="w-full h-[72px] flex items-end justify-center">
+                            <div
+                              className="w-full max-w-[24px]"
+                              style={{ height, backgroundColor: dayNet >= 0 ? '#34A853' : '#EA4335' }}
+                            />
+                          </div>
+                          <span className="text-[10px] text-[#5F6368] whitespace-nowrap" style={MONO_STYLE}>
+                            {formatDayMonth(day.date)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-3.5 space-y-4">
+              <div>
+                <h3 className="m-0 mb-2 text-[12px] font-bold">
+                  {t('Danh mục chi lớn nhất', 'Top spending category')}
+                </h3>
+                {report.expense <= 0 ? (
+                  <p className="m-0 text-[11px] leading-snug text-[#5F6368]">
+                    {t('Chưa có khoản chi nào trong kỳ.', 'No expenses in this period.')}
+                  </p>
+                ) : (
+                  <div className="border border-[#DADCE0] p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="inline-block px-1.5 py-0.5 border text-[10px] font-bold"
+                        style={topCategoryStyle}
+                      >
+                        {topCategoryName}
+                      </span>
+                      <span className="text-[13px] font-bold" style={MONO_STYLE}>
+                        {formatVnd(report.topAmount)}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-[4px] bg-[#F1F3F4]" aria-hidden="true">
+                      <div
+                        className="h-[4px]"
+                        style={{ width: `${report.topShare}%`, backgroundColor: topCategoryStyle.color }}
+                      />
+                    </div>
+                    <p className="m-0 mt-1.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                      {report.topShare}% {t('tổng chi trong kỳ', 'of period expenses')}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h3 className="m-0 mb-2 text-[12px] font-bold">{t('Gợi ý thông minh', 'Smart insights')}</h3>
+                <ul className="m-0 p-0 list-none space-y-1.5">
+                  {adviceLines.map((line, index) => {
+                    const tone = adviceToneStyles[line.tone];
+                    return (
+                      <li
+                        key={line.text}
+                        className="flex items-start gap-2 border px-2 py-1.5"
+                        style={{ backgroundColor: tone.backgroundColor, borderColor: tone.borderColor }}
+                      >
+                        <span
+                          className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 mt-[1px] bg-white text-[10px] font-bold"
+                          style={{ ...MONO_STYLE, color: tone.color }}
+                        >
+                          {index + 1}
+                        </span>
+                        <span className="text-[11px] leading-snug" style={{ color: tone.color }}>
+                          {line.text}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
           id="netlog-ledger"
           aria-label={t('Sổ giao dịch', 'Transaction ledger')}
-          className="bg-white border border-[#DADCE0] scroll-mt-4 order-3 md:col-span-2 xl:col-span-3"
+          className="bg-white border border-[#DADCE0] scroll-mt-4 order-4 md:col-span-2 xl:col-span-3"
         >
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Sổ giao dịch', 'Transaction ledger')}
@@ -464,7 +817,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
         <section
           id="netlog-sync"
           aria-label={t('Đồng bộ & Tài khoản', 'Sync & Account')}
-          className="bg-white border border-[#DADCE0] order-2 scroll-mt-4"
+          className="bg-white border border-[#DADCE0] order-3 md:order-2 scroll-mt-4"
         >
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Đồng bộ & Tài khoản', 'Sync & Account')}
@@ -547,19 +900,25 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       >
         <a
           href="#netlog-summary"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-xs font-semibold text-[#202124] no-underline"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-[11px] font-semibold text-[#202124] no-underline"
         >
           {t('Tổng quan', 'Summary')}
         </a>
         <a
+          href="#netlog-report"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline border-l border-[#DADCE0]"
+        >
+          {t('Báo cáo', 'Report')}
+        </a>
+        <a
           href="#netlog-ledger"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-xs font-semibold text-[#5F6368] no-underline border-x border-[#DADCE0]"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline border-l border-[#DADCE0]"
         >
           {t('Giao dịch', 'Transactions')}
         </a>
         <a
           href="#netlog-sync"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-xs font-semibold text-[#5F6368] no-underline"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline border-l border-[#DADCE0]"
         >
           {t('Đồng bộ', 'Sync')}
         </a>
