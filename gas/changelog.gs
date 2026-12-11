@@ -64,6 +64,7 @@ function setupChangelogMonitor() {
     }
   }
   ScriptApp.newTrigger('monitorChangelog').timeBased().everyMinutes(5).create();
+  beautifyAllTabs_();
   Logger.log('Changelog monitor: trigger 5 phut da duoc tao.');
 }
 
@@ -91,6 +92,7 @@ function monitorChangelog() {
         '',
         'Snapshot dau tien: ' + Object.keys(current).length + ' dong giao dich',
       ]]);
+      beautifyAllTabs_();
       Logger.log('Changelog monitor: da tao baseline voi ' + Object.keys(current).length + ' dong.');
       return;
     }
@@ -101,6 +103,7 @@ function monitorChangelog() {
       appendChangelogRows_(changelogSheet, events);
     }
     props.setProperty(CHANGELOG_CONFIG.SNAPSHOT_PROPERTY, JSON.stringify(current));
+    beautifyAllTabs_();
     Logger.log('Changelog monitor: ' + events.length + ' su kien moi.');
   } finally {
     lock.releaseLock();
@@ -188,4 +191,84 @@ function appendChangelogRows_(sheet, rows) {
   if (!rows || rows.length === 0) return;
   const startRow = sheet.getLastRow() + 1;
   sheet.getRange(startRow, 1, rows.length, CHANGELOG_HEADERS.length).setValues(rows);
+}
+
+/**
+ * Formatting only — never writes cell values. Keeps every non-empty tab
+ * evenly sized: known columns get fixed sensible widths (long-text columns
+ * get wide + wrapped), other columns are sized from sampled content clamped
+ * to a sane range, long-text columns wrap while the rest clip, the header
+ * row is frozen, and row heights auto-fit the wrapped text. Idempotent and
+ * safe to run on every monitor poll; a failure on one tab is logged and
+ * does not stop the other tabs or the monitor itself.
+ */
+const COLUMN_WIDTHS_ = {
+  tx_id: 190,
+  occurred_at: 175,
+  account_masked: 135,
+  direction: 95,
+  amount: 135,
+  currency: 85,
+  balance_after: 155,
+  raw_message: 520,
+  status: 110,
+  synced_at: 175,
+  logged_at: 165,
+  event_type: 125,
+  field: 105,
+  old_value: 240,
+  new_value: 240,
+  details: 420,
+};
+
+const WRAP_HEADERS_ = ['raw_message', 'details', 'old_value', 'new_value'];
+
+function beautifyAllTabs_() {
+  const ss = SpreadsheetApp.openById(CHANGELOG_CONFIG.SPREADSHEET_ID);
+  const sheets = ss.getSheets();
+  for (let s = 0; s < sheets.length; s++) {
+    const sheet = sheets[s];
+    try {
+      beautifySheet_(sheet);
+    } catch (err) {
+      Logger.log('Beautify bo qua tab ' + sheet.getName() + ': ' + err.message);
+    }
+  }
+}
+
+function beautifySheet_(sheet) {
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow === 0 || lastCol === 0) return;
+
+  const sampleRows = Math.min(lastRow, 200);
+  const values = sheet.getRange(1, 1, sampleRows, lastCol).getValues();
+  const headers = values[0].map(function (v) { return String(v || '').trim().toLowerCase(); });
+
+  let hasWrapColumn = false;
+  for (let c = 0; c < lastCol; c++) {
+    const header = headers[c] || '';
+    const width = COLUMN_WIDTHS_[header] || estimateColumnWidth_(header, values, c);
+    sheet.setColumnWidth(c + 1, width);
+
+    const wrap = WRAP_HEADERS_.indexOf(header) !== -1;
+    if (wrap) hasWrapColumn = true;
+    const target = lastRow > 1 ? sheet.getRange(2, c + 1, lastRow - 1, 1) : sheet.getRange(1, c + 1, 1, 1);
+    target.setWrapStrategy(wrap ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
+  }
+
+  if (sheet.getFrozenRows() < 1) sheet.setFrozenRows(1);
+  if (hasWrapColumn && lastRow > 1) {
+    sheet.autoResizeRows(2, Math.min(lastRow - 1, 300));
+  }
+}
+
+function estimateColumnWidth_(header, values, colIndex) {
+  let maxLen = String(header || '').length;
+  for (let r = 0; r < values.length; r++) {
+    const len = String(values[r][colIndex] == null ? '' : values[r][colIndex]).length;
+    if (len > maxLen) maxLen = len;
+  }
+  const estimated = maxLen * 8 + 24;
+  return Math.max(90, Math.min(estimated, 260));
 }

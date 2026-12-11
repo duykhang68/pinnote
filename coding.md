@@ -51,6 +51,142 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm187-changelog-beautify-tabs] Changelog monitor tự co giãn mọi tab Sheet HSBC: cột theo loại dữ liệu, wrap văn bản dài, đóng băng header
+<!-- coding-task id=prm187-changelog-beautify-tabs -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:00:41 GMT+7 (2026-12-11T15:00:41.119Z)
+- **HEAD lúc ghi:** `3fdb65dd7d82c0b6e882eceaf03e5ffaf1cc03b9` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +83 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Changelog monitor auto-formats every HSBC sheet tab: typed column widths, wrapped long text, frozen headers
+- **VI:** Theo yêu cầu người dùng: thêm vào cuối gas/changelog.gs hàm beautifyAllTabs_()/beautifySheet_() chạy trong setupChangelogMonitor và cuối mỗi lượt monitorChangelog, áp cho mọi tab không rỗng của Sheet HSBC (Transactions và Changelog): bề rộng cột theo header đã biết (tx_id 190, occurred_at/synced_at 175, amount 135, balance_after 155, raw_message 520, details 420, old/new_value 240, còn lại ước lượng theo nội dung mẫu kẹp 90-260px), cột văn bản dài (raw_message/details/old_value/new_value) đặt WRAP còn lại CLIP, đóng băng hàng header, autoResizeRows cho các hàng có cột wrap. Chỉnh sửa duy nhất gọi beautify từ setup và hai nhánh của monitor; không thay đổi logic diff/snapshot. Tính định dạng là ghi hình thức, không ghi giá trị ô nào trên Transactions. Đã kiểm chứng: node --check OK; harness Node giả lập GAS (bổ sung WrapStrategy vào stub) chạy setup+baseline: mọi cột Transactions/Changelog được đặt đúng bề rộng chuẩn, raw_message WRAP, autoResize chạy, dữ liệu ô Transactions nguyên vẹn từng ký tự, BASELINE vẫn ghi đúng. coding PRM-187.
+- **EN:** Per user request: appended beautifyAllTabs_()/beautifySheet_() to the bottom of gas/changelog.gs, invoked from setupChangelogMonitor and at the end of every monitorChangelog run, covering every non-empty tab of the HSBC workbook (Transactions and Changelog): column widths by known header (tx_id 190, occurred_at/synced_at 175, amount 135, balance_after 155, raw_message 520, details 420, old/new_value 240, otherwise content-sampled clamped to 90-260px), WRAP on long-text columns and CLIP elsewhere, frozen header row, and autoResizeRows for wrapped rows. The only call-site changes are beautify invocations in setup and both monitor branches; snapshot/diff logic is untouched. Formatting writes never alter any cell value on Transactions. Verified: node --check OK; Node GAS-emulation harness (with WrapStrategy stubbed in) runs setup+baseline, applies exact standard widths to all Transactions/Changelog columns, wraps raw_message, auto-resizes rows, leaves every Transactions cell byte-identical, and still logs BASELINE correctly. PRM-187.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `gas/changelog.gs` | 83 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/gas/changelog.gs b/gas/changelog.gs
+index a7e1bc1..7de1806 100644
+--- a/gas/changelog.gs
++++ b/gas/changelog.gs
+@@ -64,6 +64,7 @@ function setupChangelogMonitor() {
+     }
+   }
+   ScriptApp.newTrigger('monitorChangelog').timeBased().everyMinutes(5).create();
++  beautifyAllTabs_();
+   Logger.log('Changelog monitor: trigger 5 phut da duoc tao.');
+ }
+ 
+@@ -91,6 +92,7 @@ function monitorChangelog() {
+         '',
+         'Snapshot dau tien: ' + Object.keys(current).length + ' dong giao dich',
+       ]]);
++      beautifyAllTabs_();
+       Logger.log('Changelog monitor: da tao baseline voi ' + Object.keys(current).length + ' dong.');
+       return;
+     }
+@@ -101,6 +103,7 @@ function monitorChangelog() {
+       appendChangelogRows_(changelogSheet, events);
+     }
+     props.setProperty(CHANGELOG_CONFIG.SNAPSHOT_PROPERTY, JSON.stringify(current));
++    beautifyAllTabs_();
+     Logger.log('Changelog monitor: ' + events.length + ' su kien moi.');
+   } finally {
+     lock.releaseLock();
+@@ -189,3 +192,83 @@ function appendChangelogRows_(sheet, rows) {
+   const startRow = sheet.getLastRow() + 1;
+   sheet.getRange(startRow, 1, rows.length, CHANGELOG_HEADERS.length).setValues(rows);
+ }
++
++/**
++ * Formatting only — never writes cell values. Keeps every non-empty tab
++ * evenly sized: known columns get fixed sensible widths (long-text columns
++ * get wide + wrapped), other columns are sized from sampled content clamped
++ * to a sane range, long-text columns wrap while the rest clip, the header
++ * row is frozen, and row heights auto-fit the wrapped text. Idempotent and
++ * safe to run on every monitor poll; a failure on one tab is logged and
++ * does not stop the other tabs or the monitor itself.
++ */
++const COLUMN_WIDTHS_ = {
++  tx_id: 190,
++  occurred_at: 175,
++  account_masked: 135,
++  direction: 95,
++  amount: 135,
++  currency: 85,
++  balance_after: 155,
++  raw_message: 520,
++  status: 110,
++  synced_at: 175,
++  logged_at: 165,
++  event_type: 125,
++  field: 105,
++  old_value: 240,
++  new_value: 240,
++  details: 420,
++};
++
++const WRAP_HEADERS_ = ['raw_message', 'details', 'old_value', 'new_value'];
++
++function beautifyAllTabs_() {
++  const ss = SpreadsheetApp.openById(CHANGELOG_CONFIG.SPREADSHEET_ID);
++  const sheets = ss.getSheets();
++  for (let s = 0; s < sheets.length; s++) {
++    const sheet = sheets[s];
++    try {
++      beautifySheet_(sheet);
++    } catch (err) {
++      Logger.log('Beautify bo qua tab ' + sheet.getName() + ': ' + err.message);
++    }
++  }
++}
++
++function beautifySheet_(sheet) {
++  const lastRow = sheet.getLastRow();
++  const lastCol = sheet.getLastColumn();
++  if (lastRow === 0 || lastCol === 0) return;
++
++  const sampleRows = Math.min(lastRow, 200);
++  const values = sheet.getRange(1, 1, sampleRows, lastCol).getValues();
++  const headers = values[0].map(function (v) { return String(v || '').trim().toLowerCase(); });
++
++  let hasWrapColumn = false;
++  for (let c = 0; c < lastCol; c++) {
++    const header = headers[c] || '';
++    const width = COLUMN_WIDTHS_[header] || estimateColumnWidth_(header, values, c);
++    sheet.setColumnWidth(c + 1, width);
++
++    const wrap = WRAP_HEADERS_.indexOf(header) !== -1;
++    if (wrap) hasWrapColumn = true;
++    const target = lastRow > 1 ? sheet.getRange(2, c + 1, lastRow - 1, 1) : sheet.getRange(1, c + 1, 1, 1);
++    target.setWrapStrategy(wrap ? SpreadsheetApp.WrapStrategy.WRAP : SpreadsheetApp.WrapStrategy.CLIP);
++  }
++
++  if (sheet.getFrozenRows() < 1) sheet.setFrozenRows(1);
++  if (hasWrapColumn && lastRow > 1) {
++    sheet.autoResizeRows(2, Math.min(lastRow - 1, 300));
++  }
++}
++
++function estimateColumnWidth_(header, values, colIndex) {
++  let maxLen = String(header || '').length;
++  for (let r = 0; r < values.length; r++) {
++    const len = String(values[r][colIndex] == null ? '' : values[r][colIndex]).length;
++    if (len > maxLen) maxLen = len;
++  }
++  const estimated = maxLen * 8 + 24;
++  return Math.max(90, Math.min(estimated, 260));
++}
+```
+
 ## [prm186-hsbc-changelog-monitor] Thêm gas/changelog.gs: monitor chỉ-đọc Sheet HSBC, ghi lịch sử sync và chỉnh sửa vào tab Changelog
 <!-- coding-task id=prm186-hsbc-changelog-monitor -->
 
