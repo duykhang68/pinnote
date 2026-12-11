@@ -125,6 +125,15 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
 - Báo cáo bằng tiếng Việt theo khung bảng ASCII chuẩn ở mục Quy ước thường
   trực bên dưới (Hạng mục | Trạng thái | Tiến | ETA GMT+7), kèm khung
   `GHI CHÚ` nếu còn điểm nghẽn; nêu rõ “lên live hết rồi” khi mọi mục DONE.
+- **Khối LINK BẮT BUỘC ở cuối mọi báo cáo `pp` — tuyệt đối không được thiếu
+  và không ngoại lệ:** ngay dưới bảng (và khung `GHI CHÚ` nếu có), luôn đính
+  kèm link production thật của bề mặt vừa kiểm chứng (trang chủ + route/tính
+  năng mới nhất, ví dụ `https://shday.app/blog/<slug>`), link nội bộ nếu bề
+  mặt là nội bộ (ghi rõ “nội bộ (chỉ Admin)”), endpoint API liên quan nếu có,
+  và link GitHub commit + Actions run khi đã có. Báo cáo `pp` không có khối
+  link này là **chưa hoàn thành** — phải bổ sung trước khi gửi, tuyệt đối
+  không chờ người dùng nhắc (người dùng từng phải nhắc lỗi này ngày
+  11/12/2026).
 - `pp` chỉ kích hoạt báo cáo — không tự commit/push thay đổi mới khi chạy
   `pp` (quy tắc ủy quyền thường trực ở mục 4 áp dụng cho các thay đổi code).
 
@@ -140,6 +149,16 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
   conventions below (Item | Status | Progress | ETA GMT+7), plus a
   `GHI CHÚ` frame when blockers remain; state plainly that everything is
   live when every row is DONE.
+- **Mandatory LINKS block at the end of every `pp` report — never omit it,
+  no exceptions:** directly below the table (and the `GHI CHÚ` frame when
+  present), always attach the real production URL of the surface just
+  verified (homepage + newest route/feature, e.g.
+  `https://shday.app/blog/<slug>`), the internal link when the surface is
+  internal (labelled "internal (Admin-only)"), any related API endpoint, and
+  the GitHub commit + Actions run links when available. A `pp` report
+  without this block is **incomplete** — add it before sending, never wait
+  for the user to remind you (the user had to flag this omission on
+  2026-12-11).
 - `pp` only triggers the report — it never commits/pushes new changes by
   itself (the standing authorization in rule 4 governs code changes).
 
@@ -170,6 +189,10 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
 - Báo cáo bằng tiếng Việt theo khung bảng ASCII chuẩn (Hạng mục | Trạng
   thái | Tiến | ETA GMT+7), kèm khung `GHI CHÚ` nếu còn điểm nghẽn; khi
   mọi mục DONE và đã đồng bộ thì nêu rõ “đã live hết, local đã đồng bộ”.
+- **Khối LINK BẮT BUỘC ở cuối mọi báo cáo `bb` — tuyệt đối không được thiếu:**
+  cùng quy định như khối LINK của `pp` ở trên (production URL thật của bề mặt
+  vừa kiểm chứng + link nội bộ ghi rõ “chỉ Admin” + API nếu có + GitHub
+  commit/run). Báo cáo `bb` thiếu khối link là chưa hoàn thành.
 
 - When the user sends a message consisting solely of `bb` and presses
   Enter, that is a **command to check for undeployed files + sync the
@@ -198,6 +221,10 @@ bilingual-before-commit** workflow so nothing ever ships single-language.
   Status | Progress | ETA GMT+7), plus a `GHI CHÚ` frame for blockers;
   when every row is DONE and synced, state plainly that everything is
   live and the local repo is in sync.
+- **Mandatory LINKS block at the end of every `bb` report — never omit it:**
+  same rule as the `pp` links block above (real production URL of the
+  surface just verified + internal link labelled Admin-only + API when
+  relevant + GitHub commit/run). A `bb` report without it is incomplete.
 
 ## Bắt buộc: Tự cập nhật `coding.md` sau mỗi task code /
 ## Mandatory: Auto-update `coding.md` after every coding task
@@ -376,7 +403,12 @@ the public `sitemap.xml`.
 
 Cuối **mỗi** task code, sau khi đã commit + push GitHub và CI hoàn tất,
 báo cáo cuối của agent **bắt buộc** đính kèm link truy cập thật, phân
-biệt rõ hai loại bề mặt — không để người dùng phải tự suy ra URL:
+biệt rõ hai loại bề mặt — không để người dùng phải tự suy ra URL. Quy tắc
+này áp dụng cho **mọi** báo cáo của agent — báo cáo cuối task, báo cáo
+`pp` và báo cáo `bb` — không ngoại lệ nào cả; bảng ASCII/`GHI CHÚ` không
+thay thế được khối link, và báo cáo thiếu link là báo cáo chưa hoàn thành
+(người dùng từng phải nhắc lỗi thiếu link production trong báo cáo `pp`
+ngày 11/12/2026 — lỗi này không được lặp lại):
 
 - **Task production công khai** (frontend người dùng cuối): Production URL
   đầy đủ, ví dụ `https://shday.app/pricing`.
@@ -395,7 +427,11 @@ xong thì nói rõ “đang chờ CI” kèm link run, không tuyên bố đã l
 At the end of **every** coding task, after committing + pushing to GitHub
 and CI completing, the agent's final report **must** include the real
 access links, clearly distinguishing the two surface types — never make
-the user guess the URL:
+the user guess the URL. This applies to **every** agent report — final
+task reports, `pp` reports and `bb` reports — with no exceptions; the
+ASCII table/`GHI CHÚ` frame never substitutes for the links block, and a
+report without links is incomplete (the user had to flag a missing
+production link in a `pp` report on 2026-12-11 — this must never repeat):
 
 - **Public production tasks** (end-user frontend): the full Production URL,
   e.g. `https://shday.app/pricing`.
