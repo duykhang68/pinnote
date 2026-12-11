@@ -51,6 +51,421 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm180-pinnote-iphone-duo-content] Hai bài nội dung song ngữ PinNote cho iPhone Duo: blog tư vấn và thông cáo báo chí
+<!-- coding-task id=prm180-pinnote-iphone-duo-content -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 19:10:04 GMT+7 (2026-12-11T12:10:04.204Z)
+- **HEAD lúc ghi:** `4f36439f74a1d489b263e7df42d2e3dbbc995782` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 11 file · +246 / −9 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Two bilingual PinNote articles for iPhone Duo: advisory blog and press release
+- **VI:** Soạn 2 bài song ngữ Việt-Anh sóng đôi từng đoạn (blog pinnote-iphone-duo-note-taking-app + thông cáo tại branding-identity#notices) dùng chung bộ từ khóa iPhone Duo/stylus/page-based/GoodNotes alternative/MTG score pad, nói trung thực PinNote là sổ tay Markdown không phải app vẽ mực; tích hợp blog qua src/content+adminStore (merge idempotent), notice ntc-press-pinnote-iphone-duo-2026, FAQPage+NewsArticle JSON-LD trong seoEngine, OG 1200x630, sitemap; cổng song ngữ + audit-locale 0 vi phạm + tsc/build xanh.
+- **EN:** Authored two line-by-line VI-EN paired articles (blog pinnote-iphone-duo-note-taking-app + press release at branding-identity#notices) sharing the iPhone Duo/stylus/page-based/GoodNotes alternative/MTG score pad keyword set, honestly stating PinNote is a Markdown notebook not an ink app; integrated blog via src/content+adminStore (idempotent merge), notice ntc-press-pinnote-iphone-duo-2026, FAQPage+NewsArticle JSON-LD in seoEngine, 1200x630 OG, sitemap; bilingual gate + audit-locale 0 violations + green tsc/build.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| M | `src/lib/adminStore.ts` | 110 | 7 |
+| M | `src/lib/seoEngine.ts` | 118 | 2 |
+| M | `src/lib/sitemapTree.ts` | 1 | 0 |
+| A? | `content/blog/` | binary | binary |
+| A? | `content/notices/` | binary | binary |
+| A? | `public/og/pinnote-iphone-duo-note-taking-app.png` | binary | binary |
+| A? | `src/content/blog-pinnote-iphone-duo-note-taking-app.en.md` | binary | binary |
+| A? | `src/content/blog-pinnote-iphone-duo-note-taking-app.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index f0208ff..5941a28 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -198,4 +198,10 @@
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/blog/pinnote-iphone-duo-note-taking-app</loc>
++    <lastmod>2026-12-11</lastmod>
++    <changefreq>monthly</changefreq>
++    <priority>0.8</priority>
++  </url>
+ </urlset>
+diff --git a/scripts/og-routes.json b/scripts/og-routes.json
+index 099b5cd..b6e5c07 100644
+--- a/scripts/og-routes.json
++++ b/scripts/og-routes.json
+@@ -319,6 +319,16 @@
+     "ogType": "article",
+     "indexable": true
+   },
++  {
++    "path": "/blog/pinnote-iphone-duo-note-taking-app",
++    "key": "pinnote-iphone-duo-note-taking-app",
++    "image": "https://shday.app/og/pinnote-iphone-duo-note-taking-app.png?v=2",
++    "title": "App Ghi Chú Cho iPhone Duo Theo Trang | PinNote Tech Blog",
++    "description": "Nếu bạn đang tìm **app ghi chú cho iPhone Duo**, câu trả lời ngắn gọn là: hãy chọn một ứng dụng ghi chú theo trang mở nhanh, lưu ngay và giữ mỗi cuộc họp hay mỗi ván đấu trên một trang riêng — quyết đ",
++    "alt": "App Ghi Chú Cho iPhone Duo Theo Trang",
++    "ogType": "article",
++    "indexable": true
++  },
+   {
+     "path": "/blog/ung-dung-note-cho-duo-iphone",
+     "key": "ung-dung-note-cho-duo-iphone",
+diff --git a/src/assets/og-manifest.ts b/src/assets/og-manifest.ts
+index 109500d..0db924f 100644
+--- a/src/assets/og-manifest.ts
++++ b/src/assets/og-manifest.ts
+@@ -19,6 +19,7 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
+   "home": "/og/home.png",
+   "nang-cap-og-image-1200x630-cho-pinnote": "/og/nang-cap-og-image-1200x630-cho-pinnote.png",
+   "pet-club": "/og/pet-club.png",
++  "pinnote-iphone-duo-note-taking-app": "/og/pinnote-iphone-duo-note-taking-app.png",
+   "pricing": "/og/pricing.png",
+   "templates": "/og/templates.png",
+   "templates/chrome-research-web-clipper": "/og/templates-chrome-research-web-clipper.png",
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index d81f722..95140fb 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -17,6 +17,8 @@ import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw'
+ import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
+ import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
+ import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
++import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
++import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
+ 
+ export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
+ export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
+@@ -195,13 +197,93 @@ export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
+   markdownEnabled: true,
+ };
+ 
++export const DUO_PRESS_RELEASE_ID = 'ntc-press-pinnote-iphone-duo-2026';
++
++/**
++ * Official bilingual press release for SHDAY Pinnote on iPhone Duo, shown at
++ * /branding-identity#notices. Body lines alternate Vietnamese then English
++ * (line-by-line parallel). Media-contact and quote lines stay as explicit
++ * placeholders until SHDAY communications confirms them.
++ */
++export const DUO_PRESS_RELEASE: NoticeEntry = {
++  id: DUO_PRESS_RELEASE_ID,
++  category: 'press',
++  headline:
++    'SHDAY Pinnote: Ứng dụng ghi chú theo trang cho người dùng iPhone Duo' +
++    ' — SHDAY Pinnote: A Page-Based Note App for iPhone Duo Users',
++  subtitle:
++    'Sổ tay số theo trang cho phác thảo nhanh trong cuộc họp và bảng tính điểm Magic The Gathering — không cần thiết bị thứ hai.' +
++    ' A page-based digital notebook for quick meeting sketches and a Magic The Gathering score pad — no second device needed.',
++  body: [
++    'VIỆT NAM — Ngày 11 tháng 12 năm 2026 — SHDAY hôm nay giới thiệu SHDAY Pinnote như một lựa chọn sổ tay số theo trang hướng tới người dùng iPhone Duo, những người cần phác thảo nhanh trong cuộc họp tại bàn làm việc và một bảng tính điểm Magic The Gathering gọn nhẹ trong cùng một không gian ghi chú.',
++    'VIETNAM — December 11, 2026 — SHDAY today presents SHDAY Pinnote as a page-based digital notebook option for iPhone Duo users who need quick meeting sketches at their desk and a lightweight Magic The Gathering score pad in the same note space.',
++    '',
++    '## Bối cảnh nhu cầu từ cộng đồng người dùng',
++    '## User-Community Context',
++    '',
++    'Trong [thảo luận trên Reddit r/NoteTaking về ứng dụng ghi chú tốt nhất cho iPhone Duo](https://www.reddit.com/r/NoteTaking/comments/1xeiz6b/best_note_taking_app_for_iphone_duo/?tl=vi), người dùng cho biết đang chờ nhận máy vào đầu tháng 11, mong muốn trải nghiệm bút stylus Apple Pencil ở kích thước điện thoại, từng quen GoodNotes trên iPad từ khoảng năm 2018 và nay cần phác thảo nhanh trong cuộc họp nhiều hơn là dùng bảng trắng cố định tại bàn.',
++    'In a [Reddit r/NoteTaking discussion about the best note-taking app for iPhone Duo](https://www.reddit.com/r/NoteTaking/comments/1xeiz6b/best_note_taking_app_for_iphone_duo/?tl=vi), a user said they were waiting to receive the device in early November, wanted a phone-sized Apple Pencil stylus experience, had used GoodNotes on iPad since around 2018, and now needed quick meeting sketches more than a fixed desk whiteboard.',
++    '',
++    'Cùng thảo luận đó nêu ưu tiên ứng dụng ghi chú theo trang thay vì canvas cuộn vô tận, đồng thời muốn biến sổ ghi chú thành bảng tính điểm Magic The Gathering để theo dõi điểm số và diễn biến ván đấu mà không cần thêm điện thoại hay thiết bị khác.',
++    'The same discussion prioritized a page-based note-taking app over an infinite scrolling canvas, and wanted to turn a notebook into a Magic The Gathering score pad for tracking scores and game flow without an extra phone or device.',
++    '',
++    '## Sản phẩm và điểm nổi bật',
++    '## Product and Highlights',
++    '',
++    'SHDAY Pinnote tổ chức ghi chú thành các trang Markdown độc lập: mỗi cuộc họp một trang, mỗi ván Magic The Gathering một trang, với điểm sinh lực và quyết định then chốt ghi theo từng lượt ngay trên trang đó.',
++    'SHDAY Pinnote organizes notes into independent Markdown pages: one page per meeting, one page per Magic The Gathering game, with life total and pivotal decisions recorded turn by turn on that page.',
++    '',
++    'Trên thiết bị hai màn hình, người dùng soạn ghi chú ở một phía và xem trước hoặc đối chiếu tài liệu ở phía còn lại; dữ liệu được lưu ngoại tuyến ngay trên máy và đồng bộ khi đăng nhập, hỗ trợ nhịp phác thảo nhanh trong cuộc họp mà không phải chuyển ngữ cảnh qua lại.',
++    'On a dual-screen device, users write on one side and preview or cross-reference material on the other; data is stored offline on-device and synced on sign-in, supporting a fast meeting-sketch rhythm without repeated context switching.',
++    '',
++    'Để minh bạch về phạm vi sản phẩm, SHDAY Pinnote là sổ tay Markdown theo trang chứ không phải ứng dụng vẽ nét mực stylus chuyên dụng; người dùng cần nét viết tay tự do nên kết hợp một ứng dụng vẽ mực riêng, còn Pinnote đảm nhiệm biên bản, cấu trúc quyết định và sổ điểm văn bản.',
++    'For product clarity, SHDAY Pinnote is a page-based Markdown notebook, not a dedicated stylus ink-drawing app; users who need freehand handwriting should pair it with a separate ink app, while Pinnote covers minutes, decision structure, and text score records.',
++    '',
++    '## Giá bán và lựa chọn mua',
++    '## Pricing and Purchase Options',
++    '',
++    'Người dùng có thể xem thông tin sản phẩm tại [trang sản phẩm SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta). Gói Pack-3 có giá $60 thanh toán theo năm cho 3 hồ sơ trên một tài khoản Google, gồm toàn bộ quyền lợi Pro cả năm — chi tiết tại [trang thanh toán gói Pack-3](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
++    'Users can review product details on the [SHDAY Pinnote product page](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta). The Pack-3 plan costs $60 billed yearly for 3 profiles on one Google account, including every Pro Yearly benefit — details on the [Pack-3 checkout page](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
++    '',
++    '## Phát biểu đại diện',
++    '## Statement from a Representative',
++    '',
++    '[Quote Placeholder — Nội dung phát biểu chính thức chờ xác nhận từ đại diện SHDAY]',
++    '[Quote Placeholder — Official statement pending confirmation from an SHDAY representative]',
++    '',
++    '— [Media Contact Name], [Title], SHDAY',
++    '',
++    '## Về SHDAY và Pinnote',
++    '## About SHDAY and Pinnote',
++    '',
++    'SHDAY Pinnote là một nền tảng ghi chú nhanh ngoại tuyến tại shday.app, gồm sổ tay hai màn hình, lệnh Markdown bằng dấu `/`, lưu ngay trên máy và đồng bộ mã hóa giữa các thiết bị khi người dùng đăng nhập.',
++    'SHDAY Pinnote is an offline-first quick-notes platform at shday.app, combining a dual-screen notebook, Markdown slash commands, instant on-device saving, and encrypted cross-device sync when users sign in.',
++    '',
++    '## Liên hệ báo chí',
++    '## Media Contact',
++    '',
++    '[Media Contact Name], [Title], SHDAY — [Email] — [https://shday.app/pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta)',
++    '',
++    'Để tìm hiểu sâu hơn, mời xem bài hướng dẫn đầy đủ tại [bài viết ứng dụng ghi chú cho iPhone Duo trên blog SHDAY](/blog/pinnote-iphone-duo-note-taking-app), hoặc bắt đầu ngay với [SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta) và [gói Pack-3](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
++    'For more detail, read the full guide in the [SHDAY blog post on note apps for iPhone Duo](/blog/pinnote-iphone-duo-note-taking-app), or start now with [SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta) and the [Pack-3 plan](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
++    '',
++    'PinNote là sản phẩm của SHDAY và không phải sản phẩm chính thức của Apple, iPhone Duo, GoodNotes hay Magic The Gathering; mọi tên thương hiệu khác thuộc về chủ sở hữu tương ứng.',
++    'PinNote is an SHDAY product and is not an official product of Apple, iPhone Duo, GoodNotes, or Magic The Gathering; all other brand names belong to their respective owners.',
++  ].join('\n'),
++  publishDate: '2026-12-11',
++  status: 'published',
++  pinnedToHeader: false,
++  author: 'SHDAY Corporate Communications',
++  markdownEnabled: true,
++};
++
+ export function createInitialAdminState(): AdminStoreState {
+   return {
+     version: 1,
+     users: [],
+     orders: [],
+     changelogs: [],
+-    notices: [OFFICIAL_PRESS_RELEASE],
++    notices: [DUO_PRESS_RELEASE, OFFICIAL_PRESS_RELEASE],
+     brandingKit: {
+       brandName: 'PinNote',
+       monogram: 'PN',
+@@ -365,6 +447,25 @@ export function createInitialAdminState(): AdminStoreState {
+         createdAt: '2026-12-11T00:00:00.000Z',
+         updatedAt: '2026-12-11T00:00:00.000Z',
+       },
++      {
++        id: 'blog-pinnote-iphone-duo-note',
++        slug: 'pinnote-iphone-duo-note-taking-app',
++        titleVi: 'App Ghi Chú Cho iPhone Duo Theo Trang',
++        titleEn: 'Best Note App for iPhone Duo: Pages, Meetings & MTG',
++        excerptVi:
++          'App ghi chú cho iPhone Duo theo trang: chọn đúng tiêu chí, phác thảo nhanh trong họp và dùng làm bảng điểm Magic The Gathering với PinNote.',
++        excerptEn:
++          'Page-based note app for iPhone Duo: pick the right criteria, sketch fast in meetings, and track Magic The Gathering scores with PinNote.',
++        bodyVi: blogDuoViEnViBody,
++        bodyEn: blogDuoViEnEnBody,
++        tags: ['iPhone Duo', 'Page-Based Notes', 'GoodNotes Alternative', 'MTG Score Pad', 'PinNote'],
++        status: 'published',
++        featured: false,
++        publishDate: '2026-12-11',
++        author: 'PinNote Team',
++        createdAt: '2026-12-11T07:00:00.000Z',
++        updatedAt: '2026-12-11T07:00:00.000Z',
++      },
+     ],
+     promoCodes: [],
+     promoRedemptions: [],
+@@ -448,7 +549,7 @@ export function loadAdminStateSync(): AdminStoreState {
+       changelogs: (Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs).filter(
+         (entry) => !LEGACY_SEED_CHANGELOG_IDS.has(entry.id)
+       ),
+-      notices: [OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
++      notices: [DUO_PRESS_RELEASE, OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
+         .filter(
+           (notice, idx, arr) =>
+             !LEGACY_SEED_NOTICE_IDS.has(notice.id) && arr.findIndex((n) => n.id === notice.id) === idx
+@@ -465,10 +566,12 @@ export function loadAdminStateSync(): AdminStoreState {
+       techNotes: (Array.isArray(parsed.techNotes) ? parsed.techNotes : fallback.techNotes).filter(
+         (entry) => !LEGACY_SEED_TECH_NOTE_IDS.has(entry.id)
+       ),
+-      techBlogPosts:
+-        Array.isArray(parsed.techBlogPosts) && parsed.techBlogPosts.length > 0
+-          ? parsed.techBlogPosts
+-          : fallback.techBlogPosts,
++      techBlogPosts: (() => {
++        const stored = Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : [];
++        const storedSlugs = new Set(stored.map((p) => p?.slug));
++        const missingSeedPosts = fallback.techBlogPosts.filter((p) => !storedSlugs.has(p.slug));
++        return [...missingSeedPosts, ...stored];
++      })(),
+       promoCodes: Array.isArray(parsed.promoCodes) ? parsed.promoCodes : fallback.promoCodes,
+       promoRedemptions: Array.isArray(parsed.promoRedemptions)
+         ? parsed.promoRedemptions
+@@ -647,7 +750,7 @@ export function computeSmartInsights(state: AdminStoreState): SmartInsightsRepor
+     Object.entries(tierCounts) as Array<[Exclude<PlanTier, 'Free'>, number]>
+   ).sort((a, b) => b[1] - a[1])[0][0];
+ 
+-  // Retention-to-upgrade correlation: conversion rate of users with >= 2h vs < 2h
++  // Retention-to-upgrade correlation: conversion rate for the cohort at or above two hours compared with the cohort below two hours.
+   const highRet = nonAdminUsers.filter((u) => u.retentionHours >= 2);
+   const lowRet = nonAdminUsers.filter((u) => u.retentionHours < 2);
+   const highRate =
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 900b5b4..5d9fbf1 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -665,6 +665,7 @@ export function resolveRouteSeoMeta(
+   }
+ 
+   if (tab === 'branding') {
++    const brandingUrl = `${origin}/branding-identity`;
+     return {
+       title: 'PinNote Brand Identity & Press Notices',
+       description:
+@@ -672,7 +673,30 @@ export function resolveRouteSeoMeta(
+       canonicalPath: '/branding-identity',
+       indexable: true,
+       ogType: 'website',
+-      jsonLdGraph: [baseApp],
++      jsonLdGraph: [
++        baseApp,
++        {
++          '@type': 'NewsArticle',
++          '@id': `${brandingUrl}#notices-pinnote-iphone-duo`,
++          headline: 'SHDAY Pinnote: Ứng dụng ghi chú theo trang cho người dùng iPhone Duo',
++          alternativeHeadline: 'SHDAY Pinnote: A Page-Based Note App for iPhone Duo Users',
++          description:
++            'Thông cáo SHDAY Pinnote: sổ tay theo trang cho iPhone Duo, phác thảo nhanh trong họp và bảng điểm Magic The Gathering.',
++          datePublished: '2026-12-11',
++          dateModified: '2026-12-11',
++          author: { '@type': 'Organization', name: 'SHDAY Corporate Communications' },
++          publisher: { '@type': 'Organization', name: 'SHDAY' },
++          mainEntityOfPage: `${brandingUrl}#notices`,
++          keywords: [
++            'app ghi chú cho iPhone Duo',
++            'ứng dụng ghi chú theo trang',
++            'Magic The Gathering score pad',
++            'page-based note-taking app',
++            'SHDAY Pinnote',
++          ],
++          inLanguage: ['vi', 'en'],
++        },
++      ],
+     };
+   }
+ 
+@@ -764,6 +788,98 @@ export function resolveRouteSeoMeta(
+         ],
+         inLanguage: ['vi', 'en'],
+       };
++      const duoFaqGraph =
++        slug === 'pinnote-iphone-duo-note-taking-app'
++          ? [
++              {
++                '@type': 'FAQPage',
++                '@id': `${origin}/blog/${encodeURIComponent(slug)}#faq`,
++                inLanguage: ['vi', 'en'],
++                mainEntity: [
++                  {
++                    '@type': 'Question',
++                    name: 'Ứng dụng ghi chú tốt nhất cho iPhone Duo nên có gì?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Nên mở nhanh, lưu ngay, tổ chức theo trang rõ ràng và dùng tốt cho họp, phác thảo ý và ghi điểm — kèm xem lại, tìm kiếm và xuất bản ghi gọn gàng.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'What should the best note-taking app for iPhone Duo include?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'It should open fast, save instantly, organize notes clearly by page, and work well for meetings, idea sketches, and score tracking — with easy review, search, and export.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'PinNote có hỗ trợ viết bằng bút stylus như GoodNotes không?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Không — PinNote là sổ tay Markdown theo trang, không phải ứng dụng vẽ nét mực chuyên dụng. Hãy dùng nó cho ghi chú, phác thảo cấu trúc và bảng điểm dạng văn bản; chọn app vẽ mực riêng nếu bạn cần nét viết tay tự do.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'Does PinNote support stylus handwriting like GoodNotes?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'No — PinNote is a page-based Markdown notebook, not a dedicated ink-drawing app. Use it for notes, structured sketches, and text score pads; pick a separate ink app if you need freehand handwriting.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'App ghi chú theo trang khác gì canvas cuộn vô tận?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Theo trang, mỗi cuộc họp hay mỗi ván đấu là một trang có đầu và cuối, dễ đặt tiêu đề, tìm lại và chia sẻ. Canvas vô tận tiện cho sơ đồ lớn nhưng dễ kéo dài, khó đánh số trang và khó in đúng khổ giấy.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'How is a page-based note app different from an infinite scrolling canvas?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Page-based notes give each meeting or game a clear beginning and end, making titling, retrieval, and sharing easier. An infinite canvas suits large diagrams but can sprawl and is harder to paginate or print at a set size.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'Dùng PinNote làm bảng tính điểm Magic The Gathering được không?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Được, ở dạng văn bản theo trang: mỗi ván một trang, ghi điểm sinh lực qua các lượt và ghi chú quyết định sai lầm. Đây là sổ ghi điểm cá nhân, không liên kết với Wizards of the Coast.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'Can I use PinNote as a Magic The Gathering score pad?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Yes, as a text-based page pad: one page per game, recording life total by turn and noting key mistakes. It is a personal score notebook, not affiliated with Wizards of the Coast.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'Gói Pack-3 của PinNote gồm những gì?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Pack-3 là $60 thanh toán theo năm cho 3 hồ sơ trên một tài khoản Google, gồm toàn bộ quyền lợi Pro cả năm và Paid Sync API 50K yêu cầu mỗi tháng.',
++                    },
++                  },
++                  {
++                    '@type': 'Question',
++                    name: 'What does the Pinnote Pack-3 plan include?',
++                    acceptedAnswer: {
++                      '@type': 'Answer',
++                      text: 'Pack-3 costs $60 billed yearly for 3 profiles on one Google account, including every Pro Yearly benefit and the Paid Sync API at 50K requests per month.',
++                    },
++                  },
++                ],
++              },
++            ]
++          : [];
+       const coverPath = blogPost.coverImage || `/og/${slug}.png`;
+       return {
+         title: `${blogPost.titleVi} | PinNote Tech Blog`,
+@@ -771,7 +887,7 @@ export function resolveRouteSeoMeta(
+         canonicalPath: `/blog/${encodeURIComponent(slug)}`,
+         indexable: true,
+         ogType: 'article',
+-        jsonLdGraph: [baseApp, blogPosting],
++        jsonLdGraph: [baseApp, blogPosting, ...duoFaqGraph],
+         image: {
+           url: ogImageUrl(origin, coverPath),
+           width: 1200,
+diff --git a/src/lib/sitemapTree.ts b/src/lib/sitemapTree.ts
+index 02c154e..b40206b 100644
+--- a/src/lib/sitemapTree.ts
++++ b/src/lib/sitemapTree.ts
+@@ -122,6 +122,7 @@ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
+   { loc: 'https://shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
+   { loc: 'https://shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
+   { loc: 'https://shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
++  { loc: 'https://shday.app/blog/pinnote-iphone-duo-note-taking-app', path: '/blog/pinnote-iphone-duo-note-taking-app', lastmod: '2026-12-11', changefreq: 'monthly', priority: '0.8' },
+   { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
+   { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+   { loc: 'https://shday.app/pet-club', path: '/pet-club', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
+```
+
 ## [prm-179-checkout-default-daily-limit] Mặc định gói daily-limit tại /checkout khi cửa sổ flash còn mở + hiển thị quyền lợi admin
 <!-- coding-task id=prm-179-checkout-default-daily-limit -->
 

@@ -665,6 +665,7 @@ export function resolveRouteSeoMeta(
   }
 
   if (tab === 'branding') {
+    const brandingUrl = `${origin}/branding-identity`;
     return {
       title: 'PinNote Brand Identity & Press Notices',
       description:
@@ -672,7 +673,30 @@ export function resolveRouteSeoMeta(
       canonicalPath: '/branding-identity',
       indexable: true,
       ogType: 'website',
-      jsonLdGraph: [baseApp],
+      jsonLdGraph: [
+        baseApp,
+        {
+          '@type': 'NewsArticle',
+          '@id': `${brandingUrl}#notices-pinnote-iphone-duo`,
+          headline: 'SHDAY Pinnote: Ứng dụng ghi chú theo trang cho người dùng iPhone Duo',
+          alternativeHeadline: 'SHDAY Pinnote: A Page-Based Note App for iPhone Duo Users',
+          description:
+            'Thông cáo SHDAY Pinnote: sổ tay theo trang cho iPhone Duo, phác thảo nhanh trong họp và bảng điểm Magic The Gathering.',
+          datePublished: '2026-12-11',
+          dateModified: '2026-12-11',
+          author: { '@type': 'Organization', name: 'SHDAY Corporate Communications' },
+          publisher: { '@type': 'Organization', name: 'SHDAY' },
+          mainEntityOfPage: `${brandingUrl}#notices`,
+          keywords: [
+            'app ghi chú cho iPhone Duo',
+            'ứng dụng ghi chú theo trang',
+            'Magic The Gathering score pad',
+            'page-based note-taking app',
+            'SHDAY Pinnote',
+          ],
+          inLanguage: ['vi', 'en'],
+        },
+      ],
     };
   }
 
@@ -764,6 +788,98 @@ export function resolveRouteSeoMeta(
         ],
         inLanguage: ['vi', 'en'],
       };
+      const duoFaqGraph =
+        slug === 'pinnote-iphone-duo-note-taking-app'
+          ? [
+              {
+                '@type': 'FAQPage',
+                '@id': `${origin}/blog/${encodeURIComponent(slug)}#faq`,
+                inLanguage: ['vi', 'en'],
+                mainEntity: [
+                  {
+                    '@type': 'Question',
+                    name: 'Ứng dụng ghi chú tốt nhất cho iPhone Duo nên có gì?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Nên mở nhanh, lưu ngay, tổ chức theo trang rõ ràng và dùng tốt cho họp, phác thảo ý và ghi điểm — kèm xem lại, tìm kiếm và xuất bản ghi gọn gàng.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'What should the best note-taking app for iPhone Duo include?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'It should open fast, save instantly, organize notes clearly by page, and work well for meetings, idea sketches, and score tracking — with easy review, search, and export.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'PinNote có hỗ trợ viết bằng bút stylus như GoodNotes không?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Không — PinNote là sổ tay Markdown theo trang, không phải ứng dụng vẽ nét mực chuyên dụng. Hãy dùng nó cho ghi chú, phác thảo cấu trúc và bảng điểm dạng văn bản; chọn app vẽ mực riêng nếu bạn cần nét viết tay tự do.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Does PinNote support stylus handwriting like GoodNotes?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'No — PinNote is a page-based Markdown notebook, not a dedicated ink-drawing app. Use it for notes, structured sketches, and text score pads; pick a separate ink app if you need freehand handwriting.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'App ghi chú theo trang khác gì canvas cuộn vô tận?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Theo trang, mỗi cuộc họp hay mỗi ván đấu là một trang có đầu và cuối, dễ đặt tiêu đề, tìm lại và chia sẻ. Canvas vô tận tiện cho sơ đồ lớn nhưng dễ kéo dài, khó đánh số trang và khó in đúng khổ giấy.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'How is a page-based note app different from an infinite scrolling canvas?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Page-based notes give each meeting or game a clear beginning and end, making titling, retrieval, and sharing easier. An infinite canvas suits large diagrams but can sprawl and is harder to paginate or print at a set size.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Dùng PinNote làm bảng tính điểm Magic The Gathering được không?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Được, ở dạng văn bản theo trang: mỗi ván một trang, ghi điểm sinh lực qua các lượt và ghi chú quyết định sai lầm. Đây là sổ ghi điểm cá nhân, không liên kết với Wizards of the Coast.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Can I use PinNote as a Magic The Gathering score pad?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Yes, as a text-based page pad: one page per game, recording life total by turn and noting key mistakes. It is a personal score notebook, not affiliated with Wizards of the Coast.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'Gói Pack-3 của PinNote gồm những gì?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Pack-3 là $60 thanh toán theo năm cho 3 hồ sơ trên một tài khoản Google, gồm toàn bộ quyền lợi Pro cả năm và Paid Sync API 50K yêu cầu mỗi tháng.',
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: 'What does the Pinnote Pack-3 plan include?',
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: 'Pack-3 costs $60 billed yearly for 3 profiles on one Google account, including every Pro Yearly benefit and the Paid Sync API at 50K requests per month.',
+                    },
+                  },
+                ],
+              },
+            ]
+          : [];
       const coverPath = blogPost.coverImage || `/og/${slug}.png`;
       return {
         title: `${blogPost.titleVi} | PinNote Tech Blog`,
@@ -771,7 +887,7 @@ export function resolveRouteSeoMeta(
         canonicalPath: `/blog/${encodeURIComponent(slug)}`,
         indexable: true,
         ogType: 'article',
-        jsonLdGraph: [baseApp, blogPosting],
+        jsonLdGraph: [baseApp, blogPosting, ...duoFaqGraph],
         image: {
           url: ogImageUrl(origin, coverPath),
           width: 1200,

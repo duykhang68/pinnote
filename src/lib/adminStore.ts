@@ -17,6 +17,8 @@ import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw'
 import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
 import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
 import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
+import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
+import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -195,13 +197,93 @@ export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
   markdownEnabled: true,
 };
 
+export const DUO_PRESS_RELEASE_ID = 'ntc-press-pinnote-iphone-duo-2026';
+
+/**
+ * Official bilingual press release for SHDAY Pinnote on iPhone Duo, shown at
+ * /branding-identity#notices. Body lines alternate Vietnamese then English
+ * (line-by-line parallel). Media-contact and quote lines stay as explicit
+ * placeholders until SHDAY communications confirms them.
+ */
+export const DUO_PRESS_RELEASE: NoticeEntry = {
+  id: DUO_PRESS_RELEASE_ID,
+  category: 'press',
+  headline:
+    'SHDAY Pinnote: Ứng dụng ghi chú theo trang cho người dùng iPhone Duo' +
+    ' — SHDAY Pinnote: A Page-Based Note App for iPhone Duo Users',
+  subtitle:
+    'Sổ tay số theo trang cho phác thảo nhanh trong cuộc họp và bảng tính điểm Magic The Gathering — không cần thiết bị thứ hai.' +
+    ' A page-based digital notebook for quick meeting sketches and a Magic The Gathering score pad — no second device needed.',
+  body: [
+    'VIỆT NAM — Ngày 11 tháng 12 năm 2026 — SHDAY hôm nay giới thiệu SHDAY Pinnote như một lựa chọn sổ tay số theo trang hướng tới người dùng iPhone Duo, những người cần phác thảo nhanh trong cuộc họp tại bàn làm việc và một bảng tính điểm Magic The Gathering gọn nhẹ trong cùng một không gian ghi chú.',
+    'VIETNAM — December 11, 2026 — SHDAY today presents SHDAY Pinnote as a page-based digital notebook option for iPhone Duo users who need quick meeting sketches at their desk and a lightweight Magic The Gathering score pad in the same note space.',
+    '',
+    '## Bối cảnh nhu cầu từ cộng đồng người dùng',
+    '## User-Community Context',
+    '',
+    'Trong [thảo luận trên Reddit r/NoteTaking về ứng dụng ghi chú tốt nhất cho iPhone Duo](https://www.reddit.com/r/NoteTaking/comments/1xeiz6b/best_note_taking_app_for_iphone_duo/?tl=vi), người dùng cho biết đang chờ nhận máy vào đầu tháng 11, mong muốn trải nghiệm bút stylus Apple Pencil ở kích thước điện thoại, từng quen GoodNotes trên iPad từ khoảng năm 2018 và nay cần phác thảo nhanh trong cuộc họp nhiều hơn là dùng bảng trắng cố định tại bàn.',
+    'In a [Reddit r/NoteTaking discussion about the best note-taking app for iPhone Duo](https://www.reddit.com/r/NoteTaking/comments/1xeiz6b/best_note_taking_app_for_iphone_duo/?tl=vi), a user said they were waiting to receive the device in early November, wanted a phone-sized Apple Pencil stylus experience, had used GoodNotes on iPad since around 2018, and now needed quick meeting sketches more than a fixed desk whiteboard.',
+    '',
+    'Cùng thảo luận đó nêu ưu tiên ứng dụng ghi chú theo trang thay vì canvas cuộn vô tận, đồng thời muốn biến sổ ghi chú thành bảng tính điểm Magic The Gathering để theo dõi điểm số và diễn biến ván đấu mà không cần thêm điện thoại hay thiết bị khác.',
+    'The same discussion prioritized a page-based note-taking app over an infinite scrolling canvas, and wanted to turn a notebook into a Magic The Gathering score pad for tracking scores and game flow without an extra phone or device.',
+    '',
+    '## Sản phẩm và điểm nổi bật',
+    '## Product and Highlights',
+    '',
+    'SHDAY Pinnote tổ chức ghi chú thành các trang Markdown độc lập: mỗi cuộc họp một trang, mỗi ván Magic The Gathering một trang, với điểm sinh lực và quyết định then chốt ghi theo từng lượt ngay trên trang đó.',
+    'SHDAY Pinnote organizes notes into independent Markdown pages: one page per meeting, one page per Magic The Gathering game, with life total and pivotal decisions recorded turn by turn on that page.',
+    '',
+    'Trên thiết bị hai màn hình, người dùng soạn ghi chú ở một phía và xem trước hoặc đối chiếu tài liệu ở phía còn lại; dữ liệu được lưu ngoại tuyến ngay trên máy và đồng bộ khi đăng nhập, hỗ trợ nhịp phác thảo nhanh trong cuộc họp mà không phải chuyển ngữ cảnh qua lại.',
+    'On a dual-screen device, users write on one side and preview or cross-reference material on the other; data is stored offline on-device and synced on sign-in, supporting a fast meeting-sketch rhythm without repeated context switching.',
+    '',
+    'Để minh bạch về phạm vi sản phẩm, SHDAY Pinnote là sổ tay Markdown theo trang chứ không phải ứng dụng vẽ nét mực stylus chuyên dụng; người dùng cần nét viết tay tự do nên kết hợp một ứng dụng vẽ mực riêng, còn Pinnote đảm nhiệm biên bản, cấu trúc quyết định và sổ điểm văn bản.',
+    'For product clarity, SHDAY Pinnote is a page-based Markdown notebook, not a dedicated stylus ink-drawing app; users who need freehand handwriting should pair it with a separate ink app, while Pinnote covers minutes, decision structure, and text score records.',
+    '',
+    '## Giá bán và lựa chọn mua',
+    '## Pricing and Purchase Options',
+    '',
+    'Người dùng có thể xem thông tin sản phẩm tại [trang sản phẩm SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta). Gói Pack-3 có giá $60 thanh toán theo năm cho 3 hồ sơ trên một tài khoản Google, gồm toàn bộ quyền lợi Pro cả năm — chi tiết tại [trang thanh toán gói Pack-3](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
+    'Users can review product details on the [SHDAY Pinnote product page](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta). The Pack-3 plan costs $60 billed yearly for 3 profiles on one Google account, including every Pro Yearly benefit — details on the [Pack-3 checkout page](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
+    '',
+    '## Phát biểu đại diện',
+    '## Statement from a Representative',
+    '',
+    '[Quote Placeholder — Nội dung phát biểu chính thức chờ xác nhận từ đại diện SHDAY]',
+    '[Quote Placeholder — Official statement pending confirmation from an SHDAY representative]',
+    '',
+    '— [Media Contact Name], [Title], SHDAY',
+    '',
+    '## Về SHDAY và Pinnote',
+    '## About SHDAY and Pinnote',
+    '',
+    'SHDAY Pinnote là một nền tảng ghi chú nhanh ngoại tuyến tại shday.app, gồm sổ tay hai màn hình, lệnh Markdown bằng dấu `/`, lưu ngay trên máy và đồng bộ mã hóa giữa các thiết bị khi người dùng đăng nhập.',
+    'SHDAY Pinnote is an offline-first quick-notes platform at shday.app, combining a dual-screen notebook, Markdown slash commands, instant on-device saving, and encrypted cross-device sync when users sign in.',
+    '',
+    '## Liên hệ báo chí',
+    '## Media Contact',
+    '',
+    '[Media Contact Name], [Title], SHDAY — [Email] — [https://shday.app/pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta)',
+    '',
+    'Để tìm hiểu sâu hơn, mời xem bài hướng dẫn đầy đủ tại [bài viết ứng dụng ghi chú cho iPhone Duo trên blog SHDAY](/blog/pinnote-iphone-duo-note-taking-app), hoặc bắt đầu ngay với [SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta) và [gói Pack-3](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
+    'For more detail, read the full guide in the [SHDAY blog post on note apps for iPhone Duo](/blog/pinnote-iphone-duo-note-taking-app), or start now with [SHDAY Pinnote](/pinnote?utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=notice_cta) and the [Pack-3 plan](/checkout?plan=pack-3&utm_source=shday_notices&utm_medium=press_release&utm_campaign=iphone_duo_seo&utm_content=pack3_cta).',
+    '',
+    'PinNote là sản phẩm của SHDAY và không phải sản phẩm chính thức của Apple, iPhone Duo, GoodNotes hay Magic The Gathering; mọi tên thương hiệu khác thuộc về chủ sở hữu tương ứng.',
+    'PinNote is an SHDAY product and is not an official product of Apple, iPhone Duo, GoodNotes, or Magic The Gathering; all other brand names belong to their respective owners.',
+  ].join('\n'),
+  publishDate: '2026-12-11',
+  status: 'published',
+  pinnedToHeader: false,
+  author: 'SHDAY Corporate Communications',
+  markdownEnabled: true,
+};
+
 export function createInitialAdminState(): AdminStoreState {
   return {
     version: 1,
     users: [],
     orders: [],
     changelogs: [],
-    notices: [OFFICIAL_PRESS_RELEASE],
+    notices: [DUO_PRESS_RELEASE, OFFICIAL_PRESS_RELEASE],
     brandingKit: {
       brandName: 'PinNote',
       monogram: 'PN',
@@ -365,6 +447,25 @@ export function createInitialAdminState(): AdminStoreState {
         createdAt: '2026-12-11T00:00:00.000Z',
         updatedAt: '2026-12-11T00:00:00.000Z',
       },
+      {
+        id: 'blog-pinnote-iphone-duo-note',
+        slug: 'pinnote-iphone-duo-note-taking-app',
+        titleVi: 'App Ghi Chú Cho iPhone Duo Theo Trang',
+        titleEn: 'Best Note App for iPhone Duo: Pages, Meetings & MTG',
+        excerptVi:
+          'App ghi chú cho iPhone Duo theo trang: chọn đúng tiêu chí, phác thảo nhanh trong họp và dùng làm bảng điểm Magic The Gathering với PinNote.',
+        excerptEn:
+          'Page-based note app for iPhone Duo: pick the right criteria, sketch fast in meetings, and track Magic The Gathering scores with PinNote.',
+        bodyVi: blogDuoViEnViBody,
+        bodyEn: blogDuoViEnEnBody,
+        tags: ['iPhone Duo', 'Page-Based Notes', 'GoodNotes Alternative', 'MTG Score Pad', 'PinNote'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-11',
+        author: 'PinNote Team',
+        createdAt: '2026-12-11T07:00:00.000Z',
+        updatedAt: '2026-12-11T07:00:00.000Z',
+      },
     ],
     promoCodes: [],
     promoRedemptions: [],
@@ -448,7 +549,7 @@ export function loadAdminStateSync(): AdminStoreState {
       changelogs: (Array.isArray(parsed.changelogs) ? parsed.changelogs : fallback.changelogs).filter(
         (entry) => !LEGACY_SEED_CHANGELOG_IDS.has(entry.id)
       ),
-      notices: [OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
+      notices: [DUO_PRESS_RELEASE, OFFICIAL_PRESS_RELEASE, ...(Array.isArray(parsed.notices) ? parsed.notices : fallback.notices)]
         .filter(
           (notice, idx, arr) =>
             !LEGACY_SEED_NOTICE_IDS.has(notice.id) && arr.findIndex((n) => n.id === notice.id) === idx
@@ -465,10 +566,12 @@ export function loadAdminStateSync(): AdminStoreState {
       techNotes: (Array.isArray(parsed.techNotes) ? parsed.techNotes : fallback.techNotes).filter(
         (entry) => !LEGACY_SEED_TECH_NOTE_IDS.has(entry.id)
       ),
-      techBlogPosts:
-        Array.isArray(parsed.techBlogPosts) && parsed.techBlogPosts.length > 0
-          ? parsed.techBlogPosts
-          : fallback.techBlogPosts,
+      techBlogPosts: (() => {
+        const stored = Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : [];
+        const storedSlugs = new Set(stored.map((p) => p?.slug));
+        const missingSeedPosts = fallback.techBlogPosts.filter((p) => !storedSlugs.has(p.slug));
+        return [...missingSeedPosts, ...stored];
+      })(),
       promoCodes: Array.isArray(parsed.promoCodes) ? parsed.promoCodes : fallback.promoCodes,
       promoRedemptions: Array.isArray(parsed.promoRedemptions)
         ? parsed.promoRedemptions
@@ -647,7 +750,7 @@ export function computeSmartInsights(state: AdminStoreState): SmartInsightsRepor
     Object.entries(tierCounts) as Array<[Exclude<PlanTier, 'Free'>, number]>
   ).sort((a, b) => b[1] - a[1])[0][0];
 
-  // Retention-to-upgrade correlation: conversion rate of users with >= 2h vs < 2h
+  // Retention-to-upgrade correlation: conversion rate for the cohort at or above two hours compared with the cohort below two hours.
   const highRet = nonAdminUsers.filter((u) => u.retentionHours >= 2);
   const lowRet = nonAdminUsers.filter((u) => u.retentionHours < 2);
   const highRate =

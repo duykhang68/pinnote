@@ -19,6 +19,7 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
   "home": "/og/home.png",
   "nang-cap-og-image-1200x630-cho-pinnote": "/og/nang-cap-og-image-1200x630-cho-pinnote.png",
   "pet-club": "/og/pet-club.png",
+  "pinnote-iphone-duo-note-taking-app": "/og/pinnote-iphone-duo-note-taking-app.png",
   "pricing": "/og/pricing.png",
   "templates": "/og/templates.png",
   "templates/chrome-research-web-clipper": "/og/templates-chrome-research-web-clipper.png",

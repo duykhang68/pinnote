@@ -122,6 +122,7 @@ export const FALLBACK_SITEMAP_ENTRIES: readonly SitemapEntry[] = [
   { loc: 'https://shday.app/user-guide/guest', path: '/user-guide/guest', lastmod: '2026-12-10', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://shday.app/blog', path: '/blog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.8' },
   { loc: 'https://shday.app/blog/google-sign-in-unauthorized-domain-production', path: '/blog/google-sign-in-unauthorized-domain-production', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
+  { loc: 'https://shday.app/blog/pinnote-iphone-duo-note-taking-app', path: '/blog/pinnote-iphone-duo-note-taking-app', lastmod: '2026-12-11', changefreq: 'monthly', priority: '0.8' },
   { loc: 'https://shday.app/changelog', path: '/changelog', lastmod: '2026-12-09', changefreq: 'weekly', priority: '0.7' },
   { loc: 'https://shday.app/branding-identity', path: '/branding-identity', lastmod: '2026-12-09', changefreq: 'monthly', priority: '0.7' },
   { loc: 'https://shday.app/pet-club', path: '/pet-club', lastmod: '2026-12-11', changefreq: 'daily', priority: '0.8' },
