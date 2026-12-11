@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T12:40:14.128Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T12:42:04.339Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-57f087d",
+  "version": "v2026.12.11.69+273.57f087d",
+  "publicVersion": "v2026.12.11.69",
+  "releaseDate": "2026-12-11",
+  "recordedAtLabel": "2026-12-11 19:42:04 GMT+7",
+  "recordedAtIso": "2026-12-11T12:42:04.306Z",
+  "sha": "57f087d18fd15548b53226b35c2b5eabce77f7c7",
+  "shortSha": "57f087d",
+  "ordinal": 273,
+  "runId": "48784732374",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48784732374",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 334,
+  "deletions": 4,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "d7e62a0",
+    "type": "feat",
+    "scope": "netlog",
+    "label": "stage 5 filters search responsive polish and final audit [PRM-182]",
+    "body": ""
+   },
+   {
+    "shortSha": "89c1cdc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ccf6c10 [PRM-182] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "57f087d",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "diary source for NetLog V2 five-stage release [PRM-182]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 132,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0029-netlog-v2-five-stage-release-prm182.md",
+    "additions": 23,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 65,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0"
+ },
  {
   "id": "deploy-ccf6c10",
   "version": "v2026.12.11.68+270.ccf6c10",
@@ -12018,6 +12099,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-57f087d",
+  "version": "v2026.12.11.69",
+  "releaseDate": "2026-12-11",
+  "titleVi": "Netlog — stage 5 filters search responsive polish and final audit [PRM-182]",
+  "titleEn": "Netlog — stage 5 filters search responsive polish and final audit [PRM-182]",
+  "changesVi": [
+   "Netlog — stage 5 filters search responsive polish and final audit [PRM-182]"
+  ],
+  "changesEn": [
+   "Netlog — stage 5 filters search responsive polish and final audit [PRM-182]"
+  ],
+  "sourceSha": "57f087d18fd15548b53226b35c2b5eabce77f7c7",
+  "sourceShortSha": "57f087d"
+ },
  {
   "id": "auto-ccf6c10",
   "version": "v2026.12.11.68",

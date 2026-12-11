@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.11.69+273.57f087d] — 3 commits lên production
+<!-- deploy-entry sha=57f087d18fd15548b53226b35c2b5eabce77f7c7 version=v2026.12.11.69+273.57f087d run=48784732374 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-11 19:42:04 GMT+7 (2026-12-11T12:42:04.306Z)
+- **Commit deploy:** `57f087d18fd15548b53226b35c2b5eabce77f7c7` (ordinal 273)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48784732374 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +334 / −4 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `d7e62a0` (netlog) stage 5 filters search responsive polish and final audit [PRM-182]
+
+**docs**
+
+- `89c1cdc` (changelog) record successful Cloudflare deploy ccf6c10 [PRM-182] [skip ci]
+- `57f087d` (techblog) diary source for NetLog V2 five-stage release [PRM-182]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 132 | 0 |
+| A | `content/internal-techblog/0029-netlog-v2-five-stage-release-prm182.md` | 23 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 65 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.11.68+270.ccf6c10] — 2 commits lên production
 <!-- deploy-entry sha=ccf6c10e41a3ee6b82405dde2e2b7495cc8e36a0 version=v2026.12.11.68+270.ccf6c10 run=48784454684 -->
 
