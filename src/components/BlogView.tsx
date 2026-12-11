@@ -305,7 +305,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const post = activePost;
   const postTitle = locale === 'en' ? post.titleEn || post.titleVi : post.titleVi;
   const postExcerpt = locale === 'en' ? post.excerptEn || post.excerptVi : post.excerptVi;
-  const altBody = locale === 'en' ? (post.bodyEn ? post.bodyVi : '') : post.bodyEn;
+  // Identical VI/EN bodies (fully paired bilingual articles) must not repeat
+  // the whole article in the alt-language section below.
+  const bodiesIdentical =
+    post.bodyVi.trim().length > 0 && post.bodyVi.trim() === (post.bodyEn ?? '').trim();
+  const altBody = bodiesIdentical
+    ? ''
+    : locale === 'en'
+      ? post.bodyEn
+        ? post.bodyVi
+        : ''
+      : post.bodyEn;
   const isShowingViFallbackInEn = locale === 'en' && !post.bodyEn;
 
   return (
