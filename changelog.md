@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.12+348.8a5f3a2] — 3 commits lên production
+<!-- deploy-entry sha=8a5f3a24f91c29970ed172fc65e3f724f14afa78 version=v2026.12.12.12+348.8a5f3a2 run=48880419966 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 04:34:09 GMT+7 (2026-12-11T21:34:09.591Z)
+- **Commit deploy:** `8a5f3a24f91c29970ed172fc65e3f724f14afa78` (ordinal 348)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48880419966 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +540 / −6 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `9357f2a` (security) rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]
+
+**docs**
+
+- `46203a4` (changelog) record successful Cloudflare deploy 134733d [PRM-200] [skip ci]
+- `8a5f3a2` (rules) [RULE-TASK-SEQUENTIAL] nhiều task bắt buộc xử lý tuần tự [PRM-202]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 29 | 0 |
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 258 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+| M | `worker/index.ts` | 125 | 5 |
+
 ## [v2026.12.12.11+345.134733d] — 2 commits lên production
 <!-- deploy-entry sha=134733da3b850ebe3017831ac438445c5710d64d version=v2026.12.12.11+345.134733d run=48880053899 -->
 

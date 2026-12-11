@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:31:56.475Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:34:09.618Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-8a5f3a2",
+  "version": "v2026.12.12.12+348.8a5f3a2",
+  "publicVersion": "v2026.12.12.12",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:34:09 GMT+7",
+  "recordedAtIso": "2026-12-11T21:34:09.591Z",
+  "sha": "8a5f3a24f91c29970ed172fc65e3f724f14afa78",
+  "shortSha": "8a5f3a2",
+  "ordinal": 348,
+  "runId": "48880419966",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48880419966",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 540,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "9357f2a",
+    "type": "fix",
+    "scope": "security",
+    "label": "rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]",
+    "body": ""
+   },
+   {
+    "shortSha": "46203a4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 134733d [PRM-200] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "8a5f3a2",
+    "type": "docs",
+    "scope": "rules",
+    "label": "[RULE-TASK-SEQUENTIAL] nhiều task bắt buộc xử lý tuần tự [PRM-202]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 258,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 125,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "134733da3b850ebe3017831ac438445c5710d64d"
+ },
  {
   "id": "deploy-134733d",
   "version": "v2026.12.12.11+345.134733d",
@@ -14607,6 +14688,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-8a5f3a2",
+  "version": "v2026.12.12.12",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Security — rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]",
+  "titleEn": "Security — rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]",
+  "changesVi": [
+   "Security — rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]"
+  ],
+  "changesEn": [
+   "Security — rate-limit failed auth theo IP + negative-cache token sai [D6][PRM-201]"
+  ],
+  "sourceSha": "8a5f3a24f91c29970ed172fc65e3f724f14afa78",
+  "sourceShortSha": "8a5f3a2"
+ },
  {
   "id": "auto-134733d",
   "version": "v2026.12.12.11",
