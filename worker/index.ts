@@ -436,6 +436,15 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
   if (limit > 500) limit = 500;
   const search = String(url.searchParams.get('search') || '').trim().slice(0, 100);
 
+  // Short edge cache (30s) keyed by owner identity: GAS calls are the slow
+  // part of every page load, and statement data only changes when the
+  // watcher syncs (minutes-scale). Auth is always verified before lookup.
+  const cache = (caches as unknown as { default: Cache }).default;
+  const cacheKey = new URL(request.url);
+  cacheKey.searchParams.set('_owner', who.sub);
+  const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
+  if (cached) return cached;
+
   let target: URL;
   try {
     target = new URL(gasUrl);
@@ -503,12 +512,26 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
     }
   }
 
-  return json({
+  const payload = {
     ok: true,
     configured: data.configured !== false,
     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
     transactions,
-  });
+  };
+  const response = json(payload);
+  // Store a clone with a shared-cacheable header for the 30s edge cache.
+  // The cache key embeds the owner sub, so entries are never shared
+  // across identities even though the URL itself is identical.
+  void cache.put(
+    new Request(cacheKey.toString(), { method: 'GET' }),
+    new Response(JSON.stringify(payload), {
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'public, max-age=30',
+      },
+    })
+  ).catch(() => undefined);
+  return response;
 }
 
 async function handleNetlogCategory(request: Request, env: Env): Promise<Response> {

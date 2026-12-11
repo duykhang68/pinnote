@@ -51,6 +51,106 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm192-hsbc-perf-cache-polling] Tăng tốc HSBC Sao Kê: cache Worker 30 giây theo chủ sở hữu và tự tải lại mỗi 60 giây khi tab đang mở
+<!-- coding-task id=prm192-hsbc-perf-cache-polling -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:47:59 GMT+7 (2026-12-11T15:47:59.474Z)
+- **HEAD lúc ghi:** `00a4680187358e9a5048231b2ed7f07fd59e1d1e` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +40 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Speed up HSBC Sao Kê: 30s owner-scoped Worker cache and 60s visible-tab auto-refresh
+- **VI:** Người dùng phản hồi /hsbc-sao-ke truy cập lâu hẳn một nhịp mới vào được. Đo trực tiếp production: HTML TTFB 0,21s nhưng bundle index chính 1,24MB có TTFB 2,49s/tổng 3,09s (điểm nghẽn vào trang), chunk NetLog chỉ 19KB, API chưa xác thực 0,26s — khâu chậm còn lại là mỗi lần tải trang phải chờ GAS đọc Sheet. Hai biện pháp ít rủi ro: (1) Worker cache cạnh 30s cho GET /api/netlog/transactions bằng Cache API, khoá cache gắn định danh chủ sở hữu (sub) nên không bao giờ lẫn giữa các tài khoản, xác thực luôn chạy trước khi tra cache, chỉ cache phản hồi thành công (kèm nhãn đã ghép); (2) giao diện tự tải lại mỗi 60 giây khi đã đăng nhập và tab đang hiển thị, cộng tải lại khi quay lại cửa sổ (focus), vẫn giữ nút Refresh thủ công. Không đổi logic dữ liệu/GAS/nhãn. Kiểm chứng: sửa lỗi type caches.default bằng cast tường minh, tsc xanh, audit-locale UI 0 vi phạm, build:cloudflare xanh, _worker.js chứa max-age=30 và _owner, chunk giao diện chứa setInterval 60000.
+- **EN:** The user reported /hsbc-sao-ke takes a noticeable beat to enter. Direct production measurements: HTML TTFB 0.21s but the 1.24MB main index bundle had TTFB 2.49s / 3.09s total (the page-entry bottleneck), the NetLog chunk is only 19KB, and unauthenticated API responds in 0.26s — the remaining slow hop is calling GAS on every data load. Two low-risk measures: (1) a 30s Worker edge cache for GET /api/netlog/transactions via the Cache API, keyed by owner identity (sub) so entries never cross accounts, always after authentication, storing only successful merged responses; (2) the UI auto-refetches every 60 seconds while signed in and the tab is visible, plus on window focus, keeping the manual Refresh button. No data/GAS/label logic changes. Verified: fixed the caches.default typing with an explicit cast, green tsc, 0 audit-locale violations on UI files, green build:cloudflare, _worker.js contains max-age=30 and _owner, and the view chunk contains the 60000ms interval.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 15 | 0 |
+| M | `worker/index.ts` | 25 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 9f19740..e58cfbf 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -92,6 +92,21 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     void load();
+   }, [isSignedIn, authLoading, userEmail, refreshNonce, load]);
+ 
++  // Keep the statement fresh without manual refresh: refetch every 60s
++  // while the tab is visible, and immediately on regaining window focus.
++  useEffect(() => {
++    if (!isSignedIn || authLoading) return;
++    const refetchIfVisible = () => {
++      if (document.visibilityState === 'visible') setRefreshNonce((n) => n + 1);
++    };
++    const interval = window.setInterval(refetchIfVisible, 60000);
++    window.addEventListener('focus', refetchIfVisible);
++    return () => {
++      window.clearInterval(interval);
++      window.removeEventListener('focus', refetchIfVisible);
++    };
++  }, [isSignedIn, authLoading, userEmail]);
++
+   const summary: NetLogSummary = data?.summary ?? EMPTY_NETLOG_SUMMARY;
+   const transactions = data?.transactions ?? [];
+   const isLoading = loadState === 'loading';
+diff --git a/worker/index.ts b/worker/index.ts
+index 4d0e6f8..7716b0a 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -436,6 +436,15 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+   if (limit > 500) limit = 500;
+   const search = String(url.searchParams.get('search') || '').trim().slice(0, 100);
+ 
++  // Short edge cache (30s) keyed by owner identity: GAS calls are the slow
++  // part of every page load, and statement data only changes when the
++  // watcher syncs (minutes-scale). Auth is always verified before lookup.
++  const cache = (caches as unknown as { default: Cache }).default;
++  const cacheKey = new URL(request.url);
++  cacheKey.searchParams.set('_owner', who.sub);
++  const cached = await cache.match(new Request(cacheKey.toString(), { method: 'GET' })).catch(() => null);
++  if (cached) return cached;
++
+   let target: URL;
+   try {
+     target = new URL(gasUrl);
+@@ -503,12 +512,26 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+     }
+   }
+ 
+-  return json({
++  const payload = {
+     ok: true,
+     configured: data.configured !== false,
+     summary: data.summary ?? NETLOG_EMPTY_SUMMARY,
+     transactions,
+-  });
++  };
++  const response = json(payload);
++  // Store a clone with a shared-cacheable header for the 30s edge cache.
++  // The cache key embeds the owner sub, so entries are never shared
++  // across identities even though the URL itself is identical.
++  void cache.put(
++    new Request(cacheKey.toString(), { method: 'GET' }),
++    new Response(JSON.stringify(payload), {
++      headers: {
++        'content-type': 'application/json; charset=utf-8',
++        'cache-control': 'public, max-age=30',
++      },
++    })
++  ).catch(() => undefined);
++  return response;
+ }
+ 
+ async function handleNetlogCategory(request: Request, env: Env): Promise<Response> {
+```
+
 ## [prm191-category-colors-row-highlight] Màu riêng cho từng nhãn giao dịch và tô nền dòng được chọn trên HSBC Sao Kê
 <!-- coding-task id=prm191-category-colors-row-highlight -->
 

@@ -92,6 +92,21 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     void load();
   }, [isSignedIn, authLoading, userEmail, refreshNonce, load]);
 
+  // Keep the statement fresh without manual refresh: refetch every 60s
+  // while the tab is visible, and immediately on regaining window focus.
+  useEffect(() => {
+    if (!isSignedIn || authLoading) return;
+    const refetchIfVisible = () => {
+      if (document.visibilityState === 'visible') setRefreshNonce((n) => n + 1);
+    };
+    const interval = window.setInterval(refetchIfVisible, 60000);
+    window.addEventListener('focus', refetchIfVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refetchIfVisible);
+    };
+  }, [isSignedIn, authLoading, userEmail]);
+
   const summary: NetLogSummary = data?.summary ?? EMPTY_NETLOG_SUMMARY;
   const transactions = data?.transactions ?? [];
   const isLoading = loadState === 'loading';
