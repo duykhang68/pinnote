@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T21:30:08.886Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-11T21:31:56.475Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-134733d",
+  "version": "v2026.12.12.11+345.134733d",
+  "publicVersion": "v2026.12.12.11",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 04:31:56 GMT+7",
+  "recordedAtIso": "2026-12-11T21:31:56.447Z",
+  "sha": "134733da3b850ebe3017831ac438445c5710d64d",
+  "shortSha": "134733d",
+  "ordinal": 345,
+  "runId": "48880053899",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48880053899",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 342,
+  "deletions": 170,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "134733d",
+    "type": "feat",
+    "scope": "tools",
+    "label": "[RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc cho báo cáo integration test [PRM-200]",
+    "body": ""
+   },
+   {
+    "shortSha": "c177799",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 850f519 [PRM-200] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".opencode/commands/ii.md",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 29,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 135,
+    "deletions": 157
+   },
+   {
+    "status": "M",
+    "path": "scripts/ii-test.mjs",
+    "additions": 49,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "850f5190b4bd22fa2e1240f5c4ac6cfbe70bf704"
+ },
  {
   "id": "deploy-850f519",
   "version": "v2026.12.12.10+343.850f519",
@@ -14527,6 +14607,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-134733d",
+  "version": "v2026.12.12.11",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Tools — [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc cho báo cáo integration test [PRM-200]",
+  "titleEn": "Tools — [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc cho báo cáo integration test [PRM-200]",
+  "changesVi": [
+   "Tools — [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc cho báo cáo integration test [PRM-200]"
+  ],
+  "changesEn": [
+   "Tools — [RULE-TEST-REPORT] bảng ASCII 7 cột bắt buộc cho báo cáo integration test [PRM-200]"
+  ],
+  "sourceSha": "134733da3b850ebe3017831ac438445c5710d64d",
+  "sourceShortSha": "134733d"
+ },
  {
   "id": "auto-850f519",
   "version": "v2026.12.12.10",
