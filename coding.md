@@ -51,6 +51,52 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm193-credit-debt-labels] Thêm nhãn Trả nợ tín dụng HSBC và Trả nợ tín dụng Sacombank cho HSBC Sao Kê
+<!-- coding-task id=prm193-credit-debt-labels -->
+
+- **Thời điểm ghi nhận:** 2026-12-11 22:50:59 GMT+7 (2026-12-11T15:50:59.528Z)
+- **HEAD lúc ghi:** `9b58c4c43bdbdd934ca183dd2e5c86e2e932210f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +4 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add HSBC and Sacombank credit-debt repayment labels to HSBC Sao Kê
+- **VI:** Người dùng yêu cầu thêm hai nhãn gắn cho giao dịch: Trả nợ tín dụng HSBC và Trả nợ tín dụng Sacombank (tham chiếu UX phân loại nhiều mục của MoMo). Thêm đúng hai mục vào NETLOG_CATEGORIES trong types/netlog (ngay sau Chuyển khoản, trước Thu nhập) kèm màu riêng trong NETLOG_CATEGORY_STYLES: HSBC nền đỏ đậm #FADBD8 chữ #922B21 viền #F1948A, Sacombank nền xanh dương #D6EAF8 chữ #154360 viền #AED6F1, phân biệt rõ với Ăn uống/Di chuyển đã có. Worker tự thừa hưởng danh sách qua import dùng chung để validate khi lưu nhãn nên cả frontend lẫn endpoint POST /api/netlog/transactions/category đều nhận hai nhãn mới mà không sửa thêm dòng logic nào. Kiểm chứng: tsc xanh, audit-locale 0 trên types/view, build:cloudflare xanh, bundle chứa cả hai chuỗi nhãn và _worker.js chứa Sacombank trong mảng validate.
+- **EN:** The user requested two additional transaction labels: HSBC credit-debt repayment and Sacombank credit-debt repayment (referencing MoMo's many-category UX). Added exactly those two entries to NETLOG_CATEGORIES in types/netlog (after Chuyển khoản, before Thu nhập) with their own styles in NETLOG_CATEGORY_STYLES: HSBC deep-red tint #FADBD8/#922B21/#F1948A and Sacombank blue tint #D6EAF8/#154360/#AED6F1, clearly distinct from the existing Ăn uống/Di chuyển colors. The Worker inherits the shared list via import for save validation, so both the frontend picker and POST /api/netlog/transactions/category accept the new labels with no further logic changes. Verified: green tsc, 0 audit-locale violations on types/view, green build:cloudflare, bundle contains both label strings and _worker.js contains Sacombank in the validation array.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/types/netlog.ts` | 4 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/types/netlog.ts b/src/types/netlog.ts
+index 5990454..b451693 100644
+--- a/src/types/netlog.ts
++++ b/src/types/netlog.ts
+@@ -8,6 +8,8 @@ export const NETLOG_CATEGORIES = [
+   'Học tập',
+   'Sức khỏe',
+   'Chuyển khoản',
++  'Trả nợ tín dụng HSBC',
++  'Trả nợ tín dụng Sacombank',
+   'Thu nhập',
+   'Khác',
+ ] as const;
+@@ -29,6 +31,8 @@ export const NETLOG_CATEGORY_STYLES: Record<string, NetLogCategoryStyle> = {
+   'Học tập': { backgroundColor: '#E3E7FD', color: '#303F9F', borderColor: '#B8C2F5' },
+   'Sức khỏe': { backgroundColor: '#E0F2F1', color: '#00695C', borderColor: '#A7D8D2' },
+   'Chuyển khoản': { backgroundColor: '#F3E8FD', color: '#681DA8', borderColor: '#DEC3F5' },
++  'Trả nợ tín dụng HSBC': { backgroundColor: '#FADBD8', color: '#922B21', borderColor: '#F1948A' },
++  'Trả nợ tín dụng Sacombank': { backgroundColor: '#D6EAF8', color: '#154360', borderColor: '#AED6F1' },
+   'Thu nhập': { backgroundColor: '#E6F4EA', color: '#137333', borderColor: '#A8DAB5' },
+   'Khác': { backgroundColor: '#F1F3F4', color: '#5F6368', borderColor: '#DADCE0' },
+ };
+```
+
 ## [prm192-hsbc-perf-cache-polling] Tăng tốc HSBC Sao Kê: cache Worker 30 giây theo chủ sở hữu và tự tải lại mỗi 60 giây khi tab đang mở
 <!-- coding-task id=prm192-hsbc-perf-cache-polling -->
 

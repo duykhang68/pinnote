@@ -8,6 +8,8 @@ export const NETLOG_CATEGORIES = [
   'Học tập',
   'Sức khỏe',
   'Chuyển khoản',
+  'Trả nợ tín dụng HSBC',
+  'Trả nợ tín dụng Sacombank',
   'Thu nhập',
   'Khác',
 ] as const;
@@ -29,6 +31,8 @@ export const NETLOG_CATEGORY_STYLES: Record<string, NetLogCategoryStyle> = {
   'Học tập': { backgroundColor: '#E3E7FD', color: '#303F9F', borderColor: '#B8C2F5' },
   'Sức khỏe': { backgroundColor: '#E0F2F1', color: '#00695C', borderColor: '#A7D8D2' },
   'Chuyển khoản': { backgroundColor: '#F3E8FD', color: '#681DA8', borderColor: '#DEC3F5' },
+  'Trả nợ tín dụng HSBC': { backgroundColor: '#FADBD8', color: '#922B21', borderColor: '#F1948A' },
+  'Trả nợ tín dụng Sacombank': { backgroundColor: '#D6EAF8', color: '#154360', borderColor: '#AED6F1' },
   'Thu nhập': { backgroundColor: '#E6F4EA', color: '#137333', borderColor: '#A8DAB5' },
   'Khác': { backgroundColor: '#F1F3F4', color: '#5F6368', borderColor: '#DADCE0' },
 };
