@@ -1,0 +1,15 @@
+# Nhật ký lập trình: Changelog monitor tự co giãn mọi tab Sheet HSBC — rộng theo loại cột, wrap đúng chỗ [PRM-187]
+
+## Vấn đề
+
+Sheet HSBC Balance Tracker (nguồn sự thật cho cả saokett lẫn HSBC Sao Kê) ngày càng dài và rộng bất kiểm soát: cột `raw_message` dài khiến hàng phình hoặc chữ bị cắt, các cột ngày/tiền khi tự giãn mặc định của Google Sheets lúc quá rộng lúc quá hẹp, nhìn tổng thể xô lệch. Yêu cầu bổ sung vào cuối `gas/changelog.gs` (module monitor chỉ-đọc đã có) cơ chế tự co giãn toàn bộ workbook — mọi tab — luôn đẹp, không méo mó, không wrap thiếu tự nhiên — với ràng buộc tối thượng không được thay đổi bất kỳ giá trị ô nào trên tab `Transactions`.
+
+## Quyết định thiết kế
+
+Định dạng phải là hàm thuần hình thức, tách bạch khỏi logic snapshot/diff: `beautifyAllTabs_()` duyệt mọi tab không rỗng của workbook và áp nhất quán bốn quyết định. Thứ nhất, bề rộng cột theo **loại dữ liệu của header** thay vì để Sheets đoán: các cột đã biết có bề rộng cố định hợp lý (`raw_message` 520px, `tx_id` 190px, các cột ngày 165–175px, cột tiền 135–155px, `details` 420px, `old_value`/`new_value` 240px), còn cột lạ được ước lượng từ độ dài nội dung mẫu (tối đa 200 dòng đầu) rồi kẹp trong biên 90–260px để không bao giờ quá rộng hay quá hẹp. Thứ hai, wrap chỉ bật cho các cột văn bản dài (`raw_message`, `details`, `old_value`, `new_value`), mọi cột còn lại đặt CLIP để giao dịch/số tiền không bao giờ tràn/đè sang ô kế. Thứ ba, đóng băng hàng header trên mọi tab có dữ liệu. Thứ tư, `autoResizeRows` cho các hàng có cột wrap để chiều cao hàng ôm đúng số dòng chữ. Hàm được gọi từ `setupChangelogMonitor()` (áp ngay khi cài) và ở cuối mỗi lượt `monitorChangelog()`, lỗi trên một tab chỉ được log và bỏ qua tab đó chứ không làm gãy luồng giám sát.
+
+## Kiểm chứng & Bài học
+
+Kiểm chứng bằng harness Node giả lập môi trường GAS với workbook giả hai tab: chạy `setupChangelogMonitor()` + `monitorChangelog()` cho thấy mọi cột của `Transactions` và `Changelog` nhận đúng bề rộng chuẩn (kể cả `raw_message` 520 và `details` 420), cột văn bản dài được đặt WRAP, `autoResizeRows` chạy, hàng header được đóng băng sau lượt đầu, dòng BASELINE vẫn ghi đúng và — quan trọng nhất — toàn bộ giá trị ô của tab `Transactions` nguyên vẹn từng ký tự (harness gắn chốt chặn mọi lệnh ghi giá trị lên tab nguồn). Một lần chạy đầu còn phát hiện harness thiếu enum `WrapStrategy` khiến hàm ném lỗi giữa chừng; chính cơ chế bắt lỗi theo từng tab đã giữ monitor sống sót, và sau khi bổ sung enum vào stub, toàn bộ assert đạt. Quy trình đóng gói: `coding:update` PRM-187, append Google Sheet, commit `[PRM-187]` push thẳng `main`.
+
+Bài học: (1) “đẹp” trong spreadsheet vận hành nên được mã hoá thành hàm idempotent chạy kèm chu kỳ giám sát sẵn có thay vì chỉnh tay một lần — dữ liệu mới thêm vào sẽ tự được định dạng lại đúng chuẩn ở lượt kế tiếp; (2) định dạng theo ngữ nghĩa cột (đã biết loại dữ liệu) tốt hơn hẳn auto-fit mù theo nội dung, vì cảm tính của Sheets không phân biệt cột tiền với cột văn bản; (3) tách bạch ghi-hình-thức khỏi ghi-dữ-liệu cho phép áp dụng định dạng lên cả tab nguồn sự thật mà vẫn giữ nguyên bất biến “reader không sửa dữ liệu gốc” đã chốt từ trước.
