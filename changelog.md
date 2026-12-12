@@ -99,6 +99,53 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.1+494.44248ac] — 2 commits lên production
+<!-- deploy-entry sha=44248ac7444718a5727bb806b87c5a983507cd30 version=v2026.12.13.1+494.44248ac run=49010965769 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 01:36:48 GMT+7 (2026-12-12T18:36:48.342Z)
+- **Commit deploy:** `44248ac7444718a5727bb806b87c5a983507cd30` (ordinal 494)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49010965769 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 21 file thay đổi · +269 / −186 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `44248ac` (ui) VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PRM-246]
+
+**docs**
+
+- `999eb29` (changelog) record successful Cloudflare deploy 4333c83 [PRM-243] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 6 | 0 |
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 34 | 0 |
+| A | `content/internal-techblog/0071-three-hotfixes-vi-root-jump-ledger.md` | 53 | 0 |
+| M | `public/_redirects` | 2 | 0 |
+| M | `src/App.tsx` | 25 | 39 |
+| M | `src/components/BlogView.tsx` | 1 | 1 |
+| M | `src/components/BrandIdentityView.tsx` | 2 | 10 |
+| M | `src/components/BrandScreenPreviews.tsx` | 1 | 1 |
+| M | `src/components/FinPocketView.tsx` | 17 | 1 |
+| M | `src/components/LabubuPetCuddle.tsx` | 2 | 2 |
+| M | `src/components/MarkdownSlashEditor.tsx` | 1 | 1 |
+| M | `src/components/NetLogV2View.tsx` | 1 | 1 |
+| M | `src/components/NotePrintModal.tsx` | 1 | 1 |
+| M | `src/components/PricingLivePreview.tsx` | 1 | 1 |
+| M | `src/components/ReceiptModal.tsx` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 94 | 1 |
+| M | `src/lib/d1I18n.ts` | 1 | 1 |
+| M | `src/lib/seoEngine.ts` | 5 | 3 |
+| M | `src/lib/smartJump.ts` | 13 | 115 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+
 ## [v2026.12.12.72+492.4333c83] — 3 commits lên production
 <!-- deploy-entry sha=4333c838ed77c27df862f92eed57cf9dbdf826f4 version=v2026.12.12.72+492.4333c83 run=48989782412 -->
 

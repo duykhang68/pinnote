@@ -6,9 +6,179 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T15:11:03.140Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T18:36:48.384Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-44248ac",
+  "version": "v2026.12.13.1+494.44248ac",
+  "publicVersion": "v2026.12.13.1",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 01:36:48 GMT+7",
+  "recordedAtIso": "2026-12-12T18:36:48.342Z",
+  "sha": "44248ac7444718a5727bb806b87c5a983507cd30",
+  "shortSha": "44248ac",
+  "ordinal": 494,
+  "runId": "49010965769",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49010965769",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 21,
+  "additions": 269,
+  "deletions": 186,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "44248ac",
+    "type": "feat",
+    "scope": "ui",
+    "label": "VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PRM-246]",
+    "body": ""
+   },
+   {
+    "shortSha": "999eb29",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4333c83 [PRM-243] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0071-three-hotfixes-vi-root-jump-ledger.md",
+    "additions": 53,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_redirects",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 25,
+    "deletions": 39
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 2,
+    "deletions": 10
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandScreenPreviews.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/FinPocketView.tsx",
+    "additions": 17,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/LabubuPetCuddle.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownSlashEditor.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/NotePrintModal.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/PricingLivePreview.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/ReceiptModal.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 94,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/d1I18n.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/smartJump.ts",
+    "additions": 13,
+    "deletions": 115
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   }
+  ],
+  "previousSha": "4333c838ed77c27df862f92eed57cf9dbdf826f4"
+ },
  {
   "id": "deploy-4333c83",
   "version": "v2026.12.12.72+492.4333c83",
@@ -20238,6 +20408,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-44248ac",
+  "version": "v2026.12.13.1",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Ui — VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PR…",
+  "titleEn": "Ui — VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PR…",
+  "changesVi": [
+   "Ui — VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PRM-246]"
+  ],
+  "changesEn": [
+   "Ui — VI-first UI, root /pinnote canonicalization, no smart-jump, FinPocket 3-row ledger [PRM-244][PRM-245][PRM-246]"
+  ],
+  "sourceSha": "44248ac7444718a5727bb806b87c5a983507cd30",
+  "sourceShortSha": "44248ac"
+ },
  {
   "id": "auto-c79e7d4",
   "version": "v2026.12.12.71",
