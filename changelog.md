@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.62+457.f6dc363] — 2 commits lên production
+<!-- deploy-entry sha=f6dc3630c33994de1bb33d078e14d4ce11f4960c version=v2026.12.12.62+457.f6dc363 run=48969131445 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 18:32:46 GMT+7 (2026-12-12T11:32:46.488Z)
+- **Commit deploy:** `f6dc3630c33994de1bb33d078e14d4ce11f4960c` (ordinal 457)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48969131445 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 8 file thay đổi · +2399 / −9 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `f6dc363` (admin) Polar revenue & D1 reconciliation page using live Polar API [PRM-231]
+
+**docs**
+
+- `e6012a0` (changelog) record successful Cloudflare deploy 6a115f1 [PRM-230] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 3 |
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 855 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 27 | 1 |
+| A | `src/components/admin/AdminRevenuePolarTab.tsx` | 869 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 546 | 0 |
+
 ## [v2026.12.12.61+455.6a115f1] — 2 commits lên production
 <!-- deploy-entry sha=6a115f133c893ec1e44180907f91d42894299f57 version=v2026.12.12.61+455.6a115f1 run=48965786371 -->
 

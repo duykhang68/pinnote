@@ -6,9 +6,101 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T10:56:22.651Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T11:32:46.526Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f6dc363",
+  "version": "v2026.12.12.62+457.f6dc363",
+  "publicVersion": "v2026.12.12.62",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 18:32:46 GMT+7",
+  "recordedAtIso": "2026-12-12T11:32:46.488Z",
+  "sha": "f6dc3630c33994de1bb33d078e14d4ce11f4960c",
+  "shortSha": "f6dc363",
+  "ordinal": 457,
+  "runId": "48969131445",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48969131445",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 8,
+  "additions": 2399,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "f6dc363",
+    "type": "feat",
+    "scope": "admin",
+    "label": "Polar revenue & D1 reconciliation page using live Polar API [PRM-231]",
+    "body": ""
+   },
+   {
+    "shortSha": "e6012a0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6a115f1 [PRM-230] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 855,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 27,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/components/admin/AdminRevenuePolarTab.tsx",
+    "additions": 869,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 546,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "6a115f133c893ec1e44180907f91d42894299f57"
+ },
  {
   "id": "deploy-6a115f1",
   "version": "v2026.12.12.61+455.6a115f1",
@@ -18929,6 +19021,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f6dc363",
+  "version": "v2026.12.12.62",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Admin — Polar revenue & D1 reconciliation page using live Polar API [PRM-231]",
+  "titleEn": "Admin — Polar revenue & D1 reconciliation page using live Polar API [PRM-231]",
+  "changesVi": [
+   "Admin — Polar revenue & D1 reconciliation page using live Polar API [PRM-231]"
+  ],
+  "changesEn": [
+   "Admin — Polar revenue & D1 reconciliation page using live Polar API [PRM-231]"
+  ],
+  "sourceSha": "f6dc3630c33994de1bb33d078e14d4ce11f4960c",
+  "sourceShortSha": "f6dc363"
+ },
  {
   "id": "auto-f870814",
   "version": "v2026.12.12.60",
