@@ -695,9 +695,10 @@ async function handleNetlogCategory(request: Request, env: Env): Promise<Respons
     return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
   }
   // Fixed list labels plus free-text custom labels (the 'Khác'/Other flow):
-  // any non-empty trimmed name up to 30 chars. Admin-only endpoint above.
-  if (!category || category.length > 30) {
-    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 30 ký tự).', 'Invalid category (up to 30 characters).', lang);
+  // any non-empty trimmed name up to 25 chars (matches the longest preset
+  // label, so custom chips never exceed the widest system chip).
+  if (!category || category.length > 25) {
+    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 25 ký tự).', 'Invalid category (up to 25 characters).', lang);
   }
   await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
   await env.PINNOTE_DB.prepare(

@@ -24,7 +24,7 @@ interface NetLogV2ViewProps {
 }
 
 /** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
-const CUSTOM_LABEL_MAX_LENGTH = 30;
+const CUSTOM_LABEL_MAX_LENGTH = 25;
 
 const MONO_STYLE: React.CSSProperties = {
   fontFamily: '"JetBrains Mono", monospace',

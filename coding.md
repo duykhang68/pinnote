@@ -51,6 +51,63 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [custom-label-max-25] Chốt nhãn tự do tối đa 25 ký tự (khớp nhãn preset dài nhất) cho luồng Khác
+<!-- coding-task id=custom-label-max-25 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 11:13:07 GMT+7 (2026-12-12T04:13:07.966Z)
+- **HEAD lúc ghi:** `7a17bb8103471475e9cb6b2f809a82caffddf102` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +5 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Cap free-text custom labels at 25 characters (matching the longest preset label)
+- **VI:** Sau bản 30 ký tự (7a17bb8), chốt lại 25 ký tự theo UX: 25 = độ dài nhãn preset dài nhất hệ thống (Trả nợ tín dụng Sacombank), chip 10px bold ≈161px <50% hàng mobile 340px, dòng ngày giờ + chip vừa với dư địa cho dấu tiếng Việt; 30 ký tự chip ≈190px bắt đầu ép dòng. Đổi CUSTOM_LABEL_MAX_LENGTH 30→25 ở NetLogV2View (ô nhập luồng Khác + bộ đếm x/25) và validation Worker >25→400 kèm thông điệp 25 ký tự. Kiểm chứng: tsc xanh, audit-locale 0, build:cloudflare xanh, _worker.js chứa Invalid category (up to 25 characters).
+- **EN:** After the 30-char version (7a17bb8), settle on 25 characters by UX math: 25 equals the longest preset label in the system (Trả nợ tín dụng Sacombank), its 10px-bold chip is ~161px (<50% of a 340px mobile row) leaving slack for the date-time on the same row and wide Vietnamese glyphs; 30 chars (~190px chip) starts squeezing. CUSTOM_LABEL_MAX_LENGTH 30→25 in NetLogV2View (Other-flow input + x/25 counter) and Worker validation >25→400 with the 25-character message. Verified: green tsc, 0 audit-locale violations, green build:cloudflare, _worker.js contains 'Invalid category (up to 25 characters)'.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 1 | 1 |
+| M | `worker/index.ts` | 4 | 3 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 313a293..a802661 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -24,7 +24,7 @@ interface NetLogV2ViewProps {
+ }
+ 
+ /** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
+-const CUSTOM_LABEL_MAX_LENGTH = 30;
++const CUSTOM_LABEL_MAX_LENGTH = 25;
+ 
+ const MONO_STYLE: React.CSSProperties = {
+   fontFamily: '"JetBrains Mono", monospace',
+diff --git a/worker/index.ts b/worker/index.ts
+index 9568788..7e92102 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -695,9 +695,10 @@ async function handleNetlogCategory(request: Request, env: Env): Promise<Respons
+     return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
+   }
+   // Fixed list labels plus free-text custom labels (the 'Khác'/Other flow):
+-  // any non-empty trimmed name up to 30 chars. Admin-only endpoint above.
+-  if (!category || category.length > 30) {
+-    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 30 ký tự).', 'Invalid category (up to 30 characters).', lang);
++  // any non-empty trimmed name up to 25 chars (matches the longest preset
++  // label, so custom chips never exceed the widest system chip).
++  if (!category || category.length > 25) {
++    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 25 ký tự).', 'Invalid category (up to 25 characters).', lang);
+   }
+   await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
+   await env.PINNOTE_DB.prepare(
+```
+
 ## [custom-label-other-30] Nhãn Khác cho nhập tên tự do (tối đa 30 ký tự) kèm nút Lưu cạnh ô nhập
 <!-- coding-task id=custom-label-other-30 -->
 
