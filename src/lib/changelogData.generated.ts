@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:55:43.438Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:57:33.298Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-1e7a997",
+  "version": "v2026.12.12.45+421.1e7a997",
+  "publicVersion": "v2026.12.12.45",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:57:33 GMT+7",
+  "recordedAtIso": "2026-12-12T04:57:33.266Z",
+  "sha": "1e7a99762632ee7d7016a19a4c42db1ab2d31b61",
+  "shortSha": "1e7a997",
+  "ordinal": 421,
+  "runId": "48933514631",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48933514631",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 150,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "93ac6e0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 655d266 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "1e7a997",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0060 HSBC audit + V2 visual",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0060-hsbc-audit-math-fix-v2-visual.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "655d2661a4051fa43daf698c9d76da0cec4df220"
+ },
  {
   "id": "deploy-655d266",
   "version": "v2026.12.12.44+419.655d266",

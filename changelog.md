@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.45+421.1e7a997] — 2 commits lên production
+<!-- deploy-entry sha=1e7a99762632ee7d7016a19a4c42db1ab2d31b61 version=v2026.12.12.45+421.1e7a997 run=48933514631 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 11:57:33 GMT+7 (2026-12-12T04:57:33.266Z)
+- **Commit deploy:** `1e7a99762632ee7d7016a19a4c42db1ab2d31b61` (ordinal 421)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48933514631 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +150 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `93ac6e0` (changelog) record successful Cloudflare deploy 655d266 [skip ci]
+- `1e7a997` (techblog) publish 0060 HSBC audit + V2 visual
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| A | `content/internal-techblog/0060-hsbc-audit-math-fix-v2-visual.md` | 29 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.12.44+419.655d266] — 2 commits lên production
 <!-- deploy-entry sha=655d2661a4051fa43daf698c9d76da0cec4df220 version=v2026.12.12.44+419.655d266 run=48933357404 -->
 
