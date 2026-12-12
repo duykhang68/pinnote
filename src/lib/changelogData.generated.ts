@@ -6,9 +6,107 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:21:37.260Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:26:13.052Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-9e7e9a2",
+  "version": "v2026.12.12.21+368.9e7e9a2",
+  "publicVersion": "v2026.12.12.21",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:26:13 GMT+7",
+  "recordedAtIso": "2026-12-12T00:26:13.019Z",
+  "sha": "9e7e9a207b43dd749adf882157a5a9e21bac31c2",
+  "shortSha": "9e7e9a2",
+  "ordinal": 368,
+  "runId": "48905657890",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48905657890",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 9,
+  "additions": 211,
+  "deletions": 1,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "9e7e9a2",
+    "type": "feat",
+    "scope": "blog",
+    "label": "publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test",
+    "body": ""
+   },
+   {
+    "shortSha": "d46725b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2db0fed [PRM-208] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/blog/cve-vs-cwe-va-format-ma-dinh-danh-test.vi-en.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md",
+    "additions": 16,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 19,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "2db0fed13a2bef8bd5e39a17f64d66957b9c6b53"
+ },
  {
   "id": "deploy-2db0fed",
   "version": "v2026.12.12.20+366.2db0fed",
@@ -15492,6 +15590,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-9e7e9a2",
+  "version": "v2026.12.12.21",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test",
+  "titleEn": "Blog — publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test",
+  "changesVi": [
+   "Blog — publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test"
+  ],
+  "changesEn": [
+   "Blog — publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test"
+  ],
+  "sourceSha": "9e7e9a207b43dd749adf882157a5a9e21bac31c2",
+  "sourceShortSha": "9e7e9a2"
+ },
  {
   "id": "auto-2db0fed",
   "version": "v2026.12.12.20",

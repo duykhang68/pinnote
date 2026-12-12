@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.21+368.9e7e9a2] — 2 commits lên production
+<!-- deploy-entry sha=9e7e9a207b43dd749adf882157a5a9e21bac31c2 version=v2026.12.12.21+368.9e7e9a2 run=48905657890 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:26:13 GMT+7 (2026-12-12T00:26:13.019Z)
+- **Commit deploy:** `9e7e9a207b43dd749adf882157a5a9e21bac31c2` (ordinal 368)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48905657890 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 9 file thay đổi · +211 / −1 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `9e7e9a2` (blog) publish CVE vs CWE post cve-vs-cwe-va-format-ma-dinh-danh-test
+
+**docs**
+
+- `d46725b` (changelog) record successful Cloudflare deploy 2db0fed [PRM-208] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| A | `content/blog/cve-vs-cwe-va-format-ma-dinh-danh-test.vi-en.md` | 38 | 0 |
+| A | `public/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| A | `src/content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md` | 16 | 0 |
+| M | `src/lib/adminStore.ts` | 19 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.12.20+366.2db0fed] — 2 commits lên production
 <!-- deploy-entry sha=2db0fed13a2bef8bd5e39a17f64d66957b9c6b53 version=v2026.12.12.20+366.2db0fed run=48905092659 -->
 
