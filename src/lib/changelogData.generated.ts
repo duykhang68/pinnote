@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:31:56.668Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:35:45.508Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-077189e",
+  "version": "v2026.12.12.24+375.077189e",
+  "publicVersion": "v2026.12.12.24",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:35:45 GMT+7",
+  "recordedAtIso": "2026-12-12T00:35:45.475Z",
+  "sha": "077189e446a5f28377a9b1f4f76e483232c9aaf2",
+  "shortSha": "077189e",
+  "ordinal": 375,
+  "runId": "48906828527",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48906828527",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 493,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "077189e",
+    "type": "feat",
+    "scope": "branding",
+    "label": "collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]",
+    "body": ""
+   },
+   {
+    "shortSha": "f933b6c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ceb8aea [PRM-210] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 52,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 140,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 84,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 217,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ceb8aeaaae3499426122497ccd41504b85f05268"
+ },
  {
   "id": "deploy-ceb8aea",
   "version": "v2026.12.12.23+373.ceb8aea",
@@ -15895,6 +15963,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-077189e",
+  "version": "v2026.12.12.24",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Nhận diện — collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]",
+  "titleEn": "Branding — collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]",
+  "changesVi": [
+   "Nhận diện — collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]"
+  ],
+  "changesEn": [
+   "Branding — collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]"
+  ],
+  "sourceSha": "077189e446a5f28377a9b1f4f76e483232c9aaf2",
+  "sourceShortSha": "077189e"
+ },
  {
   "id": "auto-ceb8aea",
   "version": "v2026.12.12.23",

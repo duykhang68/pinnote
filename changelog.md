@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.24+375.077189e] — 2 commits lên production
+<!-- deploy-entry sha=077189e446a5f28377a9b1f4f76e483232c9aaf2 version=v2026.12.12.24+375.077189e run=48906828527 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:35:45 GMT+7 (2026-12-12T00:35:45.475Z)
+- **Commit deploy:** `077189e446a5f28377a9b1f4f76e483232c9aaf2` (ordinal 375)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48906828527 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +493 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `077189e` (branding) collapsed Color Palette sub-page illustrating every brand-kit color [PRM-211]
+
+**docs**
+
+- `f933b6c` (changelog) record successful Cloudflare deploy ceb8aea [PRM-210] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 52 | 0 |
+| M | `coding.md` | 140 | 0 |
+| M | `src/components/BrandIdentityView.tsx` | 84 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 217 | 1 |
+
 ## [v2026.12.12.23+373.ceb8aea] — 3 commits lên production
 <!-- deploy-entry sha=ceb8aeaaae3499426122497ccd41504b85f05268 version=v2026.12.12.23+373.ceb8aea run=48906358457 -->
 
