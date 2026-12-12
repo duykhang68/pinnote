@@ -51,6 +51,301 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [latest-update-top-section-10] Đưa Latest update thành section độc lập trên cùng: 10 giao dịch gần nhất, lưu nhãn báo thành công và smart badge
+<!-- coding-task id=latest-update-top-section-10 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 10:14:23 GMT+7 (2026-12-12T03:14:23.352Z)
+- **HEAD lúc ghi:** `0fab242486e89e2acbc912a1e9df902fda3d0352` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +122 / −88 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Move Latest update to standalone top section: 10 newest transactions, save-success feedback and smart badges
+- **VI:** Chỉ sửa NetLogV2View.tsx: chuyển Latest update từ trong Transaction ledger thành section độc lập #netlog-latest ngay trên cùng (trên Summary, full-width md:col-span-2 xl:col-span-3), hiện 10 giao dịch mới nhất (sort timestamp đầy đủ desc, slice 10) thay cho 2 ô vào/ra gần nhất. Mỗi dòng: badge ngân hàng, nội dung 1 dòng, số tiền ký màu theo chiều, ngày giờ, và smart badge nhãn thủ công (chip màu category hoặc chip dashed + Gắn nhãn) suy từ tx.category nên tự cập nhật ngay khi lưu ở mọi nơi hiển thị. Bấm dòng chọn giao dịch và cuộn tới picker (id netlog-label-picker). Lưu nhãn thành công (saveNetLogCategory resolve) hiện thanh emerald ✓ Đã lưu nhãn thành công 2,6 giây trong picker, lỗi thì hoàn nguyên + báo lỗi như cũ. Kiểm chứng: tsc xanh, audit-locale 0 vi phạm, build:cloudflare xanh, chunk chứa Cập nhật mới nhất/Đã lưu nhãn thành công/netlog-latest.
+- **EN:** Only NetLogV2View.tsx changed: Latest update moved out of the Transaction ledger into a standalone top section #netlog-latest (above Summary, full width md:col-span-2 xl:col-span-3), showing the 10 newest transactions (full-timestamp desc sort, slice 10) instead of the 2 latest in/out cells. Each row: bank badge, one-line detail, signed amount colored by direction, date-time, and a smart manual-label badge (colored category chip or dashed + Label chip) derived from tx.category so it updates instantly everywhere on save. Clicking a row selects the transaction and scrolls to the picker (id netlog-label-picker). Successful label save (saveNetLogCategory resolved) shows an emerald success bar for 2.6s in the picker; failures roll back with the existing error. Verified: green tsc, 0 audit-locale violations, green build:cloudflare, chunk contains Cập nhật mới nhất/Đã lưu nhãn thành công/netlog-latest.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 122 | 88 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 2801d35..ac9d23c 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -95,6 +95,17 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+   const [categoryError, setCategoryError] = useState('');
+   const [savingCategory, setSavingCategory] = useState(false);
++  const [labelSaved, setLabelSaved] = useState(false);
++  const labelSavedTimerRef = useRef<number | null>(null);
++  useEffect(
++    () => () => {
++      if (labelSavedTimerRef.current !== null) window.clearTimeout(labelSavedTimerRef.current);
++    },
++    []
++  );
++  useEffect(() => {
++    setLabelSaved(false);
++  }, [selectedTxId]);
+   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
+   const [baselineDraft, setBaselineDraft] = useState('');
+   const [savingBaseline, setSavingBaseline] = useState(false);
+@@ -198,38 +209,18 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   });
+   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
+ 
+-  // Latest update strip: newest money-in and money-out across the whole
+-  // ledger (independent of the type filter/search below), newest by the
+-  // full occurred timestamp. Labels shown are the manually tagged ones.
+-  const latestTxByType = (type: 'IN' | 'OUT'): NetLogTransaction | null => {
+-    let best: NetLogTransaction | null = null;
+-    let bestTs = -Infinity;
+-    for (const tx of transactions) {
+-      if (tx.type !== type) continue;
+-      const ts = parseNetLogTimestamp(tx.time);
+-      if (!best || ts > bestTs) {
+-        best = tx;
+-        bestTs = ts;
+-      }
+-    }
+-    return best;
+-  };
+-  const latestUpdateSlots = [
+-    {
+-      id: 'latest-in',
+-      label: t('Tiền vào gần nhất', 'Latest money in'),
+-      tx: latestTxByType('IN'),
+-      emptyText: t('Chưa có tiền vào', 'No incoming money yet'),
+-      color: '#34A853',
+-    },
+-    {
+-      id: 'latest-out',
+-      label: t('Tiền ra gần nhất', 'Latest money out'),
+-      tx: latestTxByType('OUT'),
+-      emptyText: t('Chưa có tiền ra', 'No outgoing money yet'),
+-      color: '#EA4335',
+-    },
+-  ];
++  // Latest update: the 10 newest transactions across the whole ledger
++  // (independent of the type filter/search below), newest first by the
++  // full occurred timestamp. Labels shown are the manually tagged ones;
++  // each row's badge derives from tx.category, so it updates the moment a
++  // label is saved (optimistic state) in every place the tx is rendered.
++  const latestTransactions = useMemo(
++    () =>
++      [...transactions]
++        .sort((a, b) => parseNetLogTimestamp(b.time) - parseNetLogTimestamp(a.time))
++        .slice(0, 10),
++    [transactions]
++  );
+   const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
+ 
+   const filterTabs = [
+@@ -258,6 +249,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     if (!data || savingCategory) return;
+     const previous = data;
+     setCategoryError('');
++    setLabelSaved(false);
+     setSavingCategory(true);
+     setData({
+       ...data,
+@@ -265,6 +257,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     });
+     try {
+       await saveNetLogCategory(txId, category);
++      setLabelSaved(true);
++      if (labelSavedTimerRef.current !== null) window.clearTimeout(labelSavedTimerRef.current);
++      labelSavedTimerRef.current = window.setTimeout(() => setLabelSaved(false), 2600);
+     } catch (err) {
+       setData(previous);
+       setCategoryError(err instanceof Error ? err.message : t('Không lưu được nhãn — thử lại sau.', 'Could not save the label — retry later.'));
+@@ -570,6 +565,89 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+       </header>
+ 
+       <main className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-3 sm:p-4 items-start">
++        {isSignedIn && (
++          <section
++            id="netlog-latest"
++            aria-label={t('Cập nhật mới nhất', 'Latest update')}
++            className="bg-white border border-[#DADCE0] scroll-mt-4 md:col-span-2 xl:col-span-3"
++          >
++            <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0] flex items-center gap-1.5">
++              <span aria-hidden="true" className="inline-block h-[8px] w-[8px] shrink-0 bg-[#34A853]" />
++              <span className="flex-1">{t('Cập nhật mới nhất', 'Latest update')}</span>
++              {loadState === 'ready' && (
++                <span className="text-[11px] font-medium text-[#5F6368]" style={MONO_STYLE}>
++                  {latestTransactions.length} {t('gần nhất', 'latest')}
++                </span>
++              )}
++            </h2>
++            {isLoading ? (
++              <div aria-hidden="true" className="px-3.5 py-3 space-y-2">
++                <div className="h-[52px] bg-[#F1F3F4]" />
++                <div className="h-[52px] bg-[#F1F3F4]" />
++                <div className="h-[52px] bg-[#F1F3F4]" />
++              </div>
++            ) : loadState === 'ready' && latestTransactions.length > 0 ? (
++              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#DADCE0]">
++                {latestTransactions.map((tx) => {
++                  const isIn = tx.type === 'IN';
++                  const isSelected = selectedTxId === tx.messageId;
++                  return (
++                    <button
++                      key={tx.messageId}
++                      type="button"
++                      onClick={() => {
++                        setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId));
++                        window.requestAnimationFrame(() =>
++                          document.getElementById('netlog-label-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
++                        );
++                      }}
++                      title={tx.rawContent}
++                      aria-pressed={isSelected}
++                      className={`bg-white min-w-0 px-3 py-2.5 text-left cursor-pointer ${isSelected ? 'bg-[#E8F0FE]' : 'hover:bg-[#F8F9FA]'}`}
++                    >
++                      <span className="flex items-center gap-2">
++                        <span
++                          aria-hidden="true"
++                          className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0"
++                          style={MONO_STYLE}
++                        >
++                          {tx.bank}
++                        </span>
++                        <span className="flex-1 min-w-0 text-xs leading-snug truncate text-[#202124]">{tx.rawContent}</span>
++                        <span
++                          className="text-[13px] font-bold whitespace-nowrap shrink-0"
++                          style={{ ...MONO_STYLE, color: isIn ? '#34A853' : '#EA4335' }}
++                        >
++                          {formatSignedVnd(tx.amount)}
++                        </span>
++                      </span>
++                      <span className="mt-1 flex items-center gap-2">
++                        <span className="text-[11px] text-[#5F6368] whitespace-nowrap overflow-hidden" style={MONO_STYLE}>
++                          {tx.time}
++                        </span>
++                        <span className="ml-auto shrink-0">
++                          {tx.category ? (
++                            <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
++                              {tx.category}
++                            </span>
++                          ) : (
++                            <span className="inline-block px-1.5 py-0.5 border border-dashed border-[#DADCE0] bg-[#F8F9FA] text-[10px] font-bold text-[#5F6368]">
++                              {t('+ Gắn nhãn', '+ Label')}
++                            </span>
++                          )}
++                        </span>
++                      </span>
++                    </button>
++                  );
++                })}
++              </div>
++            ) : loadState === 'ready' ? (
++              <p className="m-0 px-3.5 py-3 text-[11px] leading-snug text-[#5F6368]">
++                {t('Chưa có giao dịch nào', 'No transactions yet')}
++              </p>
++            ) : null}
++          </section>
++        )}
+         <section
+           id="netlog-summary"
+           aria-label={t('Tổng quan', 'Summary')}
+@@ -840,61 +918,6 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Sổ giao dịch', 'Transaction ledger')}
+           </h2>
+-          {isSignedIn && loadState === 'ready' && (
+-            <div className="px-3.5 py-3 border-b border-[#DADCE0]" aria-label={t('Cập nhật mới nhất', 'Latest update')}>
+-              <h3 className="m-0 mb-2 flex items-center gap-1.5 text-[12px] font-bold">
+-                <span aria-hidden="true" className="inline-block h-[8px] w-[8px] shrink-0 bg-[#34A853]" />
+-                {t('Cập nhật mới nhất', 'Latest update')}
+-              </h3>
+-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#DADCE0] border border-[#DADCE0]">
+-                {latestUpdateSlots.map((slot) => {
+-                  const tx = slot.tx;
+-                  return (
+-                    <button
+-                      key={slot.id}
+-                      type="button"
+-                      disabled={!tx}
+-                      onClick={() => tx && setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
+-                      title={tx ? tx.rawContent : undefined}
+-                      className="bg-white min-w-0 px-3 py-2.5 text-left cursor-pointer disabled:cursor-default"
+-                    >
+-                      <span className="flex items-center justify-between gap-2">
+-                        <span className="text-[11px] font-semibold text-[#5F6368] whitespace-nowrap">{slot.label}</span>
+-                        {tx && (
+-                          <span className="text-[13px] font-bold whitespace-nowrap" style={{ ...MONO_STYLE, color: slot.color }}>
+-                            {formatSignedVnd(tx.amount)}
+-                          </span>
+-                        )}
+-                      </span>
+-                      {tx ? (
+-                        <>
+-                          <span className="mt-1 block text-[11px] text-[#5F6368] whitespace-nowrap overflow-hidden" style={MONO_STYLE}>
+-                            {tx.time}
+-                          </span>
+-                          <span className="mt-1 block text-xs leading-snug break-words line-clamp-2 text-[#202124]">
+-                            {tx.rawContent}
+-                          </span>
+-                          <span className="mt-1.5 block">
+-                            {tx.category ? (
+-                              <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
+-                                {tx.category}
+-                              </span>
+-                            ) : (
+-                              <span className="inline-block px-1.5 py-0.5 border border-[#DADCE0] bg-[#F8F9FA] text-[10px] font-bold text-[#5F6368]">
+-                                {t('Chưa gắn nhãn', 'Unlabeled')}
+-                              </span>
+-                            )}
+-                          </span>
+-                        </>
+-                      ) : (
+-                        <span className="mt-1 block text-[11px] leading-snug text-[#5F6368]">{slot.emptyText}</span>
+-                      )}
+-                    </button>
+-                  );
+-                })}
+-              </div>
+-            </div>
+-          )}
+           {isSignedIn && loadState !== 'error' && (
+             <div className="px-3.5 pt-3 pb-2.5 border-b border-[#DADCE0]">
+               <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
+@@ -935,7 +958,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+             </div>
+           )}
+           {selectedTx && isSignedIn && (
+-            <div className="px-3.5 py-2.5 border-b border-[#DADCE0]">
++            <div id="netlog-label-picker" className="px-3.5 py-2.5 border-b border-[#DADCE0] scroll-mt-4">
+               <div className="text-[11px] font-semibold mb-1.5">
+                 {t('Gắn nhãn cho giao dịch đã chọn', 'Label the selected transaction')}
+               </div>
+@@ -960,6 +983,17 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   );
+                 })}
+               </div>
++              {labelSaved && !categoryError && (
++                <div
++                  role="status"
++                  className="mt-2 flex items-center gap-2 border px-2.5 py-2 bg-[#E6F4EA] border-[#A8DAB5] text-[#137333] text-[11px] font-bold"
++                >
++                  <span aria-hidden="true" className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px]" style={MONO_STYLE}>
++                    ✓
++                  </span>
++                  {t('Đã lưu nhãn thành công', 'Label saved successfully')}
++                </div>
++              )}
+               {categoryError && (
+                 <p role="alert" className="m-0 mt-1.5 text-[11px] leading-snug text-[#EA4335]">
+                   {categoryError}
+```
+
 ## [latest-update-hsbc-ledger] Thêm section Latest update trên đầu Transaction ledger: tiền vào và tiền ra gần nhất kèm nhãn thủ công
 <!-- coding-task id=latest-update-hsbc-ledger -->
 
