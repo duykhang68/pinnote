@@ -99,6 +99,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.25+377.adfe379] — 2 commits lên production
+<!-- deploy-entry sha=adfe37970b36e25c3375c8de7c70bd5005a510f5 version=v2026.12.12.25+377.adfe379 run=48907343850 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:39:48 GMT+7 (2026-12-12T00:39:48.931Z)
+- **Commit deploy:** `adfe37970b36e25c3375c8de7c70bd5005a510f5` (ordinal 377)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48907343850 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 14 file thay đổi · +1105 / −10 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `adfe379` (i18n) pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]
+
+**docs**
+
+- `cc31767` (changelog) record successful Cloudflare deploy 077189e [PRM-211] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.github/workflows/i18n-sheet-sync.yml` | 47 | 0 |
+| M | `architecture.md` | 7 | 3 |
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 343 | 0 |
+| A | `locale-map.md` | 49 | 0 |
+| M | `package.json` | 2 | 0 |
+| A | `scripts/extract-locale.mjs` | 113 | 0 |
+| A | `scripts/lib-google-sheet.mjs` | 80 | 0 |
+| A | `scripts/sync-sheet-to-d1.mjs` | 68 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 27 | 2 |
+| A | `src/components/admin/AdminI18nSyncTab.tsx` | 130 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 121 | 0 |
+
 ## [v2026.12.12.24+375.077189e] — 2 commits lên production
 <!-- deploy-entry sha=077189e446a5f28377a9b1f4f76e483232c9aaf2 version=v2026.12.12.24+375.077189e run=48906828527 -->
 

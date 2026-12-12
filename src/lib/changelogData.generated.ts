@@ -6,9 +6,137 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:35:45.508Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:39:48.969Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-adfe379",
+  "version": "v2026.12.12.25+377.adfe379",
+  "publicVersion": "v2026.12.12.25",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:39:48 GMT+7",
+  "recordedAtIso": "2026-12-12T00:39:48.931Z",
+  "sha": "adfe37970b36e25c3375c8de7c70bd5005a510f5",
+  "shortSha": "adfe379",
+  "ordinal": 377,
+  "runId": "48907343850",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48907343850",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 14,
+  "additions": 1105,
+  "deletions": 10,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "adfe379",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]",
+    "body": ""
+   },
+   {
+    "shortSha": "cc31767",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 077189e [PRM-211] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".github/workflows/i18n-sheet-sync.yml",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 7,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 343,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "locale-map.md",
+    "additions": 49,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 2,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/extract-locale.mjs",
+    "additions": 113,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/lib-google-sheet.mjs",
+    "additions": 80,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/sync-sheet-to-d1.mjs",
+    "additions": 68,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 27,
+    "deletions": 2
+   },
+   {
+    "status": "A",
+    "path": "src/components/admin/AdminI18nSyncTab.tsx",
+    "additions": 130,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 121,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "077189e446a5f28377a9b1f4f76e483232c9aaf2"
+ },
  {
   "id": "deploy-077189e",
   "version": "v2026.12.12.24+375.077189e",
@@ -15963,6 +16091,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-adfe379",
+  "version": "v2026.12.12.25",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ngôn ngữ — pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]",
+  "titleEn": "I18n — pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]",
+  "changesVi": [
+   "Ngôn ngữ — pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]"
+  ],
+  "changesEn": [
+   "I18n — pipeline locale-map — extract EN ra TSV/Sheet, Sheet -> D1 qua Worker+cron, /admin/i18n [PRM-212]"
+  ],
+  "sourceSha": "adfe37970b36e25c3375c8de7c70bd5005a510f5",
+  "sourceShortSha": "adfe379"
+ },
  {
   "id": "auto-077189e",
   "version": "v2026.12.12.24",
