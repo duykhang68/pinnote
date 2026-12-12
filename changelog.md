@@ -99,6 +99,33 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.54+440.3d90cbc] — 2 commits lên production
+<!-- deploy-entry sha=3d90cbc595ee42cf029f8f652bbffa88c59efc61 version=v2026.12.12.54+440.3d90cbc run=48943720401 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 13:51:00 GMT+7 (2026-12-12T06:51:00.778Z)
+- **Commit deploy:** `3d90cbc595ee42cf029f8f652bbffa88c59efc61` (ordinal 440)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48943720401 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +180 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `2f6ebef` (changelog) record successful Cloudflare deploy 4406ceb [skip ci]
+- `3d90cbc` (techblog) publish 0063 blog CWV hot-fix + 0064 custom label 75/orange/IME
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| A | `content/internal-techblog/0063-blog-perf-cwv-split.md` | 26 | 0 |
+| A | `content/internal-techblog/0064-custom-label-75-orange-ime.md` | 26 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+
 ## [v2026.12.12.53+438.4406ceb] — 2 commits lên production
 <!-- deploy-entry sha=4406ceb083aa5b3aee74bd4d39ff4761b1516bd9 version=v2026.12.12.53+438.4406ceb run=48943435461 -->
 

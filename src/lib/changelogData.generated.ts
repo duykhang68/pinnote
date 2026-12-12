@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:47:54.177Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:51:00.804Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3d90cbc",
+  "version": "v2026.12.12.54+440.3d90cbc",
+  "publicVersion": "v2026.12.12.54",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:51:00 GMT+7",
+  "recordedAtIso": "2026-12-12T06:51:00.778Z",
+  "sha": "3d90cbc595ee42cf029f8f652bbffa88c59efc61",
+  "shortSha": "3d90cbc",
+  "ordinal": 440,
+  "runId": "48943720401",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48943720401",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 180,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "2f6ebef",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4406ceb [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3d90cbc",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0063 blog CWV hot-fix + 0064 custom label 75/orange/IME",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0063-blog-perf-cwv-split.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0064-custom-label-75-orange-ime.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "4406ceb083aa5b3aee74bd4d39ff4761b1516bd9"
+ },
  {
   "id": "deploy-4406ceb",
   "version": "v2026.12.12.53+438.4406ceb",
