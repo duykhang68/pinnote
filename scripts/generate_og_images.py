@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -192,7 +193,7 @@ STATIC_PAGES = [
       "GHI CHÚ HAI MÀN HÌNH 780PX", "NHANH · PHẲNG · ĐỒNG BỘ ĐA THIẾT BỊ", "780PX DUO", "SHDAY.APP",
       "Ghi nhanh · Lưu tức thì · Đồng bộ đa thiết bị", "MIỄN PHÍ · PRO · TRỌN ĐỜI",
       "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
-      "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices."),
+      "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì."),
     P("/features/iphone-duo-tablet", "features", "home",
       "iPhone Duo & iPad: hai màn hình, một mạch ghi chú",
       "TÍNH NĂNG CHO MÀN HÌNH ĐÔI", "780PX DUO · 390PX ĐƠN · IPAD", "IPHONE DUO", "SHDAY.APP/FEATURES",
@@ -384,7 +385,20 @@ def first_paragraph(text: str) -> str:
                 break
             continue
         body.append(stripped)
-    return " ".join(body)[:200]
+    return meta_description(" ".join(body))
+
+
+def meta_description(text: str, limit: int = 160) -> str:
+    """Plain-text meta description: strip inline Markdown (links, bold,
+    italics, code) so crawler stubs never show raw `**`, then cut at a word
+    boundary within `limit` chars instead of mid-word."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"(\*\*|__|\*|`)", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:—–-")
+    return f"{cut}…"
 
 
 def slug_for_file(path: Path) -> str:

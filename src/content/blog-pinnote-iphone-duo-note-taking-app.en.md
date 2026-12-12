@@ -148,5 +148,18 @@ The best note-taking app for iPhone Duo is the one that lets you capture immedia
 Hãy bắt đầu bằng [trang sản phẩm SHDAY Pinnote](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), thử một trang họp và một trang ván đấu, rồi cân nhắc [gói Pack-3](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) khi thói quen đã hình thành. Thông báo chính thức đi kèm nằm tại [mục thông báo trên trang nhận diện thương hiệu](https://shday.app/branding-identity#notices).
 Start with the [SHDAY Pinnote product page](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), try one meeting page and one match page, then consider the [Pack-3 plan](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) once the habit sticks. The companion official notice lives in the [notices section of the brand identity page](https://shday.app/branding-identity#notices).
 
+## Đọc thêm
+## Related Reading
+
+Nếu bạn muốn so sánh kỹ hơn trước khi chọn, đây là bộ tiêu chí chọn app thích hợp với iPhone Duo, phép thử tốc độ của một ứng dụng note cho DUO iPhone và luồng ghi hai bên:
+If you want to compare more closely before choosing, here are the criteria for the right app for iPhone Duo, a speed test of a notes app for DUO iPhone, and the two-sided capture flow:
+
+- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
+- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
+- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
+- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
+- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
+- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
+
 PinNote là sản phẩm của SHDAY và không phải sản phẩm chính thức của Apple, iPhone Duo, GoodNotes hay Magic The Gathering; mọi tên thương hiệu khác thuộc về chủ sở hữu tương ứng.
 PinNote is an SHDAY product and is not an official product of Apple, iPhone Duo, GoodNotes, or Magic The Gathering; all other brand names belong to their respective owners.

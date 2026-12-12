@@ -31,3 +31,11 @@ Ghi chú tốt cần đường ra tốt. PinNote xuất A4 sạch watermark cho 
 Nếu bạn sở hữu iPhone Duo và thói quen của bạn là ghi — rồi xem lại — rồi ghi tiếp, hãy ưu tiên những ứng dụng tự thích ứng theo bề rộng thật, ghi nhanh không cần lưu thủ công, đồng bộ đa thiết bị và có chế độ tập trung. Đó chính là lý do PinNote tồn tại: một app thích hợp với iPhone Duo theo đúng nghĩa đen, chứ không chỉ là một app điện thoại được phóng to.
 
 [Mở Workspace trên iPhone Duo của bạn](/app) · [Xem các mẫu ghi chú sẵn dùng](/templates) · [Đọc hướng dẫn song ngữ Việt–English](/user-guide/paid)
+
+## Đọc thêm
+
+Chọn xong tiêu chí, bước tiếp theo là xem chúng vận hành ra sao trong thực tế — từ cách ghi hai bên cho tới phép thử tốc độ của một ứng dụng note cho DUO iPhone:
+
+- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
+- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
+- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)

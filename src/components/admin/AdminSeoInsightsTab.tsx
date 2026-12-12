@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getUiTranslation } from '../../lib/uiTranslations';
 import { BarChart3, CheckCircle2, FileText, Globe, Menu, XCircle } from 'lucide-react';
 import type { TechBlogPostEntry } from '../../types/admin';
 import { FALLBACK_SITEMAP_ENTRIES } from '../../lib/sitemapTree';
 import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
 import { parseLocationRoute, resolveRouteSeoMeta } from '../../lib/seoEngine';
+import { resolvePostBody } from '../../lib/blogBodies';
 import {
   analyzeBlogPost,
   analyzeKeywordCoverage,
@@ -50,26 +51,51 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
   const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
-  const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+  // Seed posts ship empty bodyVi/bodyEn (bodies lazy-load per file), so score
+  // against the resolved article bodies — otherwise in-body keyword hits,
+  // headings, word counts and internal links are silently missed.
+  const [scoredPosts, setScoredPosts] = useState<TechBlogPostEntry[]>(publishedPosts);
+  useEffect(() => {
+    let cancelled = false;
+    setScoredPosts(publishedPosts);
+    void Promise.all(
+      publishedPosts.map(async (p) => {
+        const [bodyVi, bodyEn] = await Promise.all([resolvePostBody(p, 'vi'), resolvePostBody(p, 'en')]);
+        return { ...p, bodyVi, bodyEn };
+      })
+    ).then((resolved) => {
+      if (!cancelled) setScoredPosts(resolved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [publishedPosts]);
+
+  // Resolve `/` through the router so the check reads the real public
+  // homepage meta, never the private-workspace fallback.
+  const homeMeta = useMemo(() => {
+    const home = parseLocationRoute('/', '');
+    return resolveRouteSeoMeta(home.tab, home.slug, '/', ORIGIN);
+  }, []);
   const blogIndexMeta = useMemo(() => resolveRouteSeoMeta('blog', null, '/blog', ORIGIN), []);
 
   const keywordRows = useMemo(
     () =>
       analyzeKeywordCoverage({
-        posts: publishedPosts,
+        posts: scoredPosts,
         homeTitle: homeMeta.title,
         homeDescription: homeMeta.description,
         blogIndexDescription: blogIndexMeta.description,
       }),
-    [publishedPosts, homeMeta, blogIndexMeta]
+    [scoredPosts, homeMeta, blogIndexMeta]
   );
 
   const blogAnalyses = useMemo(
     () =>
-      publishedPosts
+      scoredPosts
         .map(analyzeBlogPost)
         .sort((a, b) => b.scorePercent - a.scorePercent),
-    [publishedPosts]
+    [scoredPosts]
   );
 
   const routeHealth = useMemo(() => {

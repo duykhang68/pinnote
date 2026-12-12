@@ -31,3 +31,11 @@ Good notes need a good way out. PinNote exports clean, watermark-free A4 for Lif
 If you own an iPhone Duo and your habit is capture — review — capture again, prioritize apps that adapt to the real width, write fast with no manual save, sync across devices, and offer a focus mode. That is exactly why PinNote exists: an app suited to iPhone Duo in the literal sense, not just a phone app enlarged.
 
 [Open the Workspace on your iPhone Duo](/app) · [Browse ready-made note templates](/templates) · [Read the bilingual Vietnamese–English guide](/user-guide/paid)
+
+## Related reading
+
+Once the criteria are clear, the next step is seeing how they play out in practice — from two-sided capture to a speed test of a notes app for DUO iPhone:
+
+- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
+- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
+- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)

@@ -51,6 +51,430 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-229] SEO blog iPhone Duo: sửa bộ chấm bao phủ từ khóa + tối ưu meta trang chủ và 4 bài Duo
+<!-- coding-task id=PRM-229 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 17:44:32 GMT+7 (2026-12-12T10:44:32.236Z)
+- **HEAD lúc ghi:** `f49629f8264cab4c6dc04a6f8f23a71dfd0234d9` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 13 file · +135 / −21 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** iPhone Duo blog SEO: fix keyword-coverage checker + optimize homepage meta and 4 Duo posts
+- **VI:** Bộ chấm SEO Admin đọc nhầm meta workspace riêng tư (tab notes) thay vì trang chủ, và chấm bài seed với thân bài rỗng; nay resolve '/' qua parseLocationRoute và nạp thân bài bằng resolvePostBody. Thêm câu tiếng Việt chứa đủ 3 cụm vào mô tả trang chủ (seoEngine, index.html, generate_og_images.py, og-routes.json; giữ title EN). Thêm mục Đọc thêm/Related reading liên kết chéo vào 4 bài iPhone Duo (VI+EN). Làm sạch description stub crawler (bỏ markdown, cắt theo từ ≤160 ký tự). KPI bao phủ 0% → 100%, mỗi cụm 4/10 bài; điểm SEO blog TB 92%.
+- **EN:** The Admin SEO checker read the private-workspace meta (notes tab) instead of the homepage and scored seed posts with empty bodies; it now resolves '/' via parseLocationRoute and loads bodies via resolvePostBody. Added a natural Vietnamese sentence carrying all 3 target phrases to the homepage description (seoEngine, index.html, generate_og_images.py, og-routes.json; EN title kept). Added cross-linked Đọc thêm/Related reading sections to the 4 iPhone Duo posts (VI+EN). Cleaned crawler-stub descriptions (Markdown stripped, word-boundary cut ≤160 chars). Coverage KPI 0% → 100%, each phrase in 4/10 posts; average blog SEO score 92%.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `index.html` | 1 | 1 |
+| M | `scripts/generate_og_images.py` | 16 | 2 |
+| M | `scripts/og-routes.json` | 11 | 11 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 32 | 6 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 8 | 0 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 8 | 0 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 8 | 0 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 8 | 0 |
+| M | `src/content/blog-pinnote-iphone-duo-note-taking-app.en.md` | 13 | 0 |
+| M | `src/content/blog-pinnote-iphone-duo-note-taking-app.md` | 13 | 0 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 8 | 0 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 8 | 0 |
+| M | `src/lib/seoEngine.ts` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/index.html b/index.html
+index 6c893bf..628822d 100644
+--- a/index.html
++++ b/index.html
+@@ -6,7 +6,7 @@
+     <title>PinNote – Dual-Screen Notes for iPhone Duo</title>
+     <meta
+       name="description"
+-      content="The note app built for iPhone Duo: dual-screen 780px split notes, instant capture, live Markdown preview, and cross-device sync."
++      content="The note app built for iPhone Duo: dual-screen 780px split notes, instant capture, live Markdown preview, and cross-device sync. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì."
+     />
+     <meta name="robots" content="index, follow" />
+     <meta property="og:type" content="website" />
+diff --git a/scripts/generate_og_images.py b/scripts/generate_og_images.py
+index 2c50d54..bbe52be 100644
+--- a/scripts/generate_og_images.py
++++ b/scripts/generate_og_images.py
+@@ -22,6 +22,7 @@ from __future__ import annotations
+ import hashlib
+ import json
+ import os
++import re
+ import sys
+ from pathlib import Path
+ 
+@@ -192,7 +193,7 @@ STATIC_PAGES = [
+       "GHI CHÚ HAI MÀN HÌNH 780PX", "NHANH · PHẲNG · ĐỒNG BỘ ĐA THIẾT BỊ", "780PX DUO", "SHDAY.APP",
+       "Ghi nhanh · Lưu tức thì · Đồng bộ đa thiết bị", "MIỄN PHÍ · PRO · TRỌN ĐỜI",
+       "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
+-      "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices."),
++      "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì."),
+     P("/features/iphone-duo-tablet", "features", "home",
+       "iPhone Duo & iPad: hai màn hình, một mạch ghi chú",
+       "TÍNH NĂNG CHO MÀN HÌNH ĐÔI", "780PX DUO · 390PX ĐƠN · IPAD", "IPHONE DUO", "SHDAY.APP/FEATURES",
+@@ -384,7 +385,20 @@ def first_paragraph(text: str) -> str:
+                 break
+             continue
+         body.append(stripped)
+-    return " ".join(body)[:200]
++    return meta_description(" ".join(body))
++
++
++def meta_description(text: str, limit: int = 160) -> str:
++    """Plain-text meta description: strip inline Markdown (links, bold,
++    italics, code) so crawler stubs never show raw `**`, then cut at a word
++    boundary within `limit` chars instead of mid-word."""
++    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
++    text = re.sub(r"(\*\*|__|\*|`)", "", text)
++    text = re.sub(r"\s+", " ", text).strip()
++    if len(text) <= limit:
++        return text
++    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:—–-")
++    return f"{cut}…"
+ 
+ 
+ def slug_for_file(path: Path) -> str:
+diff --git a/scripts/og-routes.json b/scripts/og-routes.json
+index 28daf0a..096e00b 100644
+--- a/scripts/og-routes.json
++++ b/scripts/og-routes.json
+@@ -4,7 +4,7 @@
+     "key": "home",
+     "image": "https://shday.app/og/home.png?v=2",
+     "title": "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
+-    "description": "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.",
++    "description": "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì.",
+     "alt": "Ghi chú hai màn hình cho iPhone Duo",
+     "ogType": "website",
+     "indexable": true
+@@ -284,7 +284,7 @@
+     "key": "app-ghi-chu-cho-iphone-duo",
+     "image": "https://shday.app/og/app-ghi-chu-cho-iphone-duo.png?v=2",
+     "title": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch | PinNote Tech Blog",
+-    "description": "Khi tìm một **app ghi chú cho iPhone Duo**, người ta thường hỏi về tính năng. Nhưng sau vài tuần sử dụng thực tế, câu hỏi đúng hơn là: *app có khiến luồng ghi — xem — sửa liền mạch không?* Trên màn hì",
++    "description": "Khi tìm một app ghi chú cho iPhone Duo, người ta thường hỏi về tính năng. Nhưng sau vài tuần sử dụng thực tế, câu hỏi đúng hơn là: app có khiến luồng ghi…",
+     "alt": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch",
+     "ogType": "article",
+     "indexable": true
+@@ -294,7 +294,7 @@
+     "key": "app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store",
+     "image": "https://shday.app/og/app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.png?v=2",
+     "title": "Hiểu Thêm Về App Store Review Guidelines: Những Điểm Nhạy Cảm Dễ Bị Từ Chối Khi Đưa App Lên App Store | PinNote Tech Blog",
+-    "description": "Nếu bạn đang chuyển một web app hoặc PWA sang iOS, **bị reject App Store** thường không xảy ra vì app không mở được, mà vì app chưa đáp ứng tinh thần của **App Store Review Guidelines**: reviewer thấy",
++    "description": "Nếu bạn đang chuyển một web app hoặc PWA sang iOS, bị reject App Store thường không xảy ra vì app không mở được, mà vì app chưa đáp ứng tinh thần của App…",
+     "alt": "Hiểu Thêm Về App Store Review Guidelines: Những Điểm Nhạy Cảm Dễ Bị Từ Chối Khi Đưa App Lên App Store",
+     "ogType": "article",
+     "indexable": true
+@@ -304,7 +304,7 @@
+     "key": "app-thich-hop-voi-iphone-duo",
+     "image": "https://shday.app/og/app-thich-hop-voi-iphone-duo.png?v=2",
+     "title": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây | PinNote Tech Blog",
+-    "description": "iPhone Duo không phải một chiếc điện thoại dài hơn bình thường — đó là hai màn hình đặt cạnh nhau, và cách bạn ghi chú thay đổi hoàn toàn khi tận dụng được cả hai nửa. Một **app thích hợp với iPhone D",
++    "description": "iPhone Duo không phải một chiếc điện thoại dài hơn bình thường — đó là hai màn hình đặt cạnh nhau, và cách bạn ghi chú thay đổi hoàn toàn khi tận dụng được cả…",
+     "alt": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây",
+     "ogType": "article",
+     "indexable": true
+@@ -314,7 +314,7 @@
+     "key": "cve-vs-cwe-va-format-ma-dinh-danh-test",
+     "image": "https://shday.app/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png?v=2",
+     "title": "cve-vs-cwe-va-format-ma-dinh-danh-test | PinNote Tech Blog",
+-    "description": "CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE. Bạn thấy nhiều báo cáo có mã chữ vì họ thường dùng CWE (phân loại loại điểm yếu) chứ không phải CVE (mã của một lỗ ",
++    "description": "CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE. Bạn thấy nhiều báo cáo có mã chữ vì họ thường dùng CWE (phân loại loại…",
+     "alt": "cve-vs-cwe-va-format-ma-dinh-danh-test",
+     "ogType": "article",
+     "indexable": true
+@@ -324,7 +324,7 @@
+     "key": "dang-ky-polar-sh-o-viet-nam",
+     "image": "https://shday.app/og/dang-ky-polar-sh-o-viet-nam.png?v=2",
+     "title": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế | PinNote Tech Blog",
+-    "description": "Nếu bạn đang vận hành một sản phẩm số và muốn thu tiền từ khách nước ngoài bằng thẻ quốc tế, Polar.sh là một trong những lựa chọn thực tế nhất cho người bán ở Việt Nam. Lý do cốt lõi: **Việt Nam nằm t",
++    "description": "Nếu bạn đang vận hành một sản phẩm số và muốn thu tiền từ khách nước ngoài bằng thẻ quốc tế, Polar.sh là một trong những lựa chọn thực tế nhất cho người bán ở…",
+     "alt": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế",
+     "ogType": "article",
+     "indexable": true
+@@ -334,7 +334,7 @@
+     "key": "nang-cap-og-image-1200x630-cho-pinnote",
+     "image": "https://shday.app/og/nang-cap-og-image-1200x630-cho-pinnote.png?v=2",
+     "title": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link | PinNote Tech Blog",
+-    "description": "Khi bạn dán một đường link PinNote vào Facebook, Zalo hay Telegram, ảnh đại diện hiện ra quyết định ngay người đọc có bấm vào hay không. Trước đây, mọi đường link trên `shday.app` đều hiện cùng một ic",
++    "description": "Khi bạn dán một đường link PinNote vào Facebook, Zalo hay Telegram, ảnh đại diện hiện ra quyết định ngay người đọc có bấm vào hay không. Trước đây, mọi đường…",
+     "alt": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link",
+     "ogType": "article",
+     "indexable": true
+@@ -344,7 +344,7 @@
+     "key": "pinnote-iphone-duo-note-taking-app",
+     "image": "https://shday.app/og/pinnote-iphone-duo-note-taking-app.png?v=2",
+     "title": "App Ghi Chú Cho iPhone Duo Theo Trang | PinNote Tech Blog",
+-    "description": "Nếu bạn đang tìm **app ghi chú cho iPhone Duo**, câu trả lời ngắn gọn là: hãy chọn một ứng dụng ghi chú theo trang mở nhanh, lưu ngay và giữ mỗi cuộc họp hay mỗi ván đấu trên một trang riêng — quyết đ",
++    "description": "Nếu bạn đang tìm app ghi chú cho iPhone Duo, câu trả lời ngắn gọn là: hãy chọn một ứng dụng ghi chú theo trang mở nhanh, lưu ngay và giữ mỗi cuộc họp hay mỗi…",
+     "alt": "App Ghi Chú Cho iPhone Duo Theo Trang",
+     "ogType": "article",
+     "indexable": true
+@@ -354,7 +354,7 @@
+     "key": "ung-dung-note-cho-duo-iphone",
+     "image": "https://shday.app/og/ung-dung-note-cho-duo-iphone.png?v=2",
+     "title": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn? | PinNote Tech Blog",
+-    "description": "Câu trả lời ngắn: có — nhưng chỉ khi **ứng dụng note cho DUO iPhone** được thiết kế để khai thác đúng hai màn hình. Nếu ứng dụng chỉ hiển thị một cột được phóng to, máy hai màn hình không mang lại lợi",
++    "description": "Câu trả lời ngắn: có — nhưng chỉ khi ứng dụng note cho DUO iPhone được thiết kế để khai thác đúng hai màn hình. Nếu ứng dụng chỉ hiển thị một cột được phóng…",
+     "alt": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn?",
+     "ogType": "article",
+     "indexable": true
+@@ -364,7 +364,7 @@
+     "key": "vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
+     "image": "https://shday.app/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png?v=2",
+     "title": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode | PinNote Tech Blog",
+-    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo của chính bạn. Bài viết này chia sẻ quy t",
++    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo…",
+     "alt": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode",
+     "ogType": "article",
+     "indexable": true
+@@ -374,7 +374,7 @@
+     "key": "google-sign-in-unauthorized-domain-production",
+     "image": "https://shday.app/og/google-sign-in-unauthorized-domain-production.png?v=2",
+     "title": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình | PinNote Tech Blog",
+-    "description": "**Giải phẫu một lỗi `auth/unauthorized-domain` cho `pinnote.shday.app`: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa/root-cause để không lặ",
++    "description": "Giải phẫu một lỗi auth/unauthorized-domain cho pinnote.shday.app: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và…",
+     "alt": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình",
+     "ogType": "article",
+     "indexable": true
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index 40872f5..9faef3c 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -1,10 +1,11 @@
+-import React, { useMemo } from 'react';
++import React, { useEffect, useMemo, useState } from 'react';
+ import { getUiTranslation } from '../../lib/uiTranslations';
+ import { BarChart3, CheckCircle2, FileText, Globe, Menu, XCircle } from 'lucide-react';
+ import type { TechBlogPostEntry } from '../../types/admin';
+ import { FALLBACK_SITEMAP_ENTRIES } from '../../lib/sitemapTree';
+ import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
+ import { parseLocationRoute, resolveRouteSeoMeta } from '../../lib/seoEngine';
++import { resolvePostBody } from '../../lib/blogBodies';
+ import {
+   analyzeBlogPost,
+   analyzeKeywordCoverage,
+@@ -50,26 +51,51 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+   const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
+-  const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
++  // Seed posts ship empty bodyVi/bodyEn (bodies lazy-load per file), so score
++  // against the resolved article bodies — otherwise in-body keyword hits,
++  // headings, word counts and internal links are silently missed.
++  const [scoredPosts, setScoredPosts] = useState<TechBlogPostEntry[]>(publishedPosts);
++  useEffect(() => {
++    let cancelled = false;
++    setScoredPosts(publishedPosts);
++    void Promise.all(
++      publishedPosts.map(async (p) => {
++        const [bodyVi, bodyEn] = await Promise.all([resolvePostBody(p, 'vi'), resolvePostBody(p, 'en')]);
++        return { ...p, bodyVi, bodyEn };
++      })
++    ).then((resolved) => {
++      if (!cancelled) setScoredPosts(resolved);
++    });
++    return () => {
++      cancelled = true;
++    };
++  }, [publishedPosts]);
++
++  // Resolve `/` through the router so the check reads the real public
++  // homepage meta, never the private-workspace fallback.
++  const homeMeta = useMemo(() => {
++    const home = parseLocationRoute('/', '');
++    return resolveRouteSeoMeta(home.tab, home.slug, '/', ORIGIN);
++  }, []);
+   const blogIndexMeta = useMemo(() => resolveRouteSeoMeta('blog', null, '/blog', ORIGIN), []);
+ 
+   const keywordRows = useMemo(
+     () =>
+       analyzeKeywordCoverage({
+-        posts: publishedPosts,
++        posts: scoredPosts,
+         homeTitle: homeMeta.title,
+         homeDescription: homeMeta.description,
+         blogIndexDescription: blogIndexMeta.description,
+       }),
+-    [publishedPosts, homeMeta, blogIndexMeta]
++    [scoredPosts, homeMeta, blogIndexMeta]
+   );
+ 
+   const blogAnalyses = useMemo(
+     () =>
+-      publishedPosts
++      scoredPosts
+         .map(analyzeBlogPost)
+         .sort((a, b) => b.scorePercent - a.scorePercent),
+-    [publishedPosts]
++    [scoredPosts]
+   );
+ 
+   const routeHealth = useMemo(() => {
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+index 55e5a29..dc98039 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+@@ -29,3 +29,11 @@ Beyond the editor, PinNote offers a **Split** mode (edit left — live Markdown
+ If you recognize yourself in any of these groups, try PinNote on your own device — the free tier includes full offline notes with no sign-in required.
+ 
+ [Start taking notes on iPhone Duo](/app) · [Explore iPhone Duo features](/features/iphone-duo-tablet) · [See transparent pricing](/pricing)
++
++## Related reading
++
++If you are still weighing the right app for iPhone Duo, or want to verify for yourself whether a notes app for DUO iPhone is really faster, these three posts go deeper:
++
++- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
++- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
++- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+index f329f83..922b656 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+@@ -29,3 +29,11 @@ Ngoài chế độ soạn thảo, PinNote có chế độ **Chia đôi** (soạn
+ Nếu bạn nhận ra mình thuộc một trong ba nhóm trên, hãy thử PinNote ngay trên thiết bị của mình — bản miễn phí dùng được đầy đủ ghi chú offline, không cần đăng nhập.
+ 
+ [Bắt đầu ghi chú trên iPhone Duo](/app) · [Khám phá tính năng iPhone Duo](/features/iphone-duo-tablet) · [Xem bảng giá minh bạch](/pricing)
++
++## Đọc thêm
++
++Nếu bạn còn đang cân nhắc app thích hợp với iPhone Duo, hoặc muốn tự kiểm chứng một ứng dụng note cho DUO iPhone có thật sự nhanh hơn, ba bài dưới đây đi sâu vào từng khía cạnh:
++
++- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
++- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
++- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/content/blog-app-thich-hop-voi-iphone-duo.en.md b/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
+index 888a576..0da94ef 100644
+--- a/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
++++ b/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
+@@ -31,3 +31,11 @@ Good notes need a good way out. PinNote exports clean, watermark-free A4 for Lif
+ If you own an iPhone Duo and your habit is capture — review — capture again, prioritize apps that adapt to the real width, write fast with no manual save, sync across devices, and offer a focus mode. That is exactly why PinNote exists: an app suited to iPhone Duo in the literal sense, not just a phone app enlarged.
+ 
+ [Open the Workspace on your iPhone Duo](/app) · [Browse ready-made note templates](/templates) · [Read the bilingual Vietnamese–English guide](/user-guide/paid)
++
++## Related reading
++
++Once the criteria are clear, the next step is seeing how they play out in practice — from two-sided capture to a speed test of a notes app for DUO iPhone:
++
++- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
++- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
++- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/content/blog-app-thich-hop-voi-iphone-duo.md b/src/content/blog-app-thich-hop-voi-iphone-duo.md
+index 60ea077..32fe1e2 100644
+--- a/src/content/blog-app-thich-hop-voi-iphone-duo.md
++++ b/src/content/blog-app-thich-hop-voi-iphone-duo.md
+@@ -31,3 +31,11 @@ Ghi chú tốt cần đường ra tốt. PinNote xuất A4 sạch watermark cho
+ Nếu bạn sở hữu iPhone Duo và thói quen của bạn là ghi — rồi xem lại — rồi ghi tiếp, hãy ưu tiên những ứng dụng tự thích ứng theo bề rộng thật, ghi nhanh không cần lưu thủ công, đồng bộ đa thiết bị và có chế độ tập trung. Đó chính là lý do PinNote tồn tại: một app thích hợp với iPhone Duo theo đúng nghĩa đen, chứ không chỉ là một app điện thoại được phóng to.
+ 
+ [Mở Workspace trên iPhone Duo của bạn](/app) · [Xem các mẫu ghi chú sẵn dùng](/templates) · [Đọc hướng dẫn song ngữ Việt–English](/user-guide/paid)
++
++## Đọc thêm
++
++Chọn xong tiêu chí, bước tiếp theo là xem chúng vận hành ra sao trong thực tế — từ cách ghi hai bên cho tới phép thử tốc độ của một ứng dụng note cho DUO iPhone:
++
++- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
++- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
++- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/content/blog-pinnote-iphone-duo-note-taking-app.en.md b/src/content/blog-pinnote-iphone-duo-note-taking-app.en.md
+index e1d495e..1baf8a5 100644
+--- a/src/content/blog-pinnote-iphone-duo-note-taking-app.en.md
++++ b/src/content/blog-pinnote-iphone-duo-note-taking-app.en.md
+@@ -148,5 +148,18 @@ The best note-taking app for iPhone Duo is the one that lets you capture immedia
+ Hãy bắt đầu bằng [trang sản phẩm SHDAY Pinnote](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), thử một trang họp và một trang ván đấu, rồi cân nhắc [gói Pack-3](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) khi thói quen đã hình thành. Thông báo chính thức đi kèm nằm tại [mục thông báo trên trang nhận diện thương hiệu](https://shday.app/branding-identity#notices).
+ Start with the [SHDAY Pinnote product page](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), try one meeting page and one match page, then consider the [Pack-3 plan](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) once the habit sticks. The companion official notice lives in the [notices section of the brand identity page](https://shday.app/branding-identity#notices).
+ 
++## Đọc thêm
++## Related Reading
++
++Nếu bạn muốn so sánh kỹ hơn trước khi chọn, đây là bộ tiêu chí chọn app thích hợp với iPhone Duo, phép thử tốc độ của một ứng dụng note cho DUO iPhone và luồng ghi hai bên:
++If you want to compare more closely before choosing, here are the criteria for the right app for iPhone Duo, a speed test of a notes app for DUO iPhone, and the two-sided capture flow:
++
++- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
++- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
++- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
++- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
++- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
++- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
++
+ PinNote là sản phẩm của SHDAY và không phải sản phẩm chính thức của Apple, iPhone Duo, GoodNotes hay Magic The Gathering; mọi tên thương hiệu khác thuộc về chủ sở hữu tương ứng.
+ PinNote is an SHDAY product and is not an official product of Apple, iPhone Duo, GoodNotes, or Magic The Gathering; all other brand names belong to their respective owners.
+diff --git a/src/content/blog-pinnote-iphone-duo-note-taking-app.md b/src/content/blog-pinnote-iphone-duo-note-taking-app.md
+index e1d495e..1baf8a5 100644
+--- a/src/content/blog-pinnote-iphone-duo-note-taking-app.md
++++ b/src/content/blog-pinnote-iphone-duo-note-taking-app.md
+@@ -148,5 +148,18 @@ The best note-taking app for iPhone Duo is the one that lets you capture immedia
+ Hãy bắt đầu bằng [trang sản phẩm SHDAY Pinnote](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), thử một trang họp và một trang ván đấu, rồi cân nhắc [gói Pack-3](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) khi thói quen đã hình thành. Thông báo chính thức đi kèm nằm tại [mục thông báo trên trang nhận diện thương hiệu](https://shday.app/branding-identity#notices).
+ Start with the [SHDAY Pinnote product page](https://shday.app/pinnote?utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=blog_cta), try one meeting page and one match page, then consider the [Pack-3 plan](https://shday.app/checkout?plan=pack-3&utm_source=shday_blog&utm_medium=organic_content&utm_campaign=iphone_duo_seo&utm_content=pack3_cta) once the habit sticks. The companion official notice lives in the [notices section of the brand identity page](https://shday.app/branding-identity#notices).
+ 
++## Đọc thêm
++## Related Reading
++
++Nếu bạn muốn so sánh kỹ hơn trước khi chọn, đây là bộ tiêu chí chọn app thích hợp với iPhone Duo, phép thử tốc độ của một ứng dụng note cho DUO iPhone và luồng ghi hai bên:
++If you want to compare more closely before choosing, here are the criteria for the right app for iPhone Duo, a speed test of a notes app for DUO iPhone, and the two-sided capture flow:
++
++- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
++- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
++- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
++- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
++- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
++- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
++
+ PinNote là sản phẩm của SHDAY và không phải sản phẩm chính thức của Apple, iPhone Duo, GoodNotes hay Magic The Gathering; mọi tên thương hiệu khác thuộc về chủ sở hữu tương ứng.
+ PinNote is an SHDAY product and is not an official product of Apple, iPhone Duo, GoodNotes, or Magic The Gathering; all other brand names belong to their respective owners.
+diff --git a/src/content/blog-ung-dung-note-cho-duo-iphone.en.md b/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
+index 0a0705a..803d88d 100644
+--- a/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
++++ b/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
+@@ -30,3 +30,11 @@ PinNote passes all four tests by design: every keystroke saved synchronously, la
+ A 780px split screen is only faster when the notes app for DUO iPhone is built for it — adapting to the real device, saving the moment you type, previewing live, and respecting focus. If that is how you work, experience PinNote on your own device and feel the difference on your very next note.
+ 
+ [Experience PinNote on iPhone Duo](/app) · [Read the bilingual user guide](/user-guide) · [Browse note templates](/templates)
++
++## Related reading
++
++Want to go further than the 2-minute test? Here are the criteria for choosing the right app for iPhone Duo, how a note app for iPhone Duo organizes capture–review–revise, and page-based note-taking:
++
++- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
++- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
++- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/content/blog-ung-dung-note-cho-duo-iphone.md b/src/content/blog-ung-dung-note-cho-duo-iphone.md
+index e203476..b11b87b 100644
+--- a/src/content/blog-ung-dung-note-cho-duo-iphone.md
++++ b/src/content/blog-ung-dung-note-cho-duo-iphone.md
+@@ -30,3 +30,11 @@ PinNote vượt qua cả bốn phép thử này theo thiết kế: lưu đồng
+ Split screen 780px chỉ nhanh hơn khi ứng dụng note cho DUO iPhone được xây dựng cho nó — tự thích ứng theo thiết bị thật, ghi là lưu ngay, xem trước trực tiếp và tôn trọng sự tập trung. Nếu đó là cách bạn làm việc, hãy trải nghiệm PinNote trên chính thiết bị của mình và cảm nhận khác biệt trong lần ghi chú tới.
+ 
+ [Trải nghiệm PinNote trên iPhone Duo](/app) · [Đọc hướng dẫn sử dụng song ngữ](/user-guide) · [Xem mẫu ghi chú](/templates)
++
++## Đọc thêm
++
++Muốn đi tiếp sau phép thử 2 phút? Đây là bộ tiêu chí chọn app thích hợp với iPhone Duo, cách một app ghi chú cho iPhone Duo tổ chức luồng ghi–xem–sửa, và cách ghi chú theo trang:
++
++- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
++- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
++- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 83571c5..5d8a056 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -1007,7 +1007,7 @@ export function resolveRouteSeoMeta(
+     return {
+       title: 'PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop',
+       description:
+-        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.',
++        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì.',
+       canonicalPath: '/',
+       indexable: true,
+       ogType: 'website',
+```
+
 ## [hsbc-picker-ime-poll] Picker nhãn: maxLength nhả khi composing, Escape nhường IME, poll nền không đá về loading
 <!-- coding-task id=hsbc-picker-ime-poll -->
 

@@ -4,7 +4,7 @@
     "key": "home",
     "image": "https://shday.app/og/home.png?v=2",
     "title": "PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop",
-    "description": "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.",
+    "description": "PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì.",
     "alt": "Ghi chú hai màn hình cho iPhone Duo",
     "ogType": "website",
     "indexable": true
@@ -284,7 +284,7 @@
     "key": "app-ghi-chu-cho-iphone-duo",
     "image": "https://shday.app/og/app-ghi-chu-cho-iphone-duo.png?v=2",
     "title": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch | PinNote Tech Blog",
-    "description": "Khi tìm một **app ghi chú cho iPhone Duo**, người ta thường hỏi về tính năng. Nhưng sau vài tuần sử dụng thực tế, câu hỏi đúng hơn là: *app có khiến luồng ghi — xem — sửa liền mạch không?* Trên màn hì",
+    "description": "Khi tìm một app ghi chú cho iPhone Duo, người ta thường hỏi về tính năng. Nhưng sau vài tuần sử dụng thực tế, câu hỏi đúng hơn là: app có khiến luồng ghi…",
     "alt": "App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch",
     "ogType": "article",
     "indexable": true
@@ -294,7 +294,7 @@
     "key": "app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store",
     "image": "https://shday.app/og/app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.png?v=2",
     "title": "Hiểu Thêm Về App Store Review Guidelines: Những Điểm Nhạy Cảm Dễ Bị Từ Chối Khi Đưa App Lên App Store | PinNote Tech Blog",
-    "description": "Nếu bạn đang chuyển một web app hoặc PWA sang iOS, **bị reject App Store** thường không xảy ra vì app không mở được, mà vì app chưa đáp ứng tinh thần của **App Store Review Guidelines**: reviewer thấy",
+    "description": "Nếu bạn đang chuyển một web app hoặc PWA sang iOS, bị reject App Store thường không xảy ra vì app không mở được, mà vì app chưa đáp ứng tinh thần của App…",
     "alt": "Hiểu Thêm Về App Store Review Guidelines: Những Điểm Nhạy Cảm Dễ Bị Từ Chối Khi Đưa App Lên App Store",
     "ogType": "article",
     "indexable": true
@@ -304,7 +304,7 @@
     "key": "app-thich-hop-voi-iphone-duo",
     "image": "https://shday.app/og/app-thich-hop-voi-iphone-duo.png?v=2",
     "title": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây | PinNote Tech Blog",
-    "description": "iPhone Duo không phải một chiếc điện thoại dài hơn bình thường — đó là hai màn hình đặt cạnh nhau, và cách bạn ghi chú thay đổi hoàn toàn khi tận dụng được cả hai nửa. Một **app thích hợp với iPhone D",
+    "description": "iPhone Duo không phải một chiếc điện thoại dài hơn bình thường — đó là hai màn hình đặt cạnh nhau, và cách bạn ghi chú thay đổi hoàn toàn khi tận dụng được cả…",
     "alt": "App Thích Hợp Với iPhone Duo: 7 Tiêu Chí Chọn Đúng Trong 10 Giây",
     "ogType": "article",
     "indexable": true
@@ -314,7 +314,7 @@
     "key": "cve-vs-cwe-va-format-ma-dinh-danh-test",
     "image": "https://shday.app/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png?v=2",
     "title": "cve-vs-cwe-va-format-ma-dinh-danh-test | PinNote Tech Blog",
-    "description": "CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE. Bạn thấy nhiều báo cáo có mã chữ vì họ thường dùng CWE (phân loại loại điểm yếu) chứ không phải CVE (mã của một lỗ ",
+    "description": "CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE. Bạn thấy nhiều báo cáo có mã chữ vì họ thường dùng CWE (phân loại loại…",
     "alt": "cve-vs-cwe-va-format-ma-dinh-danh-test",
     "ogType": "article",
     "indexable": true
@@ -324,7 +324,7 @@
     "key": "dang-ky-polar-sh-o-viet-nam",
     "image": "https://shday.app/og/dang-ky-polar-sh-o-viet-nam.png?v=2",
     "title": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế | PinNote Tech Blog",
-    "description": "Nếu bạn đang vận hành một sản phẩm số và muốn thu tiền từ khách nước ngoài bằng thẻ quốc tế, Polar.sh là một trong những lựa chọn thực tế nhất cho người bán ở Việt Nam. Lý do cốt lõi: **Việt Nam nằm t",
+    "description": "Nếu bạn đang vận hành một sản phẩm số và muốn thu tiền từ khách nước ngoài bằng thẻ quốc tế, Polar.sh là một trong những lựa chọn thực tế nhất cho người bán ở…",
     "alt": "Đăng Ký Polar.sh Từ Việt Nam: Quy Trình Từng Bước Để Bán Cho Khách Quốc Tế",
     "ogType": "article",
     "indexable": true
@@ -334,7 +334,7 @@
     "key": "nang-cap-og-image-1200x630-cho-pinnote",
     "image": "https://shday.app/og/nang-cap-og-image-1200x630-cho-pinnote.png?v=2",
     "title": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link | PinNote Tech Blog",
-    "description": "Khi bạn dán một đường link PinNote vào Facebook, Zalo hay Telegram, ảnh đại diện hiện ra quyết định ngay người đọc có bấm vào hay không. Trước đây, mọi đường link trên `shday.app` đều hiện cùng một ic",
+    "description": "Khi bạn dán một đường link PinNote vào Facebook, Zalo hay Telegram, ảnh đại diện hiện ra quyết định ngay người đọc có bấm vào hay không. Trước đây, mọi đường…",
     "alt": "Nâng Cấp OG Image 1200×630 Cho PinNote: Ảnh Riêng Cho Từng Đường Link",
     "ogType": "article",
     "indexable": true
@@ -344,7 +344,7 @@
     "key": "pinnote-iphone-duo-note-taking-app",
     "image": "https://shday.app/og/pinnote-iphone-duo-note-taking-app.png?v=2",
     "title": "App Ghi Chú Cho iPhone Duo Theo Trang | PinNote Tech Blog",
-    "description": "Nếu bạn đang tìm **app ghi chú cho iPhone Duo**, câu trả lời ngắn gọn là: hãy chọn một ứng dụng ghi chú theo trang mở nhanh, lưu ngay và giữ mỗi cuộc họp hay mỗi ván đấu trên một trang riêng — quyết đ",
+    "description": "Nếu bạn đang tìm app ghi chú cho iPhone Duo, câu trả lời ngắn gọn là: hãy chọn một ứng dụng ghi chú theo trang mở nhanh, lưu ngay và giữ mỗi cuộc họp hay mỗi…",
     "alt": "App Ghi Chú Cho iPhone Duo Theo Trang",
     "ogType": "article",
     "indexable": true
@@ -354,7 +354,7 @@
     "key": "ung-dung-note-cho-duo-iphone",
     "image": "https://shday.app/og/ung-dung-note-cho-duo-iphone.png?v=2",
     "title": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn? | PinNote Tech Blog",
-    "description": "Câu trả lời ngắn: có — nhưng chỉ khi **ứng dụng note cho DUO iPhone** được thiết kế để khai thác đúng hai màn hình. Nếu ứng dụng chỉ hiển thị một cột được phóng to, máy hai màn hình không mang lại lợi",
+    "description": "Câu trả lời ngắn: có — nhưng chỉ khi ứng dụng note cho DUO iPhone được thiết kế để khai thác đúng hai màn hình. Nếu ứng dụng chỉ hiển thị một cột được phóng…",
     "alt": "Ứng Dụng Note Cho DUO iPhone: Split Screen 780px Có Thật Sự Nhanh Hơn?",
     "ogType": "article",
     "indexable": true
@@ -364,7 +364,7 @@
     "key": "vibecode-khong-bug-voi-plan-mode-build-mode-opencode",
     "image": "https://shday.app/og/vibecode-khong-bug-voi-plan-mode-build-mode-opencode.png?v=2",
     "title": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode | PinNote Tech Blog",
-    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo của chính bạn. Bài viết này chia sẻ quy t",
+    "description": "Vibe code bằng AI Coding Agent trên terminal nhanh thật — nhưng nếu để agent vừa đọc code vừa sửa ngay lập tức, tốc độ đó rất dễ biến thành tốc độ phá vỡ repo…",
     "alt": "Vibe Code Không Bug: Bí Quyết Dùng Plan Mode & Build Mode Trên OpenCode",
     "ogType": "article",
     "indexable": true
@@ -374,7 +374,7 @@
     "key": "google-sign-in-unauthorized-domain-production",
     "image": "https://shday.app/og/google-sign-in-unauthorized-domain-production.png?v=2",
     "title": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình | PinNote Tech Blog",
-    "description": "**Giải phẫu một lỗi `auth/unauthorized-domain` cho `pinnote.shday.app`: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa/root-cause để không lặ",
+    "description": "Giải phẫu một lỗi auth/unauthorized-domain cho pinnote.shday.app: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và…",
     "alt": "Khi Google Sign-In Từ Chối Ngay Domain Production Của Chính Mình",
     "ogType": "article",
     "indexable": true

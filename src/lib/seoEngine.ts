@@ -1007,7 +1007,7 @@ export function resolveRouteSeoMeta(
     return {
       title: 'PinNote — Dual-Screen Quick Notes for iPhone Duo, iPad & Desktop',
       description:
-        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices.',
+        'PinNote is a zero-latency dual-screen note PWA and Chrome Extension: Markdown slash commands, split 780px Duo layout, offline-first capture, and encrypted sync across devices. PinNote — app ghi chú cho iPhone Duo: app thích hợp với iPhone Duo nhờ hai màn hình 780px, ứng dụng note cho DUO iPhone ghi nhanh, lưu tức thì.',
       canonicalPath: '/',
       indexable: true,
       ogType: 'website',

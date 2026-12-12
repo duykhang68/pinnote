@@ -30,3 +30,11 @@ PinNote passes all four tests by design: every keystroke saved synchronously, la
 A 780px split screen is only faster when the notes app for DUO iPhone is built for it — adapting to the real device, saving the moment you type, previewing live, and respecting focus. If that is how you work, experience PinNote on your own device and feel the difference on your very next note.
 
 [Experience PinNote on iPhone Duo](/app) · [Read the bilingual user guide](/user-guide) · [Browse note templates](/templates)
+
+## Related reading
+
+Want to go further than the 2-minute test? Here are the criteria for choosing the right app for iPhone Duo, how a note app for iPhone Duo organizes capture–review–revise, and page-based note-taking:
+
+- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
+- [A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow](/blog/app-ghi-chu-cho-iphone-duo)
+- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)

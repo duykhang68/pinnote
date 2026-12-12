@@ -30,3 +30,11 @@ PinNote vượt qua cả bốn phép thử này theo thiết kế: lưu đồng 
 Split screen 780px chỉ nhanh hơn khi ứng dụng note cho DUO iPhone được xây dựng cho nó — tự thích ứng theo thiết bị thật, ghi là lưu ngay, xem trước trực tiếp và tôn trọng sự tập trung. Nếu đó là cách bạn làm việc, hãy trải nghiệm PinNote trên chính thiết bị của mình và cảm nhận khác biệt trong lần ghi chú tới.
 
 [Trải nghiệm PinNote trên iPhone Duo](/app) · [Đọc hướng dẫn sử dụng song ngữ](/user-guide) · [Xem mẫu ghi chú](/templates)
+
+## Đọc thêm
+
+Muốn đi tiếp sau phép thử 2 phút? Đây là bộ tiêu chí chọn app thích hợp với iPhone Duo, cách một app ghi chú cho iPhone Duo tổ chức luồng ghi–xem–sửa, và cách ghi chú theo trang:
+
+- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
+- [App ghi chú cho iPhone Duo: ghi nhanh hai bên, xem lại một mạch](/blog/app-ghi-chu-cho-iphone-duo)
+- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)

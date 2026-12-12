@@ -29,3 +29,11 @@ Beyond the editor, PinNote offers a **Split** mode (edit left — live Markdown 
 If you recognize yourself in any of these groups, try PinNote on your own device — the free tier includes full offline notes with no sign-in required.
 
 [Start taking notes on iPhone Duo](/app) · [Explore iPhone Duo features](/features/iphone-duo-tablet) · [See transparent pricing](/pricing)
+
+## Related reading
+
+If you are still weighing the right app for iPhone Duo, or want to verify for yourself whether a notes app for DUO iPhone is really faster, these three posts go deeper:
+
+- [The Right App for iPhone Duo: 7 Criteria to Choose Well in 10 Seconds](/blog/app-thich-hop-voi-iphone-duo)
+- [A Notes App for DUO iPhone: Is a 780px Split Screen Really Faster?](/blog/ung-dung-note-cho-duo-iphone)
+- [Best Note App for iPhone Duo: Pages, Meetings & MTG](/blog/pinnote-iphone-duo-note-taking-app)

@@ -29,3 +29,11 @@ Ngoài chế độ soạn thảo, PinNote có chế độ **Chia đôi** (soạn
 Nếu bạn nhận ra mình thuộc một trong ba nhóm trên, hãy thử PinNote ngay trên thiết bị của mình — bản miễn phí dùng được đầy đủ ghi chú offline, không cần đăng nhập.
 
 [Bắt đầu ghi chú trên iPhone Duo](/app) · [Khám phá tính năng iPhone Duo](/features/iphone-duo-tablet) · [Xem bảng giá minh bạch](/pricing)
+
+## Đọc thêm
+
+Nếu bạn còn đang cân nhắc app thích hợp với iPhone Duo, hoặc muốn tự kiểm chứng một ứng dụng note cho DUO iPhone có thật sự nhanh hơn, ba bài dưới đây đi sâu vào từng khía cạnh:
+
+- [App thích hợp với iPhone Duo: 7 tiêu chí chọn đúng trong 10 giây](/blog/app-thich-hop-voi-iphone-duo)
+- [Ứng dụng note cho DUO iPhone: split screen 780px có thật sự nhanh hơn?](/blog/ung-dung-note-cho-duo-iphone)
+- [App ghi chú cho iPhone Duo theo trang: họp, phác thảo và bảng điểm MTG](/blog/pinnote-iphone-duo-note-taking-app)
