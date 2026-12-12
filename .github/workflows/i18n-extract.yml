@@ -30,5 +30,8 @@ jobs:
             exit 0
           fi
           printf '%s' "$GOOGLE_SHEETS_SA_JSON" > "$RUNNER_TEMP/google-sa.json"
+          # $GITHUB_ENV only applies to LATER steps; export for this step too,
+          # otherwise lib-google-sheet.mjs falls back to a local macOS path.
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/google-sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/google-sa.json" >> "$GITHUB_ENV"
           node scripts/push-locale-to-sheet.mjs
