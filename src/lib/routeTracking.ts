@@ -2,7 +2,6 @@ import type { TechBlogPostEntry } from '../types/admin';
 import type { NavTab } from '../types/notes';
 import { BILINGUAL_USER_GUIDES } from '../data/bilingualUserGuides';
 import type { UserGuideRoleId } from '../types/userGuide';
-import { probeSyncBackend } from './googleSyncClient';
 import { loadMyDemographicsRecord } from './demographics';
 
 /**
@@ -244,19 +243,10 @@ function installDwellListener(): void {
   });
 }
 
-async function postRouteEventToBackend(event: RouteVisitEvent): Promise<void> {
-  try {
-    if (!(await probeSyncBackend())) return;
-    await fetch('/api/v1/tracking/route', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(event),
-      keepalive: true,
-    });
-  } catch {
-    // Best-effort only — the local log is the source of truth on static hosting.
-  }
-}
+// NOTE: the legacy POST /api/v1/tracking/route sync was removed — that
+// endpoint never existed on the Worker (every pageview 404'd in console).
+// Route visits are kept in the local log below and reported to D1 via the
+// first-party /api/track beacon in sendFirstPartyTrack.
 
 /**
  * Records a visit to a canonical route. Dedupes rapid re-entries of the same
@@ -287,7 +277,6 @@ export function recordRouteVisit(
   };
   events.push(event);
   saveLocalRouteEvents(events);
-  void postRouteEventToBackend(event);
   // First-party D1 analytics (Pages Worker /api/track) + dwell timing for pagehide.
   installDwellListener();
   dwellState = { path: canonicalPath, since: now, sub: opts?.sub ?? null, tab: opts?.tab ?? '' };

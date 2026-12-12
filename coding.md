@@ -51,6 +51,75 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [remove-dead-tracking-endpoint] Bỏ luồng telemetry chết POST /api/v1/tracking/route (404 mỗi pageview), giữ /api/track + local log
+<!-- coding-task id=remove-dead-tracking-endpoint -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 13:10:20 GMT+7 (2026-12-12T06:10:20.413Z)
+- **HEAD lúc ghi:** `3146d8ac4f9639b6f43afd4cc333c6baddd6099f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +4 / −15 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Remove dead telemetry POST /api/v1/tracking/route (404 per pageview), keep /api/track + local log
+- **VI:** Kiểm thử trình duyệt thật (Playwright headless) trên /hsbc-sao-ke phát hiện console 404 POST /api/v1/tracking/route ở mọi pageview: Worker không có route này (handleTrack thật là /api/track ghi route_pageviews). Luồng sendFirstPartyTrack + local log đã phủ đủ nên bỏ postRouteEventToBackend và import probeSyncBackend khỏi routeTracking.ts, thay bằng ghi chú giải thích. Kiểm chứng browser trước khi sửa: 390/780 không tràn ngang, mục Chi tiết mở được; sau sửa chờ deploy rồi đo lại network không còn 404. tsc/audit-locale/build:cloudflare xanh.
+- **EN:** Real-browser testing (headless Playwright) on /hsbc-sao-ke surfaced a console 404 POST /api/v1/tracking/route on every pageview: the Worker never had this route (the real handler is /api/track writing route_pageviews). The sendFirstPartyTrack beacon plus the local log already cover the data, so postRouteEventToBackend and the probeSyncBackend import were removed from routeTracking.ts, replaced by an explanatory note. Browser-verified before the fix: no horizontal overflow at 390/780, Details disclosure expands; after deploy the network check is re-run to confirm the 404 is gone. Green tsc/audit-locale/build:cloudflare.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/lib/routeTracking.ts` | 4 | 15 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/lib/routeTracking.ts b/src/lib/routeTracking.ts
+index 61e0142..a1a0764 100644
+--- a/src/lib/routeTracking.ts
++++ b/src/lib/routeTracking.ts
+@@ -2,7 +2,6 @@ import type { TechBlogPostEntry } from '../types/admin';
+ import type { NavTab } from '../types/notes';
+ import { BILINGUAL_USER_GUIDES } from '../data/bilingualUserGuides';
+ import type { UserGuideRoleId } from '../types/userGuide';
+-import { probeSyncBackend } from './googleSyncClient';
+ import { loadMyDemographicsRecord } from './demographics';
+ 
+ /**
+@@ -244,19 +243,10 @@ function installDwellListener(): void {
+   });
+ }
+ 
+-async function postRouteEventToBackend(event: RouteVisitEvent): Promise<void> {
+-  try {
+-    if (!(await probeSyncBackend())) return;
+-    await fetch('/api/v1/tracking/route', {
+-      method: 'POST',
+-      headers: { 'Content-Type': 'application/json' },
+-      body: JSON.stringify(event),
+-      keepalive: true,
+-    });
+-  } catch {
+-    // Best-effort only — the local log is the source of truth on static hosting.
+-  }
+-}
++// NOTE: the legacy POST /api/v1/tracking/route sync was removed — that
++// endpoint never existed on the Worker (every pageview 404'd in console).
++// Route visits are kept in the local log below and reported to D1 via the
++// first-party /api/track beacon in sendFirstPartyTrack.
+ 
+ /**
+  * Records a visit to a canonical route. Dedupes rapid re-entries of the same
+@@ -287,7 +277,6 @@ export function recordRouteVisit(
+   };
+   events.push(event);
+   saveLocalRouteEvents(events);
+-  void postRouteEventToBackend(event);
+   // First-party D1 analytics (Pages Worker /api/track) + dwell timing for pagehide.
+   installDwellListener();
+   dwellState = { path: canonicalPath, since: now, sub: opts?.sub ?? null, tab: opts?.tab ?? '' };
+```
+
 ## [hsbc-close-skips-dedup-race] Khép 2 SKIP audit HSBC: dedup tx_id ở Worker + snippet quét trùng GAS, harness race nhãn 38 PASS
 <!-- coding-task id=hsbc-close-skips-dedup-race -->
 
