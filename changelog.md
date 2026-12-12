@@ -99,6 +99,50 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.19+364.ef9ba09] — 3 commits lên production
+<!-- deploy-entry sha=ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc version=v2026.12.12.19+364.ef9ba09 run=48904584554 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:17:48 GMT+7 (2026-12-12T00:17:48.496Z)
+- **Commit deploy:** `ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc` (ordinal 364)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48904584554 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 17 file thay đổi · +1588 / −57 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `f80c09b` (admin) Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]
+
+**docs**
+
+- `2bb903e` (changelog) record successful Cloudflare deploy 923db6f [PRM-206] [skip ci]
+- `ef9ba09` (techblog) publish 0048 Việt hoá Admin Zone qua LOCALE.tsv [PRM-207]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `LOCALE.tsv` | 795 | 0 |
+| M | `changelog.md` | 30 | 0 |
+| M | `coding.md` | 526 | 0 |
+| A | `content/internal-techblog/0048-viet-hoa-admin-zone-locale-tsv-prm207.md` | 95 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 18 | 16 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 26 | 26 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 2 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.12.18+361.923db6f] — 2 commits lên production
 <!-- deploy-entry sha=923db6fc7537d5543909fd225959f60c6dcad2d6 version=v2026.12.12.18+361.923db6f run=48903684996 -->
 

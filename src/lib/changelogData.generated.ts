@@ -6,9 +6,162 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:10:35.622Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:17:48.551Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ef9ba09",
+  "version": "v2026.12.12.19+364.ef9ba09",
+  "publicVersion": "v2026.12.12.19",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:17:48 GMT+7",
+  "recordedAtIso": "2026-12-12T00:17:48.496Z",
+  "sha": "ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc",
+  "shortSha": "ef9ba09",
+  "ordinal": 364,
+  "runId": "48904584554",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48904584554",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 17,
+  "additions": 1588,
+  "deletions": 57,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "f80c09b",
+    "type": "feat",
+    "scope": "admin",
+    "label": "Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]",
+    "body": ""
+   },
+   {
+    "shortSha": "2bb903e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 923db6f [PRM-206] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ef9ba09",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0048 Việt hoá Admin Zone qua LOCALE.tsv [PRM-207]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": "LOCALE.tsv",
+    "additions": 795,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 526,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0048-viet-hoa-admin-zone-locale-tsv-prm207.md",
+    "additions": 95,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 18,
+    "deletions": 16
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminApiOpsTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminContentStudioTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminDirectAdsTab.tsx",
+    "additions": 26,
+    "deletions": 26
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminPromoCodesTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminRouteTrackingTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSitemapTab.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminTechBlogTab.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminUsersPayments.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "923db6fc7537d5543909fd225959f60c6dcad2d6"
+ },
  {
   "id": "deploy-923db6f",
   "version": "v2026.12.12.18+361.923db6f",
@@ -15265,6 +15418,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ef9ba09",
+  "version": "v2026.12.12.19",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Admin — Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]",
+  "titleEn": "Admin — Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]",
+  "changesVi": [
+   "Admin — Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]"
+  ],
+  "changesEn": [
+   "Admin — Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone [PRM-207]"
+  ],
+  "sourceSha": "ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc",
+  "sourceShortSha": "ef9ba09"
+ },
  {
   "id": "auto-923db6f",
   "version": "v2026.12.12.18",
