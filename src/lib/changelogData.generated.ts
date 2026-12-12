@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-11T23:54:42.860Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:10:35.622Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-923db6f",
+  "version": "v2026.12.12.18+361.923db6f",
+  "publicVersion": "v2026.12.12.18",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:10:35 GMT+7",
+  "recordedAtIso": "2026-12-12T00:10:35.590Z",
+  "sha": "923db6fc7537d5543909fd225959f60c6dcad2d6",
+  "shortSha": "923db6f",
+  "ordinal": 361,
+  "runId": "48903684996",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48903684996",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 501,
+  "deletions": 25,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "923db6f",
+    "type": "feat",
+    "scope": "blog",
+    "label": "paired VI→EN bilingual rendering for every post [PRM-206]",
+    "body": ""
+   },
+   {
+    "shortSha": "0135018",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 8707335 [PRM-205] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 220,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 104,
+    "deletions": 24
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 138,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "87073352d44abf8213e7111d51945e4a33241882"
+ },
  {
   "id": "deploy-8707335",
   "version": "v2026.12.12.17+359.8707335",
@@ -15197,6 +15265,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-923db6f",
+  "version": "v2026.12.12.18",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — paired VI→EN bilingual rendering for every post [PRM-206]",
+  "titleEn": "Blog — paired VI→EN bilingual rendering for every post [PRM-206]",
+  "changesVi": [
+   "Blog — paired VI→EN bilingual rendering for every post [PRM-206]"
+  ],
+  "changesEn": [
+   "Blog — paired VI→EN bilingual rendering for every post [PRM-206]"
+  ],
+  "sourceSha": "923db6fc7537d5543909fd225959f60c6dcad2d6",
+  "sourceShortSha": "923db6f"
+ },
  {
   "id": "auto-8707335",
   "version": "v2026.12.12.17",
