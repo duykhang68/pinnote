@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.20+366.2db0fed] — 2 commits lên production
+<!-- deploy-entry sha=2db0fed13a2bef8bd5e39a17f64d66957b9c6b53 version=v2026.12.12.20+366.2db0fed run=48905092659 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:21:37 GMT+7 (2026-12-12T00:21:37.221Z)
+- **Commit deploy:** `2db0fed13a2bef8bd5e39a17f64d66957b9c6b53` (ordinal 366)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48905092659 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +377 / −7 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `2db0fed` (blog) Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]
+
+**docs**
+
+- `158546b` (changelog) record successful Cloudflare deploy ef9ba09 [PRM-207] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 44 | 0 |
+| M | `coding.md` | 133 | 0 |
+| M | `src/components/BlogView.tsx` | 27 | 5 |
+| M | `src/components/MarkdownRenderer.tsx` | 4 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 169 | 1 |
+
 ## [v2026.12.12.19+364.ef9ba09] — 3 commits lên production
 <!-- deploy-entry sha=ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc version=v2026.12.12.19+364.ef9ba09 run=48904584554 -->
 

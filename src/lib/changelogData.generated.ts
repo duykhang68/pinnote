@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:17:48.551Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:21:37.260Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2db0fed",
+  "version": "v2026.12.12.20+366.2db0fed",
+  "publicVersion": "v2026.12.12.20",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:21:37 GMT+7",
+  "recordedAtIso": "2026-12-12T00:21:37.221Z",
+  "sha": "2db0fed13a2bef8bd5e39a17f64d66957b9c6b53",
+  "shortSha": "2db0fed",
+  "ordinal": 366,
+  "runId": "48905092659",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48905092659",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 377,
+  "deletions": 7,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "2db0fed",
+    "type": "fix",
+    "scope": "blog",
+    "label": "Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]",
+    "body": ""
+   },
+   {
+    "shortSha": "158546b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ef9ba09 [PRM-207] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 44,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 133,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 27,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownRenderer.tsx",
+    "additions": 4,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 169,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ef9ba09a3a63577ba95d2b9074fb8f528e4f71fc"
+ },
  {
   "id": "deploy-ef9ba09",
   "version": "v2026.12.12.19+364.ef9ba09",
@@ -15418,6 +15492,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2db0fed",
+  "version": "v2026.12.12.20",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]",
+  "titleEn": "Blog — Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]",
+  "changesVi": [
+   "Blog — Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]"
+  ],
+  "changesEn": [
+   "Blog — Vietnamese blocks in Forest ink #1B4332 for readability [PRM-208]"
+  ],
+  "sourceSha": "2db0fed13a2bef8bd5e39a17f64d66957b9c6b53",
+  "sourceShortSha": "2db0fed"
+ },
  {
   "id": "auto-ef9ba09",
   "version": "v2026.12.12.19",
