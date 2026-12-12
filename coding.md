@@ -51,6 +51,81 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [daily-kpi-hsbc-report] Thêm cột Daily (chi trung bình/ngày) vào Financial report HSBC và cân bằng lưới KPI 5 cột
+<!-- coding-task id=daily-kpi-hsbc-report -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 10:03:33 GMT+7 (2026-12-12T03:03:33.359Z)
+- **HEAD lúc ghi:** `5e7f73ea12a86137e2e34d5dd1530be739316524` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +15 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add Daily (average spend/day) column to HSBC Financial report and rebalance 5-column KPI grid
+- **VI:** Chỉ sửa section Financial report trong NetLogV2View.tsx: thêm KPI Daily = avgDailyExpense (expense/daySpan của kỳ 7d/30d/tháng/tất cả) hiển thị dạng ₫/ngày bằng JetBrains Mono tabular-nums, màu đỏ như Expenses; lưới KPI chuyển grid-cols-2 lg:grid-cols-5 (repeat 5 cột minmax 0 1fr ở desktop), ô cuối col-span-2 trên mobile, cao cố định 76px, font số hạ bậc 13/14/15px theo breakpoint, min-w-0 + title chống tràn; nút period selector thêm min-w-0 whitespace-nowrap. Header/selector/bottom split giữ hairline 1px #DADCE0, 0px corners, không shadow, CLS=0. Đồng bộ local về origin/main 5e7f73e trước khi làm (backup branch backup/pre-daily-sync-20261212 giữ 2 commit local cũ, WIP BlogView stash riêng, money.md không đụng). Kiểm chứng: tsc --noEmit xanh, audit-locale NetLogV2View 0 vi phạm, build:cloudflare xanh, chunk NetLogV2View chứa chuỗi Daily/Mỗi ngày.
+- **EN:** Only the Financial report section of NetLogV2View.tsx changed: added a Daily KPI = avgDailyExpense (period expense/daySpan for 7d/30d/month/all) shown as VND/day in JetBrains Mono tabular-nums, red like Expenses; KPI grid becomes grid-cols-2 lg:grid-cols-5 (5 equal minmax(0,1fr) columns on desktop), last cell spans 2 on mobile, fixed 76px height, value font steps 13/14/15px per breakpoint, min-w-0 + title prevent overflow; period selector buttons gain min-w-0 whitespace-nowrap. Header/selector/bottom split keep 1px #DADCE0 hairlines, 0px corners, no shadow, CLS=0. Local tree was synced to origin/main 5e7f73e first (backup branch backup/pre-daily-sync-20261212 keeps the 2 old local commits, BlogView WIP stashed separately, money.md untouched). Verified: green tsc --noEmit, 0 audit-locale violations on NetLogV2View, green build:cloudflare, NetLogV2View chunk contains Daily/Mỗi ngày strings.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 15 | 5 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 2b26f69..d9b48d9 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -346,6 +346,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const reportKpis = [
+     { id: 'in', label: t('Thu vào', 'Income'), value: formatVnd(report.income), color: '#34A853' },
+     { id: 'out', label: t('Chi ra', 'Expenses'), value: formatVnd(report.expense), color: '#EA4335' },
++    {
++      id: 'daily',
++      label: t('Mỗi ngày', 'Daily'),
++      value: `${formatVnd(report.avgDailyExpense)}${t('/ngày', '/day')}`,
++      color: '#EA4335',
++    },
+     {
+       id: 'net',
+       label: t('Chênh lệch', 'Net'),
+@@ -619,7 +625,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                     role="tab"
+                     aria-selected={active}
+                     onClick={() => setReportPeriod(tab.id)}
+-                    className={`flex-1 min-h-[40px] px-1 text-[11px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
++                    className={`flex-1 min-w-0 whitespace-nowrap min-h-[40px] px-1 text-[11px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
+                   >
+                     {tab.label}
+                   </button>
+@@ -628,15 +634,19 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+             </div>
+           </div>
+ 
+-          <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border-y border-[#DADCE0]">
+-            {reportKpis.map((kpi) => (
+-              <div key={kpi.id} className="bg-white h-[76px] px-3.5 py-3">
++          <div className="mt-3 grid grid-cols-2 lg:grid-cols-5 gap-px bg-[#DADCE0] border-y border-[#DADCE0]">
++            {reportKpis.map((kpi, index) => (
++              <div
++                key={kpi.id}
++                className={`bg-white h-[76px] min-w-0 px-3.5 py-3 ${index === reportKpis.length - 1 ? 'col-span-2 lg:col-span-1' : ''}`}
++              >
+                 <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
+                 {isLoading ? (
+                   <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
+                 ) : (
+                   <div
+-                    className="mt-1 text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden"
++                    title={kpi.value}
++                    className="mt-1 text-[13px] sm:text-[14px] lg:text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden"
+                     style={{ ...MONO_STYLE, color: kpi.color }}
+                   >
+                     {kpi.value}
+```
+
 ## [p0-persistence-hotfix-prm216] Hotfix P0 mất dữ liệu: GET demographics từ D1, chặn placeholder đè vault, Synced chỉ sau 2xx kèm Save Now
 <!-- coding-task id=p0-persistence-hotfix-prm216 -->
 

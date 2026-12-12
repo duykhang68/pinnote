@@ -347,6 +347,12 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     { id: 'in', label: t('Thu vào', 'Income'), value: formatVnd(report.income), color: '#34A853' },
     { id: 'out', label: t('Chi ra', 'Expenses'), value: formatVnd(report.expense), color: '#EA4335' },
     {
+      id: 'daily',
+      label: t('Mỗi ngày', 'Daily'),
+      value: `${formatVnd(report.avgDailyExpense)}${t('/ngày', '/day')}`,
+      color: '#EA4335',
+    },
+    {
       id: 'net',
       label: t('Chênh lệch', 'Net'),
       value: formatSignedVnd(report.net),
@@ -619,7 +625,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setReportPeriod(tab.id)}
-                    className={`flex-1 min-h-[40px] px-1 text-[11px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
+                    className={`flex-1 min-w-0 whitespace-nowrap min-h-[40px] px-1 text-[11px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
                   >
                     {tab.label}
                   </button>
@@ -628,15 +634,19 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border-y border-[#DADCE0]">
-            {reportKpis.map((kpi) => (
-              <div key={kpi.id} className="bg-white h-[76px] px-3.5 py-3">
+          <div className="mt-3 grid grid-cols-2 lg:grid-cols-5 gap-px bg-[#DADCE0] border-y border-[#DADCE0]">
+            {reportKpis.map((kpi, index) => (
+              <div
+                key={kpi.id}
+                className={`bg-white h-[76px] min-w-0 px-3.5 py-3 ${index === reportKpis.length - 1 ? 'col-span-2 lg:col-span-1' : ''}`}
+              >
                 <div className="text-[11px] font-medium text-[#5F6368]">{kpi.label}</div>
                 {isLoading ? (
                   <div aria-hidden="true" className="mt-1.5 h-[26px] w-24 bg-[#F1F3F4]" />
                 ) : (
                   <div
-                    className="mt-1 text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden"
+                    title={kpi.value}
+                    className="mt-1 text-[13px] sm:text-[14px] lg:text-[15px] font-bold leading-tight whitespace-nowrap overflow-hidden"
                     style={{ ...MONO_STYLE, color: kpi.color }}
                   >
                     {kpi.value}
