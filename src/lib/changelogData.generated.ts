@@ -6,9 +6,107 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T10:46:33.400Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T10:55:38.254Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f870814",
+  "version": "v2026.12.12.60+453.f870814",
+  "publicVersion": "v2026.12.12.60",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 17:55:38 GMT+7",
+  "recordedAtIso": "2026-12-12T10:55:38.209Z",
+  "sha": "f87081454d3a59c13593fb01895385a49b48ee1f",
+  "shortSha": "f870814",
+  "ordinal": 453,
+  "runId": "48965718825",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48965718825",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 9,
+  "additions": 1339,
+  "deletions": 46,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "f870814",
+    "type": "feat",
+    "scope": "admin-gsc",
+    "label": "connect GSC via Service Account email + real Search Console API check [PRM-230]",
+    "body": "- Admin → Analytics: the GSC meta-tag/token field becomes a Service Account\nemail field (+ property URL, default https://shday.app) with a\n\"Check & Connect\" button. The badge shows CONNECTED only from the server.\n- Worker: POST /api/admin/gsc/verify + GET /api/admin/gsc/status (Admin\nSSO). Matches the email against the server-secret SA (GSC_SA_JSON, falling\nback to GOOGLE_SHEETS_SA_JSON / GOOGLE_SA_*), mints a webmasters.readonly\ntoken and calls sites.get (URL-prefix + sc-domain). Persists to D1\nui_settings.gsc_connection only on success; status re-verifies live.\n- Specific VI/EN errors: bad…"
+   },
+   {
+    "shortSha": "695ac28",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6c2863a [PRM-229] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 748,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 203,
+    "deletions": 26
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/types/admin.ts",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 281,
+    "deletions": 11
+   }
+  ],
+  "previousSha": "6c2863a27824336293bd08dc3da50dc07dd22ac9"
+ },
  {
   "id": "deploy-6c2863a",
   "version": "v2026.12.12.59+451.6c2863a",
@@ -18769,6 +18867,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f870814",
+  "version": "v2026.12.12.60",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Admin-gsc — connect GSC via Service Account email + real Search Console API check [PRM-230]",
+  "titleEn": "Admin-gsc — connect GSC via Service Account email + real Search Console API check [PRM-230]",
+  "changesVi": [
+   "Admin-gsc — connect GSC via Service Account email + real Search Console API check [PRM-230]"
+  ],
+  "changesEn": [
+   "Admin-gsc — connect GSC via Service Account email + real Search Console API check [PRM-230]"
+  ],
+  "sourceSha": "f87081454d3a59c13593fb01895385a49b48ee1f",
+  "sourceShortSha": "f870814"
+ },
  {
   "id": "auto-b39f27c",
   "version": "v2026.12.12.58",
