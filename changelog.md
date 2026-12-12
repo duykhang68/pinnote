@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.49+430.48c7cc3] — 2 commits lên production
+<!-- deploy-entry sha=48c7cc3f2715478ab4942a27c1740f56fc5d0d7d version=v2026.12.12.49+430.48c7cc3 run=48940265839 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 13:12:31 GMT+7 (2026-12-12T06:12:31.363Z)
+- **Commit deploy:** `48c7cc3f2715478ab4942a27c1740f56fc5d0d7d` (ordinal 430)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48940265839 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +139 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `ed18259` (changelog) record successful Cloudflare deploy 67f21a9 [skip ci]
+- `48c7cc3` (techblog) publish 0062 HSBC browser verify + tracking 404 fix
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| A | `content/internal-techblog/0062-hsbc-browser-verify-tracking-404.md` | 25 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.12.48+428.67f21a9] — 2 commits lên production
 <!-- deploy-entry sha=67f21a9b1c9b30493dd758c65aabe018f7a1d62a version=v2026.12.12.48+428.67f21a9 run=48940132627 -->
 

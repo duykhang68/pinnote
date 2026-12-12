@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:11:04.065Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:12:31.406Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-48c7cc3",
+  "version": "v2026.12.12.49+430.48c7cc3",
+  "publicVersion": "v2026.12.12.49",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:12:31 GMT+7",
+  "recordedAtIso": "2026-12-12T06:12:31.363Z",
+  "sha": "48c7cc3f2715478ab4942a27c1740f56fc5d0d7d",
+  "shortSha": "48c7cc3",
+  "ordinal": 430,
+  "runId": "48940265839",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48940265839",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 139,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "ed18259",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 67f21a9 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "48c7cc3",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0062 HSBC browser verify + tracking 404 fix",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0062-hsbc-browser-verify-tracking-404.md",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "67f21a9b1c9b30493dd758c65aabe018f7a1d62a"
+ },
  {
   "id": "deploy-67f21a9",
   "version": "v2026.12.12.48+428.67f21a9",
