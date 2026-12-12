@@ -6,9 +6,138 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T01:19:24.332Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T01:56:21.651Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-1ac2607",
+  "version": "v2026.12.12.30+391.1ac2607",
+  "publicVersion": "v2026.12.12.30",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 08:56:21 GMT+7",
+  "recordedAtIso": "2026-12-12T01:56:21.622Z",
+  "sha": "1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc",
+  "shortSha": "1ac2607",
+  "ordinal": 391,
+  "runId": "48915934596",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48915934596",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 13,
+  "additions": 1773,
+  "deletions": 108,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "ba8d09c",
+    "type": "fix",
+    "scope": "persistence",
+    "label": "P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung thực [PRM-216]",
+    "body": ""
+   },
+   {
+    "shortSha": "4575b93",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 41d3e40 [PRM-215] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "1ac2607",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0054 P0 persistence hotfix [PRM-216]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1098,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0054-p0-persistence-hotfix-prm216.md",
+    "additions": 89,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 149,
+    "deletions": 32
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 133,
+    "deletions": 22
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 103,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/demographics.ts",
+    "additions": 63,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleSyncClient.ts",
+    "additions": 23,
+    "deletions": 20
+   },
+   {
+    "status": "M",
+    "path": "src/lib/storageAdapter.ts",
+    "additions": 18,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/syncEngine.ts",
+    "additions": 15,
+    "deletions": 11
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 41,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "41d3e400fdc1f42dce0b34a9a269a2492b99ab06"
+ },
  {
   "id": "deploy-41d3e40",
   "version": "v2026.12.12.29+388.41d3e40",
@@ -16492,6 +16621,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-1ac2607",
+  "version": "v2026.12.12.30",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Persistence — P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung…",
+  "titleEn": "Persistence — P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung…",
+  "changesVi": [
+   "Persistence — P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung thực [PRM-216]"
+  ],
+  "changesEn": [
+   "Persistence — P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung thực [PRM-216]"
+  ],
+  "sourceSha": "1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc",
+  "sourceShortSha": "1ac2607"
+ },
  {
   "id": "auto-41d3e40",
   "version": "v2026.12.12.29",

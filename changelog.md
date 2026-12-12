@@ -99,6 +99,46 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.30+391.1ac2607] — 3 commits lên production
+<!-- deploy-entry sha=1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc version=v2026.12.12.30+391.1ac2607 run=48915934596 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 08:56:21 GMT+7 (2026-12-12T01:56:21.622Z)
+- **Commit deploy:** `1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc` (ordinal 391)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48915934596 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 13 file thay đổi · +1773 / −108 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `ba8d09c` (persistence) P0 hotfix — demographics GET từ D1 + hydration guard chống placeholder đè vault + Synced trung thực [PRM-216]
+
+**docs**
+
+- `4575b93` (changelog) record successful Cloudflare deploy 41d3e40 [PRM-215] [skip ci]
+- `1ac2607` (techblog) publish 0054 P0 persistence hotfix [PRM-216]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 1098 | 0 |
+| A | `content/internal-techblog/0054-p0-persistence-hotfix-prm216.md` | 89 | 0 |
+| M | `src/App.tsx` | 149 | 32 |
+| M | `src/components/AuthView.tsx` | 133 | 22 |
+| M | `src/lib/changelogData.generated.ts` | 103 | 1 |
+| M | `src/lib/demographics.ts` | 63 | 12 |
+| M | `src/lib/googleSyncClient.ts` | 23 | 20 |
+| M | `src/lib/storageAdapter.ts` | 18 | 0 |
+| M | `src/lib/syncEngine.ts` | 15 | 11 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 41 | 3 |
+
 ## [v2026.12.12.29+388.41d3e40] — 3 commits lên production
 <!-- deploy-entry sha=41d3e400fdc1f42dce0b34a9a269a2492b99ab06 version=v2026.12.12.29+388.41d3e40 run=48911916706 -->
 
