@@ -4540,6 +4540,7 @@ export default function App() {
                 navigateToTab('admin');
               }}
               onOpenUserGuide={() => navigateToTab('user-guide')}
+              onOpenPricing={() => navigateToTab('pro')}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
             />

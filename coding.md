@@ -51,6 +51,83 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-253] Branding: section Bản thiết kế Kiếm tiền (#monetization-blueprint) từ money.md
+<!-- coding-task id=prm-253 -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 04:20:54 GMT+7 (2026-12-12T21:20:54.852Z)
+- **HEAD lúc ghi:** `5d51dbfc180e4963dde2251be6dd5c43f92eaa6f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +8 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Branding: Monetization Blueprint section (#monetization-blueprint) from money.md
+- **VI:** Thêm section con vào /branding-identity: bản công khai rút gọn của money.md gồm dải KPI, thang giá trị (chi phí 12 tháng đầu, đọc trực tiếp PRICING_TIERS), ma trận Free/Pro/Trọn đời, luồng thanh toán và wireframe quảng cáo dạng ASCII, thứ tự server xét quyền Pro, mức đổi thời gian chơi lấy quà (FALLBACK_RETENTION_TIERS), phễu chuyển đổi, 5 nguyên tắc bất biến; nút Xem bảng giá mở /pricing. Không đưa biến môi trường, bảng D1, route admin hay rủi ro nội bộ ra công khai. Flat 0px, CLS = 0, một ngôn ngữ mỗi lúc.
+- **EN:** Adds a sub-section to /branding-identity: a condensed public edition of money.md with a KPI strip, a value ladder (first-12-months cost read live from PRICING_TIERS), a Free/Pro/Lifetime matrix, ASCII payment-flow and ad wireframes, the server's Pro resolution order, play-to-earn tiers (FALLBACK_RETENTION_TIERS), the conversion funnel and 5 invariants; a See pricing button opens /pricing. No env vars, D1 tables, admin routes or internal risks are exposed. Flat 0px, CLS = 0, one locale at a time.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/BrandIdentityView.tsx` | 7 | 0 |
+| A? | `src/components/MonetizationBlueprintSection.tsx` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index c4bd38e..88080e8 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -4540,6 +4540,7 @@ export default function App() {
+                 navigateToTab('admin');
+               }}
+               onOpenUserGuide={() => navigateToTab('user-guide')}
++              onOpenPricing={() => navigateToTab('pro')}
+               onBackToWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
+             />
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index e9882fb..44821f8 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -25,6 +25,7 @@ import type { BrandingKitContent, NoticeEntry } from '../types/admin';
+ import { isNoticePubliclyVisible } from '../lib/adminStore';
+ import { SectionPanel } from './layout/SiteLayout';
+ import { SITE_LAYOUT_TOKENS } from '../lib/layoutArchitecture';
++import { MonetizationBlueprintSection } from './MonetizationBlueprintSection';
+ 
+ interface BrandIdentityViewProps {
+   locale?: 'vi' | 'en';
+@@ -35,6 +36,8 @@ interface BrandIdentityViewProps {
+   scrollToNoticesNonce?: number;
+   onOpenAdminBrandingEditor?: () => void;
+   onOpenUserGuide?: () => void;
++  /** Opens /pricing from the Monetization Blueprint section. */
++  onOpenPricing?: () => void;
+   onBackToWorkspace: () => void;
+   onToast: (message: string) => void;
+ }
+@@ -141,6 +144,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+   scrollToNoticesNonce = 0,
+   onOpenAdminBrandingEditor,
+   onOpenUserGuide,
++  onOpenPricing,
+   onBackToWorkspace,
+   onToast,
+ }) => {
+@@ -1069,6 +1073,9 @@ Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit)
+         </div>
+       </SectionPanel>
+ 
++      {/* SECTION M — Monetization Blueprint: public edition of money.md (#monetization-blueprint) */}
++      <MonetizationBlueprintSection locale={locale} onOpenPricing={onOpenPricing} />
++
+       {/* SECTION E — Editable Brand Story & Visual Guidelines Posts (Managed in Admin Studio) */}
+       {publishedBrandPosts.length > 0 && (
+         <section aria-label="Brand Story and Guidelines" className="space-y-3">
+```
+
 ## [prm-251] Hotfix /pinnote rớt về Hub, phải reload mới về Ghi chú
 <!-- coding-task id=prm-251 -->
 

@@ -25,6 +25,7 @@ import type { BrandingKitContent, NoticeEntry } from '../types/admin';
 import { isNoticePubliclyVisible } from '../lib/adminStore';
 import { SectionPanel } from './layout/SiteLayout';
 import { SITE_LAYOUT_TOKENS } from '../lib/layoutArchitecture';
+import { MonetizationBlueprintSection } from './MonetizationBlueprintSection';
 
 interface BrandIdentityViewProps {
   locale?: 'vi' | 'en';
@@ -35,6 +36,8 @@ interface BrandIdentityViewProps {
   scrollToNoticesNonce?: number;
   onOpenAdminBrandingEditor?: () => void;
   onOpenUserGuide?: () => void;
+  /** Opens /pricing from the Monetization Blueprint section. */
+  onOpenPricing?: () => void;
   onBackToWorkspace: () => void;
   onToast: (message: string) => void;
 }
@@ -141,6 +144,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   scrollToNoticesNonce = 0,
   onOpenAdminBrandingEditor,
   onOpenUserGuide,
+  onOpenPricing,
   onBackToWorkspace,
   onToast,
 }) => {
@@ -1068,6 +1072,9 @@ Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit)
           </ul>
         </div>
       </SectionPanel>
+
+      {/* SECTION M — Monetization Blueprint: public edition of money.md (#monetization-blueprint) */}
+      <MonetizationBlueprintSection locale={locale} onOpenPricing={onOpenPricing} />
 
       {/* SECTION E — Editable Brand Story & Visual Guidelines Posts (Managed in Admin Studio) */}
       {publishedBrandPosts.length > 0 && (
