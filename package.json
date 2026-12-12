@@ -16,6 +16,8 @@
     "coding:update": "node scripts/update-coding.mjs",
     "ii": "node scripts/ii-test.mjs",
     "i18n:sync": "node scripts/sync-ui-translations.mjs",
+    "i18n:extract": "node scripts/extract-locale.mjs",
+    "i18n:sheet-sync": "node scripts/sync-sheet-to-d1.mjs",
     "arch:sync": "node scripts/sync-architecture.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

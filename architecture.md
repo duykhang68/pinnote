@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-12T00:29:01.308Z
+Last Synced At: 2026-12-12T00:38:57.342Z
 Sync Mode: MANUAL
-Commit SHA: 1956dab78b17
+Commit SHA: cc31767a69ea
 Scope: LOCAL + GLOBAL
-Content Hash: be983b9c3e9c9b77
+Content Hash: a224e26e2e0931b2
 
 ## ASCII Sitemap
 
@@ -51,6 +51,7 @@ Admin-only routes
   /admin/api/analytics
   /admin/api/architecture
   /admin/api/audit
+  /admin/api/i18n
   /admin/api/route-tracking
   /admin/api/seo-insights
   /admin/changelog
@@ -83,6 +84,7 @@ Worker API routes
   POST   /api/finpocket/transactions
   DELETE /api/finpocket/transactions/
   ANY    /api/health
+  POST   /api/i18n/sync-from-sheet
   GET    /api/i18n/translations
   POST   /api/netlog/stats-reset
   GET    /api/netlog/transactions
@@ -176,6 +178,8 @@ Repository scripts
   clean = rm -rf dist server.js
   coding:update = node scripts/update-coding.mjs
   dev = tsx server.ts
+  i18n:extract = node scripts/extract-locale.mjs
+  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs
   i18n:sync = node scripts/sync-ui-translations.mjs
   ii = node scripts/ii-test.mjs
   lint = tsc --noEmit

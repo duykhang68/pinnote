@@ -1,0 +1,47 @@
+# Đồng bộ bản dịch Google Sheet "Locale_Admin Zone" -> D1 pinnotedb.ui_translations
+# (Bước 4a "Cron" trong locale-map.md). Cloudflare Pages không hỗ trợ scheduled
+# handler nên cron chạy ở GitHub Actions, dùng cùng script với đường chạy tay.
+# Secrets cần có trong GitHub Repository Secrets:
+#   GOOGLE_SA_JSON            nội dung file service account JSON (Editor trên sheet)
+#   CLOUDFLARE_API_TOKEN      token D1/Pages (đã dùng cho deploy)
+#   CLOUDFLARE_ACCOUNT_ID     account id (đã dùng cho deploy)
+name: i18n Sheet to D1 Sync
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sheet-to-d1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Cài wrangler (script sync gọi `npx wrangler d1 execute --remote`)
+        run: npm install -g wrangler@4
+      - name: Ghi service account JSON từ secret
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SA_JSON" ]; then
+            echo "::warning::Chưa cấu hình GOOGLE_SA_JSON — bỏ qua lần đồng bộ này."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SA_JSON" > "$RUNNER_TEMP/google-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/google-sa.json" >> "$GITHUB_ENV"
+      - name: Đồng bộ Sheet -> D1 ui_translations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            echo "Bỏ qua: thiếu GOOGLE_SA_JSON secret."
+            exit 0
+          fi
+          node scripts/sync-sheet-to-d1.mjs

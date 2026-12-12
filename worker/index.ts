@@ -61,6 +61,10 @@ export interface Env {
   // with x-internal-token; unset = script token auth disabled, Admin SSO only).
   INTERNAL_TECHBLOG_TOKEN?: string;
   PINNOTE_DB?: D1Database;
+  // Google Sheet "Locale_Admin Zone" -> D1 sync (set qua Pages secrets;
+  // thiếu một trong hai = endpoint sync trả 503 'chưa cấu hình', không vỡ gì khác)
+  GOOGLE_SA_CLIENT_EMAIL?: string;
+  GOOGLE_SA_PRIVATE_KEY?: string;
   PINNOTE_MEDIA?: R2Bucket;
   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
   POLAR_ENV?: string;
@@ -1621,6 +1625,122 @@ async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
   }
 }
 
+
+const UI_TRANSLATIONS_SHEET_ID = '1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs';
+
+function uiTranslationScopeOf(file: string): string {
+  if (/admin/i.test(file)) return 'admin';
+  if (/pricing|checkout/i.test(file)) return 'pricing';
+  return 'public';
+}
+
+async function uiTranslationSourceKey(enText: string): Promise<string> {
+  const slug = enText
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/g, '');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(enText));
+  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
+  return slug ? `${slug}-${hash}` : hash;
+}
+
+function base64urlEncode(data: string | Uint8Array): string {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  let binary = '';
+  bytes.forEach((b) => { binary += String.fromCharCode(b); });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+  const email = env.GOOGLE_SA_CLIENT_EMAIL;
+  const pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  if (!email || !pem) return null;
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    der,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
+    JSON.stringify({
+      iss: email,
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: now,
+      exp: now + 3600,
+    })
+  )}`;
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+  const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
+  const resp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+  });
+  const body = (await resp.json().catch(() => ({}))) as { access_token?: string };
+  return body.access_token ?? null;
+}
+
+/**
+ * POST /api/i18n/sync-from-sheet (Admin SSO): đọc Google Sheet
+ * "Locale_Admin Zone" bằng Service Account (FORMATTED_VALUE — lấy chữ đã
+ * dịch kể cả kết quả GOOGLETRANSLATE) rồi UPSERT vào D1 ui_translations.
+ * Đây là đường (b) "Sync Now" ở /admin/i18n; đường (a) cron chạy cùng logic
+ * qua GitHub Actions (scripts/sync-sheet-to-d1.mjs) vì Cloudflare Pages
+ * không hỗ trợ scheduled handler.
+ */
+async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
+  const token = await googleSheetsAccessToken(env).catch(() => null);
+  if (!token) {
+    return json(
+      { ok: false, error: 'Chưa cấu hình GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY (Pages secrets).' },
+      503
+    );
+  }
+  const sheetResp = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
+    { headers: { authorization: `Bearer ${token}` } }
+  );
+  if (!sheetResp.ok) return json({ ok: false, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status}).` }, 502);
+  const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
+  const rows = sheetBody.values ?? [];
+  const statements: D1PreparedStatement[] = [];
+  let skipped = 0;
+  for (const cols of rows) {
+    const file = (cols[1] ?? '').trim();
+    const en = (cols[3] ?? '').trim();
+    let vi = (cols[4] ?? '').trim();
+    const note = (cols[5] ?? '').trim().slice(0, 500);
+    if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
+    if (vi.startsWith('giữ nguyên')) vi = en;
+    const scope = uiTranslationScopeOf(file);
+    const sourceKey = await uiTranslationSourceKey(en);
+    statements.push(
+      env.PINNOTE_DB.prepare(
+        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+      ).bind(scope, sourceKey, en, vi, file || null, note || null)
+    );
+    if (statements.length >= 500) {
+      for (const stmt of statements.splice(0, statements.length)) await stmt.run();
+    }
+  }
+  for (const stmt of statements) await stmt.run();
+  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped });
+}
+
 async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
   let body: Record<string, unknown> = {};
   try {
@@ -2572,6 +2692,7 @@ export default {
       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
+      if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);

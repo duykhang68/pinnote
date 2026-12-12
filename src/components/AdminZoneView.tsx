@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   Sliders,
   Users,
-} from 'lucide-react';
+  Languages,} from 'lucide-react';
 import type {
   AdminStoreState,
   AnalyticsConfig,
@@ -59,6 +59,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
 import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
 import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
 import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
+import { AdminI18nSyncTab } from './admin/AdminI18nSyncTab';
 import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import { ArchitectureSitemapView } from './ArchitectureSitemapView';
@@ -75,7 +76,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
 
 type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
 type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel';
+type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel' | 'i18n';
 type PeopleSubView = 'users' | 'payments';
 type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
 
@@ -367,6 +368,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
         setActivePillar('api-dashboard');
         setApiView('funnel');
         break;
+      case 'i18n':
+      case 'api/i18n':
+        setActivePillar('api-dashboard');
+        setApiView('i18n');
+        break;
       case 'architecture':
       case 'api/architecture':
         setActivePillar('api-dashboard');
@@ -424,6 +430,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
       'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
       funnel: { vi: 'Phễu Monetization', en: 'Monetization Funnel' },
+      i18n: { vi: 'Đa ngôn ngữ (D1)', en: 'Localization (D1)' },
       users: { vi: 'Người dùng', en: 'Users' },
       payments: { vi: 'Thanh toán', en: 'Payments' },
       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
@@ -594,6 +601,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
     { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
+    { id: 'i18n', label: pick('Đa ngôn ngữ (D1) — đồng bộ Sheet → D1', 'Localization (D1) — sync Sheet → D1'), keywords: 'da ngon ngu locale i18n dich ui_translations google sheet sync dong bo', action: () => { setActivePillar('api-dashboard'); setApiView('i18n'); pushAdminSlug('api/i18n'); } },
     { id: 'audit', label: pick('Nhật ký kiểm toán', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
     { id: 'api-keys', label: pick('API key, quota & lượt tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
@@ -1028,6 +1036,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => { setApiView('i18n'); pushAdminSlug('api/i18n'); }}
+              aria-pressed={apiView === 'i18n'}
+              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
+                apiView === 'i18n'
+                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
+                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
+              }`}
+            >
+              <Languages className="w-3.5 h-3.5" />
+              <span>{pick('Đa ngôn ngữ (D1)', 'Localization (D1)')}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
               aria-pressed={apiView === 'architecture'}
               className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
@@ -1249,6 +1270,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
 
         {activePillar === 'api-dashboard' && apiView === 'funnel' && (
           <AdminMonetizationFunnelTab locale={locale} />
+        )}
+
+        {activePillar === 'api-dashboard' && apiView === 'i18n' && (
+          <AdminI18nSyncTab onToast={onToast} />
         )}
 
         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (

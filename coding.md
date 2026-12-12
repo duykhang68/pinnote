@@ -51,6 +51,349 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [locale-map-pipeline-prm212] Hiện thực hoá kiến trúc locale-map: extract EN mới ra TSV/Sheet, đồng bộ Sheet -> D1 qua Worker + cron, trang /admin/i18n
+<!-- coding-task id=locale-map-pipeline-prm212 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:39:09 GMT+7 (2026-12-12T00:39:09.226Z)
+- **HEAD lúc ghi:** `cc31767a69eaaf9f2abf1115e654c2123963221c` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 11 file · +161 / −9 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Implementing the locale-map architecture: extract new EN strings to TSV/Sheet, sync Sheet -> D1 via Worker + cron, /admin/i18n page
+- **VI:** Lưu locale-map.md. Thêm scripts/extract-locale.mjs (npm run i18n:extract) quét pick/t()/attr trong src/**, append chuỗi EN mới vào LOCALE.tsv và tùy chọn lên Google Sheet Locale_Admin Zone kèm công thức GOOGLETRANSLATE + nhãn AUTO_TRANSLATED (dry-run hiện có 968 chuỗi public mới chưa trích). Thêm scripts/sync-sheet-to-d1.mjs + GitHub Actions cron 30 phút và endpoint POST /api/i18n/sync-from-sheet (Admin SSO, Service Account JWT bằng WebCrypto, đọc FORMATTED_VALUE, upsert ui_translations) cho nút Sync Now. Thêm trang AdminI18nSyncTab tại /admin/i18n (slug api/i18n) trong API Hub. arch:sync OK, tsc/build/audit xanh.
+- **EN:** Saved locale-map.md. Added scripts/extract-locale.mjs (npm run i18n:extract) scanning pick/t()/attr patterns in src/**, appending new EN strings to LOCALE.tsv and optionally to the Locale_Admin Zone Google Sheet with GOOGLETRANSLATE formulas + AUTO_TRANSLATED notes (dry-run currently finds 968 new public strings, not yet extracted). Added scripts/sync-sheet-to-d1.mjs + a 30-minute GitHub Actions cron and POST /api/i18n/sync-from-sheet (Admin SSO, Service Account JWT via WebCrypto, reads FORMATTED_VALUE, upserts ui_translations) powering the Sync Now button. Added AdminI18nSyncTab at /admin/i18n (slug api/i18n) in API Hub. arch:sync OK, tsc/build/audit green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 7 | 3 |
+| M | `package.json` | 2 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 27 | 2 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 121 | 0 |
+| A? | `.github/workflows/i18n-sheet-sync.yml` | binary | binary |
+| A? | `locale-map.md` | binary | binary |
+| A? | `scripts/extract-locale.mjs` | binary | binary |
+| A? | `scripts/lib-google-sheet.mjs` | binary | binary |
+| A? | `scripts/sync-sheet-to-d1.mjs` | binary | binary |
+| A? | `src/components/admin/AdminI18nSyncTab.tsx` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 2f8ec73..a260132 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T00:29:01.308Z
++Last Synced At: 2026-12-12T00:38:57.342Z
+ Sync Mode: MANUAL
+-Commit SHA: 1956dab78b17
++Commit SHA: cc31767a69ea
+ Scope: LOCAL + GLOBAL
+-Content Hash: be983b9c3e9c9b77
++Content Hash: a224e26e2e0931b2
+ 
+ ## ASCII Sitemap
+ 
+@@ -51,6 +51,7 @@ Admin-only routes
+   /admin/api/analytics
+   /admin/api/architecture
+   /admin/api/audit
++  /admin/api/i18n
+   /admin/api/route-tracking
+   /admin/api/seo-insights
+   /admin/changelog
+@@ -83,6 +84,7 @@ Worker API routes
+   POST   /api/finpocket/transactions
+   DELETE /api/finpocket/transactions/
+   ANY    /api/health
++  POST   /api/i18n/sync-from-sheet
+   GET    /api/i18n/translations
+   POST   /api/netlog/stats-reset
+   GET    /api/netlog/transactions
+@@ -176,6 +178,8 @@ Repository scripts
+   clean = rm -rf dist server.js
+   coding:update = node scripts/update-coding.mjs
+   dev = tsx server.ts
++  i18n:extract = node scripts/extract-locale.mjs
++  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs
+   i18n:sync = node scripts/sync-ui-translations.mjs
+   ii = node scripts/ii-test.mjs
+   lint = tsc --noEmit
+diff --git a/package.json b/package.json
+index 1df5708..b447b9b 100644
+--- a/package.json
++++ b/package.json
+@@ -16,6 +16,8 @@
+     "coding:update": "node scripts/update-coding.mjs",
+     "ii": "node scripts/ii-test.mjs",
+     "i18n:sync": "node scripts/sync-ui-translations.mjs",
++    "i18n:extract": "node scripts/extract-locale.mjs",
++    "i18n:sheet-sync": "node scripts/sync-sheet-to-d1.mjs",
+     "arch:sync": "node scripts/sync-architecture.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 461bf55..a1421d5 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -23,7 +23,7 @@ import {
+   ShieldCheck,
+   Sliders,
+   Users,
+-} from 'lucide-react';
++  Languages,} from 'lucide-react';
+ import type {
+   AdminStoreState,
+   AnalyticsConfig,
+@@ -59,6 +59,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
+ import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+ import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
+ import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
++import { AdminI18nSyncTab } from './admin/AdminI18nSyncTab';
+ import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+ import { ArchitectureSitemapView } from './ArchitectureSitemapView';
+@@ -75,7 +76,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+ type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel';
++type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel' | 'i18n';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ 
+@@ -367,6 +368,11 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('api-dashboard');
+         setApiView('funnel');
+         break;
++      case 'i18n':
++      case 'api/i18n':
++        setActivePillar('api-dashboard');
++        setApiView('i18n');
++        break;
+       case 'architecture':
+       case 'api/architecture':
+         setActivePillar('api-dashboard');
+@@ -424,6 +430,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
+       'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
+       funnel: { vi: 'Phễu Monetization', en: 'Monetization Funnel' },
++      i18n: { vi: 'Đa ngôn ngữ (D1)', en: 'Localization (D1)' },
+       users: { vi: 'Người dùng', en: 'Users' },
+       payments: { vi: 'Thanh toán', en: 'Payments' },
+       ads: { vi: 'Quảng cáo trực tiếp', en: 'Direct Ads' },
+@@ -594,6 +601,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
+     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+     { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
++    { id: 'i18n', label: pick('Đa ngôn ngữ (D1) — đồng bộ Sheet → D1', 'Localization (D1) — sync Sheet → D1'), keywords: 'da ngon ngu locale i18n dich ui_translations google sheet sync dong bo', action: () => { setActivePillar('api-dashboard'); setApiView('i18n'); pushAdminSlug('api/i18n'); } },
+     { id: 'audit', label: pick('Nhật ký kiểm toán', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
+     { id: 'api-keys', label: pick('API key, quota & lượt tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
+     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
+@@ -1026,6 +1034,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <BarChart3 className="w-3.5 h-3.5" />
+               <span>{pick('Phễu Monetization', 'Monetization Funnel')}</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setApiView('i18n'); pushAdminSlug('api/i18n'); }}
++              aria-pressed={apiView === 'i18n'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                apiView === 'i18n'
++                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <Languages className="w-3.5 h-3.5" />
++              <span>{pick('Đa ngôn ngữ (D1)', 'Localization (D1)')}</span>
++            </button>
+             <button
+               type="button"
+               onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
+@@ -1251,6 +1272,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           <AdminMonetizationFunnelTab locale={locale} />
+         )}
+ 
++        {activePillar === 'api-dashboard' && apiView === 'i18n' && (
++          <AdminI18nSyncTab onToast={onToast} />
++        )}
++
+         {activePillar === 'api-dashboard' && apiView === 'seo-insights' && (
+           <AdminSeoInsightsTab
+             locale={locale}
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 4019f8f..baf9fc5 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T00:29:01.308Z",
++  "generatedAt": "2026-12-12T00:38:57.342Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "1956dab78b17",
+-  "contentHash": "be983b9c3e9c9b77"
++  "commitSha": "cc31767a69ea",
++  "contentHash": "a224e26e2e0931b2"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:29:01.308Z\nSync Mode: MANUAL\nCommit SHA: 1956dab78b17\nScope: LOCAL + GLOBAL\nContent Hash: be983b9c3e9c9b77\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:38:57.342Z\nSync Mode: MANUAL\nCommit SHA: cc31767a69ea\nScope: LOCAL + GLOBAL\nContent Hash: a224e26e2e0931b2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 7c52750..f9d5f38 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -61,6 +61,10 @@ export interface Env {
+   // with x-internal-token; unset = script token auth disabled, Admin SSO only).
+   INTERNAL_TECHBLOG_TOKEN?: string;
+   PINNOTE_DB?: D1Database;
++  // Google Sheet "Locale_Admin Zone" -> D1 sync (set qua Pages secrets;
++  // thiếu một trong hai = endpoint sync trả 503 'chưa cấu hình', không vỡ gì khác)
++  GOOGLE_SA_CLIENT_EMAIL?: string;
++  GOOGLE_SA_PRIVATE_KEY?: string;
+   PINNOTE_MEDIA?: R2Bucket;
+   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
+   POLAR_ENV?: string;
+@@ -1621,6 +1625,122 @@ async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
+   }
+ }
+ 
++
++const UI_TRANSLATIONS_SHEET_ID = '1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs';
++
++function uiTranslationScopeOf(file: string): string {
++  if (/admin/i.test(file)) return 'admin';
++  if (/pricing|checkout/i.test(file)) return 'pricing';
++  return 'public';
++}
++
++async function uiTranslationSourceKey(enText: string): Promise<string> {
++  const slug = enText
++    .toLowerCase()
++    .normalize('NFD')
++    .replace(/[̀-ͯ]/g, '')
++    .replace(/đ/g, 'd')
++    .replace(/[^a-z0-9]+/g, '-')
++    .replace(/^-+|-+$/g, '')
++    .slice(0, 40)
++    .replace(/-+$/g, '');
++  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(enText));
++  const hash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10);
++  return slug ? `${slug}-${hash}` : hash;
++}
++
++function base64urlEncode(data: string | Uint8Array): string {
++  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
++  let binary = '';
++  bytes.forEach((b) => { binary += String.fromCharCode(b); });
++  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
++}
++
++async function googleSheetsAccessToken(env: Env): Promise<string | null> {
++  const email = env.GOOGLE_SA_CLIENT_EMAIL;
++  const pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
++  if (!email || !pem) return null;
++  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
++  const key = await crypto.subtle.importKey(
++    'pkcs8',
++    der,
++    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
++    false,
++    ['sign']
++  );
++  const now = Math.floor(Date.now() / 1000);
++  const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
++    JSON.stringify({
++      iss: email,
++      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
++      aud: 'https://oauth2.googleapis.com/token',
++      iat: now,
++      exp: now + 3600,
++    })
++  )}`;
++  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
++  const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
++  const resp = await fetch('https://oauth2.googleapis.com/token', {
++    method: 'POST',
++    headers: { 'content-type': 'application/x-www-form-urlencoded' },
++    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
++  });
++  const body = (await resp.json().catch(() => ({}))) as { access_token?: string };
++  return body.access_token ?? null;
++}
++
++/**
++ * POST /api/i18n/sync-from-sheet (Admin SSO): đọc Google Sheet
++ * "Locale_Admin Zone" bằng Service Account (FORMATTED_VALUE — lấy chữ đã
++ * dịch kể cả kết quả GOOGLETRANSLATE) rồi UPSERT vào D1 ui_translations.
++ * Đây là đường (b) "Sync Now" ở /admin/i18n; đường (a) cron chạy cùng logic
++ * qua GitHub Actions (scripts/sync-sheet-to-d1.mjs) vì Cloudflare Pages
++ * không hỗ trợ scheduled handler.
++ */
++async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
++  const token = await googleSheetsAccessToken(env).catch(() => null);
++  if (!token) {
++    return json(
++      { ok: false, error: 'Chưa cấu hình GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY (Pages secrets).' },
++      503
++    );
++  }
++  const sheetResp = await fetch(
++    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
++    { headers: { authorization: `Bearer ${token}` } }
++  );
++  if (!sheetResp.ok) return json({ ok: false, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status}).` }, 502);
++  const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
++  const rows = sheetBody.values ?? [];
++  const statements: D1PreparedStatement[] = [];
++  let skipped = 0;
++  for (const cols of rows) {
++    const file = (cols[1] ?? '').trim();
++    const en = (cols[3] ?? '').trim();
++    let vi = (cols[4] ?? '').trim();
++    const note = (cols[5] ?? '').trim().slice(0, 500);
++    if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
++    if (vi.startsWith('giữ nguyên')) vi = en;
++    const scope = uiTranslationScopeOf(file);
++    const sourceKey = await uiTranslationSourceKey(en);
++    statements.push(
++      env.PINNOTE_DB.prepare(
++        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note)
++         VALUES (?, ?, ?, ?, ?, ?)
++         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
++      ).bind(scope, sourceKey, en, vi, file || null, note || null)
++    );
++    if (statements.length >= 500) {
++      for (const stmt of statements.splice(0, statements.length)) await stmt.run();
++    }
++  }
++  for (const stmt of statements) await stmt.run();
++  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped });
++}
++
+ async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+   let body: Record<string, unknown> = {};
+   try {
+@@ -2572,6 +2692,7 @@ export default {
+       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
++      if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+````
+
 ## [prm211-brand-color-palette-subpage] Thêm trang con Color Palette (mặc định gập) minh hoạ mọi màu trong brand kit
 <!-- coding-task id=prm211-brand-color-palette-subpage -->
 
