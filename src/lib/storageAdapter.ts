@@ -172,6 +172,24 @@ export function createDefaultFolders(): Folder[] {
   ];
 }
 
+/** True when every folder is an untouched factory placeholder (same ids,
+ * titles and contents as createDefaultFolders, ignoring timestamps). Used on
+ * login hydration: placeholders must NEVER be merged over — or uploaded
+ * above — the D1 vault, because their notes carry fresh Date.now() stamps
+ * that would win any last-write-wins comparison. */
+export function isPlaceholderSeedFolders(folders: Folder[]): boolean {
+  if (!Array.isArray(folders) || folders.length === 0) return false;
+  const seeds = new Map(createDefaultFolders().map((f) => [f.id, f]));
+  return folders.every((folder) => {
+    const seed = seeds.get(folder.id);
+    if (!seed) return false;
+    return folder.notes.every((note, i) => {
+      const seedNote = seed.notes[i];
+      return Boolean(seedNote) && note.title === seedNote.title && note.content === seedNote.content;
+    });
+  });
+}
+
 export function createInitialState(): AppState {
   const folders = createDefaultFolders();
   return {

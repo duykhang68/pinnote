@@ -102,6 +102,14 @@ export interface CloudSyncResponse {
    * server failure, so the UI does not loop on Retry.
    */
   backendUnavailable?: boolean;
+  /**
+   * True when the result only reflects device-local persistence (no Firebase
+   * token, backend probe failed, or extension context). Callers must NOT
+   * render this as a cloud "Synced" state — nothing reached D1.
+   */
+  localOnly?: boolean;
+  /** ISO timestamp the server persisted the vault (verified 2xx only). */
+  updatedAt?: string;
   /** True when an auto-sync attempt was skipped due to failure backoff (no network call was made). */
   suppressed?: boolean;
 }
@@ -216,8 +224,10 @@ function localFallbackResponse(googleSub: string, extra?: Partial<CloudSyncRespo
   return {
     ok: true,
     source: 'local-fallback',
+    localOnly: true,
     syncedAt: Date.now(),
     manualQuota: loadManualSyncQuotaSync(googleSub),
+    errorMessage: 'Chưa đồng bộ đám mây — dữ liệu mới lưu trên thiết bị này · Not cloud-synced yet — saved on this device only',
     ...extra,
   };
 }
@@ -241,17 +251,12 @@ export async function syncOnGoogleLogin(
   planTier: PlanTier
 ): Promise<CloudSyncResponse> {
   if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
-    return {
-      ok: true,
-      source: 'local-fallback',
-      syncedAt: Date.now(),
-      manualQuota: loadManualSyncQuotaSync(googleSub),
-    };
+    return localFallbackResponse(googleSub);
   }
 
   const headers = await authHeaders();
   if (!headers) {
-    return localFallbackResponse(googleSub);
+    return localFallbackResponse(googleSub, { errorMessage: 'Chưa có phiên đăng nhập hợp lệ để đồng bộ đám mây · No valid session for cloud sync' });
   }
   if (!(await probeSyncBackend())) {
     return localFallbackResponse(googleSub, { backendUnavailable: true });
@@ -287,9 +292,7 @@ export async function syncOnGoogleLogin(
       return {
         ok: false,
         source: 'server',
-        errorMessage:
-          json.error?.message ||
-          'Đồng bộ đăng nhập thất bại',
+        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Đồng bộ đăng nhập thất bại · Login sync failed'}`,
       };
     }
     recordAutoSyncSuccess();
@@ -301,6 +304,7 @@ export async function syncOnGoogleLogin(
       source: 'server',
       folders: Array.isArray(json.data.folders) ? json.data.folders : undefined,
       syncedAt: json.data.syncedAt ?? Date.now(),
+      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
     };
   } catch {
@@ -323,17 +327,12 @@ export async function syncAfterNoteEdit(
   planTier: PlanTier
 ): Promise<CloudSyncResponse> {
   if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
-    return {
-      ok: true,
-      source: 'local-fallback',
-      syncedAt: Date.now(),
-      manualQuota: loadManualSyncQuotaSync(googleSub),
-    };
+    return localFallbackResponse(googleSub);
   }
 
   const headers = await authHeaders();
   if (!headers) {
-    return localFallbackResponse(googleSub);
+    return localFallbackResponse(googleSub, { errorMessage: 'Chưa có phiên đăng nhập hợp lệ để đồng bộ đám mây · No valid session for cloud sync' });
   }
   if (isAutoSyncSuppressed()) {
     // Backoff window after repeated failures: skip the network entirely so
@@ -381,8 +380,7 @@ export async function syncAfterNoteEdit(
       return {
         ok: false,
         source: 'server',
-        errorMessage:
-          json.error?.message || 'Đồng bộ tự động thất bại',
+        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Đồng bộ tự động thất bại · Auto-sync failed'}`,
       };
     }
     recordAutoSyncSuccess();
@@ -393,6 +391,7 @@ export async function syncAfterNoteEdit(
       ok: true,
       source: 'server',
       syncedAt: json.data.syncedAt ?? Date.now(),
+      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
     };
   } catch {
@@ -430,6 +429,7 @@ export async function triggerManualAccountSync(
     return {
       ok: consumed.allowed,
       source: 'local-fallback',
+      localOnly: true,
       limitReached: !consumed.allowed,
       syncedAt: Date.now(),
       manualQuota: consumed.quota,
@@ -442,6 +442,7 @@ export async function triggerManualAccountSync(
     return {
       ok: consumed.allowed,
       source: 'local-fallback',
+      localOnly: true,
       limitReached: !consumed.allowed,
       syncedAt: Date.now(),
       manualQuota: consumed.quota,
@@ -453,6 +454,7 @@ export async function triggerManualAccountSync(
     return {
       ok: consumed.allowed,
       source: 'local-fallback',
+      localOnly: true,
       backendUnavailable: true,
       limitReached: !consumed.allowed,
       syncedAt: Date.now(),
@@ -516,7 +518,7 @@ export async function triggerManualAccountSync(
       return {
         ok: false,
         source: 'server',
-        errorMessage: json.error?.message || 'Manual sync failed. Please retry.',
+        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Manual sync failed. Please retry.'}`,
       };
     }
 
@@ -529,6 +531,7 @@ export async function triggerManualAccountSync(
       source: 'server',
       folders: Array.isArray(json.data.folders) ? json.data.folders : undefined,
       syncedAt: json.data.syncedAt ?? Date.now(),
+      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
     };
   } catch {

@@ -1285,7 +1285,7 @@ function mergeSyncFolders(serverFolders: SyncFolderLike[], clientFolders: SyncFo
   for (const f of clientFolders) {
     if (!f?.id) continue;
     const existing = byId.get(f.id);
-    if (!existing || folderStamp(f) >= folderStamp(existing)) byId.set(f.id, f);
+    if (!existing || folderStamp(f) > folderStamp(existing)) byId.set(f.id, f); // ties favour the server copy: a replayed/equal-stamp client payload can never clobber the vault
   }
   // Client order first (device-local arrangement), server-only extras appended.
   const ordered: SyncFolderLike[] = [];
@@ -1348,6 +1348,7 @@ async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto
       },
     }, 429);
   }
+  try {
   const entitlement = await resolveEntitlement(db, who);
   const existing = await db.prepare('SELECT vault_json FROM account_vaults WHERE google_sub = ?').bind(who.sub)
     .first<{ vault_json: string }>();
@@ -1364,15 +1365,23 @@ async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto
     finalQuota = await manualQuotaState(db, who.sub);
   }
   const syncedAt = Date.now();
+  const saved = await db.prepare('SELECT version, updated_at FROM account_vaults WHERE google_sub = ?').bind(who.sub)
+    .first<{ version: number; updated_at: string }>().catch(() => null);
   return json({
     ok: true,
     data: {
       ...(mode === 'auto' ? {} : { folders: merged }),
       syncedAt,
+      updatedAt: saved?.updated_at ?? new Date(syncedAt).toISOString(),
+      version: saved?.version ?? null,
       manualQuota: finalQuota,
       manualSyncRemaining: finalQuota.remaining,
     },
   });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return err(500, 'SYNC_WRITE_FAILED', `Đồng bộ thất bại khi ghi D1: ${detail}`, `Cloud sync failed while writing D1: ${detail}`, lang);
+  }
 }
 
 // --- First-party route analytics + demographics (D1 pinnotedb) ---
@@ -2643,20 +2652,48 @@ async function handleDemographicsSync(request: Request, env: Env): Promise<Respo
          location_city = CASE WHEN excluded.location_city <> '' THEN excluded.location_city ELSE user_demographics.location_city END,
          updated_at = excluded.updated_at`
     ).bind(who.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, nowIso, nowIso).run();
-    const row = await env.PINNOTE_DB.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
-      .bind(who.sub).first<{ age_group: string; gender: string; location_city: string }>();
+    const row = await env.PINNOTE_DB.prepare('SELECT display_name, age_group, gender, location_city, updated_at FROM user_demographics WHERE user_id = ?')
+      .bind(who.sub).first<{ display_name: string; age_group: string; gender: string; location_city: string; updated_at: string }>();
     const complete = demographicsComplete(row);
+    const cleanField = (v?: string) => { const s = (v ?? '').trim(); return s === 'Chưa cập nhật' ? '' : s; };
     return json({
       ok: true,
       data: {
         complete,
         bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
         dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
+        ageGroup: cleanField(row?.age_group),
+        gender: cleanField(row?.gender),
+        location: cleanField(row?.location_city),
+        displayName: cleanField(row?.display_name),
       },
+      updatedAt: row?.updated_at ?? nowIso,
     });
   } catch {
     return err(500, 'DEMOGRAPHICS_SAVE_FAILED', 'Không lưu được thông tin nhân khẩu học.', 'Could not save demographics.');
   }
+}
+async function handleDemographicsGet(request: Request, env: Env): Promise<Response> {
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth();
+  if (!env.PINNOTE_DB) return noDb();
+  const row = await env.PINNOTE_DB.prepare('SELECT display_name, age_group, gender, location_city, updated_at FROM user_demographics WHERE user_id = ?')
+    .bind(who.sub).first<{ display_name: string; age_group: string; gender: string; location_city: string; updated_at: string }>().catch(() => null);
+  const cleanField = (v?: string) => { const s = (v ?? '').trim(); return s === 'Chưa cập nhật' ? '' : s; };
+  const complete = demographicsComplete(row);
+  return json({
+    ok: true,
+    data: {
+      complete,
+      bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
+      dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
+      ageGroup: cleanField(row?.age_group),
+      gender: cleanField(row?.gender),
+      location: cleanField(row?.location_city),
+      displayName: cleanField(row?.display_name),
+    },
+    updatedAt: row?.updated_at ?? null,
+  });
 }
 async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number; baseLimit: number; retentionHintPool: number }> {
   let complete = false;
@@ -2963,6 +3000,7 @@ export default {
       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
       if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
+      if (url.pathname === '/api/demographics' && request.method === 'GET') return await handleDemographicsGet(request, env);
       if (url.pathname === '/api/word-break/hint/status' && request.method === 'GET') return await handleWordBreakHintStatus(request, env);
       if (url.pathname === '/api/word-break/hint' && request.method === 'POST') return await handleWordBreakHintConsume(request, env);
       if (url.pathname === '/api/retention/status' && request.method === 'GET') return await handleRetentionStatus(request, env);

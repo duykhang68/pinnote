@@ -18,6 +18,7 @@ import { RetentionExchangeSection } from './RetentionExchangeSection';
 import {
   AGE_GROUPS,
   GENDER_OPTIONS,
+  fetchMyDemographicsFromServer,
   isDemographicsComplete,
   loadMyDemographicsRecord,
   saveMyDemographics,
@@ -57,10 +58,54 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [demoAgeGroup, setDemoAgeGroup] = useState('');
   const [demoGender, setDemoGender] = useState('');
   const [demoLocation, setDemoLocation] = useState('');
+  // Hydration state machine: Save stays blocked until the D1 record has been
+  // fetched ('loading') and applied ('hydrated'); on fetch failure we stay in
+  // 'error' with an explicit Retry instead of pretending local state is truth.
+  const [demoHydration, setDemoHydration] = useState<'idle' | 'loading' | 'hydrated' | 'error'>('idle');
+  const [demoLoadError, setDemoLoadError] = useState<string | null>(null);
+  const [demoSaving, setDemoSaving] = useState(false);
+  const [demoSaveError, setDemoSaveError] = useState<string | null>(null);
+  const [demoSavedAt, setDemoSavedAt] = useState<string | null>(null);
+
+  const hydrateDemographics = React.useCallback(async (sub: string) => {
+    setDemoHydration('loading');
+    setDemoLoadError(null);
+    try {
+      const server = await fetchMyDemographicsFromServer();
+      const mine = loadMyDemographicsRecord();
+      const localNewer =
+        mine && mine.sub === sub && server.updatedAt
+          ? new Date(mine.updatedAt).getTime() > new Date(server.updatedAt).getTime()
+          : false;
+      if (!localNewer) {
+        setDemoAgeGroup(server.ageGroup ?? '');
+        setDemoGender(server.gender ?? '');
+        setDemoLocation(server.location ?? '');
+        if (server.updatedAt) {
+          saveMyDemographics(sub, { ageGroup: server.ageGroup, gender: server.gender, location: server.location });
+        }
+      }
+      setDemoHydration('hydrated');
+    } catch (error) {
+      setDemoLoadError(error instanceof Error ? error.message : 'Không tải được dữ liệu đã lưu.');
+      setDemoHydration('error');
+    }
+  }, []);
 
   useEffect(() => {
-    const mine = googleProfile ? loadMyDemographicsRecord() : null;
-    if (mine && googleProfile && mine.sub === googleProfile.sub) {
+    if (!googleProfile) {
+      setDemoAgeGroup('');
+      setDemoGender('');
+      setDemoLocation('');
+      setDemoHydration('idle');
+      setDemoLoadError(null);
+      setDemoSaveError(null);
+      setDemoSavedAt(null);
+      return;
+    }
+    // Instant local fill (offline cache), then D1 becomes the source of truth.
+    const mine = loadMyDemographicsRecord();
+    if (mine && mine.sub === googleProfile.sub) {
       setDemoAgeGroup(mine.ageGroup ?? '');
       setDemoGender(mine.gender ?? '');
       setDemoLocation(mine.location ?? '');
@@ -69,7 +114,41 @@ export const AuthView: React.FC<AuthViewProps> = ({
       setDemoGender('');
       setDemoLocation('');
     }
-  }, [googleProfile?.sub]);
+    void hydrateDemographics(googleProfile.sub);
+  }, [googleProfile?.sub, hydrateDemographics]);
+
+  const handleSaveDemographics = async () => {
+    if (!googleProfile || demoSaving || demoHydration === 'loading') return;
+    const payload = {
+      ageGroup: demoAgeGroup || undefined,
+      gender: demoGender || undefined,
+      location: demoLocation.trim() || undefined,
+    };
+    setDemoSaving(true);
+    setDemoSaveError(null);
+    setDemoSavedAt(null);
+    try {
+      const res = await syncDemographicsToServer(payload);
+      // Only a verified 2xx D1 response may claim "saved to your account".
+      saveMyDemographics(googleProfile.sub, {
+        ageGroup: res.ageGroup ?? payload.ageGroup,
+        gender: res.gender ?? payload.gender,
+        location: res.location ?? payload.location,
+      });
+      setDemoSavedAt(res.updatedAt ?? new Date().toISOString());
+      onToast?.(
+        res.complete
+          ? pick({ vi: 'Đã lưu nhân khẩu học vào tài khoản (D1) — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics saved to your account (D1) — +10 Word-Break hints/day unlocked (60/day)' })
+          : pick({ vi: 'Đã lưu nhân khẩu học vào tài khoản (D1) — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày', en: 'Demographics saved to your account (D1) — complete age + gender + location to earn +10 hints/day' })
+      );
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Không lưu được nhân khẩu học.';
+      setDemoSaveError(detail);
+      onToast?.(detail);
+    } finally {
+      setDemoSaving(false);
+    }
+  };
 
   const roleBadge =
     effectiveRole === 'admin'
@@ -285,29 +364,61 @@ export const AuthView: React.FC<AuthViewProps> = ({
                 />
               </label>
             </div>
+            {demoHydration === 'loading' && (
+              <p className="m-0 text-[10px] font-semibold text-[#5F6368]" role="status">
+                {pick({ vi: 'Đang tải thông tin đã lưu từ tài khoản…', en: 'Loading your saved details from your account…' })}
+              </p>
+            )}
+            {demoHydration === 'error' && (
+              <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E]">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{pick({ vi: 'Không tải được dữ liệu đã lưu:', en: 'Could not load your saved details:' })} {demoLoadError}</span>
+                  <button
+                    type="button"
+                    onClick={() => { if (googleProfile) void hydrateDemographics(googleProfile.sub); }}
+                    className="min-h-[32px] px-2.5 bg-white border border-[#EA4335] text-[#A50E0E] text-[11px] font-bold cursor-pointer"
+                  >
+                    {pick({ vi: 'Thử lại', en: 'Retry' })}
+                  </button>
+                </span>
+              </div>
+            )}
             <button
               type="button"
-              onClick={() => {
-                const payload = {
-                  ageGroup: demoAgeGroup || undefined,
-                  gender: demoGender || undefined,
-                  location: demoLocation.trim() || undefined,
-                };
-                saveMyDemographics(googleProfile.sub, payload);
-                const completeLocal = isDemographicsComplete(payload);
-                void syncDemographicsToServer(payload).then((res) => {
-                  const complete = res ? res.complete : completeLocal;
-                  onToast?.(
-                    complete
-                      ? pick({ vi: 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)' })
-                      : pick({ vi: 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày', en: 'Demographics saved — complete age + gender + location to earn +10 hints/day' })
-                  );
-                });
-              }}
-              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
+              disabled={demoSaving || demoHydration === 'loading'}
+              onClick={() => void handleSaveDemographics()}
+              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {pick({ vi: 'Lưu thông tin', en: 'Save demographics' })}
+              {demoSaving
+                ? pick({ vi: 'Đang lưu…', en: 'Saving…' })
+                : demoHydration === 'loading'
+                  ? pick({ vi: 'Đang tải…', en: 'Loading…' })
+                  : pick({ vi: 'Lưu thông tin', en: 'Save demographics' })}
             </button>
+            {demoSaveError && (
+              <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E]">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span>{pick({ vi: 'Chưa lưu được vào tài khoản:', en: 'Not saved to your account yet:' })} {demoSaveError}</span>
+                  <button
+                    type="button"
+                    disabled={demoSaving}
+                    onClick={() => void handleSaveDemographics()}
+                    className="min-h-[32px] px-2.5 bg-white border border-[#EA4335] text-[#A50E0E] text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {pick({ vi: 'Thử lại', en: 'Retry' })}
+                  </button>
+                </span>
+              </div>
+            )}
+            {demoSavedAt && !demoSaveError && (
+              <p className="m-0 text-[11px] font-semibold text-[#137333]" role="status">
+                {pick({ vi: 'Đã lưu vào tài khoản', en: 'Saved to your account' })}
+                {' · '}
+                <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                  {new Date(demoSavedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                </span>
+              </p>
+            )}
             <p className="m-0 min-h-[28px] text-[10px] leading-relaxed" role="status">
               {isDemographicsComplete({ ageGroup: demoAgeGroup, gender: demoGender, location: demoLocation }) ? (
                 <span className="font-semibold text-[#137333]">

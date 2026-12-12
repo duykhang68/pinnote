@@ -51,6 +51,1104 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [p0-persistence-hotfix-prm216] Hotfix P0 mất dữ liệu: GET demographics từ D1, chặn placeholder đè vault, Synced chỉ sau 2xx kèm Save Now
+<!-- coding-task id=p0-persistence-hotfix-prm216 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 08:54:56 GMT+7 (2026-12-12T01:54:56.043Z)
+- **HEAD lúc ghi:** `4575b93547751d4dd661e9399d4fc24cd7de681e` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 9 file · +450 / −107 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** P0 data-loss hotfix: GET demographics from D1, hydration guard against placeholder overwrites, Synced only after 2xx with Save Now
+- **VI:** Root causes đã xác minh bằng D1 live (row demographics 35-44/male/HCMC tồn tại, vault version 106): (1) không có GET /api/demographics — form chỉ đọc localStorage nên logout/thiết bị khác về Unspecified; (2) syncDemographicsToServer nuốt mọi lỗi thành null và AuthView toast thành công theo dữ liệu local; (3) createDefaultFolders đóng dấu Date.now() cho placeholder nên sau logout-wipe, login merge/upload placeholder thắng last-write-wins ở cả client lẫn worker, đè vault D1 thật; (4) Synced giả do initial state synced + lastSyncedAt=now và localFallback ok:true khi mất token/backend. Sửa Worker: thêm GET demographics, POST trả record+updatedAt, handleCloudSync try/catch -> 500 SYNC_WRITE_FAILED, response thêm updatedAt/version, merge tie nghiêng server. Client: DemographicsSyncError kèm HTTP status + fetchMyDemographicsFromServer; AuthView state machine idle/loading/hydrated/error với banner #EA4335 + Retry và xác nhận Saving/Saved HH:MM:SS chỉ sau 2xx; googleSyncClient localOnly trung thực; isPlaceholderSeedFolders; App login pull-only khi chưa có vault + replace wholesale khi local là placeholder, gate flushEditAutoSync theo hydration (force cho Save Now/Retry), nút Save Now + lỗi #EA4335 ở header, nhãn Synced·HH:MM:SS/Unsaved/Sync failed. Kiểm chứng: tsc/build/audit-locale đạt, arch:sync, wrangler dev local GET/POST unauth 401 + health 200.
+- **EN:** Root causes verified against live D1 (demographics row 35-44/male/HCMC exists, vault version 106): (1) no GET /api/demographics — the form only read localStorage, so logout/other devices reset to Unspecified; (2) syncDemographicsToServer swallowed every error into null and AuthView toasted success from local data; (3) createDefaultFolders stamps placeholders with Date.now(), so after the logout wipe a login merge/upload won last-write-wins on both client and worker, clobbering the real D1 vault; (4) fake Synced from initial synced state + lastSyncedAt=now and localFallback ok:true when token/backend were missing. Worker: added GET demographics, POST returns persisted record + updatedAt, handleCloudSync try/catch -> 500 SYNC_WRITE_FAILED, response adds updatedAt/version, merge ties favour server. Client: DemographicsSyncError with HTTP status + fetchMyDemographicsFromServer; AuthView idle/loading/hydrated/error machine with flat #EA4335 banner + Retry and Saving/Saved HH:MM:SS only after 2xx; honest localOnly in googleSyncClient; isPlaceholderSeedFolders; App login pull-only without a vault snapshot + wholesale replace when local is placeholder, hydration-gated flushEditAutoSync (force for Save Now/Retry), Save Now button + #EA4335 error in header, Synced·HH:MM:SS/Unsaved/Sync failed labels. Verified: tsc/build/audit-locale pass, arch:sync, local wrangler dev unauth GET/POST 401 + health 200.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `src/App.tsx` | 149 | 32 |
+| M | `src/components/AuthView.tsx` | 133 | 22 |
+| M | `src/lib/demographics.ts` | 63 | 12 |
+| M | `src/lib/googleSyncClient.ts` | 23 | 20 |
+| M | `src/lib/storageAdapter.ts` | 18 | 0 |
+| M | `src/lib/syncEngine.ts` | 15 | 11 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 41 | 3 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 4cb31a9..142eb46 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T00:52:22.262Z
++Last Synced At: 2026-12-12T01:54:16.043Z
+ Sync Mode: MANUAL
+-Commit SHA: d62ac7aac885
++Commit SHA: 4575b9354775
+ Scope: LOCAL + GLOBAL
+-Content Hash: bb51697eaca6225b
++Content Hash: 3682ae1dc90348f0
+ 
+ ## ASCII Sitemap
+ 
+@@ -80,6 +80,7 @@ Worker API routes
+   GET    /api/analytics/brand
+   GET    /api/analytics/routes
+   GET    /api/auth/me
++  GET    /api/demographics
+   POST   /api/demographics
+   GET    /api/finpocket/bootstrap
+   PUT    /api/finpocket/budgets
+diff --git a/src/App.tsx b/src/App.tsx
+index 9a8e804..87fc51c 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -43,7 +43,7 @@ import type {
+   SyncHealthStatus,
+   ThemeId,
+ } from './types/notes';
+-import { createNoteSlots, GUEST_STORAGE_OWNER, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
++import { createNoteSlots, GUEST_STORAGE_OWNER, isPlaceholderSeedFolders, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
+ import { THEMES } from './lib/themes';
+ import {
+   countFolderWords,
+@@ -429,8 +429,11 @@ export default function App() {
+     note: NoteSlot;
+     folderName: string;
+   } | null>(null);
+-  const [syncStatus, setSyncStatus] = useState<SyncHealthStatus>('synced');
+-  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() => Date.now());
++  // Honest initial state: nothing is 'synced' until a verified server 2xx.
++  const [syncStatus, setSyncStatus] = useState<SyncHealthStatus>('pending');
++  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
++  const [syncHydration, setSyncHydration] = useState<'idle' | 'loading' | 'hydrated' | 'error'>('idle');
++  const [syncError, setSyncError] = useState<string | null>(null);
+   const [lastSyncTrigger, setLastSyncTrigger] = useState<'login' | 'auto-edit' | 'manual' | 'local'>('local');
+   const [pendingChangesCount, setPendingChangesCount] = useState(0);
+   const [syncConflicts, setSyncConflicts] = useState<SyncConflictItem[]>([]);
+@@ -1175,16 +1178,23 @@ export default function App() {
+           state.folders,
+           accountEntitlement.planTier
+         ).then((res) => {
+-          if (res.ok || res.backendUnavailable) {
++          if (res.ok && res.source === 'server') {
+             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+             setPendingChangesCount(0);
+-            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
++            setSyncError(null);
++            setLastSyncTrigger('auto-edit');
+             setLastSyncedAt(res.syncedAt ?? Date.now());
+             setSyncStatus('synced');
++          } else if (res.backendUnavailable || res.localOnly) {
++            // Device-local save only — nothing reached D1, never claim Synced.
++            setPendingChangesCount((c) => Math.max(1, c));
++            setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
++            setSyncStatus('pending');
+           } else if (res.suppressed) {
+             setPendingChangesCount((c) => Math.max(1, c));
+             setSyncStatus('pending');
+           } else {
++            setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
+             setSyncStatus('retry');
+           }
+         });
+@@ -1247,11 +1257,18 @@ export default function App() {
+       });
+     };
+ 
++    setSyncHydration('loading');
++    setSyncError(null);
+     const syncVault = loadSubVaultSnapshotSync(googleProfile.sub);
++    // Pull-only when this device has no vault snapshot for the account:
++    // uploading the current in-memory folders here would send factory
++    // placeholders (fresh Date.now() stamps) that win LWW over the D1 vault.
++    let pullFolders: Folder[] = latestFoldersRef.current;
+     if (syncVault) {
+       mergeVaultFolders(syncVault.folders, syncVault.originSurface);
++      pullFolders = latestFoldersRef.current;
+     } else {
+-      saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
++      pullFolders = [];
+     }
+ 
+     loadSubVaultFromChromeStorage(googleProfile.sub).then((extVault) => {
+@@ -1264,25 +1281,50 @@ export default function App() {
+       setSyncStatus('syncing');
+       void syncOnGoogleLogin(
+         googleProfile.sub,
+-        latestFoldersRef.current,
++        pullFolders,
+         accountEntitlement.planTier
+       ).then((res) => {
+         if (cancelled) return;
+-        if (res.ok || res.backendUnavailable) {
++        if (res.ok && res.source === 'server') {
++          setSyncHydration('hydrated');
++          setSyncError(null);
+           if (res.folders && res.folders.length > 0) {
+-            mergeVaultFolders(res.folders, getCurrentSurface());
++            if (!syncVault || isPlaceholderSeedFolders(latestFoldersRef.current)) {
++              // No local vault (or only untouched factory placeholders):
++              // the D1 vault replaces local state wholesale — never merge.
++              const serverFolders = res.folders;
++              setState((prev) => {
++                const next: AppState = { ...prev, folders: serverFolders };
++                storageAdapter.save(next);
++                saveSubVaultSnapshot(googleProfile.sub, serverFolders, getCurrentSurface());
++                latestFoldersRef.current = serverFolders;
++                return next;
++              });
++            } else {
++              mergeVaultFolders(res.folders, getCurrentSurface());
++            }
+           }
+           if (res.manualQuota) {
+             setManualSyncQuota(res.manualQuota);
+           }
+-          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'login');
++          setLastSyncTrigger('login');
+           setLastSyncedAt(res.syncedAt ?? Date.now());
+           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
++        } else if (res.backendUnavailable || res.localOnly) {
++          // Nothing reached D1: stay un-hydrated so auto-save cannot overwrite
++          // the vault with unverified local state; Save Now/Retry re-runs pull.
++          setSyncHydration('error');
++          setSyncError(res.errorMessage ?? 'Chưa kết nối được máy chủ đồng bộ · Sync server unreachable');
++          setPendingChangesCount((c) => Math.max(1, c));
++          setSyncStatus('pending');
+         } else {
++          setSyncHydration('error');
++          setSyncError(res.errorMessage ?? 'Đồng bộ đăng nhập thất bại · Login sync failed');
+           setSyncStatus('retry');
+         }
+       });
+     } else {
++      setSyncHydration('error');
+       setSyncStatus('offline');
+     }
+ 
+@@ -1347,30 +1389,39 @@ export default function App() {
+           activeNoteIndex: targetSlotIndex,
+         };
+       });
+-      if (googleProfile && isOnline && capturedFolders) {
++      if (googleProfile && isOnline && capturedFolders && syncHydration === 'hydrated') {
+         setSyncStatus('syncing');
+         void syncAfterNoteEdit(
+           googleProfile.sub,
+           capturedFolders,
+           accountEntitlement.planTier
+         ).then((res) => {
+-          if (res.ok || res.backendUnavailable) {
++          if (res.ok && res.source === 'server') {
+             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+             setPendingChangesCount(0);
+-            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
++            setSyncError(null);
++            setLastSyncTrigger('auto-edit');
+             setLastSyncedAt(res.syncedAt ?? Date.now());
+             setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
++          } else if (res.backendUnavailable || res.localOnly) {
++            setPendingChangesCount((c) => Math.max(1, c));
++            setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
++            setSyncStatus('pending');
+           } else if (res.suppressed) {
+             setPendingChangesCount((c) => Math.max(1, c));
+             setSyncStatus('pending');
+           } else {
++            setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
+             setSyncStatus('retry');
+           }
+         });
++      } else if (googleProfile) {
++        setPendingChangesCount((c) => Math.max(1, c));
++        setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
+       } else {
+         pulseSyncCompleted();
+       }
+-      showToast(`Captured "${clip.title}" into ${capturedFolderName} & synced.`);
++      showToast(`Captured "${clip.title}" into ${capturedFolderName}.`);
+     },
+     [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted, showToast, updateState]
+   );
+@@ -1583,12 +1634,20 @@ export default function App() {
+ 
+   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
+   const flushEditAutoSync = useCallback(
+-    (foldersToSync: Folder[]) => {
++    (foldersToSync: Folder[], force = false) => {
+       if (!googleProfile) {
+         setLastSyncTrigger('local');
+         pulseSyncCompleted();
+         return;
+       }
++      // Hydration gate: no cloud writes before the login pull has completed
++      // (or explicitly failed), so placeholder/stale local state can never
++      // overwrite the D1 vault. Manual Save Now/Retry passes force=true.
++      if (!force && syncHydration !== 'hydrated') {
++        setPendingChangesCount((c) => Math.max(1, c));
++        setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
++        return;
++      }
+       if (!isOnline) {
+         setPendingChangesCount((c) => Math.max(1, c));
+         setSyncStatus('offline');
+@@ -1600,12 +1659,18 @@ export default function App() {
+         foldersToSync,
+         accountEntitlement.planTier
+       ).then((res) => {
+-        if (res.ok || res.backendUnavailable) {
++        if (res.ok && res.source === 'server') {
+           if (res.manualQuota) setManualSyncQuota(res.manualQuota);
+           setPendingChangesCount(0);
+-          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
++          setSyncError(null);
++          if (force) setSyncHydration('hydrated');
++          setLastSyncTrigger('auto-edit');
+           setLastSyncedAt(res.syncedAt ?? Date.now());
+           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
++        } else if (res.backendUnavailable || res.localOnly) {
++          setPendingChangesCount((c) => Math.max(1, c));
++          setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
++          setSyncStatus('pending');
+         } else if (res.suppressed) {
+           // Backoff active: stay queued without a Retry loop; the next edit
+           // after the cooldown retries automatically.
+@@ -1613,13 +1678,32 @@ export default function App() {
+           setSyncStatus('pending');
+         } else {
+           setPendingChangesCount((c) => Math.max(1, c));
++          setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
+           setSyncStatus('retry');
+         }
+       });
+     },
+-    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted]
++    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted, syncHydration]
+   );
+ 
++  // Manual Save Now: explicit user-triggered cloud write (uncapped auto path,
++  // distinct from the 3/day manual sync) — bypasses the hydration gate only
++  // because the user explicitly asked to persist current state right now.
++  const handleSaveNow = useCallback(() => {
++    if (!googleProfile) {
++      showToast(locale === 'vi' ? 'Đăng nhập Google để đồng bộ đám mây.' : 'Sign in with Google to sync to the cloud.');
++      navigateToTab('auth');
++      return;
++    }
++    if (!isOnline) {
++      setSyncStatus('offline');
++      showToast(locale === 'vi' ? 'Bạn đang ngoại tuyến — thay đổi vẫn an toàn trên thiết bị này.' : 'You are offline — changes stay safe on this device.');
++      return;
++    }
++    saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
++    flushEditAutoSync(latestFoldersRef.current, true);
++  }, [googleProfile, isOnline, locale, navigateToTab, showToast, flushEditAutoSync]);
++
+   const propagateFolderMutation = useCallback(
+     (nextFolders: Folder[], immediateCloud = false) => {
+       latestFoldersRef.current = nextFolders;
+@@ -1654,7 +1738,7 @@ export default function App() {
+         flushEditAutoSync(nextFolders);
+       } else {
+         editAutoSyncTimerRef.current = window.setTimeout(() => {
+-          flushEditAutoSync(latestFoldersRef.current);
++          flushEditAutoSync(latestFoldersRef.current, true);
+         }, 750);
+       }
+     },
+@@ -1728,7 +1812,7 @@ export default function App() {
+       propagateFolderMutation(nextFolders, true);
+       return { ...prev, folders: nextFolders };
+     });
+-    showToast(pinnedNow ? 'Note pinned & synced across surfaces.' : 'Note unpinned.');
++    showToast(pinnedNow ? 'Note pinned.' : 'Note unpinned.');
+   };
+ 
+   // Retry failed auto-sync without touching the 3/day manual sync counter
+@@ -1739,12 +1823,12 @@ export default function App() {
+       return;
+     }
+     if (isSyncBackendUnavailable()) {
+-      // Static hosting has no sync backend to retry against: notes are already
+-      // safe locally, so settle into local mode instead of looping POSTs.
+-      setPendingChangesCount(0);
+-      setLastSyncTrigger('local');
+-      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+-      showToast('Chế độ cục bộ trên máy này — ghi chú đã lưu an toàn trên thiết bị · Local mode on this device — notes are saved safely on this device');
++      // Static hosting has no sync backend to retry against: notes are safe
++      // locally, but they are NOT cloud-synced — keep them visibly unsaved.
++      setPendingChangesCount((c) => Math.max(1, c));
++      setSyncError('Chế độ cục bộ trên máy này — ghi chú chưa lên đám mây · Local mode on this device — notes are not on the cloud yet');
++      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
++      showToast('Chế độ cục bộ trên máy này — ghi chú đã lưu an toàn trên thiết bị, chưa đồng bộ đám mây · Local mode on this device — saved locally, not cloud-synced');
+       return;
+     }
+     if (getSyncBackoffRemainingMs() > 0) {
+@@ -1799,7 +1883,7 @@ export default function App() {
+     }
+ 
+     if (result.limitReached) {
+-      setSyncStatus('synced');
++      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
+       showToast(
+         result.errorMessage ||
+           'Daily manual sync limit reached (3/3 used today). Manual sync resets tomorrow.'
+@@ -1808,11 +1892,21 @@ export default function App() {
+     }
+ 
+     if (!result.ok) {
++      setSyncError(result.errorMessage || 'Manual sync failed — check connection and retry.');
+       setSyncStatus('retry');
+       showToast(result.errorMessage || 'Manual sync failed — check connection and retry.');
+       return;
+     }
+ 
++    if (result.localOnly || result.backendUnavailable || result.source !== 'server') {
++      // Local-only result: quota consumed locally, but nothing reached D1.
++      setSyncError(result.errorMessage ?? 'Đã lưu cục bộ — chưa đồng bộ đám mây · Saved locally — not cloud-synced');
++      setPendingChangesCount((c) => Math.max(1, c));
++      setSyncStatus('pending');
++      showToast(result.errorMessage ?? 'Đã lưu cục bộ trên thiết bị này (chưa lên đám mây) · Saved on this device (not cloud-synced)');
++      return;
++    }
++
+     if (result.folders && result.folders.length > 0) {
+       setState((prev) => {
+         const merged = mergeFoldersWithConflictDetection(
+@@ -1833,7 +1927,8 @@ export default function App() {
+     }
+ 
+     setPendingChangesCount(0);
+-    setLastSyncTrigger(result.backendUnavailable ? 'local' : 'manual');
++    setSyncError(null);
++    setLastSyncTrigger('manual');
+     setLastSyncedAt(result.syncedAt ?? Date.now());
+     setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+     const rem = result.manualQuota?.remaining ?? Math.max(0, currentQuota.remaining - 1);
+@@ -2161,6 +2256,10 @@ export default function App() {
+     const departingSub = googleProfile?.sub ?? null;
+     try {
+       await signOutGoogleSSO();
++      setSyncHydration('idle');
++      setSyncError(null);
++      setSyncStatus('pending');
++      setPendingChangesCount(0);
+       // PRM-146 security wipe: delete this account's local bucket outright
+       // so no later guest/session on this browser can ever read it back.
+       // Cloud vault sync (when present) is the source to restore from.
+@@ -3686,8 +3785,26 @@ export default function App() {
+             }}
+           >
+             {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
+-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}</span>
++            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}</span>
+           </button>
++          {googleProfile && (pendingChangesCount > 0 || syncStatus === 'retry') && (
++            <button
++              type="button"
++              disabled={syncStatus === 'syncing'}
++              onClick={handleSaveNow}
++              title={syncError ?? undefined}
++              className="h-[28px] px-2 border border-[#202124] bg-[#202124] text-white font-sans text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
++            >
++              {syncStatus === 'retry'
++                ? pickLabel('Thử lại', 'Retry')
++                : pickLabel('Lưu ngay', 'Save Now')}
++            </button>
++          )}
++          {syncStatus === 'retry' && syncError && (
++            <span role="alert" className="max-w-[240px] truncate text-[10px] font-bold text-[#EA4335]" title={syncError}>
++              {syncError}
++            </span>
++          )}
+           <button
+             type="button"
+             onClick={() => navigateToTab(state.activeTab === 'auth' ? 'notes' : 'auth')}
+@@ -4004,7 +4121,7 @@ export default function App() {
+                                   : '#137333',
+                         }}
+                       >
+-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
++                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
+                       </span>
+                     </button>
+ 
+@@ -4262,7 +4379,7 @@ export default function App() {
+                               : '#137333',
+                     }}
+                   >
+-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
++                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
+                   </span>
+                   <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
+                     ·{' '}
+@@ -4426,7 +4543,7 @@ export default function App() {
+                         <CloudOff className="w-3.5 h-3.5 shrink-0" />
+                       )}
+                       <span className="hidden min-[420px]:inline">
+-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
++                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
+                       </span>
+                     </button>
+ 
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index f24b543..ce48d89 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -18,6 +18,7 @@ import { RetentionExchangeSection } from './RetentionExchangeSection';
+ import {
+   AGE_GROUPS,
+   GENDER_OPTIONS,
++  fetchMyDemographicsFromServer,
+   isDemographicsComplete,
+   loadMyDemographicsRecord,
+   saveMyDemographics,
+@@ -57,10 +58,54 @@ export const AuthView: React.FC<AuthViewProps> = ({
+   const [demoAgeGroup, setDemoAgeGroup] = useState('');
+   const [demoGender, setDemoGender] = useState('');
+   const [demoLocation, setDemoLocation] = useState('');
++  // Hydration state machine: Save stays blocked until the D1 record has been
++  // fetched ('loading') and applied ('hydrated'); on fetch failure we stay in
++  // 'error' with an explicit Retry instead of pretending local state is truth.
++  const [demoHydration, setDemoHydration] = useState<'idle' | 'loading' | 'hydrated' | 'error'>('idle');
++  const [demoLoadError, setDemoLoadError] = useState<string | null>(null);
++  const [demoSaving, setDemoSaving] = useState(false);
++  const [demoSaveError, setDemoSaveError] = useState<string | null>(null);
++  const [demoSavedAt, setDemoSavedAt] = useState<string | null>(null);
++
++  const hydrateDemographics = React.useCallback(async (sub: string) => {
++    setDemoHydration('loading');
++    setDemoLoadError(null);
++    try {
++      const server = await fetchMyDemographicsFromServer();
++      const mine = loadMyDemographicsRecord();
++      const localNewer =
++        mine && mine.sub === sub && server.updatedAt
++          ? new Date(mine.updatedAt).getTime() > new Date(server.updatedAt).getTime()
++          : false;
++      if (!localNewer) {
++        setDemoAgeGroup(server.ageGroup ?? '');
++        setDemoGender(server.gender ?? '');
++        setDemoLocation(server.location ?? '');
++        if (server.updatedAt) {
++          saveMyDemographics(sub, { ageGroup: server.ageGroup, gender: server.gender, location: server.location });
++        }
++      }
++      setDemoHydration('hydrated');
++    } catch (error) {
++      setDemoLoadError(error instanceof Error ? error.message : 'Không tải được dữ liệu đã lưu.');
++      setDemoHydration('error');
++    }
++  }, []);
+ 
+   useEffect(() => {
+-    const mine = googleProfile ? loadMyDemographicsRecord() : null;
+-    if (mine && googleProfile && mine.sub === googleProfile.sub) {
++    if (!googleProfile) {
++      setDemoAgeGroup('');
++      setDemoGender('');
++      setDemoLocation('');
++      setDemoHydration('idle');
++      setDemoLoadError(null);
++      setDemoSaveError(null);
++      setDemoSavedAt(null);
++      return;
++    }
++    // Instant local fill (offline cache), then D1 becomes the source of truth.
++    const mine = loadMyDemographicsRecord();
++    if (mine && mine.sub === googleProfile.sub) {
+       setDemoAgeGroup(mine.ageGroup ?? '');
+       setDemoGender(mine.gender ?? '');
+       setDemoLocation(mine.location ?? '');
+@@ -69,7 +114,41 @@ export const AuthView: React.FC<AuthViewProps> = ({
+       setDemoGender('');
+       setDemoLocation('');
+     }
+-  }, [googleProfile?.sub]);
++    void hydrateDemographics(googleProfile.sub);
++  }, [googleProfile?.sub, hydrateDemographics]);
++
++  const handleSaveDemographics = async () => {
++    if (!googleProfile || demoSaving || demoHydration === 'loading') return;
++    const payload = {
++      ageGroup: demoAgeGroup || undefined,
++      gender: demoGender || undefined,
++      location: demoLocation.trim() || undefined,
++    };
++    setDemoSaving(true);
++    setDemoSaveError(null);
++    setDemoSavedAt(null);
++    try {
++      const res = await syncDemographicsToServer(payload);
++      // Only a verified 2xx D1 response may claim "saved to your account".
++      saveMyDemographics(googleProfile.sub, {
++        ageGroup: res.ageGroup ?? payload.ageGroup,
++        gender: res.gender ?? payload.gender,
++        location: res.location ?? payload.location,
++      });
++      setDemoSavedAt(res.updatedAt ?? new Date().toISOString());
++      onToast?.(
++        res.complete
++          ? pick({ vi: 'Đã lưu nhân khẩu học vào tài khoản (D1) — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics saved to your account (D1) — +10 Word-Break hints/day unlocked (60/day)' })
++          : pick({ vi: 'Đã lưu nhân khẩu học vào tài khoản (D1) — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày', en: 'Demographics saved to your account (D1) — complete age + gender + location to earn +10 hints/day' })
++      );
++    } catch (error) {
++      const detail = error instanceof Error ? error.message : 'Không lưu được nhân khẩu học.';
++      setDemoSaveError(detail);
++      onToast?.(detail);
++    } finally {
++      setDemoSaving(false);
++    }
++  };
+ 
+   const roleBadge =
+     effectiveRole === 'admin'
+@@ -285,29 +364,61 @@ export const AuthView: React.FC<AuthViewProps> = ({
+                 />
+               </label>
+             </div>
++            {demoHydration === 'loading' && (
++              <p className="m-0 text-[10px] font-semibold text-[#5F6368]" role="status">
++                {pick({ vi: 'Đang tải thông tin đã lưu từ tài khoản…', en: 'Loading your saved details from your account…' })}
++              </p>
++            )}
++            {demoHydration === 'error' && (
++              <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E]">
++                <span className="flex flex-wrap items-center gap-2">
++                  <span>{pick({ vi: 'Không tải được dữ liệu đã lưu:', en: 'Could not load your saved details:' })} {demoLoadError}</span>
++                  <button
++                    type="button"
++                    onClick={() => { if (googleProfile) void hydrateDemographics(googleProfile.sub); }}
++                    className="min-h-[32px] px-2.5 bg-white border border-[#EA4335] text-[#A50E0E] text-[11px] font-bold cursor-pointer"
++                  >
++                    {pick({ vi: 'Thử lại', en: 'Retry' })}
++                  </button>
++                </span>
++              </div>
++            )}
+             <button
+               type="button"
+-              onClick={() => {
+-                const payload = {
+-                  ageGroup: demoAgeGroup || undefined,
+-                  gender: demoGender || undefined,
+-                  location: demoLocation.trim() || undefined,
+-                };
+-                saveMyDemographics(googleProfile.sub, payload);
+-                const completeLocal = isDemographicsComplete(payload);
+-                void syncDemographicsToServer(payload).then((res) => {
+-                  const complete = res ? res.complete : completeLocal;
+-                  onToast?.(
+-                    complete
+-                      ? pick({ vi: 'Đã đồng bộ nhân khẩu học vào D1 — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics synced to D1 — +10 Word-Break hints/day unlocked (60/day)' })
+-                      : pick({ vi: 'Đã lưu nhân khẩu học — khai đủ tuổi + giới tính + nơi ở để nhận +10 lượt Hint/ngày', en: 'Demographics saved — complete age + gender + location to earn +10 hints/day' })
+-                  );
+-                });
+-              }}
+-              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer"
++              disabled={demoSaving || demoHydration === 'loading'}
++              onClick={() => void handleSaveDemographics()}
++              className="min-h-[44px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+             >
+-              {pick({ vi: 'Lưu thông tin', en: 'Save demographics' })}
++              {demoSaving
++                ? pick({ vi: 'Đang lưu…', en: 'Saving…' })
++                : demoHydration === 'loading'
++                  ? pick({ vi: 'Đang tải…', en: 'Loading…' })
++                  : pick({ vi: 'Lưu thông tin', en: 'Save demographics' })}
+             </button>
++            {demoSaveError && (
++              <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E]">
++                <span className="flex flex-wrap items-center gap-2">
++                  <span>{pick({ vi: 'Chưa lưu được vào tài khoản:', en: 'Not saved to your account yet:' })} {demoSaveError}</span>
++                  <button
++                    type="button"
++                    disabled={demoSaving}
++                    onClick={() => void handleSaveDemographics()}
++                    className="min-h-[32px] px-2.5 bg-white border border-[#EA4335] text-[#A50E0E] text-[11px] font-bold cursor-pointer disabled:opacity-50"
++                  >
++                    {pick({ vi: 'Thử lại', en: 'Retry' })}
++                  </button>
++                </span>
++              </div>
++            )}
++            {demoSavedAt && !demoSaveError && (
++              <p className="m-0 text-[11px] font-semibold text-[#137333]" role="status">
++                {pick({ vi: 'Đã lưu vào tài khoản', en: 'Saved to your account' })}
++                {' · '}
++                <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>
++                  {new Date(demoSavedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
++                </span>
++              </p>
++            )}
+             <p className="m-0 min-h-[28px] text-[10px] leading-relaxed" role="status">
+               {isDemographicsComplete({ ageGroup: demoAgeGroup, gender: demoGender, location: demoLocation }) ? (
+                 <span className="font-semibold text-[#137333]">
+diff --git a/src/lib/demographics.ts b/src/lib/demographics.ts
+index 3330ce3..1978bbb 100644
+--- a/src/lib/demographics.ts
++++ b/src/lib/demographics.ts
+@@ -83,6 +83,54 @@ export interface DemographicsSyncResult {
+   complete: boolean;
+   bonusHints: number;
+   dailyHintLimit: number;
++  ageGroup?: string;
++  gender?: string;
++  location?: string;
++  displayName?: string;
++  updatedAt?: string | null;
++}
++
++export class DemographicsSyncError extends Error {
++  readonly httpStatus: number | null;
++  constructor(message: string, httpStatus: number | null = null) {
++    super(message);
++    this.name = 'DemographicsSyncError';
++    this.httpStatus = httpStatus;
++  }
++}
++
++async function demographicsAuthHeaders(): Promise<Record<string, string>> {
++  const { getFirebaseIdToken } = await import('./googleAuth');
++  const token = await getFirebaseIdToken(true).catch(() => null) ?? await getFirebaseIdToken();
++  if (!token) {
++    throw new DemographicsSyncError('Chưa có phiên đăng nhập Google hợp lệ (token hết hạn hoặc chưa tải xong) — hãy đăng nhập lại rồi thử Lưu lần nữa.', null);
++  }
++  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
++}
++
++async function parseDemographicsBody(resp: Response): Promise<{ ok?: boolean; data?: DemographicsSyncResult; updatedAt?: string | null; error?: { code?: string; message?: string } }> {
++  const text = await resp.text().catch(() => '');
++  try { return text ? JSON.parse(text) : {}; } catch { return {}; }
++}
++
++/**
++ * Loads the demographics record persisted in D1 for the signed-in user
++ * (`GET /api/demographics`). This is the ONLY source of truth across
++ * logout/login and devices — the localStorage record is just an offline
++ * cache. Throws DemographicsSyncError with the HTTP status on failure
++ * (never resolves to a silent null that callers could mistake for success).
++ */
++export async function fetchMyDemographicsFromServer(): Promise<DemographicsSyncResult> {
++  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
++    throw new DemographicsSyncError('Môi trường này không kết nối được máy chủ.', null);
++  }
++  const headers = await demographicsAuthHeaders();
++  const resp = await fetch('/api/demographics', { method: 'GET', headers, cache: 'no-store' });
++  const json = await parseDemographicsBody(resp);
++  if (!resp.ok || !json.ok || !json.data) {
++    throw new DemographicsSyncError(`HTTP ${resp.status} — ${json.error?.message ?? 'Không tải được thông tin nhân khẩu học đã lưu.'}`, resp.status);
++  }
++  return { ...json.data, updatedAt: json.updatedAt ?? json.data.updatedAt ?? null };
+ }
+ 
+ /** Age + gender + location all filled (the +10 Word-Break hints/day condition). */
+@@ -96,23 +144,26 @@ export function isDemographicsComplete(data: UserDemographics): boolean {
+  * +10 hints/day bonus. Best-effort: the local record stays authoritative
+  * on this device when offline. Returns null when not signed in / unreachable.
+  */
+-export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult | null> {
+-  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') return null;
++export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult> {
++  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
++    throw new DemographicsSyncError('Môi trường này không kết nối được máy chủ.', null);
++  }
++  const headers = await demographicsAuthHeaders();
++  let resp: Response;
+   try {
+-    const { getFirebaseIdToken } = await import('./googleAuth');
+-    const token = await getFirebaseIdToken();
+-    if (!token) return null;
+-    const resp = await fetch('/api/demographics', {
++    resp = await fetch('/api/demographics', {
+       method: 'POST',
+-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
++      headers,
+       body: JSON.stringify({ ageGroup: data.ageGroup ?? '', gender: data.gender ?? '', location: data.location ?? '' }),
+     });
+-    if (!resp.ok) return null;
+-    const json = (await resp.json()) as { ok?: boolean; data?: DemographicsSyncResult };
+-    return json.ok && json.data ? json.data : null;
+-  } catch {
+-    return null;
++  } catch (error) {
++    throw new DemographicsSyncError(`Lỗi mạng khi lưu nhân khẩu học: ${error instanceof Error ? error.message : String(error)}`, null);
++  }
++  const json = await parseDemographicsBody(resp);
++  if (!resp.ok || !json.ok || !json.data) {
++    throw new DemographicsSyncError(`HTTP ${resp.status} — ${json.error?.message ?? 'Không lưu được nhân khẩu học vào D1.'}`, resp.status);
+   }
++  return { ...json.data, updatedAt: json.updatedAt ?? json.data.updatedAt ?? null };
+ }
+ 
+ function clean(value: string | undefined): string | undefined {
+diff --git a/src/lib/googleSyncClient.ts b/src/lib/googleSyncClient.ts
+index aaf4c94..2093635 100644
+--- a/src/lib/googleSyncClient.ts
++++ b/src/lib/googleSyncClient.ts
+@@ -102,6 +102,14 @@ export interface CloudSyncResponse {
+    * server failure, so the UI does not loop on Retry.
+    */
+   backendUnavailable?: boolean;
++  /**
++   * True when the result only reflects device-local persistence (no Firebase
++   * token, backend probe failed, or extension context). Callers must NOT
++   * render this as a cloud "Synced" state — nothing reached D1.
++   */
++  localOnly?: boolean;
++  /** ISO timestamp the server persisted the vault (verified 2xx only). */
++  updatedAt?: string;
+   /** True when an auto-sync attempt was skipped due to failure backoff (no network call was made). */
+   suppressed?: boolean;
+ }
+@@ -216,8 +224,10 @@ function localFallbackResponse(googleSub: string, extra?: Partial<CloudSyncRespo
+   return {
+     ok: true,
+     source: 'local-fallback',
++    localOnly: true,
+     syncedAt: Date.now(),
+     manualQuota: loadManualSyncQuotaSync(googleSub),
++    errorMessage: 'Chưa đồng bộ đám mây — dữ liệu mới lưu trên thiết bị này · Not cloud-synced yet — saved on this device only',
+     ...extra,
+   };
+ }
+@@ -241,17 +251,12 @@ export async function syncOnGoogleLogin(
+   planTier: PlanTier
+ ): Promise<CloudSyncResponse> {
+   if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+-    return {
+-      ok: true,
+-      source: 'local-fallback',
+-      syncedAt: Date.now(),
+-      manualQuota: loadManualSyncQuotaSync(googleSub),
+-    };
++    return localFallbackResponse(googleSub);
+   }
+ 
+   const headers = await authHeaders();
+   if (!headers) {
+-    return localFallbackResponse(googleSub);
++    return localFallbackResponse(googleSub, { errorMessage: 'Chưa có phiên đăng nhập hợp lệ để đồng bộ đám mây · No valid session for cloud sync' });
+   }
+   if (!(await probeSyncBackend())) {
+     return localFallbackResponse(googleSub, { backendUnavailable: true });
+@@ -287,9 +292,7 @@ export async function syncOnGoogleLogin(
+       return {
+         ok: false,
+         source: 'server',
+-        errorMessage:
+-          json.error?.message ||
+-          'Đồng bộ đăng nhập thất bại',
++        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Đồng bộ đăng nhập thất bại · Login sync failed'}`,
+       };
+     }
+     recordAutoSyncSuccess();
+@@ -301,6 +304,7 @@ export async function syncOnGoogleLogin(
+       source: 'server',
+       folders: Array.isArray(json.data.folders) ? json.data.folders : undefined,
+       syncedAt: json.data.syncedAt ?? Date.now(),
++      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
+       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
+     };
+   } catch {
+@@ -323,17 +327,12 @@ export async function syncAfterNoteEdit(
+   planTier: PlanTier
+ ): Promise<CloudSyncResponse> {
+   if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+-    return {
+-      ok: true,
+-      source: 'local-fallback',
+-      syncedAt: Date.now(),
+-      manualQuota: loadManualSyncQuotaSync(googleSub),
+-    };
++    return localFallbackResponse(googleSub);
+   }
+ 
+   const headers = await authHeaders();
+   if (!headers) {
+-    return localFallbackResponse(googleSub);
++    return localFallbackResponse(googleSub, { errorMessage: 'Chưa có phiên đăng nhập hợp lệ để đồng bộ đám mây · No valid session for cloud sync' });
+   }
+   if (isAutoSyncSuppressed()) {
+     // Backoff window after repeated failures: skip the network entirely so
+@@ -381,8 +380,7 @@ export async function syncAfterNoteEdit(
+       return {
+         ok: false,
+         source: 'server',
+-        errorMessage:
+-          json.error?.message || 'Đồng bộ tự động thất bại',
++        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Đồng bộ tự động thất bại · Auto-sync failed'}`,
+       };
+     }
+     recordAutoSyncSuccess();
+@@ -393,6 +391,7 @@ export async function syncAfterNoteEdit(
+       ok: true,
+       source: 'server',
+       syncedAt: json.data.syncedAt ?? Date.now(),
++      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
+       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
+     };
+   } catch {
+@@ -430,6 +429,7 @@ export async function triggerManualAccountSync(
+     return {
+       ok: consumed.allowed,
+       source: 'local-fallback',
++      localOnly: true,
+       limitReached: !consumed.allowed,
+       syncedAt: Date.now(),
+       manualQuota: consumed.quota,
+@@ -442,6 +442,7 @@ export async function triggerManualAccountSync(
+     return {
+       ok: consumed.allowed,
+       source: 'local-fallback',
++      localOnly: true,
+       limitReached: !consumed.allowed,
+       syncedAt: Date.now(),
+       manualQuota: consumed.quota,
+@@ -453,6 +454,7 @@ export async function triggerManualAccountSync(
+     return {
+       ok: consumed.allowed,
+       source: 'local-fallback',
++      localOnly: true,
+       backendUnavailable: true,
+       limitReached: !consumed.allowed,
+       syncedAt: Date.now(),
+@@ -516,7 +518,7 @@ export async function triggerManualAccountSync(
+       return {
+         ok: false,
+         source: 'server',
+-        errorMessage: json.error?.message || 'Manual sync failed. Please retry.',
++        errorMessage: `HTTP ${resp.status} — ${json.error?.message || 'Manual sync failed. Please retry.'}`,
+       };
+     }
+ 
+@@ -529,6 +531,7 @@ export async function triggerManualAccountSync(
+       source: 'server',
+       folders: Array.isArray(json.data.folders) ? json.data.folders : undefined,
+       syncedAt: json.data.syncedAt ?? Date.now(),
++      updatedAt: (json.data as { updatedAt?: string }).updatedAt,
+       manualQuota: json.data.manualQuota ?? loadManualSyncQuotaSync(googleSub),
+     };
+   } catch {
+diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
+index 0b9bb7a..a56554f 100644
+--- a/src/lib/storageAdapter.ts
++++ b/src/lib/storageAdapter.ts
+@@ -172,6 +172,24 @@ export function createDefaultFolders(): Folder[] {
+   ];
+ }
+ 
++/** True when every folder is an untouched factory placeholder (same ids,
++ * titles and contents as createDefaultFolders, ignoring timestamps). Used on
++ * login hydration: placeholders must NEVER be merged over — or uploaded
++ * above — the D1 vault, because their notes carry fresh Date.now() stamps
++ * that would win any last-write-wins comparison. */
++export function isPlaceholderSeedFolders(folders: Folder[]): boolean {
++  if (!Array.isArray(folders) || folders.length === 0) return false;
++  const seeds = new Map(createDefaultFolders().map((f) => [f.id, f]));
++  return folders.every((folder) => {
++    const seed = seeds.get(folder.id);
++    if (!seed) return false;
++    return folder.notes.every((note, i) => {
++      const seedNote = seed.notes[i];
++      return Boolean(seedNote) && note.title === seedNote.title && note.content === seedNote.content;
++    });
++  });
++}
++
+ export function createInitialState(): AppState {
+   const folders = createDefaultFolders();
+   return {
+diff --git a/src/lib/syncEngine.ts b/src/lib/syncEngine.ts
+index e7f9ba8..ec4439a 100644
+--- a/src/lib/syncEngine.ts
++++ b/src/lib/syncEngine.ts
+@@ -872,36 +872,40 @@ export function formatSyncStatusLabel(
+   status: SyncHealthStatus,
+   pendingCount: number,
+   conflictCount: number,
+-  locale: 'vi' | 'en' = 'vi'
++  locale: 'vi' | 'en' = 'vi',
++  syncedAt: number | null = null
+ ): string {
++  const stamp = syncedAt
++    ? ' · ' + new Date(syncedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
++    : '';
+   if (locale === 'en') {
+     switch (status) {
+       case 'syncing':
+-        return 'Syncing…';
++        return 'Saving…';
+       case 'offline':
+-        return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
++        return pendingCount > 0 ? `Unsaved changes (${pendingCount})` : 'Unsaved changes';
+       case 'pending':
+-        return `Queued (${pendingCount})`;
++        return pendingCount > 0 ? `Unsaved changes (${pendingCount})` : 'Unsaved changes';
+       case 'retry':
+-        return 'Retry Sync';
++        return 'Sync failed';
+       case 'conflict':
+         return `Conflict (${conflictCount})`;
+       default:
+-        return 'Synced';
++        return `Synced${stamp}`;
+     }
+   }
+   switch (status) {
+     case 'syncing':
+-      return 'Đang đồng bộ…';
++      return 'Đang lưu…';
+     case 'offline':
+-      return pendingCount > 0 ? `Offline · Đang chờ (${pendingCount})` : 'Offline · Đang chờ';
++      return pendingCount > 0 ? `Chưa lưu (${pendingCount})` : 'Chưa lưu';
+     case 'pending':
+-      return `Đang chờ (${pendingCount})`;
++      return pendingCount > 0 ? `Chưa lưu (${pendingCount}) thay đổi` : 'Chưa lưu thay đổi';
+     case 'retry':
+-      return 'Đồng bộ lại';
++      return 'Đồng bộ thất bại';
+     case 'conflict':
+       return `Xung đột (${conflictCount})`;
+     default:
+-      return 'Đã đồng bộ';
++      return `Đã đồng bộ${stamp}`;
+   }
+ }
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index b130b57..205bfcb 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T00:52:22.262Z",
++  "generatedAt": "2026-12-12T01:54:16.043Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "d62ac7aac885",
+-  "contentHash": "bb51697eaca6225b"
++  "commitSha": "4575b9354775",
++  "contentHash": "3682ae1dc90348f0"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:52:22.262Z\nSync Mode: MANUAL\nCommit SHA: d62ac7aac885\nScope: LOCAL + GLOBAL\nContent Hash: bb51697eaca6225b\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T01:54:16.043Z\nSync Mode: MANUAL\nCommit SHA: 4575b9354775\nScope: LOCAL + GLOBAL\nContent Hash: 3682ae1dc90348f0\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 741c4b2..067ed80 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1285,7 +1285,7 @@ function mergeSyncFolders(serverFolders: SyncFolderLike[], clientFolders: SyncFo
+   for (const f of clientFolders) {
+     if (!f?.id) continue;
+     const existing = byId.get(f.id);
+-    if (!existing || folderStamp(f) >= folderStamp(existing)) byId.set(f.id, f);
++    if (!existing || folderStamp(f) > folderStamp(existing)) byId.set(f.id, f); // ties favour the server copy: a replayed/equal-stamp client payload can never clobber the vault
+   }
+   // Client order first (device-local arrangement), server-only extras appended.
+   const ordered: SyncFolderLike[] = [];
+@@ -1348,6 +1348,7 @@ async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto
+       },
+     }, 429);
+   }
++  try {
+   const entitlement = await resolveEntitlement(db, who);
+   const existing = await db.prepare('SELECT vault_json FROM account_vaults WHERE google_sub = ?').bind(who.sub)
+     .first<{ vault_json: string }>();
+@@ -1364,15 +1365,23 @@ async function handleCloudSync(request: Request, env: Env, mode: 'login' | 'auto
+     finalQuota = await manualQuotaState(db, who.sub);
+   }
+   const syncedAt = Date.now();
++  const saved = await db.prepare('SELECT version, updated_at FROM account_vaults WHERE google_sub = ?').bind(who.sub)
++    .first<{ version: number; updated_at: string }>().catch(() => null);
+   return json({
+     ok: true,
+     data: {
+       ...(mode === 'auto' ? {} : { folders: merged }),
+       syncedAt,
++      updatedAt: saved?.updated_at ?? new Date(syncedAt).toISOString(),
++      version: saved?.version ?? null,
+       manualQuota: finalQuota,
+       manualSyncRemaining: finalQuota.remaining,
+     },
+   });
++  } catch (error) {
++    const detail = error instanceof Error ? error.message : String(error);
++    return err(500, 'SYNC_WRITE_FAILED', `Đồng bộ thất bại khi ghi D1: ${detail}`, `Cloud sync failed while writing D1: ${detail}`, lang);
++  }
+ }
+ 
+ // --- First-party route analytics + demographics (D1 pinnotedb) ---
+@@ -2643,21 +2652,49 @@ async function handleDemographicsSync(request: Request, env: Env): Promise<Respo
+          location_city = CASE WHEN excluded.location_city <> '' THEN excluded.location_city ELSE user_demographics.location_city END,
+          updated_at = excluded.updated_at`
+     ).bind(who.sub, displayName, ageGroup || 'Chưa cập nhật', gender || 'Chưa cập nhật', location, nowIso, nowIso).run();
+-    const row = await env.PINNOTE_DB.prepare('SELECT age_group, gender, location_city FROM user_demographics WHERE user_id = ?')
+-      .bind(who.sub).first<{ age_group: string; gender: string; location_city: string }>();
++    const row = await env.PINNOTE_DB.prepare('SELECT display_name, age_group, gender, location_city, updated_at FROM user_demographics WHERE user_id = ?')
++      .bind(who.sub).first<{ display_name: string; age_group: string; gender: string; location_city: string; updated_at: string }>();
+     const complete = demographicsComplete(row);
++    const cleanField = (v?: string) => { const s = (v ?? '').trim(); return s === 'Chưa cập nhật' ? '' : s; };
+     return json({
+       ok: true,
+       data: {
+         complete,
+         bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
+         dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
++        ageGroup: cleanField(row?.age_group),
++        gender: cleanField(row?.gender),
++        location: cleanField(row?.location_city),
++        displayName: cleanField(row?.display_name),
+       },
++      updatedAt: row?.updated_at ?? nowIso,
+     });
+   } catch {
+     return err(500, 'DEMOGRAPHICS_SAVE_FAILED', 'Không lưu được thông tin nhân khẩu học.', 'Could not save demographics.');
+   }
+ }
++async function handleDemographicsGet(request: Request, env: Env): Promise<Response> {
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth();
++  if (!env.PINNOTE_DB) return noDb();
++  const row = await env.PINNOTE_DB.prepare('SELECT display_name, age_group, gender, location_city, updated_at FROM user_demographics WHERE user_id = ?')
++    .bind(who.sub).first<{ display_name: string; age_group: string; gender: string; location_city: string; updated_at: string }>().catch(() => null);
++  const cleanField = (v?: string) => { const s = (v ?? '').trim(); return s === 'Chưa cập nhật' ? '' : s; };
++  const complete = demographicsComplete(row);
++  return json({
++    ok: true,
++    data: {
++      complete,
++      bonusHints: complete ? HINT_DEMOGRAPHICS_BONUS : 0,
++      dailyHintLimit: HINT_BASE_DAILY_LIMIT + (complete ? HINT_DEMOGRAPHICS_BONUS : 0),
++      ageGroup: cleanField(row?.age_group),
++      gender: cleanField(row?.gender),
++      location: cleanField(row?.location_city),
++      displayName: cleanField(row?.display_name),
++    },
++    updatedAt: row?.updated_at ?? null,
++  });
++}
+ async function hintEntitlement(env: Env, sub: string): Promise<{ complete: boolean; limit: number; baseLimit: number; retentionHintPool: number }> {
+   let complete = false;
+   try {
+@@ -2963,6 +3000,7 @@ export default {
+       if (url.pathname === '/api/analytics/routes' && request.method === 'GET') return await handleAnalyticsRoutes(request, env, url);
+       if (url.pathname === '/api/analytics/brand' && request.method === 'GET') return await handleAnalyticsBrand(request, env, url);
+       if (url.pathname === '/api/demographics' && request.method === 'POST') return await handleDemographicsSync(request, env);
++      if (url.pathname === '/api/demographics' && request.method === 'GET') return await handleDemographicsGet(request, env);
+       if (url.pathname === '/api/word-break/hint/status' && request.method === 'GET') return await handleWordBreakHintStatus(request, env);
+       if (url.pathname === '/api/word-break/hint' && request.method === 'POST') return await handleWordBreakHintConsume(request, env);
+       if (url.pathname === '/api/retention/status' && request.method === 'GET') return await handleRetentionStatus(request, env);
+````
+
 ## [i18n-sync-fix-prm215] Sửa Sync Now Sheet -> D1: batch D1 theo lô 100, lỗi chi tiết theo stage, banner đỏ tại dashboard
 <!-- coding-task id=i18n-sync-fix-prm215 -->
 

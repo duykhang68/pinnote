@@ -43,7 +43,7 @@ import type {
   SyncHealthStatus,
   ThemeId,
 } from './types/notes';
-import { createNoteSlots, GUEST_STORAGE_OWNER, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
+import { createNoteSlots, GUEST_STORAGE_OWNER, isPlaceholderSeedFolders, setStorageOwner, storageAdapter, wipeStorageOwner } from './lib/storageAdapter';
 import { THEMES } from './lib/themes';
 import {
   countFolderWords,
@@ -429,8 +429,11 @@ export default function App() {
     note: NoteSlot;
     folderName: string;
   } | null>(null);
-  const [syncStatus, setSyncStatus] = useState<SyncHealthStatus>('synced');
-  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() => Date.now());
+  // Honest initial state: nothing is 'synced' until a verified server 2xx.
+  const [syncStatus, setSyncStatus] = useState<SyncHealthStatus>('pending');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [syncHydration, setSyncHydration] = useState<'idle' | 'loading' | 'hydrated' | 'error'>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [lastSyncTrigger, setLastSyncTrigger] = useState<'login' | 'auto-edit' | 'manual' | 'local'>('local');
   const [pendingChangesCount, setPendingChangesCount] = useState(0);
   const [syncConflicts, setSyncConflicts] = useState<SyncConflictItem[]>([]);
@@ -1175,16 +1178,23 @@ export default function App() {
           state.folders,
           accountEntitlement.planTier
         ).then((res) => {
-          if (res.ok || res.backendUnavailable) {
+          if (res.ok && res.source === 'server') {
             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
             setPendingChangesCount(0);
-            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
+            setSyncError(null);
+            setLastSyncTrigger('auto-edit');
             setLastSyncedAt(res.syncedAt ?? Date.now());
             setSyncStatus('synced');
+          } else if (res.backendUnavailable || res.localOnly) {
+            // Device-local save only — nothing reached D1, never claim Synced.
+            setPendingChangesCount((c) => Math.max(1, c));
+            setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
+            setSyncStatus('pending');
           } else if (res.suppressed) {
             setPendingChangesCount((c) => Math.max(1, c));
             setSyncStatus('pending');
           } else {
+            setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
             setSyncStatus('retry');
           }
         });
@@ -1247,11 +1257,18 @@ export default function App() {
       });
     };
 
+    setSyncHydration('loading');
+    setSyncError(null);
     const syncVault = loadSubVaultSnapshotSync(googleProfile.sub);
+    // Pull-only when this device has no vault snapshot for the account:
+    // uploading the current in-memory folders here would send factory
+    // placeholders (fresh Date.now() stamps) that win LWW over the D1 vault.
+    let pullFolders: Folder[] = latestFoldersRef.current;
     if (syncVault) {
       mergeVaultFolders(syncVault.folders, syncVault.originSurface);
+      pullFolders = latestFoldersRef.current;
     } else {
-      saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
+      pullFolders = [];
     }
 
     loadSubVaultFromChromeStorage(googleProfile.sub).then((extVault) => {
@@ -1264,25 +1281,50 @@ export default function App() {
       setSyncStatus('syncing');
       void syncOnGoogleLogin(
         googleProfile.sub,
-        latestFoldersRef.current,
+        pullFolders,
         accountEntitlement.planTier
       ).then((res) => {
         if (cancelled) return;
-        if (res.ok || res.backendUnavailable) {
+        if (res.ok && res.source === 'server') {
+          setSyncHydration('hydrated');
+          setSyncError(null);
           if (res.folders && res.folders.length > 0) {
-            mergeVaultFolders(res.folders, getCurrentSurface());
+            if (!syncVault || isPlaceholderSeedFolders(latestFoldersRef.current)) {
+              // No local vault (or only untouched factory placeholders):
+              // the D1 vault replaces local state wholesale — never merge.
+              const serverFolders = res.folders;
+              setState((prev) => {
+                const next: AppState = { ...prev, folders: serverFolders };
+                storageAdapter.save(next);
+                saveSubVaultSnapshot(googleProfile.sub, serverFolders, getCurrentSurface());
+                latestFoldersRef.current = serverFolders;
+                return next;
+              });
+            } else {
+              mergeVaultFolders(res.folders, getCurrentSurface());
+            }
           }
           if (res.manualQuota) {
             setManualSyncQuota(res.manualQuota);
           }
-          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'login');
+          setLastSyncTrigger('login');
           setLastSyncedAt(res.syncedAt ?? Date.now());
           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+        } else if (res.backendUnavailable || res.localOnly) {
+          // Nothing reached D1: stay un-hydrated so auto-save cannot overwrite
+          // the vault with unverified local state; Save Now/Retry re-runs pull.
+          setSyncHydration('error');
+          setSyncError(res.errorMessage ?? 'Chưa kết nối được máy chủ đồng bộ · Sync server unreachable');
+          setPendingChangesCount((c) => Math.max(1, c));
+          setSyncStatus('pending');
         } else {
+          setSyncHydration('error');
+          setSyncError(res.errorMessage ?? 'Đồng bộ đăng nhập thất bại · Login sync failed');
           setSyncStatus('retry');
         }
       });
     } else {
+      setSyncHydration('error');
       setSyncStatus('offline');
     }
 
@@ -1347,30 +1389,39 @@ export default function App() {
           activeNoteIndex: targetSlotIndex,
         };
       });
-      if (googleProfile && isOnline && capturedFolders) {
+      if (googleProfile && isOnline && capturedFolders && syncHydration === 'hydrated') {
         setSyncStatus('syncing');
         void syncAfterNoteEdit(
           googleProfile.sub,
           capturedFolders,
           accountEntitlement.planTier
         ).then((res) => {
-          if (res.ok || res.backendUnavailable) {
+          if (res.ok && res.source === 'server') {
             if (res.manualQuota) setManualSyncQuota(res.manualQuota);
             setPendingChangesCount(0);
-            setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
+            setSyncError(null);
+            setLastSyncTrigger('auto-edit');
             setLastSyncedAt(res.syncedAt ?? Date.now());
             setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+          } else if (res.backendUnavailable || res.localOnly) {
+            setPendingChangesCount((c) => Math.max(1, c));
+            setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
+            setSyncStatus('pending');
           } else if (res.suppressed) {
             setPendingChangesCount((c) => Math.max(1, c));
             setSyncStatus('pending');
           } else {
+            setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
             setSyncStatus('retry');
           }
         });
+      } else if (googleProfile) {
+        setPendingChangesCount((c) => Math.max(1, c));
+        setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
       } else {
         pulseSyncCompleted();
       }
-      showToast(`Captured "${clip.title}" into ${capturedFolderName} & synced.`);
+      showToast(`Captured "${clip.title}" into ${capturedFolderName}.`);
     },
     [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted, showToast, updateState]
   );
@@ -1583,10 +1634,18 @@ export default function App() {
 
   // AUTO-SYNC TRIGGER #2: Immediate local/extension broadcast + debounced cloud auto-sync right after note edits (unlimited, separate from 3/day manual cap)
   const flushEditAutoSync = useCallback(
-    (foldersToSync: Folder[]) => {
+    (foldersToSync: Folder[], force = false) => {
       if (!googleProfile) {
         setLastSyncTrigger('local');
         pulseSyncCompleted();
+        return;
+      }
+      // Hydration gate: no cloud writes before the login pull has completed
+      // (or explicitly failed), so placeholder/stale local state can never
+      // overwrite the D1 vault. Manual Save Now/Retry passes force=true.
+      if (!force && syncHydration !== 'hydrated') {
+        setPendingChangesCount((c) => Math.max(1, c));
+        setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
         return;
       }
       if (!isOnline) {
@@ -1600,12 +1659,18 @@ export default function App() {
         foldersToSync,
         accountEntitlement.planTier
       ).then((res) => {
-        if (res.ok || res.backendUnavailable) {
+        if (res.ok && res.source === 'server') {
           if (res.manualQuota) setManualSyncQuota(res.manualQuota);
           setPendingChangesCount(0);
-          setLastSyncTrigger(res.backendUnavailable ? 'local' : 'auto-edit');
+          setSyncError(null);
+          if (force) setSyncHydration('hydrated');
+          setLastSyncTrigger('auto-edit');
           setLastSyncedAt(res.syncedAt ?? Date.now());
           setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
+        } else if (res.backendUnavailable || res.localOnly) {
+          setPendingChangesCount((c) => Math.max(1, c));
+          setSyncError(res.errorMessage ?? 'Chưa đồng bộ đám mây · Not cloud-synced yet');
+          setSyncStatus('pending');
         } else if (res.suppressed) {
           // Backoff active: stay queued without a Retry loop; the next edit
           // after the cooldown retries automatically.
@@ -1613,12 +1678,31 @@ export default function App() {
           setSyncStatus('pending');
         } else {
           setPendingChangesCount((c) => Math.max(1, c));
+          setSyncError(res.errorMessage ?? 'Đồng bộ thất bại · Sync failed');
           setSyncStatus('retry');
         }
       });
     },
-    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted]
+    [googleProfile, isOnline, accountEntitlement.planTier, pulseSyncCompleted, syncHydration]
   );
+
+  // Manual Save Now: explicit user-triggered cloud write (uncapped auto path,
+  // distinct from the 3/day manual sync) — bypasses the hydration gate only
+  // because the user explicitly asked to persist current state right now.
+  const handleSaveNow = useCallback(() => {
+    if (!googleProfile) {
+      showToast(locale === 'vi' ? 'Đăng nhập Google để đồng bộ đám mây.' : 'Sign in with Google to sync to the cloud.');
+      navigateToTab('auth');
+      return;
+    }
+    if (!isOnline) {
+      setSyncStatus('offline');
+      showToast(locale === 'vi' ? 'Bạn đang ngoại tuyến — thay đổi vẫn an toàn trên thiết bị này.' : 'You are offline — changes stay safe on this device.');
+      return;
+    }
+    saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
+    flushEditAutoSync(latestFoldersRef.current, true);
+  }, [googleProfile, isOnline, locale, navigateToTab, showToast, flushEditAutoSync]);
 
   const propagateFolderMutation = useCallback(
     (nextFolders: Folder[], immediateCloud = false) => {
@@ -1654,7 +1738,7 @@ export default function App() {
         flushEditAutoSync(nextFolders);
       } else {
         editAutoSyncTimerRef.current = window.setTimeout(() => {
-          flushEditAutoSync(latestFoldersRef.current);
+          flushEditAutoSync(latestFoldersRef.current, true);
         }, 750);
       }
     },
@@ -1728,7 +1812,7 @@ export default function App() {
       propagateFolderMutation(nextFolders, true);
       return { ...prev, folders: nextFolders };
     });
-    showToast(pinnedNow ? 'Note pinned & synced across surfaces.' : 'Note unpinned.');
+    showToast(pinnedNow ? 'Note pinned.' : 'Note unpinned.');
   };
 
   // Retry failed auto-sync without touching the 3/day manual sync counter
@@ -1739,12 +1823,12 @@ export default function App() {
       return;
     }
     if (isSyncBackendUnavailable()) {
-      // Static hosting has no sync backend to retry against: notes are already
-      // safe locally, so settle into local mode instead of looping POSTs.
-      setPendingChangesCount(0);
-      setLastSyncTrigger('local');
-      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
-      showToast('Chế độ cục bộ trên máy này — ghi chú đã lưu an toàn trên thiết bị · Local mode on this device — notes are saved safely on this device');
+      // Static hosting has no sync backend to retry against: notes are safe
+      // locally, but they are NOT cloud-synced — keep them visibly unsaved.
+      setPendingChangesCount((c) => Math.max(1, c));
+      setSyncError('Chế độ cục bộ trên máy này — ghi chú chưa lên đám mây · Local mode on this device — notes are not on the cloud yet');
+      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
+      showToast('Chế độ cục bộ trên máy này — ghi chú đã lưu an toàn trên thiết bị, chưa đồng bộ đám mây · Local mode on this device — saved locally, not cloud-synced');
       return;
     }
     if (getSyncBackoffRemainingMs() > 0) {
@@ -1799,7 +1883,7 @@ export default function App() {
     }
 
     if (result.limitReached) {
-      setSyncStatus('synced');
+      setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'pending'));
       showToast(
         result.errorMessage ||
           'Daily manual sync limit reached (3/3 used today). Manual sync resets tomorrow.'
@@ -1808,8 +1892,18 @@ export default function App() {
     }
 
     if (!result.ok) {
+      setSyncError(result.errorMessage || 'Manual sync failed — check connection and retry.');
       setSyncStatus('retry');
       showToast(result.errorMessage || 'Manual sync failed — check connection and retry.');
+      return;
+    }
+
+    if (result.localOnly || result.backendUnavailable || result.source !== 'server') {
+      // Local-only result: quota consumed locally, but nothing reached D1.
+      setSyncError(result.errorMessage ?? 'Đã lưu cục bộ — chưa đồng bộ đám mây · Saved locally — not cloud-synced');
+      setPendingChangesCount((c) => Math.max(1, c));
+      setSyncStatus('pending');
+      showToast(result.errorMessage ?? 'Đã lưu cục bộ trên thiết bị này (chưa lên đám mây) · Saved on this device (not cloud-synced)');
       return;
     }
 
@@ -1833,7 +1927,8 @@ export default function App() {
     }
 
     setPendingChangesCount(0);
-    setLastSyncTrigger(result.backendUnavailable ? 'local' : 'manual');
+    setSyncError(null);
+    setLastSyncTrigger('manual');
     setLastSyncedAt(result.syncedAt ?? Date.now());
     setSyncStatus((cur) => (cur === 'conflict' ? 'conflict' : 'synced'));
     const rem = result.manualQuota?.remaining ?? Math.max(0, currentQuota.remaining - 1);
@@ -2161,6 +2256,10 @@ export default function App() {
     const departingSub = googleProfile?.sub ?? null;
     try {
       await signOutGoogleSSO();
+      setSyncHydration('idle');
+      setSyncError(null);
+      setSyncStatus('pending');
+      setPendingChangesCount(0);
       // PRM-146 security wipe: delete this account's local bucket outright
       // so no later guest/session on this browser can ever read it back.
       // Cloud vault sync (when present) is the source to restore from.
@@ -3686,8 +3785,26 @@ export default function App() {
             }}
           >
             {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}</span>
+            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}</span>
           </button>
+          {googleProfile && (pendingChangesCount > 0 || syncStatus === 'retry') && (
+            <button
+              type="button"
+              disabled={syncStatus === 'syncing'}
+              onClick={handleSaveNow}
+              title={syncError ?? undefined}
+              className="h-[28px] px-2 border border-[#202124] bg-[#202124] text-white font-sans text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {syncStatus === 'retry'
+                ? pickLabel('Thử lại', 'Retry')
+                : pickLabel('Lưu ngay', 'Save Now')}
+            </button>
+          )}
+          {syncStatus === 'retry' && syncError && (
+            <span role="alert" className="max-w-[240px] truncate text-[10px] font-bold text-[#EA4335]" title={syncError}>
+              {syncError}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => navigateToTab(state.activeTab === 'auth' ? 'notes' : 'auth')}
@@ -4004,7 +4121,7 @@ export default function App() {
                                   : '#137333',
                         }}
                       >
-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
                       </span>
                     </button>
 
@@ -4262,7 +4379,7 @@ export default function App() {
                               : '#137333',
                     }}
                   >
-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
+                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
                   </span>
                   <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
                     ·{' '}
@@ -4426,7 +4543,7 @@ export default function App() {
                         <CloudOff className="w-3.5 h-3.5 shrink-0" />
                       )}
                       <span className="hidden min-[420px]:inline">
-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale)}
+                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
                       </span>
                     </button>
 

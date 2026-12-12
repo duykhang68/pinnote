@@ -872,36 +872,40 @@ export function formatSyncStatusLabel(
   status: SyncHealthStatus,
   pendingCount: number,
   conflictCount: number,
-  locale: 'vi' | 'en' = 'vi'
+  locale: 'vi' | 'en' = 'vi',
+  syncedAt: number | null = null
 ): string {
+  const stamp = syncedAt
+    ? ' · ' + new Date(syncedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '';
   if (locale === 'en') {
     switch (status) {
       case 'syncing':
-        return 'Syncing…';
+        return 'Saving…';
       case 'offline':
-        return pendingCount > 0 ? `Offline · Queued (${pendingCount})` : 'Offline · Queued';
+        return pendingCount > 0 ? `Unsaved changes (${pendingCount})` : 'Unsaved changes';
       case 'pending':
-        return `Queued (${pendingCount})`;
+        return pendingCount > 0 ? `Unsaved changes (${pendingCount})` : 'Unsaved changes';
       case 'retry':
-        return 'Retry Sync';
+        return 'Sync failed';
       case 'conflict':
         return `Conflict (${conflictCount})`;
       default:
-        return 'Synced';
+        return `Synced${stamp}`;
     }
   }
   switch (status) {
     case 'syncing':
-      return 'Đang đồng bộ…';
+      return 'Đang lưu…';
     case 'offline':
-      return pendingCount > 0 ? `Offline · Đang chờ (${pendingCount})` : 'Offline · Đang chờ';
+      return pendingCount > 0 ? `Chưa lưu (${pendingCount})` : 'Chưa lưu';
     case 'pending':
-      return `Đang chờ (${pendingCount})`;
+      return pendingCount > 0 ? `Chưa lưu (${pendingCount}) thay đổi` : 'Chưa lưu thay đổi';
     case 'retry':
-      return 'Đồng bộ lại';
+      return 'Đồng bộ thất bại';
     case 'conflict':
       return `Xung đột (${conflictCount})`;
     default:
-      return 'Đã đồng bộ';
+      return `Đã đồng bộ${stamp}`;
   }
 }

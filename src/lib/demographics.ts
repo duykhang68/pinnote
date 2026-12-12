@@ -83,6 +83,54 @@ export interface DemographicsSyncResult {
   complete: boolean;
   bonusHints: number;
   dailyHintLimit: number;
+  ageGroup?: string;
+  gender?: string;
+  location?: string;
+  displayName?: string;
+  updatedAt?: string | null;
+}
+
+export class DemographicsSyncError extends Error {
+  readonly httpStatus: number | null;
+  constructor(message: string, httpStatus: number | null = null) {
+    super(message);
+    this.name = 'DemographicsSyncError';
+    this.httpStatus = httpStatus;
+  }
+}
+
+async function demographicsAuthHeaders(): Promise<Record<string, string>> {
+  const { getFirebaseIdToken } = await import('./googleAuth');
+  const token = await getFirebaseIdToken(true).catch(() => null) ?? await getFirebaseIdToken();
+  if (!token) {
+    throw new DemographicsSyncError('Chưa có phiên đăng nhập Google hợp lệ (token hết hạn hoặc chưa tải xong) — hãy đăng nhập lại rồi thử Lưu lần nữa.', null);
+  }
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+}
+
+async function parseDemographicsBody(resp: Response): Promise<{ ok?: boolean; data?: DemographicsSyncResult; updatedAt?: string | null; error?: { code?: string; message?: string } }> {
+  const text = await resp.text().catch(() => '');
+  try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+}
+
+/**
+ * Loads the demographics record persisted in D1 for the signed-in user
+ * (`GET /api/demographics`). This is the ONLY source of truth across
+ * logout/login and devices — the localStorage record is just an offline
+ * cache. Throws DemographicsSyncError with the HTTP status on failure
+ * (never resolves to a silent null that callers could mistake for success).
+ */
+export async function fetchMyDemographicsFromServer(): Promise<DemographicsSyncResult> {
+  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+    throw new DemographicsSyncError('Môi trường này không kết nối được máy chủ.', null);
+  }
+  const headers = await demographicsAuthHeaders();
+  const resp = await fetch('/api/demographics', { method: 'GET', headers, cache: 'no-store' });
+  const json = await parseDemographicsBody(resp);
+  if (!resp.ok || !json.ok || !json.data) {
+    throw new DemographicsSyncError(`HTTP ${resp.status} — ${json.error?.message ?? 'Không tải được thông tin nhân khẩu học đã lưu.'}`, resp.status);
+  }
+  return { ...json.data, updatedAt: json.updatedAt ?? json.data.updatedAt ?? null };
 }
 
 /** Age + gender + location all filled (the +10 Word-Break hints/day condition). */
@@ -96,23 +144,26 @@ export function isDemographicsComplete(data: UserDemographics): boolean {
  * +10 hints/day bonus. Best-effort: the local record stays authoritative
  * on this device when offline. Returns null when not signed in / unreachable.
  */
-export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult | null> {
-  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') return null;
+export async function syncDemographicsToServer(data: UserDemographics): Promise<DemographicsSyncResult> {
+  if (typeof window === 'undefined' || window.location.protocol === 'chrome-extension:') {
+    throw new DemographicsSyncError('Môi trường này không kết nối được máy chủ.', null);
+  }
+  const headers = await demographicsAuthHeaders();
+  let resp: Response;
   try {
-    const { getFirebaseIdToken } = await import('./googleAuth');
-    const token = await getFirebaseIdToken();
-    if (!token) return null;
-    const resp = await fetch('/api/demographics', {
+    resp = await fetch('/api/demographics', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers,
       body: JSON.stringify({ ageGroup: data.ageGroup ?? '', gender: data.gender ?? '', location: data.location ?? '' }),
     });
-    if (!resp.ok) return null;
-    const json = (await resp.json()) as { ok?: boolean; data?: DemographicsSyncResult };
-    return json.ok && json.data ? json.data : null;
-  } catch {
-    return null;
+  } catch (error) {
+    throw new DemographicsSyncError(`Lỗi mạng khi lưu nhân khẩu học: ${error instanceof Error ? error.message : String(error)}`, null);
   }
+  const json = await parseDemographicsBody(resp);
+  if (!resp.ok || !json.ok || !json.data) {
+    throw new DemographicsSyncError(`HTTP ${resp.status} — ${json.error?.message ?? 'Không lưu được nhân khẩu học vào D1.'}`, resp.status);
+  }
+  return { ...json.data, updatedAt: json.updatedAt ?? json.data.updatedAt ?? null };
 }
 
 function clean(value: string | undefined): string | undefined {
