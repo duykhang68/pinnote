@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.47+426.3146d8a] — 2 commits lên production
+<!-- deploy-entry sha=3146d8ac4f9639b6f43afd4cc333c6baddd6099f version=v2026.12.12.47+426.3146d8a run=48935894319 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 12:23:28 GMT+7 (2026-12-12T05:23:28.121Z)
+- **Commit deploy:** `3146d8ac4f9639b6f43afd4cc333c6baddd6099f` (ordinal 426)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48935894319 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +180 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `a5d8c24` (changelog) record successful Cloudflare deploy ecaaf2d [skip ci]
+- `3146d8a` (techblog) publish 0061 HSBC dedup + race harness
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| A | `content/internal-techblog/0061-hsbc-close-skips-dedup-race.md` | 27 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 115 | 1 |
+
 ## [v2026.12.12.46+424.ecaaf2d] — 3 commits lên production
 <!-- deploy-entry sha=ecaaf2d2d63c3649f278d0b749efc14202ae7c2c version=v2026.12.12.46+424.ecaaf2d run=48935793449 -->
 

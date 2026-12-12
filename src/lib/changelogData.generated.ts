@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T05:22:15.762Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T05:23:28.151Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3146d8a",
+  "version": "v2026.12.12.47+426.3146d8a",
+  "publicVersion": "v2026.12.12.47",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 12:23:28 GMT+7",
+  "recordedAtIso": "2026-12-12T05:23:28.121Z",
+  "sha": "3146d8ac4f9639b6f43afd4cc333c6baddd6099f",
+  "shortSha": "3146d8a",
+  "ordinal": 426,
+  "runId": "48935894319",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48935894319",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 180,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "a5d8c24",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ecaaf2d [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "3146d8a",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0061 HSBC dedup + race harness",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0061-hsbc-close-skips-dedup-race.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 115,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ecaaf2d2d63c3649f278d0b749efc14202ae7c2c"
+ },
  {
   "id": "deploy-ecaaf2d",
   "version": "v2026.12.12.46+424.ecaaf2d",
