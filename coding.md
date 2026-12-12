@@ -51,6 +51,226 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm206-blog-song-doi-vi-en] Sửa /blog hiển thị song ngữ sóng đôi VI→EN trong từng bài (áp dụng đồng loạt mọi bài)
+<!-- coding-task id=prm206-blog-song-doi-vi-en -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:09:57 GMT+7 (2026-12-12T00:09:57.493Z)
+- **HEAD lúc ghi:** `013501861c26c667f9872b9609f3f63fd38022e5` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +104 / −24 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Make /blog render paired VI→EN bilingual blocks in every post
+- **VI:** Nguyên nhân bài blog trông chỉ có tiếng Anh: locale toàn app bị khóa cứng 'en' từ PRM-170 (App.tsx loadInitialLocale/persist/handleToggle đều ép 'en') nên BlogView luôn nhận locale='en' và chỉ render bodyEn dù bodyVi vẫn nằm trong bundle. Theo yêu cầu admin không dùng UX chuyển ngôn ngữ toàn site: sửa BlogView.tsx để bài viết tự hiển thị song đôi — tiêu đề VI rồi EN ngay dưới, excerpt VI rồi EN, và thân bài ghép theo cặp khối Markdown (mỗi khối VI kèm khối EN tương ứng ngay bên dưới) bằng interleaveBilingualBody với bộ tách khối ăn khớp code fence; chỉ ghép sóng đôi khi hai bản khớp số khối 1:1, lệch thì nối toàn văn EN sau VI. Áp dụng đồng loạt: đã kiểm chứng cả 7 cặp bài VI/EN trong repo khớp số khối và loại khối 1:1; bài chỉ có bản VI (techblog1) giữ nguyên kèm thông báo song ngữ về việc đang biên dịch bản EN. Mục lục lấy từ bản VI để không nhân đôi. Cổng kiểm tra: tsc --noEmit xanh, audit-locale 0 vi phạm trên BlogView.tsx, npm run build xanh, replica thuật toán ghép trên file thật đạt PAIR-OK cho cả 7 bài.
+- **EN:** Root cause of blog posts looking English-only: the site-wide locale is hard-locked to 'en' since PRM-170 (App.tsx loadInitialLocale/persist/handlers all force 'en'), so BlogView always received locale='en' and rendered only bodyEn even though bodyVi shipped in the bundle. Per admin direction, no site-wide language toggle: BlogView.tsx now renders posts as paired bilingual content — VI title then EN title, VI excerpt then EN, and body blocks interleaved so each Vietnamese block is immediately followed by its English counterpart via interleaveBilingualBody with a fence-aware block splitter; pairing only when both versions match block-for-block, otherwise EN full text appended after VI. Applied to every post: verified all 7 VI/EN pairs in the repo match in block count and block kind; VI-only posts keep rendering Vietnamese with a bilingual in-progress notice. TOC is extracted from the VI body to avoid EN duplicates. Gates: tsc --noEmit green, audit-locale 0 violations on BlogView.tsx, npm run build green, algorithm replica on real files PAIR-OK for all 7 posts.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BlogView.tsx` | 104 | 24 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index e52cd71..a7f3a37 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -52,19 +52,67 @@ function extractMarkdownToc(markdown: string): TocHeading[] {
+   return headings;
+ }
+ 
++/**
++ * Tách Markdown thành các khối cách nhau bằng dòng trống, không tách bên
++ * trong code fence. Bài VI/EN của repo được viết theo cặp khối 1:1 nên
++ * ghép theo chỉ số khối sẽ đặt mỗi đoạn EN ngay dưới đoạn VI tương ứng.
++ */
++function splitMarkdownBlocks(markdown: string): string[] {
++  const blocks: string[] = [];
++  let current: string[] = [];
++  let inFence = false;
++  for (const line of markdown.split('\n')) {
++    if (line.trim().startsWith('```')) {
++      inFence = !inFence;
++      current.push(line);
++      continue;
++    }
++    if (!inFence && !line.trim()) {
++      if (current.length > 0) {
++        blocks.push(current.join('\n'));
++        current = [];
++      }
++      continue;
++    }
++    current.push(line);
++  }
++  if (current.length > 0) blocks.push(current.join('\n'));
++  return blocks;
++}
++
++/**
++ * Ghép thân bài song ngữ sóng đôi: mỗi khối tiếng Việt kèm ngay bên dưới
++ * khối tiếng Anh tương ứng. Chỉ ghép khi hai bản khớp số khối 1:1; lệch
++ * cấu trúc thì nối toàn văn EN sau VI để không ghép sai cặp đoạn.
++ */
++function interleaveBilingualBody(bodyVi: string, bodyEn: string): string {
++  if (!bodyEn.trim()) return bodyVi;
++  if (!bodyVi.trim()) return bodyEn;
++  const viBlocks = splitMarkdownBlocks(bodyVi);
++  const enBlocks = splitMarkdownBlocks(bodyEn);
++  if (viBlocks.length !== enBlocks.length) {
++    return `${bodyVi.trim()}\n\n---\n\n${bodyEn.trim()}`;
++  }
++  const merged: string[] = [];
++  for (let i = 0; i < viBlocks.length; i += 1) {
++    merged.push(viBlocks[i], enBlocks[i]);
++  }
++  return merged.join('\n\n');
++}
++
+ /**
+  * Trang Blog công khai của PinNote (`/blog`, `/blog/<slug>`).
+- * Tuân thủ đơn ngôn ngữ theo `locale` (VI mặc định, chuyển sang EN qua bộ chọn);
+- * thân bài render một lần duy nhất như mục Notices ở `/branding-identity`
+- * (bài song ngữ sóng đôi VI/EN nằm trong cùng một body, không còn khối bản
+- * ngôn ngữ đối chiếu dán lại lần hai). Các khối phụ (giới thiệu iPhone Duo,
+- * mục lục bài viết) mặc định gập với nút mũi tên và tự bung khi được nhảy
+- * bằng smart jump.
++ * Song ngữ sóng đôi trong chính bài viết: tiêu đề, excerpt và từng khối
++ * nội dung hiển thị bản tiếng Việt rồi ngay bên dưới là bản tiếng Anh
++ * tương ứng — không phụ thuộc nút chuyển ngôn ngữ toàn site. Bài thiếu
++ * bản EN thì chỉ hiện bản VI như trước.
+  */
+ export const BlogView: React.FC<BlogViewProps> = ({
+   posts,
+   slug,
+-  locale = 'vi',
++  // Ngôn ngữ toàn site không còn quyết định ngôn ngữ bài blog: bài luôn
++  // hiển thị song đôi VI→EN. Prop giữ lại để tương thích với phía App truyền vào.
++  locale: _locale = 'vi',
+   onOpenPost,
+   onBackToList,
+   onBackToWorkspace,
+@@ -97,10 +145,15 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+   const activeBody = useMemo(() => {
+     if (!activePost) return '';
+-    return locale === 'en' && activePost.bodyEn ? activePost.bodyEn : activePost.bodyVi;
+-  }, [activePost, locale]);
++    return interleaveBilingualBody(activePost.bodyVi, activePost.bodyEn);
++  }, [activePost]);
+ 
+-  const tocHeadings = useMemo(() => extractMarkdownToc(activeBody), [activeBody]);
++  // Mục lục lấy từ bản VI để không nhân đôi mục EN; id heading VI trong
++  // bản ghép giữ nguyên thứ tự như khi render riêng bản VI.
++  const tocHeadings = useMemo(
++    () => extractMarkdownToc(activePost?.bodyVi ?? ''),
++    [activePost]
++  );
+ 
+   if (slug && !activePost) {
+     return (
+@@ -230,8 +283,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
+         ) : (
+           <div id="blog-posts" className="grid grid-cols-1 md:grid-cols-2 gap-3">
+             {sorted.map((post) => {
+-              const title = locale === 'en' ? post.titleEn || post.titleVi : post.titleVi;
+-              const excerpt = locale === 'en' ? post.excerptEn || post.excerptVi : post.excerptVi;
++              const title = post.titleVi || post.titleEn;
++              const titleEn = post.titleEn && post.titleEn !== post.titleVi ? post.titleEn : '';
+               return (
+                 <article
+                   key={post.id}
+@@ -278,9 +331,21 @@ export const BlogView: React.FC<BlogViewProps> = ({
+                     <span className="block text-[16px] font-bold leading-snug text-[#202124] hover:underline">
+                       {title}
+                     </span>
++                    {titleEn && (
++                      <span className="block text-[13px] font-semibold leading-snug text-[#5F6368] hover:underline">
++                        {titleEn}
++                      </span>
++                    )}
+                   </button>
+-                  {excerpt && (
+-                    <p className="m-0 text-xs leading-relaxed text-[#3C4043]">{excerpt}</p>
++                  {(post.excerptVi || post.excerptEn) && (
++                    <div className="space-y-1">
++                      {post.excerptVi && (
++                        <p className="m-0 text-xs leading-relaxed text-[#3C4043]">{post.excerptVi}</p>
++                      )}
++                      {post.excerptEn && post.excerptEn !== post.excerptVi && (
++                        <p className="m-0 text-xs leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
++                      )}
++                    </div>
+                   )}
+                   <div className="mt-auto pt-1">
+                     <button
+@@ -302,9 +367,13 @@ export const BlogView: React.FC<BlogViewProps> = ({
+   }
+ 
+   const post = activePost;
+-  const postTitle = locale === 'en' ? post.titleEn || post.titleVi : post.titleVi;
+-  const postExcerpt = locale === 'en' ? post.excerptEn || post.excerptVi : post.excerptVi;
+-  const isShowingViFallbackInEn = locale === 'en' && !post.bodyEn;
++  const postTitle = post.titleVi || post.titleEn;
++  const postTitleEn = post.titleEn && post.titleEn !== post.titleVi ? post.titleEn : '';
++  const isMissingEnBody = !post.bodyEn.trim();
++  const missingEnNoticeVi =
++    'Bản tiếng Anh của bài này đang được biên dịch — toàn văn tiếng Việt hiển thị bên dưới.';
++  const missingEnNoticeEn =
++    'The English translation of this post is in progress — showing the complete Vietnamese version below.';
+ 
+   return (
+     <article className="bg-white border border-[#202124]">
+@@ -332,6 +401,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
+           <h1 className="m-0 text-[22px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[#202124]">
+             {postTitle}
+           </h1>
++          {postTitleEn && (
++            <p className="m-0 text-[15px] sm:text-[18px] font-semibold leading-[1.35] text-[#5F6368]">
++              {postTitleEn}
++            </p>
++          )}
+           {post.tags.length > 0 && (
+             <div className="flex flex-wrap gap-1.5 pt-1">
+               {post.tags.map((tag) => (
+@@ -359,9 +433,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
+           </figure>
+         )}
+ 
+-        {postExcerpt && (
+-          <div className="border-l-[3px] border-l-[#137333] bg-[#F8F9FA] px-3 py-2.5">
+-            <p className="m-0 text-sm leading-relaxed text-[#202124]">{postExcerpt}</p>
++        {(post.excerptVi || post.excerptEn) && (
++          <div className="border-l-[3px] border-l-[#137333] bg-[#F8F9FA] px-3 py-2.5 space-y-1.5">
++            {post.excerptVi && (
++              <p className="m-0 text-sm leading-relaxed text-[#202124]">{post.excerptVi}</p>
++            )}
++            {post.excerptEn && post.excerptEn !== post.excerptVi && (
++              <p className="m-0 text-sm leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
++            )}
+           </div>
+         )}
+ 
+@@ -413,10 +492,11 @@ export const BlogView: React.FC<BlogViewProps> = ({
+           </section>
+         )}
+ 
+-        {isShowingViFallbackInEn && (
+-          <p className="m-0 px-3 py-2 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] text-[#444746]">
+-            The English translation of this post is in progress — showing the complete Vietnamese version below.
+-          </p>
++        {isMissingEnBody && (
++          <div className="m-0 px-3 py-2 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] text-[#444746] space-y-0.5">
++            <p className="m-0">{missingEnNoticeVi}</p>
++            <p className="m-0">{missingEnNoticeEn}</p>
++          </div>
+         )}
+ 
+         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
+````
+
 ## [prm205-vibecode-blog-0047] Bài Public Blog 'Vibe Code Không Bug' (Plan Mode → Build Mode trên OpenCode) + bản sao Internal Techblog 0047
 <!-- coding-task id=prm205-vibecode-blog-0047 -->
 
