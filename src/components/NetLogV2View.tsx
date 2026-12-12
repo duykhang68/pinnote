@@ -252,7 +252,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
-    setLoadState('loading');
+    // Background refresh (poll/focus after first load) must keep the ready
+    // UI mounted: flipping to 'loading' every 60s flickers Latest/ledger
+    // skeletons and can disturb IME composition in the label input.
+    setLoadState((prev) => (prev === 'ready' ? prev : 'loading'));
     setErrorMessage('');
     try {
       const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
@@ -262,7 +265,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     } catch (err) {
       if (seq !== loadSeqRef.current) return;
       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
-      setLoadState('error');
+      setLoadState((prev) => (prev === 'ready' ? prev : 'error'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1646,7 +1649,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       ref={customInputRef}
                       type="text"
                       value={customLabelDraft}
-                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
+                      maxLength={customLabelComposing ? undefined : CUSTOM_LABEL_MAX_LENGTH}
                       onCompositionStart={() => setCustomLabelComposing(true)}
                       onCompositionEnd={(event) => {
                         setCustomLabelComposing(false);
@@ -1658,6 +1661,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       }}
                       onKeyDown={(event) => {
                         if (event.key === 'Escape') {
+                          // First Escape cancels the IME composition itself;
+                          // only a non-composing Escape closes the input.
+                          if (event.nativeEvent.isComposing || customLabelComposing) return;
                           event.preventDefault();
                           setCustomLabelOpen(false);
                           setCustomLabelComposing(false);
