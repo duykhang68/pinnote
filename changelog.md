@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.55+443.2ff18f1] — 3 commits lên production
+<!-- deploy-entry sha=2ff18f14023550ffc514bcb21521c48434666665 version=v2026.12.12.55+443.2ff18f1 run=48946324024 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 14:20:06 GMT+7 (2026-12-12T07:20:06.635Z)
+- **Commit deploy:** `2ff18f14023550ffc514bcb21521c48434666665` (ordinal 443)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48946324024 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +684 / −6 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `2ff18f1` (hsbc) IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)
+
+**perf**
+
+- `2a71e8f` (blog) preload LCP hero from stub HTML, defer boot i18n fetch to idle
+
+**docs**
+
+- `bfaedee` (changelog) record successful Cloudflare deploy 3d90cbc [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 27 | 0 |
+| M | `coding.md` | 528 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 7 | 0 |
+| M | `scripts/verify-blog-perf.mjs` | 18 | 1 |
+| M | `src/App.tsx` | 26 | 1 |
+| M | `src/components/NetLogV2View.tsx` | 9 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 69 | 1 |
+
 ## [v2026.12.12.54+440.3d90cbc] — 2 commits lên production
 <!-- deploy-entry sha=3d90cbc595ee42cf029f8f652bbffa88c59efc61 version=v2026.12.12.54+440.3d90cbc run=48943720401 -->
 

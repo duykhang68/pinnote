@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:51:00.804Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T07:20:06.669Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2ff18f1",
+  "version": "v2026.12.12.55+443.2ff18f1",
+  "publicVersion": "v2026.12.12.55",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 14:20:06 GMT+7",
+  "recordedAtIso": "2026-12-12T07:20:06.635Z",
+  "sha": "2ff18f14023550ffc514bcb21521c48434666665",
+  "shortSha": "2ff18f1",
+  "ordinal": 443,
+  "runId": "48946324024",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48946324024",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 684,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "2ff18f1",
+    "type": "fix",
+    "scope": "hsbc",
+    "label": "IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)",
+    "body": ""
+   },
+   {
+    "shortSha": "2a71e8f",
+    "type": "perf",
+    "scope": "blog",
+    "label": "preload LCP hero from stub HTML, defer boot i18n fetch to idle",
+    "body": ""
+   },
+   {
+    "shortSha": "bfaedee",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3d90cbc [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 528,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 7,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/verify-blog-perf.mjs",
+    "additions": 18,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 26,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 9,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 69,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "3d90cbc595ee42cf029f8f652bbffa88c59efc61"
+ },
  {
   "id": "deploy-3d90cbc",
   "version": "v2026.12.12.54+440.3d90cbc",
@@ -18350,6 +18443,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2ff18f1",
+  "version": "v2026.12.12.55",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)",
+  "titleEn": "Hsbc — IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)",
+  "changesVi": [
+   "Hsbc — IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)",
+   "Blog — preload LCP hero from stub HTML, defer boot i18n fetch to idle"
+  ],
+  "changesEn": [
+   "Hsbc — IME-safe label input (maxLength released while composing, Escape yields, poll keeps ready UI)",
+   "Blog — preload LCP hero from stub HTML, defer boot i18n fetch to idle"
+  ],
+  "sourceSha": "2ff18f14023550ffc514bcb21521c48434666665",
+  "sourceShortSha": "2ff18f1"
+ },
  {
   "id": "auto-4406ceb",
   "version": "v2026.12.12.53",
