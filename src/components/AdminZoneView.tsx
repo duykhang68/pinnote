@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -23,7 +23,17 @@ import {
   ShieldCheck,
   Sliders,
   Users,
-  Languages,} from 'lucide-react';
+  Languages,
+  ChevronLeft,
+  ChevronRight,
+  House,
+  NotebookPen,
+  Gamepad2,
+  Crosshair,
+  Crown,
+  Rss,
+  X,
+} from 'lucide-react';
 import type {
   AdminStoreState,
   AnalyticsConfig,
@@ -627,6 +637,116 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     { id: 'sitemap', label: pick('Sơ đồ trang', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
   ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
 
+  // PRM-239: single source for the Category > Sub-category navigation.
+  // Every former pillar sub-tab lives here exactly once; the search index,
+  // the category grid, the sub grid and the breadcrumb all read from it.
+  type AdminNavIcon = React.ComponentType<{ className?: string }>;
+  type AdminNavSub = { id: string; label: string; hint?: string; icon: AdminNavIcon; keywords: string; active: boolean; select: () => void };
+  const adminCategories: Array<{ id: AdminPillarId; label: string; summary: string; icon: AdminNavIcon; accent: string; countLabel: string; subs: AdminNavSub[] }> = [
+    {
+      id: 'content-studio',
+      label: pillars[0].label,
+      summary: pick('Thông báo, thông cáo, nhận diện, changelog, blog, sitemap, promo', 'Notices, press, branding, changelog, blogs, sitemap, promos'),
+      icon: Megaphone,
+      accent: '#34A853',
+      countLabel: pillars[0].countLabel ?? '',
+      subs: [
+        { id: 'studio', label: pick('Studio thông báo, thông cáo & nhận diện', 'Notices, Press & Branding Studio'), icon: Megaphone, keywords: 'studio thong bao notices thong cao press nhan dien branding', active: contentView === 'studio', select: () => { setContentView('studio'); pushAdminSlug('studio'); } },
+        { id: 'changelog', label: `Changelog${draftChangelogsCount > 0 ? ` (${draftChangelogsCount} draft)` : ''}`, icon: ListChecks, keywords: 'changelog nhat ky thay doi cap nhat release', active: contentView === 'changelog', select: () => { setContentView('changelog'); pushAdminSlug('changelog'); } },
+        { id: 'internal-changelog', label: pick('Nhật ký kỹ thuật nội bộ', 'Internal Changelog'), hint: 'rollback', icon: History, keywords: 'nhat ky ky thuat noi bo internal changelog rollback tech notes', active: contentView === 'internal-changelog', select: () => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); } },
+        { id: 'tech-blog', label: pick('Blog kỹ thuật', 'Tech Blog'), icon: Feather, keywords: 'blog ky thuat tech blog bai viet dang bai', active: contentView === 'tech-blog', select: () => { setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
+        { id: 'internal-techblog', label: pick('Nhật kí lập trình nội bộ', 'Internal Techblog'), icon: Lightbulb, keywords: 'nhat ki lap trinh engineering journal techblog noi bo diary', active: contentView === 'internal-techblog', select: () => { setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); } },
+        { id: 'sitemap', label: pick('Sơ đồ trang', 'Sitemap'), icon: Network, keywords: 'so do trang sitemap route urls', active: contentView === 'sitemap', select: () => { setContentView('sitemap'); pushAdminSlug('sitemap'); } },
+        { id: 'promo-codes', label: pick('Mã khuyến mãi', 'Promo codes'), icon: BadgePercent, keywords: 'ma khuyen mai promo codes giam gia', active: contentView === 'promo-codes', select: () => { setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
+      ],
+    },
+    {
+      id: 'api-dashboard',
+      label: pillars[1].label,
+      summary: pick('API key, phân tích, SEO, tracking, phễu, doanh thu, i18n, kiến trúc, audit', 'API keys, analytics, SEO, tracking, funnel, revenue, i18n, architecture, audit'),
+      icon: KeyRound,
+      accent: '#4285F4',
+      countLabel: pillars[1].countLabel ?? '',
+      subs: [
+        { id: 'api-ops', label: pick(`API key, quota & lượt tải hướng dẫn (${guideDownloads.totalDownloads})`, `API keys, quotas & guide downloads (${guideDownloads.totalDownloads})`), icon: KeyRound, keywords: 'api keys quota tai huong dan guide downloads', active: apiView === 'api-ops', select: () => { setApiView('api-ops'); pushAdminSlug('api'); } },
+        { id: 'analytics', label: pick('Phân tích & SEO', 'Analytics & SEO'), icon: BarChart3, keywords: 'phan tich analytics seo traffic', active: apiView === 'analytics', select: () => { setApiView('analytics'); pushAdminSlug('api/analytics'); } },
+        { id: 'audit', label: pick(`Nhật ký kiểm toán (${adminState.auditLog.length})`, `Audit Log (${adminState.auditLog.length})`), icon: Activity, keywords: 'audit nhat ky kiem toan log', active: apiView === 'audit', select: () => { setApiView('audit'); pushAdminSlug('api/audit'); } },
+        { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO insights'), icon: Search, keywords: 'seo insights tim kiem search console gsc', active: apiView === 'seo-insights', select: () => { setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+        { id: 'route-tracking', label: pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics'), icon: Link2, keywords: 'tracking ma code url link route trk_api', active: apiView === 'route-tracking', select: () => { setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
+        { id: 'funnel', label: pick('Phễu Monetization', 'Monetization Funnel'), icon: BarChart3, keywords: 'pheu funnel monetization chuyen doi paywall checkout trial', active: apiView === 'funnel', select: () => { setApiView('funnel'); pushAdminSlug('funnel'); } },
+        { id: 'revenue', label: pick('Doanh thu Polar & đối soát D1', 'Polar Revenue & D1 Reconciliation'), icon: CreditCard, keywords: 'doanh thu revenue polar orders don hang doi soat reconcile payout hoan tien refund', active: apiView === 'revenue', select: () => { setApiView('revenue'); pushAdminSlug('revenue'); } },
+        { id: 'i18n', label: pick('Đa ngôn ngữ (D1)', 'Localization (D1)'), icon: Languages, keywords: 'da ngon ngu locale i18n dich ui_translations google sheet sync dong bo', active: apiView === 'i18n', select: () => { setApiView('i18n'); pushAdminSlug('api/i18n'); } },
+        { id: 'architecture', label: pick('Sitemap kiến trúc', 'Architecture Sitemap'), icon: Network, keywords: 'architecture sitemap kien truc living ascii sync d1', active: apiView === 'architecture', select: () => { setApiView('architecture'); pushAdminSlug('api/architecture'); } },
+      ],
+    },
+    {
+      id: 'people',
+      label: pillars[2].label,
+      summary: pick('Hồ sơ người dùng, duyệt kích hoạt thanh toán', 'User directory, activation approvals'),
+      icon: Users,
+      accent: '#B06000',
+      countLabel: pillars[2].countLabel ?? '',
+      subs: [
+        { id: 'users', label: pick(`Hồ sơ người dùng (${adminState.users.length})`, `User Directory (${adminState.users.length})`), icon: Users, keywords: 'nguoi dung user directory tai khoan plans goi', active: peopleView === 'users', select: () => { setPeopleView('users'); pushAdminSlug('users'); } },
+        { id: 'payments', label: pick(`Duyệt kích hoạt thanh toán${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`, `Activation Approvals${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`), icon: CreditCard, keywords: 'thanh toan payment duyet don hang pending orders kich hoat', active: peopleView === 'payments', select: () => { setPeopleView('payments'); pushAdminSlug('payments'); } },
+      ],
+    },
+    {
+      id: 'ads-ops',
+      label: pillars[3].label,
+      summary: pick('Quảng cáo trực tiếp, vị trí quảng cáo, cờ hệ thống', 'Direct ads, ad spots, system flags'),
+      icon: Sliders,
+      accent: '#202124',
+      countLabel: pillars[3].countLabel ?? '',
+      subs: [
+        { id: 'ads', label: `Direct Brand Ads (${activeAdCampaignsCount})`, icon: BarChart3, keywords: 'chien dich quang cao ads campaigns brand', active: adsOpsView === 'ads', select: () => { setAdsOpsView('ads'); pushAdminSlug('ads'); } },
+        { id: 'ad-spots', label: pick(`Vị trí quảng cáo (${directAdsState.spots?.length ?? 3})`, `Ad Spots (${directAdsState.spots?.length ?? 3})`), icon: LayoutGrid, keywords: 'vi tri quang cao ad spot manage slots placements', active: adsOpsView === 'ad-spots', select: () => { setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
+        { id: 'ops', label: pick('Cờ hệ thống & vận hành', 'System Flags & Ops'), icon: Sliders, keywords: 'he thong flags ops van hanh cai dat', active: adsOpsView === 'ops', select: () => { setAdsOpsView('ops'); pushAdminSlug('ops'); } },
+      ],
+    },
+  ];
+  const activeCategory = adminCategories.find((c) => c.id === activePillar) ?? adminCategories[0];
+  const activeSub = activeCategory.subs.find((sub) => sub.active) ?? activeCategory.subs[0];
+  const selectCategory = (id: AdminPillarId) => {
+    setActivePillar(id);
+    pushAdminSlug(id === 'content-studio' ? 'studio' : id === 'api-dashboard' ? 'api' : id);
+  };
+  const subListRef = useRef<HTMLDivElement | null>(null);
+  const categoryGridRef = useRef<HTMLElement | null>(null);
+
+  // Search index: every Category, every Sub-category (labelled "Category ›
+  // Sub"), plus quick actions and public shortcuts — nothing is unreachable.
+  const searchIndex = [
+    ...adminCategories.map((c) => ({ id: `cat-${c.id}`, label: c.label, trail: pick('Danh mục', 'Category'), icon: c.icon, keywords: `${c.summary}`, action: () => selectCategory(c.id) })),
+    ...adminCategories.flatMap((c) => c.subs.map((sub) => ({ id: `sub-${c.id}-${sub.id}`, label: sub.label, trail: c.label, icon: sub.icon, keywords: sub.keywords, action: () => { setActivePillar(c.id); sub.select(); } }))),
+    { id: 'act-notice', label: pick('Thông báo mới', 'New Notice'), trail: pillars[0].label, icon: Plus, keywords: 'tao thong bao moi new notice', action: () => launchStudioAction('notices', true) },
+    { id: 'act-press', label: pick('Thông cáo báo chí mới', 'New Press Release'), trail: pillars[0].label, icon: Newspaper, keywords: 'tao thong cao bao chi moi new press release', action: () => launchStudioAction('press', true) },
+    ...adminDestinations
+      .filter((d) => ['demographics', 'traffic', 'branding'].includes(d.id))
+      .map((d) => ({ id: `dest-${d.id}`, label: d.label, trail: d.id === 'branding' ? pillars[0].label : pick('Lối tắt', 'Shortcut'), icon: d.id === 'branding' ? Palette : BarChart3, keywords: d.keywords, action: d.action })),
+  ];
+  const searchQuery = stripDiacritics(adminSearch.trim());
+  const searchResults = searchQuery
+    ? searchIndex.filter((r) => stripDiacritics(`${r.label} ${r.trail} ${r.keywords}`).includes(searchQuery)).slice(0, 8)
+    : [];
+  const runSearchResult = (action: () => void) => {
+    action();
+    setAdminSearch('');
+  };
+
+  // Public app shortcuts (bottom of the page): leave the Admin Zone.
+  const publicShortcuts: Array<{ id: string; label: string; icon: AdminNavIcon; open: () => void }> = [
+    { id: 'home', label: pick('Trang chủ shday.app', 'shday.app Home'), icon: House, open: () => onOpenTab?.('home') },
+    { id: 'notes', label: 'PinNote', icon: NotebookPen, open: () => onOpenTab?.('notes') },
+    { id: 'game', label: 'Word Break', icon: Gamepad2, open: () => onOpenTab?.('game') },
+    { id: 'focus', label: 'Focus', icon: Crosshair, open: () => onOpenTab?.('focus') },
+    { id: 'pro', label: pick('Bảng giá', 'Pricing'), icon: Crown, open: () => onOpenTab?.('pro') },
+    { id: 'blog', label: 'Blog', icon: Rss, open: () => onOpenTab?.('blog') },
+    { id: 'user-guide', label: pick('Hướng dẫn sử dụng', 'User Guide'), icon: BookOpen, open: onOpenUserGuide },
+    { id: 'developers', label: pick('Thống kê truy cập (/developers)', 'Traffic Analytics (/developers)'), icon: Activity, open: () => onOpenTab?.('api') },
+    { id: 'partner-report', label: pick('Báo cáo nhân khẩu học & Ad Spot', 'Demographics & Ad Spot Report'), icon: BarChart3, open: () => onOpenPartnerReport('', '') },
+  ];
+
   const handleApproveAndShowReceipt = (orderId: string, adminNote?: string) => {
     const approved = onApproveOrder(orderId, adminNote);
     if (approved) {
@@ -693,487 +813,181 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           </div>
         </div>
 
-        {/* 1-Click Direct Publishing Shortcuts — Never Hunt for Editors */}
-        <div className="p-1 bg-[#F8F9FA] grid grid-cols-2 lg:grid-cols-4 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:justify-center [&>button>svg]:shrink-0 [&>button>span]:truncate">
-          <button
-            type="button"
-            onClick={() => launchStudioAction('notices', true)}
-            className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-3 h-3" />
-            <span>{pick('Thông báo mới', 'New Notice')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => launchStudioAction('press', true)}
-            className="min-h-[44px] px-2.5 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-          >
-            <Newspaper className="w-3 h-3" />
-            <span>{pick('Thông cáo báo chí mới', 'New Press Release')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => launchStudioAction('branding', false)}
-            className="min-h-[44px] px-2.5 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-          >
-            <Palette className="w-3 h-3" />
-            <span>{pick('Sửa bộ nhận diện', 'Edit Branding Kit')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActivePillar('api-dashboard');
-              setApiView('api-ops');
-              onRefreshGuideDownloads();
-            }}
-            className="min-h-[44px] px-2.5 bg-white hover:border-[#202124] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-          >
-            <KeyRound className="w-3 h-3 text-[#4285F4]" />
-            <span>Guide Downloads ({guideDownloads.totalDownloads})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Find-anything search + pinned shortcuts — demographics & traffic are
-          one tap away instead of buried inside campaign rows. */}
-      <div className="bg-white border border-[#DADCE0] p-2.5 space-y-2">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5F6368] shrink-0" />
-          <input
-            type="search"
-            value={adminSearch}
-            onChange={(e) => setAdminSearch(e.target.value)}
-            placeholder={pick('Tìm mục quản trị… (ví dụ: nhân khẩu học, thanh toán, tracking)', 'Find an admin area… (e.g. demographics, payments, tracking)')}
-            aria-label={pick('Tìm mục quản trị', 'Find an admin area')}
-            className="w-full min-h-[44px] pl-9 pr-3 bg-[#F8F9FA] border border-[#DADCE0] text-xs font-semibold text-[#202124]"
-            style={{ borderRadius: 0, boxShadow: 'none' }}
-          />
-        </div>
-        <div className="min-h-[44px]">
-          {adminSearch.trim() ? (
-            (() => {
-              const q = stripDiacritics(adminSearch.trim());
-              const results = adminDestinations.filter((d) => stripDiacritics(`${d.label} ${d.keywords}`).includes(q)).slice(0, 8);
-              return results.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5 max-h-[176px] overflow-y-auto" role="listbox" aria-label={pick('Kết quả tìm kiếm', 'Search results')}>
-                  {results.map((d) => (
+        {/* PRM-239: Search on top of the Admin Zone. Filters Categories AND
+            Sub-categories; results float in an absolute dropdown so typing
+            never moves the page (CLS = 0). Enter opens the first match. */}
+        <div className="relative p-2 bg-[#F8F9FA]">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5F6368] shrink-0" />
+            <input
+              type="search"
+              value={adminSearch}
+              onChange={(e) => setAdminSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setAdminSearch('');
+                if (e.key === 'Enter' && searchResults[0]) {
+                  e.preventDefault();
+                  runSearchResult(searchResults[0].action);
+                }
+              }}
+              placeholder={pick('Tìm mục quản trị… (ví dụ: thanh toán, i18n, tracking, changelog)', 'Find an admin area… (e.g. payments, i18n, tracking, changelog)')}
+              aria-label={pick('Tìm mục quản trị', 'Find an admin area')}
+              aria-expanded={Boolean(searchQuery)}
+              aria-controls="admin-search-results"
+              className="w-full h-[44px] pl-9 pr-10 bg-white border border-[#DADCE0] focus:border-[#4285F4] outline-none text-xs font-semibold text-[#202124]"
+              style={{ borderRadius: 0, boxShadow: 'none' }}
+            />
+            {adminSearch && (
+              <button
+                type="button"
+                onClick={() => setAdminSearch('')}
+                aria-label={pick('Xóa tìm kiếm', 'Clear search')}
+                className="absolute right-0 top-0 h-[44px] w-[44px] inline-flex items-center justify-center text-[#5F6368] hover:text-[#202124] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {searchQuery && (
+            <div
+              id="admin-search-results"
+              role="listbox"
+              aria-label={pick('Kết quả tìm kiếm', 'Search results')}
+              className="absolute left-2 right-2 top-[calc(100%-8px)] z-30 bg-white border border-[#202124] max-h-[352px] overflow-y-auto divide-y divide-[#DADCE0]"
+            >
+              {searchResults.length > 0 ? (
+                searchResults.map((r) => {
+                  const Icon = r.icon;
+                  return (
                     <button
-                      key={d.id}
+                      key={r.id}
                       type="button"
                       role="option"
                       aria-selected="false"
-                      onClick={() => { d.action(); setAdminSearch(''); }}
-                      className="min-h-[36px] px-2.5 bg-[#E8F0FE] hover:bg-[#4285F4] hover:text-white border border-[#4285F4] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                      style={{ borderRadius: 0, boxShadow: 'none' }}
+                      onClick={() => runSearchResult(r.action)}
+                      className="w-full h-[44px] px-3 flex items-center gap-2 text-left bg-white hover:bg-[#E8F0FE] cursor-pointer min-w-0"
                     >
-                      {d.label}
+                      <Icon className="w-3.5 h-3.5 shrink-0 text-[#4285F4]" />
+                      <span className="flex-1 min-w-0 truncate text-[11px] font-bold text-[#202124]">{r.label}</span>
+                      <span className="shrink-0 max-w-[40%] truncate font-mono-num text-[10px] text-[#5F6368]">{r.trail}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })
               ) : (
-                <p className="m-0 flex items-center min-h-[44px] text-[11px] text-[#5F6368]">
-                  {pick('Không thấy mục nào khớp — thử từ khóa khác (nhân khẩu, tracking, thanh toán…).', 'No matches — try another keyword (demographics, tracking, payments…).')}
+                <p className="m-0 h-[44px] px-3 flex items-center text-[11px] text-[#5F6368]">
+                  {pick('Không thấy mục nào khớp — thử từ khóa khác (thanh toán, i18n, tracking…).', 'No matches — try another keyword (payments, i18n, tracking…).')}
                 </p>
-              );
-            })()
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => onOpenPartnerReport('', '')}
-                className="min-h-[44px] px-2.5 bg-[#137333] hover:bg-[#0F5C28] text-white text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                style={{ borderRadius: 0, boxShadow: 'none' }}
-              >
-                <BarChart3 className="w-4 h-4 shrink-0" />
-                <span className="truncate">{pick('Báo cáo nhân khẩu học & Ad Spot', 'Demographics & Ad Spot Report')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenTab?.('api')}
-                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                style={{ borderRadius: 0, boxShadow: 'none' }}
-              >
-                <Activity className="w-4 h-4 shrink-0 text-[#4285F4]" />
-                <span className="truncate">{pick('Thống kê truy cập (/developers)', 'Traffic Analytics (/developers)')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); }}
-                className="min-h-[44px] px-2.5 bg-white hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                style={{ borderRadius: 0, boxShadow: 'none' }}
-              >
-                <Link2 className="w-4 h-4 shrink-0 text-[#4285F4]" />
-                <span className="truncate">{pick('Mã tracking từng URL', 'Per-URL tracking codes')}</span>
-              </button>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* 4-Pillar Primary Navigation — Clean on 390px Single Phone, 780px Duo & Desktop */}
-      <div
-        role="tablist"
-        aria-label="Các khu vực vận hành admin"
-        className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 divide-x divide-[#DADCE0]"
+      {/* PRM-239: Category grid — one flat row on desktop, 2×2 on phones.
+          Fixed 64px tiles so counts arriving never shift the layout. */}
+      <nav
+        ref={categoryGridRef}
+        aria-label={pick('Danh mục quản trị', 'Admin categories')}
+        className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border border-[#DADCE0] scroll-mt-[60px]"
       >
-        {pillars.map((pillar) => {
-          const Icon = pillar.icon;
-          const active = activePillar === pillar.id;
+        {adminCategories.map((cat) => {
+          const Icon = cat.icon;
+          const active = cat.id === activeCategory.id;
           return (
             <button
-              key={pillar.id}
+              key={cat.id}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => { setActivePillar(pillar.id); pushAdminSlug(pillar.id === 'content-studio' ? 'studio' : pillar.id === 'api-dashboard' ? 'api' : pillar.id); }}
-              className="relative h-[44px] px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors cursor-pointer min-w-0"
-              style={{
-                backgroundColor: active ? 'rgba(32, 33, 36, 0.04)' : '#FFFFFF',
-                color: active ? '#202124' : '#5F6368',
-              }}
+              aria-pressed={active}
+              onClick={() => selectCategory(cat.id)}
+              className="relative h-[64px] px-2.5 flex items-center gap-2 text-left cursor-pointer min-w-0"
+              style={{ backgroundColor: active ? '#F1F3F4' : '#FFFFFF' }}
             >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 left-0 right-0 h-[3px]"
-                  style={{ backgroundColor: pillar.accent }}
-                />
-              )}
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden truncate">{pillar.shortLabel}</span>
-              <span className="hidden sm:inline truncate">{pillar.label}</span>
-              {pillar.countLabel && (
-                <span className="font-mono-num text-[10px] text-[#5F6368] shrink-0 hidden md:inline">
-                  · {pillar.countLabel}
+              <span aria-hidden="true" className="absolute top-0 left-0 right-0 h-[3px]" style={{ backgroundColor: active ? cat.accent : 'transparent' }} />
+              <span className="w-8 h-8 shrink-0 inline-flex items-center justify-center text-white" style={{ backgroundColor: cat.accent }}>
+                <Icon className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-bold text-[#202124]">{cat.label}</span>
+                <span className="block truncate font-mono-num text-[10px] text-[#5F6368]">
+                  {cat.subs.length} {pick('mục', 'areas')}{cat.countLabel ? ` · ${cat.countLabel}` : ''}
                 </span>
-              )}
+              </span>
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Contextual Sub-View Bar per Pillar */}
-      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:whitespace-nowrap [&>button]:justify-start [&>button>svg]:shrink-0 [&>button>span]:truncate">
-        {activePillar === 'content-studio' && (
-          <>
-            <button
-              type="button"
-              onClick={() => { setContentView('studio'); pushAdminSlug('studio'); }}
-              aria-pressed={contentView === 'studio'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'studio'
-                  ? 'bg-[#34A853] text-white border-[#34A853]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>{pick('Studio thông báo, thông cáo & nhận diện', 'Notices, Press & Branding Studio')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setContentView('changelog'); pushAdminSlug('changelog'); }}
-              aria-pressed={contentView === 'changelog'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'changelog'
-                  ? 'bg-[#34A853] text-white border-[#34A853]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <ListChecks className="w-3.5 h-3.5" />
-              <span>
-                Changelog{draftChangelogsCount > 0 ? ` (${draftChangelogsCount} draft)` : ''}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setContentView('internal-changelog'); pushAdminSlug('internal-changelog'); }}
-              aria-pressed={contentView === 'internal-changelog'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'internal-changelog'
-                  ? 'bg-[#137333] text-white border-[#137333]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>
-                {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
-                <span className="block text-[9px] font-medium opacity-80">
-                  {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ · rollback' : 'Internal Changelog · rollback'}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setContentView('tech-blog'); pushAdminSlug('tech-blog'); }}
-              aria-pressed={contentView === 'tech-blog'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'tech-blog'
-                  ? 'bg-[#137333] text-white border-[#137333]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Feather className="w-3.5 h-3.5" />
-              <span>{pick('Blog kỹ thuật', 'Tech Blog')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); }}
-              aria-pressed={contentView === 'internal-techblog'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'internal-techblog'
-                  ? 'bg-[#137333] text-white border-[#137333]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-3.5 h-3.5" />
-              <span>{locale === 'vi' ? 'Nhật kí lập trình nội bộ' : 'Internal Techblog'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setContentView('sitemap');
-                try {
-                  const base = import.meta.env.BASE_URL || '/';
-                  window.history.pushState({}, '', `${base.endsWith('/') ? base : `${base}/`}admin/sitemap`);
-                } catch {
-                  // Ignore restricted history API contexts
+      {/* PRM-239: Sub-categories of the selected Category + breadcrumb with a
+          way back. Content opens below on the same page (single page). */}
+      <div ref={subListRef} className="bg-white border border-[#DADCE0] scroll-mt-[60px]">
+        <div className="h-[44px] px-1 flex items-center gap-1 border-b border-[#DADCE0] min-w-0">
+          <button
+            type="button"
+            onClick={() => categoryGridRef.current?.scrollIntoView({ block: 'start' })}
+            aria-label={pick('Quay lại danh mục', 'Back to categories')}
+            className="h-[44px] w-[44px] shrink-0 inline-flex items-center justify-center text-[#5F6368] hover:text-[#202124] cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <nav aria-label={pick('Đường dẫn quản trị', 'Admin breadcrumb')} className="flex-1 min-w-0 flex items-center gap-1 text-[11px] font-bold whitespace-nowrap overflow-hidden">
+            <span className="hidden sm:inline shrink-0 text-[#5F6368]">Admin</span>
+            <ChevronRight className="hidden sm:inline w-3 h-3 shrink-0 text-[#9AA0A6]" />
+            <span className="shrink min-w-0 max-w-[45%] truncate" style={{ color: activeCategory.accent }}>{activeCategory.label}</span>
+            <ChevronRight className="w-3 h-3 shrink-0 text-[#9AA0A6]" />
+            <span className="min-w-0 truncate text-[#202124]">{activeSub.label}</span>
+          </nav>
+          {activeCategory.id === 'content-studio' && (
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => launchStudioAction('notices', true)}
+                title={pick('Thông báo mới', 'New Notice')}
+                className="h-[36px] px-2 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden md:inline">{pick('Thông báo', 'Notice')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => launchStudioAction('press', true)}
+                title={pick('Thông cáo báo chí mới', 'New Press Release')}
+                className="h-[36px] px-2 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              >
+                <Newspaper className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden md:inline">{pick('Thông cáo', 'Press')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+        <div
+          role="tablist"
+          aria-label={pick('Mục con', 'Sub-categories')}
+          className="p-1 bg-[#F8F9FA] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1"
+        >
+          {activeCategory.subs.map((sub) => {
+            const Icon = sub.icon;
+            return (
+              <button
+                key={sub.id}
+                type="button"
+                role="tab"
+                aria-selected={sub.active}
+                onClick={sub.select}
+                title={sub.label}
+                className="h-[44px] px-2.5 min-w-0 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer whitespace-nowrap"
+                style={
+                  sub.active
+                    ? { backgroundColor: activeCategory.accent, color: '#FFFFFF', borderColor: activeCategory.accent }
+                    : { backgroundColor: '#FFFFFF', color: '#5F6368', borderColor: '#DADCE0' }
                 }
-              }}
-              aria-pressed={contentView === 'sitemap'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'sitemap'
-                  ? 'bg-[#137333] text-white border-[#137333]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Network className="w-3.5 h-3.5" />
-              <span>Sitemap</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setContentView('promo-codes'); pushAdminSlug('promo-codes'); }}
-              aria-pressed={contentView === 'promo-codes'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                contentView === 'promo-codes'
-                  ? 'bg-[#137333] text-white border-[#137333]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <BadgePercent className="w-3.5 h-3.5" />
-              <span>{pick('Mã khuyến mãi', 'Promo codes')}</span>
-            </button>
-          </>
-        )}
-
-        {activePillar === 'api-dashboard' && (
-          <>
-            <button
-              type="button"
-              onClick={() => { setApiView('api-ops'); pushAdminSlug('api'); }}
-              aria-pressed={apiView === 'api-ops'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'api-ops'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>API key, quota &amp; lượt tải hướng dẫn ({guideDownloads.totalDownloads})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('analytics'); pushAdminSlug('api/analytics'); }}
-              aria-pressed={apiView === 'analytics'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'analytics'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{pick('Phân tích & SEO', 'Analytics & SEO')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('audit'); pushAdminSlug('api/audit'); }}
-              aria-pressed={apiView === 'audit'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'audit'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              <span>Audit Log ({adminState.auditLog.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); }}
-              aria-pressed={apiView === 'seo-insights'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'seo-insights'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Search className="w-3.5 h-3.5" />
-              <span>{pick('Thông tin SEO', 'SEO insights')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); }}
-              aria-pressed={apiView === 'route-tracking'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'route-tracking'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              <span>{pick('Thống kê Tracking Link theo tuyến', 'Route Tracking Analytics')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('funnel'); pushAdminSlug('funnel'); }}
-              aria-pressed={apiView === 'funnel'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'funnel'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{pick('Phễu Monetization', 'Monetization Funnel')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('revenue'); pushAdminSlug('revenue'); }}
-              aria-pressed={apiView === 'revenue'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'revenue'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>{pick('Doanh thu Polar', 'Polar Revenue')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('i18n'); pushAdminSlug('api/i18n'); }}
-              aria-pressed={apiView === 'i18n'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'i18n'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Languages className="w-3.5 h-3.5" />
-              <span>{pick('Đa ngôn ngữ (D1)', 'Localization (D1)')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setApiView('architecture'); pushAdminSlug('api/architecture'); }}
-              aria-pressed={apiView === 'architecture'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                apiView === 'architecture'
-                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Network className="w-3.5 h-3.5" />
-              <span>{pick('Sitemap kiến trúc', 'Architecture Sitemap')}</span>
-            </button>
-          </>
-        )}
-
-        {activePillar === 'people' && (
-          <>
-            <button
-              type="button"
-              onClick={() => { setPeopleView('users'); pushAdminSlug('users'); }}
-              aria-pressed={peopleView === 'users'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                peopleView === 'users'
-                  ? 'bg-[#202124] text-white border-[#202124]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>{pick(`Hồ sơ người dùng (${adminState.users.length})`, `User Directory (${adminState.users.length})`)}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setPeopleView('payments'); pushAdminSlug('payments'); }}
-              aria-pressed={peopleView === 'payments'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                peopleView === 'payments'
-                  ? 'bg-[#202124] text-white border-[#202124]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>
-                {pick(`Duyệt kích hoạt thanh toán${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`, `Activation Approvals${pendingOrdersCount > 0 ? ` (${pendingOrdersCount})` : ''}`)}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenPartnerReport('', '')}
-              className="min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer bg-white text-[#137333] border-[#137333] hover:bg-[#E6F4EA]"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{pick('Nhân khẩu học & Brand Report (D1)', 'Demographics & Brand Report (D1)')}</span>
-            </button>
-          </>
-        )}
-
-        {activePillar === 'ads-ops' && (
-          <>
-            <button
-              type="button"
-              onClick={() => { setAdsOpsView('ads'); pushAdminSlug('ads'); }}
-              aria-pressed={adsOpsView === 'ads'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                adsOpsView === 'ads'
-                  ? 'bg-[#202124] text-white border-[#202124]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Direct Brand Ads ({activeAdCampaignsCount})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); }}
-              aria-pressed={adsOpsView === 'ad-spots'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                adsOpsView === 'ad-spots'
-                  ? 'bg-[#202124] text-white border-[#202124]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>
-                AD Spot Manage
-                <span className="block text-[9px] font-medium opacity-80">Manage ad placements ({directAdsState.spots?.length ?? 3})</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAdsOpsView('ops'); pushAdminSlug('ops'); }}
-              aria-pressed={adsOpsView === 'ops'}
-              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
-                adsOpsView === 'ops'
-                  ? 'bg-[#202124] text-white border-[#202124]'
-                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>{pick('Cờ hệ thống & vận hành', 'System Flags & Ops')}</span>
-            </button>
-          </>
-        )}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="min-w-0 truncate">{sub.label}</span>
+                {sub.hint && <span className="hidden xl:inline shrink-0 text-[9px] font-medium opacity-80">· {sub.hint}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Operational panel flows with the page (no nested scroll trap):
@@ -1436,6 +1250,31 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           />
         )}
       </div>
+
+      {/* PRM-239: Public app shortcuts — below the admin work area, visually
+          separated from the internal tools above. */}
+      <section aria-label={pick('Lối tắt ứng dụng public', 'Public app shortcuts')} className="bg-white border border-[#DADCE0]">
+        <h2 className="m-0 h-[36px] px-3 flex items-center text-[11px] font-bold text-[#5F6368] border-b border-[#DADCE0] truncate">
+          {pick('Lối tắt ứng dụng public · shday.app', 'Public app shortcuts · shday.app')}
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-px bg-[#DADCE0]">
+          {publicShortcuts.map((sc) => {
+            const Icon = sc.icon;
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={sc.open}
+                title={sc.label}
+                className="h-[44px] px-2.5 bg-white hover:bg-[#F8F9FA] text-[#202124] text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer min-w-0 whitespace-nowrap"
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0 text-[#4285F4]" />
+                <span className="min-w-0 truncate">{sc.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Printable A4 Electronic Receipt Modal */}
       {receiptOrder && (
