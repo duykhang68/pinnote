@@ -51,6 +51,1038 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm209-blog-audit-spacing-brand-kit] Rà toàn bộ Public Blog: bổ sung bản EN còn thiếu (9/9 song ngữ) + chuẩn hoá giãn cách theo brand kit
+<!-- coding-task id=prm209-blog-audit-spacing-brand-kit -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:26:45 GMT+7 (2026-12-12T00:26:45.201Z)
+- **HEAD lúc ghi:** `4641a06b923ac6abf22f729ee80c331d2b40b427` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 8 file · +828 / −16 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Full public-blog audit: add missing EN versions (9/9 bilingual) + normalize spacing per brand kit
+- **VI:** Hot-fix theo yêu cầu admin: (1) Rà toàn bộ bài Public Blog đã đăng ký — sau khi rebase lên origin mới nhất có 9 bài; còn thiếu bản EN: bài google-sign-in-unauthorized-domain-production (techblog1, 123 khối) và bài cve-vs-cwe-va-format-ma-dinh-danh-test (5 khối, titleEn/excerptEn/bodyEn đều trống). Đã dịch toàn văn cả hai sang tiếng Anh khớp khối và loại khối 1:1 (anchor mục lục EN resolve đúng), đăng ký bodyEn/titleEn/excerptEn trong adminStore.ts → 9/9 bài song ngữ. (2) Chuẩn hoá giãn cách đọc dài theo branding: thêm biến thể prose='blog' vào MarkdownRenderer (đoạn 15px/1.75/0.005em, list 15px/1.7, quote 14px/1.7, H1 28px/1.25/-0.02em mt-10 mb-4, H2 21px/1.3/-0.015em mt-10 mb-3, H3 17px/1.4/-0.01em mt-8 mb-2, nhịp khối space-y-3, giữ measure 75ch ở BlogView, truyền prose='blog' cho mọi renderer trong trang chi tiết) — mặc định của renderer không đổi cho workspace. (3) Tạo docs/brand-kit.md làm quy chuẩn chính thức (mục 1-3 trích từ hàm Export Brand Kit trong BrandIdentityView.tsx/pinnote-brand-kit-v2.md, bổ sung mục 4 giãn cách đọc dài, mục 5 mực Forest #1B4332 cho khối VI, mục 6 quy chuẩn bài song ngữ, mục 7 lịch sử) và đồng bộ hàm Export trong BrandIdentityView.tsx thêm mục 4. Blob URL admin gửi là link blob: nội bộ trình duyệt, không tải được qua server (trả SPA shell, media API 404) nên chuẩn được dựng từ sách Brand Identity trong repo. Kiểm chứng: replica ghép khối 9/9 PAIR-OK, tsc xanh, audit-locale 0 vi phạm trên file code đã chạm, build xanh.
+- **EN:** Hot-fix per admin request: (1) Audited every registered public blog post — after rebasing onto latest origin there are 9 posts; missing EN versions: google-sign-in-unauthorized-domain-production (techblog1, 123 blocks) and cve-vs-cwe-va-format-ma-dinh-danh-test (5 blocks, with titleEn/excerptEn/bodyEn all empty). Translated both in full to English matching blocks and block kinds 1:1 (EN TOC anchors resolve correctly) and registered bodyEn/titleEn/excerptEn in adminStore.ts → 9/9 posts bilingual. (2) Normalized long-form spacing per branding: added a prose='blog' variant to MarkdownRenderer (body 15px/1.75/0.005em, lists 15px/1.7, quotes 14px/1.7, H1 28px/1.25/-0.02em mt-10 mb-4, H2 21px/1.3/-0.015em mt-10 mb-3, H3 17px/1.4/-0.01em mt-8 mb-2, block rhythm space-y-3, keeping the 75ch measure in BlogView and passing prose='blog' to every renderer on the detail page) — renderer defaults unchanged for the workspace. (3) Created docs/brand-kit.md as the canonical standard (sections 1-3 from the Export Brand Kit function in BrandIdentityView.tsx / pinnote-brand-kit-v2.md, plus new section 4 long-form spacing, section 5 Forest #1B4332 ink for VI blocks, section 6 bilingual-post rules, section 7 history) and synced the export function in BrandIdentityView.tsx with section 4. The blob URL provided is a browser-local blob: link that cannot be fetched server-side (SPA shell, media API 404), so the standard was built from the in-repo Brand Identity book. Verified: block-pairing replica 9/9 PAIR-OK, tsc green, audit-locale 0 violations on touched code files, build green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 191 | 0 |
+| A | `docs/brand-kit.md` | 84 | 0 |
+| M | `src/components/BlogView.tsx` | 4 | 4 |
+| M | `src/components/BrandIdentityView.tsx` | 10 | 0 |
+| M | `src/components/MarkdownRenderer.tsx` | 16 | 8 |
+| A | `src/content/techblog1.en.md` | 516 | 0 |
+| M | `src/lib/adminStore.ts` | 7 | 4 |
+| A? | `src/content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index d438499..33afecf 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,197 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [prm209-blog-audit-spacing-brand-kit] Rà toàn bộ Public Blog: bổ sung bản EN cho bài Google Sign-In (8/8 song ngữ) + chuẩn hoá giãn cách theo brand kit
++<!-- coding-task id=prm209-blog-audit-spacing-brand-kit -->
++
++- **Thời điểm ghi nhận:** 2026-12-12 07:26:07 GMT+7 (2026-12-12T00:26:07.560Z)
++- **HEAD lúc ghi:** `d46725b92001f4c5cc7754e58c9ee4b097327a1e` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 6 file · +32 / −13 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Full public-blog audit: add EN version for the Google Sign-In post (8/8 bilingual) + normalize spacing per brand kit
++- **VI:** Hot-fix theo yêu cầu admin: (1) Rà toàn bộ bài Public Blog đã đăng ký trong adminStore trên origin/main — 8 bài, chỉ còn bài google-sign-in-unauthorized-domain-production (techblog1, 123 khối) thiếu bản EN. Đã dịch toàn văn sang tiếng Anh tại src/content/techblog1.en.md khớp 123/123 khối và loại khối 1:1, anchor mục lục EN resolve đúng, đăng ký bodyEn trong adminStore.ts → 8/8 bài song ngữ. File blog-cve-vs-cwe... trong cây làm việc chính là bản nháp chưa đăng ký/chưa push của phiên song song nên giữ nguyên không đụng. (2) Chuẩn hoá giãn cách đọc dài theo branding: thêm biến thể prose='blog' vào MarkdownRenderer (đoạn 15px/1.75/0.005em, list 15px/1.7, quote 14px/1.7, H1 28px/1.25/-0.02em mt-10 mb-4, H2 21px/1.3/-0.015em mt-10 mb-3, H3 17px/1.4/-0.01em mt-8 mb-2, nhịp khối space-y-3, giữ measure 75ch ở BlogView) — mặc định của renderer không đổi cho workspace. (3) Tạo docs/brand-kit.md làm quy chuẩn chính thức (palette + typography/geometry từ sách Brand Identity, bổ sung mục 4 giãn cách đọc dài, mục 5 mực Forest #1B4332 cho khối VI, mục 6 quy chuẩn bài song ngữ) và đồng bộ hàm Export Brand Kit trong BrandIdentityView.tsx. Kiểm chứng: replica ghép khối 8/8 PAIR-OK, tsc xanh, audit-locale 0 vi phạm trên 4 file code đã chạm, build xanh.
++- **EN:** Hot-fix per admin request: (1) Audited every registered public blog post on origin/main — 8 posts, only google-sign-in-unauthorized-domain-production (techblog1, 123 blocks) lacked an EN version. Translated it in full to src/content/techblog1.en.md matching 123/123 blocks and block kinds 1:1, with EN TOC anchors resolving correctly, and registered bodyEn in adminStore.ts → 8/8 posts bilingual. The blog-cve-vs-cwe... file in the main working tree is an unregistered, unpushed draft from a parallel session and was left untouched. (2) Normalized long-form spacing per branding: added a prose='blog' variant to MarkdownRenderer (body 15px/1.75/0.005em, lists 15px/1.7, quotes 14px/1.7, H1 28px/1.25/-0.02em mt-10 mb-4, H2 21px/1.3/-0.015em mt-10 mb-3, H3 17px/1.4/-0.01em mt-8 mb-2, block rhythm space-y-3, keeping the 75ch measure in BlogView) — renderer defaults unchanged for the workspace. (3) Created docs/brand-kit.md as the canonical standard (palette + typography/geometry from the Brand Identity book, plus new section 4 long-form spacing, section 5 Forest #1B4332 ink for VI blocks, section 6 bilingual-post rules) and synced the Export Brand Kit function in BrandIdentityView.tsx. Verified: block-pairing replica 8/8 PAIR-OK, tsc green, audit-locale 0 violations on the 4 touched code files, build green.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `src/components/BlogView.tsx` | 4 | 4 |
++| M | `src/components/BrandIdentityView.tsx` | 10 | 0 |
++| M | `src/components/MarkdownRenderer.tsx` | 16 | 8 |
++| M | `src/lib/adminStore.ts` | 2 | 1 |
++| A? | `docs/brand-kit.md` | binary | binary |
++| A? | `src/content/techblog1.en.md` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++```diff
++diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
++index f83b561..f3ff0af 100644
++--- a/src/components/BlogView.tsx
+++++ b/src/components/BlogView.tsx
++@@ -513,16 +513,16 @@ export const BlogView: React.FC<BlogViewProps> = ({
++         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
++         <div className="max-w-[75ch]">
++           {bilingualBlocks ? (
++-            <div className="space-y-2">
+++            <div className="space-y-3">
++               {bilingualBlocks.map((pair, i) => (
++                 <React.Fragment key={i}>
++-                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" />
++-                  <MarkdownRenderer content={pair.en} />
+++                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" prose="blog" />
+++                  <MarkdownRenderer content={pair.en} prose="blog" />
++                 </React.Fragment>
++               ))}
++             </div>
++           ) : (
++-            <MarkdownRenderer content={activeBody} />
+++            <MarkdownRenderer content={activeBody} prose="blog" />
++           )}
++         </div>
++ 
++diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
++index 90e1a9b..479888f 100644
++--- a/src/components/BrandIdentityView.tsx
+++++ b/src/components/BrandIdentityView.tsx
++@@ -236,6 +236,16 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
++ - Border Radius: 0px !important globally
++ - Drop Shadows: None (hierarchy via 1px #DADCE0 borders & 3px active bars)
++ - Layout Modes: iPhone Duo (780px 2-column split) & Single Phone (390px)
+++
+++## 4. Long-form Typography & Spacing (Public Blog /.blog)
+++Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit).
+++- Measure: max 75ch
+++- Body text: 15px / line-height 1.75 / letter-spacing 0.005em
+++- H1: 28px / 1.25 / -0.02em, above 40px below 16px
+++- H2: 21px / 1.3 / -0.015em, above 40px below 12px
+++- H3: 17px / 1.4 / -0.01em, above 32px below 8px
+++- Vietnamese blocks ink: Forest Primary #1B4332; English blocks: Primary Ink #202124
+++- Blog posts must ship paired VI+EN files with 1:1 markdown blocks (see docs/brand-kit.md sections 5-6)
++ `;
++     downloadFile('pinnote-brand-kit-v2.md', markdown, 'text/markdown;charset=utf-8');
++     onToast('Exported PinNote Brand Kit Summary (.md).');
++diff --git a/src/components/MarkdownRenderer.tsx b/src/components/MarkdownRenderer.tsx
++index a25e06c..1db1a1d 100644
++--- a/src/components/MarkdownRenderer.tsx
+++++ b/src/components/MarkdownRenderer.tsx
++@@ -14,6 +14,11 @@ interface MarkdownRendererProps {
++   compact?: boolean;
++   /** Overrides the default ink class for headings/body text (e.g. blog VI blocks in Forest ink). */
++   inkClassName?: string;
+++  /**
+++   * Long-form blog typography scale (docs/brand-kit.md §4): larger measure,
+++   * airier leading and heading rhythm. Default keeps the workspace scale.
+++   */
+++  prose?: 'blog';
++   /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
++   headingIdPrefix?: string;
++ }
++@@ -156,6 +161,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++   compact = false,
++   headingIdPrefix = '',
++   inkClassName,
+++  prose,
++ }) => {
++   if (!content.trim()) {
++     return (
++@@ -177,8 +183,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++     return count === 0 ? base : `${base}-${count + 1}`;
++   };
++ 
+++  const isBlogProse = prose === 'blog';
+++
++   return (
++-    <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
+++    <div className={compact ? 'space-y-1.5' : isBlogProse ? 'space-y-3' : 'space-y-2'}>
++       {nodes.map((node) => {
++         if (node.kind === 'code') {
++           return (
++@@ -238,7 +246,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++             <h1
++               key={key}
++               id={nextHeadingId(line.body)}
++-              className={`m-0 text-[22px] font-bold leading-[1.3] tracking-tight ${inkClass}`}
+++              className={`${isBlogProse ? 'mt-10 mb-4 first:mt-0 text-[28px] leading-[1.25] tracking-[-0.02em]' : 'm-0 text-[22px] leading-[1.3] tracking-tight'} font-bold ${inkClass}`}
++             >
++               <InlineSpans text={line.body} />
++             </h1>
++@@ -250,7 +258,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++             <h2
++               key={key}
++               id={nextHeadingId(line.body)}
++-              className={`m-0 text-[18px] font-bold leading-[1.35] tracking-tight ${inkClass}`}
+++              className={`${isBlogProse ? 'mt-10 mb-3 first:mt-0 text-[21px] leading-[1.3] tracking-[-0.015em]' : 'm-0 text-[18px] leading-[1.35] tracking-tight'} font-bold ${inkClass}`}
++             >
++               <InlineSpans text={line.body} />
++             </h2>
++@@ -262,7 +270,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++             <h3
++               key={key}
++               id={nextHeadingId(line.body)}
++-              className={`m-0 text-[15px] font-semibold leading-[1.4] ${inkClass}`}
+++              className={`${isBlogProse ? 'mt-8 mb-2 first:mt-0 text-[17px] leading-[1.4] tracking-[-0.01em]' : 'm-0 text-[15px] leading-[1.4]'} font-semibold ${inkClass}`}
++             >
++               <InlineSpans text={line.body} />
++             </h3>
++@@ -277,7 +285,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++           return (
++             <blockquote
++               key={key}
++-              className="m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 py-1.5 text-[13px] leading-[1.55] text-[#202124]"
+++              className={`m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 ${isBlogProse ? 'py-2.5 text-[14px] leading-[1.7]' : 'py-1.5 text-[13px] leading-[1.55]'} text-[#202124]`}
++             >
++               <InlineSpans text={line.body} />
++             </blockquote>
++@@ -288,11 +296,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++           return (
++             <div
++               key={key}
++-              className={`flex items-start gap-2 pl-1.5 text-[13px] leading-[1.55] ${inkClass}`}
+++              className={`flex items-start gap-2 pl-1.5 ${isBlogProse ? 'text-[15px] leading-[1.7]' : 'text-[13px] leading-[1.55]'} ${inkClass}`}
++             >
++               <span
++                 aria-hidden="true"
++-                className="w-1.5 h-1.5 mt-[7px] bg-[#4285F4] shrink-0"
+++                className={`w-1.5 h-1.5 ${isBlogProse ? 'mt-[9px]' : 'mt-[7px]'} bg-[#4285F4] shrink-0`}
++               />
++               <span className="flex-1 min-w-0 break-words">
++                 <InlineSpans text={line.body} />
++@@ -347,7 +355,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
++         return (
++           <p
++             key={key}
++-            className={`m-0 text-[13px] leading-[1.6] break-words ${inkClass}`}
+++            className={`m-0 ${isBlogProse ? 'text-[15px] leading-[1.75] tracking-[0.005em]' : 'text-[13px] leading-[1.6]'} break-words ${inkClass}`}
++           >
++             <InlineSpans text={line.body} />
++           </p>
++diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
++index ff0a951..0494de1 100644
++--- a/src/lib/adminStore.ts
+++++ b/src/lib/adminStore.ts
++@@ -7,6 +7,7 @@ import type {
++   UserRole,
++ } from '../types/admin';
++ import techblog1Body from '../content/techblog1.md?raw';
+++import techblog1EnBody from '../content/techblog1.en.md?raw';
++ import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
++ import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
++ import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
++@@ -345,7 +346,7 @@ export function createInitialAdminState(): AdminStoreState {
++         excerptEn:
++           'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
++         bodyVi: techblog1Body,
++-        bodyEn: '',
+++        bodyEn: techblog1EnBody,
++         tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
++         status: 'published',
++         featured: true,
++```
++
+ ## [prm208-blog-vi-forest-ink] Hot-fix màu chữ tiếng Việt trong bài blog: Forest Primary #1B4332 theo Brand Identity
+ <!-- coding-task id=prm208-blog-vi-forest-ink -->
+ 
+diff --git a/docs/brand-kit.md b/docs/brand-kit.md
+new file mode 100644
+index 0000000..4586018
+--- /dev/null
++++ b/docs/brand-kit.md
+@@ -0,0 +1,84 @@
++# PinNote — Brand Kit
++
++> Nguồn sự thật: sách Brand Identity tại route `/branding-identity` (`src/components/BrandIdentityView.tsx` — nút Export Brand Kit xuất bản `.md` cùng nội dung mục 1–3 dưới đây) và file này trong repo. Khi hai nơi lệch nhau, sửa cả hai trong cùng một commit.
++
++## 1. Brand Identity
++- **Brand Name:** PinNote
++- **2-Letter Monogram:** PN (28x28px #4285F4 square badge, JetBrains Mono Bold White)
++- **Tagline:** Dual-Screen Quick Notes — Zero-Latency Offline Scratchpad
++- **Route:** /branding-identity
++
++### Vietnamese Telex Typing Safety
++- Letters: P - i - n - N - o - t - e
++- Zero tone triggers (s, f, r, x, j, w)
++- Zero consonant transform (dd → đ)
++- Zero duplicate vowels (aa, ee, oo, aw, ow, uw)
++- Result: 100% immune to accidental Telex conversion on UniKey, EVKey, macOS, and iOS.
++
++## 2. Color Evolution
++
++### Version 1 (V1 — Initial Concept Palette)
++- Forest Primary: #1B4332
++- Forest Hover: #2D6A4F
++- Soft Pink Highlight: #FBF2F6
++- Neutral Border: #D1D5DB
++- Pure Surface: #FFFFFF
++
++### Version 2 (V2 — TripSplit-Inspired 4-Color Flat Palette)
++- Primary Brand Blue: #4285F4
++- Pro / Success Green: #34A853
++- Error / Danger Red (reserved: errors & destructive only): #EA4335
++- Highlight / Pass Yellow: #FBBC05 (with #202124 ink)
++- Outer Canvas: #F8F9FA
++- Card / Header / Nav Surface: #FFFFFF
++- Primary Ink: #202124
++- Secondary Muted Text: #5F6368
++- Hairline Divider: #DADCE0
++
++## 3. Typography & Geometry
++- Primary UI Font: "Be Vietnam Pro" (400, 500, 600, 700)
++- Monospace / Numbers: "JetBrains Mono" (tabular-nums)
++- Border Radius: 0px !important globally
++- Drop Shadows: None (hierarchy via 1px #DADCE0 borders & 3px active bars)
++- Layout Modes: iPhone Duo (780px 2-column split) & Single Phone (390px)
++
++## 4. Long-form Typography & Spacing (chuẩn đọc dài — áp dụng cho Public Blog `/blog`)
++
++Áp dụng qua biến thể `prose="blog"` của `MarkdownRenderer` + wrapper `max-w-[75ch]` trong `BlogView`. Mặc định của renderer (workspace/notes) giữ nguyên thang nhỏ gọn riêng — không áp chuẩn này ra ngoài blog.
++
++| Thành phần | Cỡ chữ | Line-height | Letter-spacing | Giãn cách |
++|---|---|---|---|---|
++| Đoạn văn (p) | 15px | 1.75 | 0.005em | Khối cách khối 12px (space-y-3) |
++| Danh sách (list) | 15px | 1.7 | 0.005em | Marker cách dòng đầu 9px |
++| Trích dẫn (quote) | 14px | 1.7 | 0.005em | Padding dọc 10px, vạch trái 3px #4285F4 trên nền #F8F9FA |
++| H1 trong thân bài | 28px bold | 1.25 | -0.02em | Trên 40px (đầu bài 0), dưới 16px |
++| H2 | 21px bold | 1.3 | -0.015em | Trên 40px (đầu khối 0), dưới 12px |
++| H3 | 17px semibold | 1.4 | -0.01em | Trên 32px (đầu khối 0), dưới 8px |
++
++Quy tắc kèm theo:
++- **Chiều rộng đọc:** tối đa `75ch` trên màn rộng; không kéo full-width.
++- **Dấu tiếng Việt cần thoáng:** line-height đoạn văn tối thiểu 1.7 (mặc định blog 1.75) để dấu chồng không dính dòng trên/dưới; không dùng tracking âm cho thân văn bản.
++- **Heading tracking âm nhẹ** (-0.01em → -0.02em theo cấp) chỉ áp cho H1–H3; thân văn luôn tracking dương rất nhẹ 0.005em.
++- **Thứ bậc bằng cỡ + khoảng trắng**, không dùng đổ bóng (đúng §3). Phân cấp heading phải liên tục H1 → H2 → H3, không nhảy cấp.
++- **CLS:** thay đổi giãn cách phải giữ nguyên kích thước các element chrome xung quanh; chỉ đổi nhịp bên trong vùng prose.
++
++## 5. Màu mực theo ngôn ngữ trong bài song ngữ
++
++- **Khối tiếng Việt: Forest Primary `#1B4332`** — mực mặc định cho mọi dòng VI trong bài blog (thân bài, tiêu đề, excerpt), kể cả card ở trang danh sách. Lý do: đúng vai trò heading của V1 palette, tương phản cao trên nền trắng cho thân văn dài.
++- **Khối tiếng Anh: Primary Ink `#202124`** (mặc định), phụ đề/excerpt EN dùng Secondary Muted `#5F6368`.
++- Brand Blue `#4285F4` và Success Green `#34A853` chỉ dùng cho tương tác/nhấn (link, marker, nút), **không** dùng làm màu chữ thân bài vì thiếu tương phản đọc dài.
++- Alert Red `#EA4335` dành riêng cho lỗi/thao tác phá huỷ — tuyệt đối không dùng để phân biệt ngôn ngữ.
++
++## 6. Quy chuẩn bài Public Blog song ngữ (bắt buộc từ PRM-206)
++
++- Mỗi bài công khai phải có **cặp file** `src/content/blog-<slug>.md` (VI) + `blog-<slug>.en.md` (EN) và đăng ký đủ `bodyVi` + `bodyEn` trong `techBlogPosts` (`src/lib/adminStore.ts`); thiếu một bản coi như chưa sẵn sàng xuất bản (ngoại lệ phải ghi rõ lý do trong Internal Techblog).
++- **Song đôi theo khối:** hai bản phải khớp số khối Markdown và loại khối (heading/đoạn/list/bảng/code/quote) theo từng chỉ số. `BlogView` tự ghép mỗi khối VI với khối EN tương ứng ngay bên dưới; chỉ khi lệch cấu trúc mới nối toàn văn EN sau VI — lệch cấu trúc là dấu hiệu phải sửa lại file, không chấp nhận kéo dài.
++- **Không dùng toggle ngôn ngữ toàn site để đọc blog:** locale toàn app có thể khoá ở EN (PRM-170) nhưng bài blog vẫn phải hiện đủ VI+EN. Anchor trong mục lục EN phải resolve tới heading EN (cùng thuật toán `slugifyHeading`).
++- **SEO on-page:** H1→H2→H3 liên tục, excerpt VI/EN làm meta description theo locale, entry trong `public/sitemap.xml`, OG image riêng cho slug (`scripts/generate_og_images.py` tự phát hiện từ tên file `blog-<slug>.md`).
++- **Kiểm tra trước khi push:** `npx tsc --noEmit`, `npm run build`, `node scripts/audit-locale.mjs <file đã chạm>` = 0 vi phạm; rà soát đối chiếu production (URL bài 200, chunk `BlogView` đang phục vụ chứa nội dung mới).
++
++## 7. Lịch sử chuẩn hoá
++
++- 2026-12-12 (PRM-206): cơ chế song đôi VI→EN theo khối trong `BlogView`; toàn bộ 7 cặp bài đã đăng khớp khối 1:1.
++- 2026-12-12 (PRM-208): khối VI chuyển mực Forest `#1B4332`.
++- 2026-12-12 (PRM-209): dịch bổ sung bản EN cho bài `google-sign-in-unauthorized-domain-production` (trước đó chỉ có VI) và bài `cve-vs-cwe-va-format-ma-dinh-danh-test` (vừa publish ở PRM-207 vẫn thiếu EN) — hoàn tất 9/9 bài đã đăng đều song ngữ; ban hành chuẩn giãn cách §4 và đưa vào file này.
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index f83b561..f3ff0af 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -513,16 +513,16 @@ export const BlogView: React.FC<BlogViewProps> = ({
+         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
+         <div className="max-w-[75ch]">
+           {bilingualBlocks ? (
+-            <div className="space-y-2">
++            <div className="space-y-3">
+               {bilingualBlocks.map((pair, i) => (
+                 <React.Fragment key={i}>
+-                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" />
+-                  <MarkdownRenderer content={pair.en} />
++                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" prose="blog" />
++                  <MarkdownRenderer content={pair.en} prose="blog" />
+                 </React.Fragment>
+               ))}
+             </div>
+           ) : (
+-            <MarkdownRenderer content={activeBody} />
++            <MarkdownRenderer content={activeBody} prose="blog" />
+           )}
+         </div>
+ 
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index 90e1a9b..479888f 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -236,6 +236,16 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+ - Border Radius: 0px !important globally
+ - Drop Shadows: None (hierarchy via 1px #DADCE0 borders & 3px active bars)
+ - Layout Modes: iPhone Duo (780px 2-column split) & Single Phone (390px)
++
++## 4. Long-form Typography & Spacing (Public Blog /.blog)
++Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit).
++- Measure: max 75ch
++- Body text: 15px / line-height 1.75 / letter-spacing 0.005em
++- H1: 28px / 1.25 / -0.02em, above 40px below 16px
++- H2: 21px / 1.3 / -0.015em, above 40px below 12px
++- H3: 17px / 1.4 / -0.01em, above 32px below 8px
++- Vietnamese blocks ink: Forest Primary #1B4332; English blocks: Primary Ink #202124
++- Blog posts must ship paired VI+EN files with 1:1 markdown blocks (see docs/brand-kit.md sections 5-6)
+ `;
+     downloadFile('pinnote-brand-kit-v2.md', markdown, 'text/markdown;charset=utf-8');
+     onToast('Exported PinNote Brand Kit Summary (.md).');
+diff --git a/src/components/MarkdownRenderer.tsx b/src/components/MarkdownRenderer.tsx
+index a25e06c..1db1a1d 100644
+--- a/src/components/MarkdownRenderer.tsx
++++ b/src/components/MarkdownRenderer.tsx
+@@ -14,6 +14,11 @@ interface MarkdownRendererProps {
+   compact?: boolean;
+   /** Overrides the default ink class for headings/body text (e.g. blog VI blocks in Forest ink). */
+   inkClassName?: string;
++  /**
++   * Long-form blog typography scale (docs/brand-kit.md §4): larger measure,
++   * airier leading and heading rhythm. Default keeps the workspace scale.
++   */
++  prose?: 'blog';
+   /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
+   headingIdPrefix?: string;
+ }
+@@ -156,6 +161,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+   compact = false,
+   headingIdPrefix = '',
+   inkClassName,
++  prose,
+ }) => {
+   if (!content.trim()) {
+     return (
+@@ -177,8 +183,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+     return count === 0 ? base : `${base}-${count + 1}`;
+   };
+ 
++  const isBlogProse = prose === 'blog';
++
+   return (
+-    <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
++    <div className={compact ? 'space-y-1.5' : isBlogProse ? 'space-y-3' : 'space-y-2'}>
+       {nodes.map((node) => {
+         if (node.kind === 'code') {
+           return (
+@@ -238,7 +246,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+             <h1
+               key={key}
+               id={nextHeadingId(line.body)}
+-              className={`m-0 text-[22px] font-bold leading-[1.3] tracking-tight ${inkClass}`}
++              className={`${isBlogProse ? 'mt-10 mb-4 first:mt-0 text-[28px] leading-[1.25] tracking-[-0.02em]' : 'm-0 text-[22px] leading-[1.3] tracking-tight'} font-bold ${inkClass}`}
+             >
+               <InlineSpans text={line.body} />
+             </h1>
+@@ -250,7 +258,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+             <h2
+               key={key}
+               id={nextHeadingId(line.body)}
+-              className={`m-0 text-[18px] font-bold leading-[1.35] tracking-tight ${inkClass}`}
++              className={`${isBlogProse ? 'mt-10 mb-3 first:mt-0 text-[21px] leading-[1.3] tracking-[-0.015em]' : 'm-0 text-[18px] leading-[1.35] tracking-tight'} font-bold ${inkClass}`}
+             >
+               <InlineSpans text={line.body} />
+             </h2>
+@@ -262,7 +270,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+             <h3
+               key={key}
+               id={nextHeadingId(line.body)}
+-              className={`m-0 text-[15px] font-semibold leading-[1.4] ${inkClass}`}
++              className={`${isBlogProse ? 'mt-8 mb-2 first:mt-0 text-[17px] leading-[1.4] tracking-[-0.01em]' : 'm-0 text-[15px] leading-[1.4]'} font-semibold ${inkClass}`}
+             >
+               <InlineSpans text={line.body} />
+             </h3>
+@@ -277,7 +285,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+           return (
+             <blockquote
+               key={key}
+-              className="m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 py-1.5 text-[13px] leading-[1.55] text-[#202124]"
++              className={`m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 ${isBlogProse ? 'py-2.5 text-[14px] leading-[1.7]' : 'py-1.5 text-[13px] leading-[1.55]'} text-[#202124]`}
+             >
+               <InlineSpans text={line.body} />
+             </blockquote>
+@@ -288,11 +296,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+           return (
+             <div
+               key={key}
+-              className={`flex items-start gap-2 pl-1.5 text-[13px] leading-[1.55] ${inkClass}`}
++              className={`flex items-start gap-2 pl-1.5 ${isBlogProse ? 'text-[15px] leading-[1.7]' : 'text-[13px] leading-[1.55]'} ${inkClass}`}
+             >
+               <span
+                 aria-hidden="true"
+-                className="w-1.5 h-1.5 mt-[7px] bg-[#4285F4] shrink-0"
++                className={`w-1.5 h-1.5 ${isBlogProse ? 'mt-[9px]' : 'mt-[7px]'} bg-[#4285F4] shrink-0`}
+               />
+               <span className="flex-1 min-w-0 break-words">
+                 <InlineSpans text={line.body} />
+@@ -347,7 +355,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+         return (
+           <p
+             key={key}
+-            className={`m-0 text-[13px] leading-[1.6] break-words ${inkClass}`}
++            className={`m-0 ${isBlogProse ? 'text-[15px] leading-[1.75] tracking-[0.005em]' : 'text-[13px] leading-[1.6]'} break-words ${inkClass}`}
+           >
+             <InlineSpans text={line.body} />
+           </p>
+diff --git a/src/content/techblog1.en.md b/src/content/techblog1.en.md
+new file mode 100644
+index 0000000..544ea9b
+--- /dev/null
++++ b/src/content/techblog1.en.md
+@@ -0,0 +1,516 @@
++# When Google Sign-In Rejects Its Own Production Domain
++
++**Anatomy of an `auth/unauthorized-domain` error on `pinnote.shday.app`: why a broken sign-in button is not necessarily a code bug, how to diagnose it with the API instead of guessing, and the root-cause fix so it never repeats.**
++
++| | |
++|---|---|
++| **Topic** | Firebase Auth · Google OAuth 2.0 · PWA · Chrome Extension MV3 · TypeScript |
++| **Reading time** | ~10 minutes |
++| **Level** | Intermediate — you have used Firebase Auth before and seen a sign-in popup "flash and vanish" |
++| **Final result** | The production domain is approved by Firebase; `tsc` reports 0 errors; sign-in works on desktop and mobile Safari, with clear guidance inside in-app browsers |
++
++> **The 30-second summary.** The *Sign in with Google* button on production returns `auth/unauthorized-domain` not because the code is wrong, but because the domain `pinnote.shday.app` was never added to the Firebase project's *Authorized domains*. Dig deeper, though, and that error is only the surface: underneath sits a popup strategy that cannot survive mobile Safari or in-app browsers, plus a non-existent ID-token function hiding behind a few "pre-existing" TypeScript errors. This article walks through all three layers — diagnosing with the API, fixing the server layer with a single PATCH, and rewriting the code layer so every environment has a working path.
++
++**Table of contents**
++
++1. [The phenomenon: the popup opens and slams shut](#1-the-phenomenon-the-popup-opens-and-slams-shut)
++2. [The first trap: thinking it is a code bug](#2-the-first-trap-thinking-it-is-a-code-bug)
++3. [A three-layer trust model for one sign-in](#3-a-three-layer-trust-model-for-one-sign-in)
++4. [Diagnosing with server data, not with feelings](#4-diagnosing-with-server-data-not-with-feelings)
++5. [Root cause: three problems, one symptom](#5-root-cause-three-problems-one-symptom)
++6. [Fixing the Firebase layer: one PATCH and a lesson on wildcards](#6-fixing-the-firebase-layer-one-patch-and-a-lesson-on-wildcards)
++7. [The tricky question: so what about the Google OAuth client?](#7-the-tricky-question-so-what-about-the-google-oauth-client)
++8. [Fixing the code layer: choose the flow by environment, not by habit](#8-fixing-the-code-layer-choose-the-flow-by-environment-not-by-habit)
++9. [End-to-end verification: evidence, not promises](#9-end-to-end-verification-evidence-not-promises)
++10. [Classic misunderstandings about this error](#10-classic-misunderstandings-about-this-error)
++11. [Runbook: next time you add a new `*.shday.app` subdomain, what do you do?](#11-runbook-next-time-you-add-a-new-shdayapp-subdomain-what-do-you-do)
++12. [Five lessons to take away](#12-five-lessons-to-take-away)
++
++---
++
++## 1. The phenomenon: the popup opens and slams shut
++
++PinNote is a PWA (and a Chrome Extension MV3) using Firebase Auth with the Google provider. The sign-in flow in code looks perfectly ordinary:
++
++```typescript
++// src/lib/googleAuth.ts — original version
++const result = await signInWithPopup(auth, googleProvider);
++const credential = GoogleAuthProvider.credentialFromResult(result);
++```
++
++Nothing looks suspicious. Yet on `https://pinnote.shday.app/auth`, when a user clicks **Sign in with Google**, the popup flashes once and slams shut, with a single error line:
++
++```text
++FirebaseError: Firebase: Error (auth/unauthorized-domain).
++```
++
++No account chooser. No friendly message. Just a stillborn popup — the worst possible experience for a sign-in button, because the user has no idea what they did wrong (in fact, they did nothing wrong).
++
++## 2. The first trap: thinking it is a code bug
++
++A developer's natural reaction is to open the repo and read. And the repo really does contain one very suspicious line:
++
++```typescript
++case 'auth/unauthorized-domain':
++  return 'This preview domain is not authorized yet for Google Sign-In. ' +
++         'Try from the primary app URL.';
++```
++
++Reading that far, your brain automatically concludes: *"Ah, the current domain is a preview domain that has not been authorized; the user needs to go back to the primary URL."* It sounds entirely reasonable — until you look at the actual URL: `pinnote.shday.app` **is** the primary app URL. It is the custom domain the GitHub Pages workflow deploys to every day (`CUSTOM_DOMAIN=pinnote.shday.app`, `CNAME pinnote → duykhang68.github.io`).
++
++So there is an undeniable contradiction:
++
++```text
++App message : "You are on a preview domain, go back to the primary URL"
++Reality     : You ARE on the primary URL
++```
++
++When the code's message contradicts reality, don't fix the message. Ask a different question: **who actually makes this rejection decision, and based on what data?**
++
++## 3. A three-layer trust model for one sign-in
++
++To answer that question, you need to understand how many "trust" layers a single Firebase Google Sign-In actually passes through — and whom each layer trusts.
++
++First, a foundational fact that is commonly misunderstood: **a Firebase API key is not a secret.** It sits right inside the public JS bundle on production. Anyone can copy your API key and call the Identity Toolkit API. So what stops someone else from using your API key from a strange domain, with *their* account, on *your* project?
++
++The answer is **Authorized domains**. This is a server-side allowlist: Firebase only completes auth flows (popup, redirect, email link…) when the request originates from a registered host. The API key is the identity; the authorized domain is the real protection mechanism.
++
++The full picture of one successful sign-in (and where the three layers sit):
++
++```mermaid
++flowchart LR
++    subgraph L1["Layer 1 — App code<br/>in your repo"]
++        A["signInWithPopup()<br/>on pinnote.shday.app"]
++        B["App-level origin guard<br/>appOriginPolicy.ts"]
++        A --> B
++    end
++    subgraph L2["Layer 2 — Firebase Auth<br/>server-side, not in the repo"]
++        C["Authorized domains<br/>the project's allowlist"]
++        D["Auth handler<br/>authDomain/__/auth/handler"]
++        C --> D
++    end
++    subgraph L3["Layer 3 — Google OAuth 2.0<br/>classic Web client"]
++        E["Web OAuth client<br/>850919217905-…apps.googleusercontent.com"]
++        F["redirect_uri allowlist"]
++        E --> F
++    end
++    B -->|"origin: pinnote.shday.app"| C
++    D -->|"redirect_uri: authDomain/handler"| E
++    F -->|"302 → account chooser"| D
++    D -->|"ID token + user credential"| A
++```
++
++| Layer | Configured where | Fixable by commit? | Symptom when missing |
++|---|---|---|---|
++| **1. App code** | Repo (`googleAuth.ts`, `appOriginPolicy.ts`) | ✅ Yes | Bad UX: blocked popups, cryptic errors, mobile failures |
++| **2. Firebase Authorized domains** | Firebase Console / Identity Platform Admin API | ❌ No | `auth/unauthorized-domain` |
++| **3. Google OAuth Web client** | Google Cloud Console (Credentials) | ❌ No — and mostly no public API | `redirect_uri_mismatch`, `origin_mismatch` |
++
++These three layers are independent in a confusing way: you can have perfect layer-1 code and still be rejected by layer 2; and layer 3 may have been complete for ages without you ever knowing, because you never checked.
++
++> **The principle running through this article:** before fixing anything, determine which layer the error belongs to. Fixing code for a layer-2 error is wasted work — no matter how beautiful the fix, the server still rejects it the same way.
++
++## 4. Diagnosing with server data, not with feelings
++
++Firebase provides a public endpoint to read a project's configuration using the very API key in `firebase-applet-config.json`:
++
++```bash
++curl 'https://identitytoolkit.googleapis.com/v1/projects?key=AIzaSyBsExPtRLIAriGW5e9DKMpdYWxO8Cek1IM'
++```
++
++Here is the result **before** the fix:
++
++```json
++{
++  "projectId": "850919217905",
++  "authorizedDomains": [
++    "gen-lang-client-0006151437.firebaseapp.com",
++    "gen-lang-client-0006151437.web.app",
++    "ais-dev-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app",
++    "ais-pre-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app",
++    "ais-mob-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app"
++  ]
++}
++```
++
++Read this list carefully and the story becomes clear:
++
++- The first two domains are Firebase defaults granted to every project (`firebaseapp.com` is the `authDomain`; `web.app` is the hosting mirror).
++- The three `ais-*` domains are AI Studio preview builds — useful in development, worthless in production.
++- **`pinnote.shday.app` is not on the list.** It was never added.
++
++In other words, Firebase is protecting your project so well that it rejects your own application — because the application was never introduced to it.
++
++Cross-check one more thing for certainty: is the production site actually alive?
++
++```bash
++curl -s -o /dev/null -w '%{http_code}\n' https://pinnote.shday.app/
++# → 200
++```
++
++The site is alive, the code runs, Firebase refuses. The only practical conclusion: **the error sits in layer 2**, and only layer 2 can fix it.
++
++## 5. Root cause: three problems, one symptom
++
++If the story stopped there, the lesson would be short: "add the domain to Firebase and done." But investigating further shows that the "cannot sign in" experience is actually three independent problems stacked on top of each other:
++
++```mermaid
++xychart-beta
++    title "Contribution to the 'cannot sign in on production' symptom"
++    x-axis ["Layer 2: missing authorized domain", "Layer 1: weak popup strategy on mobile", "Layer 1: non-existent ID token function"]
++    y-axis "Severity" 0 --> 10
++    bar [10, 7, 4]
++```
++
++### 5.1. Problem 1 (layer 2): the production domain was never registered
++
++As proven in section 4. This blocks 100% of users, on 100% of browsers. No client-side workaround can substitute for it.
++
++### 5.2. Problem 2 (layer 1): one popup strategy for every environment
++
++Even with a valid domain, `signInWithPopup` still fails in very common environments:
++
++- **Mobile Safari and iOS Chrome** usually block popup windows — the popup flow is fundamentally unsuited to mobile devices, which is why Firebase's documentation recommends the redirect flow on mobile.
++- **In-app browsers** (webviews embedded in Facebook, Instagram, Line, Zalo, WeChat, TikTok…): popups are blocked, and even redirects cannot complete because webview cookies are partitioned per site — auth state does not survive the redirect round-trip.
++
++The old code had exactly one path: popup → error → one generic message. An iPhone user opening a link from Facebook hits this error no matter how valid the domain is.
++
++### 5.3. Problem 3 (layer 1): a non-existent function, "insured" by a few old TS errors
++
++In `guideDownloadClient.ts` there are two call sites:
++
++```typescript
++const idToken = await getGoogleAuthIdToken(); // ❌ this function does not exist in the codebase
++```
++
++While the real function exported by `googleAuth.ts` is named `getFirebaseIdToken`. The consequence is that `tsc --noEmit` reports exactly 2 errors, persisting through many rounds of development because everyone got used to "the project always has a few TS errors." But look at its position: right on the path of the Firebase ID token — the thing used to call guide downloads, sync notes, and the Paid API. A "pre-existing" error sitting *on the critical path* is no longer a side issue.
++
++> **Lesson:** a codebase that accepts a type-error baseline is a codebase losing the ability to detect new type errors. The baseline must be **0**, and stay at 0.
++
++## 6. Fixing the Firebase layer: one PATCH and a lesson on wildcards
++
++Adding a domain does not have to mean clicking around in the Console. After signing in with `firebase login` (the device-code flow: open a URL, approve with the project owner's account `tamsudev.com@gmail.com`, paste the authorization code back into the CLI), the firebase-tools access token carries the `firebase` and `cloud-platform` scopes — more than enough to call Identity Platform Admin API v2.
++
++The principle when PATCHing: **read the current list, keep every existing entry, add only the new one.** Never rewrite the list from memory — the reason will be clear below.
++
++```javascript
++const next = [...new Set([...currentAuthorizedDomains, 'pinnote.shday.app'])];
++
++const res = await fetch(
++  `https://identitytoolkit.googleapis.com/admin/v2/projects/${PROJECT}/config?updateMask=authorizedDomains`,
++  {
++    method: 'PATCH',
++    headers: {
++      Authorization: `Bearer ${token}`,
++      'Content-Type': 'application/json',
++    },
++    body: JSON.stringify({ authorizedDomains: next }),
++  },
++);
++// → HTTP 200
++```
++
++Verify again with the same public endpoint used during diagnosis:
++
++```json
++"authorizedDomains": [
++  "gen-lang-client-0006151437.firebaseapp.com",
++  "gen-lang-client-0006151437.web.app",
++  "ais-dev-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app",
++  "ais-pre-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app",
++  "ais-mob-6sru3d2ifkcm6h7bms52tw-195035469016.asia-northeast1.run.app",
++  "pinnote.shday.app"
++]
++```
++
++### The wildcard lesson
++
++PinNote's app-level guard deliberately allows **every** `*.shday.app` subdomain over https (for example `pinnote.shday.app`, `staging.shday.app`) — a deliberate choice so the team never has to edit code when adding a subdomain. But on the Firebase side, *Authorized domains* **does not support wildcards**: each host must be listed by name.
++
++The practical consequence: adding a new subdomain to the ecosystem needs no code change, but you **must** add that exact host to the Firebase allowlist before Google Sign-In runs on it. Code and server config are two different lists serving two different purposes — one list for smooth UX, one list for security. Confusing the two lists is exactly the origin of the original bug.
++
++## 7. The tricky question: so what about the Google OAuth client?
++
++This is where many people (including the author of this article at first) go around in circles. The classic Firebase/Google checklist usually lists both jobs:
++
++1. Add the domain to Firebase **Authorized domains**.
++2. Add the domain to the Google Cloud OAuth Web client (**Authorized JavaScript origins** + **Authorized redirect URIs**).
++
++When you actually start job (2), a series of practical questions appears:
++
++- Does the classic OAuth web client have a public API to manage it? **No.** The command `gcloud iam oauth-clients` sounds very similar but manages a completely different resource (Workforce/IAM OAuth clients — whose list in this project is empty). The classic client can only be edited through the Cloud Console.
++- So if the API is unreachable, does the flow break?
++
++Instead of guessing, verify with a curl to Google's authorization endpoint, using the exact `client_id` from the config and the exact `redirect_uri` the Firebase handler uses:
++
++```bash
++curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
++  'https://accounts.google.com/o/oauth2/v2/auth' \
++  --data-urlencode 'client_id=850919217905-234hmkon9eou7fms63utmcedgdkvrb8i.apps.googleusercontent.com' \
++  --data-urlencode 'response_type=code' \
++  --data-urlencode 'redirect_uri=https://gen-lang-client-0006151437.firebaseapp.com/__/auth/handler' \
++  --data-urlencode 'scope=openid email profile'
++# → 302 https://accounts.google.com/v3/signin/identifier?...   (account chooser)
++# → NOT a redirect_uri_mismatch
++```
++
++Result: `302` to the account chooser screen. That means `https://gen-lang-client-0006151437.firebaseapp.com/__/auth/handler` was **already present** in the Web client's allowlist — Firebase added it automatically when the Google provider was enabled.
++
++The underlying reason: Firebase Auth does **not** run OAuth directly from your app's origin. The popup/redirect opens the handler on `authDomain`; that handler is what talks to Google with the `client_id`. So the "origin Firebase checks" is your app's domain in *Authorized domains* (layer 2), not the Web client's JS origin (layer 3).
++
++> **Make the distinction clear:** layer-3 JavaScript origins matter if you use Google Identity Services directly (`google.accounts.id.initialize`) from your own origin. With Firebase popup/redirect through the handler, it is a "complete the checklist" addition, not a blocking condition. Adding `https://pinnote.shday.app` to JS origins in the Cloud Console is still worth doing when you get the chance — but don't let it delay fixing layer 2, the thing actually blocking users.
++
++> **Lesson:** when a checklist tells you to do two things, verify which one actually blocks the flow. A 10-second experimental curl beats an hour of guessing from documentation.
++
++## 8. Fixing the code layer: choose the flow by environment, not by habit
++
++With layer 2 cleared, the rest is making layer 1 decent on every real environment. The new strategy faces one truth head-on: **there is no single sign-in flow that is right for every browser.**
++
++### 8.1. Environment → flow matrix
++
++| Environment | Popup | Redirect | Decision |
++|---|:---:|:---:|---|
++| Desktop Chrome/Edge/Firefox/Safari | ✅ | ✅ | Popup (no page navigation, best UX) |
++| Mobile Safari, iOS Chrome (CriOS) | ❌ usually blocked | ✅ | Redirect from the start |
++| iPadOS (desktop UA + touch) | ❌ usually blocked | ✅ | Redirect (detected via `maxTouchPoints`) |
++| In-app browser: Facebook, Instagram, Line, Zalo, WeChat, Android WebView | ❌ blocked | ❌ cookies partitioned | Stop early, guide the user to Safari/Chrome |
++| Chrome Extension popup (`chrome-extension://`) | ✅ keep the old flow | — | No change |
++
++### 8.2. Decision diagram
++
++```mermaid
++flowchart TD
++    S["Click Sign in with Google"] --> G{"Host on the app allowlist?<br/>configured host · localhost ·<br/>https *.shday.app"}
++    G -->|"No"| E1["auth/unauthorized-domain<br/>with guidance back to<br/>https://pinnote.shday.app"]
++    G -->|"Yes"| IA{"In-app browser?<br/>FB / IG / Line / Zalo / WebView"}
++    IA -->|"Yes"| E2["auth/in-app-browser<br/>Guide to open in<br/>Safari / Chrome"]
++    IA -->|"No"| MS{"Mobile Safari<br/>or iOS?"}
++    MS -->|"Yes"| R["signInWithRedirect<br/>getRedirectResult on return"]
++    MS -->|"No"| P["signInWithPopup"]
++    P -->|"auth/popup-blocked<br/>or popup unsupported"| R
++    P -->|"After sign-in"| OK["Profile + ID token<br/>synced to the Extension"]
++    R --> OK
++```
++
++### 8.3. Detecting the environment by user-agent — with verification
++
++```typescript
++export function isInAppBrowser(userAgent = navigator.userAgent): boolean {
++  return (
++    /micromessenger|fban|fbav|instagram|line\/|tiktok|musical_ly|linkedin|snapchat|zalo/i.test(userAgent) ||
++    /; wv\)/.test(userAgent) ||   // Android WebView marker
++    /\bwv\b/.test(userAgent)
++  );
++}
++
++export function isMobileSafariFamily(userAgent = navigator.userAgent): boolean {
++  const isIosDevice = /iphone|ipad|ipod/i.test(userAgent);
++  // iPadOS 13+ masquerades as a Mac desktop — distinguish by multi-touch
++  const isIpadOsDesktopUa =
++    /macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
++  return (isIosDevice || isIpadOsDesktopUa) && /applewebkit|safari|crios|fxios/i.test(userAgent);
++}
++```
++
++The noteworthy case is iPadOS: since version 13, Safari on iPad sends a user-agent identical to a Mac. The only reliable way to tell them apart is `navigator.maxTouchPoints > 1` — a small detail, but without it every iPad falls into the popup branch, which is frequently blocked.
++
++### 8.4. Popup-blocked is no longer the end of the road
++
++Previously, `auth/popup-blocked` ended with an error message. Now it is a strategy-switching signal:
++
++```typescript
++try {
++  result = await signInWithPopup(auth, googleProvider);
++} catch (error) {
++  const code = /* … extract error.code … */;
++  if (code === 'auth/popup-blocked' ||
++      code === 'auth/operation-not-supported-in-this-environment') {
++    return await startRedirectSignIn(); // automatic fallback; the user need not handle it
++  }
++  throw error;
++}
++```
++
++And the redirect flow's result is "caught" at the subscription layer instead of the button layer — because after a redirect, the page reloads from scratch and the button no longer exists to receive the result:
++
++```typescript
++function consumeRedirectResult(onProfileChange) {
++  if (redirectResultHandled) return;      // handle exactly once / once per page load
++  redirectResultHandled = true;
++  getRedirectResult(auth).then((result) => {
++    if (!result) return;
++    cachedAccessToken = GoogleAuthProvider.credentialFromResult(result)?.accessToken ?? null;
++    const profile = extractGoogleProfile(result.user);
++    syncExtensionPublicProfile(profile);  // sync to chrome.storage.local
++    onProfileChange(profile);
++  }).catch(() => { /* no pending redirect — pass quietly */ });
++}
++```
++
++The caller (`handleGoogleSignIn`) was also updated to understand the new result shape: when `redirectInitiated` is `true`, it only shows a "Redirecting to Google…" toast and yields the stage to browser navigation; the profile will be filled in by the subscription above when the user returns.
++
++### 8.5. In-app browser: better to stop early than fail quietly
++
++This is the most important design decision of the whole fix. Inside a Facebook/Instagram/Zalo webview, neither popup nor redirect can complete because cookies are partitioned and storage is locked. Trying anyway ("just to see") only creates a confusing broken experience. Instead, the app detects this environment *before* touching Firebase, throws the dedicated error code `auth/in-app-browser`, and shows specific guidance:
++
++> *"This in-app browser blocks Google Sign-In. Open this page in Safari or Chrome (⋯ menu → "Open in browser") and sign in there — your notes remain available as a guest here."*
++
++Note the final detail: remind the user they can still use guest mode. A good error message states three things clearly — what happened, why, and what to do next (with an escape hatch).
++
++### 8.6. Error mapping: from one generic sentence to a map
++
++`mapGoogleAuthError` was extended so each Firebase error code gets an actionable message, instead of collapsing into one default sentence:
++
++| Error code | New message (abridged) |
++|---|---|
++| `auth/popup-blocked` | Tried the redirect fallback; if still broken: allow popups or open in Safari/Chrome |
++| `auth/in-app-browser` | Open the page in Safari/Chrome via the ⋯ menu; guest mode still works |
++| `auth/web-storage-unsupported` | Allow cookies/site data for `pinnote.shday.app` (private mode) |
++| `auth/user-disabled` | The account has been disabled for PinNote; contact an admin or switch accounts |
++| `auth/unauthorized-domain` | Name the exact host missing from Firebase Authorized domains, with the primary URL |
++
++### 8.7. Keeping CLS = 0
++
++None of the changes above add or resize any DOM element: every message goes through the existing toast and auth-error region. Environment detection is a pure function over `navigator.userAgent`; the redirect result is consumed in the existing subscription. Layout shift: **0**.
++
++### 8.8. Cleaning up the TS "monster"
++
++Two call sites in `guideDownloadClient.ts` were fixed to call the real function:
++
++```typescript
++// before
++const idToken = await getGoogleAuthIdToken();        // does not exist → TS2304
++// after
++const idToken = await getFirebaseIdToken();          // the real function from googleAuth.ts
++```
++
++Plus an export alias (`export const getGoogleAuthIdToken = getFirebaseIdToken`) so the old name, if it appears anywhere else, cannot break typechecking again:
++
++```text
++$ npx tsc --noEmit
++# (no output — 0 errors)
++```
++
++## 9. End-to-end verification: evidence, not promises
++
++| Verification item | How it was verified | Result |
++|---|---|---|
++| Firebase approves the domain | GET public project config before/after | `pinnote.shday.app` is in `authorizedDomains` ✅ |
++| OAuth redirect is valid | curl `oauth2/v2/auth` with the handler's `redirect_uri` | `302` account chooser, no `redirect_uri_mismatch` ✅ |
++| TypeScript is clean | `npx tsc --noEmit` | **0 errors** (before: 2) ✅ |
++| Production build | `npm run build` | Pass ✅ |
++| In-app browser detection | Tested 4 real UAs (FB iOS, WeChat Android, Instagram, Android WebView) | Detected 4/4 correctly ✅ |
++| Mobile Safari detection | Tested iPhone Safari, CriOS, iPadOS-touch UAs | Correct; desktop Safari/Chrome not misclassified ✅ |
++| Error message mapping | Called `mapGoogleAuthError` with each code | Correct actionable content ✅ |
++| Server starts with new code | Ran `tsx server.ts`, called `/api/v1/health`, tried OPTIONS preflight | Clean `200` / `204` ✅ |
++| Production site is alive | `curl https://pinnote.shday.app/` | `200` ✅ |
++
++One step only a human can do: open `https://pinnote.shday.app/auth` in a real browser, click **Sign in with Google**, and watch the account chooser appear instead of the popup slamming shut. Every automated check above points at that moment.
++
++Sequence diagram of one successful sign-in after the fix:
++
++```mermaid
++sequenceDiagram
++    actor U as User
++    participant P as pinnote.shday.app (PWA)
++    participant F as Firebase Auth
++    participant G as Google OAuth
++    participant X as Chrome Extension
++
++    rect rgb(232, 240, 254)
++    Note over U,P: Layer 1 — the app picks the flow by environment
++    U->>P: Click "Sign in with Google"
++    P->>P: Host ∈ allowlist? In-app? Mobile Safari?
++    end
++    rect rgb(254, 247, 224)
++    Note over P,F: Layer 2 — Firebase checks authorized domains
++    P->>F: signInWithPopup / Redirect<br/>(origin: pinnote.shday.app)
++    F->>F: pinnote.shday.app ∈ Authorized domains ✓
++    end
++    rect rgb(234, 247, 238)
++    Note over F,G: Layer 3 — Google checks redirect_uri
++    F->>G: redirect_uri = authDomain/__/auth/handler
++    G-->>U: Account chooser
++    U->>G: Pick account & consent
++    G->>F: Authorization code
++    end
++    F->>P: User credential + ID token
++    P->>X: chrome.storage.local ← public profile (contains no token)
++    P-->>U: Signed in, PWA ↔ Extension synced
++```
++
++## 10. Classic misunderstandings about this error
++
++| Misunderstanding | Reality |
++|---|---|
++| "`auth/unauthorized-domain` is a code bug; fix it in the repo and done" | This is Firebase's server-side decision about *Authorized domains*. Code can only detect it early and communicate better. |
++| "Adding `pinnote.shday.app` to Google OAuth JS origins is mandatory" | With Firebase popup/redirect, the handler runs on `authDomain` — what blocks you is Firebase Authorized domains. JS origins are only needed when using Google Identity Services directly. |
++| "Wildcards like `*.shday.app` work in Firebase" | No. Firebase Authorized domains only accepts concrete hosts. Wildcards are a concept of the app-level guard in code. |
++| "If the popup is blocked, the user just allows popups and done" | On mobile Safari and in-app browsers, popups are impossible in principle. You need the redirect flow, or guidance to switch to a system browser. |
++| "A few old TS errors are fine, later" | An error on the ID-token path is a disguised auth error. The typecheck baseline must be 0 and stay at 0. |
++| "The API key in the bundle is exposed, so it's unsafe" | Firebase API keys are designed to be public. The real protective fence is Authorized domains + the server-side OAuth client list. |
++
++## 11. Runbook: next time you add a new `*.shday.app` subdomain, what do you do?
++
++Thanks to the app-level guard accepting every `https://<label>.shday.app`, adding a new subdomain **needs no code change**. But for Google Sign-In to work on that host, exactly two server-side steps are required:
++
++```mermaid
++flowchart TD
++    A["New subdomain exists<br/>e.g. docs.shday.app"] --> B["App guard lets it through<br/>(no code deploy needed)"]
++    B --> C["PATCH Identity Platform<br/>config?updateMask=authorizedDomains<br/>add the exact host: docs.shday.app"]
++    C --> D["GET public project config<br/>confirm the host appears"]
++    D --> E["Open https://docs.shday.app/auth<br/>click Sign in with Google<br/>confirm the account chooser appears"]
++    E --> F{"Done"}
++```
++
++Reusable commands — copy the template, swap each host:
++
++```bash
++# 1) Read the current state (never rewrite the list from memory)
++curl 'https://identitytoolkit.googleapis.com/v1/projects?key=<API_KEY>'
++
++# 2) PATCH to add the host (access token from firebase-tools login, cloud-platform scope)
++#    PATCH https://identitytoolkit.googleapis.com/admin/v2/projects/<PROJECT>/config?updateMask=authorizedDomains
++#    Body: { "authorizedDomains": [...the old list..., "<new-host>"] }
++
++# 3) Read it back to confirm (this step is never skipped)
++curl 'https://identitytoolkit.googleapis.com/v1/projects?key=<API_KEY>'
++```
++
++> **The runbook's golden rule:** the "read → keep → add → read back" policy applies to every allowlist. Most serious configuration incidents come from rewriting a list from memory and accidentally deleting an old entry.
++
++## 12. Five lessons to take away
++
++1. **Locate the error's layer before fixing.** The code/Firebase/Google OAuth layers are independent; fixing the wrong layer is wasted work however beautiful the code.
++2. **Read server data before reading your own code.** One GET to the public config endpoint answers more decisively than hours of reasoning from error messages.
++3. **Cheap experiments beat speculation.** One curl testing the `redirect_uri` answered "is the OAuth client complete?" more precisely than any checklist documentation.
++4. **Design for the worst environment, not the nicest.** Mobile Safari blocks popups, in-app browsers break cookies — the sign-in flow needs a redirect fallback and a clear system-switch message, not one generic notice.
++5. **Keep the baseline at 0.** TypeScript errors are never "for later": today one sits in the guide-download ID-token function, tomorrow it can sit right in the middle of the sign-in flow.
++
++---
++
++### Appendix: the commands used in this article
++
++```bash
++# Firebase Authorized domains status (read-only, no token needed)
++curl 'https://identitytoolkit.googleapis.com/v1/projects?key=<API_KEY>'
++
++# Check whether the OAuth client's redirect_uri is valid
++curl -o /dev/null -w '%{http_code}\n' \
++  'https://accounts.google.com/o/oauth2/v2/auth?client_id=<CLIENT_ID>&response_type=code&redirect_uri=<ENCODED_HANDLER_URI>&scope=openid%20email'
++
++# CLI sign-in (device-code flow: open URL, approve, paste code back)
++firebase login
++firebase login <authorizationCode>
++
++# Verify types & build
++npx tsc --noEmit
++npm run build
++```
++
++### References
++
++- Firebase — the `auth/unauthorized-domain` error and adding an authorized domain: <https://firebase.google.com/docs/auth/web/google-signin>
++- Firebase — adding a custom domain to Authorized domains: <https://firebase.google.com/docs/auth/web/custom-domain>
++- Identity Platform Admin API (config update): <https://cloud.google.com/identity-platform/docs/reference/admin/rest/v2/projects/updateConfig>
++- Firebase — popup/redirect flows and mobile recommendations: <https://firebase.google.com/docs/auth/web/authenticating>
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index b4be6dc..b029c37 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -7,6 +7,7 @@ import type {
+   UserRole,
+ } from '../types/admin';
+ import techblog1Body from '../content/techblog1.md?raw';
++import techblog1EnBody from '../content/techblog1.en.md?raw';
+ import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
+ import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
+ import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
+@@ -20,6 +21,7 @@ import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pi
+ import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
+ import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
+ import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md?raw';
++import blogCveCweEnBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md?raw';
+ import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
+ import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
+ 
+@@ -346,7 +348,7 @@ export function createInitialAdminState(): AdminStoreState {
+         excerptEn:
+           'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
+         bodyVi: techblog1Body,
+-        bodyEn: '',
++        bodyEn: techblog1EnBody,
+         tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
+         status: 'published',
+         featured: true,
+@@ -492,12 +494,13 @@ export function createInitialAdminState(): AdminStoreState {
+         id: 'blog-cve-cwe-test-id',
+         slug: 'cve-vs-cwe-va-format-ma-dinh-danh-test',
+         titleVi: 'CVE vs CWE: Phân biệt và format mã định danh thống nhất cho mọi loại test',
+-        titleEn: '',
++        titleEn: 'CVE vs CWE: Telling Them Apart + One Unified Test ID Format',
+         excerptVi:
+           'CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE.',
+-        excerptEn: '',
++        excerptEn:
++          'CVE and CWE are two different things, and security tests do not necessarily need a CVE.',
+         bodyVi: blogCveCweViBody,
+-        bodyEn: '',
++        bodyEn: blogCveCweEnBody,
+         tags: ['security', 'testing', 'cve', 'cwe', 'qa'],
+         status: 'published',
+         featured: false,
+````
+
 ## [prm208-blog-vi-forest-ink] Hot-fix màu chữ tiếng Việt trong bài blog: Forest Primary #1B4332 theo Brand Identity
 <!-- coding-task id=prm208-blog-vi-forest-ink -->
 

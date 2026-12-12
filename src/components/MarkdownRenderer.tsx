@@ -14,6 +14,11 @@ interface MarkdownRendererProps {
   compact?: boolean;
   /** Overrides the default ink class for headings/body text (e.g. blog VI blocks in Forest ink). */
   inkClassName?: string;
+  /**
+   * Long-form blog typography scale (docs/brand-kit.md §4): larger measure,
+   * airier leading and heading rhythm. Default keeps the workspace scale.
+   */
+  prose?: 'blog';
   /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
   headingIdPrefix?: string;
 }
@@ -156,6 +161,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   compact = false,
   headingIdPrefix = '',
   inkClassName,
+  prose,
 }) => {
   if (!content.trim()) {
     return (
@@ -177,8 +183,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     return count === 0 ? base : `${base}-${count + 1}`;
   };
 
+  const isBlogProse = prose === 'blog';
+
   return (
-    <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
+    <div className={compact ? 'space-y-1.5' : isBlogProse ? 'space-y-3' : 'space-y-2'}>
       {nodes.map((node) => {
         if (node.kind === 'code') {
           return (
@@ -238,7 +246,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <h1
               key={key}
               id={nextHeadingId(line.body)}
-              className={`m-0 text-[22px] font-bold leading-[1.3] tracking-tight ${inkClass}`}
+              className={`${isBlogProse ? 'mt-10 mb-4 first:mt-0 text-[28px] leading-[1.25] tracking-[-0.02em]' : 'm-0 text-[22px] leading-[1.3] tracking-tight'} font-bold ${inkClass}`}
             >
               <InlineSpans text={line.body} />
             </h1>
@@ -250,7 +258,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <h2
               key={key}
               id={nextHeadingId(line.body)}
-              className={`m-0 text-[18px] font-bold leading-[1.35] tracking-tight ${inkClass}`}
+              className={`${isBlogProse ? 'mt-10 mb-3 first:mt-0 text-[21px] leading-[1.3] tracking-[-0.015em]' : 'm-0 text-[18px] leading-[1.35] tracking-tight'} font-bold ${inkClass}`}
             >
               <InlineSpans text={line.body} />
             </h2>
@@ -262,7 +270,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <h3
               key={key}
               id={nextHeadingId(line.body)}
-              className={`m-0 text-[15px] font-semibold leading-[1.4] ${inkClass}`}
+              className={`${isBlogProse ? 'mt-8 mb-2 first:mt-0 text-[17px] leading-[1.4] tracking-[-0.01em]' : 'm-0 text-[15px] leading-[1.4]'} font-semibold ${inkClass}`}
             >
               <InlineSpans text={line.body} />
             </h3>
@@ -277,7 +285,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <blockquote
               key={key}
-              className="m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 py-1.5 text-[13px] leading-[1.55] text-[#202124]"
+              className={`m-0 border-l-[3px] border-l-[#4285F4] bg-[#F8F9FA] px-3 ${isBlogProse ? 'py-2.5 text-[14px] leading-[1.7]' : 'py-1.5 text-[13px] leading-[1.55]'} text-[#202124]`}
             >
               <InlineSpans text={line.body} />
             </blockquote>
@@ -288,11 +296,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           return (
             <div
               key={key}
-              className={`flex items-start gap-2 pl-1.5 text-[13px] leading-[1.55] ${inkClass}`}
+              className={`flex items-start gap-2 pl-1.5 ${isBlogProse ? 'text-[15px] leading-[1.7]' : 'text-[13px] leading-[1.55]'} ${inkClass}`}
             >
               <span
                 aria-hidden="true"
-                className="w-1.5 h-1.5 mt-[7px] bg-[#4285F4] shrink-0"
+                className={`w-1.5 h-1.5 ${isBlogProse ? 'mt-[9px]' : 'mt-[7px]'} bg-[#4285F4] shrink-0`}
               />
               <span className="flex-1 min-w-0 break-words">
                 <InlineSpans text={line.body} />
@@ -347,7 +355,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         return (
           <p
             key={key}
-            className={`m-0 text-[13px] leading-[1.6] break-words ${inkClass}`}
+            className={`m-0 ${isBlogProse ? 'text-[15px] leading-[1.75] tracking-[0.005em]' : 'text-[13px] leading-[1.6]'} break-words ${inkClass}`}
           >
             <InlineSpans text={line.body} />
           </p>

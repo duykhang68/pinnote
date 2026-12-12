@@ -513,16 +513,16 @@ export const BlogView: React.FC<BlogViewProps> = ({
         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
         <div className="max-w-[75ch]">
           {bilingualBlocks ? (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {bilingualBlocks.map((pair, i) => (
                 <React.Fragment key={i}>
-                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" />
-                  <MarkdownRenderer content={pair.en} />
+                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" prose="blog" />
+                  <MarkdownRenderer content={pair.en} prose="blog" />
                 </React.Fragment>
               ))}
             </div>
           ) : (
-            <MarkdownRenderer content={activeBody} />
+            <MarkdownRenderer content={activeBody} prose="blog" />
           )}
         </div>
 

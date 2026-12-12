@@ -236,6 +236,16 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
 - Border Radius: 0px !important globally
 - Drop Shadows: None (hierarchy via 1px #DADCE0 borders & 3px active bars)
 - Layout Modes: iPhone Duo (780px 2-column split) & Single Phone (390px)
+
+## 4. Long-form Typography & Spacing (Public Blog /.blog)
+Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit).
+- Measure: max 75ch
+- Body text: 15px / line-height 1.75 / letter-spacing 0.005em
+- H1: 28px / 1.25 / -0.02em, above 40px below 16px
+- H2: 21px / 1.3 / -0.015em, above 40px below 12px
+- H3: 17px / 1.4 / -0.01em, above 32px below 8px
+- Vietnamese blocks ink: Forest Primary #1B4332; English blocks: Primary Ink #202124
+- Blog posts must ship paired VI+EN files with 1:1 markdown blocks (see docs/brand-kit.md sections 5-6)
 `;
     downloadFile('pinnote-brand-kit-v2.md', markdown, 'text/markdown;charset=utf-8');
     onToast('Exported PinNote Brand Kit Summary (.md).');

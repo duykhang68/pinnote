@@ -7,6 +7,7 @@ import type {
   UserRole,
 } from '../types/admin';
 import techblog1Body from '../content/techblog1.md?raw';
+import techblog1EnBody from '../content/techblog1.en.md?raw';
 import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
 import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
 import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
@@ -20,6 +21,7 @@ import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pi
 import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
 import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
 import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md?raw';
+import blogCveCweEnBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md?raw';
 import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
 import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
 
@@ -346,7 +348,7 @@ export function createInitialAdminState(): AdminStoreState {
         excerptEn:
           'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
         bodyVi: techblog1Body,
-        bodyEn: '',
+        bodyEn: techblog1EnBody,
         tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
         status: 'published',
         featured: true,
@@ -492,12 +494,13 @@ export function createInitialAdminState(): AdminStoreState {
         id: 'blog-cve-cwe-test-id',
         slug: 'cve-vs-cwe-va-format-ma-dinh-danh-test',
         titleVi: 'CVE vs CWE: Phân biệt và format mã định danh thống nhất cho mọi loại test',
-        titleEn: '',
+        titleEn: 'CVE vs CWE: Telling Them Apart + One Unified Test ID Format',
         excerptVi:
           'CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE.',
-        excerptEn: '',
+        excerptEn:
+          'CVE and CWE are two different things, and security tests do not necessarily need a CVE.',
         bodyVi: blogCveCweViBody,
-        bodyEn: '',
+        bodyEn: blogCveCweEnBody,
         tags: ['security', 'testing', 'cve', 'cwe', 'qa'],
         status: 'published',
         featured: false,
