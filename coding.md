@@ -51,6 +51,274 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-248] Chế độ test xác minh học thuật dùng một lần cho admin (30 phút)
+<!-- coding-task id=PRM-248 -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 01:54:37 GMT+7 (2026-12-12T18:54:37.615Z)
+- **HEAD lúc ghi:** `94802785102417ec75cbaaf49a8c56c1f64a70d5` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +101 / −18 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** One-shot 30-minute admin test window for academic verification
+- **VI:** Admin (danh sách admin phía server, provider Google, email verified) mở /checkout?plan=student&academic_test=1 → POST /api/v1/academic/verify {test:true} mở cửa sổ test method=admin_test 30 phút: thẻ verified hiện giờ hết hạn, checkout Student và webhook Polar được chấp nhận trong cửa sổ. Dòng D1 giữ method admin_test vĩnh viễn nên không mở lại được; hết hạn thì về luật miền bình thường (NOT_ACADEMIC_DOMAIN), webhook sau hạn bị giữ. Không hard-code email. Harness 39/39 PASS.
+- **EN:** An admin (server-side admin list, Google provider, verified email) opening /checkout?plan=student&academic_test=1 sends POST /api/v1/academic/verify {test:true}, opening a 30-minute method=admin_test window: the verified card shows the expiry, Student checkout and the Polar webhook are accepted within it. The D1 row keeps method admin_test forever so it can never reopen; after expiry the normal domain rules apply (NOT_ACADEMIC_DOMAIN) and late webhooks are held. No hard-coded email. Harness 39/39 PASS.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/CheckoutView.tsx` | 28 | 5 |
+| M | `src/lib/academicClient.ts` | 13 | 5 |
+| M | `worker/index.ts` | 60 | 8 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index dc8e59b..51d6432 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -83,6 +83,15 @@ function readPlanFromUrl(): PricingPlanId {
+   }
+ }
+ 
++/** PRM-248: `?academic_test=1` asks for the one-shot admin test window (server enforces admin + once). */
++function readAcademicTestFlag(): boolean {
++  try {
++    return new URLSearchParams(window.location.search).get('academic_test') === '1';
++  } catch {
++    return false;
++  }
++}
++
+ function readSuccessFromUrl(): boolean {
+   try {
+     return new URLSearchParams(window.location.search).get('status') === 'success';
+@@ -134,9 +143,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   const [academic, setAcademic] = useState<AcademicVerifyResult | 'checking' | null>(null);
+   const [academicNonce, setAcademicNonce] = useState(0);
+   const localAcademic = classifyAcademicEmail(googleProfile?.email);
++  // Admin test mode skips the local pre-check so the Worker can decide.
++  const [academicTestMode] = useState(() => readAcademicTestFlag());
++  const adminTest = academicTestMode && Boolean(googleProfile?.isAdmin);
+   const studentRejectCode: AcademicRejectCode | null = planId !== 'student' || !googleProfile
+     ? null
+-    : !localAcademic.ok
++    : !localAcademic.ok && !adminTest
+       ? localAcademic.code
+       : academic && academic !== 'checking' && academic.status === 'rejected'
+         ? academic.code
+@@ -171,20 +183,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   }, []);
+ 
+   useEffect(() => {
+-    if (planId !== 'student' || !googleProfile?.sub || !localAcademic.ok) {
++    if (planId !== 'student' || !googleProfile?.sub || (!localAcademic.ok && !adminTest)) {
+       setAcademic(null);
+       return;
+     }
+     let alive = true;
+     setAcademic('checking');
+-    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en').then((result) => {
++    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en', { adminTest }).then((result) => {
+       if (alive) setAcademic(result);
+     });
+     return () => {
+       alive = false;
+     };
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce]);
++  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce, adminTest]);
+ 
+   // PRM-153: default to the Polar tab when Polar is live and VietQR has no
+   // configured receiver — only until the user picks a tab themselves.
+@@ -925,6 +937,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   );
+ };
+ 
++function formatAcademicExpiry(iso: string | null): string {
++  const t = iso ? Date.parse(iso) : NaN;
++  if (!Number.isFinite(t)) return '—';
++  return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' GMT+7';
++}
++
+ /** PRM-247: fixed-height academic verification card (CLS = 0). */
+ const AcademicStatusCard: React.FC<{
+   signedIn: boolean;
+@@ -966,7 +984,12 @@ const AcademicStatusCard: React.FC<{
+         <span>
+           <strong className="block">{pick({ vi: 'Đã xác minh email học thuật', en: 'Academic email verified' })}</strong>
+           <span className="text-[#3C4043]">
+-            {pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
++            {academic.method === 'admin_test'
++              ? pick({
++                  vi: `${academic.email} · chế độ test admin dùng một lần, hết hạn lúc ${formatAcademicExpiry(academic.expiresAt)}`,
++                  en: `${academic.email} · one-time admin test, expires at ${formatAcademicExpiry(academic.expiresAt)}`,
++                })
++              : pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
+           </span>
+         </span>
+       </div>
+diff --git a/src/lib/academicClient.ts b/src/lib/academicClient.ts
+index 4c26c45..50e5fdd 100644
+--- a/src/lib/academicClient.ts
++++ b/src/lib/academicClient.ts
+@@ -7,11 +7,12 @@ import { isAcademicRejectCode, type AcademicRejectCode } from './academicEligibi
+  * the authority; this only renders its verdict.
+  */
+ export type AcademicVerifyResult =
+-  | { status: 'verified'; email: string; domain: string; verifiedAt: string }
++  | { status: 'verified'; email: string; domain: string; verifiedAt: string; method: string; expiresAt: string | null }
+   | { status: 'rejected'; code: AcademicRejectCode; domain: string; title: string; message: string }
+   | { status: 'error'; message: string };
+ 
+-export async function verifyAcademicAccount(lang: 'vi' | 'en'): Promise<AcademicVerifyResult> {
++/** `adminTest` (PRM-248) asks to open the one-shot 30-min admin test window; ignored for non-admins. */
++export async function verifyAcademicAccount(lang: 'vi' | 'en', opts: { adminTest?: boolean } = {}): Promise<AcademicVerifyResult> {
+   const unreachable = lang === 'en'
+     ? 'Could not reach the verification server — try again in a moment.'
+     : 'Không kết nối được máy chủ xác minh — thử lại sau giây lát.';
+@@ -23,15 +24,22 @@ export async function verifyAcademicAccount(lang: 'vi' | 'en'): Promise<Academic
+     const resp = await fetch('/api/v1/academic/verify', {
+       method: 'POST',
+       headers: { Authorization: `Bearer ${token}`, 'Accept-Language': lang, 'Content-Type': 'application/json' },
+-      body: '{}',
++      body: JSON.stringify(opts.adminTest ? { test: true } : {}),
+     });
+     const body = (await resp.json().catch(() => null)) as {
+       ok?: boolean;
+-      data?: { status?: string; email?: string; domain?: string; verifiedAt?: string };
++      data?: { status?: string; email?: string; domain?: string; verifiedAt?: string; method?: string; expiresAt?: string | null };
+       error?: { code?: string; title?: string; message?: string };
+     } | null;
+     if (resp.ok && body?.ok && body.data?.status === 'verified') {
+-      return { status: 'verified', email: String(body.data.email || ''), domain: String(body.data.domain || ''), verifiedAt: String(body.data.verifiedAt || '') };
++      return {
++        status: 'verified',
++        email: String(body.data.email || ''),
++        domain: String(body.data.domain || ''),
++        verifiedAt: String(body.data.verifiedAt || ''),
++        method: String(body.data.method || 'google_sso_domain'),
++        expiresAt: body.data.expiresAt ? String(body.data.expiresAt) : null,
++      };
+     }
+     const code = body?.error?.code;
+     if (resp.status === 403 && isAcademicRejectCode(code)) {
+diff --git a/worker/index.ts b/worker/index.ts
+index 3f32cc8..efed733 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -521,9 +521,28 @@ function handlePolarStatus(env: Env): Response {
+ // Google SSO identity (provider + verified flag) + strict academic domain
+ // check, then a D1 binding of the academic email to exactly one Google sub.
+ type AcademicCheck =
+-  | { ok: true; email: string; domain: string; verifiedAt: string }
++  | { ok: true; email: string; domain: string; verifiedAt: string; method: 'google_sso_domain' | 'admin_test'; expiresAt?: string }
+   | { ok: false; code: AcademicRejectCode | 'ACADEMIC_STORE_UNAVAILABLE'; domain: string };
+ 
++// PRM-248: one-shot admin test window. A verified admin (server-side admin
++// list, Google provider) may start it exactly once via
++// POST /api/v1/academic/verify {"test":true}; it then counts as a verified
++// academic binding for 30 minutes (method 'admin_test'). The row keeps
++// method 'admin_test' forever after, so the window can never be reopened —
++// once it lapses the account falls back to the normal domain rules.
++const ACADEMIC_ADMIN_TEST_MS = 30 * 60_000;
++type AdminTestState = { state: 'none' } | { state: 'active'; startedAt: string } | { state: 'used' };
++async function readAdminTestState(db: D1Database, sub: string, nowMs: number): Promise<AdminTestState> {
++  const row = await db.prepare('SELECT status, method, verified_at FROM academic_verifications WHERE google_sub = ?').bind(sub)
++    .first<{ status: string; method: string; verified_at: string | null }>();
++  if (!row || row.method !== 'admin_test') return { state: 'none' };
++  const started = row.verified_at ? Date.parse(row.verified_at) : NaN;
++  if (row.status === 'verified' && Number.isFinite(started) && nowMs - started < ACADEMIC_ADMIN_TEST_MS) {
++    return { state: 'active', startedAt: row.verified_at as string };
++  }
++  return { state: 'used' };
++}
++
+ async function recordAcademicRejection(db: D1Database, sub: string, domain: string, code: string, nowIso: string): Promise<void> {
+   // Rejected rows keep only domain + reason (no email) and drop any earlier
+   // binding: the binding always follows the account's current identity.
+@@ -535,12 +554,34 @@ async function recordAcademicRejection(db: D1Database, sub: string, domain: stri
+   ).bind(sub, domain.slice(0, 253), code, nowIso, nowIso).run();
+ }
+ 
+-async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicCheck> {
++async function verifyAcademicBinding(env: Env, who: Identity, opts: { startAdminTest?: boolean } = {}): Promise<AcademicCheck> {
+   const db = env.PINNOTE_DB;
+   const verdict = evaluateAcademicIdentity({ email: who.email, emailVerified: who.emailVerified, provider: who.provider });
+   if (!db) return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
+-  const nowIso = new Date().toISOString();
++  const nowMs = Date.now();
++  const nowIso = new Date(nowMs).toISOString();
+   try {
++    if (who.isAdmin && who.emailVerified && who.provider === 'google.com') {
++      const test = await readAdminTestState(db, who.sub, nowMs);
++      if (test.state === 'active') {
++        await db.prepare('UPDATE academic_verifications SET attempts = attempts + 1, last_checked_at = ? WHERE google_sub = ?').bind(nowIso, who.sub).run();
++        return { ok: true, email: who.email, domain: verdict.domain, verifiedAt: test.startedAt, method: 'admin_test',
++          expiresAt: new Date(Date.parse(test.startedAt) + ACADEMIC_ADMIN_TEST_MS).toISOString() };
++      }
++      if (test.state === 'none' && opts.startAdminTest) {
++        await db.prepare(
++          `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, method, attempts, verified_at, last_checked_at, created_at)
++           VALUES (?, ?, ?, 'verified', NULL, 'admin_test', 1, ?, ?, ?)
++           ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email, domain = excluded.domain, status = 'verified', reason = NULL,
++             method = 'admin_test', attempts = academic_verifications.attempts + 1, verified_at = excluded.verified_at,
++             last_checked_at = excluded.last_checked_at`
++        ).bind(who.sub, who.email, verdict.domain, nowIso, nowIso, nowIso).run();
++        return { ok: true, email: who.email, domain: verdict.domain, verifiedAt: nowIso, method: 'admin_test',
++          expiresAt: new Date(nowMs + ACADEMIC_ADMIN_TEST_MS).toISOString() };
++      }
++      // 'used' (or no test requested): normal rules below; a rejection keeps
++      // method 'admin_test' on the row, so the window stays consumed.
++    }
+     if (!verdict.ok) {
+       await recordAcademicRejection(db, who.sub, verdict.domain, verdict.code, nowIso);
+       return { ok: false, code: verdict.code, domain: verdict.domain };
+@@ -573,7 +614,7 @@ async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicC
+     }
+     const row = await db.prepare('SELECT verified_at FROM academic_verifications WHERE google_sub = ?').bind(who.sub)
+       .first<{ verified_at: string | null }>();
+-    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso };
++    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso, method: 'google_sso_domain' };
+   } catch {
+     return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
+   }
+@@ -597,17 +638,28 @@ async function handleAcademicVerify(request: Request, env: Env): Promise<Respons
+   const lang = requestLang(request);
+   const who = await verifyIdentity(request, env);
+   if (!who) return needAuth(lang);
+-  const check = await verifyAcademicBinding(env, who);
++  let startAdminTest = false;
++  try {
++    const body = JSON.parse((await request.text()) || '{}') as { test?: unknown };
++    startAdminTest = body?.test === true;
++  } catch { /* empty / invalid body = plain verification */ }
++  const check = await verifyAcademicBinding(env, who, { startAdminTest });
+   if (!check.ok) return academicRejectResponse(check, lang);
+   return json({
+     ok: true,
+-    data: { status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt, method: 'google_sso_domain', boundTo: 'google' },
++    data: {
++      status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt,
++      method: check.method, expiresAt: check.expiresAt ?? null, boundTo: 'google',
++    },
+   });
+ }
+ 
+ async function academicBindingVerified(db: D1Database, sub: string): Promise<boolean> {
+-  const row = await db.prepare("SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' LIMIT 1")
+-    .bind(sub).first<{ ok: number }>();
++  // PRM-248: an admin test binding only counts inside its 30-minute window.
++  const cutoff = new Date(Date.now() - ACADEMIC_ADMIN_TEST_MS).toISOString();
++  const row = await db.prepare(
++    "SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' AND (method <> 'admin_test' OR verified_at > ?) LIMIT 1"
++  ).bind(sub, cutoff).first<{ ok: number }>();
+   return Boolean(row?.ok);
+ }
+```
+
 ## [PRM-247] Xác minh email học thuật cho gói Student ngay tại checkout, gắn với tài khoản Google
 <!-- coding-task id=PRM-247 -->
 

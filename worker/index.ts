@@ -521,8 +521,27 @@ function handlePolarStatus(env: Env): Response {
 // Google SSO identity (provider + verified flag) + strict academic domain
 // check, then a D1 binding of the academic email to exactly one Google sub.
 type AcademicCheck =
-  | { ok: true; email: string; domain: string; verifiedAt: string }
+  | { ok: true; email: string; domain: string; verifiedAt: string; method: 'google_sso_domain' | 'admin_test'; expiresAt?: string }
   | { ok: false; code: AcademicRejectCode | 'ACADEMIC_STORE_UNAVAILABLE'; domain: string };
+
+// PRM-248: one-shot admin test window. A verified admin (server-side admin
+// list, Google provider) may start it exactly once via
+// POST /api/v1/academic/verify {"test":true}; it then counts as a verified
+// academic binding for 30 minutes (method 'admin_test'). The row keeps
+// method 'admin_test' forever after, so the window can never be reopened —
+// once it lapses the account falls back to the normal domain rules.
+const ACADEMIC_ADMIN_TEST_MS = 30 * 60_000;
+type AdminTestState = { state: 'none' } | { state: 'active'; startedAt: string } | { state: 'used' };
+async function readAdminTestState(db: D1Database, sub: string, nowMs: number): Promise<AdminTestState> {
+  const row = await db.prepare('SELECT status, method, verified_at FROM academic_verifications WHERE google_sub = ?').bind(sub)
+    .first<{ status: string; method: string; verified_at: string | null }>();
+  if (!row || row.method !== 'admin_test') return { state: 'none' };
+  const started = row.verified_at ? Date.parse(row.verified_at) : NaN;
+  if (row.status === 'verified' && Number.isFinite(started) && nowMs - started < ACADEMIC_ADMIN_TEST_MS) {
+    return { state: 'active', startedAt: row.verified_at as string };
+  }
+  return { state: 'used' };
+}
 
 async function recordAcademicRejection(db: D1Database, sub: string, domain: string, code: string, nowIso: string): Promise<void> {
   // Rejected rows keep only domain + reason (no email) and drop any earlier
@@ -535,12 +554,34 @@ async function recordAcademicRejection(db: D1Database, sub: string, domain: stri
   ).bind(sub, domain.slice(0, 253), code, nowIso, nowIso).run();
 }
 
-async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicCheck> {
+async function verifyAcademicBinding(env: Env, who: Identity, opts: { startAdminTest?: boolean } = {}): Promise<AcademicCheck> {
   const db = env.PINNOTE_DB;
   const verdict = evaluateAcademicIdentity({ email: who.email, emailVerified: who.emailVerified, provider: who.provider });
   if (!db) return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
-  const nowIso = new Date().toISOString();
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
   try {
+    if (who.isAdmin && who.emailVerified && who.provider === 'google.com') {
+      const test = await readAdminTestState(db, who.sub, nowMs);
+      if (test.state === 'active') {
+        await db.prepare('UPDATE academic_verifications SET attempts = attempts + 1, last_checked_at = ? WHERE google_sub = ?').bind(nowIso, who.sub).run();
+        return { ok: true, email: who.email, domain: verdict.domain, verifiedAt: test.startedAt, method: 'admin_test',
+          expiresAt: new Date(Date.parse(test.startedAt) + ACADEMIC_ADMIN_TEST_MS).toISOString() };
+      }
+      if (test.state === 'none' && opts.startAdminTest) {
+        await db.prepare(
+          `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, method, attempts, verified_at, last_checked_at, created_at)
+           VALUES (?, ?, ?, 'verified', NULL, 'admin_test', 1, ?, ?, ?)
+           ON CONFLICT(google_sub) DO UPDATE SET email = excluded.email, domain = excluded.domain, status = 'verified', reason = NULL,
+             method = 'admin_test', attempts = academic_verifications.attempts + 1, verified_at = excluded.verified_at,
+             last_checked_at = excluded.last_checked_at`
+        ).bind(who.sub, who.email, verdict.domain, nowIso, nowIso, nowIso).run();
+        return { ok: true, email: who.email, domain: verdict.domain, verifiedAt: nowIso, method: 'admin_test',
+          expiresAt: new Date(nowMs + ACADEMIC_ADMIN_TEST_MS).toISOString() };
+      }
+      // 'used' (or no test requested): normal rules below; a rejection keeps
+      // method 'admin_test' on the row, so the window stays consumed.
+    }
     if (!verdict.ok) {
       await recordAcademicRejection(db, who.sub, verdict.domain, verdict.code, nowIso);
       return { ok: false, code: verdict.code, domain: verdict.domain };
@@ -573,7 +614,7 @@ async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicC
     }
     const row = await db.prepare('SELECT verified_at FROM academic_verifications WHERE google_sub = ?').bind(who.sub)
       .first<{ verified_at: string | null }>();
-    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso };
+    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso, method: 'google_sso_domain' };
   } catch {
     return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
   }
@@ -597,17 +638,28 @@ async function handleAcademicVerify(request: Request, env: Env): Promise<Respons
   const lang = requestLang(request);
   const who = await verifyIdentity(request, env);
   if (!who) return needAuth(lang);
-  const check = await verifyAcademicBinding(env, who);
+  let startAdminTest = false;
+  try {
+    const body = JSON.parse((await request.text()) || '{}') as { test?: unknown };
+    startAdminTest = body?.test === true;
+  } catch { /* empty / invalid body = plain verification */ }
+  const check = await verifyAcademicBinding(env, who, { startAdminTest });
   if (!check.ok) return academicRejectResponse(check, lang);
   return json({
     ok: true,
-    data: { status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt, method: 'google_sso_domain', boundTo: 'google' },
+    data: {
+      status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt,
+      method: check.method, expiresAt: check.expiresAt ?? null, boundTo: 'google',
+    },
   });
 }
 
 async function academicBindingVerified(db: D1Database, sub: string): Promise<boolean> {
-  const row = await db.prepare("SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' LIMIT 1")
-    .bind(sub).first<{ ok: number }>();
+  // PRM-248: an admin test binding only counts inside its 30-minute window.
+  const cutoff = new Date(Date.now() - ACADEMIC_ADMIN_TEST_MS).toISOString();
+  const row = await db.prepare(
+    "SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' AND (method <> 'admin_test' OR verified_at > ?) LIMIT 1"
+  ).bind(sub, cutoff).first<{ ok: number }>();
   return Boolean(row?.ok);
 }
 

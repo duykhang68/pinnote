@@ -83,6 +83,15 @@ function readPlanFromUrl(): PricingPlanId {
   }
 }
 
+/** PRM-248: `?academic_test=1` asks for the one-shot admin test window (server enforces admin + once). */
+function readAcademicTestFlag(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('academic_test') === '1';
+  } catch {
+    return false;
+  }
+}
+
 function readSuccessFromUrl(): boolean {
   try {
     return new URLSearchParams(window.location.search).get('status') === 'success';
@@ -134,9 +143,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [academic, setAcademic] = useState<AcademicVerifyResult | 'checking' | null>(null);
   const [academicNonce, setAcademicNonce] = useState(0);
   const localAcademic = classifyAcademicEmail(googleProfile?.email);
+  // Admin test mode skips the local pre-check so the Worker can decide.
+  const [academicTestMode] = useState(() => readAcademicTestFlag());
+  const adminTest = academicTestMode && Boolean(googleProfile?.isAdmin);
   const studentRejectCode: AcademicRejectCode | null = planId !== 'student' || !googleProfile
     ? null
-    : !localAcademic.ok
+    : !localAcademic.ok && !adminTest
       ? localAcademic.code
       : academic && academic !== 'checking' && academic.status === 'rejected'
         ? academic.code
@@ -171,20 +183,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   }, []);
 
   useEffect(() => {
-    if (planId !== 'student' || !googleProfile?.sub || !localAcademic.ok) {
+    if (planId !== 'student' || !googleProfile?.sub || (!localAcademic.ok && !adminTest)) {
       setAcademic(null);
       return;
     }
     let alive = true;
     setAcademic('checking');
-    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en').then((result) => {
+    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en', { adminTest }).then((result) => {
       if (alive) setAcademic(result);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce]);
+  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce, adminTest]);
 
   // PRM-153: default to the Polar tab when Polar is live and VietQR has no
   // configured receiver — only until the user picks a tab themselves.
@@ -925,6 +937,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   );
 };
 
+function formatAcademicExpiry(iso: string | null): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return '—';
+  return new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }) + ' GMT+7';
+}
+
 /** PRM-247: fixed-height academic verification card (CLS = 0). */
 const AcademicStatusCard: React.FC<{
   signedIn: boolean;
@@ -966,7 +984,12 @@ const AcademicStatusCard: React.FC<{
         <span>
           <strong className="block">{pick({ vi: 'Đã xác minh email học thuật', en: 'Academic email verified' })}</strong>
           <span className="text-[#3C4043]">
-            {pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
+            {academic.method === 'admin_test'
+              ? pick({
+                  vi: `${academic.email} · chế độ test admin dùng một lần, hết hạn lúc ${formatAcademicExpiry(academic.expiresAt)}`,
+                  en: `${academic.email} · one-time admin test, expires at ${formatAcademicExpiry(academic.expiresAt)}`,
+                })
+              : pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
           </span>
         </span>
       </div>
