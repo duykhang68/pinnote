@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T03:05:40.676Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T03:10:03.874Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-a67f1a2",
+  "version": "v2026.12.12.33+397.a67f1a2",
+  "publicVersion": "v2026.12.12.33",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 10:10:03 GMT+7",
+  "recordedAtIso": "2026-12-12T03:10:03.835Z",
+  "sha": "a67f1a2dc39ecb2a7bc2f978c93eb9ac900ba5df",
+  "shortSha": "a67f1a2",
+  "ordinal": 397,
+  "runId": "48923449452",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48923449452",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 345,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "a67f1a2",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "add Latest update strip on top of Transaction ledger",
+    "body": ""
+   },
+   {
+    "shortSha": "38802c9",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy cd28583 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 153,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 103,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "cd28583cb642b9ed5cb01672ac630c30ee375ac7"
+ },
  {
   "id": "deploy-cd28583",
   "version": "v2026.12.12.32+395.cd28583",
@@ -16751,6 +16819,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-a67f1a2",
+  "version": "v2026.12.12.33",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — add Latest update strip on top of Transaction ledger",
+  "titleEn": "Hsbc — add Latest update strip on top of Transaction ledger",
+  "changesVi": [
+   "Hsbc — add Latest update strip on top of Transaction ledger"
+  ],
+  "changesEn": [
+   "Hsbc — add Latest update strip on top of Transaction ledger"
+  ],
+  "sourceSha": "a67f1a2dc39ecb2a7bc2f978c93eb9ac900ba5df",
+  "sourceShortSha": "a67f1a2"
+ },
  {
   "id": "auto-8ccd83e",
   "version": "v2026.12.12.31",
