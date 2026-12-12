@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T03:10:03.874Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T03:11:20.991Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0fab242",
+  "version": "v2026.12.12.34+399.0fab242",
+  "publicVersion": "v2026.12.12.34",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 10:11:20 GMT+7",
+  "recordedAtIso": "2026-12-12T03:11:20.946Z",
+  "sha": "0fab242486e89e2acbc912a1e9df902fda3d0352",
+  "shortSha": "0fab242",
+  "ordinal": 399,
+  "runId": "48923575490",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48923575490",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 140,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "86e0471",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy a67f1a2 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0fab242",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0056 Latest update HSBC ledger",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0056-latest-update-hsbc-ledger.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "a67f1a2dc39ecb2a7bc2f978c93eb9ac900ba5df"
+ },
  {
   "id": "deploy-a67f1a2",
   "version": "v2026.12.12.33+397.a67f1a2",
