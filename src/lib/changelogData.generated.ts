@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T03:04:10.868Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T03:05:40.676Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-cd28583",
+  "version": "v2026.12.12.32+395.cd28583",
+  "publicVersion": "v2026.12.12.32",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 10:05:40 GMT+7",
+  "recordedAtIso": "2026-12-12T03:05:40.646Z",
+  "sha": "cd28583cb642b9ed5cb01672ac630c30ee375ac7",
+  "shortSha": "cd28583",
+  "ordinal": 395,
+  "runId": "48923028288",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48923028288",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 141,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "2de6505",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 8ccd83e [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "cd28583",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0055 Daily KPI HSBC financial report",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0055-daily-kpi-hsbc-financial-report.md",
+    "additions": 27,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "8ccd83e5bc1c961bf1c991789f8ceb43222b94cf"
+ },
  {
   "id": "deploy-8ccd83e",
   "version": "v2026.12.12.31+393.8ccd83e",

@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.32+395.cd28583] — 2 commits lên production
+<!-- deploy-entry sha=cd28583cb642b9ed5cb01672ac630c30ee375ac7 version=v2026.12.12.32+395.cd28583 run=48923028288 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 10:05:40 GMT+7 (2026-12-12T03:05:40.646Z)
+- **Commit deploy:** `cd28583cb642b9ed5cb01672ac630c30ee375ac7` (ordinal 395)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48923028288 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +141 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `2de6505` (changelog) record successful Cloudflare deploy 8ccd83e [skip ci]
+- `cd28583` (techblog) publish 0055 Daily KPI HSBC financial report
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| A | `content/internal-techblog/0055-daily-kpi-hsbc-financial-report.md` | 27 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.12.31+393.8ccd83e] — 2 commits lên production
 <!-- deploy-entry sha=8ccd83e5bc1c961bf1c991789f8ceb43222b94cf version=v2026.12.12.31+393.8ccd83e run=48922880042 -->
 
