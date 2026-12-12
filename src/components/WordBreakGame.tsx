@@ -672,7 +672,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
     }
   };
 
-  const cellSize = puzzle.cols >= 7 ? 36 : 40;
+  const cellSize = puzzle.cols >= 7 ? 32 : 34;
 
   return (
     <div
@@ -699,8 +699,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
                 #{String(puzzle.id).padStart(2, '0')} · {puzzle.theme}
               </span>
             </div>
-            <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5">
-              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })}
+            <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5 truncate">
+              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })} · {lifetimePoints} {pick({ vi: 'điểm tích lũy', en: 'lifetime pts' })}
             </div>
           </div>
         </div>
@@ -766,49 +766,39 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
         </div>
       )}
 
-      {/* Score & Streak Strip — JetBrains Mono tabular-nums */}
-      <div className="grid grid-cols-4 border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
-        <div className="py-1.5 px-1">
-          <div className="text-xs font-bold font-mono-num text-[#202124]">{gameState.score}</div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
+      {/* Score & Streak Strip — fixed 36px (CLS = 0), JetBrains Mono tabular-nums */}
+      <div className="grid grid-cols-4 h-[36px] border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
+        <div className="flex flex-col items-center justify-center px-1">
+          <div className="text-[11px] font-bold font-mono-num leading-none text-[#202124]">{gameState.score}</div>
+          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
         </div>
-        <div className="py-1.5 px-1">
-          <div className="text-xs font-bold font-mono-num text-[#4285F4]">
+        <div className="flex flex-col items-center justify-center px-1">
+          <div className="text-[11px] font-bold font-mono-num leading-none text-[#4285F4]">
             {gameState.highScore}
           </div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
+          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
         </div>
-        <div className="py-1.5 px-1">
-          <div className="text-xs font-bold font-mono-num text-[#34A853]">
+        <div className="flex flex-col items-center justify-center px-1">
+          <div className="text-[11px] font-bold font-mono-num leading-none text-[#34A853]">
             {gameState.streak}
           </div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
+          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
         </div>
-        <div className="py-1.5 px-1">
-          <div className="text-xs font-bold font-mono-num text-[#202124]">
+        <div className="flex flex-col items-center justify-center px-1">
+          <div className="text-[11px] font-bold font-mono-num leading-none text-[#202124]">
             {currentProgress.bonusWords.length}/{puzzle.bonusWords.length}
           </div>
-          <div className="text-[9px] font-semibold text-[#5F6368]">BONUS</div>
+          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">BONUS</div>
         </div>
-      </div>
-
-      <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
-        <span className="text-[#5F6368]">
-          {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
-
-          <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
-        </span>
-        <span className="font-bold text-[#137333]">
-          {pick({ vi: 'Thời gian chơi mở khóa Labubu miễn phí', en: 'Play time unlocks Labubu for free' })}
-        </span>
       </div>
 
       {showRetentionHud && (
         <RetentionHud googleSub={googleSub} locale={locale} paused={isPuzzleComplete} />
       )}
 
-      {/* Compact Crossword Grid Area */}
-      <div className="p-3 bg-[#F8F9FA] flex items-center justify-center min-h-[214px] border-b border-[var(--ws-border)]">
+      {/* Fixed-height Crossword Grid Area — every 4–7 row board fits, so
+          switching puzzles never reflows the page (CLS = 0). */}
+      <div className="p-2 bg-[#F8F9FA] flex items-center justify-center h-[268px] border-b border-[var(--ws-border)]">
         <div
           className="grid gap-[2px]"
           style={{
@@ -894,9 +884,9 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       {/* Square 0px Letter Tile Rack (Click/Tap or Swipe/Drag) */}
       <div
         onPointerMove={handleRackPointerMove}
-        className="p-3 bg-white border-b border-[var(--ws-border)] touch-none select-none"
+        className="h-[60px] p-2 bg-white border-b border-[var(--ws-border)] touch-none select-none flex items-center justify-center"
       >
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-center gap-1">
           {rackOrder.map((letterIdx, rackPos) => {
             const letter = puzzle.letters[letterIdx];
             const pickOrder = selectedTilePositions.indexOf(rackPos);
@@ -930,7 +920,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
       </div>
 
       {/* Quick Action Buttons — Flat 0px Controls */}
-      <div className="p-2.5 bg-[#F8F9FA] space-y-2">
+      <div className="p-2 bg-[#F8F9FA] space-y-1.5">
         <div className="grid grid-cols-4 gap-1.5">
           <button
             type="button"

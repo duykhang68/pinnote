@@ -147,7 +147,7 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
     return (
       <div
         aria-hidden="true"
-        className="h-[52px] px-3 border-b-2 border-transparent flex items-center"
+        className="h-[36px] px-3 border-b-2 border-transparent flex items-center"
         style={{ borderRadius: 0, boxShadow: 'none' }}
       />
     );
@@ -159,7 +159,7 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
 
   return (
     <div
-      className="h-[52px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
+      className="h-[36px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
       style={{ borderRadius: 0, boxShadow: 'none' }}
       role="status"
       aria-label={pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated retention time' })}

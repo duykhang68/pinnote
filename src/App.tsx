@@ -3672,35 +3672,6 @@ export default function App() {
   ];
   const navItems = state.activeTab === 'game' ? gameNavItems : baseNavItems;
 
-  const miniGameSelector = labubuEnabled ? (
-    <div
-      role="tablist"
-      aria-label="Chọn mini-game · Choose mini-game"
-      className="mb-3 h-[48px] flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={miniGameMode === 'wordbreak'}
-        onClick={() => handleSelectMiniGame('wordbreak')}
-        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
-      >
-        {pickLabel('Giải đố chữ', 'Word Break')}
-        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={miniGameMode === 'labubu'}
-        onClick={() => handleSelectMiniGame('labubu')}
-        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
-      >
-        Labubu Pet Cuddle
-        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
-      </button>
-    </div>
-  ) : null;
-
   const renderActiveMiniGame = () =>
     miniGameMode === 'labubu' && labubuEnabled ? (
       <LabubuPetCuddle
@@ -4496,7 +4467,6 @@ export default function App() {
 
           {state.activeTab === 'game' && (
             <div className="max-w-[560px] mx-auto">
-              {miniGameSelector}
               {renderActiveMiniGame()}
             </div>
           )}

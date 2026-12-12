@@ -51,6 +51,214 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm243-wordbreak-one-viewport] Gom lưới chữ, khay chữ và hàng thao tác Word Break vào một khung nhìn
+<!-- coding-task id=prm243-wordbreak-one-viewport -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 22:09:58 GMT+7 (2026-12-12T15:09:58.373Z)
+- **HEAD lúc ghi:** `667562ca9067158ab4ec386483132e6a3b088d6b` · diff của commit HEAD
+- **Quy mô task:** 3 file · +25 / −65 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Word Break board, rack and action row fit one viewport
+- **VI:** Bỏ selector game/pet khỏi trang chơi (1 trang = 1 mini app); gộp điểm tích lũy vào header; khóa thanh chỉ số 36px, khung lưới 268px với cell 32/34px, khay chữ 60px, thu padding hàng thao tác và giảm RetentionHud 52→36px. Toàn bộ lưới + khay + Shuffle/Clear/Hint/Submit + thanh Reset/Next nằm trong viewport 390x844 và 780x780, CLS = 0.
+- **EN:** Removed the game/pet selector from the play page (one page = one mini app), merged lifetime points into the header, locked the stats strip at 36px, the grid frame at 268px (cell 32/34px), the tile rack at 60px, tightened the action row padding and cut the retention HUD from 52px to 36px. Board, rack, primary actions and Reset/Next navigation now fit 390x844 and 780x780 with CLS = 0.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 0 | 30 |
+| M | `src/components/RetentionHud.tsx` | 2 | 2 |
+| M | `src/components/WordBreakGame.tsx` | 23 | 33 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 9a49040..ab3aab4 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -3672,35 +3672,6 @@ export default function App() {
+   ];
+   const navItems = state.activeTab === 'game' ? gameNavItems : baseNavItems;
+ 
+-  const miniGameSelector = labubuEnabled ? (
+-    <div
+-      role="tablist"
+-      aria-label="Chọn mini-game · Choose mini-game"
+-      className="mb-3 h-[48px] flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
+-    >
+-      <button
+-        type="button"
+-        role="tab"
+-        aria-selected={miniGameMode === 'wordbreak'}
+-        onClick={() => handleSelectMiniGame('wordbreak')}
+-        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+-      >
+-        {pickLabel('Giải đố chữ', 'Word Break')}
+-        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
+-      </button>
+-      <button
+-        type="button"
+-        role="tab"
+-        aria-selected={miniGameMode === 'labubu'}
+-        onClick={() => handleSelectMiniGame('labubu')}
+-        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+-      >
+-        Labubu Pet Cuddle
+-        <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
+-      </button>
+-    </div>
+-  ) : null;
+-
+   const renderActiveMiniGame = () =>
+     miniGameMode === 'labubu' && labubuEnabled ? (
+       <LabubuPetCuddle
+@@ -4496,7 +4467,6 @@ export default function App() {
+ 
+           {state.activeTab === 'game' && (
+             <div className="max-w-[560px] mx-auto">
+-              {miniGameSelector}
+               {renderActiveMiniGame()}
+             </div>
+           )}
+diff --git a/src/components/RetentionHud.tsx b/src/components/RetentionHud.tsx
+index 05d1c77..d7377a0 100644
+--- a/src/components/RetentionHud.tsx
++++ b/src/components/RetentionHud.tsx
+@@ -147,7 +147,7 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
+     return (
+       <div
+         aria-hidden="true"
+-        className="h-[52px] px-3 border-b-2 border-transparent flex items-center"
++        className="h-[36px] px-3 border-b-2 border-transparent flex items-center"
+         style={{ borderRadius: 0, boxShadow: 'none' }}
+       />
+     );
+@@ -159,7 +159,7 @@ export const RetentionHud: React.FC<RetentionHudProps> = ({ googleSub, locale, p
+ 
+   return (
+     <div
+-      className="h-[52px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
++      className="h-[36px] px-3 border-b-2 border-[#137333] bg-[#E6F4EA] flex items-center justify-between gap-2"
+       style={{ borderRadius: 0, boxShadow: 'none' }}
+       role="status"
+       aria-label={pick({ vi: 'Thời gian tích luỹ', en: 'Accumulated retention time' })}
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 4e0e842..1a59c3b 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -672,7 +672,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+     }
+   };
+ 
+-  const cellSize = puzzle.cols >= 7 ? 36 : 40;
++  const cellSize = puzzle.cols >= 7 ? 32 : 34;
+ 
+   return (
+     <div
+@@ -699,8 +699,8 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+                 #{String(puzzle.id).padStart(2, '0')} · {puzzle.theme}
+               </span>
+             </div>
+-            <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5">
+-              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })}
++            <div className="text-[10px] font-mono-num text-[#5F6368] leading-none mt-0.5 truncate">
++              {pick({ vi: { 'Warm-Up': 'Khởi động', Flow: 'Trôi chảy', 'Deep Reset': 'Thư giãn sâu' }[puzzle.difficulty] ?? puzzle.difficulty, en: puzzle.difficulty })} · {currentProgress.solvedWords.length}/{puzzle.entries.length} {pick({ vi: 'từ', en: 'words' })} · {lifetimePoints} {pick({ vi: 'điểm tích lũy', en: 'lifetime pts' })}
+             </div>
+           </div>
+         </div>
+@@ -766,49 +766,39 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+         </div>
+       )}
+ 
+-      {/* Score & Streak Strip — JetBrains Mono tabular-nums */}
+-      <div className="grid grid-cols-4 border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
+-        <div className="py-1.5 px-1">
+-          <div className="text-xs font-bold font-mono-num text-[#202124]">{gameState.score}</div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
++      {/* Score & Streak Strip — fixed 36px (CLS = 0), JetBrains Mono tabular-nums */}
++      <div className="grid grid-cols-4 h-[36px] border-b border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[#F8F9FA] text-center">
++        <div className="flex flex-col items-center justify-center px-1">
++          <div className="text-[11px] font-bold font-mono-num leading-none text-[#202124]">{gameState.score}</div>
++          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'ĐIỂM', en: 'SCORE' })}</div>
+         </div>
+-        <div className="py-1.5 px-1">
+-          <div className="text-xs font-bold font-mono-num text-[#4285F4]">
++        <div className="flex flex-col items-center justify-center px-1">
++          <div className="text-[11px] font-bold font-mono-num leading-none text-[#4285F4]">
+             {gameState.highScore}
+           </div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
++          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'CAO NHẤT', en: 'BEST' })}</div>
+         </div>
+-        <div className="py-1.5 px-1">
+-          <div className="text-xs font-bold font-mono-num text-[#34A853]">
++        <div className="flex flex-col items-center justify-center px-1">
++          <div className="text-[11px] font-bold font-mono-num leading-none text-[#34A853]">
+             {gameState.streak}
+           </div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
++          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">{pick({ vi: 'CHUỖI', en: 'STREAK' })}</div>
+         </div>
+-        <div className="py-1.5 px-1">
+-          <div className="text-xs font-bold font-mono-num text-[#202124]">
++        <div className="flex flex-col items-center justify-center px-1">
++          <div className="text-[11px] font-bold font-mono-num leading-none text-[#202124]">
+             {currentProgress.bonusWords.length}/{puzzle.bonusWords.length}
+           </div>
+-          <div className="text-[9px] font-semibold text-[#5F6368]">BONUS</div>
++          <div className="text-[8.5px] font-semibold leading-none mt-0.5 text-[#5F6368]">BONUS</div>
+         </div>
+       </div>
+ 
+-      <div className="px-3 py-1.5 border-b border-[var(--ws-border)] bg-white flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px]">
+-        <span className="text-[#5F6368]">
+-          {pick({ vi: 'Điểm tích lũy', en: 'Lifetime points' })}{' '}
+-
+-          <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
+-        </span>
+-        <span className="font-bold text-[#137333]">
+-          {pick({ vi: 'Thời gian chơi mở khóa Labubu miễn phí', en: 'Play time unlocks Labubu for free' })}
+-        </span>
+-      </div>
+-
+       {showRetentionHud && (
+         <RetentionHud googleSub={googleSub} locale={locale} paused={isPuzzleComplete} />
+       )}
+ 
+-      {/* Compact Crossword Grid Area */}
+-      <div className="p-3 bg-[#F8F9FA] flex items-center justify-center min-h-[214px] border-b border-[var(--ws-border)]">
++      {/* Fixed-height Crossword Grid Area — every 4–7 row board fits, so
++          switching puzzles never reflows the page (CLS = 0). */}
++      <div className="p-2 bg-[#F8F9FA] flex items-center justify-center h-[268px] border-b border-[var(--ws-border)]">
+         <div
+           className="grid gap-[2px]"
+           style={{
+@@ -894,9 +884,9 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       {/* Square 0px Letter Tile Rack (Click/Tap or Swipe/Drag) */}
+       <div
+         onPointerMove={handleRackPointerMove}
+-        className="p-3 bg-white border-b border-[var(--ws-border)] touch-none select-none"
++        className="h-[60px] p-2 bg-white border-b border-[var(--ws-border)] touch-none select-none flex items-center justify-center"
+       >
+-        <div className="flex flex-wrap items-center justify-center gap-1.5">
++        <div className="flex flex-wrap items-center justify-center gap-1">
+           {rackOrder.map((letterIdx, rackPos) => {
+             const letter = puzzle.letters[letterIdx];
+             const pickOrder = selectedTilePositions.indexOf(rackPos);
+@@ -930,7 +920,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+       </div>
+ 
+       {/* Quick Action Buttons — Flat 0px Controls */}
+-      <div className="p-2.5 bg-[#F8F9FA] space-y-2">
++      <div className="p-2 bg-[#F8F9FA] space-y-1.5">
+         <div className="grid grid-cols-4 gap-1.5">
+           <button
+             type="button"
+```
+
 ## [prm242-admin-collapse-defaults] Gập mặc định sitemap kiến trúc và chi tiết từng bài SEO
 <!-- coding-task id=prm242-admin-collapse-defaults -->
 
