@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:17:48.283Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:18:58.598Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f38b587",
+  "version": "v2026.12.12.41+413.f38b587",
+  "publicVersion": "v2026.12.12.41",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:18:58 GMT+7",
+  "recordedAtIso": "2026-12-12T04:18:58.557Z",
+  "sha": "f38b5871421996d94fa93e05757de8f1ec756331",
+  "shortSha": "f38b587",
+  "ordinal": 413,
+  "runId": "48929986203",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48929986203",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 146,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "3e5d32b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0903e63 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "f38b587",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0059 Financial report V2 Smart Advice HSBC",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 30,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0059-financial-report-v2-smart-advice-hsbc.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 84,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0903e634022e25d5b622a2e39054f02ff11cc335"
+ },
  {
   "id": "deploy-0903e63",
   "version": "v2026.12.12.40+411.0903e63",
