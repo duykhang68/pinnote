@@ -6,9 +6,152 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T20:49:14.961Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T21:21:43.733Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-55f203c",
+  "version": "v2026.12.13.5+510.55f203c",
+  "publicVersion": "v2026.12.13.5",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 04:21:43 GMT+7",
+  "recordedAtIso": "2026-12-12T21:21:43.705Z",
+  "sha": "55f203c348ca58c85e56626582fd5df83dd41063",
+  "shortSha": "55f203c",
+  "ordinal": 510,
+  "runId": "49027779774",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49027779774",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 5,
+  "fileCount": 13,
+  "additions": 1345,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "55f203c",
+    "type": "feat",
+    "scope": "branding",
+    "label": "Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]",
+    "body": "Public, condensed edition of money.md rendered inside /branding-identity:\n- KPI strip computed from PRICING_TIERS (paid plans, yearly saving,\nacademic price, Lifetime break-even).\n- Value ladder: first-12-months cost bars read live from the catalog.\n- Free / Pro / Lifetime boundary matrix.\n- ASCII wireframes: Polar payment flow with signed webhook; phone screen\nwith the single 320x50 sponsored slot.\n- Server-side Pro resolution order, play-to-earn retention tiers\n(FALLBACK_RETENTION_TIERS), measured conversion funnel, 5 invariants.\n- \"See pricing\" opens /pricing via navigateToTab('pro').\nNo e…"
+   },
+   {
+    "shortSha": "fa4f7d6",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 46db7ac [PRM-251] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "4d04960",
+    "type": "docs",
+    "scope": "status",
+    "label": "PRM-249/250/251 live + techblog 0082–0084, fix webhook curl for Apps Script redirect [PRM-249] [PRM-250] [PRM-251] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "237cc64",
+    "type": "docs",
+    "scope": "money",
+    "label": "rebuild money.md — PinNote monetization architecture from live code [PRM-252] [skip ci]",
+    "body": "The original money.md was never committed and was lost on 2026-12-12\n(between 14:03 and 21:29 +07); no copy survived (Spotlight, Trash, git\nobjects, Time Machine). This is a reconstruction grounded in origin/main:\npricing catalog, Polar checkout/webhook/entitlement, VietQR flag, Student\nverification, Retention trial, ad slots, funnel telemetry, revenue\nreconciliation, D1 tables, open risks. Env var names only, no secrets.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "5d51dbf",
+    "type": "docs",
+    "scope": "status",
+    "label": "PRM-252 money.md rebuilt [PRM-252] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".agents/skills/project-workflow-sync/SKILL.md",
+    "additions": 4,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 8,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 113,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0082-pet-club-guest-limit-prm249.md",
+    "additions": 66,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0083-shell-header-footer-breadcrumb-prm250.md",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0084-pinnote-hub-flicker-hotfix-prm251.md",
+    "additions": 51,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "money.md",
+    "additions": 172,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 7,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/components/MonetizationBlueprintSection.tsx",
+    "additions": 561,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 206,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 4,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7"
+ },
  {
   "id": "deploy-46db7ac",
   "version": "v2026.12.13.4+505.46db7ac",
@@ -20797,6 +20940,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-55f203c",
+  "version": "v2026.12.13.5",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Nhận diện — Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]",
+  "titleEn": "Branding — Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]",
+  "changesVi": [
+   "Nhận diện — Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]"
+  ],
+  "changesEn": [
+   "Branding — Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]"
+  ],
+  "sourceSha": "55f203c348ca58c85e56626582fd5df83dd41063",
+  "sourceShortSha": "55f203c"
+ },
  {
   "id": "auto-46db7ac",
   "version": "v2026.12.13.4",

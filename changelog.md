@@ -99,6 +99,82 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.5+510.55f203c] — 5 commits lên production
+<!-- deploy-entry sha=55f203c348ca58c85e56626582fd5df83dd41063 version=v2026.12.13.5+510.55f203c run=49027779774 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 04:21:43 GMT+7 (2026-12-12T21:21:43.705Z)
+- **Commit deploy:** `55f203c348ca58c85e56626582fd5df83dd41063` (ordinal 510)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49027779774 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 5 commit · 13 file thay đổi · +1345 / −3 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `55f203c` (branding) Monetization Blueprint sub-section on /branding-identity (#monetization-blueprint) [PRM-253]
+
+**docs**
+
+- `fa4f7d6` (changelog) record successful Cloudflare deploy 46db7ac [PRM-251] [skip ci]
+- `4d04960` (status) PRM-249/250/251 live + techblog 0082–0084, fix webhook curl for Apps Script redirect [PRM-249] [PRM-250] [PRM-251] [skip ci]
+- `237cc64` (money) rebuild money.md — PinNote monetization architecture from live code [PRM-252] [skip ci]
+- `5d51dbf` (status) PRM-252 money.md rebuilt [PRM-252] [skip ci]
+
+Chi tiết từ body commit `4d04960`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `237cc64`:
+
+- The original money.md was never committed and was lost on 2026-12-12
+- (between 14:03 and 21:29 +07); no copy survived (Spotlight, Trash, git
+- objects, Time Machine). This is a reconstruction grounded in origin/main:
+- pricing catalog, Polar checkout/webhook/entitlement, VietQR flag, Student
+- verification, Retention trial, ad slots, funnel telemetry, revenue
+- reconciliation, D1 tables, open risks. Env var names only, no secrets.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `5d51dbf`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `55f203c`:
+
+- Public, condensed edition of money.md rendered inside /branding-identity:
+- - KPI strip computed from PRICING_TIERS (paid plans, yearly saving,
+- academic price, Lifetime break-even).
+- - Value ladder: first-12-months cost bars read live from the catalog.
+- - Free / Pro / Lifetime boundary matrix.
+- - ASCII wireframes: Polar payment flow with signed webhook; phone screen
+- with the single 320x50 sponsored slot.
+- - Server-side Pro resolution order, play-to-earn retention tiers
+- (FALLBACK_RETENTION_TIERS), measured conversion funnel, 5 invariants.
+- - "See pricing" opens /pricing via navigateToTab('pro').
+- No env vars, D1 tables, admin routes or internal risks are exposed.
+- Flat 0px, 1px hairlines, fixed heights (CLS = 0), one locale at a time.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.agents/skills/project-workflow-sync/SKILL.md` | 4 | 1 |
+| M | `AGENTS.md` | 8 | 1 |
+| M | `changelog.md` | 113 | 0 |
+| M | `coding.md` | 77 | 0 |
+| A | `content/internal-techblog/0082-pet-club-guest-limit-prm249.md` | 66 | 0 |
+| A | `content/internal-techblog/0083-shell-header-footer-breadcrumb-prm250.md` | 75 | 0 |
+| A | `content/internal-techblog/0084-pinnote-hub-flicker-hotfix-prm251.md` | 51 | 0 |
+| A | `money.md` | 172 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/BrandIdentityView.tsx` | 7 | 0 |
+| A | `src/components/MonetizationBlueprintSection.tsx` | 561 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 206 | 1 |
+| M | `status.md` | 4 | 0 |
+
 ## [v2026.12.13.4+505.46db7ac] — 6 commits lên production
 <!-- deploy-entry sha=46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7 version=v2026.12.13.4+505.46db7ac run=49024497140 -->
 
