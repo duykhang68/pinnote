@@ -23,6 +23,9 @@ interface NetLogV2ViewProps {
   onRefreshEntitlement?: () => void;
 }
 
+/** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
+const CUSTOM_LABEL_MAX_LENGTH = 30;
+
 const MONO_STYLE: React.CSSProperties = {
   fontFamily: '"JetBrains Mono", monospace',
   fontVariantNumeric: 'tabular-nums',
@@ -96,6 +99,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [categoryError, setCategoryError] = useState('');
   const [savingCategory, setSavingCategory] = useState(false);
   const [labelSaved, setLabelSaved] = useState(false);
+  const [customLabelOpen, setCustomLabelOpen] = useState(false);
+  const [customLabelDraft, setCustomLabelDraft] = useState('');
   const labelSavedTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -105,6 +110,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   );
   useEffect(() => {
     setLabelSaved(false);
+    setCustomLabelOpen(false);
+    setCustomLabelDraft('');
   }, [selectedTxId]);
   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
   const [baselineDraft, setBaselineDraft] = useState('');
@@ -266,6 +273,29 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     } finally {
       setSavingCategory(false);
     }
+  };
+
+  // 'Khác' (Other) opens a free-text input instead of saving immediately;
+  // any other category saves on click and closes the custom input.
+  const handleCategoryPick = (category: string) => {
+    if (!selectedTx) return;
+    if (category === 'Khác') {
+      const existingCustom =
+        selectedTx.category && !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category)
+          ? selectedTx.category
+          : '';
+      setCustomLabelDraft(existingCustom);
+      setCustomLabelOpen((open) => !open);
+      return;
+    }
+    setCustomLabelOpen(false);
+    void applyCategory(selectedTx.messageId, category);
+  };
+  const saveCustomLabel = () => {
+    if (!selectedTx) return;
+    const name = customLabelDraft.trim();
+    if (!name) return;
+    void applyCategory(selectedTx.messageId, name);
   };
 
   // Financial report: all figures are period-scoped and derived from the
@@ -964,13 +994,19 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {NETLOG_CATEGORIES.map((category) => {
-                  const active = selectedTx.category === category;
+                  const hasCustomLabel =
+                    !!selectedTx.category &&
+                    !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category);
+                  const active =
+                    category === 'Khác'
+                      ? customLabelOpen || selectedTx.category === 'Khác' || hasCustomLabel
+                      : selectedTx.category === category;
                   return (
                     <button
                       key={category}
                       type="button"
                       disabled={savingCategory}
-                      onClick={() => void applyCategory(selectedTx.messageId, category)}
+                      onClick={() => handleCategoryPick(category)}
                       style={{
                         ...categoryStyleFor(category),
                         border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
@@ -983,6 +1019,37 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   );
                 })}
               </div>
+              {customLabelOpen && (
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={customLabelDraft}
+                    maxLength={CUSTOM_LABEL_MAX_LENGTH}
+                    onChange={(event) => setCustomLabelDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        saveCustomLabel();
+                      }
+                    }}
+                    placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
+                    aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
+                    autoFocus
+                    className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#4285F4] disabled:opacity-60"
+                  />
+                  <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
+                    {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!customLabelDraft.trim() || savingCategory}
+                    onClick={saveCustomLabel}
+                    className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
+                  >
+                    {t('Lưu', 'Save')}
+                  </button>
+                </div>
+              )}
               {labelSaved && !categoryError && (
                 <div
                   role="status"

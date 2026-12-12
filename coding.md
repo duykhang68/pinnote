@@ -51,6 +51,171 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [custom-label-other-30] Nhãn Khác cho nhập tên tự do (tối đa 30 ký tự) kèm nút Lưu cạnh ô nhập
+<!-- coding-task id=custom-label-other-30 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 11:11:41 GMT+7 (2026-12-12T04:11:41.804Z)
+- **HEAD lúc ghi:** `6e076a0702d6884780d552ef0d75af14707a66a0` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +73 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Other category opens free-text input (up to 30 characters) with Save button beside it
+- **VI:** Chọn Khác trong picker gắn nhãn không còn lưu thẳng nữa mà mở ô nhập tên nhãn tùy chỉnh kèm nút Lưu nhỏ bên cạnh và bộ đếm x/30; input maxLength=30, Enter hoặc nút Lưu mới lưu qua applyCategory (vẫn có báo Đã lưu nhãn thành công + smart badge tự cập nhật). Nhãn tùy chỉnh đã có sẵn sẽ được điền lại vào ô khi mở. Worker POST /api/netlog/transactions/category nới validation từ whitelist cứng sang: tên không rỗng sau trim và tối đa 30 ký tự (endpoint đã khóa Admin), tránh 400 cho nhãn tự do. Kiểm chứng: tsc xanh, audit-locale 0 vi phạm, build:cloudflare xanh, _worker.js chứa thông điệp 30 ký tự.
+- **EN:** Picking Other (Khác) in the label picker no longer saves immediately: it opens a free-text custom label input with a small Save button beside it and an x/30 counter; maxLength=30, Enter or Save commits via applyCategory (success bar + smart badge updates as before). An existing custom label is prefilled when reopened. The Worker POST /api/netlog/transactions/category validation moves from a hard whitelist to: non-empty after trim, at most 30 characters (endpoint already Admin-gated). Verified: green tsc, 0 audit-locale violations, green build:cloudflare, _worker.js contains the 30-character message.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 69 | 2 |
+| M | `worker/index.ts` | 4 | 2 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index ac9d23c..313a293 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -23,6 +23,9 @@ interface NetLogV2ViewProps {
+   onRefreshEntitlement?: () => void;
+ }
+ 
++/** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
++const CUSTOM_LABEL_MAX_LENGTH = 30;
++
+ const MONO_STYLE: React.CSSProperties = {
+   fontFamily: '"JetBrains Mono", monospace',
+   fontVariantNumeric: 'tabular-nums',
+@@ -96,6 +99,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [categoryError, setCategoryError] = useState('');
+   const [savingCategory, setSavingCategory] = useState(false);
+   const [labelSaved, setLabelSaved] = useState(false);
++  const [customLabelOpen, setCustomLabelOpen] = useState(false);
++  const [customLabelDraft, setCustomLabelDraft] = useState('');
+   const labelSavedTimerRef = useRef<number | null>(null);
+   useEffect(
+     () => () => {
+@@ -105,6 +110,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   );
+   useEffect(() => {
+     setLabelSaved(false);
++    setCustomLabelOpen(false);
++    setCustomLabelDraft('');
+   }, [selectedTxId]);
+   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
+   const [baselineDraft, setBaselineDraft] = useState('');
+@@ -268,6 +275,29 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     }
+   };
+ 
++  // 'Khác' (Other) opens a free-text input instead of saving immediately;
++  // any other category saves on click and closes the custom input.
++  const handleCategoryPick = (category: string) => {
++    if (!selectedTx) return;
++    if (category === 'Khác') {
++      const existingCustom =
++        selectedTx.category && !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category)
++          ? selectedTx.category
++          : '';
++      setCustomLabelDraft(existingCustom);
++      setCustomLabelOpen((open) => !open);
++      return;
++    }
++    setCustomLabelOpen(false);
++    void applyCategory(selectedTx.messageId, category);
++  };
++  const saveCustomLabel = () => {
++    if (!selectedTx) return;
++    const name = customLabelDraft.trim();
++    if (!name) return;
++    void applyCategory(selectedTx.messageId, name);
++  };
++
+   // Financial report: all figures are period-scoped and derived from the
+   // signed transactions (post-baseline only), so every insight line is
+   // reproducible math.
+@@ -964,13 +994,19 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+               </div>
+               <div className="flex flex-wrap gap-1.5">
+                 {NETLOG_CATEGORIES.map((category) => {
+-                  const active = selectedTx.category === category;
++                  const hasCustomLabel =
++                    !!selectedTx.category &&
++                    !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category);
++                  const active =
++                    category === 'Khác'
++                      ? customLabelOpen || selectedTx.category === 'Khác' || hasCustomLabel
++                      : selectedTx.category === category;
+                   return (
+                     <button
+                       key={category}
+                       type="button"
+                       disabled={savingCategory}
+-                      onClick={() => void applyCategory(selectedTx.messageId, category)}
++                      onClick={() => handleCategoryPick(category)}
+                       style={{
+                         ...categoryStyleFor(category),
+                         border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
+@@ -983,6 +1019,37 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   );
+                 })}
+               </div>
++              {customLabelOpen && (
++                <div className="mt-2 flex items-center gap-2">
++                  <input
++                    type="text"
++                    value={customLabelDraft}
++                    maxLength={CUSTOM_LABEL_MAX_LENGTH}
++                    onChange={(event) => setCustomLabelDraft(event.target.value)}
++                    onKeyDown={(event) => {
++                      if (event.key === 'Enter') {
++                        event.preventDefault();
++                        saveCustomLabel();
++                      }
++                    }}
++                    placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
++                    aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
++                    autoFocus
++                    className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#4285F4] disabled:opacity-60"
++                  />
++                  <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
++                    {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
++                  </span>
++                  <button
++                    type="button"
++                    disabled={!customLabelDraft.trim() || savingCategory}
++                    onClick={saveCustomLabel}
++                    className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
++                  >
++                    {t('Lưu', 'Save')}
++                  </button>
++                </div>
++              )}
+               {labelSaved && !categoryError && (
+                 <div
+                   role="status"
+diff --git a/worker/index.ts b/worker/index.ts
+index 067ed80..9568788 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -694,8 +694,10 @@ async function handleNetlogCategory(request: Request, env: Env): Promise<Respons
+   if (!txId || txId.length > 128) {
+     return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
+   }
+-  if (!(NETLOG_CATEGORIES as readonly string[]).includes(category)) {
+-    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ.', 'Invalid category.', lang);
++  // Fixed list labels plus free-text custom labels (the 'Khác'/Other flow):
++  // any non-empty trimmed name up to 30 chars. Admin-only endpoint above.
++  if (!category || category.length > 30) {
++    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 30 ký tự).', 'Invalid category (up to 30 characters).', lang);
+   }
+   await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
+   await env.PINNOTE_DB.prepare(
+```
+
 ## [latest-update-top-section-10] Đưa Latest update thành section độc lập trên cùng: 10 giao dịch gần nhất, lưu nhãn báo thành công và smart badge
 <!-- coding-task id=latest-update-top-section-10 -->
 
