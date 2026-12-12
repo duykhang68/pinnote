@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T10:55:38.254Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T10:56:22.651Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6a115f1",
+  "version": "v2026.12.12.61+455.6a115f1",
+  "publicVersion": "v2026.12.12.61",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 17:56:22 GMT+7",
+  "recordedAtIso": "2026-12-12T10:56:22.618Z",
+  "sha": "6a115f133c893ec1e44180907f91d42894299f57",
+  "shortSha": "6a115f1",
+  "ordinal": 455,
+  "runId": "48965786371",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48965786371",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 242,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "9988701",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f870814 [PRM-230] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6a115f1",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0068 GSC Service Account verification [PRM-230]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 51,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0068-gsc-service-account-verify-prm230.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 114,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f87081454d3a59c13593fb01895385a49b48ee1f"
+ },
  {
   "id": "deploy-f870814",
   "version": "v2026.12.12.60+453.f870814",

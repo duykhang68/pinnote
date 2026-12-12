@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.61+455.6a115f1] — 2 commits lên production
+<!-- deploy-entry sha=6a115f133c893ec1e44180907f91d42894299f57 version=v2026.12.12.61+455.6a115f1 run=48965786371 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 17:56:22 GMT+7 (2026-12-12T10:56:22.618Z)
+- **Commit deploy:** `6a115f133c893ec1e44180907f91d42894299f57` (ordinal 455)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48965786371 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +242 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `9988701` (changelog) record successful Cloudflare deploy f870814 [PRM-230] [skip ci]
+- `6a115f1` (techblog) publish 0068 GSC Service Account verification [PRM-230]
+
+Chi tiết từ body commit `6a115f1`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 51 | 0 |
+| A | `content/internal-techblog/0068-gsc-service-account-verify-prm230.md` | 77 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 114 | 1 |
+
 ## [v2026.12.12.60+453.f870814] — 2 commits lên production
 <!-- deploy-entry sha=f87081454d3a59c13593fb01895385a49b48ee1f version=v2026.12.12.60+453.f870814 run=48965718825 -->
 
