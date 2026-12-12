@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.53+438.4406ceb] — 2 commits lên production
+<!-- deploy-entry sha=4406ceb083aa5b3aee74bd4d39ff4761b1516bd9 version=v2026.12.12.53+438.4406ceb run=48943435461 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 13:47:54 GMT+7 (2026-12-12T06:47:54.135Z)
+- **Commit deploy:** `4406ceb083aa5b3aee74bd4d39ff4761b1516bd9` (ordinal 438)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48943435461 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +518 / −61 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `4406ceb` (hsbc) custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker
+
+**docs**
+
+- `cc3731d` (changelog) record successful Cloudflare deploy 3905c79 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 29 | 0 |
+| M | `coding.md` | 297 | 0 |
+| M | `scripts/verify-hsbc-math.mjs` | 12 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 98 | 56 |
+| M | `src/lib/changelogData.generated.ts` | 78 | 1 |
+| M | `worker/index.ts` | 4 | 4 |
+
 ## [v2026.12.12.52+436.3905c79] — 2 commits lên production
 <!-- deploy-entry sha=3905c793cdc7738f7bceabdc51d100bb4086a00d version=v2026.12.12.52+436.3905c79 run=48942913529 -->
 

@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:42:08.980Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:47:54.177Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4406ceb",
+  "version": "v2026.12.12.53+438.4406ceb",
+  "publicVersion": "v2026.12.12.53",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:47:54 GMT+7",
+  "recordedAtIso": "2026-12-12T06:47:54.135Z",
+  "sha": "4406ceb083aa5b3aee74bd4d39ff4761b1516bd9",
+  "shortSha": "4406ceb",
+  "ordinal": 438,
+  "runId": "48943435461",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48943435461",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 518,
+  "deletions": 61,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "4406ceb",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker",
+    "body": ""
+   },
+   {
+    "shortSha": "cc3731d",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3905c79 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 297,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/verify-hsbc-math.mjs",
+    "additions": 12,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 98,
+    "deletions": 56
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 78,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 4,
+    "deletions": 4
+   }
+  ],
+  "previousSha": "3905c793cdc7738f7bceabdc51d100bb4086a00d"
+ },
  {
   "id": "deploy-3905c79",
   "version": "v2026.12.12.52+436.3905c79",
@@ -18202,6 +18282,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4406ceb",
+  "version": "v2026.12.12.53",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker",
+  "titleEn": "Hsbc — custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker",
+  "changesVi": [
+   "Hsbc — custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker"
+  ],
+  "changesEn": [
+   "Hsbc — custom label 75 chars, hot-orange Other button, IME-safe anti-jitter picker"
+  ],
+  "sourceSha": "4406ceb083aa5b3aee74bd4d39ff4761b1516bd9",
+  "sourceShortSha": "4406ceb"
+ },
  {
   "id": "auto-3905c79",
   "version": "v2026.12.12.52",
