@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.56+445.569c2b9] — 2 commits lên production
+<!-- deploy-entry sha=569c2b9db485001784366b2f736ed29db7a7c024 version=v2026.12.12.56+445.569c2b9 run=48946645147 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 14:23:41 GMT+7 (2026-12-12T07:23:41.043Z)
+- **Commit deploy:** `569c2b9db485001784366b2f736ed29db7a7c024` (ordinal 445)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48946645147 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +171 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `7276edb` (changelog) record successful Cloudflare deploy 2ff18f1 [skip ci]
+- `569c2b9` (techblog) publish 0065 blog LCP preload + IME picker hardening
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| A | `content/internal-techblog/0065-blog-lcp-preload-ime-picker.md` | 23 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 111 | 1 |
+
 ## [v2026.12.12.55+443.2ff18f1] — 3 commits lên production
 <!-- deploy-entry sha=2ff18f14023550ffc514bcb21521c48434666665 version=v2026.12.12.55+443.2ff18f1 run=48946324024 -->
 

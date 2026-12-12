@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T07:20:06.669Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T07:23:41.084Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-569c2b9",
+  "version": "v2026.12.12.56+445.569c2b9",
+  "publicVersion": "v2026.12.12.56",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 14:23:41 GMT+7",
+  "recordedAtIso": "2026-12-12T07:23:41.043Z",
+  "sha": "569c2b9db485001784366b2f736ed29db7a7c024",
+  "shortSha": "569c2b9",
+  "ordinal": 445,
+  "runId": "48946645147",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48946645147",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 171,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "7276edb",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2ff18f1 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "569c2b9",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0065 blog LCP preload + IME picker hardening",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0065-blog-lcp-preload-ime-picker.md",
+    "additions": 23,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 111,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "2ff18f14023550ffc514bcb21521c48434666665"
+ },
  {
   "id": "deploy-2ff18f1",
   "version": "v2026.12.12.55+443.2ff18f1",
