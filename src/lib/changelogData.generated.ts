@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T13:32:50.853Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T13:34:01.098Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-530486c",
+  "version": "v2026.12.12.66+467.530486c",
+  "publicVersion": "v2026.12.12.66",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 20:34:01 GMT+7",
+  "recordedAtIso": "2026-12-12T13:34:01.068Z",
+  "sha": "530486cda6f782289529519e8835584dc6489809",
+  "shortSha": "530486c",
+  "ordinal": 467,
+  "runId": "48980354025",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48980354025",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 383,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "e5b76be",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 2401d50 [PRM-233] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "530486c",
+    "type": "ci",
+    "scope": "i18n",
+    "label": "export GOOGLE_APPLICATION_CREDENTIALS in the same step so the sheet push finds the SA key [PRM-233]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".github/workflows/i18n-extract.yml",
+    "additions": 3,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 85,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 295,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "2401d50a7f8edfb64b609d1d0ec11a45b35d330d"
+ },
  {
   "id": "deploy-2401d50",
   "version": "v2026.12.12.65+465.2401d50",

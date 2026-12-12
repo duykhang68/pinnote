@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.66+467.530486c] — 2 commits lên production
+<!-- deploy-entry sha=530486cda6f782289529519e8835584dc6489809 version=v2026.12.12.66+467.530486c run=48980354025 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 20:34:01 GMT+7 (2026-12-12T13:34:01.068Z)
+- **Commit deploy:** `530486cda6f782289529519e8835584dc6489809` (ordinal 467)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48980354025 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +383 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `e5b76be` (changelog) record successful Cloudflare deploy 2401d50 [PRM-233] [skip ci]
+
+**ci**
+
+- `530486c` (i18n) export GOOGLE_APPLICATION_CREDENTIALS in the same step so the sheet push finds the SA key [PRM-233]
+
+Chi tiết từ body commit `530486c`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/i18n-extract.yml` | 3 | 0 |
+| M | `changelog.md` | 85 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 295 | 1 |
+
 ## [v2026.12.12.65+465.2401d50] — 3 commits lên production
 <!-- deploy-entry sha=2401d50a7f8edfb64b609d1d0ec11a45b35d330d version=v2026.12.12.65+465.2401d50 run=48980243596 -->
 
