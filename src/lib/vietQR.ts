@@ -96,9 +96,9 @@ export function buildVietQrPayload(input: VietQrPayloadInput): string | null {
   return `${withCrcTag}${vietQrCrc16(withCrcTag)}`;
 }
 
-/** Academic email gate for the Student/Educator plan (`*.edu` / `*.edu.vn`). */
-export function isAcademicEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  const domain = email.trim().toLowerCase().split('@').pop() ?? '';
-  return domain.endsWith('.edu') || domain.endsWith('.edu.vn');
-}
+/**
+ * Academic email gate for the Student/Educator plan (`*.edu` / `*.edu.vn`).
+ * PRM-247: delegates to the strict shared classifier (lookalike domains,
+ * homoglyphs and malformed addresses are rejected); the Worker re-verifies.
+ */
+export { isAcademicEmail } from './academicEligibility';

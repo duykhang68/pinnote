@@ -27,6 +27,7 @@
  */
 import firebaseConfig from '../firebase-applet-config.json';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
 import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEMS } from '../src/types/finpocket';
 // Build-time snapshot produced by `npm run arch:sync`. The Worker cannot read
@@ -112,7 +113,10 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
 const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
 
-interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean }
+// PRM-247: `provider` = 'google.com' when the Firebase account carries the
+// Google provider; anything else (password / anonymous) never qualifies for
+// academic verification.
+interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean; provider: string }
 
 function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -177,7 +181,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
       ...DEFAULT_ADMIN_EMAILS,
       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
     ]);
-    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
+    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified), provider: g?.rawId ? 'google.com' : String(user.providerUserInfo?.[0]?.providerId || 'anonymous') };
   } catch (error) {
     if (error instanceof AuthRateLimitedError) throw error;
     return null;
@@ -505,7 +509,106 @@ function polarReadiness(env: Env) {
   };
 }
 function handlePolarStatus(env: Env): Response {
-  return json({ ok: true, data: polarReadiness(env) });
+  const data = polarReadiness(env);
+  // PRM-247: the Student static checkout link must never be public — paying
+  // through it skips the academic verification gate. Student checkout is
+  // only created server-side (handlePolarCheckout) after verification.
+  delete data.checkoutLinks.student;
+  return json({ ok: true, data });
+}
+
+// --- PRM-247: academic verification (Student/Educator), no third party ---
+// Google SSO identity (provider + verified flag) + strict academic domain
+// check, then a D1 binding of the academic email to exactly one Google sub.
+type AcademicCheck =
+  | { ok: true; email: string; domain: string; verifiedAt: string }
+  | { ok: false; code: AcademicRejectCode | 'ACADEMIC_STORE_UNAVAILABLE'; domain: string };
+
+async function recordAcademicRejection(db: D1Database, sub: string, domain: string, code: string, nowIso: string): Promise<void> {
+  // Rejected rows keep only domain + reason (no email) and drop any earlier
+  // binding: the binding always follows the account's current identity.
+  await db.prepare(
+    `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, attempts, verified_at, last_checked_at, created_at)
+     VALUES (?, NULL, ?, 'rejected', ?, 1, NULL, ?, ?)
+     ON CONFLICT(google_sub) DO UPDATE SET email = NULL, domain = excluded.domain, status = 'rejected', reason = excluded.reason,
+       attempts = academic_verifications.attempts + 1, verified_at = NULL, last_checked_at = excluded.last_checked_at`
+  ).bind(sub, domain.slice(0, 253), code, nowIso, nowIso).run();
+}
+
+async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicCheck> {
+  const db = env.PINNOTE_DB;
+  const verdict = evaluateAcademicIdentity({ email: who.email, emailVerified: who.emailVerified, provider: who.provider });
+  if (!db) return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
+  const nowIso = new Date().toISOString();
+  try {
+    if (!verdict.ok) {
+      await recordAcademicRejection(db, who.sub, verdict.domain, verdict.code, nowIso);
+      return { ok: false, code: verdict.code, domain: verdict.domain };
+    }
+    const taken = await db.prepare(
+      "SELECT google_sub FROM academic_verifications WHERE email = ? AND status = 'verified' AND google_sub <> ? LIMIT 1"
+    ).bind(verdict.email, who.sub).first<{ google_sub: string }>();
+    if (taken) {
+      await recordAcademicRejection(db, who.sub, verdict.domain, 'EMAIL_ALREADY_BOUND', nowIso);
+      return { ok: false, code: 'EMAIL_ALREADY_BOUND', domain: verdict.domain };
+    }
+    try {
+      await db.prepare(
+        `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, attempts, verified_at, last_checked_at, created_at)
+         VALUES (?, ?, ?, 'verified', NULL, 1, ?, ?, ?)
+         ON CONFLICT(google_sub) DO UPDATE SET
+           verified_at = CASE WHEN academic_verifications.status = 'verified' AND academic_verifications.email = excluded.email
+                              THEN academic_verifications.verified_at ELSE excluded.verified_at END,
+           email = excluded.email, domain = excluded.domain, status = 'verified', reason = NULL,
+           attempts = academic_verifications.attempts + 1, last_checked_at = excluded.last_checked_at`
+      ).bind(who.sub, verdict.email, verdict.domain, nowIso, nowIso, nowIso).run();
+    } catch (error) {
+      // Partial unique index on verified email: a concurrent bind from
+      // another Google account wins the race → this one is rejected.
+      if (/UNIQUE/i.test(String((error as Error)?.message || error))) {
+        await recordAcademicRejection(db, who.sub, verdict.domain, 'EMAIL_ALREADY_BOUND', nowIso);
+        return { ok: false, code: 'EMAIL_ALREADY_BOUND', domain: verdict.domain };
+      }
+      throw error;
+    }
+    const row = await db.prepare('SELECT verified_at FROM academic_verifications WHERE google_sub = ?').bind(who.sub)
+      .first<{ verified_at: string | null }>();
+    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso };
+  } catch {
+    return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
+  }
+}
+
+function academicRejectResponse(check: Extract<AcademicCheck, { ok: false }>, lang: ApiLang): Response {
+  if (check.code === 'ACADEMIC_STORE_UNAVAILABLE') {
+    return err(503, 'ACADEMIC_STORE_UNAVAILABLE',
+      'Chưa xác minh được email học thuật lúc này — thử lại sau ít phút.',
+      'Academic verification is unavailable right now — try again in a few minutes.', lang);
+  }
+  const copy = ACADEMIC_REJECT_COPY[check.code];
+  return json({
+    ok: false,
+    error: { code: check.code, title: lang === 'en' ? copy.title.en : copy.title.vi, message: lang === 'en' ? copy.body.en : copy.body.vi },
+    data: { status: 'rejected', domain: check.domain },
+  }, 403);
+}
+
+async function handleAcademicVerify(request: Request, env: Env): Promise<Response> {
+  const lang = requestLang(request);
+  const who = await verifyIdentity(request, env);
+  if (!who) return needAuth(lang);
+  const check = await verifyAcademicBinding(env, who);
+  if (!check.ok) return academicRejectResponse(check, lang);
+  return json({
+    ok: true,
+    data: { status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt, method: 'google_sso_domain', boundTo: 'google' },
+  });
+}
+
+async function academicBindingVerified(db: D1Database, sub: string): Promise<boolean> {
+  const row = await db.prepare("SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' LIMIT 1")
+    .bind(sub).first<{ ok: number }>();
+  return Boolean(row?.ok);
 }
 
 const NETLOG_EMPTY_SUMMARY = {
@@ -1013,13 +1116,13 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
   const planId = String(body.planId || '') as PolarPlanId;
   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
+  let academicDomain = '';
   if (planId === 'student') {
-    const domain = who.email.trim().toLowerCase().split('@').pop() ?? '';
-    if (!domain.endsWith('.edu') && !domain.endsWith('.edu.vn')) {
-      return err(403, 'STUDENT_EMAIL_REQUIRED',
-        'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
-        'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.');
-    }
+    // PRM-247: authoritative gate — Google provider + verified email +
+    // strict academic domain + one-account D1 binding (client checks are UX).
+    const check = await verifyAcademicBinding(env, who);
+    if (!check.ok) return academicRejectResponse(check, requestLang(request));
+    academicDomain = check.domain;
   }
   if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
     return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
@@ -1046,7 +1149,10 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
         success_url: `${appBase}${successPath}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
         customer_email: who.email,
         external_customer_id: who.sub,
-        metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
+        metadata: {
+          sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId,
+          ...(academicDomain ? { academic_domain: academicDomain, academic_method: 'google_sso_domain' } : {}),
+        },
       }),
     });
     payload = (await upstream.json().catch(() => null)) as { id?: string; url?: string } | null;
@@ -1179,7 +1285,41 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
     eventType === 'subscription.revoked' || eventType === 'subscription.canceled'
     || eventType === 'subscription.past_due' || eventType === 'subscription.unpaid');
   let granted = false;
-  if (db && sub && planId && isPaid) {
+  // PRM-247: server-side truth for the Student price — a paid student order
+  // grants only when that Google sub holds a verified academic binding.
+  // Anything else (leaked static link, order made outside /checkout) is
+  // recorded as failed + `:academic_hold` marker (granted = 0) so
+  // /admin/revenue flags it (Polar paid vs ledger failed = STATUS_MISMATCH)
+  // for a manual refund/review instead of silently unlocking Pro Yearly.
+  let academicHold = false;
+  if (db && sub && planId === 'student' && isPaid) {
+    try { academicHold = !(await academicBindingVerified(db, sub)); } catch { return dbFailed(); }
+  }
+  if (db && sub && planId && isPaid && academicHold) {
+    const amountRaw = data.total_amount ?? data.amount;
+    const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
+    const email = customerEmail || pending?.user_email || '';
+    // status CHECK (0007) allows pending|paid|failed|revoked|refunded: the
+    // hold is stored as failed + granted 0 with an `:academic_hold` marker.
+    const holdEventType = `${eventType}:academic_hold`;
+    try {
+      let updated = 0;
+      if (checkoutId) {
+        const res = await db.prepare(
+          `UPDATE polar_payments SET status = 'failed', granted = 0, order_id = ?, event_id = ?, event_type = ?, amount_usd = ?, updated_at = ?
+           WHERE checkout_id = ? AND NOT (status = 'paid' AND granted = 1)`
+        ).bind(orderId || null, webhookId, holdEventType, amountUsd, nowIso, checkoutId).run() as { meta?: { changes?: number } };
+        updated = res?.meta?.changes ?? 0;
+      }
+      if (!updated) {
+        await db.prepare(
+          `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at, expires_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'failed', 0, ?, ?, NULL)
+           ON CONFLICT(id) DO NOTHING`
+        ).bind(orderId ? `polar-${orderId}` : checkoutId ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, holdEventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso).run();
+      }
+    } catch { return dbFailed(); }
+  } else if (db && sub && planId && isPaid) {
     const amountRaw = data.total_amount ?? data.amount;
     const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
     const email = customerEmail || pending?.user_email || '';
@@ -3769,6 +3909,7 @@ export default {
       }
       if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
+      if (url.pathname === '/api/v1/academic/verify' && request.method === 'POST') return await handleAcademicVerify(request, env);
       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);

@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   CreditCard,
+  GraduationCap,
   QrCode,
   Rocket,
   ShieldCheck,
@@ -22,7 +23,9 @@ import {
   type PromoUserSegment,
 } from '../lib/promoCodes';
 import { formatPlanTierLabel, getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
-import { QR_PAYMENT_ENABLED, buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
+import { QR_PAYMENT_ENABLED, buildTransferMemo, buildVietQrPayload } from '../lib/vietQR';
+import { ACADEMIC_REJECT_COPY, classifyAcademicEmail, type AcademicRejectCode } from '../lib/academicEligibility';
+import { verifyAcademicAccount, type AcademicVerifyResult } from '../lib/academicClient';
 import type { PricingPlanId, ProLicense } from '../types/notes';
 import type { PlanTier, PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
 import type { GoogleUserProfile } from '../lib/googleAuth';
@@ -125,7 +128,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
   const tier = getPricingTier(planId);
   const dailyClosed = planId === 'daily-limit' && getDailyLimitWindowState().status === 'closed';
-  const studentBlocked = planId === 'student' && Boolean(googleProfile) && !isAcademicEmail(googleProfile?.email);
+  // PRM-247: Student gate = Worker verdict (Google provider + verified email
+  // + strict academic domain + one-account D1 binding). The local classifier
+  // only short-circuits obvious non-academic accounts before the round trip.
+  const [academic, setAcademic] = useState<AcademicVerifyResult | 'checking' | null>(null);
+  const [academicNonce, setAcademicNonce] = useState(0);
+  const localAcademic = classifyAcademicEmail(googleProfile?.email);
+  const studentRejectCode: AcademicRejectCode | null = planId !== 'student' || !googleProfile
+    ? null
+    : !localAcademic.ok
+      ? localAcademic.code
+      : academic && academic !== 'checking' && academic.status === 'rejected'
+        ? academic.code
+        : null;
+  const studentBlocked = studentRejectCode !== null;
+  const studentPending = planId === 'student' && Boolean(googleProfile) && !studentBlocked
+    && !(academic && academic !== 'checking' && academic.status === 'verified');
   const discountUsd = appliedPromo ? Math.min(appliedPromo.discountUsd, tier.amountUsd) : 0;
   const totalUsd = Math.max(0, Math.round((tier.amountUsd - discountUsd) * 100) / 100);
   const totalVnd = Math.round(totalUsd * USD_TO_VND_RATE);
@@ -151,6 +169,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (planId !== 'student' || !googleProfile?.sub || !localAcademic.ok) {
+      setAcademic(null);
+      return;
+    }
+    let alive = true;
+    setAcademic('checking');
+    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en').then((result) => {
+      if (alive) setAcademic(result);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce]);
 
   // PRM-153: default to the Polar tab when Polar is live and VietQR has no
   // configured receiver — only until the user picks a tab themselves.
@@ -298,11 +332,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       setActivationError(pick({ vi: 'Hãy đăng nhập Google trước để kích hoạt gắn với Google ID của bạn.', en: 'Sign in with Google first so activation binds to your Google ID.' }));
       return;
     }
-    if (studentBlocked) {
-      setActivationError(pick({
-        vi: 'Gói Học sinh/Giáo viên yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
-        en: 'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.',
-      }));
+    if (studentRejectCode) {
+      setActivationError(pick(ACADEMIC_REJECT_COPY[studentRejectCode].body));
+      return;
+    }
+    if (studentPending) {
+      setActivationError(pick({ vi: 'Đang xác minh email học thuật — chờ giây lát rồi thử lại.', en: 'Verifying your academic email — wait a moment and try again.' }));
       return;
     }
     if (totalUsd > 0) {
@@ -337,6 +372,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   };
 
   const handlePolarPay = () => {
+    if (studentBlocked || studentPending) return;
     trackMonetizationEvent('checkout_start', { planId, provider: 'polar', meta: { amount_usd: totalUsd } });
     setPolarBusy(true);
     setPolarError('');
@@ -346,6 +382,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       })
       .catch((err: unknown) => {
         setPolarBusy(false);
+        if (planId === 'student') setAcademicNonce((n) => n + 1);
         setPolarError(err instanceof Error ? err.message : pick({ vi: 'Không tạo được phiên thanh toán.', en: 'Could not create the checkout session.' }));
       });
   };
@@ -538,13 +575,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 {pick({ vi: 'Cửa sổ flash $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
               </p>
             )}
-            {studentBlocked && (
-              <p role="alert" className="m-0 text-[11px] px-2.5 py-2 border border-[#B06000] bg-[#FEF7E0] text-[#B06000]">
-                {pick({
-                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Học sinh/Giáo viên tại đây.',
-                  en: 'Your current Google account is not on an academic domain (*.edu / *.edu.vn), so the Student/Educator plan cannot be purchased here.',
-                })}
-              </p>
+            {planId === 'student' && (
+              <AcademicStatusCard
+                signedIn={Boolean(googleProfile)}
+                email={googleProfile?.email ?? ''}
+                academic={academic}
+                rejectCode={studentRejectCode}
+                pick={pick}
+                onRetry={() => setAcademicNonce((n) => n + 1)}
+              />
             )}
           </div>
 
@@ -796,15 +835,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold. Pick another plan above.' })}
                   </p>
                 </div>
-              ) : studentBlocked ? (
-                <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-1.5" role="alert">
-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Học sinh/Giáo viên', en: 'Academic email required for Student' })}</div>
+              ) : studentRejectCode ? (
+                <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-2" role="alert" data-academic-reject={studentRejectCode}>
+                  <div className="text-xs font-bold text-[#202124]">{pick(ACADEMIC_REJECT_COPY[studentRejectCode].title)}</div>
                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                    {pick({
-                      vi: 'Tài khoản Google hiện tại không thuộc miền *.edu / *.edu.vn. Hãy đăng xuất và dùng tài khoản trường cấp, hoặc chọn gói khác.',
-                      en: 'Your current Google account is not on a *.edu / *.edu.vn domain. Sign out and use your school account, or pick another plan.',
-                    })}
+                    {pick(ACADEMIC_REJECT_COPY[studentRejectCode].body)}
                   </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button type="button" onClick={onSignInGoogle} disabled={authLoading} className="min-h-[42px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
+                      {pick({ vi: 'Dùng tài khoản Google trường', en: 'Use school Google account' })}
+                    </button>
+                    <button type="button" onClick={() => selectPlan('yearly')} className="min-h-[42px] px-3 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-bold cursor-pointer">
+                      {pick({ vi: 'Chọn Pro Hàng năm', en: 'Switch to Pro Yearly' })}
+                    </button>
+                  </div>
                 </div>
               ) : !polarStatus.enabled || !(polarStatus.products[planId as PolarPlanId] ?? false) ? (
                 <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-2" role="status">
@@ -836,7 +880,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       en: `Pay for ${pick(tier.name)} (${tier.price}${pick(tier.period)}) by international card, Apple Pay, or Google Pay via Polar's secure checkout. Entitlement activates automatically via D1 webhook on success.`,
                     })}
                   </p>
-                  <button type="button" disabled={polarBusy || totalUsd <= 0} onClick={handlePolarPay} className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                  <button type="button" disabled={polarBusy || totalUsd <= 0 || studentPending} onClick={handlePolarPay} className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                     <CreditCard className="w-4 h-4" />
                     <span>
                       {polarBusy ? pick({ vi: 'Đang tạo phiên thanh toán…', en: 'Creating checkout…' }) : pick({ vi: 'Thanh toán bằng thẻ', en: 'Pay with Card' })}
@@ -877,6 +921,72 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           )}
         </section>
       </div>
+    </div>
+  );
+};
+
+/** PRM-247: fixed-height academic verification card (CLS = 0). */
+const AcademicStatusCard: React.FC<{
+  signedIn: boolean;
+  email: string;
+  academic: AcademicVerifyResult | 'checking' | null;
+  rejectCode: AcademicRejectCode | null;
+  pick: (text: BilingualText) => string;
+  onRetry: () => void;
+}> = ({ signedIn, email, academic, rejectCode, pick, onRetry }) => {
+  const base = 'm-0 min-h-[64px] px-2.5 py-2 border text-[11px] leading-relaxed flex items-start gap-2';
+  if (!signedIn) {
+    return (
+      <div className={`${base} border-[#DADCE0] bg-[#F8F9FA] text-[#3C4043]`} role="status" data-academic-state="signed-out">
+        <GraduationCap className="w-4 h-4 shrink-0 text-[#B06000]" aria-hidden="true" />
+        <span>
+          {pick({
+            vi: 'Đăng nhập bằng tài khoản Google trường cấp (*.edu / *.edu.vn). Hệ thống xác minh ngay khi thanh toán và gắn ưu đãi vào đúng tài khoản Google đó.',
+            en: 'Sign in with your school-issued Google account (*.edu / *.edu.vn). It is verified right at checkout and the discount binds to that Google account.',
+          })}
+        </span>
+      </div>
+    );
+  }
+  if (rejectCode) {
+    return (
+      <div className={`${base} border-[#EA4335] bg-[#FCE8E6] text-[#3C4043]`} role="alert" data-academic-state="rejected">
+        <AlertCircle className="w-4 h-4 shrink-0 text-[#EA4335]" aria-hidden="true" />
+        <span>
+          <strong className="block text-[#202124]">{pick(ACADEMIC_REJECT_COPY[rejectCode].title)}</strong>
+          <span className="font-mono-num break-all">{email || '—'}</span>
+        </span>
+      </div>
+    );
+  }
+  if (academic && academic !== 'checking' && academic.status === 'verified') {
+    return (
+      <div className={`${base} border-[#137333] bg-[#E6F4EA] text-[#137333]`} role="status" data-academic-state="verified">
+        <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <span>
+          <strong className="block">{pick({ vi: 'Đã xác minh email học thuật', en: 'Academic email verified' })}</strong>
+          <span className="text-[#3C4043]">
+            {pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (academic && academic !== 'checking' && academic.status === 'error') {
+    return (
+      <div className={`${base} border-[#B06000] bg-[#FEF7E0] text-[#3C4043]`} role="status" data-academic-state="error">
+        <AlertCircle className="w-4 h-4 shrink-0 text-[#B06000]" aria-hidden="true" />
+        <span className="flex-1">{academic.message}</span>
+        <button type="button" onClick={onRetry} className="shrink-0 min-h-[28px] px-2 bg-white border border-[#DADCE0] text-[10px] font-bold cursor-pointer">
+          {pick({ vi: 'Thử lại', en: 'Retry' })}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={`${base} border-[#DADCE0] bg-[#F8F9FA] text-[#3C4043]`} role="status" data-academic-state="checking">
+      <GraduationCap className="w-4 h-4 shrink-0 text-[#5F6368]" aria-hidden="true" />
+      <span>{pick({ vi: `Đang xác minh ${email} với máy chủ…`, en: `Verifying ${email} with the server…` })}</span>
     </div>
   );
 };

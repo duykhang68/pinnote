@@ -51,6 +51,798 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-247] Xác minh email học thuật cho gói Student ngay tại checkout, gắn với tài khoản Google
+<!-- coding-task id=PRM-247 -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 01:41:51 GMT+7 (2026-12-12T18:41:51.170Z)
+- **HEAD lúc ghi:** `42b8768b732c755f827c1f5259f41990fea17039` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 8 file · +509 / −46 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Academic email verification for the Student plan at checkout, bound to the Google account
+- **VI:** Thêm POST /api/v1/academic/verify + bảng D1 academic_verifications (migration 0015): chỉ chấp nhận tài khoản Google SSO có email đã xác minh, miền .edu/.edu.vn hợp lệ (chặn lookalike, homoglyph, dấu chấm cuối, 2 dấu @), mỗi email học thuật chỉ gắn 1 tài khoản Google (unique index, chống race). Checkout Student gọi cùng cổng; webhook Polar chỉ cấp Pro cho đơn Student khi sub có binding verified (ngược lại ghi failed + :academic_hold). Ẩn link Polar tĩnh của gói Student khỏi /api/v1/payments/polar/status. UI checkout có thẻ trạng thái xác minh + thông điệp từ chối theo từng lý do. Harness 30/30 PASS.
+- **EN:** Adds POST /api/v1/academic/verify + D1 table academic_verifications (migration 0015): only Google SSO accounts with a verified email on a valid .edu/.edu.vn domain pass (lookalikes, homoglyphs, trailing dots and double @ are rejected); each academic email binds to exactly one Google account (unique index, race-safe). Student checkout uses the same gate; the Polar webhook only grants a Student order when the sub holds a verified binding (otherwise failed + :academic_hold). Hides the Student static Polar link from /api/v1/payments/polar/status. Checkout UI shows a verification status card and per-reason rejection copy. Harness 30/30 PASS.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 3 |
+| A | `migrations/0015_academic_verifications.sql` | 21 | 0 |
+| M | `src/components/CheckoutView.tsx` | 132 | 22 |
+| A | `src/lib/academicClient.ts` | 50 | 0 |
+| A | `src/lib/academicEligibility.ts` | 139 | 0 |
+| M | `src/lib/vietQR.ts` | 6 | 6 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 152 | 11 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index da40739..75740c9 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T18:07:06.986Z
++Last Synced At: 2026-12-12T18:41:19.150Z
+ Sync Mode: MANUAL
+-Commit SHA: 656923adc829
++Commit SHA: 42b8768b732c
+ Scope: LOCAL + GLOBAL
+-Content Hash: c1491870e5c54d06
++Content Hash: 5f92b8e966cf601f
+ 
+ ## ASCII Sitemap
+ 
+@@ -104,6 +104,7 @@ Worker API routes
+   POST   /api/retention/sync
+   POST   /api/track
+   POST   /api/track/monetization
++  POST   /api/v1/academic/verify
+   GET    /api/v1/health
+   ANY    /api/v1/media
+   POST   /api/v1/media
+@@ -143,6 +144,7 @@ Cloudflare bindings
+ 
+ D1 tables (pinnotedb)
+ ---------------------
++  academic_verifications
+   account_vaults
+   ad_spot_events
+   auth_fail_counts
+diff --git a/migrations/0015_academic_verifications.sql b/migrations/0015_academic_verifications.sql
+new file mode 100644
+index 0000000..9b3ee69
+--- /dev/null
++++ b/migrations/0015_academic_verifications.sql
+@@ -0,0 +1,21 @@
++-- PRM-247: Student/Educator academic verification bound to a Google account.
++-- One row per Google sub. A verified academic email can be bound to exactly
++-- one Google account (partial unique index). Rejected checks keep only the
++-- domain + reason code (no email stored) for abuse auditing.
++CREATE TABLE IF NOT EXISTS academic_verifications (
++  google_sub TEXT PRIMARY KEY,
++  email TEXT,                          -- verified academic email (NULL when rejected)
++  domain TEXT NOT NULL DEFAULT '',     -- email domain seen at the last check
++  status TEXT NOT NULL,                -- verified | rejected
++  reason TEXT,                         -- reject code (NOT_ACADEMIC_DOMAIN, EMAIL_UNVERIFIED, ...)
++  method TEXT NOT NULL DEFAULT 'google_sso_domain',
++  attempts INTEGER NOT NULL DEFAULT 0, -- total checks (verify + student checkout)
++  verified_at TEXT,
++  last_checked_at TEXT NOT NULL,
++  created_at TEXT NOT NULL
++);
++
++CREATE UNIQUE INDEX IF NOT EXISTS idx_academic_verified_email
++  ON academic_verifications (email) WHERE status = 'verified';
++CREATE INDEX IF NOT EXISTS idx_academic_status_time
++  ON academic_verifications (status, last_checked_at);
+diff --git a/src/components/CheckoutView.tsx b/src/components/CheckoutView.tsx
+index 4bf1643..dc8e59b 100644
+--- a/src/components/CheckoutView.tsx
++++ b/src/components/CheckoutView.tsx
+@@ -7,6 +7,7 @@ import {
+   Check,
+   Copy,
+   CreditCard,
++  GraduationCap,
+   QrCode,
+   Rocket,
+   ShieldCheck,
+@@ -22,7 +23,9 @@ import {
+   type PromoUserSegment,
+ } from '../lib/promoCodes';
+ import { formatPlanTierLabel, getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
+-import { QR_PAYMENT_ENABLED, buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
++import { QR_PAYMENT_ENABLED, buildTransferMemo, buildVietQrPayload } from '../lib/vietQR';
++import { ACADEMIC_REJECT_COPY, classifyAcademicEmail, type AcademicRejectCode } from '../lib/academicEligibility';
++import { verifyAcademicAccount, type AcademicVerifyResult } from '../lib/academicClient';
+ import type { PricingPlanId, ProLicense } from '../types/notes';
+ import type { PlanTier, PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
+ import type { GoogleUserProfile } from '../lib/googleAuth';
+@@ -125,7 +128,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+ 
+   const tier = getPricingTier(planId);
+   const dailyClosed = planId === 'daily-limit' && getDailyLimitWindowState().status === 'closed';
+-  const studentBlocked = planId === 'student' && Boolean(googleProfile) && !isAcademicEmail(googleProfile?.email);
++  // PRM-247: Student gate = Worker verdict (Google provider + verified email
++  // + strict academic domain + one-account D1 binding). The local classifier
++  // only short-circuits obvious non-academic accounts before the round trip.
++  const [academic, setAcademic] = useState<AcademicVerifyResult | 'checking' | null>(null);
++  const [academicNonce, setAcademicNonce] = useState(0);
++  const localAcademic = classifyAcademicEmail(googleProfile?.email);
++  const studentRejectCode: AcademicRejectCode | null = planId !== 'student' || !googleProfile
++    ? null
++    : !localAcademic.ok
++      ? localAcademic.code
++      : academic && academic !== 'checking' && academic.status === 'rejected'
++        ? academic.code
++        : null;
++  const studentBlocked = studentRejectCode !== null;
++  const studentPending = planId === 'student' && Boolean(googleProfile) && !studentBlocked
++    && !(academic && academic !== 'checking' && academic.status === 'verified');
+   const discountUsd = appliedPromo ? Math.min(appliedPromo.discountUsd, tier.amountUsd) : 0;
+   const totalUsd = Math.max(0, Math.round((tier.amountUsd - discountUsd) * 100) / 100);
+   const totalVnd = Math.round(totalUsd * USD_TO_VND_RATE);
+@@ -152,6 +170,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+     };
+   }, []);
+ 
++  useEffect(() => {
++    if (planId !== 'student' || !googleProfile?.sub || !localAcademic.ok) {
++      setAcademic(null);
++      return;
++    }
++    let alive = true;
++    setAcademic('checking');
++    void verifyAcademicAccount(locale === 'vi' ? 'vi' : 'en').then((result) => {
++      if (alive) setAcademic(result);
++    });
++    return () => {
++      alive = false;
++    };
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [planId, googleProfile?.sub, googleProfile?.email, academicNonce]);
++
+   // PRM-153: default to the Polar tab when Polar is live and VietQR has no
+   // configured receiver — only until the user picks a tab themselves.
+   useEffect(() => {
+@@ -298,11 +332,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+       setActivationError(pick({ vi: 'Hãy đăng nhập Google trước để kích hoạt gắn với Google ID của bạn.', en: 'Sign in with Google first so activation binds to your Google ID.' }));
+       return;
+     }
+-    if (studentBlocked) {
+-      setActivationError(pick({
+-        vi: 'Gói Học sinh/Giáo viên yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
+-        en: 'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.',
+-      }));
++    if (studentRejectCode) {
++      setActivationError(pick(ACADEMIC_REJECT_COPY[studentRejectCode].body));
++      return;
++    }
++    if (studentPending) {
++      setActivationError(pick({ vi: 'Đang xác minh email học thuật — chờ giây lát rồi thử lại.', en: 'Verifying your academic email — wait a moment and try again.' }));
+       return;
+     }
+     if (totalUsd > 0) {
+@@ -337,6 +372,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   };
+ 
+   const handlePolarPay = () => {
++    if (studentBlocked || studentPending) return;
+     trackMonetizationEvent('checkout_start', { planId, provider: 'polar', meta: { amount_usd: totalUsd } });
+     setPolarBusy(true);
+     setPolarError('');
+@@ -346,6 +382,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+       })
+       .catch((err: unknown) => {
+         setPolarBusy(false);
++        if (planId === 'student') setAcademicNonce((n) => n + 1);
+         setPolarError(err instanceof Error ? err.message : pick({ vi: 'Không tạo được phiên thanh toán.', en: 'Could not create the checkout session.' }));
+       });
+   };
+@@ -538,13 +575,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                 {pick({ vi: 'Cửa sổ flash $1 đã đóng — hãy chọn gói khác.', en: 'The $1 Daily Limit flash window has closed — pick another plan.' })}
+               </p>
+             )}
+-            {studentBlocked && (
+-              <p role="alert" className="m-0 text-[11px] px-2.5 py-2 border border-[#B06000] bg-[#FEF7E0] text-[#B06000]">
+-                {pick({
+-                  vi: 'Tài khoản Google hiện tại không thuộc miền học thuật (*.edu / *.edu.vn) nên chưa mua được gói Học sinh/Giáo viên tại đây.',
+-                  en: 'Your current Google account is not on an academic domain (*.edu / *.edu.vn), so the Student/Educator plan cannot be purchased here.',
+-                })}
+-              </p>
++            {planId === 'student' && (
++              <AcademicStatusCard
++                signedIn={Boolean(googleProfile)}
++                email={googleProfile?.email ?? ''}
++                academic={academic}
++                rejectCode={studentRejectCode}
++                pick={pick}
++                onRetry={() => setAcademicNonce((n) => n + 1)}
++              />
+             )}
+           </div>
+ 
+@@ -796,15 +835,20 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                     {pick({ vi: 'Cửa sổ flash đã hết 23:59 11-12-2026 GMT+7 — gói $1 ngừng bán. Hãy chọn gói khác bên trên.', en: 'The flash window ended 23:59 11-12-2026 GMT+7 — the $1 plan is no longer sold. Pick another plan above.' })}
+                   </p>
+                 </div>
+-              ) : studentBlocked ? (
+-                <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-1.5" role="alert">
+-                  <div className="text-xs font-bold text-[#202124]">{pick({ vi: 'Cần email học thuật cho gói Học sinh/Giáo viên', en: 'Academic email required for Student' })}</div>
++              ) : studentRejectCode ? (
++                <div className="border border-[#EA4335] bg-[#FCE8E6] p-3 space-y-2" role="alert" data-academic-reject={studentRejectCode}>
++                  <div className="text-xs font-bold text-[#202124]">{pick(ACADEMIC_REJECT_COPY[studentRejectCode].title)}</div>
+                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
+-                    {pick({
+-                      vi: 'Tài khoản Google hiện tại không thuộc miền *.edu / *.edu.vn. Hãy đăng xuất và dùng tài khoản trường cấp, hoặc chọn gói khác.',
+-                      en: 'Your current Google account is not on a *.edu / *.edu.vn domain. Sign out and use your school account, or pick another plan.',
+-                    })}
++                    {pick(ACADEMIC_REJECT_COPY[studentRejectCode].body)}
+                   </p>
++                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
++                    <button type="button" onClick={onSignInGoogle} disabled={authLoading} className="min-h-[42px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer disabled:opacity-50">
++                      {pick({ vi: 'Dùng tài khoản Google trường', en: 'Use school Google account' })}
++                    </button>
++                    <button type="button" onClick={() => selectPlan('yearly')} className="min-h-[42px] px-3 bg-white border border-[#DADCE0] hover:border-[#4285F4] text-[#202124] text-xs font-bold cursor-pointer">
++                      {pick({ vi: 'Chọn Pro Hàng năm', en: 'Switch to Pro Yearly' })}
++                    </button>
++                  </div>
+                 </div>
+               ) : !polarStatus.enabled || !(polarStatus.products[planId as PolarPlanId] ?? false) ? (
+                 <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-2" role="status">
+@@ -836,7 +880,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+                       en: `Pay for ${pick(tier.name)} (${tier.price}${pick(tier.period)}) by international card, Apple Pay, or Google Pay via Polar's secure checkout. Entitlement activates automatically via D1 webhook on success.`,
+                     })}
+                   </p>
+-                  <button type="button" disabled={polarBusy || totalUsd <= 0} onClick={handlePolarPay} className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
++                  <button type="button" disabled={polarBusy || totalUsd <= 0 || studentPending} onClick={handlePolarPay} className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                     <CreditCard className="w-4 h-4" />
+                     <span>
+                       {polarBusy ? pick({ vi: 'Đang tạo phiên thanh toán…', en: 'Creating checkout…' }) : pick({ vi: 'Thanh toán bằng thẻ', en: 'Pay with Card' })}
+@@ -881,6 +925,72 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
+   );
+ };
+ 
++/** PRM-247: fixed-height academic verification card (CLS = 0). */
++const AcademicStatusCard: React.FC<{
++  signedIn: boolean;
++  email: string;
++  academic: AcademicVerifyResult | 'checking' | null;
++  rejectCode: AcademicRejectCode | null;
++  pick: (text: BilingualText) => string;
++  onRetry: () => void;
++}> = ({ signedIn, email, academic, rejectCode, pick, onRetry }) => {
++  const base = 'm-0 min-h-[64px] px-2.5 py-2 border text-[11px] leading-relaxed flex items-start gap-2';
++  if (!signedIn) {
++    return (
++      <div className={`${base} border-[#DADCE0] bg-[#F8F9FA] text-[#3C4043]`} role="status" data-academic-state="signed-out">
++        <GraduationCap className="w-4 h-4 shrink-0 text-[#B06000]" aria-hidden="true" />
++        <span>
++          {pick({
++            vi: 'Đăng nhập bằng tài khoản Google trường cấp (*.edu / *.edu.vn). Hệ thống xác minh ngay khi thanh toán và gắn ưu đãi vào đúng tài khoản Google đó.',
++            en: 'Sign in with your school-issued Google account (*.edu / *.edu.vn). It is verified right at checkout and the discount binds to that Google account.',
++          })}
++        </span>
++      </div>
++    );
++  }
++  if (rejectCode) {
++    return (
++      <div className={`${base} border-[#EA4335] bg-[#FCE8E6] text-[#3C4043]`} role="alert" data-academic-state="rejected">
++        <AlertCircle className="w-4 h-4 shrink-0 text-[#EA4335]" aria-hidden="true" />
++        <span>
++          <strong className="block text-[#202124]">{pick(ACADEMIC_REJECT_COPY[rejectCode].title)}</strong>
++          <span className="font-mono-num break-all">{email || '—'}</span>
++        </span>
++      </div>
++    );
++  }
++  if (academic && academic !== 'checking' && academic.status === 'verified') {
++    return (
++      <div className={`${base} border-[#137333] bg-[#E6F4EA] text-[#137333]`} role="status" data-academic-state="verified">
++        <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
++        <span>
++          <strong className="block">{pick({ vi: 'Đã xác minh email học thuật', en: 'Academic email verified' })}</strong>
++          <span className="text-[#3C4043]">
++            {pick({ vi: `${academic.email} · gắn với tài khoản Google này`, en: `${academic.email} · bound to this Google account` })}
++          </span>
++        </span>
++      </div>
++    );
++  }
++  if (academic && academic !== 'checking' && academic.status === 'error') {
++    return (
++      <div className={`${base} border-[#B06000] bg-[#FEF7E0] text-[#3C4043]`} role="status" data-academic-state="error">
++        <AlertCircle className="w-4 h-4 shrink-0 text-[#B06000]" aria-hidden="true" />
++        <span className="flex-1">{academic.message}</span>
++        <button type="button" onClick={onRetry} className="shrink-0 min-h-[28px] px-2 bg-white border border-[#DADCE0] text-[10px] font-bold cursor-pointer">
++          {pick({ vi: 'Thử lại', en: 'Retry' })}
++        </button>
++      </div>
++    );
++  }
++  return (
++    <div className={`${base} border-[#DADCE0] bg-[#F8F9FA] text-[#3C4043]`} role="status" data-academic-state="checking">
++      <GraduationCap className="w-4 h-4 shrink-0 text-[#5F6368]" aria-hidden="true" />
++      <span>{pick({ vi: `Đang xác minh ${email} với máy chủ…`, en: `Verifying ${email} with the server…` })}</span>
++    </div>
++  );
++};
++
+ const CopyRow: React.FC<{ label: string; value: string; mono?: boolean; locale?: SupportedLocale; onCopy: (value: string, label: string) => void }> = ({ label, value, mono, locale = 'vi', onCopy }) => (
+   <div className="flex items-center justify-between gap-2 min-w-0">
+     <div className="min-w-0">
+diff --git a/src/lib/academicClient.ts b/src/lib/academicClient.ts
+new file mode 100644
+index 0000000..4c26c45
+--- /dev/null
++++ b/src/lib/academicClient.ts
+@@ -0,0 +1,50 @@
++import { getFirebaseIdToken } from './googleAuth';
++import { isAcademicRejectCode, type AcademicRejectCode } from './academicEligibility';
++
++/**
++ * PRM-247: asks the Worker to verify + bind the signed-in Google account for
++ * the Student/Educator plan (`POST /api/v1/academic/verify`). The Worker is
++ * the authority; this only renders its verdict.
++ */
++export type AcademicVerifyResult =
++  | { status: 'verified'; email: string; domain: string; verifiedAt: string }
++  | { status: 'rejected'; code: AcademicRejectCode; domain: string; title: string; message: string }
++  | { status: 'error'; message: string };
++
++export async function verifyAcademicAccount(lang: 'vi' | 'en'): Promise<AcademicVerifyResult> {
++  const unreachable = lang === 'en'
++    ? 'Could not reach the verification server — try again in a moment.'
++    : 'Không kết nối được máy chủ xác minh — thử lại sau giây lát.';
++  const token = await getFirebaseIdToken().catch(() => null);
++  if (!token) {
++    return { status: 'error', message: lang === 'en' ? 'Sign in with Google to verify your school email.' : 'Đăng nhập Google để xác minh email trường.' };
++  }
++  try {
++    const resp = await fetch('/api/v1/academic/verify', {
++      method: 'POST',
++      headers: { Authorization: `Bearer ${token}`, 'Accept-Language': lang, 'Content-Type': 'application/json' },
++      body: '{}',
++    });
++    const body = (await resp.json().catch(() => null)) as {
++      ok?: boolean;
++      data?: { status?: string; email?: string; domain?: string; verifiedAt?: string };
++      error?: { code?: string; title?: string; message?: string };
++    } | null;
++    if (resp.ok && body?.ok && body.data?.status === 'verified') {
++      return { status: 'verified', email: String(body.data.email || ''), domain: String(body.data.domain || ''), verifiedAt: String(body.data.verifiedAt || '') };
++    }
++    const code = body?.error?.code;
++    if (resp.status === 403 && isAcademicRejectCode(code)) {
++      return {
++        status: 'rejected',
++        code,
++        domain: String(body?.data?.domain || ''),
++        title: String(body?.error?.title || ''),
++        message: String(body?.error?.message || ''),
++      };
++    }
++    return { status: 'error', message: body?.error?.message || unreachable };
++  } catch {
++    return { status: 'error', message: unreachable };
++  }
++}
+diff --git a/src/lib/academicEligibility.ts b/src/lib/academicEligibility.ts
+new file mode 100644
+index 0000000..208edbc
+--- /dev/null
++++ b/src/lib/academicEligibility.ts
+@@ -0,0 +1,139 @@
++/**
++ * PRM-247: Student/Educator academic verification — no third-party verifier.
++ *
++ * Trust chain (shared by the browser and the Cloudflare Worker):
++ *   1. The identity comes from Google SSO only (Firebase `google.com`
++ *      provider). Email/password or anonymous Firebase accounts are refused,
++ *      so nobody can type an arbitrary `*.edu` address.
++ *   2. Google must report the email as verified (inbox ownership proven to
++ *      Google when the account was created / linked).
++ *   3. The domain must be a real academic registry suffix: `.edu` (US,
++ *      EDUCAUSE-restricted) or `.edu.vn` (VNNIC-restricted to education
++ *      bodies), with a proper institution label in front — lookalikes such
++ *      as `edu.vn.example.com`, `example-edu.com`, a bare `edu.vn`,
++ *      trailing dots, unicode homoglyphs or multiple `@` are rejected.
++ *   4. The Worker binds the verified academic email to exactly one Google
++ *      account (D1 `academic_verifications`, unique on verified email) and
++ *      re-checks that binding again when the Polar webhook pays.
++ *
++ * The browser copy of this check is only UX — the Worker is the authority.
++ */
++
++export type BilingualCopy = { vi: string; en: string };
++
++export type AcademicRejectCode =
++  | 'EMAIL_MISSING'
++  | 'EMAIL_MALFORMED'
++  | 'NOT_ACADEMIC_DOMAIN'
++  | 'NOT_GOOGLE_ACCOUNT'
++  | 'EMAIL_UNVERIFIED'
++  | 'EMAIL_ALREADY_BOUND';
++
++export type AcademicDomainResult =
++  | { ok: true; email: string; domain: string; suffix: '.edu' | '.edu.vn' }
++  | { ok: false; code: 'EMAIL_MISSING' | 'EMAIL_MALFORMED' | 'NOT_ACADEMIC_DOMAIN'; email: string; domain: string };
++
++const ACADEMIC_SUFFIXES = ['.edu.vn', '.edu'] as const;
++const DOMAIN_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
++const LOCAL_PART = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}$/;
++
++/** Pure domain check: strict ASCII syntax + academic registry suffix. */
++export function classifyAcademicEmail(raw: string | null | undefined): AcademicDomainResult {
++  const email = String(raw ?? '').trim().toLowerCase();
++  if (!email) return { ok: false, code: 'EMAIL_MISSING', email: '', domain: '' };
++  const parts = email.split('@');
++  if (parts.length !== 2) return { ok: false, code: 'EMAIL_MALFORMED', email, domain: parts.pop() ?? '' };
++  const [local, domain] = parts;
++  if (!LOCAL_PART.test(local) || local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
++    return { ok: false, code: 'EMAIL_MALFORMED', email, domain };
++  }
++  // ASCII-only domain: rejects unicode homoglyphs (Cyrillic "е" in ".еdu"),
++  // trailing dots, empty labels and anything that is not a hostname.
++  if (domain.length > 253 || !/^[a-z0-9.-]+$/.test(domain)) return { ok: false, code: 'EMAIL_MALFORMED', email, domain };
++  const labels = domain.split('.');
++  if (labels.some((label) => !DOMAIN_LABEL.test(label))) return { ok: false, code: 'EMAIL_MALFORMED', email, domain };
++  for (const suffix of ACADEMIC_SUFFIXES) {
++    if (!domain.endsWith(suffix)) continue;
++    const institution = domain.slice(0, -suffix.length);
++    // Needs an institution label in front: a bare `edu.vn` never matches
++    // `.edu.vn` (no leading dot) and labels were validated above.
++    if (!institution) break;
++    return { ok: true, email, domain, suffix };
++  }
++  return { ok: false, code: 'NOT_ACADEMIC_DOMAIN', email, domain };
++}
++
++export interface AcademicIdentityInput {
++  email: string | null | undefined;
++  emailVerified: boolean;
++  /** Firebase sign-in provider of the identity; only `google.com` qualifies. */
++  provider: string | null | undefined;
++}
++
++export type AcademicIdentityResult =
++  | { ok: true; email: string; domain: string }
++  | { ok: false; code: AcademicRejectCode; domain: string };
++
++/** Identity-level check (no D1): provider → verified flag → domain. */
++export function evaluateAcademicIdentity(input: AcademicIdentityInput): AcademicIdentityResult {
++  const domainResult = classifyAcademicEmail(input.email);
++  if (input.provider !== 'google.com') return { ok: false, code: 'NOT_GOOGLE_ACCOUNT', domain: domainResult.domain };
++  if (!input.emailVerified) return { ok: false, code: 'EMAIL_UNVERIFIED', domain: domainResult.domain };
++  if (!domainResult.ok) return { ok: false, code: domainResult.code, domain: domainResult.domain };
++  return { ok: true, email: domainResult.email, domain: domainResult.domain };
++}
++
++/** UX-only pre-check in the browser (Google SSO profiles are verified). */
++export function isAcademicEmail(email: string | null | undefined): boolean {
++  return classifyAcademicEmail(email).ok;
++}
++
++/** Single-locale rejection copy per reason (picked by the active locale). */
++export const ACADEMIC_REJECT_COPY: Record<AcademicRejectCode, { title: BilingualCopy; body: BilingualCopy }> = {
++  EMAIL_MISSING: {
++    title: { vi: 'Cần email học thuật cho gói Học sinh', en: 'Academic email required for Student' },
++    body: {
++      vi: 'Tài khoản Google hiện tại không có địa chỉ email. Hãy đăng nhập bằng tài khoản trường cấp (*.edu / *.edu.vn), hoặc chọn gói khác.',
++      en: 'Your current Google account has no email address. Sign in with your school account (*.edu / *.edu.vn), or pick another plan.',
++    },
++  },
++  EMAIL_MALFORMED: {
++    title: { vi: 'Email không hợp lệ cho gói Học sinh', en: 'Email not accepted for Student' },
++    body: {
++      vi: 'Địa chỉ email của tài khoản này có định dạng bất thường (ký tự lạ, dấu chấm cuối hoặc ký tự Unicode giả mạo) nên không thể xác minh là email trường học.',
++      en: 'This account’s email has an unusual format (odd characters, a trailing dot, or look-alike Unicode letters), so it cannot be verified as a school email.',
++    },
++  },
++  NOT_ACADEMIC_DOMAIN: {
++    title: { vi: 'Cần email học thuật cho gói Học sinh', en: 'Academic email required for Student' },
++    body: {
++      vi: 'Tài khoản Google hiện tại không thuộc miền *.edu / *.edu.vn. Hãy đăng xuất và dùng tài khoản trường cấp, hoặc chọn gói khác.',
++      en: 'Your current Google account is not on a *.edu / *.edu.vn domain. Sign out and use your school account, or pick another plan.',
++    },
++  },
++  NOT_GOOGLE_ACCOUNT: {
++    title: { vi: 'Chỉ chấp nhận đăng nhập Google', en: 'Google sign-in required for Student' },
++    body: {
++      vi: 'Ưu đãi Học sinh chỉ xác minh qua đăng nhập Google SSO. Tài khoản tạo bằng email/mật khẩu hoặc ẩn danh không được chấp nhận.',
++      en: 'The Student discount is verified through Google SSO only. Accounts created with email/password or anonymously are not accepted.',
++    },
++  },
++  EMAIL_UNVERIFIED: {
++    title: { vi: 'Email trường chưa được Google xác minh', en: 'School email not verified by Google' },
++    body: {
++      vi: 'Google chưa xác nhận bạn sở hữu hộp thư này. Hãy xác minh email trong tài khoản Google rồi thử lại, hoặc chọn gói khác.',
++      en: 'Google has not confirmed you own this inbox. Verify the email in your Google account and try again, or pick another plan.',
++    },
++  },
++  EMAIL_ALREADY_BOUND: {
++    title: { vi: 'Email học thuật đã được dùng', en: 'Academic email already in use' },
++    body: {
++      vi: 'Email trường này đã gắn với một tài khoản PinNote khác. Mỗi email học thuật chỉ mở được ưu đãi Học sinh cho đúng một tài khoản Google.',
++      en: 'This school email is already bound to another PinNote account. Each academic email unlocks the Student discount for exactly one Google account.',
++    },
++  },
++};
++
++export function isAcademicRejectCode(value: unknown): value is AcademicRejectCode {
++  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ACADEMIC_REJECT_COPY, value);
++}
+diff --git a/src/lib/vietQR.ts b/src/lib/vietQR.ts
+index f920acd..06f3639 100644
+--- a/src/lib/vietQR.ts
++++ b/src/lib/vietQR.ts
+@@ -96,9 +96,9 @@ export function buildVietQrPayload(input: VietQrPayloadInput): string | null {
+   return `${withCrcTag}${vietQrCrc16(withCrcTag)}`;
+ }
+ 
+-/** Academic email gate for the Student/Educator plan (`*.edu` / `*.edu.vn`). */
+-export function isAcademicEmail(email: string | null | undefined): boolean {
+-  if (!email) return false;
+-  const domain = email.trim().toLowerCase().split('@').pop() ?? '';
+-  return domain.endsWith('.edu') || domain.endsWith('.edu.vn');
+-}
++/**
++ * Academic email gate for the Student/Educator plan (`*.edu` / `*.edu.vn`).
++ * PRM-247: delegates to the strict shared classifier (lookalike domains,
++ * homoglyphs and malformed addresses are rejected); the Worker re-verifies.
++ */
++export { isAcademicEmail } from './academicEligibility';
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 8fa2145..783e6be 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T18:07:06.986Z",
++  "generatedAt": "2026-12-12T18:41:19.150Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "656923adc829",
+-  "contentHash": "c1491870e5c54d06"
++  "commitSha": "42b8768b732c",
++  "contentHash": "5f92b8e966cf601f"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T18:07:06.986Z\nSync Mode: MANUAL\nCommit SHA: 656923adc829\nScope: LOCAL + GLOBAL\nContent Hash: c1491870e5c54d06\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  / -> /pinnote (301)\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T18:41:19.150Z\nSync Mode: MANUAL\nCommit SHA: 42b8768b732c\nScope: LOCAL + GLOBAL\nContent Hash: 5f92b8e966cf601f\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  / -> /pinnote (301)\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 6e82a37..3f32cc8 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -27,6 +27,7 @@
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
++import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
+ import { NETLOG_CATEGORIES } from '../src/types/netlog';
+ import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEMS } from '../src/types/finpocket';
+ // Build-time snapshot produced by `npm run arch:sync`. The Worker cannot read
+@@ -112,7 +113,10 @@ const MAX_VAULT_BYTES = 2 * 1024 * 1024;
+ const ALLOWED_MEDIA = /^(image\/(png|jpe?g|gif|webp|avif|svg\+xml)|audio\/[\w.+-]+|video\/(mp4|webm|quicktime))$/;
+ const DEFAULT_ADMIN_EMAILS = ['tamsudev.com@gmail.com'];
+ 
+-interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean }
++// PRM-247: `provider` = 'google.com' when the Firebase account carries the
++// Google provider; anything else (password / anonymous) never qualifies for
++// academic verification.
++interface Identity { sub: string; email: string; name: string; isAdmin: boolean; emailVerified: boolean; provider: string }
+ 
+ function json(body: unknown, status = 200, extra: Record<string, string> = {}): Response {
+   return new Response(JSON.stringify(body), {
+@@ -177,7 +181,7 @@ async function verifyIdentity(request: Request, env: Env): Promise<Identity | nu
+       ...DEFAULT_ADMIN_EMAILS,
+       ...String(env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+     ]);
+-    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified) };
++    return { sub, email, name: String(user.displayName || '').trim(), isAdmin: Boolean(user.emailVerified) && admins.has(email), emailVerified: Boolean(user.emailVerified), provider: g?.rawId ? 'google.com' : String(user.providerUserInfo?.[0]?.providerId || 'anonymous') };
+   } catch (error) {
+     if (error instanceof AuthRateLimitedError) throw error;
+     return null;
+@@ -505,7 +509,106 @@ function polarReadiness(env: Env) {
+   };
+ }
+ function handlePolarStatus(env: Env): Response {
+-  return json({ ok: true, data: polarReadiness(env) });
++  const data = polarReadiness(env);
++  // PRM-247: the Student static checkout link must never be public — paying
++  // through it skips the academic verification gate. Student checkout is
++  // only created server-side (handlePolarCheckout) after verification.
++  delete data.checkoutLinks.student;
++  return json({ ok: true, data });
++}
++
++// --- PRM-247: academic verification (Student/Educator), no third party ---
++// Google SSO identity (provider + verified flag) + strict academic domain
++// check, then a D1 binding of the academic email to exactly one Google sub.
++type AcademicCheck =
++  | { ok: true; email: string; domain: string; verifiedAt: string }
++  | { ok: false; code: AcademicRejectCode | 'ACADEMIC_STORE_UNAVAILABLE'; domain: string };
++
++async function recordAcademicRejection(db: D1Database, sub: string, domain: string, code: string, nowIso: string): Promise<void> {
++  // Rejected rows keep only domain + reason (no email) and drop any earlier
++  // binding: the binding always follows the account's current identity.
++  await db.prepare(
++    `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, attempts, verified_at, last_checked_at, created_at)
++     VALUES (?, NULL, ?, 'rejected', ?, 1, NULL, ?, ?)
++     ON CONFLICT(google_sub) DO UPDATE SET email = NULL, domain = excluded.domain, status = 'rejected', reason = excluded.reason,
++       attempts = academic_verifications.attempts + 1, verified_at = NULL, last_checked_at = excluded.last_checked_at`
++  ).bind(sub, domain.slice(0, 253), code, nowIso, nowIso).run();
++}
++
++async function verifyAcademicBinding(env: Env, who: Identity): Promise<AcademicCheck> {
++  const db = env.PINNOTE_DB;
++  const verdict = evaluateAcademicIdentity({ email: who.email, emailVerified: who.emailVerified, provider: who.provider });
++  if (!db) return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
++  const nowIso = new Date().toISOString();
++  try {
++    if (!verdict.ok) {
++      await recordAcademicRejection(db, who.sub, verdict.domain, verdict.code, nowIso);
++      return { ok: false, code: verdict.code, domain: verdict.domain };
++    }
++    const taken = await db.prepare(
++      "SELECT google_sub FROM academic_verifications WHERE email = ? AND status = 'verified' AND google_sub <> ? LIMIT 1"
++    ).bind(verdict.email, who.sub).first<{ google_sub: string }>();
++    if (taken) {
++      await recordAcademicRejection(db, who.sub, verdict.domain, 'EMAIL_ALREADY_BOUND', nowIso);
++      return { ok: false, code: 'EMAIL_ALREADY_BOUND', domain: verdict.domain };
++    }
++    try {
++      await db.prepare(
++        `INSERT INTO academic_verifications (google_sub, email, domain, status, reason, attempts, verified_at, last_checked_at, created_at)
++         VALUES (?, ?, ?, 'verified', NULL, 1, ?, ?, ?)
++         ON CONFLICT(google_sub) DO UPDATE SET
++           verified_at = CASE WHEN academic_verifications.status = 'verified' AND academic_verifications.email = excluded.email
++                              THEN academic_verifications.verified_at ELSE excluded.verified_at END,
++           email = excluded.email, domain = excluded.domain, status = 'verified', reason = NULL,
++           attempts = academic_verifications.attempts + 1, last_checked_at = excluded.last_checked_at`
++      ).bind(who.sub, verdict.email, verdict.domain, nowIso, nowIso, nowIso).run();
++    } catch (error) {
++      // Partial unique index on verified email: a concurrent bind from
++      // another Google account wins the race → this one is rejected.
++      if (/UNIQUE/i.test(String((error as Error)?.message || error))) {
++        await recordAcademicRejection(db, who.sub, verdict.domain, 'EMAIL_ALREADY_BOUND', nowIso);
++        return { ok: false, code: 'EMAIL_ALREADY_BOUND', domain: verdict.domain };
++      }
++      throw error;
++    }
++    const row = await db.prepare('SELECT verified_at FROM academic_verifications WHERE google_sub = ?').bind(who.sub)
++      .first<{ verified_at: string | null }>();
++    return { ok: true, email: verdict.email, domain: verdict.domain, verifiedAt: row?.verified_at || nowIso };
++  } catch {
++    return { ok: false, code: 'ACADEMIC_STORE_UNAVAILABLE', domain: verdict.domain };
++  }
++}
++
++function academicRejectResponse(check: Extract<AcademicCheck, { ok: false }>, lang: ApiLang): Response {
++  if (check.code === 'ACADEMIC_STORE_UNAVAILABLE') {
++    return err(503, 'ACADEMIC_STORE_UNAVAILABLE',
++      'Chưa xác minh được email học thuật lúc này — thử lại sau ít phút.',
++      'Academic verification is unavailable right now — try again in a few minutes.', lang);
++  }
++  const copy = ACADEMIC_REJECT_COPY[check.code];
++  return json({
++    ok: false,
++    error: { code: check.code, title: lang === 'en' ? copy.title.en : copy.title.vi, message: lang === 'en' ? copy.body.en : copy.body.vi },
++    data: { status: 'rejected', domain: check.domain },
++  }, 403);
++}
++
++async function handleAcademicVerify(request: Request, env: Env): Promise<Response> {
++  const lang = requestLang(request);
++  const who = await verifyIdentity(request, env);
++  if (!who) return needAuth(lang);
++  const check = await verifyAcademicBinding(env, who);
++  if (!check.ok) return academicRejectResponse(check, lang);
++  return json({
++    ok: true,
++    data: { status: 'verified', email: check.email, domain: check.domain, verifiedAt: check.verifiedAt, method: 'google_sso_domain', boundTo: 'google' },
++  });
++}
++
++async function academicBindingVerified(db: D1Database, sub: string): Promise<boolean> {
++  const row = await db.prepare("SELECT 1 AS ok FROM academic_verifications WHERE google_sub = ? AND status = 'verified' LIMIT 1")
++    .bind(sub).first<{ ok: number }>();
++  return Boolean(row?.ok);
+ }
+ 
+ const NETLOG_EMPTY_SUMMARY = {
+@@ -1013,13 +1116,13 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+   try { body = JSON.parse(await request.text()) as { planId?: string }; } catch { return err(400, 'BAD_JSON', 'JSON không hợp lệ.', 'Invalid JSON.'); }
+   const planId = String(body.planId || '') as PolarPlanId;
+   if (!POLAR_PLAN_IDS.includes(planId)) return err(400, 'INVALID_PLAN', 'Plan không hợp lệ.', 'Invalid plan.');
++  let academicDomain = '';
+   if (planId === 'student') {
+-    const domain = who.email.trim().toLowerCase().split('@').pop() ?? '';
+-    if (!domain.endsWith('.edu') && !domain.endsWith('.edu.vn')) {
+-      return err(403, 'STUDENT_EMAIL_REQUIRED',
+-        'Gói Student/Educator yêu cầu email học thuật (*.edu / *.edu.vn). Hãy dùng tài khoản Google trường cấp.',
+-        'The Student/Educator plan requires an academic email (*.edu / *.edu.vn). Please use your school-issued Google account.');
+-    }
++    // PRM-247: authoritative gate — Google provider + verified email +
++    // strict academic domain + one-account D1 binding (client checks are UX).
++    const check = await verifyAcademicBinding(env, who);
++    if (!check.ok) return academicRejectResponse(check, requestLang(request));
++    academicDomain = check.domain;
+   }
+   if (planId === 'daily-limit' && getDailyLimitWindowState().status !== 'open') {
+     return err(503, 'DAILY_LIMIT_WINDOW_CLOSED',
+@@ -1046,7 +1149,10 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+         success_url: `${appBase}${successPath}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+         customer_email: who.email,
+         external_customer_id: who.sub,
+-        metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
++        metadata: {
++          sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId,
++          ...(academicDomain ? { academic_domain: academicDomain, academic_method: 'google_sso_domain' } : {}),
++        },
+       }),
+     });
+     payload = (await upstream.json().catch(() => null)) as { id?: string; url?: string } | null;
+@@ -1179,7 +1285,41 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+     eventType === 'subscription.revoked' || eventType === 'subscription.canceled'
+     || eventType === 'subscription.past_due' || eventType === 'subscription.unpaid');
+   let granted = false;
+-  if (db && sub && planId && isPaid) {
++  // PRM-247: server-side truth for the Student price — a paid student order
++  // grants only when that Google sub holds a verified academic binding.
++  // Anything else (leaked static link, order made outside /checkout) is
++  // recorded as failed + `:academic_hold` marker (granted = 0) so
++  // /admin/revenue flags it (Polar paid vs ledger failed = STATUS_MISMATCH)
++  // for a manual refund/review instead of silently unlocking Pro Yearly.
++  let academicHold = false;
++  if (db && sub && planId === 'student' && isPaid) {
++    try { academicHold = !(await academicBindingVerified(db, sub)); } catch { return dbFailed(); }
++  }
++  if (db && sub && planId && isPaid && academicHold) {
++    const amountRaw = data.total_amount ?? data.amount;
++    const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
++    const email = customerEmail || pending?.user_email || '';
++    // status CHECK (0007) allows pending|paid|failed|revoked|refunded: the
++    // hold is stored as failed + granted 0 with an `:academic_hold` marker.
++    const holdEventType = `${eventType}:academic_hold`;
++    try {
++      let updated = 0;
++      if (checkoutId) {
++        const res = await db.prepare(
++          `UPDATE polar_payments SET status = 'failed', granted = 0, order_id = ?, event_id = ?, event_type = ?, amount_usd = ?, updated_at = ?
++           WHERE checkout_id = ? AND NOT (status = 'paid' AND granted = 1)`
++        ).bind(orderId || null, webhookId, holdEventType, amountUsd, nowIso, checkoutId).run() as { meta?: { changes?: number } };
++        updated = res?.meta?.changes ?? 0;
++      }
++      if (!updated) {
++        await db.prepare(
++          `INSERT INTO polar_payments (id, checkout_id, order_id, event_id, event_type, google_sub, user_email, plan_id, plan_tier, amount_usd, currency, status, granted, created_at, updated_at, expires_at)
++           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', 'failed', 0, ?, ?, NULL)
++           ON CONFLICT(id) DO NOTHING`
++        ).bind(orderId ? `polar-${orderId}` : checkoutId ? `polar-${checkoutId}` : `polar-${webhookId}`, checkoutId || null, orderId || null, webhookId, holdEventType, sub, email, planId, POLAR_PLAN_TIER[planId], amountUsd, nowIso, nowIso).run();
++      }
++    } catch { return dbFailed(); }
++  } else if (db && sub && planId && isPaid) {
+     const amountRaw = data.total_amount ?? data.amount;
+     const amountUsd = typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? Math.round(amountRaw) / 100 : POLAR_PLAN_AMOUNT[planId];
+     const email = customerEmail || pending?.user_email || '';
+@@ -3769,6 +3909,7 @@ export default {
+       }
+       if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
+       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
++      if (url.pathname === '/api/v1/academic/verify' && request.method === 'POST') return await handleAcademicVerify(request, env);
+       if ((url.pathname === '/api/v1/payments/polar/webhook' || url.pathname === '/api/webhooks/polar') && request.method === 'POST') return await handlePolarWebhook(request, env);
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+````
+
 ## [prm243-wordbreak-one-viewport] Gom lưới chữ, khay chữ và hàng thao tác Word Break vào một khung nhìn
 <!-- coding-task id=prm243-wordbreak-one-viewport -->
 

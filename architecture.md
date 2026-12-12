@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-12T18:07:06.986Z
+Last Synced At: 2026-12-12T18:41:19.150Z
 Sync Mode: MANUAL
-Commit SHA: 656923adc829
+Commit SHA: 42b8768b732c
 Scope: LOCAL + GLOBAL
-Content Hash: c1491870e5c54d06
+Content Hash: 5f92b8e966cf601f
 
 ## ASCII Sitemap
 
@@ -104,6 +104,7 @@ Worker API routes
   POST   /api/retention/sync
   POST   /api/track
   POST   /api/track/monetization
+  POST   /api/v1/academic/verify
   GET    /api/v1/health
   ANY    /api/v1/media
   POST   /api/v1/media
@@ -143,6 +144,7 @@ Cloudflare bindings
 
 D1 tables (pinnotedb)
 ---------------------
+  academic_verifications
   account_vaults
   ad_spot_events
   auth_fail_counts
