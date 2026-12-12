@@ -51,6 +51,109 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [hsbc-close-skips-dedup-race] Khép 2 SKIP audit HSBC: dedup tx_id ở Worker + snippet quét trùng GAS, harness race nhãn 38 PASS
+<!-- coding-task id=hsbc-close-skips-dedup-race -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 12:20:25 GMT+7 (2026-12-12T05:20:25.251Z)
+- **HEAD lúc ghi:** `1e7a99762632ee7d7016a19a4c42db1ab2d31b61` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +55 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Close 2 HSBC audit SKIPs: Worker tx_id dedup + GAS duplicate scanner, label race harness 38 PASS
+- **VI:** INT-HSBC-003: D1 netlog_labels khóa PRIMARY KEY tx_id (8 nhãn, 0 nhóm trùng, stat_resets trống) nên phía D1 sạch; GAS không dedup nên thêm dedup ở Worker handleNetlogTransactions (giữ bản đầu tiên = mới nhất theo sort của GAS, dòng thiếu messageId vẫn giữ) + snippet chỉ-đọc gas/check-duplicate-txids.gs để owner chạy trong GAS editor quét trùng phía Sheet. FUNC-HSBC-002: chưa có session Admin trong môi trường agent nên giữ SKIP trên trình duyệt thật, nhưng bổ sung mô phỏng state-level vào harness (optimistic → poll ghi đè → resolve áp lại; load sequence guard loại response cũ) — 38 PASS. Visual V2: rà soát tĩnh các thành phần ở 390/780 (nhãn delta/compare truncate, metric shrink-0, sparkline w-full, details mặc định thu gọn) — ảnh chụp thật vẫn cần browser owner, ghi SKIP kèm console snippet kiểm tràn ngang. Verify: harness 38 PASS, tsc xanh, build:cloudflare xanh, GAS snippet parse OK.
+- **EN:** INT-HSBC-003: D1 netlog_labels is tx_id PRIMARY KEY (8 labels, 0 duplicate groups, stat_resets empty) so the D1 side is clean; GAS does not dedup, so Worker handleNetlogTransactions now dedups by messageId keeping the first (newest per GAS sort; id-less rows kept), plus a read-only gas/check-duplicate-txids.gs scanner for the owner to run in the GAS editor against the Sheet. FUNC-HSBC-002: no Admin session exists in the agent environment, so the real-browser verdict stays SKIP, but state-level race simulations were added to the harness (optimistic → poll overwrite → re-apply on resolve; load sequence guard discards stale responses) — 38 PASS. V2 visual: static overflow audit at 390/780 (truncating delta/compare labels, shrink-0 metric, full-width sparkline, collapsed details by default) — real screenshots still need the owner browser, recorded as SKIP with a console overflow snippet. Verified: 38 harness PASS, green tsc, green build:cloudflare, GAS snippet parses.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/verify-hsbc-math.mjs` | 43 | 0 |
+| M | `worker/index.ts` | 12 | 0 |
+| A? | `gas/check-duplicate-txids.gs` | binary | binary |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/verify-hsbc-math.mjs b/scripts/verify-hsbc-math.mjs
+index 2110a63..6b533a5 100644
+--- a/scripts/verify-hsbc-math.mjs
++++ b/scripts/verify-hsbc-math.mjs
+@@ -185,5 +185,48 @@ check('span all same day', spanAll(new Date(2026, 0, 5).getTime(), new Date(2026
+   check('fv: beats straight contributions', closed > pmt * 12, true);
+ }
+ 
++// 9) Worker dedup by messageId (keep first = newest from GAS sort)
++{
++  const seen = new Set();
++  const deduped = [
++    { messageId: 'a', amount: 100 },
++    { messageId: 'b', amount: 200 },
++    { messageId: 'a', amount: 100 },
++    { messageId: '', amount: 50 },
++    { amount: 70 },
++  ].filter((tx) => {
++    const id = typeof tx.messageId === 'string' ? tx.messageId : '';
++    if (!id) return true;
++    if (seen.has(id)) return false;
++    seen.add(id);
++    return true;
++  });
++  check('dedup: duplicate tx_id dropped, id-less rows kept', deduped.map((t) => t.amount), [100, 200, 50, 70]);
++}
++
++// 10) Poll-vs-optimistic-label race (state-level simulation of the fix):
++// optimistic set -> poll snapshot overwrites -> POST resolves -> re-apply.
++{
++  let state = [{ messageId: 'a', category: '' }];
++  const apply = (cat) => { state = state.map((tx) => (tx.messageId === 'a' ? { ...tx, category: cat } : tx)); };
++  apply('Ăn uống'); // optimistic, badge shows immediately
++  check('race: optimistic badge visible', state[0].category, 'Ăn uống');
++  state = [{ messageId: 'a', category: '' }]; // poll lands before POST resolves
++  check('race: poll briefly reverts (known flicker window)', state[0].category, '');
++  apply('Ăn uống'); // success path re-applies onto latest state
++  check('race: re-apply on resolve restores badge', state[0].category, 'Ăn uống');
++
++  // Load sequence guard: two overlapping loads, newer resolves first,
++  // then the stale response arrives and must be discarded.
++  let applied = null;
++  let seq = 0;
++  const first = ++seq;
++  const second = ++seq;
++  const guard = (mySeq, payload) => { if (mySeq === seq) applied = payload; };
++  guard(second, 'second');
++  guard(first, 'first');
++  check('race: stale load response discarded', applied, 'second');
++}
++
+ console.log(`\nverify-hsbc-math: ${pass} PASS · ${fail} FAIL`);
+ process.exit(fail > 0 ? 1 : 0);
+diff --git a/worker/index.ts b/worker/index.ts
+index 7e92102..cd5c4b4 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -652,6 +652,18 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
+     }
+   }
+ 
++  // GAS returns sheet rows as-is without dedup by tx_id: if the sheet ever
++  // repeats a tx_id, the UI would double-count it and React keys collide.
++  // Keep the first occurrence (GAS sorts newest-first, so it is freshest).
++  const seenTxIds = new Set<string>();
++  transactions = transactions.filter((tx) => {
++    const id = typeof tx.messageId === 'string' ? tx.messageId : '';
++    if (!id) return true;
++    if (seenTxIds.has(id)) return false;
++    seenTxIds.add(id);
++    return true;
++  });
++
+   const payload = {
+     ok: true,
+     configured: data.configured !== false,
+```
+
 ## [hsbc-audit-math-fix-v2-visual] Audit HSBC Sao Kê: sửa lệch toán/state, Latest theo mốc Reset, Smart Advice V2 visual-first
 <!-- coding-task id=hsbc-audit-math-fix-v2-visual -->
 

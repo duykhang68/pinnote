@@ -652,6 +652,18 @@ async function handleNetlogTransactions(request: Request, env: Env, url: URL): P
     }
   }
 
+  // GAS returns sheet rows as-is without dedup by tx_id: if the sheet ever
+  // repeats a tx_id, the UI would double-count it and React keys collide.
+  // Keep the first occurrence (GAS sorts newest-first, so it is freshest).
+  const seenTxIds = new Set<string>();
+  transactions = transactions.filter((tx) => {
+    const id = typeof tx.messageId === 'string' ? tx.messageId : '';
+    if (!id) return true;
+    if (seenTxIds.has(id)) return false;
+    seenTxIds.add(id);
+    return true;
+  });
+
   const payload = {
     ok: true,
     configured: data.configured !== false,

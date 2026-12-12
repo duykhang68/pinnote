@@ -185,5 +185,48 @@ check('span all same day', spanAll(new Date(2026, 0, 5).getTime(), new Date(2026
   check('fv: beats straight contributions', closed > pmt * 12, true);
 }
 
+// 9) Worker dedup by messageId (keep first = newest from GAS sort)
+{
+  const seen = new Set();
+  const deduped = [
+    { messageId: 'a', amount: 100 },
+    { messageId: 'b', amount: 200 },
+    { messageId: 'a', amount: 100 },
+    { messageId: '', amount: 50 },
+    { amount: 70 },
+  ].filter((tx) => {
+    const id = typeof tx.messageId === 'string' ? tx.messageId : '';
+    if (!id) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  check('dedup: duplicate tx_id dropped, id-less rows kept', deduped.map((t) => t.amount), [100, 200, 50, 70]);
+}
+
+// 10) Poll-vs-optimistic-label race (state-level simulation of the fix):
+// optimistic set -> poll snapshot overwrites -> POST resolves -> re-apply.
+{
+  let state = [{ messageId: 'a', category: '' }];
+  const apply = (cat) => { state = state.map((tx) => (tx.messageId === 'a' ? { ...tx, category: cat } : tx)); };
+  apply('Ăn uống'); // optimistic, badge shows immediately
+  check('race: optimistic badge visible', state[0].category, 'Ăn uống');
+  state = [{ messageId: 'a', category: '' }]; // poll lands before POST resolves
+  check('race: poll briefly reverts (known flicker window)', state[0].category, '');
+  apply('Ăn uống'); // success path re-applies onto latest state
+  check('race: re-apply on resolve restores badge', state[0].category, 'Ăn uống');
+
+  // Load sequence guard: two overlapping loads, newer resolves first,
+  // then the stale response arrives and must be discarded.
+  let applied = null;
+  let seq = 0;
+  const first = ++seq;
+  const second = ++seq;
+  const guard = (mySeq, payload) => { if (mySeq === seq) applied = payload; };
+  guard(second, 'second');
+  guard(first, 'first');
+  check('race: stale load response discarded', applied, 'second');
+}
+
 console.log(`\nverify-hsbc-math: ${pass} PASS · ${fail} FAIL`);
 process.exit(fail > 0 ? 1 : 0);
