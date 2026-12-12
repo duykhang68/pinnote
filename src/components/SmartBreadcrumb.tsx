@@ -22,6 +22,8 @@ export interface BreadcrumbSegment {
 
 export interface SmartBreadcrumbProps {
   activeTab: NavTab;
+  /** Canonical pathname of the active route (used for generic fallback labels). */
+  pathname?: string | null;
   slug: string | null;
   folderName: string | null;
   noteTitle: string | null;
@@ -48,6 +50,27 @@ const GUIDE_SECTION_LABELS: Record<string, { vi: string; en: string }> = {
 const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
 
 /**
+ * PRM-233: generic fallback label for routes without an explicit tab case.
+ * Derives the readable name from the route slug or the last pathname segment,
+ * so unknown tabs never inherit the Notes folder/note trail.
+ */
+function humanizeRouteLabel(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const last = raw.split('/').filter(Boolean).pop();
+  if (!last) return null;
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(last);
+    } catch {
+      return last;
+    }
+  })();
+  const cleaned = decoded.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return null;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+/**
  * Smart Breadcrumb — a fixed-height (40px, CLS = 0) hierarchical trail rendered
  * under the app header on every route for every role. Labels are paired
  * Vietnamese (primary, on top) over smaller English (muted, underneath).
@@ -58,6 +81,7 @@ const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest']
  */
 export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
   activeTab,
+  pathname,
   slug,
   folderName,
   noteTitle,
@@ -227,10 +251,19 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
         return [home, seg('themes', 'Giao diện', 'Themes')];
       case 'backup':
         return [home, seg('backup', 'Sao lưu', 'Backup')];
+      case 'finpocket':
+        return [home, seg('finpocket', 'FinPocket', 'FinPocket')];
+      case 'netlog-v2':
+        return [home, seg('netlog-v2', 'HSBC Sao Kê', 'HSBC Statement')];
+      case 'checkout':
+        return [
+          home,
+          seg('pricing', 'Bảng giá', 'Pricing', () => onNavigate('pro')),
+          seg('checkout', 'Thanh toán', 'Checkout'),
+        ];
       case 'partner-report':
         return [home, seg('partner-report', 'Báo cáo đối tác', 'Partner Report')];
-      case 'notes':
-      default: {
+      case 'notes': {
         const list: BreadcrumbSegment[] = [home];
         if (folderName) {
           list.push(
@@ -252,9 +285,15 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
         else if (!folderName) list.push(seg('workspace', 'Workspace', 'Workspace'));
         return list;
       }
+      default: {
+        // Unknown tab: never fall back to Notes state — label from the route.
+        const label = humanizeRouteLabel(slug || pathname);
+        return [home, seg('route-fallback', label ?? 'Workspace', label ?? 'Workspace')];
+      }
     }
   }, [
     activeTab,
+    pathname,
     slug,
     folderName,
     noteTitle,

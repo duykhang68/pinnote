@@ -4307,6 +4307,7 @@ export default function App() {
         {/* Smart Breadcrumb — fixed 40px slot on every route/role (CLS = 0) */}
         <SmartBreadcrumb
           activeTab={state.activeTab}
+          pathname={currentPathname}
           slug={routeSlug}
           folderName={activeFolder.name}
           noteTitle={activeFolder.notes[state.activeNoteIndex]?.title?.trim() ? activeFolder.notes[state.activeNoteIndex].title : null}
