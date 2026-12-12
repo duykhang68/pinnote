@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:14:58.568Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:17:48.283Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0903e63",
+  "version": "v2026.12.12.40+411.0903e63",
+  "publicVersion": "v2026.12.12.40",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:17:48 GMT+7",
+  "recordedAtIso": "2026-12-12T04:17:48.250Z",
+  "sha": "0903e634022e25d5b622a2e39054f02ff11cc335",
+  "shortSha": "0903e63",
+  "ordinal": 411,
+  "runId": "48929869512",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48929869512",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 844,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "0903e63",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "Financial report V2 Smart Advice layer (additive, existing blocks untouched)",
+    "body": ""
+   },
+   {
+    "shortSha": "0af26b0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 80c0306 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 406,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 349,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "80c030662d489fe3446d01f6f8080f23050f263c"
+ },
  {
   "id": "deploy-80c0306",
   "version": "v2026.12.12.39+409.80c0306",
@@ -17221,6 +17289,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-0903e63",
+  "version": "v2026.12.12.40",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — Financial report V2 Smart Advice layer (additive, existing blocks untouched)",
+  "titleEn": "Hsbc — Financial report V2 Smart Advice layer (additive, existing blocks untouched)",
+  "changesVi": [
+   "Hsbc — Financial report V2 Smart Advice layer (additive, existing blocks untouched)"
+  ],
+  "changesEn": [
+   "Hsbc — Financial report V2 Smart Advice layer (additive, existing blocks untouched)"
+  ],
+  "sourceSha": "0903e634022e25d5b622a2e39054f02ff11cc335",
+  "sourceShortSha": "0903e63"
+ },
  {
   "id": "auto-dbd1b08",
   "version": "v2026.12.12.38",
