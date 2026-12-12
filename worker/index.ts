@@ -86,6 +86,7 @@ export interface Env {
   POLAR_PRODUCT_DAILY_LIMIT?: string;
   POLAR_PRODUCT_PETCLUB_HALF_YEAR?: string;
   POLAR_PRODUCT_PETCLUB_FULL_YEAR?: string;
+  POLAR_PRODUCT_WORDBREAK_LIFETIME?: string;
   POLAR_CHECKOUT_LINK_MONTHLY?: string;
   POLAR_CHECKOUT_LINK_YEARLY?: string;
   POLAR_CHECKOUT_LINK_PACK_3?: string;
@@ -393,13 +394,14 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
 }
 
 // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
+type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year' | 'wordbreak-lifetime';
+const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year', 'wordbreak-lifetime'];
 const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
   'petclub-half-year': 'Pet Club · 180 days', 'petclub-full-year': 'Pet Club · 365 days',
+  'wordbreak-lifetime': 'Lifetime',
 };
-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24 };
+const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24, 'wordbreak-lifetime': 29.99 };
 
 // PRM-153: entitlement resolution straight from D1 — the single source of
 // truth shared by /api/auth/me, the vault writer and the sync endpoints.
@@ -461,7 +463,7 @@ async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInf
 // window end (never lifetime); monthly renews extend from the current
 // expiry when still valid, otherwise from now.
 function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
-  if (planId === 'lifetime') return null;
+  if (planId === 'lifetime' || planId === 'wordbreak-lifetime') return null;
   if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
   const days = planId === 'monthly' ? 32
     : planId === 'petclub-half-year' ? 180
@@ -482,6 +484,7 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
     case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
     case 'petclub-half-year': return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
     case 'petclub-full-year': return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
+    case 'wordbreak-lifetime': return env.POLAR_PRODUCT_WORDBREAK_LIFETIME?.trim() ?? '';
   }
 }
 function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
@@ -494,6 +497,7 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
     case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
     case 'petclub-half-year': return '';
     case 'petclub-full-year': return '';
+    case 'wordbreak-lifetime': return '';
   }
 }
 function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
@@ -509,6 +513,7 @@ function polarReadiness(env: Env) {
     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
     'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
     'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR', 'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
+    'wordbreak-lifetime': 'POLAR_PRODUCT_WORDBREAK_LIFETIME',
   };
   const products = {} as Record<PolarPlanId, boolean>;
   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
@@ -1063,6 +1068,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
   }
   const appBase = (env.APP_BASE_URL?.trim() || new URL(request.url).origin).replace(/\/+$/, '');
   const apiBase = (env.POLAR_API_BASE_URL?.trim() || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')).replace(/\/+$/, '');
+  const successPath = planId.startsWith('petclub-') ? '/pet-club' : planId.startsWith('wordbreak-') ? '/word-break' : '/checkout';
   let payload: { id?: string; url?: string } | null = null;
   try {
     const upstream = await fetch(`${apiBase}/v1/checkouts`, {
@@ -1070,7 +1076,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         products: [productId],
-        success_url: `${appBase}${planId.startsWith('petclub-') ? '/pet-club' : '/checkout'}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+        success_url: `${appBase}${successPath}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
         customer_email: who.email,
         external_customer_id: who.sub,
         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
