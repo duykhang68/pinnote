@@ -51,6 +51,270 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm242-admin-collapse-defaults] Gập mặc định sitemap kiến trúc và chi tiết từng bài SEO
+<!-- coding-task id=prm242-admin-collapse-defaults -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 22:03:27 GMT+7 (2026-12-12T15:03:27.944Z)
+- **HEAD lúc ghi:** `17c2bc0031bc84898832ecae550e579e78e2d6e8` · diff của commit HEAD
+- **Quy mô task:** 3 file · +141 / −36 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Architecture sitemap and per-post SEO details default to collapsed
+- **VI:** Trang /admin/api/architecture giữ nguyên header + 4 số liệu tóm tắt, khối ASCII 440px mặc định gập sau nút 44px có aria-expanded. Tab /admin/api/seo-insights mỗi bài chỉ hiện tiêu đề, điểm, thanh tiến độ và nút mở chi tiết; thêm nút Mở tất cả / Gập tất cả ở cấp mục. Mọi khung giữ chiều cao cố định, không shadow, bo góc 0.
+- **EN:** The architecture page keeps its header and four summary stats while the 440px ASCII block starts collapsed behind a fixed 44px toggle with aria-expanded. On SEO insights each post shows only title, score, progress bar and an expand control, with a section-level Expand all / Collapse all button. Fixed heights, no shadows, zero radius.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 25 | 0 |
+| M | `src/components/ArchitectureSitemapView.tsx` | 38 | 8 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 78 | 28 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index e058c09..4fc353d 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,31 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [prm242-admin-collapse-defaults] Gập mặc định sitemap kiến trúc và chi tiết từng bài SEO
++<!-- coding-task id=prm242-admin-collapse-defaults -->
++
++- **Thời điểm ghi nhận:** 2026-12-12 22:03:17 GMT+7 (2026-12-12T15:03:17.644Z)
++- **HEAD lúc ghi:** `c0046333fe5bb3fda1676251c24c8717d90a54ce` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 1 file · +0 / −0 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Architecture sitemap and per-post SEO details default to collapsed
++- **VI:** Trang /admin/api/architecture giữ nguyên header + 4 số liệu tóm tắt, khối ASCII 440px mặc định gập sau nút 44px có aria-expanded. Tab /admin/api/seo-insights mỗi bài chỉ hiện tiêu đề, điểm, thanh tiến độ và nút mở chi tiết; thêm nút Mở tất cả / Gập tất cả ở cấp mục. Mọi khung giữ chiều cao cố định, không shadow, bo góc 0.
++- **EN:** The architecture page keeps its header and four summary stats while the 440px ASCII block starts collapsed behind a fixed 44px toggle with aria-expanded. On SEO insights each post shows only title, score, progress bar and an expand control, with a section-level Expand all / Collapse all button. Fixed heights, no shadows, zero radius.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| A? | `node_modules` | binary | binary |
++
++### Nội dung code nguyên văn của task
++
++```diff
++(không có diff — file nhị phân hoặc task rỗng)
++```
++
+ ## [su-a-lo-i-studio-admin-kho-a-cls-ngang-cho-finpo-20261212-215144-0c4cadb] Sửa lỗi Studio /admin + khóa CLS ngang cho /finpocket
+ <!-- coding-task id=su-a-lo-i-studio-admin-kho-a-cls-ngang-cho-finpo-20261212-215144-0c4cadb -->
+ 
+diff --git a/src/components/ArchitectureSitemapView.tsx b/src/components/ArchitectureSitemapView.tsx
+index 5200793..eddc8f5 100644
+--- a/src/components/ArchitectureSitemapView.tsx
++++ b/src/components/ArchitectureSitemapView.tsx
+@@ -1,5 +1,5 @@
+ import React, { useCallback, useEffect, useMemo, useState } from 'react';
+-import { Check, Copy, GitCommit, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
++import { Check, ChevronDown, ChevronRight, Copy, GitCommit, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
+ import { getFirebaseIdToken } from '../lib/googleAuth';
+ 
+ /**
+@@ -60,6 +60,9 @@ export const ArchitectureSitemapView: React.FC<ArchitectureSitemapViewProps> = (
+   const [syncing, setSyncing] = useState(false);
+   const [error, setError] = useState('');
+   const [copied, setCopied] = useState(false);
++  // PRM-242: the 440px ASCII block is collapsed by default; the fixed 44px
++  // toggle keeps the card compact until the admin asks for the full sitemap.
++  const [sitemapOpen, setSitemapOpen] = useState(false);
+ 
+   const authHeaders = useCallback(async (): Promise<Record<string, string>> => {
+     const token = await getFirebaseIdToken().catch(() => null);
+@@ -262,15 +265,42 @@ export const ArchitectureSitemapView: React.FC<ArchitectureSitemapViewProps> = (
+             {data?.markdownContent ? `${data.markdownContent.split('\n').length} lines` : '—'}
+           </span>
+         </div>
+-        <pre
+-          aria-label={pick('Nội dung sitemap kiến trúc', 'Architecture sitemap content')}
+-          className="m-0 h-[440px] overflow-auto whitespace-pre bg-white p-3 font-mono-num text-[11px] leading-relaxed tabular-nums text-[#202124]"
++        <button
++          type="button"
++          onClick={() => setSitemapOpen((open) => !open)}
++          aria-expanded={sitemapOpen}
++          aria-controls="architecture-sitemap-body"
++          className="flex h-[44px] w-full items-center justify-between gap-2 border-b border-[#DADCE0] bg-white px-3 text-left text-[11px] font-bold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+           style={{ borderRadius: 0, boxShadow: 'none' }}
+         >
+-          {loading && !data
+-            ? pick('Đang tải sitemap…', 'Loading sitemap…')
+-            : data?.markdownContent || pick('Chưa có dữ liệu.', 'No data yet.')}
+-        </pre>
++          <span className="inline-flex min-w-0 items-center gap-1.5">
++            {sitemapOpen ? (
++              <ChevronDown className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
++            ) : (
++              <ChevronRight className="h-4 w-4 shrink-0 text-[#5F6368]" aria-hidden="true" />
++            )}
++            <span className="truncate">
++              {sitemapOpen
++                ? pick('Gập sitemap kiến trúc', 'Collapse architecture sitemap')
++                : pick('Mở sitemap kiến trúc (440px)', 'Expand architecture sitemap (440px)')}
++            </span>
++          </span>
++          <span className="shrink-0 font-mono-num text-[10px] text-[#5F6368]">
++            {sitemapOpen ? pick('ĐANG MỞ', 'OPEN') : pick('ĐANG GẬP', 'COLLAPSED')}
++          </span>
++        </button>
++        {sitemapOpen && (
++          <pre
++            id="architecture-sitemap-body"
++            aria-label={pick('Nội dung sitemap kiến trúc', 'Architecture sitemap content')}
++            className="m-0 h-[440px] overflow-auto whitespace-pre bg-white p-3 font-mono-num text-[11px] leading-relaxed tabular-nums text-[#202124]"
++            style={{ borderRadius: 0, boxShadow: 'none' }}
++          >
++            {loading && !data
++              ? pick('Đang tải sitemap…', 'Loading sitemap…')
++              : data?.markdownContent || pick('Chưa có dữ liệu.', 'No data yet.')}
++          </pre>
++        )}
+       </div>
+     </div>
+   );
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index 9faef3c..271e674 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -51,6 +51,17 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+   const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
++  // PRM-242: per-post details start collapsed — each card only shows title,
++  // score, progress bar and its toggle until the admin expands it.
++  const [expandedPosts, setExpandedPosts] = useState<Set<string>>(() => new Set());
++  const togglePost = (postId: string) =>
++    setExpandedPosts((prev) => {
++      const next = new Set(prev);
++      if (next.has(postId)) next.delete(postId);
++      else next.add(postId);
++      return next;
++    });
++
+   // Seed posts ship empty bodyVi/bodyEn (bodies lazy-load per file), so score
+   // against the resolved article bodies — otherwise in-body keyword hits,
+   // headings, word counts and internal links are silently missed.
+@@ -243,41 +254,80 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
+ 
+       {/* Per-blog performance */}
+       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
+-        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
++        <div className="flex flex-wrap items-center justify-between gap-2">
++          <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
++          {blogAnalyses.length > 0 && (
++            <button
++              type="button"
++              onClick={() => {
++                const allOpen = blogAnalyses.every((a) => expandedPosts.has(a.postId));
++                setExpandedPosts(allOpen ? new Set() : new Set(blogAnalyses.map((a) => a.postId)));
++              }}
++              className="inline-flex min-h-[32px] items-center justify-center border border-[#DADCE0] bg-white px-2.5 text-[10px] font-bold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
++              style={{ borderRadius: 0, boxShadow: 'none' }}
++            >
++              {blogAnalyses.every((a) => expandedPosts.has(a.postId))
++                ? pick({ vi: 'Gập tất cả', en: 'Collapse all' })
++                : pick({ vi: 'Mở tất cả', en: 'Expand all' })}
++            </button>
++          )}
++        </div>
+         {blogAnalyses.length === 0 ? (
+           <p className="m-0 text-xs text-[#5F6368]">
+             {pick({ vi: 'Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!', en: 'No published posts yet. Publish the first one from the Tech Blog tab!' })}
+           </p>
+         ) : (
+           <div className="space-y-2">
+-            {blogAnalyses.map((a) => (
+-              <div key={a.postId} className="border border-[#DADCE0] p-2.5 space-y-1.5">
+-                <div className="flex flex-wrap items-center justify-between gap-2">
+-                  <span className="text-xs font-bold text-[#202124] min-w-0 truncate">{a.titleVi}</span>
+-                  <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">{a.scorePercent}%</span>
+-                </div>
+-                <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+-                  <div className="h-full bg-[#34A853]" style={{ width: `${a.scorePercent}%` }} />
++            {blogAnalyses.map((a) => {
++              const isOpen = expandedPosts.has(a.postId);
++              return (
++                <div key={a.postId} className="border border-[#DADCE0] p-2.5 space-y-1.5">
++                  <div className="flex flex-wrap items-center justify-between gap-2">
++                    <span className="text-xs font-bold text-[#202124] min-w-0 truncate">{a.titleVi}</span>
++                    <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">{a.scorePercent}%</span>
++                  </div>
++                  <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
++                    <div className="h-full bg-[#34A853]" style={{ width: `${a.scorePercent}%` }} />
++                  </div>
++                  <button
++                    type="button"
++                    onClick={() => togglePost(a.postId)}
++                    aria-expanded={isOpen}
++                    aria-controls={`seo-post-details-${a.postId}`}
++                    className="flex h-[32px] w-full items-center justify-between gap-2 text-left text-[10px] font-bold text-[#137333] hover:bg-[#F8F9FA] cursor-pointer"
++                    style={{ borderRadius: 0, boxShadow: 'none' }}
++                  >
++                    <span>
++                      {isOpen
++                        ? pick({ vi: 'Gập chi tiết', en: 'Hide details' })
++                        : pick({ vi: 'Mở chi tiết', en: 'Show details' })}
++                    </span>
++                    <span aria-hidden="true" className="font-mono-num text-[12px] shrink-0">{isOpen ? '−' : '+'}</span>
++                  </button>
++                  {isOpen && (
++                    <div id={`seo-post-details-${a.postId}`} className="space-y-1.5">
++                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
++                        <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
++                        <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
++                        <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
++                        <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
++                        <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
++                        <span>
++                          {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
++                          <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
++                        </span>
++                        {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
++                      </div>
++                      <div className="flex flex-wrap gap-x-3 gap-y-1">
++                        {a.checks.map((c) => (
++                          <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
++                        ))}
++                      </div>
++                    </div>
++                  )}
+                 </div>
+-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+-                  <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
+-                  <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
+-                  <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
+-                  <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
+-                  <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
+-                  <span>
+-                    {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
+-                    <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
+-                  </span>
+-                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
+-                </div>
+-                <div className="flex flex-wrap gap-x-3 gap-y-1">
+-                  {a.checks.map((c) => (
+-                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
+-                  ))}
+-                </div>
+-              </div>
+-            ))}
++              );
++            })}
+           </div>
+         )}
+       </section>
+````
+
 ## [su-a-lo-i-studio-admin-kho-a-cls-ngang-cho-finpo-20261212-215144-0c4cadb] Sửa lỗi Studio /admin + khóa CLS ngang cho /finpocket
 <!-- coding-task id=su-a-lo-i-studio-admin-kho-a-cls-ngang-cho-finpo-20261212-215144-0c4cadb -->
 

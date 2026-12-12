@@ -51,6 +51,17 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
   const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
+  // PRM-242: per-post details start collapsed — each card only shows title,
+  // score, progress bar and its toggle until the admin expands it.
+  const [expandedPosts, setExpandedPosts] = useState<Set<string>>(() => new Set());
+  const togglePost = (postId: string) =>
+    setExpandedPosts((prev) => {
+      const next = new Set(prev);
+      if (next.has(postId)) next.delete(postId);
+      else next.add(postId);
+      return next;
+    });
+
   // Seed posts ship empty bodyVi/bodyEn (bodies lazy-load per file), so score
   // against the resolved article bodies — otherwise in-body keyword hits,
   // headings, word counts and internal links are silently missed.
@@ -243,41 +254,80 @@ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts,
 
       {/* Per-blog performance */}
       <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5">
-        <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SectionTitle vi="Hiệu suất từng bài blog" en="Per-blog-post performance" icon={<FileText className="w-4 h-4" />} locale={locale} />
+          {blogAnalyses.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const allOpen = blogAnalyses.every((a) => expandedPosts.has(a.postId));
+                setExpandedPosts(allOpen ? new Set() : new Set(blogAnalyses.map((a) => a.postId)));
+              }}
+              className="inline-flex min-h-[32px] items-center justify-center border border-[#DADCE0] bg-white px-2.5 text-[10px] font-bold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
+              style={{ borderRadius: 0, boxShadow: 'none' }}
+            >
+              {blogAnalyses.every((a) => expandedPosts.has(a.postId))
+                ? pick({ vi: 'Gập tất cả', en: 'Collapse all' })
+                : pick({ vi: 'Mở tất cả', en: 'Expand all' })}
+            </button>
+          )}
+        </div>
         {blogAnalyses.length === 0 ? (
           <p className="m-0 text-xs text-[#5F6368]">
             {pick({ vi: 'Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!', en: 'No published posts yet. Publish the first one from the Tech Blog tab!' })}
           </p>
         ) : (
           <div className="space-y-2">
-            {blogAnalyses.map((a) => (
-              <div key={a.postId} className="border border-[#DADCE0] p-2.5 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#202124] min-w-0 truncate">{a.titleVi}</span>
-                  <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">{a.scorePercent}%</span>
+            {blogAnalyses.map((a) => {
+              const isOpen = expandedPosts.has(a.postId);
+              return (
+                <div key={a.postId} className="border border-[#DADCE0] p-2.5 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#202124] min-w-0 truncate">{a.titleVi}</span>
+                    <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">{a.scorePercent}%</span>
+                  </div>
+                  <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+                    <div className="h-full bg-[#34A853]" style={{ width: `${a.scorePercent}%` }} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => togglePost(a.postId)}
+                    aria-expanded={isOpen}
+                    aria-controls={`seo-post-details-${a.postId}`}
+                    className="flex h-[32px] w-full items-center justify-between gap-2 text-left text-[10px] font-bold text-[#137333] hover:bg-[#F8F9FA] cursor-pointer"
+                    style={{ borderRadius: 0, boxShadow: 'none' }}
+                  >
+                    <span>
+                      {isOpen
+                        ? pick({ vi: 'Gập chi tiết', en: 'Hide details' })
+                        : pick({ vi: 'Mở chi tiết', en: 'Show details' })}
+                    </span>
+                    <span aria-hidden="true" className="font-mono-num text-[12px] shrink-0">{isOpen ? '−' : '+'}</span>
+                  </button>
+                  {isOpen && (
+                    <div id={`seo-post-details-${a.postId}`} className="space-y-1.5">
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
+                        <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
+                        <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
+                        <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
+                        <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
+                        <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
+                        <span>
+                          {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
+                          <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
+                        </span>
+                        {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
+                      </div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {a.checks.map((c) => (
+                          <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <div className="h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
-                  <div className="h-full bg-[#34A853]" style={{ width: `${a.scorePercent}%` }} />
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-[#444746]">
-                  <span className="font-mono-num tabular-nums">/blog/{a.slug}</span>
-                  <span>{locale === 'vi' ? `${a.wordsVi} từ VI` : `${a.wordsEn} EN words`}</span>
-                  <span>{a.headingCount} {pick({ vi: 'đề mục', en: 'headings' })}</span>
-                  <span>{a.internalLinkCount} {pick({ vi: 'CTA nội bộ', en: 'internal CTAs' })}</span>
-                  <span>~{a.readMinutesVi} {pick({ vi: 'phút đọc', en: 'min read' })}</span>
-                  <span>
-                    {pick({ vi: 'Lượt đọc:', en: 'Reads:' })}{' '}
-                    <strong className="font-mono-num tabular-nums text-[#202124]">{blogVisits[a.slug] ?? 0}</strong>
-                  </span>
-                  {!a.hasEnBody && <span className="font-semibold text-[#B06000]">{pick({ vi: 'Chưa có thân bài EN', en: 'EN body missing' })}</span>}
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
-                  {a.checks.map((c) => (
-                    <Flag key={c.key} ok={c.ok} vi={c.vi} en={c.en} locale={locale} />
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

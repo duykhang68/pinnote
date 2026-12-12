@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Copy, GitCommit, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, GitCommit, RefreshCw, ShieldCheck, Terminal } from 'lucide-react';
 import { getFirebaseIdToken } from '../lib/googleAuth';
 
 /**
@@ -60,6 +60,9 @@ export const ArchitectureSitemapView: React.FC<ArchitectureSitemapViewProps> = (
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  // PRM-242: the 440px ASCII block is collapsed by default; the fixed 44px
+  // toggle keeps the card compact until the admin asks for the full sitemap.
+  const [sitemapOpen, setSitemapOpen] = useState(false);
 
   const authHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const token = await getFirebaseIdToken().catch(() => null);
@@ -262,15 +265,42 @@ export const ArchitectureSitemapView: React.FC<ArchitectureSitemapViewProps> = (
             {data?.markdownContent ? `${data.markdownContent.split('\n').length} lines` : '—'}
           </span>
         </div>
-        <pre
-          aria-label={pick('Nội dung sitemap kiến trúc', 'Architecture sitemap content')}
-          className="m-0 h-[440px] overflow-auto whitespace-pre bg-white p-3 font-mono-num text-[11px] leading-relaxed tabular-nums text-[#202124]"
+        <button
+          type="button"
+          onClick={() => setSitemapOpen((open) => !open)}
+          aria-expanded={sitemapOpen}
+          aria-controls="architecture-sitemap-body"
+          className="flex h-[44px] w-full items-center justify-between gap-2 border-b border-[#DADCE0] bg-white px-3 text-left text-[11px] font-bold text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
           style={{ borderRadius: 0, boxShadow: 'none' }}
         >
-          {loading && !data
-            ? pick('Đang tải sitemap…', 'Loading sitemap…')
-            : data?.markdownContent || pick('Chưa có dữ liệu.', 'No data yet.')}
-        </pre>
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            {sitemapOpen ? (
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-4 w-4 shrink-0 text-[#5F6368]" aria-hidden="true" />
+            )}
+            <span className="truncate">
+              {sitemapOpen
+                ? pick('Gập sitemap kiến trúc', 'Collapse architecture sitemap')
+                : pick('Mở sitemap kiến trúc (440px)', 'Expand architecture sitemap (440px)')}
+            </span>
+          </span>
+          <span className="shrink-0 font-mono-num text-[10px] text-[#5F6368]">
+            {sitemapOpen ? pick('ĐANG MỞ', 'OPEN') : pick('ĐANG GẬP', 'COLLAPSED')}
+          </span>
+        </button>
+        {sitemapOpen && (
+          <pre
+            id="architecture-sitemap-body"
+            aria-label={pick('Nội dung sitemap kiến trúc', 'Architecture sitemap content')}
+            className="m-0 h-[440px] overflow-auto whitespace-pre bg-white p-3 font-mono-num text-[11px] leading-relaxed tabular-nums text-[#202124]"
+            style={{ borderRadius: 0, boxShadow: 'none' }}
+          >
+            {loading && !data
+              ? pick('Đang tải sitemap…', 'Loading sitemap…')
+              : data?.markdownContent || pick('Chưa có dữ liệu.', 'No data yet.')}
+          </pre>
+        )}
       </div>
     </div>
   );
