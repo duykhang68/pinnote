@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.36+403.6e076a0] — 2 commits lên production
+<!-- deploy-entry sha=6e076a0702d6884780d552ef0d75af14707a66a0 version=v2026.12.12.36+403.6e076a0 run=48924063809 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 10:16:19 GMT+7 (2026-12-12T03:16:19.526Z)
+- **Commit deploy:** `6e076a0702d6884780d552ef0d75af14707a66a0` (ordinal 403)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48924063809 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +140 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `8036059` (changelog) record successful Cloudflare deploy 1ad2a9e [skip ci]
+- `6e076a0` (techblog) publish 0057 Latest update top section HSBC
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 30 | 0 |
+| A | `content/internal-techblog/0057-latest-update-top-section-hsbc.md` | 26 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 84 | 1 |
+
 ## [v2026.12.12.35+401.1ad2a9e] — 2 commits lên production
 <!-- deploy-entry sha=1ad2a9ec18ca9b915098f2cf56035f85945def65 version=v2026.12.12.35+401.1ad2a9e run=48923935411 -->
 
