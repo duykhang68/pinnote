@@ -99,6 +99,57 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.2+496.4bcbff7] — 2 commits lên production
+<!-- deploy-entry sha=4bcbff7eba580966c487010a0f422dc5567fcbb8 version=v2026.12.13.2+496.4bcbff7 run=49011634586 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 01:43:17 GMT+7 (2026-12-12T18:43:17.542Z)
+- **Commit deploy:** `4bcbff7eba580966c487010a0f422dc5567fcbb8` (ordinal 496)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49011634586 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 11 file thay đổi · +1534 / −47 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `4bcbff7` (checkout) academic email verification for Student plan, bound to Google account [PRM-247]
+
+**docs**
+
+- `42b8768` (changelog) record successful Cloudflare deploy 44248ac [PRM-244] [skip ci]
+
+Chi tiết từ body commit `4bcbff7`:
+
+- - POST /api/v1/academic/verify + D1 academic_verifications (migration 0015):
+- Google SSO provider + Google-verified email + strict .edu/.edu.vn domain
+- (lookalike, homoglyph, trailing-dot, double-@ rejected); one academic
+- email binds to exactly one Google account (partial unique index, race-safe)
+- - Student Polar checkout uses the same server gate (metadata academic_domain)
+- - Polar webhook grants a Student order only with a verified binding, else
+- ledger failed + :academic_hold (surfaces in /admin/revenue)
+- - Hide the Student static Polar link from /api/v1/payments/polar/status
+- - /checkout?plan=student: fixed-height verification card + per-reason
+- rejection copy (VI/EN), pay button locked until verified
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 3 |
+| M | `changelog.md` | 47 | 0 |
+| M | `coding.md` | 792 | 0 |
+| A | `migrations/0015_academic_verifications.sql` | 21 | 0 |
+| M | `src/components/CheckoutView.tsx` | 132 | 22 |
+| A | `src/lib/academicClient.ts` | 50 | 0 |
+| A | `src/lib/academicEligibility.ts` | 139 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 186 | 1 |
+| M | `src/lib/vietQR.ts` | 6 | 6 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 152 | 11 |
+
 ## [v2026.12.13.1+494.44248ac] — 2 commits lên production
 <!-- deploy-entry sha=44248ac7444718a5727bb806b87c5a983507cd30 version=v2026.12.13.1+494.44248ac run=49010965769 -->
 

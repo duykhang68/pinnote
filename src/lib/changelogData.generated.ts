@@ -6,9 +6,119 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T18:36:48.384Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T18:43:17.583Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4bcbff7",
+  "version": "v2026.12.13.2+496.4bcbff7",
+  "publicVersion": "v2026.12.13.2",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 01:43:17 GMT+7",
+  "recordedAtIso": "2026-12-12T18:43:17.542Z",
+  "sha": "4bcbff7eba580966c487010a0f422dc5567fcbb8",
+  "shortSha": "4bcbff7",
+  "ordinal": 496,
+  "runId": "49011634586",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49011634586",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 11,
+  "additions": 1534,
+  "deletions": 47,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "4bcbff7",
+    "type": "feat",
+    "scope": "checkout",
+    "label": "academic email verification for Student plan, bound to Google account [PRM-247]",
+    "body": "- POST /api/v1/academic/verify + D1 academic_verifications (migration 0015):\nGoogle SSO provider + Google-verified email + strict .edu/.edu.vn domain\n(lookalike, homoglyph, trailing-dot, double-@ rejected); one academic\nemail binds to exactly one Google account (partial unique index, race-safe)\n- Student Polar checkout uses the same server gate (metadata academic_domain)\n- Polar webhook grants a Student order only with a verified binding, else\nledger failed + :academic_hold (surfaces in /admin/revenue)\n- Hide the Student static Polar link from /api/v1/payments/polar/status\n- /checkout?plan=st…"
+   },
+   {
+    "shortSha": "42b8768",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 44248ac [PRM-244] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 792,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0015_academic_verifications.sql",
+    "additions": 21,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 132,
+    "deletions": 22
+   },
+   {
+    "status": "A",
+    "path": "src/lib/academicClient.ts",
+    "additions": 50,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/academicEligibility.ts",
+    "additions": 139,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 186,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/vietQR.ts",
+    "additions": 6,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 152,
+    "deletions": 11
+   }
+  ],
+  "previousSha": "44248ac7444718a5727bb806b87c5a983507cd30"
+ },
  {
   "id": "deploy-44248ac",
   "version": "v2026.12.13.1+494.44248ac",
@@ -20408,6 +20518,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4bcbff7",
+  "version": "v2026.12.13.2",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Checkout — academic email verification for Student plan, bound to Google account [PRM-247]",
+  "titleEn": "Checkout — academic email verification for Student plan, bound to Google account [PRM-247]",
+  "changesVi": [
+   "Checkout — academic email verification for Student plan, bound to Google account [PRM-247]"
+  ],
+  "changesEn": [
+   "Checkout — academic email verification for Student plan, bound to Google account [PRM-247]"
+  ],
+  "sourceSha": "4bcbff7eba580966c487010a0f422dc5567fcbb8",
+  "sourceShortSha": "4bcbff7"
+ },
  {
   "id": "auto-44248ac",
   "version": "v2026.12.13.1",
