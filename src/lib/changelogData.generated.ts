@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T11:59:34.580Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T13:03:53.576Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-a2ac66f",
+  "version": "v2026.12.12.64+462.a2ac66f",
+  "publicVersion": "v2026.12.12.64",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 20:03:53 GMT+7",
+  "recordedAtIso": "2026-12-12T13:03:53.530Z",
+  "sha": "a2ac66fff6ed7cc846b864ecf789a06659d68592",
+  "shortSha": "a2ac66f",
+  "ordinal": 462,
+  "runId": "48977505336",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48977505336",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 369,
+  "deletions": 18,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "a2ac66f",
+    "type": "fix",
+    "scope": "ui",
+    "label": "CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "4dc2290",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 338ee0d [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 179,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 22,
+    "deletions": 16
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 91,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleAuth.ts",
+    "additions": 41,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "338ee0d65f32bafb500cdefdfa9227527d0cd166"
+ },
  {
   "id": "deploy-338ee0d",
   "version": "v2026.12.12.63+460.338ee0d",
@@ -19096,6 +19176,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-a2ac66f",
+  "version": "v2026.12.12.64",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ui — CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]",
+  "titleEn": "Ui — CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]",
+  "changesVi": [
+   "Ui — CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]"
+  ],
+  "changesEn": [
+   "Ui — CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]"
+  ],
+  "sourceSha": "a2ac66fff6ed7cc846b864ecf789a06659d68592",
+  "sourceShortSha": "a2ac66f"
+ },
  {
   "id": "auto-338ee0d",
   "version": "v2026.12.12.63",

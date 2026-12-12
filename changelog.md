@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.64+462.a2ac66f] — 2 commits lên production
+<!-- deploy-entry sha=a2ac66fff6ed7cc846b864ecf789a06659d68592 version=v2026.12.12.64+462.a2ac66f run=48977505336 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 20:03:53 GMT+7 (2026-12-12T13:03:53.530Z)
+- **Commit deploy:** `a2ac66fff6ed7cc846b864ecf789a06659d68592` (ordinal 462)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48977505336 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +369 / −18 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `a2ac66f` (ui) CLS hotfix — header paints verified account on first frame, drop empty 40px trial slot [PRM-232]
+
+**docs**
+
+- `4dc2290` (changelog) record successful Cloudflare deploy 338ee0d [skip ci]
+
+Chi tiết từ body commit `a2ac66f`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `coding.md` | 179 | 0 |
+| M | `src/App.tsx` | 22 | 16 |
+| M | `src/components/HomeLandingView.tsx` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 91 | 1 |
+| M | `src/lib/googleAuth.ts` | 41 | 0 |
+
 ## [v2026.12.12.63+460.338ee0d] — 3 commits lên production
 <!-- deploy-entry sha=338ee0d65f32bafb500cdefdfa9227527d0cd166 version=v2026.12.12.63+460.338ee0d run=48971526977 -->
 
