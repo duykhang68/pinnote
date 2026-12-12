@@ -51,6 +51,159 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [latest-update-hsbc-ledger] Thêm section Latest update trên đầu Transaction ledger: tiền vào và tiền ra gần nhất kèm nhãn thủ công
+<!-- coding-task id=latest-update-hsbc-ledger -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 10:09:25 GMT+7 (2026-12-12T03:09:25.803Z)
+- **HEAD lúc ghi:** `cd28583cb642b9ed5cb01672ac630c30ee375ac7` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +103 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add Latest update section on top of Transaction ledger: latest money in/out with manual labels
+- **VI:** Chỉ sửa NetLogV2View.tsx: thêm khối Latest update ngay dưới tiêu đề Transaction ledger (trước bộ lọc), gồm 2 ô Tiền vào gần nhất (xanh) và Tiền ra gần nhất (đỏ) tính từ toàn bộ giao dịch, mới nhất theo timestamp đầy đủ dd-MM-yyyy HH:mm:ss (helper parseNetLogTimestamp mới, không phụ thuộc thứ tự mảng/filter/search). Mỗi ô hiện số tiền ký +, ngày giờ, nội dung chi tiết (rawContent, line-clamp-2, title đầy đủ) và chip nhãn thủ công tx.category đúng màu NETLOG_CATEGORY_STYLES hoặc chip Chưa gắn nhãn; bấm vào ô để chọn giao dịch gắn nhãn như dòng ledger. Ô trống khi chưa có chiều tương ứng. Giữ 0px corners, hairline #DADCE0, song ngữ t() đầy đủ. Kiểm chứng: tsc xanh, audit-locale 0 vi phạm, build:cloudflare xanh, chunk NetLogV2View chứa Cập nhật mới nhất/Latest money in.
+- **EN:** Only NetLogV2View.tsx changed: added a Latest update block right under the Transaction ledger heading (above the filters), with two cells Latest money in (green) and Latest money out (red) computed over all transactions, newest by full dd-MM-yyyy HH:mm:ss timestamp (new parseNetLogTimestamp helper, independent of array order/filter/search). Each cell shows signed amount, date-time, detail text (rawContent, line-clamp-2, full title) and the manually tagged category chip in NETLOG_CATEGORY_STYLES colors or an Unlabeled chip; clicking a cell selects the transaction for labeling like ledger rows. Empty state per direction when absent. 0px corners, #DADCE0 hairlines, full bilingual t(). Verified: green tsc, 0 audit-locale violations, green build:cloudflare, NetLogV2View chunk contains Cập nhật mới nhất/Latest money in.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/NetLogV2View.tsx` | 103 | 0 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index d9b48d9..2801d35 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -49,6 +49,21 @@ function parseNetLogDate(time: string): Date | null {
+   return Number.isNaN(parsed.getTime()) ? null : parsed;
+ }
+ 
++/** Full timestamp (ms) from a NetLog time string; -Infinity when unparseable. */
++function parseNetLogTimestamp(time: string): number {
++  const match = /^(\d{2})-(\d{2})-(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(time);
++  if (!match) return -Infinity;
++  const ms = new Date(
++    Number(match[3]),
++    Number(match[2]) - 1,
++    Number(match[1]),
++    Number(match[4] ?? 0),
++    Number(match[5] ?? 0),
++    Number(match[6] ?? 0)
++  ).getTime();
++  return Number.isNaN(ms) ? -Infinity : ms;
++}
++
+ function startOfLocalDay(date: Date): Date {
+   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+ }
+@@ -182,6 +197,39 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     return true;
+   });
+   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
++
++  // Latest update strip: newest money-in and money-out across the whole
++  // ledger (independent of the type filter/search below), newest by the
++  // full occurred timestamp. Labels shown are the manually tagged ones.
++  const latestTxByType = (type: 'IN' | 'OUT'): NetLogTransaction | null => {
++    let best: NetLogTransaction | null = null;
++    let bestTs = -Infinity;
++    for (const tx of transactions) {
++      if (tx.type !== type) continue;
++      const ts = parseNetLogTimestamp(tx.time);
++      if (!best || ts > bestTs) {
++        best = tx;
++        bestTs = ts;
++      }
++    }
++    return best;
++  };
++  const latestUpdateSlots = [
++    {
++      id: 'latest-in',
++      label: t('Tiền vào gần nhất', 'Latest money in'),
++      tx: latestTxByType('IN'),
++      emptyText: t('Chưa có tiền vào', 'No incoming money yet'),
++      color: '#34A853',
++    },
++    {
++      id: 'latest-out',
++      label: t('Tiền ra gần nhất', 'Latest money out'),
++      tx: latestTxByType('OUT'),
++      emptyText: t('Chưa có tiền ra', 'No outgoing money yet'),
++      color: '#EA4335',
++    },
++  ];
+   const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
+ 
+   const filterTabs = [
+@@ -792,6 +840,61 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
+             {t('Sổ giao dịch', 'Transaction ledger')}
+           </h2>
++          {isSignedIn && loadState === 'ready' && (
++            <div className="px-3.5 py-3 border-b border-[#DADCE0]" aria-label={t('Cập nhật mới nhất', 'Latest update')}>
++              <h3 className="m-0 mb-2 flex items-center gap-1.5 text-[12px] font-bold">
++                <span aria-hidden="true" className="inline-block h-[8px] w-[8px] shrink-0 bg-[#34A853]" />
++                {t('Cập nhật mới nhất', 'Latest update')}
++              </h3>
++              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#DADCE0] border border-[#DADCE0]">
++                {latestUpdateSlots.map((slot) => {
++                  const tx = slot.tx;
++                  return (
++                    <button
++                      key={slot.id}
++                      type="button"
++                      disabled={!tx}
++                      onClick={() => tx && setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
++                      title={tx ? tx.rawContent : undefined}
++                      className="bg-white min-w-0 px-3 py-2.5 text-left cursor-pointer disabled:cursor-default"
++                    >
++                      <span className="flex items-center justify-between gap-2">
++                        <span className="text-[11px] font-semibold text-[#5F6368] whitespace-nowrap">{slot.label}</span>
++                        {tx && (
++                          <span className="text-[13px] font-bold whitespace-nowrap" style={{ ...MONO_STYLE, color: slot.color }}>
++                            {formatSignedVnd(tx.amount)}
++                          </span>
++                        )}
++                      </span>
++                      {tx ? (
++                        <>
++                          <span className="mt-1 block text-[11px] text-[#5F6368] whitespace-nowrap overflow-hidden" style={MONO_STYLE}>
++                            {tx.time}
++                          </span>
++                          <span className="mt-1 block text-xs leading-snug break-words line-clamp-2 text-[#202124]">
++                            {tx.rawContent}
++                          </span>
++                          <span className="mt-1.5 block">
++                            {tx.category ? (
++                              <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
++                                {tx.category}
++                              </span>
++                            ) : (
++                              <span className="inline-block px-1.5 py-0.5 border border-[#DADCE0] bg-[#F8F9FA] text-[10px] font-bold text-[#5F6368]">
++                                {t('Chưa gắn nhãn', 'Unlabeled')}
++                              </span>
++                            )}
++                          </span>
++                        </>
++                      ) : (
++                        <span className="mt-1 block text-[11px] leading-snug text-[#5F6368]">{slot.emptyText}</span>
++                      )}
++                    </button>
++                  );
++                })}
++              </div>
++            </div>
++          )}
+           {isSignedIn && loadState !== 'error' && (
+             <div className="px-3.5 pt-3 pb-2.5 border-b border-[#DADCE0]">
+               <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
+```
+
 ## [daily-kpi-hsbc-report] Thêm cột Daily (chi trung bình/ngày) vào Financial report HSBC và cân bằng lưới KPI 5 cột
 <!-- coding-task id=daily-kpi-hsbc-report -->
 

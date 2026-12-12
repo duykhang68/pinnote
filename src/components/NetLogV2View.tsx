@@ -49,6 +49,21 @@ function parseNetLogDate(time: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+/** Full timestamp (ms) from a NetLog time string; -Infinity when unparseable. */
+function parseNetLogTimestamp(time: string): number {
+  const match = /^(\d{2})-(\d{2})-(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(time);
+  if (!match) return -Infinity;
+  const ms = new Date(
+    Number(match[3]),
+    Number(match[2]) - 1,
+    Number(match[1]),
+    Number(match[4] ?? 0),
+    Number(match[5] ?? 0),
+    Number(match[6] ?? 0)
+  ).getTime();
+  return Number.isNaN(ms) ? -Infinity : ms;
+}
+
 function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
@@ -182,6 +197,39 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     return true;
   });
   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
+
+  // Latest update strip: newest money-in and money-out across the whole
+  // ledger (independent of the type filter/search below), newest by the
+  // full occurred timestamp. Labels shown are the manually tagged ones.
+  const latestTxByType = (type: 'IN' | 'OUT'): NetLogTransaction | null => {
+    let best: NetLogTransaction | null = null;
+    let bestTs = -Infinity;
+    for (const tx of transactions) {
+      if (tx.type !== type) continue;
+      const ts = parseNetLogTimestamp(tx.time);
+      if (!best || ts > bestTs) {
+        best = tx;
+        bestTs = ts;
+      }
+    }
+    return best;
+  };
+  const latestUpdateSlots = [
+    {
+      id: 'latest-in',
+      label: t('Tiền vào gần nhất', 'Latest money in'),
+      tx: latestTxByType('IN'),
+      emptyText: t('Chưa có tiền vào', 'No incoming money yet'),
+      color: '#34A853',
+    },
+    {
+      id: 'latest-out',
+      label: t('Tiền ra gần nhất', 'Latest money out'),
+      tx: latestTxByType('OUT'),
+      emptyText: t('Chưa có tiền ra', 'No outgoing money yet'),
+      color: '#EA4335',
+    },
+  ];
   const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
 
   const filterTabs = [
@@ -792,6 +840,61 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
           <h2 className="m-0 px-3.5 py-2.5 text-[13px] font-bold border-b border-[#DADCE0]">
             {t('Sổ giao dịch', 'Transaction ledger')}
           </h2>
+          {isSignedIn && loadState === 'ready' && (
+            <div className="px-3.5 py-3 border-b border-[#DADCE0]" aria-label={t('Cập nhật mới nhất', 'Latest update')}>
+              <h3 className="m-0 mb-2 flex items-center gap-1.5 text-[12px] font-bold">
+                <span aria-hidden="true" className="inline-block h-[8px] w-[8px] shrink-0 bg-[#34A853]" />
+                {t('Cập nhật mới nhất', 'Latest update')}
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#DADCE0] border border-[#DADCE0]">
+                {latestUpdateSlots.map((slot) => {
+                  const tx = slot.tx;
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      disabled={!tx}
+                      onClick={() => tx && setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId))}
+                      title={tx ? tx.rawContent : undefined}
+                      className="bg-white min-w-0 px-3 py-2.5 text-left cursor-pointer disabled:cursor-default"
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-[#5F6368] whitespace-nowrap">{slot.label}</span>
+                        {tx && (
+                          <span className="text-[13px] font-bold whitespace-nowrap" style={{ ...MONO_STYLE, color: slot.color }}>
+                            {formatSignedVnd(tx.amount)}
+                          </span>
+                        )}
+                      </span>
+                      {tx ? (
+                        <>
+                          <span className="mt-1 block text-[11px] text-[#5F6368] whitespace-nowrap overflow-hidden" style={MONO_STYLE}>
+                            {tx.time}
+                          </span>
+                          <span className="mt-1 block text-xs leading-snug break-words line-clamp-2 text-[#202124]">
+                            {tx.rawContent}
+                          </span>
+                          <span className="mt-1.5 block">
+                            {tx.category ? (
+                              <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
+                                {tx.category}
+                              </span>
+                            ) : (
+                              <span className="inline-block px-1.5 py-0.5 border border-[#DADCE0] bg-[#F8F9FA] text-[10px] font-bold text-[#5F6368]">
+                                {t('Chưa gắn nhãn', 'Unlabeled')}
+                              </span>
+                            )}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="mt-1 block text-[11px] leading-snug text-[#5F6368]">{slot.emptyText}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {isSignedIn && loadState !== 'error' && (
             <div className="px-3.5 pt-3 pb-2.5 border-b border-[#DADCE0]">
               <div className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
