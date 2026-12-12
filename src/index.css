@@ -22,6 +22,12 @@
 }
 
 @layer base {
+  html {
+    /* Reserve the scrollbar gutter so page-width never jumps when a
+       scrollbar appears/disappears between tabs (CLS). Overlay-scroll
+       mobile browsers ignore the gutter entirely. */
+    scrollbar-gutter: stable;
+  }
   :root {
     --color-canvas: #F8F9FA;
     --color-surface: #FFFFFF;

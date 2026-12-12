@@ -137,10 +137,15 @@ export interface TechBlogPostEntry {
   titleEn: string;
   excerptVi: string;
   excerptEn: string;
-  /** Article body authored in Vietnamese first (Markdown). */
+  /** Article body authored in Vietnamese first (Markdown). Empty for seed
+   * posts whose body loads lazily via bodyFileVi/bodyFileEn (blog tier-2). */
   bodyVi: string;
-  /** Optional English translation of the body; empty = translation pending. */
+  /** Optional English translation of the body; empty = translation pending
+   * (or not yet lazy-loaded from bodyFileEn). */
   bodyEn: string;
+  /** Seed body file names under src/content/ (lazy tier-2 loading). */
+  bodyFileVi?: string;
+  bodyFileEn?: string;
   tags: string[];
   /** Optional explicit cover/OG image URL or path; falls back to the generated OG manifest. */
   coverImage?: string;

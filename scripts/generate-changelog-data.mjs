@@ -231,6 +231,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = ${JSON.strin
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = ${JSON.stringify(publicEntries, null, 1)};
 `;
 
+// Counts live in a SEPARATE tiny module: importing them from the entries
+// module above hoists the whole ~480KB array into the main chunk (Rollup
+// keeps shared modules whole), defeating the split.
+const countsHeader = `/**
+ * TỰ SINH — ĐỪNG SỬA TAY · GENERATED — DO NOT EDIT BY HAND
+ * Sinh bởi "scripts/generate-changelog-data.mjs" cùng lúc với changelogData.generated.ts.
+ * Chạy lại: "npm run changelog:data" · Re-run: "npm run changelog:data"
+ */
+
+/** Number of public entries (footer counter without importing the arrays). */
+export const PUBLIC_CHANGELOG_COUNT = ${publicEntries.length};
+
+/** Per-entry dedup keys: version + \\u0001 + sourceSha. */
+export const PUBLIC_CHANGELOG_KEYS: string[] = ${JSON.stringify(publicEntries.map((e) => e.version + '\\u0001' + (e.sourceSha ?? '')))};
+`;
+const countsPath = path.join(path.dirname(outPath), 'changelogCounts.generated.ts');
+
 if (dryRun) {
   console.log(`[changelog-data] DRY-RUN: ${internal.length} internal · ${publicEntries.length} public (không ghi ${path.relative(root, outPath)}).`);
   console.log(`[changelog-data] mới nhất: ${internal[0]?.version ?? '(trống)'} · public mới nhất: ${publicEntries[0]?.version ?? '(trống)'}`);
@@ -239,4 +256,5 @@ if (dryRun) {
 
 mkdirSync(path.dirname(outPath), { recursive: true });
 writeFileSync(outPath, header.endsWith('\n') ? header : `${header}\n`);
+writeFileSync(countsPath, countsHeader);
 console.log(`[changelog-data] đã sinh ${path.relative(root, outPath)}: ${internal.length} mục nội bộ · ${publicEntries.length} mục public · commit ${internal.reduce((n, e) => n + e.commits.length, 0)} · file ${internal.reduce((n, e) => n + e.files.length, 0)} dòng-dữ-liệu.`);

@@ -77,11 +77,12 @@ import {
 } from './lib/seoInsights';
 import { NoteCard } from './components/NoteCard';
 import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
-import { safeLazy } from './lib/lazyChunk';
+import { safeLazy, importWithRecovery } from './lib/lazyChunk';
+import { resolvePostBody } from './lib/blogBodies';
 import { FocusCanvas } from './components/FocusCanvas';
 import { SponsorBanner } from './components/SponsorBanner';
 import { LabubuPetCuddle } from './components/LabubuPetCuddle';
-import { countPublicChangelogEntries } from './lib/publicChangelog';
+import { PUBLIC_CHANGELOG_KEYS } from './lib/changelogCounts.generated';
 import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
 import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
 import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
@@ -110,7 +111,10 @@ const AdminZoneView = safeLazy(() => import('./components/AdminZoneView'), (m) =
 const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) => m.ChangelogView);
 const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
 const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
-const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
+/** Shared BlogView loader: safeLazy + deep-link/idle/hover prefetch all
+ * funnel through the same dynamic import so the chunk fetches once. */
+const loadBlogView = () => importWithRecovery(() => import('./components/BlogView'));
+const BlogView = safeLazy(loadBlogView, (m) => m.BlogView);
 const NetLogV2View = safeLazy(() => import('./components/NetLogV2View'), (m) => m.NetLogV2View);
 const FinPocketView = safeLazy(() => import('./components/FinPocketView'), (m) => m.FinPocketView);
 const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
@@ -217,6 +221,7 @@ import {
   appendAuditEntry,
   buildUserDisplayRecord,
   loadAdminStateSync,
+  getLegacyBlogPosts,
   isTechBlogPubliclyVisible,
   loadSandboxRoleSync,
   mapPlanTierToRole,
@@ -534,13 +539,79 @@ export default function App() {
           : requestedTab;
       setMenuVisits(recordMenuVisit(tab));
       const nextPath = syncBrowserPath(tab, slug);
-      setRouteSlug(slug);
-      setCurrentPathname(nextPath);
       trackAnalyticsEvent('page_view', { page_path: nextPath });
-      updateState((prev) => ({ ...prev, activeTab: tab }));
+      const apply = () => {
+        setRouteSlug(slug);
+        setCurrentPathname(nextPath);
+        updateState((prev) => ({ ...prev, activeTab: tab }));
+      };
+      // Blog chunk loads async: transition keeps the current screen painted
+      // until BlogView is ready instead of flashing the Suspense fallback.
+      if (tab === 'blog') React.startTransition(apply);
+      else apply();
     },
     [updateState]
   );
+
+  // Blog tier-2: admin overrides (full bodies) load lazily on first Blog/
+  // Admin entry — boot state above is metadata-only. Deep-links also warm
+  // the article body in parallel with the BlogView chunk (no waterfall).
+  const blogOverridesLoadedRef = useRef(false);
+  useEffect(() => {
+    if (state.activeTab !== 'blog' && state.activeTab !== 'admin') return;
+    if (!blogOverridesLoadedRef.current) {
+      blogOverridesLoadedRef.current = true;
+      void import('./lib/blogOverrides')
+        .then((m) => {
+          const overrides = m.loadBlogOverrides(getLegacyBlogPosts());
+          if (overrides.length > 0) {
+            setAdminState((prev) => ({
+              ...prev,
+              techBlogPosts: m.mergeBlogOverridePosts(prev.techBlogPosts, overrides),
+            }));
+          }
+        })
+        .catch(() => {
+          blogOverridesLoadedRef.current = false;
+        });
+    }
+    if (state.activeTab === 'blog' && routeSlug) {
+      void loadBlogView();
+      const post = adminState.techBlogPosts.find((p) => p.slug === routeSlug);
+      if (post) {
+        void resolvePostBody(post, 'vi');
+        void resolvePostBody(post, 'en');
+      }
+    }
+  }, [state.activeTab, routeSlug, adminState.techBlogPosts]);
+
+  // Idle prefetch of the BlogView chunk after load (skipped on Data Saver);
+  // hover/focus on the Blog nav button warms it on demand.
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const schedule = () => {
+      const w = window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      };
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(() => void loadBlogView(), { timeout: 4000 });
+      } else {
+        timer = window.setTimeout(() => void loadBlogView(), 2500);
+      }
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
+    return () => {
+      window.removeEventListener('load', schedule);
+      const w = window as unknown as { cancelIdleCallback?: (id: number) => void };
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, []);
 
   /** Dedicated checkout route with the selected plan preserved in the query string. */
   const navigateToCheckout = useCallback(
@@ -1000,10 +1071,25 @@ export default function App() {
   // PRM-157: count from the SAME merged builder /changelog renders
   // (admin-published + generated PUBLIC entries, deduped) — counting only
   // adminState.changelogs showed 0 while the page listed dozens of releases.
-  const publishedChangelogCount = useMemo(
-    () => countPublicChangelogEntries(adminState.changelogs),
-    [adminState.changelogs],
-  );
+  const publishedChangelogCount = useMemo(() => {
+    // Same dedup semantics as buildPublicChangelogItems (admin published
+    // wins by version/sourceSha), computed from the lightweight generated
+    // keys so the full ~480KB changelog array stays out of the main chunk
+    // (it ships only in the lazy ChangelogView/Admin chunks).
+    const entries = adminState.changelogs;
+    const adminPublished = entries.filter((e) => e.status === 'published');
+    const adminVersions = new Set(adminPublished.map((e) => e.version));
+    const adminSourceShas = new Set(
+      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string),
+    );
+    const autoCount = PUBLIC_CHANGELOG_KEYS.filter((key) => {
+      const sep = key.indexOf('\u0001');
+      const version = sep >= 0 ? key.slice(0, sep) : key;
+      const sourceSha = sep >= 0 ? key.slice(sep + 1) : '';
+      return !adminVersions.has(version) && !adminSourceShas.has(sourceSha);
+    }).length;
+    return adminPublished.length + autoCount;
+  }, [adminState.changelogs]);
   const themeTokens = THEMES[activeThemeId] ?? THEMES['google-flat'];
   const activeFolder =
     state.folders.find((f) => f.id === state.activeFolderId) ?? state.folders[0];
@@ -3720,6 +3806,8 @@ export default function App() {
           </button>
           <button
             type="button"
+            onPointerEnter={() => void loadBlogView()}
+            onFocus={() => void loadBlogView()}
             onClick={() =>
               navigateToTab(state.activeTab === 'blog' ? 'notes' : 'blog')
             }

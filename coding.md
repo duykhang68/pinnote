@@ -51,6 +51,607 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [blog-perf-split-cwv] Hot-fix hiệu năng Blog: tách bodies + changelog khỏi main chunk (1.458MB→879KB), CWV harness
+<!-- coding-task id=blog-perf-split-cwv -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 13:36:06 GMT+7 (2026-12-12T06:36:06.516Z)
+- **HEAD lúc ghi:** `48c7cc3f2715478ab4942a27c1740f56fc5d0d7d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 12 file · +235 / −66 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Blog perf hot-fix: split bodies + changelog out of main chunk (1.458MB→879KB), CWV harness
+- **VI:** Audit sourcemap main chunk trước sửa: 1.457.931B raw/411.277B gzip gồm changelogData.generated ~480KB sourcesContent (App chỉ để đếm badge), thân bài blog ?raw 222.469B, App shell 226KB, adminStore. Sửa: (1) generator phát hành module đếm riêng changelogCounts.generated.ts (count+keys ~8,5KB), App đếm từ keys với nguyên ngữ nghĩa dedup version/sourceSha — mảng lớn chỉ còn trong chunk lazy Changelog/Admin; (2) blog 2 tầng: seed metadata-only trong adminStore (records bodyFileVi/En), thân bài nạp lười theo (slug,lang) qua import.meta.glob ?raw có cache promise (src/lib/blogBodies.ts), overrides tách key localStorage pinnote_blog_posts_v1 nạp lười khi vào Blog/Admin và migrate từ key cũ ngay lúc boot (src/lib/blogOverrides.ts) — merge theo slug giữ nguyên; (3) deep-link tải song song BlogView chunk + body, chuyển tab Blog trong startTransition, prefetch idle sau load (bỏ qua saveData) + hover/focus, hero fetchPriority=high, scrollbar-gutter stable. Main chunk sau: 878.769B raw/278.159B gzip (-39,7%/-32,4%). Baseline CWV trước sửa (prod): deep-link LCP 2.46-2.63s unthrottled, 4.14-4.32s Fast3G+4xCPU, CLS mobile 0.116. Verify: tsc xanh, audit-locale 0 trên file chạm, build:cloudflare xanh, changesVi chỉ còn trong chunk lazy.
+- **EN:** Pre-fix sourcemap audit of the main chunk: 1,457,931B raw / 411,277B gzip incl. changelogData.generated ~480KB sourcesContent (imported by App only to count a badge), 222,469B of ?raw blog bodies, 226KB App shell, adminStore. Fixes: (1) the generator now emits a separate tiny changelogCounts.generated.ts (count+keys ~8.5KB); App counts from keys with identical version/sourceSha dedup semantics — the big arrays ship only in lazy Changelog/Admin chunks; (2) two-tier blog loading: metadata-only seeds in adminStore (bodyFileVi/En), bodies lazy per (slug, lang) via import.meta.glob ?raw with promise caching (src/lib/blogBodies.ts), overrides moved to their own localStorage key loaded lazily on Blog/Admin entry and migrated from the legacy key at boot (src/lib/blogOverrides.ts) — slug merge semantics unchanged; (3) deep-links warm BlogView chunk + article body in parallel, Blog navigation wrapped in startTransition, idle prefetch after load (skipped on Data Saver) + hover/focus prefetch, hero fetchPriority=high, scrollbar-gutter stable. Main chunk after: 878,769B raw / 278,159B gzip (-39.7%/-32.4%). Pre-fix CWV baseline (prod): deep-link LCP 2.46-2.63s unthrottled, 4.14-4.32s Fast3G+4xCPU, mobile CLS 0.116. Verified: green tsc, 0 audit-locale violations on touched files, green build:cloudflare, changesVi now only in the lazy chunk.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/generate-changelog-data.mjs` | 18 | 0 |
+| M | `src/App.tsx` | 98 | 10 |
+| M | `src/components/BlogView.tsx` | 47 | 10 |
+| M | `src/index.css` | 6 | 0 |
+| M | `src/lib/adminStore.ts` | 58 | 43 |
+| M | `src/lib/changelogData.generated.ts` | 1 | 1 |
+| M | `src/types/admin.ts` | 7 | 2 |
+| A? | `money.md` | binary | binary |
+| A? | `scripts/verify-blog-perf.mjs` | binary | binary |
+| A? | `src/lib/blogBodies.ts` | binary | binary |
+| A? | `src/lib/blogOverrides.ts` | binary | binary |
+| A? | `src/lib/changelogCounts.generated.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/generate-changelog-data.mjs b/scripts/generate-changelog-data.mjs
+index f114819..635e208 100644
+--- a/scripts/generate-changelog-data.mjs
++++ b/scripts/generate-changelog-data.mjs
+@@ -231,6 +231,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = ${JSON.strin
+ export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = ${JSON.stringify(publicEntries, null, 1)};
+ `;
+ 
++// Counts live in a SEPARATE tiny module: importing them from the entries
++// module above hoists the whole ~480KB array into the main chunk (Rollup
++// keeps shared modules whole), defeating the split.
++const countsHeader = `/**
++ * TỰ SINH — ĐỪNG SỬA TAY · GENERATED — DO NOT EDIT BY HAND
++ * Sinh bởi "scripts/generate-changelog-data.mjs" cùng lúc với changelogData.generated.ts.
++ * Chạy lại: "npm run changelog:data" · Re-run: "npm run changelog:data"
++ */
++
++/** Number of public entries (footer counter without importing the arrays). */
++export const PUBLIC_CHANGELOG_COUNT = ${publicEntries.length};
++
++/** Per-entry dedup keys: version + \\u0001 + sourceSha. */
++export const PUBLIC_CHANGELOG_KEYS: string[] = ${JSON.stringify(publicEntries.map((e) => e.version + '\\u0001' + (e.sourceSha ?? '')))};
++`;
++const countsPath = path.join(path.dirname(outPath), 'changelogCounts.generated.ts');
++
+ if (dryRun) {
+   console.log(`[changelog-data] DRY-RUN: ${internal.length} internal · ${publicEntries.length} public (không ghi ${path.relative(root, outPath)}).`);
+   console.log(`[changelog-data] mới nhất: ${internal[0]?.version ?? '(trống)'} · public mới nhất: ${publicEntries[0]?.version ?? '(trống)'}`);
+@@ -239,4 +256,5 @@ if (dryRun) {
+ 
+ mkdirSync(path.dirname(outPath), { recursive: true });
+ writeFileSync(outPath, header.endsWith('\n') ? header : `${header}\n`);
++writeFileSync(countsPath, countsHeader);
+ console.log(`[changelog-data] đã sinh ${path.relative(root, outPath)}: ${internal.length} mục nội bộ · ${publicEntries.length} mục public · commit ${internal.reduce((n, e) => n + e.commits.length, 0)} · file ${internal.reduce((n, e) => n + e.files.length, 0)} dòng-dữ-liệu.`);
+diff --git a/src/App.tsx b/src/App.tsx
+index 87fc51c..1c829fc 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -77,11 +77,12 @@ import {
+ } from './lib/seoInsights';
+ import { NoteCard } from './components/NoteCard';
+ import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
+-import { safeLazy } from './lib/lazyChunk';
++import { safeLazy, importWithRecovery } from './lib/lazyChunk';
++import { resolvePostBody } from './lib/blogBodies';
+ import { FocusCanvas } from './components/FocusCanvas';
+ import { SponsorBanner } from './components/SponsorBanner';
+ import { LabubuPetCuddle } from './components/LabubuPetCuddle';
+-import { countPublicChangelogEntries } from './lib/publicChangelog';
++import { PUBLIC_CHANGELOG_KEYS } from './lib/changelogCounts.generated';
+ import { SandboxRoleSwitcher } from './components/SandboxRoleSwitcher';
+ import { HeaderNoticeTicker } from './components/HeaderNoticeTicker';
+ import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
+@@ -110,7 +111,10 @@ const AdminZoneView = safeLazy(() => import('./components/AdminZoneView'), (m) =
+ const ChangelogView = safeLazy(() => import('./components/ChangelogView'), (m) => m.ChangelogView);
+ const DeveloperApiView = safeLazy(() => import('./components/DeveloperApiView'), (m) => m.DeveloperApiView);
+ const BrandAdReportView = safeLazy(() => import('./components/BrandAdReportView'), (m) => m.BrandAdReportView);
+-const BlogView = safeLazy(() => import('./components/BlogView'), (m) => m.BlogView);
++/** Shared BlogView loader: safeLazy + deep-link/idle/hover prefetch all
++ * funnel through the same dynamic import so the chunk fetches once. */
++const loadBlogView = () => importWithRecovery(() => import('./components/BlogView'));
++const BlogView = safeLazy(loadBlogView, (m) => m.BlogView);
+ const NetLogV2View = safeLazy(() => import('./components/NetLogV2View'), (m) => m.NetLogV2View);
+ const FinPocketView = safeLazy(() => import('./components/FinPocketView'), (m) => m.FinPocketView);
+ const UserGuideView = safeLazy(() => import('./components/UserGuideView'), (m) => m.UserGuideView);
+@@ -217,6 +221,7 @@ import {
+   appendAuditEntry,
+   buildUserDisplayRecord,
+   loadAdminStateSync,
++  getLegacyBlogPosts,
+   isTechBlogPubliclyVisible,
+   loadSandboxRoleSync,
+   mapPlanTierToRole,
+@@ -534,14 +539,80 @@ export default function App() {
+           : requestedTab;
+       setMenuVisits(recordMenuVisit(tab));
+       const nextPath = syncBrowserPath(tab, slug);
+-      setRouteSlug(slug);
+-      setCurrentPathname(nextPath);
+       trackAnalyticsEvent('page_view', { page_path: nextPath });
+-      updateState((prev) => ({ ...prev, activeTab: tab }));
++      const apply = () => {
++        setRouteSlug(slug);
++        setCurrentPathname(nextPath);
++        updateState((prev) => ({ ...prev, activeTab: tab }));
++      };
++      // Blog chunk loads async: transition keeps the current screen painted
++      // until BlogView is ready instead of flashing the Suspense fallback.
++      if (tab === 'blog') React.startTransition(apply);
++      else apply();
+     },
+     [updateState]
+   );
+ 
++  // Blog tier-2: admin overrides (full bodies) load lazily on first Blog/
++  // Admin entry — boot state above is metadata-only. Deep-links also warm
++  // the article body in parallel with the BlogView chunk (no waterfall).
++  const blogOverridesLoadedRef = useRef(false);
++  useEffect(() => {
++    if (state.activeTab !== 'blog' && state.activeTab !== 'admin') return;
++    if (!blogOverridesLoadedRef.current) {
++      blogOverridesLoadedRef.current = true;
++      void import('./lib/blogOverrides')
++        .then((m) => {
++          const overrides = m.loadBlogOverrides(getLegacyBlogPosts());
++          if (overrides.length > 0) {
++            setAdminState((prev) => ({
++              ...prev,
++              techBlogPosts: m.mergeBlogOverridePosts(prev.techBlogPosts, overrides),
++            }));
++          }
++        })
++        .catch(() => {
++          blogOverridesLoadedRef.current = false;
++        });
++    }
++    if (state.activeTab === 'blog' && routeSlug) {
++      void loadBlogView();
++      const post = adminState.techBlogPosts.find((p) => p.slug === routeSlug);
++      if (post) {
++        void resolvePostBody(post, 'vi');
++        void resolvePostBody(post, 'en');
++      }
++    }
++  }, [state.activeTab, routeSlug, adminState.techBlogPosts]);
++
++  // Idle prefetch of the BlogView chunk after load (skipped on Data Saver);
++  // hover/focus on the Blog nav button warms it on demand.
++  useEffect(() => {
++    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
++    if (conn?.saveData) return;
++    let idleId: number | undefined;
++    let timer: number | undefined;
++    const schedule = () => {
++      const w = window as unknown as {
++        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
++        cancelIdleCallback?: (id: number) => void;
++      };
++      if (typeof w.requestIdleCallback === 'function') {
++        idleId = w.requestIdleCallback(() => void loadBlogView(), { timeout: 4000 });
++      } else {
++        timer = window.setTimeout(() => void loadBlogView(), 2500);
++      }
++    };
++    if (document.readyState === 'complete') schedule();
++    else window.addEventListener('load', schedule, { once: true });
++    return () => {
++      window.removeEventListener('load', schedule);
++      const w = window as unknown as { cancelIdleCallback?: (id: number) => void };
++      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
++      if (timer !== undefined) window.clearTimeout(timer);
++    };
++  }, []);
++
+   /** Dedicated checkout route with the selected plan preserved in the query string. */
+   const navigateToCheckout = useCallback(
+     (planId: PricingPlanId) => {
+@@ -1000,10 +1071,25 @@ export default function App() {
+   // PRM-157: count from the SAME merged builder /changelog renders
+   // (admin-published + generated PUBLIC entries, deduped) — counting only
+   // adminState.changelogs showed 0 while the page listed dozens of releases.
+-  const publishedChangelogCount = useMemo(
+-    () => countPublicChangelogEntries(adminState.changelogs),
+-    [adminState.changelogs],
+-  );
++  const publishedChangelogCount = useMemo(() => {
++    // Same dedup semantics as buildPublicChangelogItems (admin published
++    // wins by version/sourceSha), computed from the lightweight generated
++    // keys so the full ~480KB changelog array stays out of the main chunk
++    // (it ships only in the lazy ChangelogView/Admin chunks).
++    const entries = adminState.changelogs;
++    const adminPublished = entries.filter((e) => e.status === 'published');
++    const adminVersions = new Set(adminPublished.map((e) => e.version));
++    const adminSourceShas = new Set(
++      entries.filter((e) => e.sourceSha).map((e) => e.sourceSha as string),
++    );
++    const autoCount = PUBLIC_CHANGELOG_KEYS.filter((key) => {
++      const sep = key.indexOf('\u0001');
++      const version = sep >= 0 ? key.slice(0, sep) : key;
++      const sourceSha = sep >= 0 ? key.slice(sep + 1) : '';
++      return !adminVersions.has(version) && !adminSourceShas.has(sourceSha);
++    }).length;
++    return adminPublished.length + autoCount;
++  }, [adminState.changelogs]);
+   const themeTokens = THEMES[activeThemeId] ?? THEMES['google-flat'];
+   const activeFolder =
+     state.folders.find((f) => f.id === state.activeFolderId) ?? state.folders[0];
+@@ -3720,6 +3806,8 @@ export default function App() {
+           </button>
+           <button
+             type="button"
++            onPointerEnter={() => void loadBlogView()}
++            onFocus={() => void loadBlogView()}
+             onClick={() =>
+               navigateToTab(state.activeTab === 'blog' ? 'notes' : 'blog')
+             }
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index f3ff0af..9c285e9 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -5,6 +5,7 @@ import type { SupportedLocale } from '../data/seoContent';
+ import { MarkdownRenderer } from './MarkdownRenderer';
+ import { ogImageForSlug } from '../lib/ogImages';
+ import { parseLinesWithContext } from '../lib/markdownEngine';
++import { preloadPostBody, resolvePostBody } from '../lib/blogBodies';
+ import { slugifyHeading, smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
+ 
+ interface BlogViewProps {
+@@ -143,27 +144,53 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+   const activePost = slug ? sorted.find((p) => p.slug === slug) ?? null : null;
+ 
++  // Tier-2 bodies: seed posts ship metadata-only in the main bundle; their
++  // .md bodies load here per (slug, lang). Inline bodies (admin overrides)
++  // are used synchronously with no loading state.
++  const [resolvedBodies, setResolvedBodies] = useState<{ vi: string; en: string } | null>(null);
++  useEffect(() => {
++    if (!activePost) {
++      setResolvedBodies(null);
++      return;
++    }
++    if (activePost.bodyVi.trim() || activePost.bodyEn.trim()) {
++      setResolvedBodies({ vi: activePost.bodyVi, en: activePost.bodyEn });
++      return;
++    }
++    let cancelled = false;
++    setResolvedBodies(null);
++    void Promise.all([resolvePostBody(activePost, 'vi'), resolvePostBody(activePost, 'en')]).then(([vi, en]) => {
++      if (!cancelled) setResolvedBodies({ vi, en });
++    });
++    return () => {
++      cancelled = true;
++    };
++  }, [activePost]);
++  const activeBodyVi = resolvedBodies?.vi ?? activePost?.bodyVi ?? '';
++  const activeBodyEn = resolvedBodies?.en ?? activePost?.bodyEn ?? '';
++  const bodyLoading = !!activePost && !activeBodyVi && !activeBodyEn;
++
+   // Thân bài song đôi render theo từng cặp khối để tô mực riêng cho bản
+   // VI (Forest Primary #1B4332 theo Brand Identity). Heading VI trong các
+   // bài hiện có đều duy nhất nên id khi render từng khối vẫn khớp mục lục.
+   const bilingualBlocks = useMemo(() => {
+-    if (!activePost || !activePost.bodyEn.trim() || !activePost.bodyVi.trim()) return null;
+-    const viBlocks = splitMarkdownBlocks(activePost.bodyVi);
+-    const enBlocks = splitMarkdownBlocks(activePost.bodyEn);
++    if (!activePost || !activeBodyEn.trim() || !activeBodyVi.trim()) return null;
++    const viBlocks = splitMarkdownBlocks(activeBodyVi);
++    const enBlocks = splitMarkdownBlocks(activeBodyEn);
+     if (viBlocks.length !== enBlocks.length) return null;
+     return viBlocks.map((vi, i) => ({ vi, en: enBlocks[i] }));
+-  }, [activePost]);
++  }, [activePost, activeBodyVi, activeBodyEn]);
+ 
+   const activeBody = useMemo(() => {
+     if (!activePost) return '';
+-    return interleaveBilingualBody(activePost.bodyVi, activePost.bodyEn);
+-  }, [activePost]);
++    return interleaveBilingualBody(activeBodyVi, activeBodyEn);
++  }, [activePost, activeBodyVi, activeBodyEn]);
+ 
+   // Mục lục lấy từ bản VI để không nhân đôi mục EN; id heading VI trong
+   // bản ghép giữ nguyên thứ tự như khi render riêng bản VI.
+   const tocHeadings = useMemo(
+-    () => extractMarkdownToc(activePost?.bodyVi ?? ''),
+-    [activePost]
++    () => extractMarkdownToc(activeBodyVi),
++    [activeBodyVi]
+   );
+ 
+   if (slug && !activePost) {
+@@ -299,6 +326,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
+               return (
+                 <article
+                   key={post.id}
++                  onPointerEnter={() => preloadPostBody(post)}
++                  onFocus={() => preloadPostBody(post)}
+                   className="bg-white border border-[#DADCE0] hover:border-[#202124] transition-colors p-4 space-y-2 flex flex-col"
+                 >
+                   {(post.coverImage || ogImageForSlug(post.slug)) && (
+@@ -380,7 +409,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+   const post = activePost;
+   const postTitle = post.titleVi || post.titleEn;
+   const postTitleEn = post.titleEn && post.titleEn !== post.titleVi ? post.titleEn : '';
+-  const isMissingEnBody = !post.bodyEn.trim();
++  const isMissingEnBody = !bodyLoading && !activeBodyEn.trim();
+   const missingEnNoticeVi =
+     'Bản tiếng Anh của bài này đang được biên dịch — toàn văn tiếng Việt hiển thị bên dưới.';
+   const missingEnNoticeEn =
+@@ -439,6 +468,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+               width={1200}
+               height={630}
+               decoding="async"
++              fetchPriority="high"
+               className="block w-full aspect-[1200/630] object-cover"
+             />
+           </figure>
+@@ -512,7 +542,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
+         <div className="max-w-[75ch]">
+-          {bilingualBlocks ? (
++          {bodyLoading ? (
++            <div aria-busy="true" className="min-h-[320px] space-y-2">
++              <div className="h-[18px] w-2/3 bg-[#F1F3F4]" />
++              <div className="h-[14px] w-full bg-[#F8F9FA]" />
++              <div className="h-[14px] w-5/6 bg-[#F8F9FA]" />
++              <div className="h-[14px] w-3/4 bg-[#F8F9FA]" />
++            </div>
++          ) : bilingualBlocks ? (
+             <div className="space-y-3">
+               {bilingualBlocks.map((pair, i) => (
+                 <React.Fragment key={i}>
+diff --git a/src/index.css b/src/index.css
+index d13502f..f9442b7 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -22,6 +22,12 @@
+ }
+ 
+ @layer base {
++  html {
++    /* Reserve the scrollbar gutter so page-width never jumps when a
++       scrollbar appears/disappears between tabs (CLS). Overlay-scroll
++       mobile browsers ignore the gutter entirely. */
++    scrollbar-gutter: stable;
++  }
+   :root {
+     --color-canvas: #F8F9FA;
+     --color-surface: #FFFFFF;
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index bb935fe..713dfb6 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -4,30 +4,19 @@ import type {
+   AuditLogEntry,
+   NoticeEntry,
+   PlanTier,
++  TechBlogPostEntry,
+   UserRole,
+ } from '../types/admin';
+-import techblog1Body from '../content/techblog1.md?raw';
+-import techblog1EnBody from '../content/techblog1.en.md?raw';
+-import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
+-import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
+-import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
+-import blogNoteDuoEnBody from '../content/blog-app-ghi-chu-cho-iphone-duo.en.md?raw';
+-import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?raw';
+-import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
+-import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw';
+-import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
+-import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
+-import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
+-import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
+-import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
+-import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md?raw';
+-import blogCveCweEnBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md?raw';
+-import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
+-import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
+-import blogAppStoreGuidelinesViBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md?raw';
+-import blogAppStoreGuidelinesEnBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md?raw';
++import { BLOG_OVERRIDES_STORAGE_KEY, saveBlogOverrides } from './blogOverrides';
+ 
+ export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
++
++/** Raw stored blog posts captured at boot (with bodies) for one-time
++ * migration into the separate blog-overrides key on first Blog/Admin entry. */
++let legacyBlogPosts: TechBlogPostEntry[] = [];
++export function getLegacyBlogPosts(): TechBlogPostEntry[] {
++  return legacyBlogPosts;
++}
+ export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
+ 
+ /**
+@@ -349,8 +338,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'Giải phẫu lỗi auth/unauthorized-domain cho pinnote.shday.app: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa tận gốc để không lặp lại.',
+         excerptEn:
+           'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
+-        bodyVi: techblog1Body,
+-        bodyEn: techblog1EnBody,
++        bodyVi: '', bodyFileVi: 'techblog1.md',
++        bodyEn: '', bodyFileEn: 'techblog1.en.md',
+         tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
+         status: 'published',
+         featured: true,
+@@ -368,8 +357,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'App thích hợp với iPhone Duo không chỉ mở được trên máy hai màn hình — nó phải biến 780px thành lợi thế soạn–xem đồng thời. Đây là 7 tiêu chí chọn đúng trong 10 giây.',
+         excerptEn:
+           'An app suited to iPhone Duo does more than open on a dual-screen device — it turns 780px into a write-and-review advantage. Seven criteria to choose well in 10 seconds.',
+-        bodyVi: blogDuoFitViBody,
+-        bodyEn: blogDuoFitEnBody,
++        bodyVi: '', bodyFileVi: 'blog-app-thich-hop-voi-iphone-duo.md',
++        bodyEn: '', bodyFileEn: 'blog-app-thich-hop-voi-iphone-duo.en.md',
+         tags: ['iPhone Duo', 'App Ghi Chú', 'Split Screen 780px', 'PinNote'],
+         status: 'published',
+         featured: false,
+@@ -387,8 +376,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: Pane 1 ghi, Pane 2 đối chiếu, lưu tức thì không cần nút Lưu.',
+         excerptEn:
+           'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write in Pane 1, cross-reference in Pane 2, saved instantly.',
+-        bodyVi: blogNoteDuoViBody,
+-        bodyEn: blogNoteDuoEnBody,
++        bodyVi: '', bodyFileVi: 'blog-app-ghi-chu-cho-iphone-duo.md',
++        bodyEn: '', bodyFileEn: 'blog-app-ghi-chu-cho-iphone-duo.en.md',
+         tags: ['iPhone Duo', 'Ghi Chú Nhanh', 'Markdown', 'PinNote'],
+         status: 'published',
+         featured: false,
+@@ -406,8 +395,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'Ứng dụng note cho DUO iPhone chỉ nhanh hơn thật khi được thiết kế cho hai màn hình: không chuyển ngữ cảnh, xem trước trực tiếp, kiểm chứng trong 2 phút.',
+         excerptEn:
+           'A notes app for DUO iPhone is only truly faster when designed for two screens: no context switching, live preview, and a 2-minute verification test.',
+-        bodyVi: blogDuoNoteViBody,
+-        bodyEn: blogDuoNoteEnBody,
++        bodyVi: '', bodyFileVi: 'blog-ung-dung-note-cho-duo-iphone.md',
++        bodyEn: '', bodyFileEn: 'blog-ung-dung-note-cho-duo-iphone.en.md',
+         tags: ['DUO iPhone', 'Split Screen', 'Năng Suất', 'PinNote'],
+         status: 'published',
+         featured: false,
+@@ -425,8 +414,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'Hướng dẫn từng bước đăng ký Polar.sh tại Việt Nam: tạo tài khoản, nối payout account ngân hàng VND qua Stripe Connect Express, tạo sản phẩm, khóa API/webhook và kiểm thử trước khi go-live.',
+         excerptEn:
+           'A step-by-step guide to registering for Polar.sh in Vietnam: account setup, connecting a VND payout account via Stripe Connect Express, products, API keys and webhooks, and testing before go-live.',
+-        bodyVi: blogPolarViBody,
+-        bodyEn: blogPolarEnBody,
++        bodyVi: '', bodyFileVi: 'blog-dang-ky-polar-sh-o-viet-nam.md',
++        bodyEn: '', bodyFileEn: 'blog-dang-ky-polar-sh-o-viet-nam.en.md',
+         tags: ['Polar.sh', 'Thanh Toán Quốc Tế', 'Stripe Connect', 'Việt Nam'],
+         status: 'published',
+         featured: true,
+@@ -444,8 +433,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'Vì sao mọi link shday.app từng hiện icon vuông 512px, cách hệ thống OG mới giữ khung ba tầng nhưng thay màu trầm sâu đạt WCAG AAA, font Việt cục bộ và HTML tĩnh theo từng route để crawler đọc đúng ảnh riêng.',
+         excerptEn:
+           'Why every shday.app link used to show a 512px square icon, and how the new OG system keeps the three-tier frame while adding deep-tone AAA-safe colors, bundled Vietnamese fonts, and per-route static HTML for crawlers.',
+-        bodyVi: blogOgImageViBody,
+-        bodyEn: blogOgImageEnBody,
++        bodyVi: '', bodyFileVi: 'blog-nang-cap-og-image-1200x630-cho-pinnote.md',
++        bodyEn: '', bodyFileEn: 'blog-nang-cap-og-image-1200x630-cho-pinnote.en.md',
+         tags: ['Open Graph', 'SEO', '1200x630', 'Cloudflare Pages', 'PinNote'],
+         status: 'published',
+         featured: true,
+@@ -463,8 +452,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'App ghi chú cho iPhone Duo theo trang: chọn đúng tiêu chí, phác thảo nhanh trong họp và dùng làm bảng điểm Magic The Gathering với PinNote.',
+         excerptEn:
+           'Page-based note app for iPhone Duo: pick the right criteria, sketch fast in meetings, and track Magic The Gathering scores with PinNote.',
+-        bodyVi: blogDuoViEnViBody,
+-        bodyEn: blogDuoViEnEnBody,
++        bodyVi: '', bodyFileVi: 'blog-pinnote-iphone-duo-note-taking-app.md',
++        bodyEn: '', bodyFileEn: 'blog-pinnote-iphone-duo-note-taking-app.en.md',
+         tags: ['iPhone Duo', 'Page-Based Notes', 'GoodNotes Alternative', 'MTG Score Pad', 'PinNote'],
+         status: 'published',
+         featured: false,
+@@ -482,8 +471,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'Làm sao vibe code bằng AI Coding Agent trên terminal không bị sửa nhầm hay sinh bug? Khám phá quy trình Plan Mode kiểm chứng trước, Build Mode thực thi sau với OpenCode.',
+         excerptEn:
+           "Stop AI coding agents from breaking your repo. Learn how to vibe code bug-free in the terminal using OpenCode's read-only Plan Mode before switching to Build Mode.",
+-        bodyVi: blogVibeCodeViBody,
+-        bodyEn: blogVibeCodeEnBody,
++        bodyVi: '', bodyFileVi: 'blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md',
++        bodyEn: '', bodyFileEn: 'blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md',
+         tags: ['Vibe Coding', 'OpenCode', 'AI Coding Agent', 'Terminal', 'Productivity'],
+         status: 'published',
+         featured: false,
+@@ -501,8 +490,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE.',
+         excerptEn:
+           'CVE and CWE are two different things, and security tests do not necessarily need a CVE.',
+-        bodyVi: blogCveCweViBody,
+-        bodyEn: blogCveCweEnBody,
++        bodyVi: '', bodyFileVi: 'blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md',
++        bodyEn: '', bodyFileEn: 'blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md',
+         tags: ['security', 'testing', 'cve', 'cwe', 'qa'],
+         status: 'published',
+         featured: false,
+@@ -522,8 +511,8 @@ export function createInitialAdminState(): AdminStoreState {
+           'App bị reject vì Guideline 4.2, 4.8 hay 3.1.1? Checklist thực tế cho dev chuyển PWA/web sang iOS về Sign in with Apple, Apple IAP và bẫy wrapper.',
+         excerptEn:
+           'Rejected for Guideline 4.2, 4.8, or 3.1.1? A practical checklist for moving a PWA or web app to iOS — Sign in with Apple, Apple IAP, and wrapper traps.',
+-        bodyVi: blogAppStoreGuidelinesViBody,
+-        bodyEn: blogAppStoreGuidelinesEnBody,
++        bodyVi: '', bodyFileVi: 'blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md',
++        bodyEn: '', bodyFileEn: 'blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md',
+         tags: ['App Store Review Guidelines', 'Guideline 4.2', 'Guideline 4.8', 'Guideline 3.1.1', 'Sign in with Apple', 'Apple In-App Purchase', 'PWA sang iOS'],
+         status: 'published',
+         featured: false,
+@@ -633,10 +622,32 @@ export function loadAdminStateSync(): AdminStoreState {
+         (entry) => !LEGACY_SEED_TECH_NOTE_IDS.has(entry.id)
+       ),
+       techBlogPosts: (() => {
+-        const stored = Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : [];
++        const stored = (Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : []) as TechBlogPostEntry[];
++        legacyBlogPosts = stored;
++        // Persist the migration immediately: the main key is rewritten
++        // without bodies on the next save, so bodies must already be safe
++        // under the blog key (written once, only while it is absent).
++        try {
++          if (stored.length > 0 && !window.localStorage.getItem(BLOG_OVERRIDES_STORAGE_KEY)) {
++            window.localStorage.setItem(BLOG_OVERRIDES_STORAGE_KEY, JSON.stringify(stored));
++          }
++        } catch {
++          // quota — blogOverrides.loadBlogOverrides retries migration later
++        }
++        const seedBySlug = new Map(fallback.techBlogPosts.map((p) => [p.slug, p]));
+         const storedSlugs = new Set(stored.map((p) => p?.slug));
+         const missingSeedPosts = fallback.techBlogPosts.filter((p) => !storedSlugs.has(p.slug));
+-        return [...missingSeedPosts, ...stored];
++        // Boot state stays metadata-only: full bodies live in the separate
++        // blog-overrides key and load lazily on first Blog/Admin entry, so
++        // startup on other routes never carries article text.
++        const strippedStored = stored.map((p) => ({
++          ...p,
++          bodyVi: '',
++          bodyEn: '',
++          bodyFileVi: p.bodyFileVi ?? seedBySlug.get(p.slug)?.bodyFileVi,
++          bodyFileEn: p.bodyFileEn ?? seedBySlug.get(p.slug)?.bodyFileEn,
++        }));
++        return [...missingSeedPosts, ...strippedStored];
+       })(),
+       promoCodes: Array.isArray(parsed.promoCodes) ? parsed.promoCodes : fallback.promoCodes,
+       promoRedemptions: Array.isArray(parsed.promoRedemptions)
+@@ -683,7 +694,11 @@ export function loadAdminStateSync(): AdminStoreState {
+ }
+ 
+ export function saveAdminState(state: AdminStoreState): void {
+-  const serialized = JSON.stringify(state);
++  // Blog posts (with bodies) persist under their own key, loaded lazily;
++  // the main key keeps an empty array so boot never parses article text.
++  const { techBlogPosts, ...rest } = state;
++  saveBlogOverrides(techBlogPosts);
++  const serialized = JSON.stringify({ ...rest, techBlogPosts: [] });
+   try {
+     window.localStorage.setItem(ADMIN_STORAGE_KEY, serialized);
+   } catch {
+diff --git a/src/lib/changelogData.generated.ts b/src/lib/changelogData.generated.ts
+index 36549d7..965ab61 100644
+--- a/src/lib/changelogData.generated.ts
++++ b/src/lib/changelogData.generated.ts
+@@ -6,7 +6,7 @@
+  */
+ import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
+ 
+-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:11:04.065Z';
++export const CHANGELOG_GENERATED_AT = '2026-12-12T06:35:51.650Z';
+ 
+ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+  {
+diff --git a/src/types/admin.ts b/src/types/admin.ts
+index 2f1c5f9..3f0c1d9 100644
+--- a/src/types/admin.ts
++++ b/src/types/admin.ts
+@@ -137,10 +137,15 @@ export interface TechBlogPostEntry {
+   titleEn: string;
+   excerptVi: string;
+   excerptEn: string;
+-  /** Article body authored in Vietnamese first (Markdown). */
++  /** Article body authored in Vietnamese first (Markdown). Empty for seed
++   * posts whose body loads lazily via bodyFileVi/bodyFileEn (blog tier-2). */
+   bodyVi: string;
+-  /** Optional English translation of the body; empty = translation pending. */
++  /** Optional English translation of the body; empty = translation pending
++   * (or not yet lazy-loaded from bodyFileEn). */
+   bodyEn: string;
++  /** Seed body file names under src/content/ (lazy tier-2 loading). */
++  bodyFileVi?: string;
++  bodyFileEn?: string;
+   tags: string[];
+   /** Optional explicit cover/OG image URL or path; falls back to the generated OG manifest. */
+   coverImage?: string;
+```
+
 ## [remove-dead-tracking-endpoint] Bỏ luồng telemetry chết POST /api/v1/tracking/route (404 mỗi pageview), giữ /api/track + local log
 <!-- coding-task id=remove-dead-tracking-endpoint -->
 

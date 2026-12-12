@@ -5,6 +5,7 @@ import type { SupportedLocale } from '../data/seoContent';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { ogImageForSlug } from '../lib/ogImages';
 import { parseLinesWithContext } from '../lib/markdownEngine';
+import { preloadPostBody, resolvePostBody } from '../lib/blogBodies';
 import { slugifyHeading, smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
 
 interface BlogViewProps {
@@ -143,27 +144,53 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const activePost = slug ? sorted.find((p) => p.slug === slug) ?? null : null;
 
+  // Tier-2 bodies: seed posts ship metadata-only in the main bundle; their
+  // .md bodies load here per (slug, lang). Inline bodies (admin overrides)
+  // are used synchronously with no loading state.
+  const [resolvedBodies, setResolvedBodies] = useState<{ vi: string; en: string } | null>(null);
+  useEffect(() => {
+    if (!activePost) {
+      setResolvedBodies(null);
+      return;
+    }
+    if (activePost.bodyVi.trim() || activePost.bodyEn.trim()) {
+      setResolvedBodies({ vi: activePost.bodyVi, en: activePost.bodyEn });
+      return;
+    }
+    let cancelled = false;
+    setResolvedBodies(null);
+    void Promise.all([resolvePostBody(activePost, 'vi'), resolvePostBody(activePost, 'en')]).then(([vi, en]) => {
+      if (!cancelled) setResolvedBodies({ vi, en });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activePost]);
+  const activeBodyVi = resolvedBodies?.vi ?? activePost?.bodyVi ?? '';
+  const activeBodyEn = resolvedBodies?.en ?? activePost?.bodyEn ?? '';
+  const bodyLoading = !!activePost && !activeBodyVi && !activeBodyEn;
+
   // Thân bài song đôi render theo từng cặp khối để tô mực riêng cho bản
   // VI (Forest Primary #1B4332 theo Brand Identity). Heading VI trong các
   // bài hiện có đều duy nhất nên id khi render từng khối vẫn khớp mục lục.
   const bilingualBlocks = useMemo(() => {
-    if (!activePost || !activePost.bodyEn.trim() || !activePost.bodyVi.trim()) return null;
-    const viBlocks = splitMarkdownBlocks(activePost.bodyVi);
-    const enBlocks = splitMarkdownBlocks(activePost.bodyEn);
+    if (!activePost || !activeBodyEn.trim() || !activeBodyVi.trim()) return null;
+    const viBlocks = splitMarkdownBlocks(activeBodyVi);
+    const enBlocks = splitMarkdownBlocks(activeBodyEn);
     if (viBlocks.length !== enBlocks.length) return null;
     return viBlocks.map((vi, i) => ({ vi, en: enBlocks[i] }));
-  }, [activePost]);
+  }, [activePost, activeBodyVi, activeBodyEn]);
 
   const activeBody = useMemo(() => {
     if (!activePost) return '';
-    return interleaveBilingualBody(activePost.bodyVi, activePost.bodyEn);
-  }, [activePost]);
+    return interleaveBilingualBody(activeBodyVi, activeBodyEn);
+  }, [activePost, activeBodyVi, activeBodyEn]);
 
   // Mục lục lấy từ bản VI để không nhân đôi mục EN; id heading VI trong
   // bản ghép giữ nguyên thứ tự như khi render riêng bản VI.
   const tocHeadings = useMemo(
-    () => extractMarkdownToc(activePost?.bodyVi ?? ''),
-    [activePost]
+    () => extractMarkdownToc(activeBodyVi),
+    [activeBodyVi]
   );
 
   if (slug && !activePost) {
@@ -299,6 +326,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
               return (
                 <article
                   key={post.id}
+                  onPointerEnter={() => preloadPostBody(post)}
+                  onFocus={() => preloadPostBody(post)}
                   className="bg-white border border-[#DADCE0] hover:border-[#202124] transition-colors p-4 space-y-2 flex flex-col"
                 >
                   {(post.coverImage || ogImageForSlug(post.slug)) && (
@@ -380,7 +409,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   const post = activePost;
   const postTitle = post.titleVi || post.titleEn;
   const postTitleEn = post.titleEn && post.titleEn !== post.titleVi ? post.titleEn : '';
-  const isMissingEnBody = !post.bodyEn.trim();
+  const isMissingEnBody = !bodyLoading && !activeBodyEn.trim();
   const missingEnNoticeVi =
     'Bản tiếng Anh của bài này đang được biên dịch — toàn văn tiếng Việt hiển thị bên dưới.';
   const missingEnNoticeEn =
@@ -439,6 +468,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
               width={1200}
               height={630}
               decoding="async"
+              fetchPriority="high"
               className="block w-full aspect-[1200/630] object-cover"
             />
           </figure>
@@ -512,7 +542,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
         <div className="max-w-[75ch]">
-          {bilingualBlocks ? (
+          {bodyLoading ? (
+            <div aria-busy="true" className="min-h-[320px] space-y-2">
+              <div className="h-[18px] w-2/3 bg-[#F1F3F4]" />
+              <div className="h-[14px] w-full bg-[#F8F9FA]" />
+              <div className="h-[14px] w-5/6 bg-[#F8F9FA]" />
+              <div className="h-[14px] w-3/4 bg-[#F8F9FA]" />
+            </div>
+          ) : bilingualBlocks ? (
             <div className="space-y-3">
               {bilingualBlocks.map((pair, i) => (
                 <React.Fragment key={i}>

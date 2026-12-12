@@ -4,30 +4,19 @@ import type {
   AuditLogEntry,
   NoticeEntry,
   PlanTier,
+  TechBlogPostEntry,
   UserRole,
 } from '../types/admin';
-import techblog1Body from '../content/techblog1.md?raw';
-import techblog1EnBody from '../content/techblog1.en.md?raw';
-import blogDuoFitViBody from '../content/blog-app-thich-hop-voi-iphone-duo.md?raw';
-import blogDuoFitEnBody from '../content/blog-app-thich-hop-voi-iphone-duo.en.md?raw';
-import blogNoteDuoViBody from '../content/blog-app-ghi-chu-cho-iphone-duo.md?raw';
-import blogNoteDuoEnBody from '../content/blog-app-ghi-chu-cho-iphone-duo.en.md?raw';
-import blogDuoNoteViBody from '../content/blog-ung-dung-note-cho-duo-iphone.md?raw';
-import blogDuoNoteEnBody from '../content/blog-ung-dung-note-cho-duo-iphone.en.md?raw';
-import blogPolarViBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.md?raw';
-import blogPolarEnBody from '../content/blog-dang-ky-polar-sh-o-viet-nam.en.md?raw';
-import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.md?raw';
-import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
-import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
-import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
-import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md?raw';
-import blogCveCweEnBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md?raw';
-import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
-import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
-import blogAppStoreGuidelinesViBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md?raw';
-import blogAppStoreGuidelinesEnBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md?raw';
+import { BLOG_OVERRIDES_STORAGE_KEY, saveBlogOverrides } from './blogOverrides';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
+
+/** Raw stored blog posts captured at boot (with bodies) for one-time
+ * migration into the separate blog-overrides key on first Blog/Admin entry. */
+let legacyBlogPosts: TechBlogPostEntry[] = [];
+export function getLegacyBlogPosts(): TechBlogPostEntry[] {
+  return legacyBlogPosts;
+}
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
 
 /**
@@ -349,8 +338,8 @@ export function createInitialAdminState(): AdminStoreState {
           'Giải phẫu lỗi auth/unauthorized-domain cho pinnote.shday.app: vì sao nút đăng nhập hỏng không hẳn vì code, cách chẩn đoán bằng API thay vì phỏng đoán, và quy trình sửa tận gốc để không lặp lại.',
         excerptEn:
           'Anatomy of an auth/unauthorized-domain error on pinnote.shday.app: why a broken sign-in button is not necessarily a code bug, how to diagnose with the API instead of guessing, and the root-cause fix so it never repeats.',
-        bodyVi: techblog1Body,
-        bodyEn: techblog1EnBody,
+        bodyVi: '', bodyFileVi: 'techblog1.md',
+        bodyEn: '', bodyFileEn: 'techblog1.en.md',
         tags: ['Firebase Auth', 'Google OAuth 2.0', 'PWA', 'Chrome Extension MV3', 'TypeScript'],
         status: 'published',
         featured: true,
@@ -368,8 +357,8 @@ export function createInitialAdminState(): AdminStoreState {
           'App thích hợp với iPhone Duo không chỉ mở được trên máy hai màn hình — nó phải biến 780px thành lợi thế soạn–xem đồng thời. Đây là 7 tiêu chí chọn đúng trong 10 giây.',
         excerptEn:
           'An app suited to iPhone Duo does more than open on a dual-screen device — it turns 780px into a write-and-review advantage. Seven criteria to choose well in 10 seconds.',
-        bodyVi: blogDuoFitViBody,
-        bodyEn: blogDuoFitEnBody,
+        bodyVi: '', bodyFileVi: 'blog-app-thich-hop-voi-iphone-duo.md',
+        bodyEn: '', bodyFileEn: 'blog-app-thich-hop-voi-iphone-duo.en.md',
         tags: ['iPhone Duo', 'App Ghi Chú', 'Split Screen 780px', 'PinNote'],
         status: 'published',
         featured: false,
@@ -387,8 +376,8 @@ export function createInitialAdminState(): AdminStoreState {
           'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: Pane 1 ghi, Pane 2 đối chiếu, lưu tức thì không cần nút Lưu.',
         excerptEn:
           'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write in Pane 1, cross-reference in Pane 2, saved instantly.',
-        bodyVi: blogNoteDuoViBody,
-        bodyEn: blogNoteDuoEnBody,
+        bodyVi: '', bodyFileVi: 'blog-app-ghi-chu-cho-iphone-duo.md',
+        bodyEn: '', bodyFileEn: 'blog-app-ghi-chu-cho-iphone-duo.en.md',
         tags: ['iPhone Duo', 'Ghi Chú Nhanh', 'Markdown', 'PinNote'],
         status: 'published',
         featured: false,
@@ -406,8 +395,8 @@ export function createInitialAdminState(): AdminStoreState {
           'Ứng dụng note cho DUO iPhone chỉ nhanh hơn thật khi được thiết kế cho hai màn hình: không chuyển ngữ cảnh, xem trước trực tiếp, kiểm chứng trong 2 phút.',
         excerptEn:
           'A notes app for DUO iPhone is only truly faster when designed for two screens: no context switching, live preview, and a 2-minute verification test.',
-        bodyVi: blogDuoNoteViBody,
-        bodyEn: blogDuoNoteEnBody,
+        bodyVi: '', bodyFileVi: 'blog-ung-dung-note-cho-duo-iphone.md',
+        bodyEn: '', bodyFileEn: 'blog-ung-dung-note-cho-duo-iphone.en.md',
         tags: ['DUO iPhone', 'Split Screen', 'Năng Suất', 'PinNote'],
         status: 'published',
         featured: false,
@@ -425,8 +414,8 @@ export function createInitialAdminState(): AdminStoreState {
           'Hướng dẫn từng bước đăng ký Polar.sh tại Việt Nam: tạo tài khoản, nối payout account ngân hàng VND qua Stripe Connect Express, tạo sản phẩm, khóa API/webhook và kiểm thử trước khi go-live.',
         excerptEn:
           'A step-by-step guide to registering for Polar.sh in Vietnam: account setup, connecting a VND payout account via Stripe Connect Express, products, API keys and webhooks, and testing before go-live.',
-        bodyVi: blogPolarViBody,
-        bodyEn: blogPolarEnBody,
+        bodyVi: '', bodyFileVi: 'blog-dang-ky-polar-sh-o-viet-nam.md',
+        bodyEn: '', bodyFileEn: 'blog-dang-ky-polar-sh-o-viet-nam.en.md',
         tags: ['Polar.sh', 'Thanh Toán Quốc Tế', 'Stripe Connect', 'Việt Nam'],
         status: 'published',
         featured: true,
@@ -444,8 +433,8 @@ export function createInitialAdminState(): AdminStoreState {
           'Vì sao mọi link shday.app từng hiện icon vuông 512px, cách hệ thống OG mới giữ khung ba tầng nhưng thay màu trầm sâu đạt WCAG AAA, font Việt cục bộ và HTML tĩnh theo từng route để crawler đọc đúng ảnh riêng.',
         excerptEn:
           'Why every shday.app link used to show a 512px square icon, and how the new OG system keeps the three-tier frame while adding deep-tone AAA-safe colors, bundled Vietnamese fonts, and per-route static HTML for crawlers.',
-        bodyVi: blogOgImageViBody,
-        bodyEn: blogOgImageEnBody,
+        bodyVi: '', bodyFileVi: 'blog-nang-cap-og-image-1200x630-cho-pinnote.md',
+        bodyEn: '', bodyFileEn: 'blog-nang-cap-og-image-1200x630-cho-pinnote.en.md',
         tags: ['Open Graph', 'SEO', '1200x630', 'Cloudflare Pages', 'PinNote'],
         status: 'published',
         featured: true,
@@ -463,8 +452,8 @@ export function createInitialAdminState(): AdminStoreState {
           'App ghi chú cho iPhone Duo theo trang: chọn đúng tiêu chí, phác thảo nhanh trong họp và dùng làm bảng điểm Magic The Gathering với PinNote.',
         excerptEn:
           'Page-based note app for iPhone Duo: pick the right criteria, sketch fast in meetings, and track Magic The Gathering scores with PinNote.',
-        bodyVi: blogDuoViEnViBody,
-        bodyEn: blogDuoViEnEnBody,
+        bodyVi: '', bodyFileVi: 'blog-pinnote-iphone-duo-note-taking-app.md',
+        bodyEn: '', bodyFileEn: 'blog-pinnote-iphone-duo-note-taking-app.en.md',
         tags: ['iPhone Duo', 'Page-Based Notes', 'GoodNotes Alternative', 'MTG Score Pad', 'PinNote'],
         status: 'published',
         featured: false,
@@ -482,8 +471,8 @@ export function createInitialAdminState(): AdminStoreState {
           'Làm sao vibe code bằng AI Coding Agent trên terminal không bị sửa nhầm hay sinh bug? Khám phá quy trình Plan Mode kiểm chứng trước, Build Mode thực thi sau với OpenCode.',
         excerptEn:
           "Stop AI coding agents from breaking your repo. Learn how to vibe code bug-free in the terminal using OpenCode's read-only Plan Mode before switching to Build Mode.",
-        bodyVi: blogVibeCodeViBody,
-        bodyEn: blogVibeCodeEnBody,
+        bodyVi: '', bodyFileVi: 'blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md',
+        bodyEn: '', bodyFileEn: 'blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md',
         tags: ['Vibe Coding', 'OpenCode', 'AI Coding Agent', 'Terminal', 'Productivity'],
         status: 'published',
         featured: false,
@@ -501,8 +490,8 @@ export function createInitialAdminState(): AdminStoreState {
           'CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE.',
         excerptEn:
           'CVE and CWE are two different things, and security tests do not necessarily need a CVE.',
-        bodyVi: blogCveCweViBody,
-        bodyEn: blogCveCweEnBody,
+        bodyVi: '', bodyFileVi: 'blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md',
+        bodyEn: '', bodyFileEn: 'blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md',
         tags: ['security', 'testing', 'cve', 'cwe', 'qa'],
         status: 'published',
         featured: false,
@@ -522,8 +511,8 @@ export function createInitialAdminState(): AdminStoreState {
           'App bị reject vì Guideline 4.2, 4.8 hay 3.1.1? Checklist thực tế cho dev chuyển PWA/web sang iOS về Sign in with Apple, Apple IAP và bẫy wrapper.',
         excerptEn:
           'Rejected for Guideline 4.2, 4.8, or 3.1.1? A practical checklist for moving a PWA or web app to iOS — Sign in with Apple, Apple IAP, and wrapper traps.',
-        bodyVi: blogAppStoreGuidelinesViBody,
-        bodyEn: blogAppStoreGuidelinesEnBody,
+        bodyVi: '', bodyFileVi: 'blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md',
+        bodyEn: '', bodyFileEn: 'blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md',
         tags: ['App Store Review Guidelines', 'Guideline 4.2', 'Guideline 4.8', 'Guideline 3.1.1', 'Sign in with Apple', 'Apple In-App Purchase', 'PWA sang iOS'],
         status: 'published',
         featured: false,
@@ -633,10 +622,32 @@ export function loadAdminStateSync(): AdminStoreState {
         (entry) => !LEGACY_SEED_TECH_NOTE_IDS.has(entry.id)
       ),
       techBlogPosts: (() => {
-        const stored = Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : [];
+        const stored = (Array.isArray(parsed.techBlogPosts) ? parsed.techBlogPosts : []) as TechBlogPostEntry[];
+        legacyBlogPosts = stored;
+        // Persist the migration immediately: the main key is rewritten
+        // without bodies on the next save, so bodies must already be safe
+        // under the blog key (written once, only while it is absent).
+        try {
+          if (stored.length > 0 && !window.localStorage.getItem(BLOG_OVERRIDES_STORAGE_KEY)) {
+            window.localStorage.setItem(BLOG_OVERRIDES_STORAGE_KEY, JSON.stringify(stored));
+          }
+        } catch {
+          // quota — blogOverrides.loadBlogOverrides retries migration later
+        }
+        const seedBySlug = new Map(fallback.techBlogPosts.map((p) => [p.slug, p]));
         const storedSlugs = new Set(stored.map((p) => p?.slug));
         const missingSeedPosts = fallback.techBlogPosts.filter((p) => !storedSlugs.has(p.slug));
-        return [...missingSeedPosts, ...stored];
+        // Boot state stays metadata-only: full bodies live in the separate
+        // blog-overrides key and load lazily on first Blog/Admin entry, so
+        // startup on other routes never carries article text.
+        const strippedStored = stored.map((p) => ({
+          ...p,
+          bodyVi: '',
+          bodyEn: '',
+          bodyFileVi: p.bodyFileVi ?? seedBySlug.get(p.slug)?.bodyFileVi,
+          bodyFileEn: p.bodyFileEn ?? seedBySlug.get(p.slug)?.bodyFileEn,
+        }));
+        return [...missingSeedPosts, ...strippedStored];
       })(),
       promoCodes: Array.isArray(parsed.promoCodes) ? parsed.promoCodes : fallback.promoCodes,
       promoRedemptions: Array.isArray(parsed.promoRedemptions)
@@ -683,7 +694,11 @@ export function loadAdminStateSync(): AdminStoreState {
 }
 
 export function saveAdminState(state: AdminStoreState): void {
-  const serialized = JSON.stringify(state);
+  // Blog posts (with bodies) persist under their own key, loaded lazily;
+  // the main key keeps an empty array so boot never parses article text.
+  const { techBlogPosts, ...rest } = state;
+  saveBlogOverrides(techBlogPosts);
+  const serialized = JSON.stringify({ ...rest, techBlogPosts: [] });
   try {
     window.localStorage.setItem(ADMIN_STORAGE_KEY, serialized);
   } catch {

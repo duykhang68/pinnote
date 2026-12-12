@@ -6,7 +6,7 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:12:31.406Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:36:20.455Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
  {
