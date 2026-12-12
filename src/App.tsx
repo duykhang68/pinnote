@@ -225,7 +225,7 @@ import {
   upsertGoogleUserInDirectory,
   OFFICIAL_PRESS_RELEASE_ID,
 } from './lib/adminStore';
-import { refreshUiTranslations } from './lib/uiTranslations';
+import { refreshUiTranslations, getUiConfig, getUiTranslation } from './lib/uiTranslations';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { APP_VERSION } from './lib/appVersion';
 import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
@@ -261,9 +261,9 @@ interface ToastState {
 const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
 
 function loadInitialLocale(): SupportedLocale {
-  // US English-first (PRM-170): English is the official product language.
-  // Any legacy 'vi' preference or ?lang=vi is migrated to English.
-  return 'en';
+  // Ngôn ngữ khởi tạo theo cấu hình D1 (ui_settings.public_default_lang, qua
+  // cache đồng bộ ở d1I18n) — mặc định 'en' khi chưa từng tải được cấu hình.
+  return getUiConfig().defaultLang;
 }
 
 type ChromeLocaleStorage = {
@@ -278,8 +278,7 @@ type ChromeLocaleStorage = {
 };
 
 /** Persists the locale choice to localStorage and (inside the MV3 extension) chrome.storage.local. */
-function persistLocalePreference(_next: SupportedLocale): void {
-  const next: SupportedLocale = 'en';
+function persistLocalePreference(next: SupportedLocale): void {
   try {
     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
   } catch {
@@ -377,6 +376,7 @@ export default function App() {
   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
+  const [uiConfig, setUiConfig] = useState(() => getUiConfig());
   // PRM-159: live locale mirror for async auth callbacks (single-language errors).
   const localeRef = useRef<SupportedLocale>(locale);
   // PRM-150/PRM-170: landing and workspace are English-first.
@@ -632,13 +632,14 @@ export default function App() {
   }, [state.activeTab, routeSlug, currentPathname, googleProfile?.sub]);
 
   const handleToggleLocale = useCallback(() => {
-    setLocale('en');
-    persistLocalePreference('en');
-  }, []);
+    const next: SupportedLocale = locale === 'vi' ? 'en' : 'vi';
+    setLocale(next);
+    persistLocalePreference(next);
+  }, [locale]);
 
-  const handleSetLocale = useCallback((_next: SupportedLocale) => {
-    setLocale('en');
-    persistLocalePreference('en');
+  const handleSetLocale = useCallback((next: SupportedLocale) => {
+    setLocale(next);
+    persistLocalePreference(next);
   }, []);
 
   const handleLandingLocaleChange = useCallback(
@@ -652,7 +653,7 @@ export default function App() {
   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
   useEffect(() => {
-    void refreshUiTranslations();
+    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
   }, []);
 
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
@@ -3416,7 +3417,7 @@ export default function App() {
       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
 
   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
-  const pickLabel = (vi: string, en: string) => en;
+  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? (getUiTranslation(en) ?? vi) : en);
   const baseNavItems: Array<{
     id: NavTab;
     label: string;
@@ -4055,7 +4056,7 @@ export default function App() {
                       <span className="font-mono-num text-[10px] text-[#137333]">/user-guide</span>
                     </button>
 
-                    <div className="grid grid-cols-2 divide-x divide-[#DADCE0]">
+                    <div className={`grid ${uiConfig.toggleEnabled ? 'grid-cols-2' : 'grid-cols-1'} divide-x divide-[#DADCE0]`}>
                       <button
                         type="button"
                         role="menuitem"
@@ -4068,21 +4069,23 @@ export default function App() {
                         <Palette className="w-3.5 h-3.5 text-[#5F6368]" />
                         <span>{pickLabel('Giao diện', 'Themes')}</span>
                       </button>
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          handleToggleLocale();
-                          showToast(
-                            locale === 'en'
-                              ? 'Đã chuyển nhãn sang Tiếng Việt.'
-                              : 'Switched labels to English.'
-                          );
-                        }}
-                        className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
-                      >
-                        <span>'EN'</span>
-                      </button>
+                      {uiConfig.toggleEnabled && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            handleToggleLocale();
+                            showToast(
+                              locale === 'en'
+                                ? 'Đã chuyển nhãn sang Tiếng Việt.'
+                                : 'Switched labels to English.'
+                            );
+                          }}
+                          className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
+                        >
+                          <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
+                        </button>
+                      )}
                     </div>
 
                     {canInstallPWA && (

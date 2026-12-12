@@ -107,7 +107,7 @@ if (pushSheet) {
   const firstRow = await appendRowsToSheet(SHEET_ID, newRows.map((r, i) => [String(startStt + i), r.file, String(r.line), r.en, '', 'AUTO_TRANSLATED']));
   // Điền công thức GOOGLETRANSLATE cho cột Vietnamese của các dòng vừa append.
   const { putValues } = await import('./lib-google-sheet.mjs');
-  const formulas = newRows.map((_, i) => [`=GOOGLETRANSLATE(D${firstRow + i},"en","vi")`]);
+  const formulas = newRows.map((_, i) => [`=IF(D${firstRow + i}="","",GOOGLETRANSLATE(D${firstRow + i},"en","vi"))`]);
   await putValues(SHEET_ID, `Sheet1!E${firstRow}:E${firstRow + formulas.length - 1}`, formulas, 'USER_ENTERED');
   console.log(`[i18n:extract] Đã append lên Google Sheet từ dòng ${firstRow} + công thức GOOGLETRANSLATE.`);
 }

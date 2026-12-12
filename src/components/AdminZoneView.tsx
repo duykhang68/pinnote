@@ -63,7 +63,7 @@ import { AdminI18nSyncTab } from './admin/AdminI18nSyncTab';
 import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import { ArchitectureSitemapView } from './ArchitectureSitemapView';
-import { getUiTranslation } from '../lib/uiTranslations';
+import { getUiTranslation, getUiConfig } from '../lib/uiTranslations';
 import type { NavTab } from '../types/notes';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
@@ -234,8 +234,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onUpdateDirectAdsState,
   onOpenPartnerReport,
 }) => {
-  // Admin Zone: hiển thị tiếng Việt bất kể locale toàn cục (Phương án A đã duyệt).
-  locale = 'vi';
+  // Admin Zone: chế độ ngôn ngữ theo cấu hình D1 (mặc định ép VI; 'follow' = theo locale người dùng).
+  locale = getUiConfig().adminMode === 'follow' ? locale : 'vi';
   const [activePillar, setActivePillar] = useState<AdminPillarId>(() =>
     initialSection === 'api-dashboard' ? 'api-dashboard' : 'content-studio'
   );

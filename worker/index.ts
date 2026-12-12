@@ -65,6 +65,8 @@ export interface Env {
   // thiếu một trong hai = endpoint sync trả 503 'chưa cấu hình', không vỡ gì khác)
   GOOGLE_SA_CLIENT_EMAIL?: string;
   GOOGLE_SA_PRIVATE_KEY?: string;
+  // Toàn bộ JSON service account (secret GOOGLE_SHEETS_SA_JSON) — ưu tiên hơn cặp trên.
+  GOOGLE_SHEETS_SA_JSON?: string;
   PINNOTE_MEDIA?: R2Bucket;
   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
   POLAR_ENV?: string;
@@ -1597,34 +1599,104 @@ async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Prom
 }
 
 
-async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
-  const allowed = new Set(['public', 'admin', 'pricing']);
-  const requested = (url.searchParams.get('scope') || 'admin,public')
-    .split(',')
-    .map((s) => s.trim())
-    .filter((s) => allowed.has(s));
-  const scopes = requested.length ? [...new Set(requested)] : ['public'];
-  const empty = { ok: false, scopes, count: 0, translations: {} as Record<string, string> };
-  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=60' });
-  try {
-    const placeholders = scopes.map(() => '?').join(',');
-    const { results = [] } = await env.PINNOTE_DB.prepare(
-      `SELECT en_text, vi_text FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY id LIMIT 5000`
-    )
-      .bind(...scopes)
-      .all<{ en_text: string; vi_text: string }>();
-    const translations: Record<string, string> = {};
-    for (const row of results) translations[row.en_text] = row.vi_text;
-    return json(
-      { ok: true, scopes, count: results.length, translations },
-      200,
-      { 'cache-control': 'public, max-age=60, stale-while-revalidate=600' }
-    );
-  } catch {
-    return json(empty, 200, { 'cache-control': 'public, max-age=60' });
-  }
+interface UiSettingsConfig {
+  defaultLang: 'en' | 'vi';
+  toggleEnabled: boolean;
+  adminMode: 'vi-force' | 'follow';
 }
 
+async function readUiSettings(env: Env): Promise<{ config: UiSettingsConfig; version: string }> {
+  const config: UiSettingsConfig = { defaultLang: 'en', toggleEnabled: true, adminMode: 'vi-force' };
+  let version = '1';
+  if (!env.PINNOTE_DB) return { config, version };
+  try {
+    const { results } = await env.PINNOTE_DB.prepare('SELECT key, value FROM ui_settings').all<{ key: string; value: string }>();
+    for (const row of results ?? []) {
+      if (row.key === 'public_default_lang') config.defaultLang = row.value === 'vi' ? 'vi' : 'en';
+      else if (row.key === 'public_toggle_enabled') config.toggleEnabled = row.value !== '0';
+      else if (row.key === 'admin_lang_mode') config.adminMode = row.value === 'follow' ? 'follow' : 'vi-force';
+      else if (row.key === 'i18n_version') version = row.value;
+    }
+  } catch {
+    // Bảng ui_settings chưa có (trước migration 0014): dùng mặc định.
+  }
+  return { config, version };
+}
+
+async function bumpUiVersion(env: Env): Promise<string> {
+  const version = new Date().toISOString();
+  if (env.PINNOTE_DB) {
+    try {
+      await env.PINNOTE_DB.prepare(
+        `INSERT INTO ui_settings (key, value, updated_at) VALUES ('i18n_version', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+      ).bind(version).run();
+    } catch {
+      // Không có bảng settings: version suy từ dữ liệu vẫn đổi qua updated_at.
+    }
+  }
+  return version;
+}
+
+/**
+ * GET /api/i18n?scope=public|admin|all (và alias cũ /api/i18n/translations):
+ * dictionary en->vi + rows chi tiết + config hiển thị + stats, có version để
+ * frontend chỉ cập nhật cache khi dữ liệu thật sự thay đổi.
+ */
+async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
+  const allowed = new Set(['public', 'admin', 'pricing']);
+  const rawScope = (url.searchParams.get('scope') || 'all').trim();
+  const scopes = rawScope === 'all'
+    ? ['public', 'admin', 'pricing']
+    : [...new Set(rawScope.split(',').map((s) => s.trim()).filter((s) => allowed.has(s)))];
+  const list = scopes.length ? scopes : ['public'];
+  const { config, version } = await readUiSettings(env);
+  const empty = {
+    ok: false, scopes: list, version, config,
+    stats: { total: 0, auto: 0, verified: 0, missingVi: 0 },
+    count: 0, translations: {} as Record<string, string>, rows: [] as unknown[],
+  };
+  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' });
+  try {
+    const placeholders = list.map(() => '?').join(',');
+    const query = (withStatus: boolean) => env.PINNOTE_DB!
+      .prepare(
+        `SELECT source_key, scope, en_text, vi_text${withStatus ? ', status' : ''}, source_file, note
+         FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY scope, en_text LIMIT 5000`
+      )
+      .bind(...list)
+      .all<{ source_key: string; scope: string; en_text: string; vi_text: string; status?: string; source_file: string | null; note: string | null }>();
+    let results;
+    try {
+      results = (await query(true)).results ?? [];
+    } catch {
+      results = (await query(false)).results ?? [];
+    }
+    const translations: Record<string, string> = {};
+    const rows = results.map((r) => {
+      translations[r.en_text] = r.vi_text;
+      return {
+        sourceKey: r.source_key, scope: r.scope, en: r.en_text, vi: r.vi_text,
+        status: r.status === 'VERIFIED' ? 'VERIFIED' : 'AUTO',
+        file: r.source_file ?? '', note: r.note ?? '',
+      };
+    });
+    const stats = {
+      total: rows.length,
+      auto: rows.filter((r) => r.status === 'AUTO').length,
+      verified: rows.filter((r) => r.status === 'VERIFIED').length,
+      missingVi: rows.filter((r) => !r.vi || r.vi === r.en).length,
+    };
+    const effectiveVersion = version !== '1' ? version : `${rows.length}`;
+    return json(
+      { ok: true, scopes: list, version: effectiveVersion, config, stats, count: rows.length, translations, rows },
+      200,
+      { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' }
+    );
+  } catch {
+    return json({ ...empty, version }, 200, { 'cache-control': 'public, max-age=60' });
+  }
+}
 
 const UI_TRANSLATIONS_SHEET_ID = '1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs';
 
@@ -1657,8 +1729,19 @@ function base64urlEncode(data: string | Uint8Array): string {
 }
 
 async function googleSheetsAccessToken(env: Env): Promise<string | null> {
-  const email = env.GOOGLE_SA_CLIENT_EMAIL;
-  const pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  let email = env.GOOGLE_SA_CLIENT_EMAIL;
+  let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  if (env.GOOGLE_SHEETS_SA_JSON) {
+    try {
+      const parsed = JSON.parse(env.GOOGLE_SHEETS_SA_JSON) as { client_email?: string; private_key?: string };
+      if (parsed.client_email && parsed.private_key) {
+        email = parsed.client_email;
+        pem = parsed.private_key.replace(/\\n/g, '\n');
+      }
+    } catch {
+      // Secret không phải JSON hợp lệ: rơi xuống cặp GOOGLE_SA_* bên dưới.
+    }
+  }
   if (!email || !pem) return null;
   const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey(
@@ -1672,7 +1755,7 @@ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
   const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
     JSON.stringify({
       iss: email,
-      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
+      scope: 'https://www.googleapis.com/auth/spreadsheets',
       aud: 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600,
@@ -1704,7 +1787,7 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
   const token = await googleSheetsAccessToken(env).catch(() => null);
   if (!token) {
     return json(
-      { ok: false, error: 'Chưa cấu hình GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY (Pages secrets).' },
+      { ok: false, error: 'Chưa cấu hình GOOGLE_SHEETS_SA_JSON (Pages secret).' },
       503
     );
   }
@@ -1726,19 +1809,117 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
     if (vi.startsWith('giữ nguyên')) vi = en;
     const scope = uiTranslationScopeOf(file);
     const sourceKey = await uiTranslationSourceKey(en);
+    const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
     statements.push(
       env.PINNOTE_DB.prepare(
-        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
-      ).bind(scope, sourceKey, en, vi, file || null, note || null)
+        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+      ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
     );
     if (statements.length >= 500) {
       for (const stmt of statements.splice(0, statements.length)) await stmt.run();
     }
   }
   for (const stmt of statements) await stmt.run();
-  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped });
+  const version = await bumpUiVersion(env);
+  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped, version });
+}
+
+
+async function fetchUiSheetRows(env: Env): Promise<{ token: string; rows: string[][] } | null> {
+  const token = await googleSheetsAccessToken(env).catch(() => null);
+  if (!token) return null;
+  const resp = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A:F')}`,
+    { headers: { authorization: `Bearer ${token}` } }
+  );
+  if (!resp.ok) return null;
+  const body = (await resp.json().catch(() => ({}))) as { values?: string[][] };
+  return { token, rows: body.values ?? [] };
+}
+
+/**
+ * POST /api/admin/i18n/override (Admin SSO): sửa nhanh 1 dòng dịch.
+ * Cập nhật D1 (status=VERIFIED) và ghi ngược ô tương ứng trên Google Sheet
+ * (cột Vietnamese + Note=VERIFIED) khi cấu hình được Service Account.
+ */
+async function handleAdminI18nOverride(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
+  let body: Record<string, unknown> = {};
+  try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch {
+    return json({ ok: false, error: 'Body không phải JSON.' }, 400);
+  }
+  const enText = typeof body.enText === 'string' ? body.enText.trim() : '';
+  const viText = typeof body.viText === 'string' ? body.viText.trim() : '';
+  const scope = typeof body.scope === 'string' && ['public', 'admin', 'pricing'].includes(body.scope) ? body.scope : null;
+  if (!enText || !viText) return json({ ok: false, error: 'Thiếu enText hoặc viText.' }, 400);
+  const found = (await env.PINNOTE_DB.prepare(
+    `SELECT id, scope FROM ui_translations WHERE en_text = ?${scope ? ' AND scope = ?' : ''} ORDER BY id LIMIT 1`
+  ).bind(...(scope ? [enText, scope] : [enText])).all<{ id: number; scope: string }>()).results?.[0];
+  if (!found) return json({ ok: false, error: 'Không tìm thấy dòng dịch với enText đã cho.' }, 404);
+  await env.PINNOTE_DB.prepare(
+    `UPDATE ui_translations SET vi_text = ?, status = 'VERIFIED', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`
+  ).bind(viText, found.id).run();
+
+  let sheetSynced = false;
+  const sheet = await fetchUiSheetRows(env).catch(() => null);
+  if (sheet) {
+    const rowIndex = sheet.rows.findIndex((cols) => (cols[3] ?? '').trim() === enText);
+    if (rowIndex >= 1) {
+      const sheetRow = rowIndex + 1;
+      const put = async (range: string, values: string[][]) => {
+        await fetch(
+          `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
+          {
+            method: 'PUT',
+            headers: { authorization: `Bearer ${sheet.token}`, 'content-type': 'application/json' },
+            body: JSON.stringify({ values }),
+          }
+        );
+      };
+      await put(`Sheet1!E${sheetRow}`, [[viText]]);
+      await put(`Sheet1!F${sheetRow}`, [['VERIFIED']]);
+      sheetSynced = true;
+    }
+  }
+  const version = await bumpUiVersion(env);
+  return json({ ok: true, id: found.id, scope: found.scope, sheetSynced, version });
+}
+
+/** POST /api/admin/i18n/settings (Admin SSO): lưu cấu hình ngôn ngữ động. */
+async function handleAdminI18nSettings(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
+  let body: Record<string, unknown> = {};
+  try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch {
+    return json({ ok: false, error: 'Body không phải JSON.' }, 400);
+  }
+  const updates: Array<[string, string]> = [];
+  if (body.defaultLang === 'en' || body.defaultLang === 'vi') updates.push(['public_default_lang', body.defaultLang]);
+  if (typeof body.toggleEnabled === 'boolean') updates.push(['public_toggle_enabled', body.toggleEnabled ? '1' : '0']);
+  if (body.adminMode === 'vi-force' || body.adminMode === 'follow') updates.push(['admin_lang_mode', body.adminMode]);
+  if (!updates.length) return json({ ok: false, error: 'Không có trường cấu hình hợp lệ.' }, 400);
+  for (const [key, value] of updates) {
+    await env.PINNOTE_DB.prepare(
+      `INSERT INTO ui_settings (key, value, updated_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    ).bind(key, value).run();
+  }
+  const version = await bumpUiVersion(env);
+  const { config } = await readUiSettings(env);
+  return json({ ok: true, config, version });
+}
+
+/** POST /api/admin/i18n/clear-cache (Admin SSO): bump version để client/edge lấy dữ liệu mới. */
+async function handleAdminI18nClearCache(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const version = await bumpUiVersion(env);
+  return json({ ok: true, version, message: 'Đã bump version — frontend tải lại /api/i18n sẽ nhận bản mới nhất.' });
 }
 
 async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
@@ -2693,6 +2874,11 @@ export default {
       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
       if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
+      if (url.pathname === '/api/i18n' && request.method === 'GET') return await handleUiTranslations(env, url);
+      if (url.pathname === '/api/admin/i18n/sync' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
+      if (url.pathname === '/api/admin/i18n/override' && request.method === 'POST') return await handleAdminI18nOverride(request, env);
+      if (url.pathname === '/api/admin/i18n/settings' && request.method === 'POST') return await handleAdminI18nSettings(request, env);
+      if (url.pathname === '/api/admin/i18n/clear-cache' && request.method === 'POST') return await handleAdminI18nClearCache(request, env);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);

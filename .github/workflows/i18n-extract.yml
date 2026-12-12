@@ -1,0 +1,34 @@
+# Khi LOCALE.tsv trên main có dòng mới: append các dòng đó lên Google Sheet
+# "Locale_Admin Zone" (Sheet1) kèm công thức GOOGLETRANSLATE + AUTO_TRANSLATED.
+# Secret cần có: GOOGLE_SHEETS_SA_JSON (Service Account Editor trên Sheet đó).
+name: i18n TSV to Sheet
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'LOCALE.tsv'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push-locale-to-sheet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ghi service account JSON từ secret GOOGLE_SHEETS_SA_JSON
+        env:
+          GOOGLE_SHEETS_SA_JSON: ${{ secrets.GOOGLE_SHEETS_SA_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SHEETS_SA_JSON" ]; then
+            echo "::warning::Chưa cấu hình GOOGLE_SHEETS_SA_JSON — bỏ qua lần append này."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SHEETS_SA_JSON" > "$RUNNER_TEMP/google-sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/google-sa.json" >> "$GITHUB_ENV"
+          node scripts/push-locale-to-sheet.mjs

@@ -91,7 +91,7 @@ if (dryRun) {
 }
 
 const statements = rows.map((r) =>
-  `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note) VALUES ('${esc(r.scope)}', '${esc(r.key)}', '${esc(r.en)}', '${esc(r.vi)}', ${r.file ? `'${esc(r.file)}'` : 'NULL'}, ${r.note ? `'${esc(r.note)}'` : 'NULL'}) ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`
+  `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note) VALUES ('${esc(r.scope)}', '${esc(r.key)}', '${esc(r.en)}', '${esc(r.vi)}', '${(r.note ?? '').includes('VERIFIED') ? 'VERIFIED' : 'AUTO'}', ${r.file ? `'${esc(r.file)}'` : 'NULL'}, ${r.note ? `'${esc(r.note)}'` : 'NULL'}) ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`
 );
 
 const dir = mkdtempSync(path.join(tmpdir(), 'ui-translations-'));

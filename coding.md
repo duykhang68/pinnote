@@ -51,6 +51,1150 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [i18n-e2e-sheet-d1-prm213] Triển khai trọn bộ đa ngôn ngữ Sheet <-> D1 <-> /admin/i18n (status, cấu hình động, override tại chỗ)
+<!-- coding-task id=i18n-e2e-sheet-d1-prm213 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:52:48 GMT+7 (2026-12-12T00:52:48.179Z)
+- **HEAD lúc ghi:** `d62ac7aac885a63480fcca33ebce664fb4800acb` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 14 file · +580 / −217 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Full Sheet <-> D1 <-> /admin/i18n localization pipeline (status, dynamic settings, inline overrides)
+- **VI:** Migration 0014 thêm cột status (AUTO/VERIFIED) + bảng ui_settings (public_default_lang, public_toggle_enabled, admin_lang_mode, i18n_version), áp local+remote và sync lần đầu từ Sheet vào D1 (712 dòng AUTO). Worker: GET /api/i18n?scope=public|admin|all trả dictionary+version+config+stats+rows (max-age=300 SWR 3600); POST /api/admin/i18n/sync (alias sync-from-sheet cũ) dùng GOOGLE_SHEETS_SA_JSON ký JWT WebCrypto đọc FORMATTED_VALUE; POST override sửa 1 dòng đồng thời D1+Sheet và chuyển VERIFIED; POST settings lưu cấu hình; POST clear-cache bump version. Frontend src/lib/d1I18n.ts cache đồng bộ localStorage (CLS=0/offline), uiTranslations.ts thành shim; App nối toggle VI|EN thật + ẩn nút theo cấu hình + pickLabel tra D1; AdminZone đọc admin_lang_mode. Dashboard /admin/i18n đủ 4 khối: KPI, nút kéo Sheet->D1 và xóa cache, form cấu hình, bảng lọc + sửa nhanh tại chỗ. Extract: công thức IF-GOOGLETRANSLATE, thêm push-locale-to-sheet + workflow khi LOCALE.tsv đổi, cron workflow đổi sang secret GOOGLE_SHEETS_SA_JSON. arch:sync/tsc/build/audit đạt.
+- **EN:** Migration 0014 adds status (AUTO/VERIFIED) + ui_settings (public_default_lang, public_toggle_enabled, admin_lang_mode, i18n_version), applied local+remote with a first Sheet->D1 sync (712 AUTO rows). Worker: GET /api/i18n?scope=public|admin|all returns dictionary+version+config+stats+rows (max-age=300 SWR 3600); POST /api/admin/i18n/sync (old sync-from-sheet kept as alias) signs Google OAuth JWT with GOOGLE_SHEETS_SA_JSON via WebCrypto and reads FORMATTED_VALUE; POST override edits one row in both D1 and Sheet as VERIFIED; POST settings saves language config; POST clear-cache bumps version. Frontend src/lib/d1I18n.ts syncs cache from localStorage (CLS=0/offline), uiTranslations.ts becomes a shim; App wires a real VI|EN toggle honoring settings + D1-backed pickLabel; AdminZone reads admin_lang_mode. The /admin/i18n dashboard has all 4 blocks: KPIs, Sheet->D1 and clear-cache buttons, language config form, filterable table with inline edits. Extract uses the IF-GOOGLETRANSLATE formula, adds push-locale-to-sheet + a workflow on LOCALE.tsv changes, and the cron workflow now uses GOOGLE_SHEETS_SA_JSON. arch:sync/tsc/build/audit pass.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.github/workflows/i18n-sheet-sync.yml` | 6 | 6 |
+| M | `architecture.md` | 9 | 3 |
+| M | `scripts/extract-locale.mjs` | 1 | 1 |
+| M | `scripts/sync-ui-translations.mjs` | 1 | 1 |
+| M | `src/App.tsx` | 34 | 31 |
+| M | `src/components/AdminZoneView.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminI18nSyncTab.tsx` | 305 | 79 |
+| M | `src/lib/uiTranslations.ts` | 4 | 62 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 213 | 27 |
+| A? | `.github/workflows/i18n-extract.yml` | binary | binary |
+| A? | `migrations/0014_ui_translations_status_settings.sql` | binary | binary |
+| A? | `scripts/push-locale-to-sheet.mjs` | binary | binary |
+| A? | `src/lib/d1I18n.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/.github/workflows/i18n-sheet-sync.yml b/.github/workflows/i18n-sheet-sync.yml
+index 4ac2114..0e1fd7f 100644
+--- a/.github/workflows/i18n-sheet-sync.yml
++++ b/.github/workflows/i18n-sheet-sync.yml
+@@ -2,7 +2,7 @@
+ # (Bước 4a "Cron" trong locale-map.md). Cloudflare Pages không hỗ trợ scheduled
+ # handler nên cron chạy ở GitHub Actions, dùng cùng script với đường chạy tay.
+ # Secrets cần có trong GitHub Repository Secrets:
+-#   GOOGLE_SA_JSON            nội dung file service account JSON (Editor trên sheet)
++#   GOOGLE_SHEETS_SA_JSON            nội dung file service account JSON (Editor trên sheet)
+ #   CLOUDFLARE_API_TOKEN      token D1/Pages (đã dùng cho deploy)
+ #   CLOUDFLARE_ACCOUNT_ID     account id (đã dùng cho deploy)
+ name: i18n Sheet to D1 Sync
+@@ -27,13 +27,13 @@ jobs:
+         run: npm install -g wrangler@4
+       - name: Ghi service account JSON từ secret
+         env:
+-          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
++          GOOGLE_SHEETS_SA_JSON: ${{ secrets.GOOGLE_SHEETS_SA_JSON }}
+         run: |
+-          if [ -z "$GOOGLE_SA_JSON" ]; then
+-            echo "::warning::Chưa cấu hình GOOGLE_SA_JSON — bỏ qua lần đồng bộ này."
++          if [ -z "$GOOGLE_SHEETS_SA_JSON" ]; then
++            echo "::warning::Chưa cấu hình GOOGLE_SHEETS_SA_JSON — bỏ qua lần đồng bộ này."
+             exit 0
+           fi
+-          printf '%s' "$GOOGLE_SA_JSON" > "$RUNNER_TEMP/google-sa.json"
++          printf '%s' "$GOOGLE_SHEETS_SA_JSON" > "$RUNNER_TEMP/google-sa.json"
+           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/google-sa.json" >> "$GITHUB_ENV"
+       - name: Đồng bộ Sheet -> D1 ui_translations
+         env:
+@@ -41,7 +41,7 @@ jobs:
+           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+         run: |
+           if [ -z "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+-            echo "Bỏ qua: thiếu GOOGLE_SA_JSON secret."
++            echo "Bỏ qua: thiếu GOOGLE_SHEETS_SA_JSON secret."
+             exit 0
+           fi
+           node scripts/sync-sheet-to-d1.mjs
+diff --git a/architecture.md b/architecture.md
+index a260132..4cb31a9 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T00:38:57.342Z
++Last Synced At: 2026-12-12T00:52:22.262Z
+ Sync Mode: MANUAL
+-Commit SHA: cc31767a69ea
++Commit SHA: d62ac7aac885
+ Scope: LOCAL + GLOBAL
+-Content Hash: a224e26e2e0931b2
++Content Hash: bb51697eaca6225b
+ 
+ ## ASCII Sitemap
+ 
+@@ -71,6 +71,10 @@ Worker API routes
+   ANY    /api/
+   GET    /api/admin/architecture
+   POST   /api/admin/architecture/sync
++  POST   /api/admin/i18n/clear-cache
++  POST   /api/admin/i18n/override
++  POST   /api/admin/i18n/settings
++  POST   /api/admin/i18n/sync
+   ANY    /api/admin/internal-techblog
+   GET    /api/admin/monetization-funnel
+   GET    /api/analytics/brand
+@@ -84,6 +88,7 @@ Worker API routes
+   POST   /api/finpocket/transactions
+   DELETE /api/finpocket/transactions/
+   ANY    /api/health
++  GET    /api/i18n
+   POST   /api/i18n/sync-from-sheet
+   GET    /api/i18n/translations
+   POST   /api/netlog/stats-reset
+@@ -156,6 +161,7 @@ D1 tables (pinnotedb)
+   route_tracking_events
+   stat_resets
+   system_architecture_sync
++  ui_settings
+   ui_translations
+   user_demographics
+   word_break_hint_usage
+diff --git a/scripts/extract-locale.mjs b/scripts/extract-locale.mjs
+index f930c53..e64f960 100644
+--- a/scripts/extract-locale.mjs
++++ b/scripts/extract-locale.mjs
+@@ -107,7 +107,7 @@ if (pushSheet) {
+   const firstRow = await appendRowsToSheet(SHEET_ID, newRows.map((r, i) => [String(startStt + i), r.file, String(r.line), r.en, '', 'AUTO_TRANSLATED']));
+   // Điền công thức GOOGLETRANSLATE cho cột Vietnamese của các dòng vừa append.
+   const { putValues } = await import('./lib-google-sheet.mjs');
+-  const formulas = newRows.map((_, i) => [`=GOOGLETRANSLATE(D${firstRow + i},"en","vi")`]);
++  const formulas = newRows.map((_, i) => [`=IF(D${firstRow + i}="","",GOOGLETRANSLATE(D${firstRow + i},"en","vi"))`]);
+   await putValues(SHEET_ID, `Sheet1!E${firstRow}:E${firstRow + formulas.length - 1}`, formulas, 'USER_ENTERED');
+   console.log(`[i18n:extract] Đã append lên Google Sheet từ dòng ${firstRow} + công thức GOOGLETRANSLATE.`);
+ }
+diff --git a/scripts/sync-ui-translations.mjs b/scripts/sync-ui-translations.mjs
+index ba368b0..b2c1a40 100644
+--- a/scripts/sync-ui-translations.mjs
++++ b/scripts/sync-ui-translations.mjs
+@@ -91,7 +91,7 @@ if (dryRun) {
+ }
+ 
+ const statements = rows.map((r) =>
+-  `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note) VALUES ('${esc(r.scope)}', '${esc(r.key)}', '${esc(r.en)}', '${esc(r.vi)}', ${r.file ? `'${esc(r.file)}'` : 'NULL'}, ${r.note ? `'${esc(r.note)}'` : 'NULL'}) ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`
++  `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note) VALUES ('${esc(r.scope)}', '${esc(r.key)}', '${esc(r.en)}', '${esc(r.vi)}', '${(r.note ?? '').includes('VERIFIED') ? 'VERIFIED' : 'AUTO'}', ${r.file ? `'${esc(r.file)}'` : 'NULL'}, ${r.note ? `'${esc(r.note)}'` : 'NULL'}) ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now');`
+ );
+ 
+ const dir = mkdtempSync(path.join(tmpdir(), 'ui-translations-'));
+diff --git a/src/App.tsx b/src/App.tsx
+index f332e49..9a8e804 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -225,7 +225,7 @@ import {
+   upsertGoogleUserInDirectory,
+   OFFICIAL_PRESS_RELEASE_ID,
+ } from './lib/adminStore';
+-import { refreshUiTranslations } from './lib/uiTranslations';
++import { refreshUiTranslations, getUiConfig, getUiTranslation } from './lib/uiTranslations';
+ import { getCanonicalOrigin } from './lib/appOriginPolicy';
+ import { APP_VERSION } from './lib/appVersion';
+ import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
+@@ -261,9 +261,9 @@ interface ToastState {
+ const LOCALE_STORAGE_KEY = 'pinnote_ui_locale_v1';
+ 
+ function loadInitialLocale(): SupportedLocale {
+-  // US English-first (PRM-170): English is the official product language.
+-  // Any legacy 'vi' preference or ?lang=vi is migrated to English.
+-  return 'en';
++  // Ngôn ngữ khởi tạo theo cấu hình D1 (ui_settings.public_default_lang, qua
++  // cache đồng bộ ở d1I18n) — mặc định 'en' khi chưa từng tải được cấu hình.
++  return getUiConfig().defaultLang;
+ }
+ 
+ type ChromeLocaleStorage = {
+@@ -278,8 +278,7 @@ type ChromeLocaleStorage = {
+ };
+ 
+ /** Persists the locale choice to localStorage and (inside the MV3 extension) chrome.storage.local. */
+-function persistLocalePreference(_next: SupportedLocale): void {
+-  const next: SupportedLocale = 'en';
++function persistLocalePreference(next: SupportedLocale): void {
+   try {
+     window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+   } catch {
+@@ -377,6 +376,7 @@ export default function App() {
+   const [routeSlug, setRouteSlug] = useState<string | null>(initialRoute.slug);
+   const [currentPathname, setCurrentPathname] = useState<string>(initialRoute.pathname);
+   const [locale, setLocale] = useState<SupportedLocale>(() => loadInitialLocale());
++  const [uiConfig, setUiConfig] = useState(() => getUiConfig());
+   // PRM-159: live locale mirror for async auth callbacks (single-language errors).
+   const localeRef = useRef<SupportedLocale>(locale);
+   // PRM-150/PRM-170: landing and workspace are English-first.
+@@ -632,13 +632,14 @@ export default function App() {
+   }, [state.activeTab, routeSlug, currentPathname, googleProfile?.sub]);
+ 
+   const handleToggleLocale = useCallback(() => {
+-    setLocale('en');
+-    persistLocalePreference('en');
+-  }, []);
+-
+-  const handleSetLocale = useCallback((_next: SupportedLocale) => {
+-    setLocale('en');
+-    persistLocalePreference('en');
++    const next: SupportedLocale = locale === 'vi' ? 'en' : 'vi';
++    setLocale(next);
++    persistLocalePreference(next);
++  }, [locale]);
++
++  const handleSetLocale = useCallback((next: SupportedLocale) => {
++    setLocale(next);
++    persistLocalePreference(next);
+   }, []);
+ 
+   const handleLandingLocaleChange = useCallback(
+@@ -652,7 +653,7 @@ export default function App() {
+   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
+   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
+   useEffect(() => {
+-    void refreshUiTranslations();
++    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
+   }, []);
+ 
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+@@ -3416,7 +3417,7 @@ export default function App() {
+       (state.activeTab === 'notes' && state.duoRightMode === 'break'));
+ 
+   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
+-  const pickLabel = (vi: string, en: string) => en;
++  const pickLabel = (vi: string, en: string) => (locale === 'vi' ? (getUiTranslation(en) ?? vi) : en);
+   const baseNavItems: Array<{
+     id: NavTab;
+     label: string;
+@@ -4055,7 +4056,7 @@ export default function App() {
+                       <span className="font-mono-num text-[10px] text-[#137333]">/user-guide</span>
+                     </button>
+ 
+-                    <div className="grid grid-cols-2 divide-x divide-[#DADCE0]">
++                    <div className={`grid ${uiConfig.toggleEnabled ? 'grid-cols-2' : 'grid-cols-1'} divide-x divide-[#DADCE0]`}>
+                       <button
+                         type="button"
+                         role="menuitem"
+@@ -4068,21 +4069,23 @@ export default function App() {
+                         <Palette className="w-3.5 h-3.5 text-[#5F6368]" />
+                         <span>{pickLabel('Giao diện', 'Themes')}</span>
+                       </button>
+-                      <button
+-                        type="button"
+-                        role="menuitem"
+-                        onClick={() => {
+-                          handleToggleLocale();
+-                          showToast(
+-                            locale === 'en'
+-                              ? 'Đã chuyển nhãn sang Tiếng Việt.'
+-                              : 'Switched labels to English.'
+-                          );
+-                        }}
+-                        className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
+-                      >
+-                        <span>'EN'</span>
+-                      </button>
++                      {uiConfig.toggleEnabled && (
++                        <button
++                          type="button"
++                          role="menuitem"
++                          onClick={() => {
++                            handleToggleLocale();
++                            showToast(
++                              locale === 'en'
++                                ? 'Đã chuyển nhãn sang Tiếng Việt.'
++                                : 'Switched labels to English.'
++                            );
++                          }}
++                          className="min-h-[36px] px-2.5 flex items-center justify-center gap-1 text-xs font-mono-num font-bold text-[#4285F4] hover:bg-[#F8F9FA] cursor-pointer"
++                        >
++                          <span>{locale === 'vi' ? 'VI' : 'EN'}</span>
++                        </button>
++                      )}
+                     </div>
+ 
+                     {canInstallPWA && (
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index a1421d5..98cb6ed 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -63,7 +63,7 @@ import { AdminI18nSyncTab } from './admin/AdminI18nSyncTab';
+ import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+ import { ArchitectureSitemapView } from './ArchitectureSitemapView';
+-import { getUiTranslation } from '../lib/uiTranslations';
++import { getUiTranslation, getUiConfig } from '../lib/uiTranslations';
+ import type { NavTab } from '../types/notes';
+ import type { MenuVisitsMap } from '../lib/seoInsights';
+ import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
+@@ -234,8 +234,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   onUpdateDirectAdsState,
+   onOpenPartnerReport,
+ }) => {
+-  // Admin Zone: hiển thị tiếng Việt bất kể locale toàn cục (Phương án A đã duyệt).
+-  locale = 'vi';
++  // Admin Zone: chế độ ngôn ngữ theo cấu hình D1 (mặc định ép VI; 'follow' = theo locale người dùng).
++  locale = getUiConfig().adminMode === 'follow' ? locale : 'vi';
+   const [activePillar, setActivePillar] = useState<AdminPillarId>(() =>
+     initialSection === 'api-dashboard' ? 'api-dashboard' : 'content-studio'
+   );
+diff --git a/src/components/admin/AdminI18nSyncTab.tsx b/src/components/admin/AdminI18nSyncTab.tsx
+index 5291e94..0a493c6 100644
+--- a/src/components/admin/AdminI18nSyncTab.tsx
++++ b/src/components/admin/AdminI18nSyncTab.tsx
+@@ -1,129 +1,355 @@
+-import React, { useCallback, useEffect, useState } from 'react';
+-import { Languages, RefreshCw } from 'lucide-react';
+-import { getUiTranslation } from '../../lib/uiTranslations';
++import React, { useCallback, useEffect, useMemo, useState } from 'react';
++import { Languages, RefreshCw, Save, Trash2 } from 'lucide-react';
++import { getUiTranslation, getUiConfig } from '../../lib/uiTranslations';
++
++interface I18nRow {
++  sourceKey: string;
++  scope: string;
++  en: string;
++  vi: string;
++  status: 'AUTO' | 'VERIFIED';
++  file: string;
++  note: string;
++}
++
++interface I18nPayload {
++  version?: string;
++  config?: { defaultLang: 'en' | 'vi'; toggleEnabled: boolean; adminMode: 'vi-force' | 'follow' };
++  stats?: { total: number; auto: number; verified: number; missingVi: number };
++  rows?: I18nRow[];
++}
++
++const MONO = { fontFamily: "'JetBrains Mono', monospace" } as const;
+ 
+ /**
+- * API Hub → Localization (`/admin/i18n`).
+- * Đồng bộ bản dịch từ Google Sheet "Locale_Admin Zone" vào D1
+- * `pinnotedb.ui_translations` qua POST /api/i18n/sync-from-sheet (Admin SSO,
+- * Service Account đọc Sheet phía Worker). Đường cron tương ứng là GitHub
+- * Actions `.github/workflows/i18n-sheet-sync.yml`.
+- * Flat design: 0px radius, no shadows, CLS=0 (khung cố định min-h).
++ * API Hub → Localization (`/admin/i18n`) — dashboard quản trị đa ngôn ngữ.
++ * 4 khối: KPI trạng thái, nút Sync Now / Xóa Cache Edge, cấu hình ngôn ngữ
++ * Public/Admin, bảng lọc + sửa nhanh tại chỗ (override ghi đồng thời D1 + Sheet).
++ * Flat design: 0px radius, no shadows, CLS=0 (khung cố định min-h),
++ * emerald #137333 cho trạng thái VERIFIED/đồng bộ khỏe.
+  */
+ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = ({ onToast }) => {
+   const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+-  const [count, setCount] = useState<number | null>(null);
+-  const [syncing, setSyncing] = useState(false);
+-  const [lastResult, setLastResult] = useState<string | null>(null);
++  const [stats, setStats] = useState<I18nPayload['stats'] | null>(null);
++  const [rows, setRows] = useState<I18nRow[]>([]);
++  const [version, setVersion] = useState<string>('');
++  const [busy, setBusy] = useState('');
++  const [defaultLang, setDefaultLang] = useState<'en' | 'vi'>(() => getUiConfig().defaultLang);
++  const [toggleEnabled, setToggleEnabled] = useState<boolean>(() => getUiConfig().toggleEnabled);
++  const [adminMode, setAdminMode] = useState<'vi-force' | 'follow'>(() => getUiConfig().adminMode);
++  const [query, setQuery] = useState('');
++  const [statusFilter, setStatusFilter] = useState<'ALL' | 'AUTO' | 'VERIFIED'>('ALL');
++  const [drafts, setDrafts] = useState<Record<string, string>>({});
+ 
+-  const loadCount = useCallback(async () => {
++  const load = useCallback(async () => {
+     try {
+-      const resp = await fetch('/api/i18n/translations?scope=admin');
++      const resp = await fetch('/api/i18n?scope=all');
+       if (!resp.ok) return;
+-      const json = (await resp.json()) as { count?: number };
+-      if (typeof json.count === 'number') setCount(json.count);
++      const json = (await resp.json()) as I18nPayload;
++      setStats(json.stats ?? null);
++      setRows(json.rows ?? []);
++      setVersion(json.version ?? '');
++      if (json.config) {
++        setDefaultLang(json.config.defaultLang);
++        setToggleEnabled(json.config.toggleEnabled);
++        setAdminMode(json.config.adminMode);
++      }
+     } catch {
+-      // Offline/API lỗi: giữ nguyên số đếm hiện tại.
++      // Offline/API lỗi: giữ nguyên dữ liệu cũ.
+     }
+   }, []);
+ 
+   useEffect(() => {
+-    void loadCount();
+-  }, [loadCount]);
++    void load();
++  }, [load]);
++
++  const withToken = async (path: string, init?: RequestInit): Promise<Response> => {
++    const { getFirebaseIdToken } = await import('../../lib/googleAuth');
++    const token = await getFirebaseIdToken();
++    if (!token) throw new Error(pick({ vi: 'Chưa đăng nhập Admin.', en: 'Admin not signed in.' }));
++    return fetch(path, { ...init, headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' } });
++  };
+ 
+   const handleSyncNow = async () => {
+-    setSyncing(true);
+-    setLastResult(null);
++    setBusy('sync');
+     try {
+-      const { getFirebaseIdToken } = await import('../../lib/googleAuth');
+-      const token = await getFirebaseIdToken();
+-      if (!token) {
+-        onToast?.(pick({ vi: 'Chưa đăng nhập Admin.', en: 'Admin not signed in.' }));
+-        return;
+-      }
+-      const resp = await fetch('/api/i18n/sync-from-sheet', {
++      const resp = await withToken('/api/admin/i18n/sync', { method: 'POST' });
++      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; upserted?: number; error?: string };
++      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      onToast?.(
++        pick({
++          vi: `Đã đồng bộ ${json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
++          en: `Synced ${json.upserted ?? 0} translations from Google Sheet to D1.`,
++        })
++      );
++      await load();
++    } catch (e) {
++      onToast?.(e instanceof Error ? e.message : 'Sync failed.');
++    } finally {
++      setBusy('');
++    }
++  };
++
++  const handleClearCache = async () => {
++    setBusy('clear');
++    try {
++      const resp = await withToken('/api/admin/i18n/clear-cache', { method: 'POST' });
++      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; version?: string; error?: string };
++      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      if (json.version) setVersion(json.version);
++      onToast?.(pick({ vi: 'Đã xóa cache (bump version) — frontend sẽ tải bản dịch mới nhất.', en: 'Cache cleared (version bumped) — the frontend will fetch the latest translations.' }));
++    } catch (e) {
++      onToast?.(e instanceof Error ? e.message : 'Clear cache failed.');
++    } finally {
++      setBusy('');
++    }
++  };
++
++  const handleSaveSettings = async () => {
++    setBusy('settings');
++    try {
++      const resp = await withToken('/api/admin/i18n/settings', {
+         method: 'POST',
+-        headers: { Authorization: `Bearer ${token}` },
++        body: JSON.stringify({ defaultLang, toggleEnabled, adminMode }),
+       });
+-      const json = (await resp.json().catch(() => ({}))) as {
+-        ok?: boolean;
+-        upserted?: number;
+-        skipped?: number;
+-        error?: string;
+-      };
+-      if (!resp.ok || !json.ok) {
+-        const detail = json.error ?? `HTTP ${resp.status}`;
+-        setLastResult(detail);
+-        onToast?.(pick({ vi: `Đồng bộ thất bại: ${detail}`, en: `Sync failed: ${detail}` }));
+-        return;
+-      }
+-      const msg = pick({
+-        vi: `Đã đồng bộ ${json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
+-        en: `Synced ${json.upserted ?? 0} translations from Google Sheet to D1.`,
++      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
++      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      onToast?.(pick({ vi: 'Đã lưu cấu hình ngôn ngữ.', en: 'Language settings saved.' }));
++      await load();
++    } catch (e) {
++      onToast?.(e instanceof Error ? e.message : 'Save failed.');
++    } finally {
++      setBusy('');
++    }
++  };
++
++  const handleOverride = async (row: I18nRow) => {
++    const viText = (drafts[row.sourceKey] ?? row.vi).trim();
++    if (!viText || viText === row.vi) return;
++    setBusy(`save-${row.sourceKey}`);
++    try {
++      const resp = await withToken('/api/admin/i18n/override', {
++        method: 'POST',
++        body: JSON.stringify({ enText: row.en, viText, scope: row.scope }),
+       });
+-      setLastResult(msg);
+-      onToast?.(msg);
+-      await loadCount();
+-    } catch {
+-      const detail = pick({ vi: 'Không gọi được API đồng bộ.', en: 'Could not call the sync API.' });
+-      setLastResult(detail);
+-      onToast?.(detail);
++      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; sheetSynced?: boolean; error?: string };
++      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      setRows((prev) => prev.map((r) => (r.sourceKey === row.sourceKey ? { ...r, vi: viText, status: 'VERIFIED' as const } : r)));
++      setStats((prev) => (prev ? { ...prev, verified: prev.verified + (row.status === 'AUTO' ? 1 : 0), auto: Math.max(0, prev.auto - (row.status === 'AUTO' ? 1 : 0)) } : prev));
++      onToast?.(
++        pick({
++          vi: `Đã lưu bản sửa tại chỗ${json.sheetSynced ? ' (đã ghi ngược lên Sheet)' : ''}.`,
++          en: `Inline edit saved${json.sheetSynced ? ' (also written back to Sheet)' : ''}.`,
++        })
++      );
++    } catch (e) {
++      onToast?.(e instanceof Error ? e.message : 'Save failed.');
+     } finally {
+-      setSyncing(false);
++      setBusy('');
+     }
+   };
+ 
++  const filtered = useMemo(() => {
++    const q = query.trim().toLowerCase();
++    return rows.filter((r) => {
++      if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
++      if (!q) return true;
++      return r.en.toLowerCase().includes(q) || r.vi.toLowerCase().includes(q) || r.file.toLowerCase().includes(q);
++    });
++  }, [rows, query, statusFilter]);
++
++  const kpis: Array<{ label: string; value: number | string }> = [
++    { label: pick({ vi: 'Tổng chuỗi', en: 'Total strings' }), value: stats?.total ?? rows.length },
++    { label: 'AUTO', value: stats?.auto ?? '—' },
++    { label: 'VERIFIED', value: stats?.verified ?? '—' },
++    { label: pick({ vi: 'Thiếu VI', en: 'Missing VI' }), value: stats?.missingVi ?? '—' },
++  ];
++
+   return (
+     <div className="bg-white border border-[#DADCE0]">
+       <div className="p-4 border-b border-[#DADCE0]">
+         <div className="flex items-center gap-2">
+           <Languages className="w-4 h-4 text-[#137333] shrink-0" />
+           <h2 className="text-sm font-bold text-[#202124]">
+-            {pick({ vi: 'Đa ngôn ngữ — đồng bộ bản dịch từ Google Sheet vào D1', en: 'Localization — sync translations from Google Sheet to D1' })}
++            {pick({ vi: 'Đa ngôn ngữ — Google Sheet ↔ D1 (ui_translations)', en: 'Localization — Google Sheet ↔ D1 (ui_translations)' })}
+           </h2>
+         </div>
+         <p className="mt-2 text-xs leading-relaxed text-[#5F6368]">
+           {pick({
+-            vi: 'Nguồn sự thật là Google Sheet "Locale_Admin Zone" (cột Vietnamese tự dịch bằng GOOGLETRANSLATE, admin sửa tay sẽ thành VERIFIED). Bấm Sync Now để Worker đọc Sheet dạng FORMATTED_VALUE và UPSERT vào bảng ui_translations trong D1 pinnotedb; frontend nhận bản mới qua /api/i18n/translations.',
+-            en: 'The source of truth is the "Locale_Admin Zone" Google Sheet (Vietnamese column auto-translated with GOOGLETRANSLATE; your manual edits become VERIFIED). Press Sync Now and the Worker reads the Sheet as FORMATTED_VALUE and upserts into the ui_translations table in D1 pinnotedb; the frontend receives updates via /api/i18n/translations.',
+-          })}
++            vi: 'Nguồn sự thật là Google Sheet "Locale_Admin Zone". Đồng bộ từ Sheet về D1 tại đây hoặc qua cron 30 phút; sửa nhanh tại chỗ sẽ ghi đồng thời xuống D1 và Sheet, trạng thái chuyển VERIFIED.',
++            en: 'The source of truth is the "Locale_Admin Zone" Google Sheet. Sync from Sheet to D1 here or via the 30-minute cron; inline edits write back to both D1 and the Sheet and become VERIFIED.',
++          })}{' '}
++          <a
++            href="https://docs.google.com/spreadsheets/d/1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs/edit?gid=0#gid=0"
++            target="_blank"
++            rel="noreferrer"
++            className="font-bold text-[#137333] hover:underline"
++          >
++            {pick({ vi: 'Mở Google Sheet', en: 'Open Google Sheet' })}
++          </a>
++          {version ? <span style={MONO} className="text-[11px] text-[#80868B]"> · v{version}</span> : null}
+         </p>
+       </div>
+ 
+-      <div className="p-4 flex flex-col gap-4">
++      <div className="grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-[#DADCE0] border-b border-[#DADCE0]">
++        {kpis.map((kpi) => (
++          <div key={kpi.label} className="p-3 min-h-[64px]">
++            <div className="text-[11px] font-bold text-[#80868B]">{kpi.label}</div>
++            <div style={MONO} className="mt-1 text-xl font-bold text-[#202124]">{kpi.value}</div>
++          </div>
++        ))}
++      </div>
++
++      <div className="p-4 border-b border-[#DADCE0] flex flex-col gap-4">
+         <div className="flex flex-wrap items-center gap-3">
+-          <span className="text-xs text-[#3C4043]">
+-            {pick({ vi: 'Bản ghi scope admin trong D1:', en: 'Admin-scope records in D1:' })}{' '}
+-            <strong className="text-[#202124]">{count ?? '—'}</strong>
+-          </span>
+           <button
+             type="button"
+             onClick={() => void handleSyncNow()}
+-            disabled={syncing}
++            disabled={busy !== ''}
+             className="min-h-[44px] px-4 inline-flex items-center gap-2 bg-[#137333] text-white text-xs font-bold border border-[#137333] cursor-pointer disabled:opacity-60"
+           >
+-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+-            {syncing
+-              ? pick({ vi: 'Đang đồng bộ…', en: 'Syncing…' })
+-              : pick({ vi: 'Sync Now — Sheet → D1', en: 'Sync Now — Sheet → D1' })}
++            <RefreshCw className={`w-3.5 h-3.5 ${busy === 'sync' ? 'animate-spin' : ''}`} />
++            {busy === 'sync'
++              ? pick({ vi: 'Đang kéo từ Sheet…', en: 'Pulling from Sheet…' })
++              : pick({ vi: 'Kéo từ Sheet → D1 ngay', en: 'Pull Sheet → D1 now' })}
+           </button>
+-          <a
+-            href="https://docs.google.com/spreadsheets/d/1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs/edit?gid=0#gid=0"
+-            target="_blank"
+-            rel="noreferrer"
+-            className="min-h-[44px] px-3 inline-flex items-center text-xs font-bold text-[#137333] border border-[#DADCE0] bg-white hover:bg-[#F8F9FA]"
++          <button
++            type="button"
++            onClick={() => void handleClearCache()}
++            disabled={busy !== ''}
++            className="min-h-[44px] px-4 inline-flex items-center gap-2 bg-white text-[#3C4043] text-xs font-bold border border-[#DADCE0] cursor-pointer disabled:opacity-60"
+           >
+-            {pick({ vi: 'Mở Google Sheet', en: 'Open Google Sheet' })}
+-          </a>
++            <Trash2 className="w-3.5 h-3.5" />
++            {busy === 'clear'
++              ? pick({ vi: 'Đang xóa cache…', en: 'Clearing cache…' })
++              : pick({ vi: 'Xóa Cache Edge', en: 'Clear Edge Cache' })}
++          </button>
+         </div>
+ 
+-        <div className="min-h-[44px] border border-[#DADCE0] bg-[#F8F9FA] p-3 text-xs leading-relaxed text-[#3C4043]">
+-          {lastResult ??
+-            pick({
+-              vi: 'Chưa đồng bộ trong phiên này. Ngoài nút Sync Now, GitHub Actions cron (i18n-sheet-sync.yml, mỗi 30 phút) cũng tự đồng bộ Sheet → D1. Muốn sửa bản dịch: sửa trực tiếp trên Google Sheet rồi bấm Sync Now.',
+-              en: 'Not synced in this session yet. Besides Sync Now, a GitHub Actions cron (i18n-sheet-sync.yml, every 30 minutes) also syncs Sheet → D1 automatically. To edit translations, change them on the Google Sheet then press Sync Now.',
+-            })}
++        <div className="border border-[#DADCE0] p-3">
++          <div className="text-xs font-bold text-[#202124] mb-3">
++            {pick({ vi: 'Cấu hình ngôn ngữ', en: 'Language configuration' })}
++          </div>
++          <div className="flex flex-wrap items-end gap-3">
++            <label className="flex flex-col gap-1 text-[11px] font-bold text-[#5F6368]">
++              {pick({ vi: 'Ngôn ngữ mặc định (public)', en: 'Default language (public)' })}
++              <select
++                value={defaultLang}
++                onChange={(e) => setDefaultLang(e.target.value as 'en' | 'vi')}
++                className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs font-semibold text-[#202124]"
++              >
++                <option value="en">{pick({ vi: 'Tiếng Anh (en)', en: 'English (en)' })}</option>
++                <option value="vi">{pick({ vi: 'Tiếng Việt (vi)', en: 'Vietnamese (vi)' })}</option>
++              </select>
++            </label>
++            <label className="flex flex-col gap-1 text-[11px] font-bold text-[#5F6368]">
++              {pick({ vi: 'Nút [VI | EN] trên header', en: '[VI | EN] button in header' })}
++              <select
++                value={toggleEnabled ? 'on' : 'off'}
++                onChange={(e) => setToggleEnabled(e.target.value === 'on')}
++                className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs font-semibold text-[#202124]"
++              >
++                <option value="on">{pick({ vi: 'Bật', en: 'On' })}</option>
++                <option value="off">{pick({ vi: 'Tắt', en: 'Off' })}</option>
++              </select>
++            </label>
++            <label className="flex flex-col gap-1 text-[11px] font-bold text-[#5F6368]">
++              {pick({ vi: 'Chế độ ngôn ngữ Admin Zone', en: 'Admin Zone language mode' })}
++              <select
++                value={adminMode}
++                onChange={(e) => setAdminMode(e.target.value as 'vi-force' | 'follow')}
++                className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs font-semibold text-[#202124]"
++              >
++                <option value="vi-force">{pick({ vi: 'Ép Tiếng Việt', en: 'Force Vietnamese' })}</option>
++                <option value="follow">{pick({ vi: 'Theo locale người dùng', en: 'Follow user locale' })}</option>
++              </select>
++            </label>
++            <button
++              type="button"
++              onClick={() => void handleSaveSettings()}
++              disabled={busy !== ''}
++              className="min-h-[44px] px-3 inline-flex items-center gap-2 bg-[#202124] text-white text-xs font-bold border border-[#202124] cursor-pointer disabled:opacity-60"
++            >
++              <Save className="w-3.5 h-3.5" />
++              {busy === 'settings'
++                ? pick({ vi: 'Đang lưu…', en: 'Saving…' })
++                : pick({ vi: 'Lưu cấu hình', en: 'Save settings' })}
++            </button>
++          </div>
++        </div>
++      </div>
++
++      <div className="p-4 flex flex-col gap-3">
++        <div className="flex flex-wrap items-center gap-3">
++          <input
++            value={query}
++            onChange={(e) => setQuery(e.target.value)}
++            placeholder={pick({ vi: 'Lọc theo tiếng Anh, tiếng Việt hoặc file…', en: 'Filter by English, Vietnamese or file…' })}
++            className="min-h-[44px] flex-1 min-w-[220px] px-3 border border-[#DADCE0] text-xs text-[#202124]"
++          />
++          <select
++            value={statusFilter}
++            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'AUTO' | 'VERIFIED')}
++            className="min-h-[44px] px-2 border border-[#DADCE0] bg-white text-xs font-semibold text-[#202124]"
++          >
++            <option value="ALL">{pick({ vi: 'Mọi trạng thái', en: 'All statuses' })}</option>
++            <option value="AUTO">AUTO</option>
++            <option value="VERIFIED">VERIFIED</option>
++          </select>
++          <span className="text-[11px] text-[#80868B]">
++            {filtered.length}/{rows.length}
++          </span>
+         </div>
++
++        <div className="border border-[#DADCE0] divide-y divide-[#DADCE0]">
++          {filtered.slice(0, 100).map((row) => (
++            <div key={`${row.scope}-${row.sourceKey}`} className="p-3 flex flex-col gap-2">
++              <div className="flex flex-wrap items-center gap-2">
++                <span
++                  className={`px-2 py-0.5 text-[10px] font-bold border ${
++                    row.status === 'VERIFIED'
++                      ? 'text-[#137333] border-[#137333] bg-[#E6F4EA]'
++                      : 'text-[#5F6368] border-[#DADCE0] bg-[#F8F9FA]'
++                  }`}
++                >
++                  {row.status}
++                </span>
++                <span className="text-xs font-semibold text-[#202124]">{row.en}</span>
++                <span style={MONO} className="text-[10px] text-[#80868B]">{row.file}</span>
++              </div>
++              <div className="flex gap-2">
++                <input
++                  value={drafts[row.sourceKey] ?? row.vi}
++                  onChange={(e) => setDrafts((prev) => ({ ...prev, [row.sourceKey]: e.target.value }))}
++                  aria-label={row.en}
++                  className="min-h-[44px] flex-1 px-3 border border-[#DADCE0] text-xs text-[#202124]"
++                />
++                <button
++                  type="button"
++                  disabled={busy !== '' || (drafts[row.sourceKey] ?? row.vi) === row.vi}
++                  onClick={() => void handleOverride(row)}
++                  className="min-h-[44px] px-3 inline-flex items-center gap-1.5 bg-[#137333] text-white text-[11px] font-bold border border-[#137333] cursor-pointer disabled:opacity-50"
++                >
++                  <Save className="w-3.5 h-3.5" />
++                  {pick({ vi: 'Lưu', en: 'Save' })}
++                </button>
++              </div>
++            </div>
++          ))}
++          {!filtered.length && (
++            <div className="p-4 text-xs text-[#5F6368]">
++              {pick({ vi: 'Không có dòng nào khớp bộ lọc.', en: 'No rows match the filter.' })}
++            </div>
++          )}
++        </div>
++        {filtered.length > 100 && (
++          <p className="text-[11px] text-[#80868B]">
++            {pick({
++              vi: `Hiển thị 100 dòng đầu trên tổng ${filtered.length} — hãy lọc hẹp hơn.`,
++              en: `Showing the first 100 of ${filtered.length} rows — narrow the filter.`,
++            })}
++          </p>
++        )}
+       </div>
+     </div>
+   );
+diff --git a/src/lib/uiTranslations.ts b/src/lib/uiTranslations.ts
+index be151ab..2cd41cc 100644
+--- a/src/lib/uiTranslations.ts
++++ b/src/lib/uiTranslations.ts
+@@ -1,62 +1,4 @@
+-// Bản dịch UI từ D1 (bảng ui_translations, endpoint /api/i18n/translations).
+-//
+-// Chiến lược CLS = 0 + offline:
+-// - Cache được nạp ĐỒNG BỘ từ localStorage ngay khi module load (trước render
+-//   đầu), nên paint đầu tiên đã dùng bản dịch D1 của lần ghé trước — không có
+-//   cú nhảy layout khi fetch xong.
+-// - Lần ghé đầu chưa có cache: fallback đúng chuỗi đóng gói trong bundle
+-//   (pick(vi, en) tại nơi gọi), fetch nền chỉ ghi cache + cập nhật bộ nhớ cho
+-//   các lần render/toggle ngôn ngữ kế tiếp, không ép re-render toàn cây.
+-// - Offline / API lỗi: nuốt lỗi im lặng, giữ nguyên cache + chuỗi đóng gói.
+-
+-const CACHE_KEY = 'pinnote_ui_translations_v1';
+-
+-type TranslationMap = Record<string, string>;
+-
+-function loadCacheSync(): TranslationMap {
+-  try {
+-    if (typeof window === 'undefined' || !window.localStorage) return {};
+-    const raw = window.localStorage.getItem(CACHE_KEY);
+-    if (!raw) return {};
+-    const parsed = JSON.parse(raw) as { map?: TranslationMap };
+-    return parsed && typeof parsed.map === 'object' && parsed.map ? parsed.map : {};
+-  } catch {
+-    return {};
+-  }
+-}
+-
+-let cacheMap: TranslationMap = loadCacheSync();
+-
+-/** Bản dịch D1 cho một chuỗi tiếng Anh, hoặc undefined nếu chưa có trong cache. */
+-export function getUiTranslation(enText: string): string | undefined {
+-  return cacheMap[enText];
+-}
+-
+-/**
+- * Tải bản dịch mới nhất từ Worker và ghi vào cache.
+- * Không ném lỗi: offline/API hỏng thì giữ nguyên cache hiện tại.
+- */
+-export async function refreshUiTranslations(
+-  scopes: readonly string[] = ['admin', 'public', 'pricing']
+-): Promise<boolean> {
+-  try {
+-    const url = `/api/i18n/translations?scope=${encodeURIComponent(scopes.join(','))}`;
+-    const res = await fetch(url, { headers: { accept: 'application/json' } });
+-    if (!res.ok) return false;
+-    const data = (await res.json()) as { translations?: TranslationMap };
+-    const translations = data?.translations;
+-    if (!translations || typeof translations !== 'object') return false;
+-    cacheMap = { ...cacheMap, ...translations };
+-    try {
+-      window.localStorage.setItem(
+-        CACHE_KEY,
+-        JSON.stringify({ fetchedAt: new Date().toISOString(), map: cacheMap })
+-      );
+-    } catch {
+-      // localStorage đầy/chặn ghi: vẫn giữ bộ nhớ trong phiên này.
+-    }
+-    return true;
+-  } catch {
+-    return false;
+-  }
+-}
++// Shim tương thích ngược: bản chính thức nằm ở ./d1I18n (đọc /api/i18n,
++// cache theo version + cấu hình ngôn ngữ). Giữ các export cũ để các điểm
++// pick() hiện có không phải sửa import.
++export { getUiTranslation, refreshUiTranslations, getUiConfig } from './d1I18n';
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index baf9fc5..b130b57 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T00:38:57.342Z",
++  "generatedAt": "2026-12-12T00:52:22.262Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "cc31767a69ea",
+-  "contentHash": "a224e26e2e0931b2"
++  "commitSha": "d62ac7aac885",
++  "contentHash": "bb51697eaca6225b"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:38:57.342Z\nSync Mode: MANUAL\nCommit SHA: cc31767a69ea\nScope: LOCAL + GLOBAL\nContent Hash: a224e26e2e0931b2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:52:22.262Z\nSync Mode: MANUAL\nCommit SHA: d62ac7aac885\nScope: LOCAL + GLOBAL\nContent Hash: bb51697eaca6225b\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index f9d5f38..cc393ff 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -65,6 +65,8 @@ export interface Env {
+   // thiếu một trong hai = endpoint sync trả 503 'chưa cấu hình', không vỡ gì khác)
+   GOOGLE_SA_CLIENT_EMAIL?: string;
+   GOOGLE_SA_PRIVATE_KEY?: string;
++  // Toàn bộ JSON service account (secret GOOGLE_SHEETS_SA_JSON) — ưu tiên hơn cặp trên.
++  GOOGLE_SHEETS_SA_JSON?: string;
+   PINNOTE_MEDIA?: R2Bucket;
+   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
+   POLAR_ENV?: string;
+@@ -1597,35 +1599,105 @@ async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Prom
+ }
+ 
+ 
++interface UiSettingsConfig {
++  defaultLang: 'en' | 'vi';
++  toggleEnabled: boolean;
++  adminMode: 'vi-force' | 'follow';
++}
++
++async function readUiSettings(env: Env): Promise<{ config: UiSettingsConfig; version: string }> {
++  const config: UiSettingsConfig = { defaultLang: 'en', toggleEnabled: true, adminMode: 'vi-force' };
++  let version = '1';
++  if (!env.PINNOTE_DB) return { config, version };
++  try {
++    const { results } = await env.PINNOTE_DB.prepare('SELECT key, value FROM ui_settings').all<{ key: string; value: string }>();
++    for (const row of results ?? []) {
++      if (row.key === 'public_default_lang') config.defaultLang = row.value === 'vi' ? 'vi' : 'en';
++      else if (row.key === 'public_toggle_enabled') config.toggleEnabled = row.value !== '0';
++      else if (row.key === 'admin_lang_mode') config.adminMode = row.value === 'follow' ? 'follow' : 'vi-force';
++      else if (row.key === 'i18n_version') version = row.value;
++    }
++  } catch {
++    // Bảng ui_settings chưa có (trước migration 0014): dùng mặc định.
++  }
++  return { config, version };
++}
++
++async function bumpUiVersion(env: Env): Promise<string> {
++  const version = new Date().toISOString();
++  if (env.PINNOTE_DB) {
++    try {
++      await env.PINNOTE_DB.prepare(
++        `INSERT INTO ui_settings (key, value, updated_at) VALUES ('i18n_version', ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
++         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
++      ).bind(version).run();
++    } catch {
++      // Không có bảng settings: version suy từ dữ liệu vẫn đổi qua updated_at.
++    }
++  }
++  return version;
++}
++
++/**
++ * GET /api/i18n?scope=public|admin|all (và alias cũ /api/i18n/translations):
++ * dictionary en->vi + rows chi tiết + config hiển thị + stats, có version để
++ * frontend chỉ cập nhật cache khi dữ liệu thật sự thay đổi.
++ */
+ async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
+   const allowed = new Set(['public', 'admin', 'pricing']);
+-  const requested = (url.searchParams.get('scope') || 'admin,public')
+-    .split(',')
+-    .map((s) => s.trim())
+-    .filter((s) => allowed.has(s));
+-  const scopes = requested.length ? [...new Set(requested)] : ['public'];
+-  const empty = { ok: false, scopes, count: 0, translations: {} as Record<string, string> };
+-  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=60' });
++  const rawScope = (url.searchParams.get('scope') || 'all').trim();
++  const scopes = rawScope === 'all'
++    ? ['public', 'admin', 'pricing']
++    : [...new Set(rawScope.split(',').map((s) => s.trim()).filter((s) => allowed.has(s)))];
++  const list = scopes.length ? scopes : ['public'];
++  const { config, version } = await readUiSettings(env);
++  const empty = {
++    ok: false, scopes: list, version, config,
++    stats: { total: 0, auto: 0, verified: 0, missingVi: 0 },
++    count: 0, translations: {} as Record<string, string>, rows: [] as unknown[],
++  };
++  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' });
+   try {
+-    const placeholders = scopes.map(() => '?').join(',');
+-    const { results = [] } = await env.PINNOTE_DB.prepare(
+-      `SELECT en_text, vi_text FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY id LIMIT 5000`
+-    )
+-      .bind(...scopes)
+-      .all<{ en_text: string; vi_text: string }>();
++    const placeholders = list.map(() => '?').join(',');
++    const query = (withStatus: boolean) => env.PINNOTE_DB!
++      .prepare(
++        `SELECT source_key, scope, en_text, vi_text${withStatus ? ', status' : ''}, source_file, note
++         FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY scope, en_text LIMIT 5000`
++      )
++      .bind(...list)
++      .all<{ source_key: string; scope: string; en_text: string; vi_text: string; status?: string; source_file: string | null; note: string | null }>();
++    let results;
++    try {
++      results = (await query(true)).results ?? [];
++    } catch {
++      results = (await query(false)).results ?? [];
++    }
+     const translations: Record<string, string> = {};
+-    for (const row of results) translations[row.en_text] = row.vi_text;
++    const rows = results.map((r) => {
++      translations[r.en_text] = r.vi_text;
++      return {
++        sourceKey: r.source_key, scope: r.scope, en: r.en_text, vi: r.vi_text,
++        status: r.status === 'VERIFIED' ? 'VERIFIED' : 'AUTO',
++        file: r.source_file ?? '', note: r.note ?? '',
++      };
++    });
++    const stats = {
++      total: rows.length,
++      auto: rows.filter((r) => r.status === 'AUTO').length,
++      verified: rows.filter((r) => r.status === 'VERIFIED').length,
++      missingVi: rows.filter((r) => !r.vi || r.vi === r.en).length,
++    };
++    const effectiveVersion = version !== '1' ? version : `${rows.length}`;
+     return json(
+-      { ok: true, scopes, count: results.length, translations },
++      { ok: true, scopes: list, version: effectiveVersion, config, stats, count: rows.length, translations, rows },
+       200,
+-      { 'cache-control': 'public, max-age=60, stale-while-revalidate=600' }
++      { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' }
+     );
+   } catch {
+-    return json(empty, 200, { 'cache-control': 'public, max-age=60' });
++    return json({ ...empty, version }, 200, { 'cache-control': 'public, max-age=60' });
+   }
+ }
+ 
+-
+ const UI_TRANSLATIONS_SHEET_ID = '1G9-faWEhH1j4M1sdiydYawqV6AoZndnis2lNNnSj_Cs';
+ 
+ function uiTranslationScopeOf(file: string): string {
+@@ -1657,8 +1729,19 @@ function base64urlEncode(data: string | Uint8Array): string {
+ }
+ 
+ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+-  const email = env.GOOGLE_SA_CLIENT_EMAIL;
+-  const pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
++  let email = env.GOOGLE_SA_CLIENT_EMAIL;
++  let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
++  if (env.GOOGLE_SHEETS_SA_JSON) {
++    try {
++      const parsed = JSON.parse(env.GOOGLE_SHEETS_SA_JSON) as { client_email?: string; private_key?: string };
++      if (parsed.client_email && parsed.private_key) {
++        email = parsed.client_email;
++        pem = parsed.private_key.replace(/\\n/g, '\n');
++      }
++    } catch {
++      // Secret không phải JSON hợp lệ: rơi xuống cặp GOOGLE_SA_* bên dưới.
++    }
++  }
+   if (!email || !pem) return null;
+   const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+   const key = await crypto.subtle.importKey(
+@@ -1672,7 +1755,7 @@ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+   const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
+     JSON.stringify({
+       iss: email,
+-      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
++      scope: 'https://www.googleapis.com/auth/spreadsheets',
+       aud: 'https://oauth2.googleapis.com/token',
+       iat: now,
+       exp: now + 3600,
+@@ -1704,7 +1787,7 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
+   const token = await googleSheetsAccessToken(env).catch(() => null);
+   if (!token) {
+     return json(
+-      { ok: false, error: 'Chưa cấu hình GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY (Pages secrets).' },
++      { ok: false, error: 'Chưa cấu hình GOOGLE_SHEETS_SA_JSON (Pages secret).' },
+       503
+     );
+   }
+@@ -1726,19 +1809,117 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
+     if (vi.startsWith('giữ nguyên')) vi = en;
+     const scope = uiTranslationScopeOf(file);
+     const sourceKey = await uiTranslationSourceKey(en);
++    const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
+     statements.push(
+       env.PINNOTE_DB.prepare(
+-        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, source_file, note)
+-         VALUES (?, ?, ?, ?, ?, ?)
+-         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+-      ).bind(scope, sourceKey, en, vi, file || null, note || null)
++        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
++         VALUES (?, ?, ?, ?, ?, ?, ?)
++         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
++      ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
+     );
+     if (statements.length >= 500) {
+       for (const stmt of statements.splice(0, statements.length)) await stmt.run();
+     }
+   }
+   for (const stmt of statements) await stmt.run();
+-  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped });
++  const version = await bumpUiVersion(env);
++  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped, version });
++}
++
++
++async function fetchUiSheetRows(env: Env): Promise<{ token: string; rows: string[][] } | null> {
++  const token = await googleSheetsAccessToken(env).catch(() => null);
++  if (!token) return null;
++  const resp = await fetch(
++    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A:F')}`,
++    { headers: { authorization: `Bearer ${token}` } }
++  );
++  if (!resp.ok) return null;
++  const body = (await resp.json().catch(() => ({}))) as { values?: string[][] };
++  return { token, rows: body.values ?? [] };
++}
++
++/**
++ * POST /api/admin/i18n/override (Admin SSO): sửa nhanh 1 dòng dịch.
++ * Cập nhật D1 (status=VERIFIED) và ghi ngược ô tương ứng trên Google Sheet
++ * (cột Vietnamese + Note=VERIFIED) khi cấu hình được Service Account.
++ */
++async function handleAdminI18nOverride(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
++  let body: Record<string, unknown> = {};
++  try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch {
++    return json({ ok: false, error: 'Body không phải JSON.' }, 400);
++  }
++  const enText = typeof body.enText === 'string' ? body.enText.trim() : '';
++  const viText = typeof body.viText === 'string' ? body.viText.trim() : '';
++  const scope = typeof body.scope === 'string' && ['public', 'admin', 'pricing'].includes(body.scope) ? body.scope : null;
++  if (!enText || !viText) return json({ ok: false, error: 'Thiếu enText hoặc viText.' }, 400);
++  const found = (await env.PINNOTE_DB.prepare(
++    `SELECT id, scope FROM ui_translations WHERE en_text = ?${scope ? ' AND scope = ?' : ''} ORDER BY id LIMIT 1`
++  ).bind(...(scope ? [enText, scope] : [enText])).all<{ id: number; scope: string }>()).results?.[0];
++  if (!found) return json({ ok: false, error: 'Không tìm thấy dòng dịch với enText đã cho.' }, 404);
++  await env.PINNOTE_DB.prepare(
++    `UPDATE ui_translations SET vi_text = ?, status = 'VERIFIED', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`
++  ).bind(viText, found.id).run();
++
++  let sheetSynced = false;
++  const sheet = await fetchUiSheetRows(env).catch(() => null);
++  if (sheet) {
++    const rowIndex = sheet.rows.findIndex((cols) => (cols[3] ?? '').trim() === enText);
++    if (rowIndex >= 1) {
++      const sheetRow = rowIndex + 1;
++      const put = async (range: string, values: string[][]) => {
++        await fetch(
++          `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=RAW`,
++          {
++            method: 'PUT',
++            headers: { authorization: `Bearer ${sheet.token}`, 'content-type': 'application/json' },
++            body: JSON.stringify({ values }),
++          }
++        );
++      };
++      await put(`Sheet1!E${sheetRow}`, [[viText]]);
++      await put(`Sheet1!F${sheetRow}`, [['VERIFIED']]);
++      sheetSynced = true;
++    }
++  }
++  const version = await bumpUiVersion(env);
++  return json({ ok: true, id: found.id, scope: found.scope, sheetSynced, version });
++}
++
++/** POST /api/admin/i18n/settings (Admin SSO): lưu cấu hình ngôn ngữ động. */
++async function handleAdminI18nSettings(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
++  let body: Record<string, unknown> = {};
++  try { body = JSON.parse(await request.text()) as Record<string, unknown>; } catch {
++    return json({ ok: false, error: 'Body không phải JSON.' }, 400);
++  }
++  const updates: Array<[string, string]> = [];
++  if (body.defaultLang === 'en' || body.defaultLang === 'vi') updates.push(['public_default_lang', body.defaultLang]);
++  if (typeof body.toggleEnabled === 'boolean') updates.push(['public_toggle_enabled', body.toggleEnabled ? '1' : '0']);
++  if (body.adminMode === 'vi-force' || body.adminMode === 'follow') updates.push(['admin_lang_mode', body.adminMode]);
++  if (!updates.length) return json({ ok: false, error: 'Không có trường cấu hình hợp lệ.' }, 400);
++  for (const [key, value] of updates) {
++    await env.PINNOTE_DB.prepare(
++      `INSERT INTO ui_settings (key, value, updated_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
++       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
++    ).bind(key, value).run();
++  }
++  const version = await bumpUiVersion(env);
++  const { config } = await readUiSettings(env);
++  return json({ ok: true, config, version });
++}
++
++/** POST /api/admin/i18n/clear-cache (Admin SSO): bump version để client/edge lấy dữ liệu mới. */
++async function handleAdminI18nClearCache(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  const version = await bumpUiVersion(env);
++  return json({ ok: true, version, message: 'Đã bump version — frontend tải lại /api/i18n sẽ nhận bản mới nhất.' });
+ }
+ 
+ async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+@@ -2693,6 +2874,11 @@ export default {
+       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
+       if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
++      if (url.pathname === '/api/i18n' && request.method === 'GET') return await handleUiTranslations(env, url);
++      if (url.pathname === '/api/admin/i18n/sync' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
++      if (url.pathname === '/api/admin/i18n/override' && request.method === 'POST') return await handleAdminI18nOverride(request, env);
++      if (url.pathname === '/api/admin/i18n/settings' && request.method === 'POST') return await handleAdminI18nSettings(request, env);
++      if (url.pathname === '/api/admin/i18n/clear-cache' && request.method === 'POST') return await handleAdminI18nClearCache(request, env);
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+````
+
 ## [locale-map-pipeline-prm212] Hiện thực hoá kiến trúc locale-map: extract EN mới ra TSV/Sheet, đồng bộ Sheet -> D1 qua Worker + cron, trang /admin/i18n
 <!-- coding-task id=locale-map-pipeline-prm212 -->
 
