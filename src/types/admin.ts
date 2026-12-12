@@ -191,7 +191,10 @@ export interface GameEconomyConfig {
 
 export interface AnalyticsConfig {
   ga4MeasurementId: string;
+  /** Legacy `google-site-verification` meta token (still injected if saved earlier). */
   gscVerificationToken: string;
+  /** Service Account email the server checks against its own SA key (never the key itself). */
+  gscServiceAccountEmail: string;
   gscPropertyUrl: string;
   lastSavedAt: string | null;
 }

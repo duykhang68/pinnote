@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-12T05:21:37.442Z
+Last Synced At: 2026-12-12T10:53:49.989Z
 Sync Mode: MANUAL
-Commit SHA: f1a6e2d61f87
+Commit SHA: 6c2863a27824
 Scope: LOCAL + GLOBAL
-Content Hash: 4ee701fe5bef6d60
+Content Hash: fda82c12378540d6
 
 ## ASCII Sitemap
 
@@ -71,6 +71,8 @@ Worker API routes
   ANY    /api/
   GET    /api/admin/architecture
   POST   /api/admin/architecture/sync
+  GET    /api/admin/gsc/status
+  POST   /api/admin/gsc/verify
   POST   /api/admin/i18n/clear-cache
   POST   /api/admin/i18n/override
   POST   /api/admin/i18n/settings

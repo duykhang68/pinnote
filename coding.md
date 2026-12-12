@@ -51,6 +51,754 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-230] GSC: kết nối bằng Email Service Account + xác minh thật qua Search Console API
+<!-- coding-task id=PRM-230 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 17:54:41 GMT+7 (2026-12-12T10:54:41.816Z)
+- **HEAD lúc ghi:** `6c2863a27824336293bd08dc3da50dc07dd22ac9` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +498 / −45 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** GSC: connect via Service Account email + real verification through the Search Console API
+- **VI:** Thay ô meta tag/token GSC bằng ô Email Service Account + nút Kiểm tra & Kết nối trong Admin → Analytics. Worker thêm POST /api/admin/gsc/verify và GET /api/admin/gsc/status (Admin SSO): đối chiếu email với Service Account trong secret server (GSC_SA_JSON, fallback GOOGLE_SHEETS_SA_JSON / GOOGLE_SA_*), lấy token scope webmasters.readonly, gọi sites.get cho thuộc tính (thử cả dạng URL-prefix và sc-domain). Chỉ lưu D1 ui_settings.gsc_connection khi thành công; status kiểm tra lại live mỗi lần mở. Lỗi trả mã + thông điệp VI/EN cụ thể (sai email, thiếu khóa, API chưa bật, SA chưa được thêm, thuộc tính chưa xác minh, timeout). Huy hiệu GSC: ĐÃ KẾT NỐI chỉ hiện từ phản hồi server.
+- **EN:** Replaced the GSC meta-tag/token field with a Service Account email field plus a Check & Connect button in Admin → Analytics. The Worker adds POST /api/admin/gsc/verify and GET /api/admin/gsc/status (Admin SSO): it matches the email against the server-secret Service Account (GSC_SA_JSON, falling back to GOOGLE_SHEETS_SA_JSON / GOOGLE_SA_*), mints a webmasters.readonly token, and calls sites.get for the property (trying both URL-prefix and sc-domain forms). Only successes persist to D1 ui_settings.gsc_connection; status re-verifies live on every open. Failures return specific VI/EN codes (email mismatch, missing key, API disabled, SA not added, unverified property, timeout). The GSC: CONNECTED badge comes only from the server response.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 3 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 203 | 26 |
+| M | `src/lib/adminStore.ts` | 2 | 1 |
+| M | `src/types/admin.ts` | 3 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 281 | 11 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index cee2663..b26ce07 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T05:21:37.442Z
++Last Synced At: 2026-12-12T10:53:49.989Z
+ Sync Mode: MANUAL
+-Commit SHA: f1a6e2d61f87
++Commit SHA: 6c2863a27824
+ Scope: LOCAL + GLOBAL
+-Content Hash: 4ee701fe5bef6d60
++Content Hash: fda82c12378540d6
+ 
+ ## ASCII Sitemap
+ 
+@@ -71,6 +71,8 @@ Worker API routes
+   ANY    /api/
+   GET    /api/admin/architecture
+   POST   /api/admin/architecture/sync
++  GET    /api/admin/gsc/status
++  POST   /api/admin/gsc/verify
+   POST   /api/admin/i18n/clear-cache
+   POST   /api/admin/i18n/override
+   POST   /api/admin/i18n/settings
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index 69739de..2c02dde 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -1,4 +1,4 @@
+-import React, { useState } from 'react';
++import React, { useCallback, useEffect, useState } from 'react';
+ import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Activity,
+@@ -31,13 +31,37 @@ const BucketBar: React.FC<{ bucket: DemographicBucket; locale?: 'vi' | 'en' }> =
+   </div>
+ );
+ import {
+-  extractGscToken,
+   isValidGa4Id,
+-  isValidGscToken,
+   isValidPropertyUrl,
+   normalizeGa4Id,
+ } from '../../lib/analyticsInjector';
+ 
++const DEFAULT_GSC_PROPERTY = 'https://shday.app';
++const SA_EMAIL_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}@[a-z0-9][a-z0-9-]{0,62}\.iam\.gserviceaccount\.com$/i;
++
++/** Server-verified GSC state — "connected" only ever comes from the API. */
++interface GscServerState {
++  phase: 'checking' | 'connected' | 'disconnected';
++  siteUrl: string;
++  permissionLevel: string;
++  verifiedAt: string;
++  message: string;
++}
++
++interface GscApiPayload {
++  ok?: boolean;
++  data?: {
++    connected?: boolean;
++    serviceAccountEmail?: string;
++    propertyUrl?: string;
++    siteUrl?: string;
++    permissionLevel?: string;
++    verifiedAt?: string;
++    error?: { code?: string; message?: string };
++  };
++  error?: { code?: string; message?: string };
++}
++
+ interface AdminAnalyticsPanelProps {
+   adminState: AdminStoreState;
+   onSaveAnalyticsConfig: (config: AnalyticsConfig) => void;
+@@ -57,12 +81,124 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
+   );
+   const [ga4Input, setGa4Input] = useState(adminState.analyticsConfig.ga4MeasurementId);
+-  const [gscTokenInput, setGscTokenInput] = useState(
+-    adminState.analyticsConfig.gscVerificationToken
++  const [gscEmailInput, setGscEmailInput] = useState(
++    adminState.analyticsConfig.gscServiceAccountEmail ?? ''
+   );
+   const [gscPropertyInput, setGscPropertyInput] = useState(
+-    adminState.analyticsConfig.gscPropertyUrl
++    adminState.analyticsConfig.gscPropertyUrl || DEFAULT_GSC_PROPERTY
+   );
++  const [gscState, setGscState] = useState<GscServerState>({
++    phase: 'checking',
++    siteUrl: '',
++    permissionLevel: '',
++    verifiedAt: '',
++    message: '',
++  });
++  const [gscBusy, setGscBusy] = useState(false);
++  const apiLang = locale === 'en' ? 'en' : 'vi';
++
++  const getAdminToken = useCallback(async (): Promise<string | null> => {
++    try {
++      const { getFirebaseIdToken } = await import('../../lib/googleAuth');
++      return await getFirebaseIdToken();
++    } catch {
++      return null;
++    }
++  }, []);
++
++  // On mount: ask the server, which re-verifies the saved connection live.
++  useEffect(() => {
++    let cancelled = false;
++    void (async () => {
++      const token = await getAdminToken();
++      if (!token) {
++        if (!cancelled) {
++          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: pick({ vi: 'Chưa đăng nhập Admin nên chưa kiểm tra được kết nối GSC.', en: 'Admin is not signed in, so the GSC connection could not be checked.' }) });
++        }
++        return;
++      }
++      try {
++        const resp = await fetch('/api/admin/gsc/status', {
++          headers: { Authorization: `Bearer ${token}`, 'Accept-Language': apiLang },
++        });
++        const payload = (await resp.json().catch(() => ({}))) as GscApiPayload;
++        if (cancelled) return;
++        const data = payload.data;
++        if (!resp.ok || !payload.ok || !data) {
++          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: payload.error?.message || pick({ vi: `Không đọc được trạng thái GSC (HTTP ${resp.status}).`, en: `Could not read GSC status (HTTP ${resp.status}).` }) });
++          return;
++        }
++        if (data.serviceAccountEmail) setGscEmailInput((cur) => cur || data.serviceAccountEmail || '');
++        if (data.propertyUrl) setGscPropertyInput(data.propertyUrl.replace(/\/$/, ''));
++        setGscState({
++          phase: data.connected ? 'connected' : 'disconnected',
++          siteUrl: data.siteUrl ?? '',
++          permissionLevel: data.permissionLevel ?? '',
++          verifiedAt: data.verifiedAt ?? '',
++          message: data.connected ? '' : data.error?.message ?? '',
++        });
++      } catch {
++        if (!cancelled) {
++          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: pick({ vi: 'Không kết nối được máy chủ để kiểm tra GSC.', en: 'Could not reach the server to check GSC.' }) });
++        }
++      }
++    })();
++    return () => {
++      cancelled = true;
++    };
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
++  const handleVerifyGsc = async () => {
++    const email = gscEmailInput.trim().toLowerCase();
++    const property = gscPropertyInput.trim() || DEFAULT_GSC_PROPERTY;
++    if (!SA_EMAIL_PATTERN.test(email)) {
++      setGscState((prev) => ({ ...prev, phase: prev.phase === 'connected' ? 'connected' : 'disconnected', message: pick({ vi: 'Email Service Account không đúng định dạng …@….iam.gserviceaccount.com.', en: 'The Service Account email must look like …@….iam.gserviceaccount.com.' }) }));
++      return;
++    }
++    if (!isValidPropertyUrl(property)) {
++      setGscState((prev) => ({ ...prev, phase: prev.phase === 'connected' ? 'connected' : 'disconnected', message: pick({ vi: 'URL thuộc tính GSC không hợp lệ. Dùng https://shday.app hoặc sc-domain:shday.app.', en: 'Invalid GSC property URL. Use https://shday.app or sc-domain:shday.app.' }) }));
++      return;
++    }
++    setGscBusy(true);
++    try {
++      const token = await getAdminToken();
++      if (!token) {
++        setGscState((prev) => ({ ...prev, message: pick({ vi: 'Chưa đăng nhập Admin.', en: 'Admin not signed in.' }) }));
++        return;
++      }
++      const resp = await fetch('/api/admin/gsc/verify', {
++        method: 'POST',
++        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Accept-Language': apiLang },
++        body: JSON.stringify({ serviceAccountEmail: email, propertyUrl: property }),
++      });
++      const payload = (await resp.json().catch(() => ({}))) as GscApiPayload;
++      const data = payload.data;
++      if (resp.ok && payload.ok && data?.connected) {
++        setGscState({ phase: 'connected', siteUrl: data.siteUrl ?? '', permissionLevel: data.permissionLevel ?? '', verifiedAt: data.verifiedAt ?? '', message: '' });
++        setGscEmailInput(email);
++        onSaveAnalyticsConfig({
++          ...adminState.analyticsConfig,
++          gscServiceAccountEmail: email,
++          gscPropertyUrl: property,
++          lastSavedAt: new Date().toISOString(),
++        });
++        onToast(pick({ vi: `Đã kết nối GSC: ${data.siteUrl ?? property}`, en: `GSC connected: ${data.siteUrl ?? property}` }));
++        return;
++      }
++      // A failed attempt never flips the badge to connected; a previously
++      // verified connection stays as the server still has it saved.
++      setGscState((prev) => ({
++        ...prev,
++        phase: prev.phase === 'connected' ? 'connected' : 'disconnected',
++        message: payload.error?.message || pick({ vi: `Kiểm tra GSC thất bại (HTTP ${resp.status}).`, en: `GSC check failed (HTTP ${resp.status}).` }),
++      }));
++    } catch {
++      setGscState((prev) => ({ ...prev, message: pick({ vi: 'Không kết nối được máy chủ để kiểm tra GSC.', en: 'Could not reach the server to check GSC.' }) }));
++    } finally {
++      setGscBusy(false);
++    }
++  };
+ 
+   const maxRev = Math.max(...insights.monthlySeries.map((m) => m.revenue), 1);
+   const sparkPoints = insights.monthlySeries
+@@ -76,15 +212,15 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   const handleSaveConfig = (e: React.FormEvent) => {
+     e.preventDefault();
+     const normalizedGa4 = normalizeGa4Id(ga4Input);
+-    const cleanedGscToken = extractGscToken(gscTokenInput);
++    const trimmedEmail = gscEmailInput.trim().toLowerCase();
+     const trimmedProperty = gscPropertyInput.trim();
+ 
+     if (!isValidGa4Id(normalizedGa4)) {
+       onToast(pick({ vi: 'GA4 ID không hợp lệ. Định dạng: G-XXXXXXXXXX (hoặc để trống).', en: 'Invalid GA4 ID. Expected format: G-XXXXXXXXXX (or leave empty).' }));
+       return;
+     }
+-    if (!isValidGscToken(cleanedGscToken)) {
+-      onToast(pick({ vi: 'Token xác thực GSC không hợp lệ. Dán meta tag hoặc token chữ-số.', en: 'Invalid GSC verification token. Paste the meta tag or alphanumeric token.' }));
++    if (trimmedEmail && !SA_EMAIL_PATTERN.test(trimmedEmail)) {
++      onToast(pick({ vi: 'Email Service Account không đúng định dạng …@….iam.gserviceaccount.com.', en: 'The Service Account email must look like …@….iam.gserviceaccount.com.' }));
+       return;
+     }
+     if (!isValidPropertyUrl(trimmedProperty)) {
+@@ -92,18 +228,20 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+       return;
+     }
+ 
++    // Saving never marks GSC connected — only "Check & Connect" (server-verified) does.
+     onSaveAnalyticsConfig({
++      ...adminState.analyticsConfig,
+       ga4MeasurementId: normalizedGa4,
+-      gscVerificationToken: cleanedGscToken,
++      gscServiceAccountEmail: trimmedEmail,
+       gscPropertyUrl: trimmedProperty,
+       lastSavedAt: new Date().toISOString(),
+     });
+     setGa4Input(normalizedGa4);
+-    setGscTokenInput(cleanedGscToken);
++    setGscEmailInput(trimmedEmail);
+   };
+ 
+   const ga4Connected = Boolean(adminState.analyticsConfig.ga4MeasurementId);
+-  const gscConnected = Boolean(adminState.analyticsConfig.gscVerificationToken);
++  const gscConnected = gscState.phase === 'connected';
+ 
+   return (
+     <div className="space-y-4">
+@@ -307,7 +445,11 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+                 border: '1px solid #DADCE0',
+               }}
+             >
+-              GSC: {gscConnected ? pick({ vi: 'META ĐANG MỞ', en: 'META ACTIVE' }) : pick({ vi: 'CHỜ KẾT NỐI', en: 'STANDBY' })}
++              GSC: {gscState.phase === 'checking'
++                ? pick({ vi: 'ĐANG KIỂM TRA', en: 'CHECKING' })
++                : gscConnected
++                  ? pick({ vi: 'ĐÃ KẾT NỐI', en: 'CONNECTED' })
++                  : pick({ vi: 'CHỜ KẾT NỐI', en: 'STANDBY' })}
+             </span>
+           </div>
+         </div>
+@@ -339,24 +481,59 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+               type="text"
+               value={gscPropertyInput}
+               onChange={(e) => setGscPropertyInput(e.target.value)}
+-              placeholder="https://pinnote.app or sc-domain:pinnote.app"
++              placeholder="https://shday.app · sc-domain:shday.app"
+               className="w-full min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+             />
+           </label>
+         </div>
+ 
+-        <label className="space-y-1 block">
+-          <span className="text-[11px] font-bold text-[#202124]">
+-            {pick({ vi: 'Meta tag xác thực GSC hoặc content token', en: 'GSC Verification Meta Tag or Content Token' })}
+-          </span>
+-          <input
+-            type="text"
+-            value={gscTokenInput}
+-            onChange={(e) => setGscTokenInput(e.target.value)}
+-            placeholder={pick({ vi: 'Dán token hoặc meta tag xác thực', en: 'Paste token or <meta name="google-site-verification" content="..." />' })}
+-            className="w-full min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+-          />
+-        </label>
++        <div className="space-y-1.5">
++          <label className="space-y-1 block">
++            <span className="text-[11px] font-bold text-[#202124]">
++              {pick({ vi: 'Email Service Account GSC', en: 'GSC Service Account Email' })}
++            </span>
++            <div className="flex flex-col sm:flex-row gap-2">
++              <input
++                type="email"
++                inputMode="email"
++                autoComplete="off"
++                spellCheck={false}
++                value={gscEmailInput}
++                onChange={(e) => setGscEmailInput(e.target.value)}
++                placeholder="ten-sa@ten-project.iam.gserviceaccount.com"
++                className="flex-1 min-w-0 min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
++              />
++              <button
++                type="button"
++                onClick={() => void handleVerifyGsc()}
++                disabled={gscBusy}
++                className="min-h-[38px] w-full sm:w-[168px] shrink-0 px-3 bg-white hover:bg-[#F8F9FA] text-[#137333] border border-[#137333] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-wait"
++              >
++                <Search className="w-3.5 h-3.5" />
++                <span>{gscBusy ? pick({ vi: 'Đang kiểm tra…', en: 'Checking…' }) : pick({ vi: 'Kiểm tra & Kết nối', en: 'Check & Connect' })}</span>
++              </button>
++            </div>
++          </label>
++          <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
++            {pick({ vi: 'Chỉ nhập email. Khóa JSON của Service Account nằm ở secret phía server, không bao giờ dán vào đây. Thêm email này vào GSC → Cài đặt → Người dùng và quyền trước khi kiểm tra.', en: 'Enter the email only. The Service Account JSON key lives in a server-side secret and is never pasted here. Add this email under GSC → Settings → Users and permissions before checking.' })}
++          </p>
++          <p
++            role="status"
++            aria-live="polite"
++            className={`m-0 min-h-[30px] text-[10px] leading-snug ${gscState.phase === 'connected' && !gscState.message ? 'text-[#137333]' : gscState.message ? 'text-[#EA4335]' : 'text-[#5F6368]'}`}
++          >
++            {gscState.phase === 'checking'
++              ? pick({ vi: 'Đang kiểm tra kết nối GSC với máy chủ…', en: 'Checking the GSC connection with the server…' })
++              : gscState.message
++                ? gscState.message
++                : gscConnected
++                  ? pick({
++                      vi: `Đã xác minh qua Search Console API: ${gscState.siteUrl} · quyền ${gscState.permissionLevel}${gscState.verifiedAt ? ` · ${new Date(gscState.verifiedAt).toLocaleString()}` : ''}`,
++                      en: `Verified via the Search Console API: ${gscState.siteUrl} · permission ${gscState.permissionLevel}${gscState.verifiedAt ? ` · ${new Date(gscState.verifiedAt).toLocaleString()}` : ''}`,
++                    })
++                  : pick({ vi: 'Chưa kết nối GSC.', en: 'GSC is not connected yet.' })}
++          </p>
++        </div>
+ 
+         <div className="flex flex-wrap items-center justify-between gap-2">
+           <span className="font-mono-num text-[10px] text-[#5F6368]">
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 713dfb6..bbc01c6 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -543,7 +543,8 @@ export function createInitialAdminState(): AdminStoreState {
+     analyticsConfig: {
+       ga4MeasurementId: '',
+       gscVerificationToken: '',
+-      gscPropertyUrl: '',
++      gscServiceAccountEmail: '',
++      gscPropertyUrl: 'https://shday.app',
+       lastSavedAt: null,
+     },
+     searchQueries: [],
+diff --git a/src/types/admin.ts b/src/types/admin.ts
+index 3f0c1d9..42c943b 100644
+--- a/src/types/admin.ts
++++ b/src/types/admin.ts
+@@ -191,7 +191,10 @@ export interface GameEconomyConfig {
+ 
+ export interface AnalyticsConfig {
+   ga4MeasurementId: string;
++  /** Legacy `google-site-verification` meta token (still injected if saved earlier). */
+   gscVerificationToken: string;
++  /** Service Account email the server checks against its own SA key (never the key itself). */
++  gscServiceAccountEmail: string;
+   gscPropertyUrl: string;
+   lastSavedAt: string | null;
+ }
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 04de883..3e2eb0f 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T05:21:37.442Z",
++  "generatedAt": "2026-12-12T10:53:49.989Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "f1a6e2d61f87",
+-  "contentHash": "4ee701fe5bef6d60"
++  "commitSha": "6c2863a27824",
++  "contentHash": "fda82c12378540d6"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T05:21:37.442Z\nSync Mode: MANUAL\nCommit SHA: f1a6e2d61f87\nScope: LOCAL + GLOBAL\nContent Hash: 4ee701fe5bef6d60\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T10:53:49.989Z\nSync Mode: MANUAL\nCommit SHA: 6c2863a27824\nScope: LOCAL + GLOBAL\nContent Hash: fda82c12378540d6\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index bb17ed5..0ac3c8c 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -67,6 +67,10 @@ export interface Env {
+   GOOGLE_SA_PRIVATE_KEY?: string;
+   // Toàn bộ JSON service account (secret GOOGLE_SHEETS_SA_JSON) — ưu tiên hơn cặp trên.
+   GOOGLE_SHEETS_SA_JSON?: string;
++  // Google Search Console (Admin → Analytics): JSON service account riêng cho
++  // GSC (tuỳ chọn). Không đặt = dùng lại GOOGLE_SHEETS_SA_JSON / cặp GOOGLE_SA_*.
++  // Khóa chỉ đọc ở server; client chỉ gửi email SA để đối chiếu.
++  GSC_SA_JSON?: string;
+   PINNOTE_MEDIA?: R2Bucket;
+   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
+   POLAR_ENV?: string;
+@@ -1756,23 +1760,49 @@ type GoogleTokenResult =
+   | { ok: true; token: string }
+   | { ok: false; reason: 'missing' | 'failed'; detail: string };
+ 
+-async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
+-  let email = env.GOOGLE_SA_CLIENT_EMAIL;
+-  let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+-  if (env.GOOGLE_SHEETS_SA_JSON) {
++type GoogleSaCredentials =
++  | { ok: true; email: string; pem: string; source: string }
++  | { ok: false; reason: 'missing' | 'failed'; detail: string };
++
++/**
++ * Service Account credentials come from Pages secrets only — never from the
++ * client. `jsonSecrets` (full SA JSON) are tried in order, then the
++ * GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY pair.
++ */
++function readGoogleSaCredentials(
++  env: Env,
++  jsonSecrets: Array<'GSC_SA_JSON' | 'GOOGLE_SHEETS_SA_JSON'>
++): GoogleSaCredentials {
++  for (const name of jsonSecrets) {
++    const raw = env[name];
++    if (typeof raw !== 'string' || !raw.trim()) continue;
+     try {
+-      const parsed = JSON.parse(env.GOOGLE_SHEETS_SA_JSON) as { client_email?: string; private_key?: string };
++      const parsed = JSON.parse(raw) as { client_email?: string; private_key?: string };
+       if (parsed.client_email && parsed.private_key) {
+-        email = parsed.client_email;
+-        pem = parsed.private_key.replace(/\\n/g, '\n');
++        return { ok: true, email: parsed.client_email, pem: parsed.private_key.replace(/\\n/g, '\n'), source: name };
+       }
+     } catch {
+-      return { ok: false, reason: 'failed', detail: 'GOOGLE_SHEETS_SA_JSON không phải JSON hợp lệ.' };
++      return { ok: false, reason: 'failed', detail: `${name} không phải JSON hợp lệ.` };
+     }
+   }
+-  if (!email || !pem) {
+-    return { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' };
++  const pairEmail = env.GOOGLE_SA_CLIENT_EMAIL;
++  const pairPem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
++  if (pairEmail && pairPem) return { ok: true, email: pairEmail, pem: pairPem, source: 'GOOGLE_SA_CLIENT_EMAIL' };
++  return { ok: false, reason: 'missing', detail: `Chưa cấu hình secret ${jsonSecrets.join(' / ')} trên Pages.` };
++}
++
++async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
++  const creds = readGoogleSaCredentials(env, ['GOOGLE_SHEETS_SA_JSON']);
++  if (!creds.ok) {
++    return creds.reason === 'missing'
++      ? { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' }
++      : creds;
+   }
++  return googleAccessTokenFor(creds.email, creds.pem, 'https://www.googleapis.com/auth/spreadsheets');
++}
++
++/** Exchange a Service Account JWT (RS256) for an access token on `scope`. */
++async function googleAccessTokenFor(email: string, pem: string, scope: string): Promise<GoogleTokenResult> {
+   try {
+     const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+     const key = await crypto.subtle.importKey(
+@@ -1786,7 +1816,7 @@ async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenRes
+     const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
+       JSON.stringify({
+         iss: email,
+-        scope: 'https://www.googleapis.com/auth/spreadsheets',
++        scope,
+         aud: 'https://oauth2.googleapis.com/token',
+         iat: now,
+         exp: now + 3600,
+@@ -1822,6 +1852,244 @@ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+   return result.ok ? result.token : null;
+ }
+ 
++// --- Google Search Console connection (Admin → Analytics) ---------------
++// "Connected" is only ever reported after a real Search Console API call
++// (sites.get) made with the server-side Service Account succeeds for the
++// property. The client sends just the SA email + property URL; the private
++// key never leaves Pages secrets.
++const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
++const GSC_SETTINGS_KEY = 'gsc_connection';
++const GSC_SA_EMAIL_RE = /^[a-z0-9][a-z0-9-]{0,62}@[a-z0-9][a-z0-9-]{0,62}\.iam\.gserviceaccount\.com$/;
++const GSC_FETCH_TIMEOUT_MS = 8000;
++
++interface GscStoredConnection {
++  serviceAccountEmail: string;
++  propertyUrl: string;
++  siteUrl: string;
++  permissionLevel: string;
++  verifiedAt: string;
++}
++
++type GscVerifyResult =
++  | { ok: true; serviceAccountEmail: string; propertyUrl: string; siteUrl: string; permissionLevel: string }
++  | { ok: false; status: number; code: string; vi: string; en: string };
++
++function gscFail(status: number, code: string, vi: string, en: string): GscVerifyResult {
++  return { ok: false, status, code, vi, en };
++}
++
++/** `https://shday.app` → `https://shday.app/`; `sc-domain:shday.app` kept as-is. */
++function normalizeGscProperty(input: string): string | null {
++  const s = input.trim();
++  if (/^sc-domain:[a-z0-9.-]+\.[a-z]{2,}$/i.test(s)) return s.toLowerCase();
++  try {
++    const u = new URL(s);
++    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
++    if (u.search || u.hash || u.username || u.password) return null;
++    const path = u.pathname.endsWith('/') ? u.pathname : `${u.pathname}/`;
++    return `${u.protocol}//${u.host.toLowerCase()}${path}`;
++  } catch {
++    return null;
++  }
++}
++
++/** The other GSC property form for the same host (URL-prefix ↔ Domain property). */
++function alternateGscProperty(property: string): string | null {
++  if (property.startsWith('sc-domain:')) return `https://${property.slice('sc-domain:'.length)}/`;
++  try {
++    const u = new URL(property);
++    return u.pathname === '/' ? `sc-domain:${u.hostname}` : null;
++  } catch {
++    return null;
++  }
++}
++
++async function verifyGscConnection(env: Env, rawEmail: string, rawProperty: string): Promise<GscVerifyResult> {
++  const saEmail = rawEmail.trim().toLowerCase();
++  if (!GSC_SA_EMAIL_RE.test(saEmail)) {
++    return gscFail(400, 'GSC_BAD_EMAIL',
++      'Email Service Account không đúng định dạng. Email hợp lệ có dạng ten-sa@ten-project.iam.gserviceaccount.com.',
++      'Invalid Service Account email. Expected name@project.iam.gserviceaccount.com.');
++  }
++  const property = normalizeGscProperty(rawProperty);
++  if (!property) {
++    return gscFail(400, 'GSC_BAD_PROPERTY',
++      'URL thuộc tính GSC không hợp lệ. Hãy dùng dạng https://shday.app hoặc sc-domain:shday.app.',
++      'Invalid GSC property URL. Use https://shday.app or sc-domain:shday.app.');
++  }
++  const creds = readGoogleSaCredentials(env, ['GSC_SA_JSON', 'GOOGLE_SHEETS_SA_JSON']);
++  if (!creds.ok) {
++    return creds.reason === 'missing'
++      ? gscFail(503, 'GSC_NO_CREDENTIALS',
++        'Server chưa có khóa Service Account. Cần đặt secret GSC_SA_JSON (JSON key của Service Account) trên Cloudflare Pages rồi deploy lại.',
++        'The server has no Service Account key. Set the GSC_SA_JSON secret (the Service Account JSON key) on Cloudflare Pages and redeploy.')
++      : gscFail(503, 'GSC_BAD_CREDENTIALS',
++        `Khóa Service Account trên server bị lỗi: ${creds.detail}`,
++        `The server Service Account key is malformed: ${creds.detail}`);
++  }
++  if (creds.email.toLowerCase() !== saEmail) {
++    return gscFail(422, 'GSC_EMAIL_MISMATCH',
++      `Email bạn nhập không khớp Service Account đang cấu hình trên server (${creds.email}). Hãy nhập đúng email này, hoặc thay secret trên server bằng khóa của Service Account bạn muốn dùng.`,
++      `The email does not match the Service Account configured on the server (${creds.email}). Enter that email, or replace the server secret with the key of the Service Account you want.`);
++  }
++  const token = await googleAccessTokenFor(creds.email, creds.pem, GSC_SCOPE);
++  if (!token.ok) {
++    return gscFail(502, 'GSC_TOKEN_FAILED',
++      `Google từ chối cấp quyền cho Service Account (khóa có thể đã bị xoá hoặc thu hồi). Chi tiết: ${token.detail}`,
++      `Google refused to authorize the Service Account (the key may be deleted or revoked). Details: ${token.detail}`);
++  }
++
++  const candidates = [property, alternateGscProperty(property)].filter((c): c is string => Boolean(c));
++  let lastFail: GscVerifyResult | null = null;
++  for (const candidate of candidates) {
++    let resp: Response;
++    try {
++      resp = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(candidate)}`, {
++        headers: { authorization: `Bearer ${token.token}` },
++        signal: AbortSignal.timeout(GSC_FETCH_TIMEOUT_MS),
++      });
++    } catch {
++      return gscFail(504, 'GSC_TIMEOUT',
++        'Google Search Console không phản hồi kịp. Vui lòng thử lại sau ít phút.',
++        'Google Search Console did not respond in time. Please try again in a few minutes.');
++    }
++    const body = (await resp.json().catch(() => ({}))) as {
++      siteUrl?: string;
++      permissionLevel?: string;
++      error?: { message?: string; status?: string; details?: Array<{ reason?: string }> };
++    };
++    if (resp.ok) {
++      const level = body.permissionLevel || '';
++      if (level && level !== 'siteUnverifiedUser') {
++        return { ok: true, serviceAccountEmail: creds.email, propertyUrl: property, siteUrl: body.siteUrl || candidate, permissionLevel: level };
++      }
++      lastFail = gscFail(422, 'GSC_UNVERIFIED',
++        `Service Account đã được thêm nhưng thuộc tính ${candidate} chưa được xác minh quyền sở hữu trong Google Search Console.`,
++        `The Service Account was added, but property ${candidate} is not ownership-verified in Google Search Console.`);
++      continue;
++    }
++    const message = body.error?.message || '';
++    const reasons = (body.error?.details ?? []).map((d) => d.reason || '').join(' ');
++    if (resp.status === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used|is disabled/i.test(`${reasons} ${message}`)) {
++      const enableUrl = message.match(/https:\/\/console\.developers\.google\.com\/[^\s"]+/)?.[0]?.replace(/[.,)]+$/, '') ?? '';
++      return gscFail(422, 'GSC_API_DISABLED',
++        `Google Search Console API chưa được bật trong Google Cloud project của Service Account. Hãy bật "Google Search Console API"${enableUrl ? ` tại ${enableUrl}` : ''} rồi thử lại sau vài phút.`,
++        `The Google Search Console API is not enabled in the Service Account's Google Cloud project. Enable "Google Search Console API"${enableUrl ? ` at ${enableUrl}` : ''} and retry in a few minutes.`);
++    }
++    if (resp.status === 403 || resp.status === 404) {
++      lastFail = gscFail(422, 'GSC_NO_ACCESS',
++        `Service Account ${creds.email} chưa có quyền truy cập thuộc tính ${property} trong Google Search Console. Vào GSC → Cài đặt → Người dùng và quyền → Thêm người dùng, dán email này với quyền "Bị hạn chế" hoặc "Đầy đủ".`,
++        `Service Account ${creds.email} has no access to property ${property} in Google Search Console. Go to GSC → Settings → Users and permissions → Add user, paste this email with "Restricted" or "Full" permission.`);
++      continue;
++    }
++    return gscFail(502, 'GSC_UPSTREAM',
++      `Google Search Console trả lỗi HTTP ${resp.status}${message ? `: ${message}` : ''}.`,
++      `Google Search Console returned HTTP ${resp.status}${message ? `: ${message}` : ''}.`);
++  }
++  return lastFail ?? gscFail(502, 'GSC_UPSTREAM', 'Không xác minh được thuộc tính GSC.', 'Could not verify the GSC property.');
++}
++
++async function readGscConnection(env: Env): Promise<GscStoredConnection | null> {
++  if (!env.PINNOTE_DB) return null;
++  try {
++    const row = await env.PINNOTE_DB.prepare('SELECT value FROM ui_settings WHERE key = ?').bind(GSC_SETTINGS_KEY).first<{ value: string }>();
++    if (!row?.value) return null;
++    const parsed = JSON.parse(row.value) as Partial<GscStoredConnection>;
++    if (!parsed.serviceAccountEmail || !parsed.propertyUrl) return null;
++    return {
++      serviceAccountEmail: parsed.serviceAccountEmail,
++      propertyUrl: parsed.propertyUrl,
++      siteUrl: parsed.siteUrl || parsed.propertyUrl,
++      permissionLevel: parsed.permissionLevel || '',
++      verifiedAt: parsed.verifiedAt || '',
++    };
++  } catch {
++    return null;
++  }
++}
++
++async function writeGscConnection(env: Env, record: GscStoredConnection): Promise<boolean> {
++  if (!env.PINNOTE_DB) return false;
++  try {
++    await env.PINNOTE_DB.prepare(
++      `INSERT INTO ui_settings (key, value, updated_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
++       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
++    ).bind(GSC_SETTINGS_KEY, JSON.stringify(record)).run();
++    return true;
++  } catch {
++    return false;
++  }
++}
++
++function gscFailResponse(result: Extract<GscVerifyResult, { ok: false }>, lang: ApiLang): Response {
++  return json({ ok: false, error: { code: result.code, message: lang === 'en' ? result.en : result.vi } }, result.status);
++}
++
++/**
++ * POST /api/admin/gsc/verify (Admin SSO) — body { serviceAccountEmail, propertyUrl }.
++ * Real check: server SA key → OAuth token (webmasters.readonly) → Search
++ * Console sites.get. Only a success is persisted (D1 ui_settings.gsc_connection).
++ */
++async function handleAdminGscVerify(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  const lang = requestLang(request);
++  let body: Record<string, unknown> = {};
++  try {
++    body = JSON.parse(await request.text()) as Record<string, unknown>;
++  } catch {
++    return err(400, 'BAD_JSON', 'Body không phải JSON hợp lệ.', 'Body is not valid JSON.', lang);
++  }
++  const email = typeof body.serviceAccountEmail === 'string' ? body.serviceAccountEmail.slice(0, 200) : '';
++  const property = typeof body.propertyUrl === 'string' ? body.propertyUrl.slice(0, 200) : '';
++  const result = await verifyGscConnection(env, email, property);
++  if (!result.ok) return gscFailResponse(result, lang);
++  const record: GscStoredConnection = {
++    serviceAccountEmail: result.serviceAccountEmail,
++    propertyUrl: result.propertyUrl,
++    siteUrl: result.siteUrl,
++    permissionLevel: result.permissionLevel,
++    verifiedAt: new Date().toISOString(),
++  };
++  const persisted = await writeGscConnection(env, record);
++  return json({ ok: true, data: { connected: true, persisted, ...record } });
++}
++
++/**
++ * GET /api/admin/gsc/status (Admin SSO) — re-verifies the saved connection
++ * live against the Search Console API, so a revoked key or removed user
++ * drops back to "not connected" instead of showing a stale badge.
++ */
++async function handleAdminGscStatus(request: Request, env: Env): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  const lang = requestLang(request);
++  const saved = await readGscConnection(env);
++  if (!saved) {
++    return json({ ok: true, data: { connected: false, serviceAccountEmail: '', propertyUrl: '', siteUrl: '', permissionLevel: '', verifiedAt: '' } });
++  }
++  const result = await verifyGscConnection(env, saved.serviceAccountEmail, saved.propertyUrl);
++  if (!result.ok) {
++    return json({
++      ok: true,
++      data: {
++        connected: false,
++        ...saved,
++        error: { code: result.code, message: lang === 'en' ? result.en : result.vi },
++      },
++    });
++  }
++  const record: GscStoredConnection = {
++    serviceAccountEmail: result.serviceAccountEmail,
++    propertyUrl: result.propertyUrl,
++    siteUrl: result.siteUrl,
++    permissionLevel: result.permissionLevel,
++    verifiedAt: new Date().toISOString(),
++  };
++  await writeGscConnection(env, record);
++  return json({ ok: true, data: { connected: true, ...record } });
++}
++
+ /**
+  * POST /api/i18n/sync-from-sheet (Admin SSO): đọc Google Sheet
+  * "Locale_Admin Zone" bằng Service Account (FORMATTED_VALUE — lấy chữ đã
+@@ -2992,6 +3260,8 @@ export default {
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
++      if (url.pathname === '/api/admin/gsc/status' && request.method === 'GET') return await handleAdminGscStatus(request, env);
++      if (url.pathname === '/api/admin/gsc/verify' && request.method === 'POST') return await handleAdminGscVerify(request, env);
+       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
+       if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
+       if (url.pathname === '/api/i18n' && request.method === 'GET') return await handleUiTranslations(env, url);
+````
+
 ## [PRM-229] SEO blog iPhone Duo: sửa bộ chấm bao phủ từ khóa + tối ưu meta trang chủ và 4 bài Duo
 <!-- coding-task id=PRM-229 -->
 

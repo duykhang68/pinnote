@@ -67,6 +67,10 @@ export interface Env {
   GOOGLE_SA_PRIVATE_KEY?: string;
   // Toàn bộ JSON service account (secret GOOGLE_SHEETS_SA_JSON) — ưu tiên hơn cặp trên.
   GOOGLE_SHEETS_SA_JSON?: string;
+  // Google Search Console (Admin → Analytics): JSON service account riêng cho
+  // GSC (tuỳ chọn). Không đặt = dùng lại GOOGLE_SHEETS_SA_JSON / cặp GOOGLE_SA_*.
+  // Khóa chỉ đọc ở server; client chỉ gửi email SA để đối chiếu.
+  GSC_SA_JSON?: string;
   PINNOTE_MEDIA?: R2Bucket;
   // Polar (secrets via Pages secret put; product vars in wrangler.jsonc)
   POLAR_ENV?: string;
@@ -1756,23 +1760,49 @@ type GoogleTokenResult =
   | { ok: true; token: string }
   | { ok: false; reason: 'missing' | 'failed'; detail: string };
 
-async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
-  let email = env.GOOGLE_SA_CLIENT_EMAIL;
-  let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
-  if (env.GOOGLE_SHEETS_SA_JSON) {
+type GoogleSaCredentials =
+  | { ok: true; email: string; pem: string; source: string }
+  | { ok: false; reason: 'missing' | 'failed'; detail: string };
+
+/**
+ * Service Account credentials come from Pages secrets only — never from the
+ * client. `jsonSecrets` (full SA JSON) are tried in order, then the
+ * GOOGLE_SA_CLIENT_EMAIL / GOOGLE_SA_PRIVATE_KEY pair.
+ */
+function readGoogleSaCredentials(
+  env: Env,
+  jsonSecrets: Array<'GSC_SA_JSON' | 'GOOGLE_SHEETS_SA_JSON'>
+): GoogleSaCredentials {
+  for (const name of jsonSecrets) {
+    const raw = env[name];
+    if (typeof raw !== 'string' || !raw.trim()) continue;
     try {
-      const parsed = JSON.parse(env.GOOGLE_SHEETS_SA_JSON) as { client_email?: string; private_key?: string };
+      const parsed = JSON.parse(raw) as { client_email?: string; private_key?: string };
       if (parsed.client_email && parsed.private_key) {
-        email = parsed.client_email;
-        pem = parsed.private_key.replace(/\\n/g, '\n');
+        return { ok: true, email: parsed.client_email, pem: parsed.private_key.replace(/\\n/g, '\n'), source: name };
       }
     } catch {
-      return { ok: false, reason: 'failed', detail: 'GOOGLE_SHEETS_SA_JSON không phải JSON hợp lệ.' };
+      return { ok: false, reason: 'failed', detail: `${name} không phải JSON hợp lệ.` };
     }
   }
-  if (!email || !pem) {
-    return { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' };
+  const pairEmail = env.GOOGLE_SA_CLIENT_EMAIL;
+  const pairPem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+  if (pairEmail && pairPem) return { ok: true, email: pairEmail, pem: pairPem, source: 'GOOGLE_SA_CLIENT_EMAIL' };
+  return { ok: false, reason: 'missing', detail: `Chưa cấu hình secret ${jsonSecrets.join(' / ')} trên Pages.` };
+}
+
+async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
+  const creds = readGoogleSaCredentials(env, ['GOOGLE_SHEETS_SA_JSON']);
+  if (!creds.ok) {
+    return creds.reason === 'missing'
+      ? { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' }
+      : creds;
   }
+  return googleAccessTokenFor(creds.email, creds.pem, 'https://www.googleapis.com/auth/spreadsheets');
+}
+
+/** Exchange a Service Account JWT (RS256) for an access token on `scope`. */
+async function googleAccessTokenFor(email: string, pem: string, scope: string): Promise<GoogleTokenResult> {
   try {
     const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey(
@@ -1786,7 +1816,7 @@ async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenRes
     const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
       JSON.stringify({
         iss: email,
-        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        scope,
         aud: 'https://oauth2.googleapis.com/token',
         iat: now,
         exp: now + 3600,
@@ -1820,6 +1850,244 @@ async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenRes
 async function googleSheetsAccessToken(env: Env): Promise<string | null> {
   const result = await googleSheetsAccessTokenDetailed(env);
   return result.ok ? result.token : null;
+}
+
+// --- Google Search Console connection (Admin → Analytics) ---------------
+// "Connected" is only ever reported after a real Search Console API call
+// (sites.get) made with the server-side Service Account succeeds for the
+// property. The client sends just the SA email + property URL; the private
+// key never leaves Pages secrets.
+const GSC_SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
+const GSC_SETTINGS_KEY = 'gsc_connection';
+const GSC_SA_EMAIL_RE = /^[a-z0-9][a-z0-9-]{0,62}@[a-z0-9][a-z0-9-]{0,62}\.iam\.gserviceaccount\.com$/;
+const GSC_FETCH_TIMEOUT_MS = 8000;
+
+interface GscStoredConnection {
+  serviceAccountEmail: string;
+  propertyUrl: string;
+  siteUrl: string;
+  permissionLevel: string;
+  verifiedAt: string;
+}
+
+type GscVerifyResult =
+  | { ok: true; serviceAccountEmail: string; propertyUrl: string; siteUrl: string; permissionLevel: string }
+  | { ok: false; status: number; code: string; vi: string; en: string };
+
+function gscFail(status: number, code: string, vi: string, en: string): GscVerifyResult {
+  return { ok: false, status, code, vi, en };
+}
+
+/** `https://shday.app` → `https://shday.app/`; `sc-domain:shday.app` kept as-is. */
+function normalizeGscProperty(input: string): string | null {
+  const s = input.trim();
+  if (/^sc-domain:[a-z0-9.-]+\.[a-z]{2,}$/i.test(s)) return s.toLowerCase();
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    if (u.search || u.hash || u.username || u.password) return null;
+    const path = u.pathname.endsWith('/') ? u.pathname : `${u.pathname}/`;
+    return `${u.protocol}//${u.host.toLowerCase()}${path}`;
+  } catch {
+    return null;
+  }
+}
+
+/** The other GSC property form for the same host (URL-prefix ↔ Domain property). */
+function alternateGscProperty(property: string): string | null {
+  if (property.startsWith('sc-domain:')) return `https://${property.slice('sc-domain:'.length)}/`;
+  try {
+    const u = new URL(property);
+    return u.pathname === '/' ? `sc-domain:${u.hostname}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyGscConnection(env: Env, rawEmail: string, rawProperty: string): Promise<GscVerifyResult> {
+  const saEmail = rawEmail.trim().toLowerCase();
+  if (!GSC_SA_EMAIL_RE.test(saEmail)) {
+    return gscFail(400, 'GSC_BAD_EMAIL',
+      'Email Service Account không đúng định dạng. Email hợp lệ có dạng ten-sa@ten-project.iam.gserviceaccount.com.',
+      'Invalid Service Account email. Expected name@project.iam.gserviceaccount.com.');
+  }
+  const property = normalizeGscProperty(rawProperty);
+  if (!property) {
+    return gscFail(400, 'GSC_BAD_PROPERTY',
+      'URL thuộc tính GSC không hợp lệ. Hãy dùng dạng https://shday.app hoặc sc-domain:shday.app.',
+      'Invalid GSC property URL. Use https://shday.app or sc-domain:shday.app.');
+  }
+  const creds = readGoogleSaCredentials(env, ['GSC_SA_JSON', 'GOOGLE_SHEETS_SA_JSON']);
+  if (!creds.ok) {
+    return creds.reason === 'missing'
+      ? gscFail(503, 'GSC_NO_CREDENTIALS',
+        'Server chưa có khóa Service Account. Cần đặt secret GSC_SA_JSON (JSON key của Service Account) trên Cloudflare Pages rồi deploy lại.',
+        'The server has no Service Account key. Set the GSC_SA_JSON secret (the Service Account JSON key) on Cloudflare Pages and redeploy.')
+      : gscFail(503, 'GSC_BAD_CREDENTIALS',
+        `Khóa Service Account trên server bị lỗi: ${creds.detail}`,
+        `The server Service Account key is malformed: ${creds.detail}`);
+  }
+  if (creds.email.toLowerCase() !== saEmail) {
+    return gscFail(422, 'GSC_EMAIL_MISMATCH',
+      `Email bạn nhập không khớp Service Account đang cấu hình trên server (${creds.email}). Hãy nhập đúng email này, hoặc thay secret trên server bằng khóa của Service Account bạn muốn dùng.`,
+      `The email does not match the Service Account configured on the server (${creds.email}). Enter that email, or replace the server secret with the key of the Service Account you want.`);
+  }
+  const token = await googleAccessTokenFor(creds.email, creds.pem, GSC_SCOPE);
+  if (!token.ok) {
+    return gscFail(502, 'GSC_TOKEN_FAILED',
+      `Google từ chối cấp quyền cho Service Account (khóa có thể đã bị xoá hoặc thu hồi). Chi tiết: ${token.detail}`,
+      `Google refused to authorize the Service Account (the key may be deleted or revoked). Details: ${token.detail}`);
+  }
+
+  const candidates = [property, alternateGscProperty(property)].filter((c): c is string => Boolean(c));
+  let lastFail: GscVerifyResult | null = null;
+  for (const candidate of candidates) {
+    let resp: Response;
+    try {
+      resp = await fetch(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(candidate)}`, {
+        headers: { authorization: `Bearer ${token.token}` },
+        signal: AbortSignal.timeout(GSC_FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      return gscFail(504, 'GSC_TIMEOUT',
+        'Google Search Console không phản hồi kịp. Vui lòng thử lại sau ít phút.',
+        'Google Search Console did not respond in time. Please try again in a few minutes.');
+    }
+    const body = (await resp.json().catch(() => ({}))) as {
+      siteUrl?: string;
+      permissionLevel?: string;
+      error?: { message?: string; status?: string; details?: Array<{ reason?: string }> };
+    };
+    if (resp.ok) {
+      const level = body.permissionLevel || '';
+      if (level && level !== 'siteUnverifiedUser') {
+        return { ok: true, serviceAccountEmail: creds.email, propertyUrl: property, siteUrl: body.siteUrl || candidate, permissionLevel: level };
+      }
+      lastFail = gscFail(422, 'GSC_UNVERIFIED',
+        `Service Account đã được thêm nhưng thuộc tính ${candidate} chưa được xác minh quyền sở hữu trong Google Search Console.`,
+        `The Service Account was added, but property ${candidate} is not ownership-verified in Google Search Console.`);
+      continue;
+    }
+    const message = body.error?.message || '';
+    const reasons = (body.error?.details ?? []).map((d) => d.reason || '').join(' ');
+    if (resp.status === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used|is disabled/i.test(`${reasons} ${message}`)) {
+      const enableUrl = message.match(/https:\/\/console\.developers\.google\.com\/[^\s"]+/)?.[0]?.replace(/[.,)]+$/, '') ?? '';
+      return gscFail(422, 'GSC_API_DISABLED',
+        `Google Search Console API chưa được bật trong Google Cloud project của Service Account. Hãy bật "Google Search Console API"${enableUrl ? ` tại ${enableUrl}` : ''} rồi thử lại sau vài phút.`,
+        `The Google Search Console API is not enabled in the Service Account's Google Cloud project. Enable "Google Search Console API"${enableUrl ? ` at ${enableUrl}` : ''} and retry in a few minutes.`);
+    }
+    if (resp.status === 403 || resp.status === 404) {
+      lastFail = gscFail(422, 'GSC_NO_ACCESS',
+        `Service Account ${creds.email} chưa có quyền truy cập thuộc tính ${property} trong Google Search Console. Vào GSC → Cài đặt → Người dùng và quyền → Thêm người dùng, dán email này với quyền "Bị hạn chế" hoặc "Đầy đủ".`,
+        `Service Account ${creds.email} has no access to property ${property} in Google Search Console. Go to GSC → Settings → Users and permissions → Add user, paste this email with "Restricted" or "Full" permission.`);
+      continue;
+    }
+    return gscFail(502, 'GSC_UPSTREAM',
+      `Google Search Console trả lỗi HTTP ${resp.status}${message ? `: ${message}` : ''}.`,
+      `Google Search Console returned HTTP ${resp.status}${message ? `: ${message}` : ''}.`);
+  }
+  return lastFail ?? gscFail(502, 'GSC_UPSTREAM', 'Không xác minh được thuộc tính GSC.', 'Could not verify the GSC property.');
+}
+
+async function readGscConnection(env: Env): Promise<GscStoredConnection | null> {
+  if (!env.PINNOTE_DB) return null;
+  try {
+    const row = await env.PINNOTE_DB.prepare('SELECT value FROM ui_settings WHERE key = ?').bind(GSC_SETTINGS_KEY).first<{ value: string }>();
+    if (!row?.value) return null;
+    const parsed = JSON.parse(row.value) as Partial<GscStoredConnection>;
+    if (!parsed.serviceAccountEmail || !parsed.propertyUrl) return null;
+    return {
+      serviceAccountEmail: parsed.serviceAccountEmail,
+      propertyUrl: parsed.propertyUrl,
+      siteUrl: parsed.siteUrl || parsed.propertyUrl,
+      permissionLevel: parsed.permissionLevel || '',
+      verifiedAt: parsed.verifiedAt || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function writeGscConnection(env: Env, record: GscStoredConnection): Promise<boolean> {
+  if (!env.PINNOTE_DB) return false;
+  try {
+    await env.PINNOTE_DB.prepare(
+      `INSERT INTO ui_settings (key, value, updated_at) VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    ).bind(GSC_SETTINGS_KEY, JSON.stringify(record)).run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function gscFailResponse(result: Extract<GscVerifyResult, { ok: false }>, lang: ApiLang): Response {
+  return json({ ok: false, error: { code: result.code, message: lang === 'en' ? result.en : result.vi } }, result.status);
+}
+
+/**
+ * POST /api/admin/gsc/verify (Admin SSO) — body { serviceAccountEmail, propertyUrl }.
+ * Real check: server SA key → OAuth token (webmasters.readonly) → Search
+ * Console sites.get. Only a success is persisted (D1 ui_settings.gsc_connection).
+ */
+async function handleAdminGscVerify(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const lang = requestLang(request);
+  let body: Record<string, unknown> = {};
+  try {
+    body = JSON.parse(await request.text()) as Record<string, unknown>;
+  } catch {
+    return err(400, 'BAD_JSON', 'Body không phải JSON hợp lệ.', 'Body is not valid JSON.', lang);
+  }
+  const email = typeof body.serviceAccountEmail === 'string' ? body.serviceAccountEmail.slice(0, 200) : '';
+  const property = typeof body.propertyUrl === 'string' ? body.propertyUrl.slice(0, 200) : '';
+  const result = await verifyGscConnection(env, email, property);
+  if (!result.ok) return gscFailResponse(result, lang);
+  const record: GscStoredConnection = {
+    serviceAccountEmail: result.serviceAccountEmail,
+    propertyUrl: result.propertyUrl,
+    siteUrl: result.siteUrl,
+    permissionLevel: result.permissionLevel,
+    verifiedAt: new Date().toISOString(),
+  };
+  const persisted = await writeGscConnection(env, record);
+  return json({ ok: true, data: { connected: true, persisted, ...record } });
+}
+
+/**
+ * GET /api/admin/gsc/status (Admin SSO) — re-verifies the saved connection
+ * live against the Search Console API, so a revoked key or removed user
+ * drops back to "not connected" instead of showing a stale badge.
+ */
+async function handleAdminGscStatus(request: Request, env: Env): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const lang = requestLang(request);
+  const saved = await readGscConnection(env);
+  if (!saved) {
+    return json({ ok: true, data: { connected: false, serviceAccountEmail: '', propertyUrl: '', siteUrl: '', permissionLevel: '', verifiedAt: '' } });
+  }
+  const result = await verifyGscConnection(env, saved.serviceAccountEmail, saved.propertyUrl);
+  if (!result.ok) {
+    return json({
+      ok: true,
+      data: {
+        connected: false,
+        ...saved,
+        error: { code: result.code, message: lang === 'en' ? result.en : result.vi },
+      },
+    });
+  }
+  const record: GscStoredConnection = {
+    serviceAccountEmail: result.serviceAccountEmail,
+    propertyUrl: result.propertyUrl,
+    siteUrl: result.siteUrl,
+    permissionLevel: result.permissionLevel,
+    verifiedAt: new Date().toISOString(),
+  };
+  await writeGscConnection(env, record);
+  return json({ ok: true, data: { connected: true, ...record } });
 }
 
 /**
@@ -2992,6 +3260,8 @@ export default {
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+      if (url.pathname === '/api/admin/gsc/status' && request.method === 'GET') return await handleAdminGscStatus(request, env);
+      if (url.pathname === '/api/admin/gsc/verify' && request.method === 'POST') return await handleAdminGscVerify(request, env);
       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
       if (url.pathname === '/api/i18n/sync-from-sheet' && request.method === 'POST') return await handleSyncUiTranslationsFromSheet(request, env);
       if (url.pathname === '/api/i18n' && request.method === 'GET') return await handleUiTranslations(env, url);

@@ -543,7 +543,8 @@ export function createInitialAdminState(): AdminStoreState {
     analyticsConfig: {
       ga4MeasurementId: '',
       gscVerificationToken: '',
-      gscPropertyUrl: '',
+      gscServiceAccountEmail: '',
+      gscPropertyUrl: 'https://shday.app',
       lastSavedAt: null,
     },
     searchQueries: [],

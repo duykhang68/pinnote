@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   Activity,
@@ -31,12 +31,36 @@ const BucketBar: React.FC<{ bucket: DemographicBucket; locale?: 'vi' | 'en' }> =
   </div>
 );
 import {
-  extractGscToken,
   isValidGa4Id,
-  isValidGscToken,
   isValidPropertyUrl,
   normalizeGa4Id,
 } from '../../lib/analyticsInjector';
+
+const DEFAULT_GSC_PROPERTY = 'https://shday.app';
+const SA_EMAIL_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}@[a-z0-9][a-z0-9-]{0,62}\.iam\.gserviceaccount\.com$/i;
+
+/** Server-verified GSC state — "connected" only ever comes from the API. */
+interface GscServerState {
+  phase: 'checking' | 'connected' | 'disconnected';
+  siteUrl: string;
+  permissionLevel: string;
+  verifiedAt: string;
+  message: string;
+}
+
+interface GscApiPayload {
+  ok?: boolean;
+  data?: {
+    connected?: boolean;
+    serviceAccountEmail?: string;
+    propertyUrl?: string;
+    siteUrl?: string;
+    permissionLevel?: string;
+    verifiedAt?: string;
+    error?: { code?: string; message?: string };
+  };
+  error?: { code?: string; message?: string };
+}
 
 interface AdminAnalyticsPanelProps {
   adminState: AdminStoreState;
@@ -57,12 +81,124 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
   );
   const [ga4Input, setGa4Input] = useState(adminState.analyticsConfig.ga4MeasurementId);
-  const [gscTokenInput, setGscTokenInput] = useState(
-    adminState.analyticsConfig.gscVerificationToken
+  const [gscEmailInput, setGscEmailInput] = useState(
+    adminState.analyticsConfig.gscServiceAccountEmail ?? ''
   );
   const [gscPropertyInput, setGscPropertyInput] = useState(
-    adminState.analyticsConfig.gscPropertyUrl
+    adminState.analyticsConfig.gscPropertyUrl || DEFAULT_GSC_PROPERTY
   );
+  const [gscState, setGscState] = useState<GscServerState>({
+    phase: 'checking',
+    siteUrl: '',
+    permissionLevel: '',
+    verifiedAt: '',
+    message: '',
+  });
+  const [gscBusy, setGscBusy] = useState(false);
+  const apiLang = locale === 'en' ? 'en' : 'vi';
+
+  const getAdminToken = useCallback(async (): Promise<string | null> => {
+    try {
+      const { getFirebaseIdToken } = await import('../../lib/googleAuth');
+      return await getFirebaseIdToken();
+    } catch {
+      return null;
+    }
+  }, []);
+
+  // On mount: ask the server, which re-verifies the saved connection live.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const token = await getAdminToken();
+      if (!token) {
+        if (!cancelled) {
+          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: pick({ vi: 'Chưa đăng nhập Admin nên chưa kiểm tra được kết nối GSC.', en: 'Admin is not signed in, so the GSC connection could not be checked.' }) });
+        }
+        return;
+      }
+      try {
+        const resp = await fetch('/api/admin/gsc/status', {
+          headers: { Authorization: `Bearer ${token}`, 'Accept-Language': apiLang },
+        });
+        const payload = (await resp.json().catch(() => ({}))) as GscApiPayload;
+        if (cancelled) return;
+        const data = payload.data;
+        if (!resp.ok || !payload.ok || !data) {
+          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: payload.error?.message || pick({ vi: `Không đọc được trạng thái GSC (HTTP ${resp.status}).`, en: `Could not read GSC status (HTTP ${resp.status}).` }) });
+          return;
+        }
+        if (data.serviceAccountEmail) setGscEmailInput((cur) => cur || data.serviceAccountEmail || '');
+        if (data.propertyUrl) setGscPropertyInput(data.propertyUrl.replace(/\/$/, ''));
+        setGscState({
+          phase: data.connected ? 'connected' : 'disconnected',
+          siteUrl: data.siteUrl ?? '',
+          permissionLevel: data.permissionLevel ?? '',
+          verifiedAt: data.verifiedAt ?? '',
+          message: data.connected ? '' : data.error?.message ?? '',
+        });
+      } catch {
+        if (!cancelled) {
+          setGscState({ phase: 'disconnected', siteUrl: '', permissionLevel: '', verifiedAt: '', message: pick({ vi: 'Không kết nối được máy chủ để kiểm tra GSC.', en: 'Could not reach the server to check GSC.' }) });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleVerifyGsc = async () => {
+    const email = gscEmailInput.trim().toLowerCase();
+    const property = gscPropertyInput.trim() || DEFAULT_GSC_PROPERTY;
+    if (!SA_EMAIL_PATTERN.test(email)) {
+      setGscState((prev) => ({ ...prev, phase: prev.phase === 'connected' ? 'connected' : 'disconnected', message: pick({ vi: 'Email Service Account không đúng định dạng …@….iam.gserviceaccount.com.', en: 'The Service Account email must look like …@….iam.gserviceaccount.com.' }) }));
+      return;
+    }
+    if (!isValidPropertyUrl(property)) {
+      setGscState((prev) => ({ ...prev, phase: prev.phase === 'connected' ? 'connected' : 'disconnected', message: pick({ vi: 'URL thuộc tính GSC không hợp lệ. Dùng https://shday.app hoặc sc-domain:shday.app.', en: 'Invalid GSC property URL. Use https://shday.app or sc-domain:shday.app.' }) }));
+      return;
+    }
+    setGscBusy(true);
+    try {
+      const token = await getAdminToken();
+      if (!token) {
+        setGscState((prev) => ({ ...prev, message: pick({ vi: 'Chưa đăng nhập Admin.', en: 'Admin not signed in.' }) }));
+        return;
+      }
+      const resp = await fetch('/api/admin/gsc/verify', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Accept-Language': apiLang },
+        body: JSON.stringify({ serviceAccountEmail: email, propertyUrl: property }),
+      });
+      const payload = (await resp.json().catch(() => ({}))) as GscApiPayload;
+      const data = payload.data;
+      if (resp.ok && payload.ok && data?.connected) {
+        setGscState({ phase: 'connected', siteUrl: data.siteUrl ?? '', permissionLevel: data.permissionLevel ?? '', verifiedAt: data.verifiedAt ?? '', message: '' });
+        setGscEmailInput(email);
+        onSaveAnalyticsConfig({
+          ...adminState.analyticsConfig,
+          gscServiceAccountEmail: email,
+          gscPropertyUrl: property,
+          lastSavedAt: new Date().toISOString(),
+        });
+        onToast(pick({ vi: `Đã kết nối GSC: ${data.siteUrl ?? property}`, en: `GSC connected: ${data.siteUrl ?? property}` }));
+        return;
+      }
+      // A failed attempt never flips the badge to connected; a previously
+      // verified connection stays as the server still has it saved.
+      setGscState((prev) => ({
+        ...prev,
+        phase: prev.phase === 'connected' ? 'connected' : 'disconnected',
+        message: payload.error?.message || pick({ vi: `Kiểm tra GSC thất bại (HTTP ${resp.status}).`, en: `GSC check failed (HTTP ${resp.status}).` }),
+      }));
+    } catch {
+      setGscState((prev) => ({ ...prev, message: pick({ vi: 'Không kết nối được máy chủ để kiểm tra GSC.', en: 'Could not reach the server to check GSC.' }) }));
+    } finally {
+      setGscBusy(false);
+    }
+  };
 
   const maxRev = Math.max(...insights.monthlySeries.map((m) => m.revenue), 1);
   const sparkPoints = insights.monthlySeries
@@ -76,15 +212,15 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
     const normalizedGa4 = normalizeGa4Id(ga4Input);
-    const cleanedGscToken = extractGscToken(gscTokenInput);
+    const trimmedEmail = gscEmailInput.trim().toLowerCase();
     const trimmedProperty = gscPropertyInput.trim();
 
     if (!isValidGa4Id(normalizedGa4)) {
       onToast(pick({ vi: 'GA4 ID không hợp lệ. Định dạng: G-XXXXXXXXXX (hoặc để trống).', en: 'Invalid GA4 ID. Expected format: G-XXXXXXXXXX (or leave empty).' }));
       return;
     }
-    if (!isValidGscToken(cleanedGscToken)) {
-      onToast(pick({ vi: 'Token xác thực GSC không hợp lệ. Dán meta tag hoặc token chữ-số.', en: 'Invalid GSC verification token. Paste the meta tag or alphanumeric token.' }));
+    if (trimmedEmail && !SA_EMAIL_PATTERN.test(trimmedEmail)) {
+      onToast(pick({ vi: 'Email Service Account không đúng định dạng …@….iam.gserviceaccount.com.', en: 'The Service Account email must look like …@….iam.gserviceaccount.com.' }));
       return;
     }
     if (!isValidPropertyUrl(trimmedProperty)) {
@@ -92,18 +228,20 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
       return;
     }
 
+    // Saving never marks GSC connected — only "Check & Connect" (server-verified) does.
     onSaveAnalyticsConfig({
+      ...adminState.analyticsConfig,
       ga4MeasurementId: normalizedGa4,
-      gscVerificationToken: cleanedGscToken,
+      gscServiceAccountEmail: trimmedEmail,
       gscPropertyUrl: trimmedProperty,
       lastSavedAt: new Date().toISOString(),
     });
     setGa4Input(normalizedGa4);
-    setGscTokenInput(cleanedGscToken);
+    setGscEmailInput(trimmedEmail);
   };
 
   const ga4Connected = Boolean(adminState.analyticsConfig.ga4MeasurementId);
-  const gscConnected = Boolean(adminState.analyticsConfig.gscVerificationToken);
+  const gscConnected = gscState.phase === 'connected';
 
   return (
     <div className="space-y-4">
@@ -307,7 +445,11 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
                 border: '1px solid #DADCE0',
               }}
             >
-              GSC: {gscConnected ? pick({ vi: 'META ĐANG MỞ', en: 'META ACTIVE' }) : pick({ vi: 'CHỜ KẾT NỐI', en: 'STANDBY' })}
+              GSC: {gscState.phase === 'checking'
+                ? pick({ vi: 'ĐANG KIỂM TRA', en: 'CHECKING' })
+                : gscConnected
+                  ? pick({ vi: 'ĐÃ KẾT NỐI', en: 'CONNECTED' })
+                  : pick({ vi: 'CHỜ KẾT NỐI', en: 'STANDBY' })}
             </span>
           </div>
         </div>
@@ -339,24 +481,59 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
               type="text"
               value={gscPropertyInput}
               onChange={(e) => setGscPropertyInput(e.target.value)}
-              placeholder="https://pinnote.app or sc-domain:pinnote.app"
+              placeholder="https://shday.app · sc-domain:shday.app"
               className="w-full min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
             />
           </label>
         </div>
 
-        <label className="space-y-1 block">
-          <span className="text-[11px] font-bold text-[#202124]">
-            {pick({ vi: 'Meta tag xác thực GSC hoặc content token', en: 'GSC Verification Meta Tag or Content Token' })}
-          </span>
-          <input
-            type="text"
-            value={gscTokenInput}
-            onChange={(e) => setGscTokenInput(e.target.value)}
-            placeholder={pick({ vi: 'Dán token hoặc meta tag xác thực', en: 'Paste token or <meta name="google-site-verification" content="..." />' })}
-            className="w-full min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
-          />
-        </label>
+        <div className="space-y-1.5">
+          <label className="space-y-1 block">
+            <span className="text-[11px] font-bold text-[#202124]">
+              {pick({ vi: 'Email Service Account GSC', en: 'GSC Service Account Email' })}
+            </span>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                spellCheck={false}
+                value={gscEmailInput}
+                onChange={(e) => setGscEmailInput(e.target.value)}
+                placeholder="ten-sa@ten-project.iam.gserviceaccount.com"
+                className="flex-1 min-w-0 min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+              />
+              <button
+                type="button"
+                onClick={() => void handleVerifyGsc()}
+                disabled={gscBusy}
+                className="min-h-[38px] w-full sm:w-[168px] shrink-0 px-3 bg-white hover:bg-[#F8F9FA] text-[#137333] border border-[#137333] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-wait"
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span>{gscBusy ? pick({ vi: 'Đang kiểm tra…', en: 'Checking…' }) : pick({ vi: 'Kiểm tra & Kết nối', en: 'Check & Connect' })}</span>
+              </button>
+            </div>
+          </label>
+          <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+            {pick({ vi: 'Chỉ nhập email. Khóa JSON của Service Account nằm ở secret phía server, không bao giờ dán vào đây. Thêm email này vào GSC → Cài đặt → Người dùng và quyền trước khi kiểm tra.', en: 'Enter the email only. The Service Account JSON key lives in a server-side secret and is never pasted here. Add this email under GSC → Settings → Users and permissions before checking.' })}
+          </p>
+          <p
+            role="status"
+            aria-live="polite"
+            className={`m-0 min-h-[30px] text-[10px] leading-snug ${gscState.phase === 'connected' && !gscState.message ? 'text-[#137333]' : gscState.message ? 'text-[#EA4335]' : 'text-[#5F6368]'}`}
+          >
+            {gscState.phase === 'checking'
+              ? pick({ vi: 'Đang kiểm tra kết nối GSC với máy chủ…', en: 'Checking the GSC connection with the server…' })
+              : gscState.message
+                ? gscState.message
+                : gscConnected
+                  ? pick({
+                      vi: `Đã xác minh qua Search Console API: ${gscState.siteUrl} · quyền ${gscState.permissionLevel}${gscState.verifiedAt ? ` · ${new Date(gscState.verifiedAt).toLocaleString()}` : ''}`,
+                      en: `Verified via the Search Console API: ${gscState.siteUrl} · permission ${gscState.permissionLevel}${gscState.verifiedAt ? ` · ${new Date(gscState.verifiedAt).toLocaleString()}` : ''}`,
+                    })
+                  : pick({ vi: 'Chưa kết nối GSC.', en: 'GSC is not connected yet.' })}
+          </p>
+        </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono-num text-[10px] text-[#5F6368]">
