@@ -99,6 +99,76 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.68+481.f6f3647] — 5 commits lên production
+<!-- deploy-entry sha=f6f36471228db64acda6e93fabb83e548da8b9d7 version=v2026.12.12.68+481.f6f3647 run=48985200762 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 21:24:41 GMT+7 (2026-12-12T14:24:41.253Z)
+- **Commit deploy:** `f6f36471228db64acda6e93fabb83e548da8b9d7` (ordinal 481)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48985200762 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 5 commit · 13 file thay đổi · +2128 / −502 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `aa28a81` (payments) temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/press copy [PRM-238]
+- `f6f3647` (admin) Admin Zone nav — search on top, Category grid, Category > Sub-category single page, public shortcuts at bottom [PRM-239]
+
+**docs**
+
+- `290bdf4` (changelog) record successful Cloudflare deploy dd2258e [PRM-237] [skip ci]
+- `6c26c16` (techblog) publish 0075 pinnote quick capture [PRM-237] [skip ci]
+- `0418483` (techblog) publish 0076 hide QR, Polar only [PRM-238] [skip ci]
+
+Chi tiết từ body commit `6c26c16`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `aa28a81`:
+
+- - src/lib/vietQR.ts: QR_PAYMENT_ENABLED = false; QR code paths kept intact.
+- - /checkout: Polar default, single 48px Polar channel row (CLS 0), no
+- VietQR equivalent line, 100%-promo unlock moved into the Polar panel.
+- - /pricing: QR selector/form hidden; FAQ, student, security and
+- activation copy now Polar-only.
+- - Copy: Polar blog (VI+EN), English-first press release, promo toast.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `0418483`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `f6f3647`:
+
+- - Data-driven adminCategories (4 categories, 21 sub-views — none removed;
+- /admin/* deep-link slugs unchanged).
+- - Search in the masthead filters categories + subs + quick actions; results
+- in an absolute dropdown (CLS 0), Enter opens first, Esc clears.
+- - 64px category tiles, 44px breadcrumb with back button, 44px sub tiles.
+- - Public app shortcuts grid moved below the admin work area.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 125 | 0 |
+| M | `coding.md` | 1245 | 0 |
+| A | `content/internal-techblog/0075-pinnote-quick-capture-prm237.md` | 44 | 0 |
+| A | `content/internal-techblog/0076-hide-qr-polar-only-prm238.md` | 41 | 0 |
+| M | `src/App.tsx` | 2 | 2 |
+| M | `src/components/AdminZoneView.tsx` | 298 | 459 |
+| M | `src/components/CheckoutView.tsx` | 62 | 17 |
+| M | `src/components/ProUpgradeView.tsx` | 33 | 17 |
+| M | `src/content/blog-dang-ky-polar-sh-o-viet-nam.en.md` | 2 | 2 |
+| M | `src/content/blog-dang-ky-polar-sh-o-viet-nam.md` | 2 | 2 |
+| M | `src/lib/adminStore.ts` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 263 | 1 |
+| M | `src/lib/vietQR.ts` | 10 | 1 |
+
 ## [v2026.12.12.67+476.dd2258e] — 9 commits lên production
 <!-- deploy-entry sha=dd2258e7981a872fd7cdc12c39a38938ac816a6c version=v2026.12.12.67+476.dd2258e run=48984269488 -->
 

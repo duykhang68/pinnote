@@ -6,9 +6,152 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T14:15:21.291Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T14:24:41.283Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f6f3647",
+  "version": "v2026.12.12.68+481.f6f3647",
+  "publicVersion": "v2026.12.12.68",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 21:24:41 GMT+7",
+  "recordedAtIso": "2026-12-12T14:24:41.253Z",
+  "sha": "f6f36471228db64acda6e93fabb83e548da8b9d7",
+  "shortSha": "f6f3647",
+  "ordinal": 481,
+  "runId": "48985200762",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48985200762",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 5,
+  "fileCount": 13,
+  "additions": 2128,
+  "deletions": 502,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "aa28a81",
+    "type": "feat",
+    "scope": "payments",
+    "label": "temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/press copy [PRM-238]",
+    "body": "- src/lib/vietQR.ts: QR_PAYMENT_ENABLED = false; QR code paths kept intact.\n- /checkout: Polar default, single 48px Polar channel row (CLS 0), no\nVietQR equivalent line, 100%-promo unlock moved into the Polar panel.\n- /pricing: QR selector/form hidden; FAQ, student, security and\nactivation copy now Polar-only.\n- Copy: Polar blog (VI+EN), English-first press release, promo toast.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "f6f3647",
+    "type": "feat",
+    "scope": "admin",
+    "label": "Admin Zone nav — search on top, Category grid, Category > Sub-category single page, public shortcuts at bottom [PRM-239]",
+    "body": "- Data-driven adminCategories (4 categories, 21 sub-views — none removed;\n/admin/* deep-link slugs unchanged).\n- Search in the masthead filters categories + subs + quick actions; results\nin an absolute dropdown (CLS 0), Enter opens first, Esc clears.\n- 64px category tiles, 44px breadcrumb with back button, 44px sub tiles.\n- Public app shortcuts grid moved below the admin work area.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "290bdf4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy dd2258e [PRM-237] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6c26c16",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0075 pinnote quick capture [PRM-237] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0418483",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0076 hide QR, Polar only [PRM-238] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 125,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1245,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0075-pinnote-quick-capture-prm237.md",
+    "additions": 44,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0076-hide-qr-polar-only-prm238.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 298,
+    "deletions": 459
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 62,
+    "deletions": 17
+   },
+   {
+    "status": "M",
+    "path": "src/components/ProUpgradeView.tsx",
+    "additions": 33,
+    "deletions": 17
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-dang-ky-polar-sh-o-viet-nam.en.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-dang-ky-polar-sh-o-viet-nam.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 263,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/vietQR.ts",
+    "additions": 10,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "dd2258e7981a872fd7cdc12c39a38938ac816a6c"
+ },
  {
   "id": "deploy-dd2258e",
   "version": "v2026.12.12.67+476.dd2258e",
@@ -19760,6 +19903,23 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-f6f3647",
+  "version": "v2026.12.12.68",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Thanh toán — temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/p…",
+  "titleEn": "Payments — temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/pre…",
+  "changesVi": [
+   "Thanh toán — temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/press copy [PRM-238]",
+   "Admin — Admin Zone nav — search on top, Category grid, Category > Sub-category single page, public shortcuts at bottom [PRM-239]"
+  ],
+  "changesEn": [
+   "Payments — temporarily hide QR/VietQR checkout behind QR_PAYMENT_ENABLED flag — Polar only; sync FAQ/blog/press copy [PRM-238]",
+   "Admin — Admin Zone nav — search on top, Category grid, Category > Sub-category single page, public shortcuts at bottom [PRM-239]"
+  ],
+  "sourceSha": "f6f36471228db64acda6e93fabb83e548da8b9d7",
+  "sourceShortSha": "f6f3647"
+ },
  {
   "id": "auto-dd2258e",
   "version": "v2026.12.12.67",
