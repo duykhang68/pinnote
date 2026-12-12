@@ -99,6 +99,61 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.58+449.b39f27c] — 2 commits lên production
+<!-- deploy-entry sha=b39f27c2515a551d23c93adecf53359eed7c1457 version=v2026.12.12.58+449.b39f27c run=48964823110 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 17:45:40 GMT+7 (2026-12-12T10:45:40.081Z)
+- **Commit deploy:** `b39f27c2515a551d23c93adecf53359eed7c1457` (ordinal 449)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48964823110 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 16 file thay đổi · +657 / −22 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `b39f27c` (seo) iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]
+
+**docs**
+
+- `5b7f534` (changelog) record successful Cloudflare deploy f49629f [skip ci]
+
+Chi tiết từ body commit `b39f27c`:
+
+- - AdminSeoInsightsTab: resolve '/' via parseLocationRoute (was hardcoded
+- private 'notes' tab) and score posts against resolved bodies
+- (resolvePostBody) instead of empty seed bodies.
+- - Homepage description: add a natural Vietnamese sentence carrying all
+- three target phrases (seoEngine, index.html, OG script, og-routes.json).
+- - 4 iPhone Duo posts: cross-linked Đọc thêm / Related reading (VI+EN).
+- - OG script: crawler-stub descriptions strip Markdown and cut at a word
+- boundary (≤160 chars).
+- Coverage KPI 0% -> 100%; each phrase in 4/10 posts.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `coding.md` | 424 | 0 |
+| M | `index.html` | 1 | 1 |
+| M | `scripts/generate_og_images.py` | 16 | 2 |
+| M | `scripts/og-routes.json` | 11 | 11 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 32 | 6 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 8 | 0 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 8 | 0 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 8 | 0 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 8 | 0 |
+| M | `src/content/blog-pinnote-iphone-duo-note-taking-app.en.md` | 13 | 0 |
+| M | `src/content/blog-pinnote-iphone-duo-note-taking-app.md` | 13 | 0 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 8 | 0 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 8 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/seoEngine.ts` | 1 | 1 |
+
 ## [v2026.12.12.57+447.f49629f] — 2 commits lên production
 <!-- deploy-entry sha=f49629f8264cab4c6dc04a6f8f23a71dfd0234d9 version=v2026.12.12.57+447.f49629f run=48951041459 -->
 

@@ -6,9 +6,149 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T08:13:33.884Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T10:45:40.127Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-b39f27c",
+  "version": "v2026.12.12.58+449.b39f27c",
+  "publicVersion": "v2026.12.12.58",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 17:45:40 GMT+7",
+  "recordedAtIso": "2026-12-12T10:45:40.081Z",
+  "sha": "b39f27c2515a551d23c93adecf53359eed7c1457",
+  "shortSha": "b39f27c",
+  "ordinal": 449,
+  "runId": "48964823110",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48964823110",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 16,
+  "additions": 657,
+  "deletions": 22,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "b39f27c",
+    "type": "feat",
+    "scope": "seo",
+    "label": "iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]",
+    "body": "- AdminSeoInsightsTab: resolve '/' via parseLocationRoute (was hardcoded\nprivate 'notes' tab) and score posts against resolved bodies\n(resolvePostBody) instead of empty seed bodies.\n- Homepage description: add a natural Vietnamese sentence carrying all\nthree target phrases (seoEngine, index.html, OG script, og-routes.json).\n- 4 iPhone Duo posts: cross-linked Đọc thêm / Related reading (VI+EN).\n- OG script: crawler-stub descriptions strip Markdown and cut at a word\nboundary (≤160 chars).\nCoverage KPI 0% -> 100%; each phrase in 4/10 posts.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "5b7f534",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f49629f [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 424,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "index.html",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "scripts/generate_og_images.py",
+    "additions": 16,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 11,
+    "deletions": 11
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 32,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-ghi-chu-cho-iphone-duo.en.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-ghi-chu-cho-iphone-duo.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-thich-hop-voi-iphone-duo.en.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-thich-hop-voi-iphone-duo.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-pinnote-iphone-duo-note-taking-app.en.md",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-pinnote-iphone-duo-note-taking-app.md",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-ung-dung-note-cho-duo-iphone.en.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-ung-dung-note-cho-duo-iphone.md",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 1,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f49629f8264cab4c6dc04a6f8f23a71dfd0234d9"
+ },
  {
   "id": "deploy-f49629f",
   "version": "v2026.12.12.57+447.f49629f",
@@ -18567,6 +18707,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-b39f27c",
+  "version": "v2026.12.12.58",
+  "releaseDate": "2026-12-12",
+  "titleVi": "SEO — iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]",
+  "titleEn": "Seo — iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]",
+  "changesVi": [
+   "SEO — iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]"
+  ],
+  "changesEn": [
+   "Seo — iPhone Duo keyword coverage — fix checker, homepage meta, 4 Duo posts [PRM-229]"
+  ],
+  "sourceSha": "b39f27c2515a551d23c93adecf53359eed7c1457",
+  "sourceShortSha": "b39f27c"
+ },
  {
   "id": "auto-2ff18f1",
   "version": "v2026.12.12.55",
