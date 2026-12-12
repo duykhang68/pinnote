@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.52+436.3905c79] — 2 commits lên production
+<!-- deploy-entry sha=3905c793cdc7738f7bceabdc51d100bb4086a00d version=v2026.12.12.52+436.3905c79 run=48942913529 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 13:42:08 GMT+7 (2026-12-12T06:42:08.931Z)
+- **Commit deploy:** `3905c793cdc7738f7bceabdc51d100bb4086a00d` (ordinal 436)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48942913529 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +108 / −2 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**perf**
+
+- `3905c79` (shell) tall Suspense fallback keeps footer below fold during lazy mount (CLS)
+
+**docs**
+
+- `f0ab8c6` (changelog) record successful Cloudflare deploy 8b75c0b [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 29 | 0 |
+| M | `src/App.tsx` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 78 | 1 |
+
 ## [v2026.12.12.51+434.8b75c0b] — 2 commits lên production
 <!-- deploy-entry sha=8b75c0b8b7d110fd4c29f39e2b13065f715e553d version=v2026.12.12.51+434.8b75c0b run=48942695811 -->
 

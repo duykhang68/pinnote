@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:39:41.393Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:42:08.980Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3905c79",
+  "version": "v2026.12.12.52+436.3905c79",
+  "publicVersion": "v2026.12.12.52",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:42:08 GMT+7",
+  "recordedAtIso": "2026-12-12T06:42:08.931Z",
+  "sha": "3905c793cdc7738f7bceabdc51d100bb4086a00d",
+  "shortSha": "3905c79",
+  "ordinal": 436,
+  "runId": "48942913529",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48942913529",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 108,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "3905c79",
+    "type": "perf",
+    "scope": "shell",
+    "label": "tall Suspense fallback keeps footer below fold during lazy mount (CLS)",
+    "body": ""
+   },
+   {
+    "shortSha": "f0ab8c6",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 8b75c0b [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 78,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "8b75c0b8b7d110fd4c29f39e2b13065f715e553d"
+ },
  {
   "id": "deploy-8b75c0b",
   "version": "v2026.12.12.51+434.8b75c0b",
@@ -18140,6 +18202,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3905c79",
+  "version": "v2026.12.12.52",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Shell — tall Suspense fallback keeps footer below fold during lazy mount (CLS)",
+  "titleEn": "Shell — tall Suspense fallback keeps footer below fold during lazy mount (CLS)",
+  "changesVi": [
+   "Shell — tall Suspense fallback keeps footer below fold during lazy mount (CLS)"
+  ],
+  "changesEn": [
+   "Shell — tall Suspense fallback keeps footer below fold during lazy mount (CLS)"
+  ],
+  "sourceSha": "3905c793cdc7738f7bceabdc51d100bb4086a00d",
+  "sourceShortSha": "3905c79"
+ },
  {
   "id": "auto-8b75c0b",
   "version": "v2026.12.12.51",
