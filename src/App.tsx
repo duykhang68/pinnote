@@ -3006,8 +3006,8 @@ export default function App() {
       }));
       return {
         ok: true,
-        messageVi: `Mã giảm ${discountLabel} đã áp dụng — còn lại $${remaining} (${formatVndFromUsd(remaining)}) thanh toán qua QR để admin duyệt.`,
-        messageEn: `Code applied ${discountLabel} — $${remaining} remains via QR for admin approval.`,
+        messageVi: `Mã giảm ${discountLabel} đã áp dụng — phần còn lại $${remaining} đang chờ admin xác nhận.`,
+        messageEn: `Code applied ${discountLabel} — the remaining $${remaining} is pending admin confirmation.`,
         accessUntil,
       };
     }

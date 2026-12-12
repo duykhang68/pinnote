@@ -111,7 +111,7 @@ Khi sản phẩm đã sẵn sàng, bước kỹ thuật để ứng dụng nhậ
 
 1. Trong **Settings → Developers**, tạo **API Access Token** (bắt đầu bằng `polar_oat_…`). Phân biệt môi trường Sandbox và Production ngay từ đầu — test bằng sandbox trước, thật sau.
 2. Tạo **Webhook endpoint** trỏ về máy chủ của bạn (ví dụ `https://tenmiencuaban.com/api/v1/payments/polar/webhook`) và đăng ký các sự kiện thanh toán thành công (`order.paid`, sự kiện checkout thành công). Lưu **webhook secret** (`polar_whs_…`) — đây là khóa để máy chủ kiểm chứng chữ ký `webhook-id` / `webhook-timestamp` / `webhook-signature` trước khi cấp quyền.
-3. Đặt các biến môi trường cho ứng dụng (ví dụ với PinNote): `POLAR_ENV`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `APP_BASE_URL` và từng `POLAR_PRODUCT_*` theo gói. Khi Product ID còn trống, giao diện thanh toán thẻ sẽ hiện trạng thái “chưa cấu hình” và luồng QR/chuyển khoản vẫn hoạt động bình thường — không gãy quy trình cũ.
+3. Đặt các biến môi trường cho ứng dụng (ví dụ với PinNote): `POLAR_ENV`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `APP_BASE_URL` và từng `POLAR_PRODUCT_*` theo gói. Khi Product ID còn trống, giao diện thanh toán sẽ hiện trạng thái “chưa cấu hình” cho đúng gói đó và gợi ý chọn gói khác — các gói đã cấu hình vẫn thanh toán bình thường.
 
 ## Bước 7 — Test đầu-cuối rồi mới Go Live
 
@@ -131,4 +131,4 @@ Khi sản phẩm đã sẵn sàng, bước kỹ thuật để ứng dụng nhậ
 
 Làm xong các bước trên, bạn có một kênh thu tiền thẻ quốc tế hợp lệ ngay tại Việt Nam mà không cần pháp nhân nước ngoài hay tài khoản Stripe Payments — và ứng dụng của bạn tự kích hoạt gói cho khách ngay khi Polar xác nhận thanh toán.
 
-[Về trang tổng quan thanh toán của PinNote — chọn gói và thử quy trình QR](/pricing) · [Đọc hướng dẫn song ngữ Việt–English của PinNote](/user-guide/paid) · [Quay lại danh sách bài Tech Blog](/blog)
+[Về trang tổng quan thanh toán của PinNote — chọn gói và thanh toán qua Polar](/pricing) · [Đọc hướng dẫn song ngữ Việt–English của PinNote](/user-guide/paid) · [Quay lại danh sách bài Tech Blog](/blog)

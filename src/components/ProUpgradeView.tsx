@@ -33,6 +33,7 @@ import { trackMonetizationEvent } from '../lib/monetizationTracking';
 import { COMPARISON_COLUMNS, COMPARISON_ROWS, formatPlanTierLabel, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
 import { PricingLivePreview } from './PricingLivePreview';
 import { smartJumpToId, useSmartJumpExpand } from '../lib/smartJump';
+import { QR_PAYMENT_ENABLED } from '../lib/vietQR';
 
 
 interface ProUpgradeViewProps {
@@ -81,7 +82,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
   const [selectedPlan, setSelectedPlan] = useState<PricingPlanId>('yearly');
   const [activationProof, setActivationProof] = useState('');
   const [activationError, setActivationError] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+  const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>(QR_PAYMENT_ENABLED ? 'qr' : 'polar');
   const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
   const [polarBusy, setPolarBusy] = useState(false);
   const [polarError, setPolarError] = useState('');
@@ -767,13 +768,21 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                     en: 'Every paid plan binds to your signed-in Google sub/email and syncs to the PWA + Chrome Extension — sign in on another device and your entitlement follows you, no manual key entry.',
                   },
                 },
-                {
-                  q: { vi: 'VietQR kích hoạt nhanh thế nào so với thẻ Polar?', en: 'How fast is VietQR activation vs Polar card?' },
-                  a: {
-                    vi: 'Chuyển khoản VietQR: gửi mã tham chiếu ở /checkout, admin duyệt thủ công rồi quyền lợi mở trên mọi bề mặt. Thẻ quốc tế qua Polar: thanh toán xong webhook tự kích hoạt, không cần chờ duyệt.',
-                    en: 'VietQR transfer: submit your reference at /checkout and an admin approves it manually, then entitlement unlocks everywhere. International card via Polar: the webhook activates automatically after payment — no waiting.',
-                  },
-                },
+                QR_PAYMENT_ENABLED
+                  ? {
+                      q: { vi: 'VietQR kích hoạt nhanh thế nào so với thẻ Polar?', en: 'How fast is VietQR activation vs Polar card?' },
+                      a: {
+                        vi: 'Chuyển khoản VietQR: gửi mã tham chiếu ở /checkout, admin duyệt thủ công rồi quyền lợi mở trên mọi bề mặt. Thẻ quốc tế qua Polar: thanh toán xong webhook tự kích hoạt, không cần chờ duyệt.',
+                        en: 'VietQR transfer: submit your reference at /checkout and an admin approves it manually, then entitlement unlocks everywhere. International card via Polar: the webhook activates automatically after payment — no waiting.',
+                      },
+                    }
+                  : {
+                      q: { vi: 'Thanh toán bằng cách nào và khi nào gói được mở?', en: 'How do I pay, and when does my plan unlock?' },
+                      a: {
+                        vi: 'Thanh toán bằng thẻ quốc tế, Apple Pay hoặc Google Pay qua cổng Polar bảo mật. Thanh toán xong, webhook tự kích hoạt gói cho tài khoản Google của bạn ngay — không cần chờ duyệt, và mọi mini app trong hệ sinh thái shday.app mở khoá cùng lúc.',
+                        en: 'Pay by international card, Apple Pay, or Google Pay through Polar’s secure checkout. Once paid, the webhook activates the plan on your Google account instantly — no approval wait, and every mini app in the shday.app ecosystem unlocks at once.',
+                      },
+                    },
                 {
                   q: { vi: 'Gói 3 thiết bị / hồ sơ dùng được mấy nơi?', en: 'How many devices/profiles does the 3-device plan cover?' },
                   a: {
@@ -784,8 +793,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 {
                   q: { vi: 'Ưu đãi Học sinh/Giáo viên $18/năm xác thực thế nào?', en: 'How is the $18/yr Student/Educator discount verified?' },
                   a: {
-                    vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán thẻ Polar lẫn gửi yêu cầu VietQR.',
-                    en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked at both Polar card checkout and the VietQR request step.',
+                    vi: 'Cần email Google thuộc miền học thuật (*.edu hoặc *.edu.vn). Địa chỉ không hợp lệ sẽ bị chặn ngay ở bước thanh toán Polar.',
+                    en: 'Your Google email must belong to an academic domain (*.edu or *.edu.vn). Non-academic addresses are blocked right at the Polar checkout step.',
                   },
                 },
                 {
@@ -831,8 +840,8 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               <ShieldCheck className="w-3.5 h-3.5 mt-px shrink-0 text-[#137333]" />
               <span>
                 {pick({
-                  vi: 'Bảo mật & minh bạch: thanh toán thẻ chạy trên cổng Polar, webhook ký HMAC chống giả mạo và chống phát lại; chuyển khoản VietQR chỉ xử lý qua hàng đợi duyệt của admin. Không lưu số thẻ trên máy chủ PinNote.',
-                  en: 'Security & transparency: card payments run on Polar, whose webhooks are HMAC-signed and replay-protected; VietQR transfers go through the admin approval queue. Card numbers are never stored on PinNote servers.',
+                  vi: 'Bảo mật & minh bạch: thanh toán chạy trên cổng Polar, webhook ký HMAC chống giả mạo và chống phát lại. Không lưu số thẻ trên máy chủ PinNote.',
+                  en: 'Security & transparency: payments run on Polar, whose webhooks are HMAC-signed and replay-protected. Card numbers are never stored on PinNote servers.',
                 })}
               </span>
             </p>
@@ -873,7 +882,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
 
         {activationExpanded && (
           <div id="pricing-activation-panel" className="border-t border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
-            {/* Payment method selector — QR (existing) vs International Card via Polar */}
+            {/* Payment method selector — QR vs International Card via Polar.
+                PRM-238: QR hidden behind QR_PAYMENT_ENABLED → Polar renders directly. */}
+            {QR_PAYMENT_ENABLED && (
             <div className="px-3.5 pt-3.5 pb-3.5">
               <div role="group" aria-label={pick({ vi: 'Phương thức thanh toán', en: 'Payment method' })} className="flex border border-[#DADCE0] divide-x divide-[#DADCE0]">
                 <button
@@ -896,6 +907,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                 </button>
               </div>
             </div>
+            )}
 
             {paymentMethod === 'polar' && (
               <div className="p-3.5 pt-3 min-h-[168px]">
@@ -909,7 +921,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                       {pick({ vi: 'Thanh toán thẻ quốc tế chưa được cấu hình', en: 'International card payments are not configured yet' })}
                     </div>
                     <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                      {pick({ vi: 'Thanh toán thẻ đang bảo trì trong chốc lát — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'Card payments are briefly under maintenance — QR/bank transfer above keeps working meanwhile.' })}
+                      {QR_PAYMENT_ENABLED
+                        ? pick({ vi: 'Thanh toán thẻ đang bảo trì trong chốc lát — hãy dùng QR/chuyển khoản ở trên, không có gì bị gián đoạn.', en: 'Card payments are briefly under maintenance — QR/bank transfer above keeps working meanwhile.' })
+                        : pick({ vi: 'Thanh toán thẻ đang bảo trì trong chốc lát — vui lòng quay lại sau ít phút.', en: 'Card payments are briefly under maintenance — please check back in a few minutes.' })}
                     </p>
                   </div>
                 ) : selectedPlan === 'daily-limit' && dailyLimitClosed ? (
@@ -927,7 +941,9 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
                       {pick({ vi: 'Sản phẩm Polar cho gói này chưa sẵn sàng', en: "This plan's Polar product is not configured yet" })}
                     </div>
                     <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                      {pick({ vi: 'Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác hoặc dùng QR/chuyển khoản.', en: 'The selected plan has no Polar Product ID yet. Pick another plan or use QR/bank transfer.' })}
+                      {QR_PAYMENT_ENABLED
+                        ? pick({ vi: 'Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác hoặc dùng QR/chuyển khoản.', en: 'The selected plan has no Polar Product ID yet. Pick another plan or use QR/bank transfer.' })
+                        : pick({ vi: 'Gói bạn đang chọn chưa có Product ID trên Polar. Hãy chọn gói khác bên trên.', en: 'The selected plan has no Polar Product ID yet. Pick another plan above.' })}
                     </p>
                   </div>
                 ) : googleProfile ? (
@@ -991,7 +1007,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
               </div>
             )}
 
-            {paymentMethod === 'qr' && (
+            {QR_PAYMENT_ENABLED && paymentMethod === 'qr' && (
               <form onSubmit={handleRequestGoogleActivation} className="p-3.5 space-y-2.5">
                 <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
                   {pick({ vi: 'Đã thanh toán qua VietQR, Momo, Polar hoặc chuyển khoản? Gửi mã tham chiếu thanh toán gắn trực tiếp với Google ID của bạn', en: 'Paid via VietQR, Momo, Polar, or bank transfer? Submit your payment reference linked directly to your Google ID' })} (<span className="font-mono-num text-[var(--ws-ink)]">{googleProfile ? googleProfile.email : pick({ vi: 'Cần đăng nhập', en: 'Sign in required' })}</span>). {pick({ vi: 'Sau khi quản trị duyệt, quyền lợi sẽ tự mở trên PWA & Chrome Extension.', en: 'Once approved by Admin, your entitlement unlocks automatically across PWA & Chrome Extension.' })}
@@ -1048,7 +1064,7 @@ export const ProUpgradeView: React.FC<ProUpgradeViewProps> = ({
             <span className="text-xs font-bold text-[var(--ws-ink)]">{pick({ vi: 'Quyền Pro gắn tự động với Google ID sau thanh toán', en: 'Pro entitlement binds automatically to your Google ID after payment' })}</span>
           </div>
           <p className="m-0 text-xs text-[var(--ws-muted)] leading-relaxed">
-            {pick({ vi: 'PinNote không còn tự mở khóa ngay trên trình duyệt. Sau khi thanh toán thẻ qua Polar (webhook cấp quyền trong D1) hoặc được duyệt yêu cầu VietQR, gói Pro sẽ gắn với tài khoản Google bạn đã đăng nhập và đồng bộ trên mọi thiết bị.', en: 'PinNote no longer unlocks itself in the browser. After a Polar card payment (the webhook grants entitlement in D1) or an approved VietQR request, your Pro plan binds to your signed-in Google account and syncs across devices.' })}
+            {pick({ vi: 'PinNote không tự mở khóa trên trình duyệt. Sau khi thanh toán qua Polar (webhook cấp quyền trong D1), gói Pro gắn với tài khoản Google bạn đã đăng nhập, đồng bộ trên mọi thiết bị và mở khoá các mini app trong hệ sinh thái shday.app.', en: 'PinNote never unlocks itself in the browser. After a Polar payment (the webhook grants entitlement in D1), your Pro plan binds to your signed-in Google account, syncs across devices, and unlocks the mini apps in the shday.app ecosystem.' })}
           </p>
           <button
             type="button"

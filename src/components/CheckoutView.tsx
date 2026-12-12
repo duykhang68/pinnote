@@ -22,7 +22,7 @@ import {
   type PromoUserSegment,
 } from '../lib/promoCodes';
 import { formatPlanTierLabel, getPricingTier, isPricingPlanId, PRICING_TIERS, type BilingualText } from '../lib/pricingCatalog';
-import { buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
+import { QR_PAYMENT_ENABLED, buildTransferMemo, buildVietQrPayload, isAcademicEmail } from '../lib/vietQR';
 import type { PricingPlanId, ProLicense } from '../types/notes';
 import type { PlanTier, PromoCodeEntry, PromoRedemptionEntry } from '../types/admin';
 import type { GoogleUserProfile } from '../lib/googleAuth';
@@ -107,7 +107,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const pick = (text: BilingualText) => (text.en);
   const [planId, setPlanId] = useState<PricingPlanId>(() => readPlanFromUrl());
   const [successMode] = useState(() => readSuccessFromUrl());
-  const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>('qr');
+  const [paymentMethod, setPaymentMethod] = useState<'qr' | 'polar'>(QR_PAYMENT_ENABLED ? 'qr' : 'polar');
   const paymentTouchedRef = useRef(false);
   const [activationConfirmed, setActivationConfirmed] = useState(false);
   const [activationPolling, setActivationPolling] = useState(false);
@@ -155,7 +155,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   // PRM-153: default to the Polar tab when Polar is live and VietQR has no
   // configured receiver — only until the user picks a tab themselves.
   useEffect(() => {
-    if (!polarStatus || paymentTouchedRef.current) return;
+    if (!QR_PAYMENT_ENABLED || !polarStatus || paymentTouchedRef.current) return;
     if (polarStatus.enabled && !polarStatus.vietqr?.configured) setPaymentMethod('polar');
   }, [polarStatus]);
 
@@ -597,7 +597,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               )}
               <div className="flex justify-between gap-2 text-[var(--ws-muted)]"><dt>{pick({ vi: 'Thuế / Phí nền tảng', en: 'Tax / Platform fee' })}</dt><dd className="m-0">{pick({ vi: 'Đã bao gồm', en: 'Included' })}</dd></div>
               <div className="flex justify-between gap-2 border-t border-[#DADCE0] pt-1.5 text-xs font-bold"><dt>{pick({ vi: 'Tổng cộng', en: 'Total' })}</dt><dd className="m-0">${totalUsd.toFixed(2)} USD</dd></div>
-              <div className="flex justify-between gap-2 text-[var(--ws-muted)]"><dt>{pick({ vi: 'Quy đổi VietQR', en: 'VietQR equivalent' })}</dt><dd className="m-0">{formatVndFromUsd(totalUsd)}</dd></div>
+              {QR_PAYMENT_ENABLED && (
+                <div className="flex justify-between gap-2 text-[var(--ws-muted)]"><dt>{pick({ vi: 'Quy đổi VietQR', en: 'VietQR equivalent' })}</dt><dd className="m-0">{formatVndFromUsd(totalUsd)}</dd></div>
+              )}
             </dl>
             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 space-y-1">
               <div className="text-[11px] font-bold text-[var(--ws-ink)]">{pick({ vi: 'Mở khoá ngay sau thanh toán:', en: 'Unlocks immediately after payment:' })}</div>
@@ -622,6 +624,14 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               {pick({ vi: 'Phương thức thanh toán', en: 'Payment method' })}
             </h2>
           </div>
+          {/* PRM-238: QR hidden → one fixed 48px Polar channel row (same height as the old tab strip, CLS = 0). */}
+          {!QR_PAYMENT_ENABLED && (
+            <div className="h-[48px] px-3 flex items-center justify-center gap-1.5 bg-[#137333] text-white text-xs font-bold">
+              <CreditCard className="w-4 h-4 shrink-0" />
+              <span className="truncate">{pick({ vi: 'Thẻ quốc tế / Apple Pay / Google Pay · Polar', en: 'Card / Apple Pay / Google Pay · Polar' })}</span>
+            </div>
+          )}
+          {QR_PAYMENT_ENABLED && (
           <div role="group" aria-label={pick({ vi: 'Chọn kênh thanh toán', en: 'Choose payment channel' })} className="flex border-b border-[#DADCE0] divide-x divide-[#DADCE0]">
             <button
               type="button"
@@ -642,8 +652,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <span>{pick({ vi: 'Thẻ quốc tế · Polar', en: 'Card / Apple Pay / Google Pay' })}</span>
             </button>
           </div>
+          )}
 
-          {paymentMethod === 'qr' && (
+          {QR_PAYMENT_ENABLED && paymentMethod === 'qr' && (
             <div className="p-3.5 space-y-3 min-h-[320px]">
               {totalUsd <= 0 ? (
                 <form onSubmit={handleSubmitQrActivation} className="space-y-2.5">
@@ -754,7 +765,29 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
           {paymentMethod === 'polar' && (
             <div className="p-3.5 space-y-3 min-h-[320px]">
-              {!polarStatus ? (
+              {!QR_PAYMENT_ENABLED && totalUsd <= 0 && !dailyClosed && !studentBlocked ? (
+                <form onSubmit={handleSubmitQrActivation} className="space-y-2.5">
+                  <p className="m-0 text-xs leading-relaxed text-[#137333] border border-[#137333] bg-[#E6F4EA] px-3 py-2.5" role="status">
+                    {pick({
+                      vi: 'Mã promo bao phủ toàn bộ gói — không cần thanh toán. Bấm nút dưới để mở khoá ngay.',
+                      en: 'Your promo covers the whole plan — no payment needed. Use the button below to unlock now.',
+                    })}
+                  </p>
+                  {googleProfile ? (
+                    <button type="submit" className="w-full min-h-[48px] px-4 bg-[#34A853] hover:bg-[#2B8A44] text-white text-xs font-bold cursor-pointer">
+                      {pick({ vi: 'Mở khoá bằng mã promo →', en: 'Unlock with promo code →' })}
+                    </button>
+                  ) : (
+                    <GoogleSignInButton onClick={onSignInGoogle} loading={authLoading} label={pick({ vi: 'Đăng nhập Google để mở khoá', en: 'Sign in with Google to unlock' })} />
+                  )}
+                  {activationError && (
+                    <p role="alert" className="m-0 text-xs text-[#EA4335] bg-[#EA4335]/[0.06] border border-[#EA4335] px-2.5 py-2 flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{activationError}</span>
+                    </p>
+                  )}
+                </form>
+              ) : !polarStatus ? (
                 <p className="m-0 text-xs text-[#5F6368]">{pick({ vi: 'Đang kiểm tra cấu hình thanh toán thẻ…', en: 'Checking card-payment configuration…' })}</p>
               ) : dailyClosed ? (
                 <div className="border border-[#FBBC05] bg-[#FEF7E0] p-3 space-y-1.5" role="status">
@@ -779,14 +812,21 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     {pick({ vi: 'Thanh toán thẻ quốc tế đang hoàn tất xác thực', en: 'International card checkout is finalizing verification' })}
                   </div>
                   <p className="m-0 text-[11px] leading-relaxed text-[#3C4043]">
-                    {pick({
-                      vi: 'Cổng Polar chưa mở thanh toán live cho gói này. Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
-                      en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
-                    })}
+                    {QR_PAYMENT_ENABLED
+                      ? pick({
+                          vi: 'Cổng Polar chưa mở thanh toán live cho gói này. Bạn không cần chờ — hãy hoàn tất ngay bằng tab QR / Chuyển khoản ngân hàng bên cạnh để kích hoạt nhanh.',
+                          en: 'Polar has not opened live payments for this plan yet. No need to wait — complete your purchase right away with the QR / Bank Transfer tab next to this one.',
+                        })
+                      : pick({
+                          vi: 'Cổng Polar chưa mở thanh toán live cho gói này. Hãy chọn gói khác bên trên hoặc quay lại sau ít phút.',
+                          en: 'Polar has not opened live payments for this plan yet. Pick another plan above or check back in a few minutes.',
+                        })}
                   </p>
-                  <button type="button" onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
-                    {pick({ vi: 'Chuyển sang VietQR ngay →', en: 'Switch to VietQR now →' })}
-                  </button>
+                  {QR_PAYMENT_ENABLED && (
+                    <button type="button" onClick={() => { paymentTouchedRef.current = true; setPaymentMethod('qr'); }} className="min-h-[42px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer">
+                      {pick({ vi: 'Chuyển sang VietQR ngay →', en: 'Switch to VietQR now →' })}
+                    </button>
+                  )}
                 </div>
               ) : googleProfile ? (
                 <div className="space-y-2.5">
@@ -807,10 +847,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </button>
                   {appliedPromo && (
                     <p className="m-0 text-[11px] text-[#B06000]">
-                      {pick({
-                        vi: 'Lưu ý: mã promo chỉ áp dụng cho luồng VietQR/bàn giao duyệt; cổng thẻ Polar thu đúng giá sản phẩm đã cấu hình.',
-                        en: 'Note: promo codes apply to the VietQR/manual-approval flow; the Polar card gateway charges the configured product price.',
-                      })}
+                      {QR_PAYMENT_ENABLED
+                        ? pick({
+                            vi: 'Lưu ý: mã promo chỉ áp dụng cho luồng VietQR/bàn giao duyệt; cổng thẻ Polar thu đúng giá sản phẩm đã cấu hình.',
+                            en: 'Note: promo codes apply to the VietQR/manual-approval flow; the Polar card gateway charges the configured product price.',
+                          })
+                        : pick({
+                            vi: 'Lưu ý: cổng Polar thu đúng giá gói đã niêm yết; mã promo mở khoá trực tiếp khi bao phủ toàn bộ gói.',
+                            en: 'Note: Polar charges the listed plan price; promo codes unlock directly when they cover the whole plan.',
+                          })}
                     </p>
                   )}
                 </div>

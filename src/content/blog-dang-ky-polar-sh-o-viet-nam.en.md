@@ -111,7 +111,7 @@ Once products are ready, the technical step so your app gets paid automatically:
 
 1. In **Settings → Developers**, create an **API Access Token** (starts with `polar_oat_…`). Separate Sandbox from Production from day one — test in sandbox first, go live after.
 2. Create a **Webhook endpoint** pointing at your server (e.g. `https://your-domain.com/api/v1/payments/polar/webhook`) and subscribe to successful-payment events (`order.paid`, successful checkout events). Save the **webhook secret** (`polar_whs_…`) — your server uses it to verify the `webhook-id` / `webhook-timestamp` / `webhook-signature` signatures before granting anything.
-3. Set the app's environment variables (for PinNote: `POLAR_ENV`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `APP_BASE_URL`, and each `POLAR_PRODUCT_*` per plan). While a Product ID is still empty, the card-payment UI shows a "not configured" state and the QR/bank-transfer flow keeps working normally — nothing in the old flow breaks.
+3. Set the app's environment variables (for PinNote: `POLAR_ENV`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `APP_BASE_URL`, and each `POLAR_PRODUCT_*` per plan). While a Product ID is still empty, the checkout UI shows a "not configured" state for that plan and suggests picking another one — every configured plan keeps paying normally.
 
 ## Step 7 — Test end-to-end, then go live
 
@@ -131,4 +131,4 @@ Once products are ready, the technical step so your app gets paid automatically:
 
 Finish these steps and you have a legitimate international card-payment channel from Vietnam — no foreign entity or Stripe Payments account required — and your app activates the plan the moment Polar confirms payment.
 
-[Back to PinNote's payment overview — pick a plan and try the QR flow](/pricing) · [Read PinNote's bilingual Vietnamese–English user guide](/user-guide/paid) · [Back to the Tech Blog index](/blog)
+[Back to PinNote's payment overview — pick a plan and pay via Polar](/pricing) · [Read PinNote's bilingual Vietnamese–English user guide](/user-guide/paid) · [Back to the Tech Blog index](/blog)

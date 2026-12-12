@@ -9,6 +9,15 @@ import type { PricingPlanId } from '../types/notes';
  * falls back to showing copyable transfer details / the manual proof form.
  */
 
+/**
+ * PRM-238: VietQR / bank-transfer checkout is TEMPORARILY HIDDEN — Polar
+ * (international card / Apple Pay / Google Pay) is the only live payment
+ * channel. Every QR code path (tab, QR image, transfer memo, reference form,
+ * admin approval request) is kept intact behind this flag: flip it to `true`
+ * to restore QR on /checkout and /pricing.
+ */
+export const QR_PAYMENT_ENABLED = false;
+
 export interface VietQrConfig {
   bankBin: string;
   accountNumber: string;
@@ -55,7 +64,7 @@ export function isVietQrConfigured(config: VietQrConfig | null | undefined): boo
   return Boolean(config?.bankBin.trim() && config.accountNumber.trim());
 }
 
-/** Transfer memo: `SHDAY <PLAN> <SHORT_USER_ID>` (EMVCo field 62/08, <= 50 chars). */
+/** Transfer memo: `SHDAY <PLAN> <SHORT_USER_ID>` (EMVCo field 62/08, ≤ 50 chars). */
 export function buildTransferMemo(planId: PricingPlanId, googleSub?: string | null): string {
   const shortId = (googleSub ?? '').replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase() || 'GUEST';
   return sanitizeAsciiUpper(`SHDAY ${PLAN_MEMO_CODE[planId]} ${shortId}`, 50);

@@ -180,7 +180,7 @@ export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
     '',
     '## Availability',
     '',
-    'The English-first experience is live now for everyone at [shday.app](https://shday.app) — as a PWA and a Chrome extension (Manifest V3), with no account required for local notes. Paid plans, Polar checkout, and VietQR payment continue exactly as before; only the language changed — and everything got clearer.',
+    'The English-first experience is live now for everyone at [shday.app](https://shday.app) — as a PWA and a Chrome extension (Manifest V3), with no account required for local notes. Paid plans and Polar checkout keep working as before; only the language changed — and everything got clearer.',
     '',
     '> "One language. Zero clutter. Your notes, at the speed of thought." — PinNote',
   ].join('\n'),
