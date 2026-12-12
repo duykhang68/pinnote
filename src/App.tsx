@@ -27,6 +27,9 @@ import {
   UserCheck,
   WifiOff,
   X,
+  House,
+  PawPrint,
+  Heart,
 } from 'lucide-react';
 import type {
   AppState,
@@ -362,14 +365,12 @@ export default function App() {
 
   // Zero-latency synchronous hydration from localStorage (<5ms, zero spinner)
   const [state, setState] = useState<AppState>(() => {
-    const hydrated = storageAdapter.loadSync();
-    if (
-      initialRoute.tab === 'game' &&
-      typeof window !== 'undefined' &&
-      window.innerWidth >= VIEWPORT_DUO_MIN_PX
-    ) {
-      return { ...hydrated, activeTab: 'notes', duoRightMode: 'break' };
-    }
+    const loaded = storageAdapter.loadSync();
+    // PRM-235: one page = one mini app. /word-break is always the standalone
+    // `game` tab (every width); Notes Pane 2 no longer hosts the game, so a
+    // persisted legacy 'break' pane falls back to the folder pane.
+    const hydrated: AppState =
+      loaded.duoRightMode === 'break' ? { ...loaded, duoRightMode: 'folder' } : loaded;
     if (
       initialRoute.pathname !== '/' ||
       initialRoute.tab !== 'notes'
@@ -899,20 +900,7 @@ export default function App() {
       const parsed = parseLocationRoute(window.location.pathname, window.location.search);
       setRouteSlug(parsed.slug);
       setCurrentPathname(parsed.pathname);
-      const duo = window.innerWidth >= VIEWPORT_DUO_MIN_PX;
-      setState((prev) => {
-        // Duo layout hosts Word Break inside Pane 2 (tab stays `notes`).
-        if (duo && parsed.tab === 'game') {
-          if (prev.duoRightMode !== 'break') previousRightModeRef.current = prev.duoRightMode;
-          return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
-        }
-        if (duo && parsed.tab === 'notes' && prev.duoRightMode === 'break') {
-          const restore: DuoRightMode =
-            previousRightModeRef.current === 'break' ? 'folder' : previousRightModeRef.current;
-          return { ...prev, activeTab: 'notes', duoRightMode: restore };
-        }
-        return { ...prev, activeTab: parsed.tab };
-      });
+      setState((prev) => ({ ...prev, activeTab: parsed.tab }));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -1611,21 +1599,11 @@ export default function App() {
 
   const handleOpenWordBreak = useCallback(() => {
     setBreakSuggestion(null);
-    if (isDuoSplitViewport()) {
-      // URL (/word-break) is synced by the duo-game URL effect below.
-      setRouteSlug(null);
-      updateState((prev) => {
-        if (prev.duoRightMode !== 'break') {
-          previousRightModeRef.current = prev.duoRightMode;
-        }
-        return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
-      });
-    } else {
-      syncBrowserPath('game');
-      setRouteSlug(null);
-      updateState((prev) => ({ ...prev, activeTab: 'game' }));
-    }
-  }, [isDuoSplitViewport, updateState]);
+    syncBrowserPath('game');
+    setRouteSlug(null);
+    setMiniGameMode('wordbreak');
+    updateState((prev) => ({ ...prev, activeTab: 'game' }));
+  }, [updateState]);
 
   const handleReturnToNote = useCallback(() => {
     const restoreMode: DuoRightMode =
@@ -1698,10 +1676,8 @@ export default function App() {
     urlSyncFirstRunRef.current = false;
     if (typeof window === 'undefined') return;
     if (window.location.protocol === 'chrome-extension:') return;
-    const duoGame =
-      state.activeTab === 'notes' && state.duoRightMode === 'break' && isDuoSplitViewport();
-    const effTab: NavTab = duoGame ? 'game' : state.activeTab;
-    const effSlug = duoGame ? (miniGameMode === 'labubu' ? 'labubu' : null) : routeSlug;
+    const effTab: NavTab = state.activeTab;
+    const effSlug = routeSlug;
     const loc = parseLocationRoute(window.location.pathname, window.location.search);
     const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
     let target: string | null = null;
@@ -3587,21 +3563,25 @@ export default function App() {
           ? { label: 'PASS', bg: '#FBBC05', color: '#202124' }
           : { label: 'PRO', bg: '#34A853', color: '#FFFFFF' };
 
-  const isGameActive =
-    gameEnabled &&
-    (state.activeTab === 'game' ||
-      (state.activeTab === 'notes' && state.duoRightMode === 'break'));
+  const isGameActive = gameEnabled && state.activeTab === 'game';
 
   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
   const pickLabel = (vi: string, en: string) => (locale === 'vi' ? (getUiTranslation(en) ?? vi) : en);
-  const baseNavItems: Array<{
+  type BottomNavItem = {
     id: NavTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: string;
     badgeBg?: string;
     badgeText?: string;
-  }> = [
+    /** Unique key when two cells share a tab (game sub-modes). */
+    key?: string;
+    /** Custom action/active state (game page cells). */
+    onSelect?: () => void;
+    isActive?: boolean;
+    accent?: string;
+  };
+  const baseNavItems: BottomNavItem[] = [
     { id: 'notes', label: pickLabel('Ghi chú', 'Notes'), icon: StickyNote },
     gameEnabled
       ? { id: 'game', label: pickLabel('Trò chơi', 'Game'), icon: Gamepad2 }
@@ -3628,7 +3608,34 @@ export default function App() {
   // PRM-153 (CLS = 0): the bottom nav grid is permanently 5 columns.
   // Admin entry stays in the header Admin button / account menu, so role
   // hydration can never reflow the mobile nav from 5 to 6 columns.
-  const navItems = baseNavItems;
+  // PRM-235: one page = one mini app. On /word-break the bottom bar swaps to
+  // game-only cells (same 5-column grid + locked 58px height → CLS = 0):
+  // no Notes / Focus / Backup buttons on the game page; Home links back to
+  // shday.app where PinNote lives on its own route.
+  const gameNavItems: BottomNavItem[] = [
+    { id: 'home', label: pickLabel('Trang chủ', 'Home'), icon: House },
+    {
+      id: 'game',
+      key: 'game-wordbreak',
+      label: pickLabel('Giải đố chữ', 'Word Break'),
+      icon: Gamepad2,
+      onSelect: () => handleSelectMiniGame('wordbreak'),
+      isActive: miniGameMode === 'wordbreak' || !labubuEnabled,
+      accent: '#34A853',
+    },
+    {
+      id: 'game',
+      key: 'game-rescue',
+      label: pickLabel('Giải cứu thú', 'Animal Rescue'),
+      icon: PawPrint,
+      onSelect: () => (labubuEnabled ? handleSelectMiniGame('labubu') : navigateToTab('pet-club')),
+      isActive: labubuEnabled && miniGameMode === 'labubu',
+      accent: '#137333',
+    },
+    { id: 'pet-club', label: 'Pet Club', icon: Heart, accent: '#137333' },
+    baseNavItems[baseNavItems.length - 1],
+  ];
+  const navItems = state.activeTab === 'game' ? gameNavItems : baseNavItems;
 
   const miniGameSelector = labubuEnabled ? (
     <div
@@ -3671,11 +3678,10 @@ export default function App() {
     ) : (
       <WordBreakGame
         locale={locale}
-        onReturnToNote={handleReturnToNote}
         onToast={(msg) => showToast(msg)}
         googleSub={googleProfile?.sub ?? null}
         onScoreRecorded={setWordBreakPoints}
-        showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
+        showRetentionHud={state.activeTab === 'game'}
       />
     );
 
@@ -3714,23 +3720,28 @@ export default function App() {
       {navItems.map((item) => {
         const Icon = item.icon;
         const active =
-          item.id === 'game'
+          item.isActive !== undefined
+            ? item.isActive
+            : item.id === 'game'
             ? isGameActive
             : item.id === 'notes'
               ? state.activeTab === 'notes' && !isGameActive
               : state.activeTab === item.id;
         const activeColor =
-          item.id === 'admin'
+          item.accent ??
+          (item.id === 'admin'
             ? '#137333'
             : item.id === 'game'
               ? '#34A853'
-              : '#4285F4';
+              : '#4285F4');
         return (
           <button
-            key={item.id}
+            key={item.key ?? item.id}
             type="button"
             onClick={() => {
-              if (item.id === 'game') {
+              if (item.onSelect) {
+                item.onSelect();
+              } else if (item.id === 'game') {
                 handleOpenWordBreak();
               } else if (item.id === 'notes' && isGameActive) {
                 handleReturnToNote();
@@ -3842,6 +3853,16 @@ export default function App() {
               PN
             </button>
 
+            {/* PRM-235: the game page carries no Notes controls — a fixed
+                108 / 182px game label holds the exact width of folder
+                select + "+" so the header never shifts between routes. */}
+            {state.activeTab === 'game' ? (
+              <div className="h-[44px] w-[108px] sm:w-[182px] shrink-0 px-2 flex items-center gap-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-xs font-bold text-[#202124] min-w-0">
+                <Gamepad2 className="w-4 h-4 shrink-0 text-[#34A853]" />
+                <span className="truncate">{pickLabel('Giải đố chữ', 'Word Break')}</span>
+              </div>
+            ) : (
+            <>
             <div className="relative shrink-0 w-[60px] sm:w-[132px]">
               <select
                 value={activeFolder.id}
@@ -3876,6 +3897,8 @@ export default function App() {
             >
               <Plus className="w-4 h-4" />
             </button>
+            </>
+            )}
           </div>
 
           {/* Center Slot: Interactive Admin Notice Ticker / Broadcast Pill (Locked h-[38px], CLS = 0) */}
@@ -4634,13 +4657,12 @@ export default function App() {
                   <div
                     role="tablist"
                     aria-label="Duo Pane 2 feature selector"
-                    className={`flex-1 min-w-0 grid ${gameEnabled ? 'grid-cols-4' : 'grid-cols-3'} border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]`}
+                    className="flex-1 min-w-0 grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
                   >
                     {(
                       [
                         { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
                         { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
-                        ...(gameEnabled ? [{ id: 'break', label: pickLabel('Trò chơi', 'Game') }] : []),
                         { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
                       ] as Array<{ id: DuoRightMode; label: string }>
                     ).map((mode) => {
@@ -4652,34 +4674,15 @@ export default function App() {
                           role="tab"
                           aria-selected={active}
                           onClick={() => {
-                            if (mode.id === 'break') {
-                              setBreakSuggestion(null);
-                              updateState((prev) => {
-                                if (prev.duoRightMode !== 'break') {
-                                  previousRightModeRef.current = prev.duoRightMode;
-                                }
-                                return { ...prev, duoRightMode: 'break' };
-                              });
-                            } else {
-                              previousRightModeRef.current = mode.id;
-                              updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
-                            }
+                            previousRightModeRef.current = mode.id;
+                            updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
                           }}
                           className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
                           style={{
-                            backgroundColor: active
-                              ? mode.id === 'break'
-                                ? '#34A853'
-                                : '#4285F4'
-                              : '#FFFFFF',
-                            color: active
-                              ? '#FFFFFF'
-                              : mode.id === 'break'
-                                ? '#34A853'
-                                : '#5F6368',
+                            backgroundColor: active ? '#4285F4' : '#FFFFFF',
+                            color: active ? '#FFFFFF' : '#5F6368',
                           }}
                         >
-                          {mode.id === 'break' && <Gamepad2 className="w-3 h-3" />}
                           <span>{mode.label}</span>
                         </button>
                       );
@@ -4787,14 +4790,6 @@ export default function App() {
                       updateState((prev) => ({ ...prev, activeTab: 'pro' }))
                     }
                   />
-                )}
-
-                {/* Pane 2 Content: Offline Word Break Mini-Game (Micro-Break Crossword) */}
-                {state.duoRightMode === 'break' && (
-                  <div>
-                    {miniGameSelector}
-                    {renderActiveMiniGame()}
-                  </div>
                 )}
 
                 {/* Pane 2 Content: Quick Duo Tools & Snapshots */}

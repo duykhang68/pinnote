@@ -51,6 +51,394 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-235-word-break-standalone] /word-break chỉ còn game: gỡ toàn bộ phần Ghi chú khỏi trang game [PRM-235]
+<!-- coding-task id=prm-235-word-break-standalone -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 21:05:29 GMT+7 (2026-12-12T14:05:29.353Z)
+- **HEAD lúc ghi:** `83aaf3c118a1d78ecb514ae0ce24260069c414c0` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +85 / −102 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** /word-break is game-only: remove every Notes surface from the game page [PRM-235]
+- **VI:** Trước đây ở màn ≥600px, /word-break render workspace Notes với game ở Pane 2 (activeTab notes + duoRightMode break). Nay /word-break luôn là tab game độc lập ở mọi độ rộng: bỏ nhánh duo trong khởi tạo state, popstate, handleOpenWordBreak và URL sync; Notes Pane 2 bỏ chế độ Game (state cũ 'break' rơi về 'folder'). Trên trang game: header thay bộ chọn thư mục + nút '+' bằng nhãn 'Word Break' cùng bề rộng 108/182px; bottom bar đổi sang 5 ô của game (Trang chủ · Giải đố chữ · Giải cứu thú · Pet Club · Pro), vẫn 58px. WordBreakGame bỏ nút 'Về ghi chú' và 2 câu mô tả game nằm cạnh ghi chú. Giữ nguyên retention HUD, đổi hint, mở khóa thú miễn phí. Playwright: /word-break 0 ô soạn ghi chú ở 390/780/1280, header 52, bottom 58, CLS ≤ 0.0002.
+- **EN:** Previously on ≥600px viewports /word-break rendered the Notes workspace with the game in Pane 2 (activeTab notes + duoRightMode break). Now /word-break is always the standalone game tab at every width: removed the duo branch from state init, popstate, handleOpenWordBreak and URL sync; Notes Pane 2 drops its Game mode (legacy 'break' state falls back to 'folder'). On the game page the header swaps the folder select + '+' for a same-width 108/182px 'Word Break' label, and the bottom bar switches to 5 game cells (Home · Word Break · Animal Rescue · Pet Club · Pro), still 58px. WordBreakGame drops the 'Back to Note' button and two copy lines describing the game beside notes. Retention HUD, hint exchange and free animal unlocks are unchanged. Playwright: /word-break has 0 note editors at 390/780/1280, header 52, bottom 58, CLS ≤ 0.0002.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 83 | 88 |
+| M | `src/components/WordBreakGame.tsx` | 2 | 14 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 1a25882..b633c83 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -27,6 +27,9 @@ import {
+   UserCheck,
+   WifiOff,
+   X,
++  House,
++  PawPrint,
++  Heart,
+ } from 'lucide-react';
+ import type {
+   AppState,
+@@ -362,14 +365,12 @@ export default function App() {
+ 
+   // Zero-latency synchronous hydration from localStorage (<5ms, zero spinner)
+   const [state, setState] = useState<AppState>(() => {
+-    const hydrated = storageAdapter.loadSync();
+-    if (
+-      initialRoute.tab === 'game' &&
+-      typeof window !== 'undefined' &&
+-      window.innerWidth >= VIEWPORT_DUO_MIN_PX
+-    ) {
+-      return { ...hydrated, activeTab: 'notes', duoRightMode: 'break' };
+-    }
++    const loaded = storageAdapter.loadSync();
++    // PRM-235: one page = one mini app. /word-break is always the standalone
++    // `game` tab (every width); Notes Pane 2 no longer hosts the game, so a
++    // persisted legacy 'break' pane falls back to the folder pane.
++    const hydrated: AppState =
++      loaded.duoRightMode === 'break' ? { ...loaded, duoRightMode: 'folder' } : loaded;
+     if (
+       initialRoute.pathname !== '/' ||
+       initialRoute.tab !== 'notes'
+@@ -899,20 +900,7 @@ export default function App() {
+       const parsed = parseLocationRoute(window.location.pathname, window.location.search);
+       setRouteSlug(parsed.slug);
+       setCurrentPathname(parsed.pathname);
+-      const duo = window.innerWidth >= VIEWPORT_DUO_MIN_PX;
+-      setState((prev) => {
+-        // Duo layout hosts Word Break inside Pane 2 (tab stays `notes`).
+-        if (duo && parsed.tab === 'game') {
+-          if (prev.duoRightMode !== 'break') previousRightModeRef.current = prev.duoRightMode;
+-          return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
+-        }
+-        if (duo && parsed.tab === 'notes' && prev.duoRightMode === 'break') {
+-          const restore: DuoRightMode =
+-            previousRightModeRef.current === 'break' ? 'folder' : previousRightModeRef.current;
+-          return { ...prev, activeTab: 'notes', duoRightMode: restore };
+-        }
+-        return { ...prev, activeTab: parsed.tab };
+-      });
++      setState((prev) => ({ ...prev, activeTab: parsed.tab }));
+     };
+     window.addEventListener('popstate', onPopState);
+     return () => window.removeEventListener('popstate', onPopState);
+@@ -1611,21 +1599,11 @@ export default function App() {
+ 
+   const handleOpenWordBreak = useCallback(() => {
+     setBreakSuggestion(null);
+-    if (isDuoSplitViewport()) {
+-      // URL (/word-break) is synced by the duo-game URL effect below.
+-      setRouteSlug(null);
+-      updateState((prev) => {
+-        if (prev.duoRightMode !== 'break') {
+-          previousRightModeRef.current = prev.duoRightMode;
+-        }
+-        return { ...prev, activeTab: 'notes', duoRightMode: 'break' };
+-      });
+-    } else {
+-      syncBrowserPath('game');
+-      setRouteSlug(null);
+-      updateState((prev) => ({ ...prev, activeTab: 'game' }));
+-    }
+-  }, [isDuoSplitViewport, updateState]);
++    syncBrowserPath('game');
++    setRouteSlug(null);
++    setMiniGameMode('wordbreak');
++    updateState((prev) => ({ ...prev, activeTab: 'game' }));
++  }, [updateState]);
+ 
+   const handleReturnToNote = useCallback(() => {
+     const restoreMode: DuoRightMode =
+@@ -1698,10 +1676,8 @@ export default function App() {
+     urlSyncFirstRunRef.current = false;
+     if (typeof window === 'undefined') return;
+     if (window.location.protocol === 'chrome-extension:') return;
+-    const duoGame =
+-      state.activeTab === 'notes' && state.duoRightMode === 'break' && isDuoSplitViewport();
+-    const effTab: NavTab = duoGame ? 'game' : state.activeTab;
+-    const effSlug = duoGame ? (miniGameMode === 'labubu' ? 'labubu' : null) : routeSlug;
++    const effTab: NavTab = state.activeTab;
++    const effSlug = routeSlug;
+     const loc = parseLocationRoute(window.location.pathname, window.location.search);
+     const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
+     let target: string | null = null;
+@@ -3587,21 +3563,25 @@ export default function App() {
+           ? { label: 'PASS', bg: '#FBBC05', color: '#202124' }
+           : { label: 'PRO', bg: '#34A853', color: '#FFFFFF' };
+ 
+-  const isGameActive =
+-    gameEnabled &&
+-    (state.activeTab === 'game' ||
+-      (state.activeTab === 'notes' && state.duoRightMode === 'break'));
++  const isGameActive = gameEnabled && state.activeTab === 'game';
+ 
+   // UI renders in ONE active locale (default vi) — never stacked VI+EN.
+   const pickLabel = (vi: string, en: string) => (locale === 'vi' ? (getUiTranslation(en) ?? vi) : en);
+-  const baseNavItems: Array<{
++  type BottomNavItem = {
+     id: NavTab;
+     label: string;
+     icon: React.ComponentType<{ className?: string }>;
+     badge?: string;
+     badgeBg?: string;
+     badgeText?: string;
+-  }> = [
++    /** Unique key when two cells share a tab (game sub-modes). */
++    key?: string;
++    /** Custom action/active state (game page cells). */
++    onSelect?: () => void;
++    isActive?: boolean;
++    accent?: string;
++  };
++  const baseNavItems: BottomNavItem[] = [
+     { id: 'notes', label: pickLabel('Ghi chú', 'Notes'), icon: StickyNote },
+     gameEnabled
+       ? { id: 'game', label: pickLabel('Trò chơi', 'Game'), icon: Gamepad2 }
+@@ -3628,7 +3608,34 @@ export default function App() {
+   // PRM-153 (CLS = 0): the bottom nav grid is permanently 5 columns.
+   // Admin entry stays in the header Admin button / account menu, so role
+   // hydration can never reflow the mobile nav from 5 to 6 columns.
+-  const navItems = baseNavItems;
++  // PRM-235: one page = one mini app. On /word-break the bottom bar swaps to
++  // game-only cells (same 5-column grid + locked 58px height → CLS = 0):
++  // no Notes / Focus / Backup buttons on the game page; Home links back to
++  // shday.app where PinNote lives on its own route.
++  const gameNavItems: BottomNavItem[] = [
++    { id: 'home', label: pickLabel('Trang chủ', 'Home'), icon: House },
++    {
++      id: 'game',
++      key: 'game-wordbreak',
++      label: pickLabel('Giải đố chữ', 'Word Break'),
++      icon: Gamepad2,
++      onSelect: () => handleSelectMiniGame('wordbreak'),
++      isActive: miniGameMode === 'wordbreak' || !labubuEnabled,
++      accent: '#34A853',
++    },
++    {
++      id: 'game',
++      key: 'game-rescue',
++      label: pickLabel('Giải cứu thú', 'Animal Rescue'),
++      icon: PawPrint,
++      onSelect: () => (labubuEnabled ? handleSelectMiniGame('labubu') : navigateToTab('pet-club')),
++      isActive: labubuEnabled && miniGameMode === 'labubu',
++      accent: '#137333',
++    },
++    { id: 'pet-club', label: 'Pet Club', icon: Heart, accent: '#137333' },
++    baseNavItems[baseNavItems.length - 1],
++  ];
++  const navItems = state.activeTab === 'game' ? gameNavItems : baseNavItems;
+ 
+   const miniGameSelector = labubuEnabled ? (
+     <div
+@@ -3671,11 +3678,10 @@ export default function App() {
+     ) : (
+       <WordBreakGame
+         locale={locale}
+-        onReturnToNote={handleReturnToNote}
+         onToast={(msg) => showToast(msg)}
+         googleSub={googleProfile?.sub ?? null}
+         onScoreRecorded={setWordBreakPoints}
+-        showRetentionHud={state.activeTab === 'game' || state.duoRightMode === 'break'}
++        showRetentionHud={state.activeTab === 'game'}
+       />
+     );
+ 
+@@ -3714,23 +3720,28 @@ export default function App() {
+       {navItems.map((item) => {
+         const Icon = item.icon;
+         const active =
+-          item.id === 'game'
++          item.isActive !== undefined
++            ? item.isActive
++            : item.id === 'game'
+             ? isGameActive
+             : item.id === 'notes'
+               ? state.activeTab === 'notes' && !isGameActive
+               : state.activeTab === item.id;
+         const activeColor =
+-          item.id === 'admin'
++          item.accent ??
++          (item.id === 'admin'
+             ? '#137333'
+             : item.id === 'game'
+               ? '#34A853'
+-              : '#4285F4';
++              : '#4285F4');
+         return (
+           <button
+-            key={item.id}
++            key={item.key ?? item.id}
+             type="button"
+             onClick={() => {
+-              if (item.id === 'game') {
++              if (item.onSelect) {
++                item.onSelect();
++              } else if (item.id === 'game') {
+                 handleOpenWordBreak();
+               } else if (item.id === 'notes' && isGameActive) {
+                 handleReturnToNote();
+@@ -3842,6 +3853,16 @@ export default function App() {
+               PN
+             </button>
+ 
++            {/* PRM-235: the game page carries no Notes controls — a fixed
++                108 / 182px game label holds the exact width of folder
++                select + "+" so the header never shifts between routes. */}
++            {state.activeTab === 'game' ? (
++              <div className="h-[44px] w-[108px] sm:w-[182px] shrink-0 px-2 flex items-center gap-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-xs font-bold text-[#202124] min-w-0">
++                <Gamepad2 className="w-4 h-4 shrink-0 text-[#34A853]" />
++                <span className="truncate">{pickLabel('Giải đố chữ', 'Word Break')}</span>
++              </div>
++            ) : (
++            <>
+             <div className="relative shrink-0 w-[60px] sm:w-[132px]">
+               <select
+                 value={activeFolder.id}
+@@ -3876,6 +3897,8 @@ export default function App() {
+             >
+               <Plus className="w-4 h-4" />
+             </button>
++            </>
++            )}
+           </div>
+ 
+           {/* Center Slot: Interactive Admin Notice Ticker / Broadcast Pill (Locked h-[38px], CLS = 0) */}
+@@ -4634,13 +4657,12 @@ export default function App() {
+                   <div
+                     role="tablist"
+                     aria-label="Duo Pane 2 feature selector"
+-                    className={`flex-1 min-w-0 grid ${gameEnabled ? 'grid-cols-4' : 'grid-cols-3'} border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]`}
++                    className="flex-1 min-w-0 grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+                   >
+                     {(
+                       [
+                         { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
+                         { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
+-                        ...(gameEnabled ? [{ id: 'break', label: pickLabel('Trò chơi', 'Game') }] : []),
+                         { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
+                       ] as Array<{ id: DuoRightMode; label: string }>
+                     ).map((mode) => {
+@@ -4652,34 +4674,15 @@ export default function App() {
+                           role="tab"
+                           aria-selected={active}
+                           onClick={() => {
+-                            if (mode.id === 'break') {
+-                              setBreakSuggestion(null);
+-                              updateState((prev) => {
+-                                if (prev.duoRightMode !== 'break') {
+-                                  previousRightModeRef.current = prev.duoRightMode;
+-                                }
+-                                return { ...prev, duoRightMode: 'break' };
+-                              });
+-                            } else {
+-                              previousRightModeRef.current = mode.id;
+-                              updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
+-                            }
++                            previousRightModeRef.current = mode.id;
++                            updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
+                           }}
+                           className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
+                           style={{
+-                            backgroundColor: active
+-                              ? mode.id === 'break'
+-                                ? '#34A853'
+-                                : '#4285F4'
+-                              : '#FFFFFF',
+-                            color: active
+-                              ? '#FFFFFF'
+-                              : mode.id === 'break'
+-                                ? '#34A853'
+-                                : '#5F6368',
++                            backgroundColor: active ? '#4285F4' : '#FFFFFF',
++                            color: active ? '#FFFFFF' : '#5F6368',
+                           }}
+                         >
+-                          {mode.id === 'break' && <Gamepad2 className="w-3 h-3" />}
+                           <span>{mode.label}</span>
+                         </button>
+                       );
+@@ -4789,14 +4792,6 @@ export default function App() {
+                   />
+                 )}
+ 
+-                {/* Pane 2 Content: Offline Word Break Mini-Game (Micro-Break Crossword) */}
+-                {state.duoRightMode === 'break' && (
+-                  <div>
+-                    {miniGameSelector}
+-                    {renderActiveMiniGame()}
+-                  </div>
+-                )}
+-
+                 {/* Pane 2 Content: Quick Duo Tools & Snapshots */}
+                 {(state.duoRightMode === 'snapshots' || state.duoRightMode === 'quick-tools') && (
+                   <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index 213c1f4..4e0e842 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -1,6 +1,5 @@
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import {
+-  ArrowLeft,
+   Check,
+   ChevronRight,
+   HelpCircle,
+@@ -168,7 +167,6 @@ interface FeedbackBanner {
+ }
+ 
+ interface WordBreakGameProps {
+-  onReturnToNote: () => void;
+   onToast?: (message: string) => void;
+   /** Google sub khi đã đăng nhập; null = khách (điểm lưu theo thiết bị). */
+   googleSub?: string | null;
+@@ -180,7 +178,6 @@ interface WordBreakGameProps {
+ }
+ 
+ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+-  onReturnToNote,
+   onToast,
+   googleSub = null,
+   onScoreRecorded,
+@@ -740,15 +737,6 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+           >
+             <HelpCircle className="w-3.5 h-3.5" />
+           </button>
+-
+-          <button
+-            type="button"
+-            onClick={onReturnToNote}
+-            className="h-[30px] px-2 flex items-center gap-1 bg-[#202124] text-white border border-[#202124] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+-          >
+-            <ArrowLeft className="w-3 h-3" />
+-            <span>{pick({ vi: 'Về ghi chú', en: 'Back to Note' })}</span>
+-          </button>
+         </div>
+       </div>
+ 
+@@ -770,10 +758,10 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+             {pick({ vi: 'Bảo vệ tải nhận thức: hoàn toàn yên tĩnh khi bạn gõ — không huy hiệu nhấp nháy hay popup tự động.', en: 'Cognitive Load Protection: Completely silent while you type—zero flashing badges or auto-popups.' })}
+           </p>
+           <p className="text-[#5F6368] leading-relaxed">
+-            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): nằm ở Duo Pane 2 cạnh ghi chú và chỉ gợi ý nhẹ nhàng 60s tại các điểm dừng tự nhiên (sau khi chép/xuất hoặc idle 45s).', en: 'Attention Restoration (Ultradian Breaks): Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural pauses (after copying/exporting or 45s idle).' })}
++            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): một trang game riêng, một ván ngắn khoảng 60 giây là đủ để đầu óc thư giãn rồi quay lại công việc.', en: 'Attention Restoration (Ultradian Breaks): a dedicated game page; one short round of about 60 seconds is enough to reset before getting back to work.' })}
+           </p>
+           <p className="text-[#5F6368] leading-relaxed">
+-            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và 1 chạm Về ghi chú khôi phục đúng vị trí con trỏ.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and 1-click Back to Note restoring your exact cursor position.' })}
++            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và thời gian chơi tích lũy để đổi hint hoặc mở khóa thú miễn phí.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and accumulated play time you can trade for hints or free animal unlocks.' })}
+           </p>
+         </div>
+       )}
+```
+
 ## [prm-234-unified-shell] Chuẩn hóa shell thống nhất: Header/Breadcrumb/Bottom Bar/Footer cố định trên mọi route, refactor /admin [PRM-234]
 <!-- coding-task id=prm-234-unified-shell -->
 

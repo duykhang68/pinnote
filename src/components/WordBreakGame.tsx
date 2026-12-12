@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   HelpCircle,
@@ -168,7 +167,6 @@ interface FeedbackBanner {
 }
 
 interface WordBreakGameProps {
-  onReturnToNote: () => void;
   onToast?: (message: string) => void;
   /** Google sub khi đã đăng nhập; null = khách (điểm lưu theo thiết bị). */
   googleSub?: string | null;
@@ -180,7 +178,6 @@ interface WordBreakGameProps {
 }
 
 export const WordBreakGame: React.FC<WordBreakGameProps> = ({
-  onReturnToNote,
   onToast,
   googleSub = null,
   onScoreRecorded,
@@ -740,15 +737,6 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           >
             <HelpCircle className="w-3.5 h-3.5" />
           </button>
-
-          <button
-            type="button"
-            onClick={onReturnToNote}
-            className="h-[30px] px-2 flex items-center gap-1 bg-[#202124] text-white border border-[#202124] text-[11px] font-semibold whitespace-nowrap cursor-pointer"
-          >
-            <ArrowLeft className="w-3 h-3" />
-            <span>{pick({ vi: 'Về ghi chú', en: 'Back to Note' })}</span>
-          </button>
         </div>
       </div>
 
@@ -770,10 +758,10 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
             {pick({ vi: 'Bảo vệ tải nhận thức: hoàn toàn yên tĩnh khi bạn gõ — không huy hiệu nhấp nháy hay popup tự động.', en: 'Cognitive Load Protection: Completely silent while you type—zero flashing badges or auto-popups.' })}
           </p>
           <p className="text-[#5F6368] leading-relaxed">
-            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): nằm ở Duo Pane 2 cạnh ghi chú và chỉ gợi ý nhẹ nhàng 60s tại các điểm dừng tự nhiên (sau khi chép/xuất hoặc idle 45s).', en: 'Attention Restoration (Ultradian Breaks): Lives in Duo Pane 2 alongside your notes and surfaces a gentle 60s prompt only at natural pauses (after copying/exporting or 45s idle).' })}
+            {pick({ vi: 'Phục hồi chú ý (nghỉ nhịp siêu ngắn): một trang game riêng, một ván ngắn khoảng 60 giây là đủ để đầu óc thư giãn rồi quay lại công việc.', en: 'Attention Restoration (Ultradian Breaks): a dedicated game page; one short round of about 60 seconds is enough to reset before getting back to work.' })}
           </p>
           <p className="text-[#5F6368] leading-relaxed">
-            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và 1 chạm Về ghi chú khôi phục đúng vị trí con trỏ.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and 1-click Back to Note restoring your exact cursor position.' })}
+            {pick({ vi: 'Mô hình Fogg (B = MAP): mở ngay 1 chạm, câu đố ngoại tuyến, phần thưởng chuỗi và thời gian chơi tích lũy để đổi hint hoặc mở khóa thú miễn phí.', en: 'Fogg Model (B = MAP): 1-tap instant launch, offline puzzles, streak rewards, and accumulated play time you can trade for hints or free animal unlocks.' })}
           </p>
         </div>
       )}
