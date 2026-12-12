@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.35+401.1ad2a9e] — 2 commits lên production
+<!-- deploy-entry sha=1ad2a9ec18ca9b915098f2cf56035f85945def65 version=v2026.12.12.35+401.1ad2a9e run=48923935411 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 10:15:00 GMT+7 (2026-12-12T03:15:00.301Z)
+- **Commit deploy:** `1ad2a9ec18ca9b915098f2cf56035f85945def65` (ordinal 401)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48923935411 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +506 / −89 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `1ad2a9e` (hsbc) Latest update as top section with 10 newest txns, save feedback + smart badges
+
+**docs**
+
+- `1c2aa33` (changelog) record successful Cloudflare deploy 0fab242 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 295 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 122 | 88 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.12.34+399.0fab242] — 2 commits lên production
 <!-- deploy-entry sha=0fab242486e89e2acbc912a1e9df902fda3d0352 version=v2026.12.12.34+399.0fab242 run=48923575490 -->
 

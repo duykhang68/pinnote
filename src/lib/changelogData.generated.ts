@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T03:11:20.991Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T03:15:00.335Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-1ad2a9e",
+  "version": "v2026.12.12.35+401.1ad2a9e",
+  "publicVersion": "v2026.12.12.35",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 10:15:00 GMT+7",
+  "recordedAtIso": "2026-12-12T03:15:00.301Z",
+  "sha": "1ad2a9ec18ca9b915098f2cf56035f85945def65",
+  "shortSha": "1ad2a9e",
+  "ordinal": 401,
+  "runId": "48923935411",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48923935411",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 506,
+  "deletions": 89,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "1ad2a9e",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "Latest update as top section with 10 newest txns, save feedback + smart badges",
+    "body": ""
+   },
+   {
+    "shortSha": "1c2aa33",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0fab242 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 295,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 122,
+    "deletions": 88
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0fab242486e89e2acbc912a1e9df902fda3d0352"
+ },
  {
   "id": "deploy-0fab242",
   "version": "v2026.12.12.34+399.0fab242",
@@ -16881,6 +16949,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-1ad2a9e",
+  "version": "v2026.12.12.35",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — Latest update as top section with 10 newest txns, save feedback + smart badges",
+  "titleEn": "Hsbc — Latest update as top section with 10 newest txns, save feedback + smart badges",
+  "changesVi": [
+   "Hsbc — Latest update as top section with 10 newest txns, save feedback + smart badges"
+  ],
+  "changesEn": [
+   "Hsbc — Latest update as top section with 10 newest txns, save feedback + smart badges"
+  ],
+  "sourceSha": "1ad2a9ec18ca9b915098f2cf56035f85945def65",
+  "sourceShortSha": "1ad2a9e"
+ },
  {
   "id": "auto-a67f1a2",
   "version": "v2026.12.12.33",
