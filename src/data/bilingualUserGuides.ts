@@ -249,8 +249,8 @@ export const BILINGUAL_USER_GUIDES: Record<UserGuideRoleId, BilingualRoleGuide> 
               en: 'Use Dual-Pane Split View on iPhone Duo (780px), Tablets & Desktop',
             },
             body: {
-              vi: 'Bật chế độ Duo (780px) để vừa ghi chú ở Khung 1 (xanh dương) vừa mở thư mục đối chiếu, Focus Mode hoặc bảng sao lưu ở Khung 2 (xanh lá). Gõ phím / ở đầu dòng để mở menu lệnh Markdown tức thì.',
-              en: 'Switch to Duo (780px) mode to write in Pane 1 (blue) while keeping a reference folder, Focus canvas, or snapshots open in Pane 2 (green). Type / at the start of any line for the Markdown Slash Command menu.',
+              vi: 'Mở /pinnote là viết ngay: bấm Lưu (hoặc Ctrl/⌘ + S) để thấy thông báo Đã lưu. Trên màn 780px, dùng chế độ Chia đôi trong từng ghi chú để soạn và xem trước cùng lúc. Gõ phím / ở đầu dòng để mở menu lệnh Markdown tức thì.',
+              en: 'Open /pinnote and start writing: tap Save (or Ctrl/⌘ + S) to see the Saved confirmation. On a 780px screen, use each note’s Split mode to write and preview at the same time. Type / at the start of any line for the Markdown Slash Command menu.',
             },
           },
         ],

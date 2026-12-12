@@ -588,7 +588,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
     {
       key: 'wordscapesMiniGame',
       label: { vi: 'Trò chơi nhỏ Wordscapes / Word Break', en: 'Wordscapes / Word Break Mini-Game' },
-      desc: { vi: 'Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.', en: 'Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.' },
+      desc: { vi: 'Điều khiển trang /word-break và ô Game ở Bottom Nav của trang Ghi chú.', en: 'Controls the /word-break page and the Bottom Nav Game cell on the Notes page.' },
     },
     {
       key: 'labubuPetCuddle',

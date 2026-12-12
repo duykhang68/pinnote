@@ -6,7 +6,7 @@ The short answer: yes — but only when the **notes app for DUO iPhone** is desi
 
 ### 1. No context switching
 
-The biggest latency in note-taking is not typing speed — it is how often you leave the paragraph you are writing to check a document. With a dual 780px layout, the source note sits on one side and your draft on the other. PinNote implements this with two independent panes: switching folders in Pane 2 never touches Pane 1, and both save instantly to the device.
+The biggest latency in note-taking is not typing speed — it is how often you leave the paragraph you are writing to check a document. On a 780px screen, Split mode puts your draft on one side and the live Markdown preview on the other, inside the same note. PinNote keeps everything else lean: write, tap Save, see "Saved", and move on — every change is stored instantly on the device.
 
 ### 2. Live preview while writing
 

@@ -371,9 +371,9 @@ export function createInitialAdminState(): AdminStoreState {
         titleVi: 'App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch',
         titleEn: 'A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow',
         excerptVi:
-          'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: Pane 1 ghi, Pane 2 đối chiếu, lưu tức thì không cần nút Lưu.',
+          'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: viết, xem trước bằng chế độ Chia đôi, bấm Lưu là xong.',
         excerptEn:
-          'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write in Pane 1, cross-reference in Pane 2, saved instantly.',
+          'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write, preview with Split mode, tap Save and you are done.',
         bodyVi: '', bodyFileVi: 'blog-app-ghi-chu-cho-iphone-duo.md',
         bodyEn: '', bodyFileEn: 'blog-app-ghi-chu-cho-iphone-duo.en.md',
         tags: ['iPhone Duo', 'Ghi Chú Nhanh', 'Markdown', 'PinNote'],

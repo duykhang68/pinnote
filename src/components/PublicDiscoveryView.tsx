@@ -572,9 +572,9 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
                 Dual-Screen Quick Notes Engineered for iPhone, iPad &amp; Large Displays
               </h1>
               <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
-                Write in a crisp 3-note folder on Pane 1 while comparing another folder, live Focus
-                Mode, or Word Break on Pane 2. Zero border-radius bloat, zero layout shift, and
-                sub-5ms offline persistence.
+                Write in a crisp 3-note folder, tap Save, and move on — Split mode previews your
+                Markdown beside the draft. Zero border-radius bloat, zero layout shift, and sub-5ms
+                offline persistence.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">

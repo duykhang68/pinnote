@@ -8,9 +8,9 @@ Hầu hết app ghi chú được thiết kế cho một cột duy nhất. Đặ
 
 ## Cách PinNote tổ chức màn hình đôi
 
-PinNote chia khu vực làm việc thành hai pane độc lập. **Pane 1** là thư mục chính với ba ghi chú của bạn. **Pane 2** là màn hình đồng hành: thư mục thứ hai để đối chiếu, canvas tập trung xem trước trực tiếp, hoặc bộ công cụ và ảnh chụp nhanh. Bạn có thể viết ở Pane 1 trong khi Pane 2 hiển thị tài liệu liên quan — ghi và xem lại diễn ra đồng thời, không chuyển tab. Không gian ghi chú chỉ phục vụ việc ghi chép; khi cần nghỉ giải lao, trò giải đố chữ Word Break nằm ở trang riêng [/word-break](https://shday.app/word-break), tách hẳn khỏi PinNote.
+PinNote giữ khu vực làm việc thật gọn: một thư mục với ba ghi chú xếp thành một cột, một nút **Lưu** (hoặc Ctrl/⌘ + S) và thông báo "Đã lưu" hiện ngay tại chỗ. Trên màn 780px, chế độ **Chia đôi** trong từng ghi chú cho bạn soạn bên trái và xem trước Markdown bên phải — ghi và xem lại diễn ra đồng thời, không chuyển tab. Không gian ghi chú chỉ phục vụ việc ghi chép; khi cần nghỉ giải lao, trò giải đố chữ Word Break nằm ở trang riêng [/word-break](https://shday.app/word-break), tách hẳn khỏi PinNote.
 
-Ở màn hình đơn 390px, hai pane tự xếp chồng theo chiều dọc và vẫn giữ nguyên dữ liệu; sang tablet hoặc desktop, layout tự mở rộng. Toàn bộ quá trình thích ứng dựa trên kích thước thật của thiết bị qua CSS media query và `matchMedia`, không có công tắc chuyển chế độ thủ công nào.
+Ở màn hình đơn 390px, ba ghi chú xếp theo một cột và vẫn giữ nguyên dữ liệu; sang tablet hoặc desktop, vùng soạn thảo tự mở rộng theo bề ngang. Toàn bộ quá trình thích ứng dựa trên kích thước thật của thiết bị qua CSS media query và `matchMedia`, không có công tắc chuyển chế độ thủ công nào.
 
 ## Ghi nhanh: lệnh `/` và lưu tự động tức thì
 

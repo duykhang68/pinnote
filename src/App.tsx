@@ -29,6 +29,8 @@ import {
   X,
   House,
   PawPrint,
+  Check,
+  Save,
   Heart,
 } from 'lucide-react';
 import type {
@@ -432,6 +434,8 @@ export default function App() {
   const [iosModalOpen, setIosModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [breakSuggestion, setBreakSuggestion] = useState<'pause' | 'completed' | null>(null);
+  // PRM-237: quick-capture Save confirmation (fixed-width status slot, CLS = 0).
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const [highlightedNoticeId, setHighlightedNoticeId] = useState<string | null>(null);
   const [scrollToNoticesNonce, setScrollToNoticesNonce] = useState(0);
   const [printNoteTarget, setPrintNoteTarget] = useState<{
@@ -1782,6 +1786,37 @@ export default function App() {
     saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
     flushEditAutoSync(latestFoldersRef.current, true);
   }, [googleProfile, isOnline, locale, navigateToTab, showToast, flushEditAutoSync]);
+
+  // PRM-237: /pinnote quick-capture Save — write → Save (or Ctrl/⌘+S) →
+  // clear "Saved" confirmation → leave. Notes already autosave locally on
+  // every keystroke; Save persists the latest state immediately and, when
+  // signed in + online, pushes it to the cloud too. Never redirects.
+  const handleQuickSave = useCallback(() => {
+    updateState((prev) => prev);
+    setLastSavedAt(Date.now());
+    const cloud = Boolean(googleProfile) && isOnline;
+    if (googleProfile && isOnline) {
+      saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
+      flushEditAutoSync(latestFoldersRef.current, true);
+    }
+    showToast(
+      locale === 'vi'
+        ? cloud ? 'Đã lưu và đồng bộ đám mây.' : 'Đã lưu trên thiết bị này.'
+        : cloud ? 'Saved and synced to the cloud.' : 'Saved on this device.'
+    );
+  }, [googleProfile, isOnline, locale, showToast, flushEditAutoSync, updateState]);
+
+  useEffect(() => {
+    if (state.activeTab !== 'notes') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleQuickSave();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state.activeTab, handleQuickSave]);
 
   const propagateFolderMutation = useCallback(
     (nextFolders: Folder[], immediateCloud = false) => {
@@ -4331,275 +4366,89 @@ export default function App() {
           >
           {state.activeTab === 'notes' && (
             <div className="space-y-3">
-              {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
+              {/* PRM-237: single quick-capture bar — folder + live save status +
+                  one Save button (Ctrl/⌘+S). Locked 56px; the status slot is a
+                  fixed width so "Saved · HH:MM" never shifts the layout. Pane 2,
+                  the break prompt, Stack/3-Col, export and the duplicate sync
+                  bar are gone: sync lives in the header Sync Center, export and
+                  snapshots in /backup, themes in /themes. */}
               <div
-                aria-label="Google account sync bar"
-                className="min-h-[44px] bg-white border border-[#DADCE0] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 print:hidden"
+                aria-label={pickLabel('Thanh ghi chép nhanh', 'Quick capture bar')}
+                className="h-[56px] bg-white border border-[#DADCE0] px-2 flex items-center justify-between gap-2 print:hidden"
               >
-                <button
-                  type="button"
-                  onClick={() => setSyncModalOpen(true)}
-                  className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer hover:opacity-80"
-                  title="Open Sync Center & Storage Audit"
-                >
-                  {syncStatus === 'offline' ? (
-                    <CloudOff className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
-                  ) : syncStatus === 'retry' || syncStatus === 'conflict' ? (
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
-                  ) : (
-                    <Cloud
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        syncStatus === 'syncing' ? 'text-[#4285F4]' : 'text-[#34A853]'
-                      }`}
-                    />
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-sm font-bold text-[var(--ws-ink)] truncate">
+                    {activeFolder.name}
+                  </span>
+                  {!activeFolder.isDefault && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteFolder(activeFolder.id)}
+                      title={pickLabel(`Xóa thư mục "${activeFolder.name}"`, `Delete folder "${activeFolder.name}"`)}
+                      aria-label={pickLabel(`Xóa thư mục ${activeFolder.name}`, `Delete folder ${activeFolder.name}`)}
+                      className="h-[44px] w-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   )}
-                  <span
-                    className="font-mono-num text-[10px] font-bold shrink-0"
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSyncModalOpen(true)}
+                    aria-live="polite"
+                    title={pickLabel('Mở Trung tâm đồng bộ', 'Open Sync Center')}
+                    className="h-[44px] w-[132px] sm:w-[196px] px-2 flex items-center justify-end gap-1 text-right font-mono-num text-[10px] font-bold cursor-pointer"
                     style={{
                       color:
                         syncStatus === 'retry' || syncStatus === 'conflict'
                           ? '#EA4335'
-                          : syncStatus === 'offline' || syncStatus === 'pending'
-                            ? '#B06000'
-                            : syncStatus === 'syncing'
-                              ? '#4285F4'
-                              : '#137333',
+                          : lastSavedAt
+                            ? '#137333'
+                            : '#5F6368',
                     }}
                   >
-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
-                  </span>
-                  <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
-                    ·{' '}
-                    {googleProfile
-                      ? `Auto-sync on login & edit (${googleProfile.email})`
-                      : 'Local-only · Sign in with Google for cloud sync'}
-                  </span>
-                </button>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  {syncStatus === 'retry' && googleProfile && (
-                    <button
-                      type="button"
-                      onClick={handleRetryAutoSync}
-                      className="min-h-[44px] px-2 bg-[#EA4335] hover:bg-[#C5221F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Retry</span>
-                    </button>
-                  )}
-
-                  {googleProfile ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleManualSync()}
-                      disabled={
-                        manualSyncQuota.remaining <= 0 || syncStatus === 'syncing' || !isOnline
-                      }
-                      title={
-                        manualSyncQuota.remaining <= 0
-                          ? 'Daily manual sync limit reached (3/3 used today) — resets tomorrow'
-                          : `Trigger on-demand manual sync (${manualSyncQuota.remaining}/${manualSyncQuota.limit} left today)`
-                      }
-                      className={`min-h-[44px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
-                        manualSyncQuota.remaining <= 0 || !isOnline
-                          ? 'bg-[#F1F3F4] text-[#5F6368] border-[#DADCE0] cursor-not-allowed'
-                          : 'bg-[#4285F4] hover:bg-[#3367D6] text-white border-[#4285F4] cursor-pointer'
-                      }`}
-                    >
-                      <RefreshCw
-                        className={`w-3 h-3 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
-                      />
-                      <span>
-                        Manual Sync · {manualSyncQuota.remaining}/{manualSyncQuota.limit} left
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleGoogleSignIn}
-                      disabled={authLoading}
-                      className="min-h-[44px] px-2 bg-[#202124] hover:bg-[#3C4043] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
-                    >
-                      Sign in to Sync
-                    </button>
-                  )}
+                    {syncStatus === 'retry' || syncStatus === 'conflict' ? (
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    ) : lastSavedAt ? (
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                    ) : isOnline ? (
+                      <Cloud className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <CloudOff className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {syncStatus === 'retry' || syncStatus === 'conflict'
+                        ? formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)
+                        : lastSavedAt
+                          ? `${pickLabel('Đã lưu', 'Saved')} · ${new Date(lastSavedAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}`
+                          : pickLabel('Tự lưu khi gõ', 'Autosaves as you type')}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleQuickSave}
+                    title={pickLabel('Lưu (Ctrl/⌘ + S)', 'Save (Ctrl/⌘ + S)')}
+                    className="h-[44px] w-[88px] shrink-0 inline-flex items-center justify-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold cursor-pointer"
+                  >
+                    <Save className="w-4 h-4 shrink-0" />
+                    <span>{pickLabel('Lưu', 'Save')}</span>
+                  </button>
                 </div>
               </div>
-
-              <div className="duo-split-grid">
-              {/* DUO PANE 1 (Left in 780px Duo / Full in 390px Single): Primary Folder 3-Note Workspace */}
               <section
                 ref={pane1SectionRef}
-                aria-label="Primary 3-note workspace"
+                aria-label={pickLabel('Ghi chú', 'Notes')}
                 className="space-y-3 min-w-0"
               >
-                {/* Pane 1 Action Strip */}
-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white shrink-0">
-                      PANE 1
-                    </span>
-                    <span className="text-xs font-bold text-[var(--ws-ink)] truncate">
-                      {activeFolder.name}
-                    </span>
-                    {!activeFolder.isDefault && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFolder(activeFolder.id)}
-                        title={`Delete folder "${activeFolder.name}"`}
-                        aria-label={`Delete folder ${activeFolder.name}`}
-                        className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer shrink-0"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div
-                      role="group"
-                      aria-label="Note layout"
-                      className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateState((prev) => ({ ...prev, viewArrangement: 'stacked' }))
-                        }
-                        aria-pressed={state.viewArrangement === 'stacked'}
-                        title="Stacked 3-note grid"
-                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                        style={{
-                          backgroundColor:
-                            state.viewArrangement === 'stacked' ? '#4285F4' : '#FFFFFF',
-                          color: state.viewArrangement === 'stacked' ? '#FFFFFF' : '#5F6368',
-                        }}
-                      >
-                        <Rows3 className="w-3.5 h-3.5" />
-                        <span>Stack</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateState((prev) => ({ ...prev, viewArrangement: 'columns' }))
-                        }
-                        aria-pressed={state.viewArrangement === 'columns'}
-                        title="3-column grid"
-                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                        style={{
-                          backgroundColor:
-                            state.viewArrangement === 'columns' ? '#4285F4' : '#FFFFFF',
-                          color: state.viewArrangement === 'columns' ? '#FFFFFF' : '#5F6368',
-                        }}
-                      >
-                        <Columns3 className="w-3.5 h-3.5" />
-                        <span>3-Col</span>
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSyncModalOpen(true)}
-                      title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
-                      aria-label="Open Sync and Quick Capture center"
-                      className="min-h-[44px] px-2 flex items-center justify-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap min-[420px]:min-w-[132px]"
-                      style={{
-                        backgroundColor:
-                          syncStatus === 'conflict'
-                            ? '#EA4335'
-                            : syncStatus === 'offline' || syncStatus === 'pending'
-                              ? '#FBBC05'
-                              : '#FFFFFF',
-                        color:
-                          syncStatus === 'conflict'
-                            ? '#FFFFFF'
-                            : syncStatus === 'offline' || syncStatus === 'pending'
-                              ? '#202124'
-                              : '#34A853',
-                        borderColor:
-                          syncStatus === 'conflict'
-                            ? '#EA4335'
-                            : syncStatus === 'offline' || syncStatus === 'pending'
-                              ? '#FBBC05'
-                              : '#DADCE0',
-                      }}
-                    >
-                      {isOnline ? (
-                        <Cloud className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <CloudOff className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span className="hidden min-[420px]:inline">
-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        exportNotesAsTxt(state.folders);
-                        showToast('Exported all notes as .txt');
-                        triggerNaturalPausePrompt('completed');
-                      }}
-                      title="Export .txt"
-                      aria-label="Export all notes as text"
-                      className="min-h-[44px] px-2 flex items-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">.txt</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Behavioral UX: Quiet Natural-Pause Break Prompt (only at pause/export/copy, never while typing) */}
-                {breakSuggestion && state.duoRightMode !== 'break' && (
-                  <div
-                    role="region"
-                    aria-label="Optional Word Break suggestion"
-                    className="bg-white border border-[#DADCE0] border-l-[3px] border-l-[#34A853] px-2.5 py-2 flex items-center justify-between gap-2"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Coffee className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
-                      <span className="text-[11px] font-medium text-[#202124] truncate">
-                        {breakSuggestion === 'completed'
-                          ? 'Done with that note? Take a 60s Word Break.'
-                          : 'Natural pause — refresh your focus for 60s?'}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handleOpenWordBreak}
-                        className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                      >
-                        Play Break
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDismissBreakSuggestion}
-                        aria-label="Dismiss break suggestion"
-                        className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#202124] hover:text-[#202124] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
                 {/* 3 Note Cards */}
-                <div
-                  className={
-                    state.viewArrangement === 'columns' && viewportBucket === 'desktop'
-                      ? 'grid grid-cols-3 gap-2'
-                      : 'flex flex-col gap-2.5'
-                  }
-                >
+                <div className="flex flex-col gap-2.5">
                   {activeFolder.notes.map((note) => (
                     <NoteCard
                       key={`p1-${note.id}`}
                       note={note}
                       isActive={state.activeNoteIndex === note.slotIndex}
-                      arrangement={state.viewArrangement}
+                      arrangement="stacked"
                       accentColor="#4285F4"
                       editorRef={(handle) => {
                         noteEditorRefs.current[note.slotIndex] = handle;
@@ -4627,7 +4476,6 @@ export default function App() {
                       }
                       onCopied={(title) => {
                         showToast(`Copied "${title}" to clipboard.`);
-                        triggerNaturalPausePrompt('completed');
                       }}
                       onRequestPrint={() =>
                         setPrintNoteTarget({ note, folderName: activeFolder.name })
@@ -4642,252 +4490,6 @@ export default function App() {
                 </div>
               </section>
 
-              {/* DUO PANE 2 (Right in 780px Duo / Stacked below in 390px Single): Independent Companion Screen */}
-              <section
-                ref={pane2SectionRef}
-                aria-label="Duo companion screen"
-                className="space-y-3 min-w-0"
-              >
-                {/* Pane 2 Independent Mode Selector */}
-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
-                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white shrink-0">
-                    PANE 2
-                  </span>
-
-                  <div
-                    role="tablist"
-                    aria-label="Duo Pane 2 feature selector"
-                    className="flex-1 min-w-0 grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
-                  >
-                    {(
-                      [
-                        { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
-                        { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
-                        { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
-                      ] as Array<{ id: DuoRightMode; label: string }>
-                    ).map((mode) => {
-                      const active = state.duoRightMode === mode.id;
-                      return (
-                        <button
-                          key={mode.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => {
-                            previousRightModeRef.current = mode.id;
-                            updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
-                          }}
-                          className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
-                          style={{
-                            backgroundColor: active ? '#4285F4' : '#FFFFFF',
-                            color: active ? '#FFFFFF' : '#5F6368',
-                          }}
-                        >
-                          <span>{mode.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Pane 2 Content: 2nd Independent Folder */}
-                {state.duoRightMode === 'folder' && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--ws-surface)] border border-[var(--ws-border)] px-2.5 py-1.5">
-                      <span className="text-[11px] font-semibold text-[var(--ws-muted)]">
-                        Compare / Edit Folder:
-                      </span>
-                      <select
-                        value={secondaryFolder.id}
-                        onChange={(e) =>
-                          updateState((prev) => ({
-                            ...prev,
-                            secondaryFolderId: e.target.value,
-                            secondaryNoteIndex: 0,
-                          }))
-                        }
-                        aria-label="Secondary Duo folder"
-                        className="min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#34A853] cursor-pointer max-w-full"
-                      >
-                        {state.folders.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {secondaryFolder.notes.map((note) => (
-                      <NoteCard
-                        key={`p2-${note.id}`}
-                        note={note}
-                        isActive={state.secondaryNoteIndex === note.slotIndex}
-                        arrangement="stacked"
-                        accentColor="#34A853"
-                        onActivate={() =>
-                          updateState((prev) => ({
-                            ...prev,
-                            secondaryNoteIndex: note.slotIndex,
-                          }))
-                        }
-                        onChangeTitle={(title) =>
-                          handleNoteTitleChange(secondaryFolder.id, note.slotIndex, title)
-                        }
-                        onChangeContent={(content) =>
-                          handleNoteContentChange(secondaryFolder.id, note.slotIndex, content)
-                        }
-                        onClearNote={(previousContent) =>
-                          showToast(`Cleared "${note.title}".`, () =>
-                            handleNoteContentChange(
-                              secondaryFolder.id,
-                              note.slotIndex,
-                              previousContent
-                            )
-                          )
-                        }
-                        onCopied={(title) => showToast(`Copied "${title}" to clipboard.`)}
-                        onRequestPrint={() =>
-                          setPrintNoteTarget({ note, folderName: secondaryFolder.name })
-                        }
-                        onTogglePin={() => handleToggleNotePin(secondaryFolder.id, note.slotIndex)}
-                        onRequestFocusMode={() =>
-                          updateState((prev) => ({
-                            ...prev,
-                            secondaryNoteIndex: note.slotIndex,
-                            duoRightMode: 'focus',
-                          }))
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* Pane 2 Content: Live Side-by-Side Focus Canvas */}
-                {state.duoRightMode === 'focus' && (
-                  <FocusCanvas
-                    locale={locale}
-                    folders={state.folders}
-                    activeFolderId={secondaryFolder.id}
-                    activeNoteIndex={state.secondaryNoteIndex}
-                    isPro={Boolean(googleProfile) && isPro}
-                    compact
-                    onSelectFolder={(folderId) =>
-                      updateState((prev) => ({
-                        ...prev,
-                        secondaryFolderId: folderId,
-                        secondaryNoteIndex: 0,
-                      }))
-                    }
-                    onSelectNoteIndex={(index) =>
-                      updateState((prev) => ({ ...prev, secondaryNoteIndex: index }))
-                    }
-                    onChangeTitle={handleNoteTitleChange}
-                    onChangeContent={handleNoteContentChange}
-                    onRequestPrint={(note, folderName) =>
-                      setPrintNoteTarget({ note, folderName })
-                    }
-                    onOpenUpgrade={() =>
-                      updateState((prev) => ({ ...prev, activeTab: 'pro' }))
-                    }
-                  />
-                )}
-
-                {/* Pane 2 Content: Quick Duo Tools & Snapshots */}
-                {(state.duoRightMode === 'snapshots' || state.duoRightMode === 'quick-tools') && (
-                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
-                    <div className="p-3.5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[var(--ws-ink)]">
-                          Workspace Summary
-                        </span>
-                        <span className="font-mono-num text-[11px] font-bold text-[#34A853]">
-                          LOCAL-FIRST
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[var(--ws-canvas)]">
-                        <div className="p-2.5 text-center">
-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
-                            {state.folders.length}
-                          </div>
-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
-                            FOLDERS
-                          </div>
-                        </div>
-                        <div className="p-2.5 text-center">
-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
-                            {totalWords}
-                          </div>
-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
-                            WORDS
-                          </div>
-                        </div>
-                        <div className="p-2.5 text-center">
-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
-                            {state.snapshots.length}
-                          </div>
-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
-                            SNAPSHOTS
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 space-y-2">
-                      <div className="text-xs font-bold text-[var(--ws-ink)]">{pickLabel('Thao tác nhanh', 'Quick Actions')}</div>
-                      <button
-                        type="button"
-                        onClick={handleQuickSnapshot}
-                        className="w-full min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
-                      >
-                        {isPro ? 'Save Quick JSON Snapshot' : 'Unlock Pro Encrypted Snapshots'}
-                      </button>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            exportNotesAsTxt(state.folders);
-                            showToast('Exported all notes as .txt');
-                          }}
-                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
-                        >
-                          Export .txt
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            exportNotesAsJson(state.folders, activeFolder.id);
-                            showToast('Exported all notes as .json');
-                          }}
-                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
-                        >
-                          Export .json
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="p-3.5 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[var(--ws-ink)]">
-                          Active Theme
-                        </span>
-                        <span className="text-[11px] font-mono-num text-[var(--ws-muted)]">
-                          {themeTokens.name}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateState((prev) => ({ ...prev, activeTab: 'themes' }))
-                        }
-                        className="w-full min-h-[38px] px-3 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
-                      >
-                        Open Theme Switcher
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </section>
-              </div>
             </div>
           )}
 

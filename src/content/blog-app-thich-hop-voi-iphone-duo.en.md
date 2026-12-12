@@ -6,7 +6,7 @@ This article helps you pick the right note-taking app for iPhone Duo in a few mi
 
 ## 1. Real split-screen, not just enlargement
 
-The first and most important criterion: does the app detect the real screen width and rearrange its layout? PinNote uses CSS media queries with real-time `matchMedia` — under 600px it stacks in one column, from 600px up it automatically splits into two panes (Pane 1 primary notes, Pane 2 independent companion), and on desktop it uses a fluid wide shell. There is no manual mode switch and no simulated preset: fold the device, rotate it, or resize the window and the layout adapts.
+The first and most important criterion: does the app detect the real screen width and rearrange its layout? PinNote uses CSS media queries with real-time `matchMedia` — under 600px it keeps one compact column for phones, from 600px up the editor widens and Split mode (write left, live preview right) uses the full width, and on desktop it uses a fluid wide shell. There is no manual mode switch and no simulated preset: fold the device, rotate it, or resize the window and the layout adapts.
 
 Quick test when choosing an app: tilt the device or resize the window. If content breaks layout, overflows sideways, or forces constant scrolling — that is not yet an app suited to iPhone Duo.
 
@@ -16,7 +16,7 @@ On a dual screen, speed means capturing instantly on the left half while the rig
 
 ## 3. Seamless sync across both screens and every device
 
-A good note app for iPhone Duo must sync both screens as one system. In PinNote, Pane 1 and Pane 2 operate independently (different folders, different notes) while sharing one data store; on top of that sit Google-account cloud sync, the desktop browser extension, and AES-256 encrypted backups. You start writing on the phone and continue on the computer — at exactly the cursor position you left.
+A good note app for iPhone Duo must sync both screens as one system. In PinNote, every folder and note shares one local data store; on top of that sit Google-account cloud sync, the desktop browser extension, and AES-256 encrypted backups. You start writing on the phone, tap Save, and continue on the computer — your content is already there.
 
 ## 4. Respecting focus
 

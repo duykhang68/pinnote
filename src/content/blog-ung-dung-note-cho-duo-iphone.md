@@ -6,7 +6,7 @@ Câu trả lời ngắn: có — nhưng chỉ khi **ứng dụng note cho DUO iP
 
 ### 1. Không phải chuyển ngữ cảnh
 
-Độ trễ lớn nhất của ghi chú không phải tốc độ gõ, mà là số lần bạn rời khỏi đoạn đang viết để xem lại tài liệu. Với layout đôi 780px, ghi chú nguồn nằm một bên, bản nháp nằm bên kia. PinNote thực thi điều này bằng hai pane độc lập: đổi thư mục ở Pane 2 không chạm vào Pane 1, và cả hai cùng lưu tức thì xuống máy.
+Độ trễ lớn nhất của ghi chú không phải tốc độ gõ, mà là số lần bạn rời khỏi đoạn đang viết để xem lại tài liệu. Với màn 780px, chế độ Chia đôi đặt bản nháp một bên và bản xem trước Markdown bên kia, ngay trong cùng một ghi chú. PinNote giữ mọi thứ khác thật gọn: viết, bấm Lưu, thấy "Đã lưu", rồi rời đi — mọi thay đổi đều lưu tức thì xuống máy.
 
 ### 2. Xem trước trực tiếp khi viết
 

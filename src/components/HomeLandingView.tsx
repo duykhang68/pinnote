@@ -94,7 +94,7 @@ const LANDING_COPY = {
     layoutsTitle: 'One workspace that fits every screen.',
     layouts: [
       { tag: '390PX', title: 'Single phone', body: 'A focused one-column stack for capture on the move, with sheets that never shift layout.' },
-      { tag: '780PX', title: 'Duo split view', body: 'Pane 1 writing beside Pane 2 folders, previews, or a break — two panes, zero tab juggling.' },
+      { tag: '780PX', title: 'Duo split preview', body: 'Write on the left, see the live Markdown preview on the right inside each note — one Save button, zero tab juggling.' },
       { tag: 'DESKTOP', title: 'Wide desktop', body: 'The fullest workspace on large screens, with sync status and tools always one glance away.' },
     ],
     stepsEyebrow: 'How it flows',
@@ -165,7 +165,7 @@ const LANDING_COPY = {
     layoutsTitle: 'Một không gian vừa với mọi màn hình.',
     layouts: [
       { tag: '390PX', title: 'Điện thoại đơn', body: 'Một cột gọn gàng để ghi nhanh khi di chuyển, với các tấm phủ không bao giờ xô lệch bố cục.' },
-      { tag: '780PX', title: 'Chia đôi Duo', body: 'Ngăn một để viết cạnh ngăn hai chứa thư mục, xem trước hoặc giờ nghỉ — hai ngăn, không cần đổi tab.' },
+      { tag: '780PX', title: 'Chia đôi xem trước', body: 'Viết bên trái, xem trước Markdown bên phải ngay trong từng ghi chú — một nút Lưu, không cần đổi tab.' },
       { tag: 'DESKTOP', title: 'Máy tính rộng', body: 'Không gian làm việc đầy đủ nhất trên màn hình lớn, trạng thái đồng bộ luôn trong tầm mắt.' },
     ],
     stepsEyebrow: 'Quy trình sử dụng',

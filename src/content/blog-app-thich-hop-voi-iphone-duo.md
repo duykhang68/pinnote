@@ -6,7 +6,7 @@ Bài này giúp bạn chọn đúng ứng dụng ghi chú cho iPhone Duo trong v
 
 ## 1. Chia đôi thật, không phải phóng to
 
-Tiêu chí đầu tiên và quan trọng nhất: ứng dụng có tự nhận diện bề rộng màn hình thật và sắp xếp lại layout hay không? PinNote dùng CSS media queries kèm `matchMedia` theo thời gian thực — dưới 600px xếp chồng một cột, từ 600px trở lên tự tách thành hai cột (Pane 1 ghi chú chính, Pane 2 độc lập), trên desktop dùng khung rộng tối đa linh hoạt. Không có nút chuyển chế độ thủ công, không có preset giả lập: bạn gập máy, xoay máy hay mở rộng cửa sổ, layout tự co giãn theo.
+Tiêu chí đầu tiên và quan trọng nhất: ứng dụng có tự nhận diện bề rộng màn hình thật và sắp xếp lại layout hay không? PinNote dùng CSS media queries kèm `matchMedia` theo thời gian thực — dưới 600px xếp một cột gọn cho điện thoại, từ 600px trở lên vùng soạn thảo tự mở rộng và chế độ Chia đôi (soạn trái, xem trước phải) tận dụng trọn bề ngang, trên desktop dùng khung rộng tối đa linh hoạt. Không có nút chuyển chế độ thủ công, không có preset giả lập: bạn gập máy, xoay máy hay mở rộng cửa sổ, layout tự co giãn theo.
 
 Kiểm tra nhanh khi chọn app: hãy nghiêng máy hoặc thay đổi kích thước cửa sổ. Nếu nội dung vỡ layout, tràn ngang hay phải cuộn dọc liên tục — đó chưa phải app thích hợp với iPhone Duo.
 
@@ -16,7 +16,7 @@ Trên màn hình đôi, tốc độ nằm ở khả năng ghi ngay ở nửa tr�
 
 ## 3. Đồng bộ liền mạch giữa hai nửa và mọi thiết bị
 
-Một app ghi chú cho iPhone Duo tốt phải đồng bộ hai màn hình như thể chúng là một hệ thống duy nhất. Trong PinNote, Pane 1 và Pane 2 hoạt động độc lập (thư mục khác nhau, ghi chú khác nhau) nhưng chia sẻ cùng một kho dữ liệu; thêm vào đó là đồng bộ chéo thiết bị qua tài khoản Google, extension trình duyệt và sao lưu mã hóa AES-256. Bạn bắt đầu ghi trên điện thoại, mở tiếp trên máy tính — đúng vị trí con trỏ như lúc rời đi.
+Một app ghi chú cho iPhone Duo tốt phải đồng bộ hai màn hình như thể chúng là một hệ thống duy nhất. Trong PinNote, mọi thư mục và ghi chú dùng chung một kho dữ liệu cục bộ; thêm vào đó là đồng bộ chéo thiết bị qua tài khoản Google, extension trình duyệt và sao lưu mã hóa AES-256. Bạn bắt đầu ghi trên điện thoại, bấm Lưu, rồi mở tiếp trên máy tính — nội dung đã ở đó.
 
 ## 4. Tôn trọng sự tập trung
 

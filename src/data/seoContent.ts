@@ -200,12 +200,12 @@ npm run build && npm run lint
     badge: 'DUO',
     accentColor: '#202124',
     summary:
-      'Designed specifically for PinNote’s 780px iPhone Duo and iPad split view—draft Option A in Pane 1 while auditing criteria in Pane 2.',
+      'Designed for PinNote’s 780px iPhone Duo and iPad layout—draft Option A in one note and keep the criteria in the next, with Split mode for a live preview.',
     folderName: 'Decisions',
     slotTitle: 'Option Matrix',
     keywords: ['ipad split notes', 'iphone duo productivity', 'decision matrix template'],
     content: `# Side-by-Side Decision Brief
-> Open Pane 2 in iPhone Duo (780px) to keep reference notes visible while writing.
+> On iPhone Duo (780px), turn on Split mode in a note to keep the preview visible while writing.
 
 ## Option A — Fast & Local-First
 - **Pros:** Zero latency, works offline, no mandatory login
@@ -263,7 +263,7 @@ export const PUBLIC_GUIDES: PublicGuideItem[] = [
         heading: 'Why a Local-First PWA Feels Faster on iOS & iPadOS',
         paragraphs: [
           'Traditional note apps fetch remote workspaces before letting you type. PinNote hydrates synchronously from local storage in under 5 milliseconds, so your cursor is ready the instant you tap the icon.',
-          'On iPad and wide tablet viewports (600px–1023px and 780px Duo mode), PinNote automatically splits into two independent panes so you can compare folders or pair live notes with Focus Mode.',
+          'On iPad and wide tablet viewports (600px–1023px and 780px Duo mode), PinNote widens the editor and offers Split mode in every note, so you can write on the left and read the live preview on the right.',
         ],
       },
       {
@@ -311,7 +311,7 @@ export const PUBLIC_GUIDES: PublicGuideItem[] = [
           'Our brand name PinNote and live Markdown editor are engineered to work seamlessly with English workflows while remaining 100% friendly to Vietnamese Telex IME composition—Ghost Text overlays clear cleanly on the first keystroke.',
         ],
         bullets: [
-          'Keep active work sprints in Pane 1 and personal HCMC errands/visa notes in Pane 2.',
+          'Keep active work sprints in one folder and personal HCMC errands/visa notes in another, one tap apart in the folder picker.',
           'Export AES-256 encrypted JSON snapshots before traveling or switching laptops.',
           'Print clean A4 Markdown PDFs directly from the browser for visa, lease, or client packets.',
         ],

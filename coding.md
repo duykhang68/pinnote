@@ -51,6 +51,937 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-237-pinnote-quick-capture] /pinnote ghi chép nhanh: bỏ PANE 2 và widget phụ, thêm nút Lưu + Ctrl/⌘+S + thông báo Đã lưu [PRM-237]
+<!-- coding-task id=prm-237-pinnote-quick-capture -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 21:14:47 GMT+7 (2026-12-12T14:14:47.280Z)
+- **HEAD lúc ghi:** `b062557fb1e6c7d6412399e80481a09219bf5b0b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 14 file · +122 / −520 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** /pinnote quick capture: drop PANE 2 and side widgets, add Save + Ctrl/⌘+S + Saved confirmation [PRM-237]
+- **VI:** UX cũ: trước vùng viết có 3 lớp chrome (thanh sync + Manual Sync, dải PANE 1 với Stack/3-Col/trạng thái sync lặp/Export .txt, banner gợi ý game) và PANE 2 bên cạnh (4 chế độ, Workspace Summary, Quick JSON Snapshot, Export .txt/.json, Open Theme Switcher), không có nút Lưu rõ ràng. Mới: một thanh 56px duy nhất gồm tên thư mục + ô trạng thái cố định 132/196px ('Tự lưu khi gõ' → '✓ Đã lưu · HH:MM', lỗi sync hiện đỏ) + nút Lưu 88px; Ctrl/⌘+S cùng handler; toast 'Đã lưu trên thiết bị này' / 'Đã lưu và đồng bộ đám mây'. Ba ghi chú một cột. Sync ở Sync Center header, export/snapshot ở /backup, giao diện ở /themes. Cập nhật copy Pane 1/Pane 2 ở 6 bài blog (VI+EN), User Guide, Guides (seoContent), trang chủ, PublicDiscovery, mô tả cờ Game, excerpt blog và ghi chú mẫu. Playwright 390/780/1280: không còn PANE 2, Save không dịch khung, CLS ≤ 0.0002.
+- **EN:** Old UX: three chrome layers before the editor (sync bar + Manual Sync, a PANE 1 strip with Stack/3-Col/duplicate sync status/Export .txt, a game suggestion banner) plus PANE 2 alongside (4 modes, Workspace Summary, Quick JSON Snapshot, Export .txt/.json, Open Theme Switcher), and no clear Save button. New: one 56px bar with folder name + a fixed 132/196px status slot ('Autosaves as you type' → '✓ Saved · HH:MM', sync errors in red) + an 88px Save button; Ctrl/⌘+S uses the same handler; toast 'Saved on this device' / 'Saved and synced to the cloud'. Three notes in one column. Sync lives in the header Sync Center, export/snapshots in /backup, themes in /themes. Updated Pane 1/Pane 2 copy across 6 blog files (VI+EN), User Guide, Guides (seoContent), landing page, PublicDiscovery, the Game flag description, a blog excerpt and the sample note. Playwright 390/780/1280: no PANE 2, Save never moves the layout, CLS ≤ 0.0002.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 97 | 495 |
+| M | `src/components/HomeLandingView.tsx` | 2 | 2 |
+| M | `src/components/PublicDiscoveryView.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 1 | 1 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 2 | 2 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 2 | 2 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 2 | 2 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 2 | 2 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 1 | 1 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 1 | 1 |
+| M | `src/data/bilingualUserGuides.ts` | 2 | 2 |
+| M | `src/data/seoContent.ts` | 4 | 4 |
+| M | `src/lib/adminStore.ts` | 2 | 2 |
+| M | `src/lib/storageAdapter.ts` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index b633c83..2c478cd 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -29,6 +29,8 @@ import {
+   X,
+   House,
+   PawPrint,
++  Check,
++  Save,
+   Heart,
+ } from 'lucide-react';
+ import type {
+@@ -432,6 +434,8 @@ export default function App() {
+   const [iosModalOpen, setIosModalOpen] = useState(false);
+   const [toast, setToast] = useState<ToastState | null>(null);
+   const [breakSuggestion, setBreakSuggestion] = useState<'pause' | 'completed' | null>(null);
++  // PRM-237: quick-capture Save confirmation (fixed-width status slot, CLS = 0).
++  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+   const [highlightedNoticeId, setHighlightedNoticeId] = useState<string | null>(null);
+   const [scrollToNoticesNonce, setScrollToNoticesNonce] = useState(0);
+   const [printNoteTarget, setPrintNoteTarget] = useState<{
+@@ -1783,6 +1787,37 @@ export default function App() {
+     flushEditAutoSync(latestFoldersRef.current, true);
+   }, [googleProfile, isOnline, locale, navigateToTab, showToast, flushEditAutoSync]);
+ 
++  // PRM-237: /pinnote quick-capture Save — write → Save (or Ctrl/⌘+S) →
++  // clear "Saved" confirmation → leave. Notes already autosave locally on
++  // every keystroke; Save persists the latest state immediately and, when
++  // signed in + online, pushes it to the cloud too. Never redirects.
++  const handleQuickSave = useCallback(() => {
++    updateState((prev) => prev);
++    setLastSavedAt(Date.now());
++    const cloud = Boolean(googleProfile) && isOnline;
++    if (googleProfile && isOnline) {
++      saveSubVaultSnapshot(googleProfile.sub, latestFoldersRef.current, getCurrentSurface());
++      flushEditAutoSync(latestFoldersRef.current, true);
++    }
++    showToast(
++      locale === 'vi'
++        ? cloud ? 'Đã lưu và đồng bộ đám mây.' : 'Đã lưu trên thiết bị này.'
++        : cloud ? 'Saved and synced to the cloud.' : 'Saved on this device.'
++    );
++  }, [googleProfile, isOnline, locale, showToast, flushEditAutoSync, updateState]);
++
++  useEffect(() => {
++    if (state.activeTab !== 'notes') return;
++    const onKey = (e: KeyboardEvent) => {
++      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
++        e.preventDefault();
++        handleQuickSave();
++      }
++    };
++    window.addEventListener('keydown', onKey);
++    return () => window.removeEventListener('keydown', onKey);
++  }, [state.activeTab, handleQuickSave]);
++
+   const propagateFolderMutation = useCallback(
+     (nextFolders: Folder[], immediateCloud = false) => {
+       latestFoldersRef.current = nextFolders;
+@@ -4331,275 +4366,89 @@ export default function App() {
+           >
+           {state.activeTab === 'notes' && (
+             <div className="space-y-3">
+-              {/* Compact Zero-CLS Workspace Sync Bar (Auto-Sync Status + 3x/Day Manual Sync Button) */}
++              {/* PRM-237: single quick-capture bar — folder + live save status +
++                  one Save button (Ctrl/⌘+S). Locked 56px; the status slot is a
++                  fixed width so "Saved · HH:MM" never shifts the layout. Pane 2,
++                  the break prompt, Stack/3-Col, export and the duplicate sync
++                  bar are gone: sync lives in the header Sync Center, export and
++                  snapshots in /backup, themes in /themes. */}
+               <div
+-                aria-label="Google account sync bar"
+-                className="min-h-[44px] bg-white border border-[#DADCE0] px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 print:hidden"
++                aria-label={pickLabel('Thanh ghi chép nhanh', 'Quick capture bar')}
++                className="h-[56px] bg-white border border-[#DADCE0] px-2 flex items-center justify-between gap-2 print:hidden"
+               >
+-                <button
+-                  type="button"
+-                  onClick={() => setSyncModalOpen(true)}
+-                  className="flex items-center gap-1.5 min-w-0 text-left cursor-pointer hover:opacity-80"
+-                  title="Open Sync Center & Storage Audit"
+-                >
+-                  {syncStatus === 'offline' ? (
+-                    <CloudOff className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
+-                  ) : syncStatus === 'retry' || syncStatus === 'conflict' ? (
+-                    <AlertTriangle className="w-3.5 h-3.5 text-[#EA4335] shrink-0" />
+-                  ) : (
+-                    <Cloud
+-                      className={`w-3.5 h-3.5 shrink-0 ${
+-                        syncStatus === 'syncing' ? 'text-[#4285F4]' : 'text-[#34A853]'
+-                      }`}
+-                    />
++                <div className="flex items-center gap-1.5 min-w-0">
++                  <span className="text-sm font-bold text-[var(--ws-ink)] truncate">
++                    {activeFolder.name}
++                  </span>
++                  {!activeFolder.isDefault && (
++                    <button
++                      type="button"
++                      onClick={() => handleDeleteFolder(activeFolder.id)}
++                      title={pickLabel(`Xóa thư mục "${activeFolder.name}"`, `Delete folder "${activeFolder.name}"`)}
++                      aria-label={pickLabel(`Xóa thư mục ${activeFolder.name}`, `Delete folder ${activeFolder.name}`)}
++                      className="h-[44px] w-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer"
++                    >
++                      <Trash2 className="w-3.5 h-3.5" />
++                    </button>
+                   )}
+-                  <span
+-                    className="font-mono-num text-[10px] font-bold shrink-0"
++                </div>
++                <div className="flex items-center gap-1.5 shrink-0">
++                  <button
++                    type="button"
++                    onClick={() => setSyncModalOpen(true)}
++                    aria-live="polite"
++                    title={pickLabel('Mở Trung tâm đồng bộ', 'Open Sync Center')}
++                    className="h-[44px] w-[132px] sm:w-[196px] px-2 flex items-center justify-end gap-1 text-right font-mono-num text-[10px] font-bold cursor-pointer"
+                     style={{
+                       color:
+                         syncStatus === 'retry' || syncStatus === 'conflict'
+                           ? '#EA4335'
+-                          : syncStatus === 'offline' || syncStatus === 'pending'
+-                            ? '#B06000'
+-                            : syncStatus === 'syncing'
+-                              ? '#4285F4'
+-                              : '#137333',
++                          : lastSavedAt
++                            ? '#137333'
++                            : '#5F6368',
+                     }}
+                   >
+-                    {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
+-                  </span>
+-                  <span className="hidden sm:inline text-[11px] text-[#5F6368] truncate">
+-                    ·{' '}
+-                    {googleProfile
+-                      ? `Auto-sync on login & edit (${googleProfile.email})`
+-                      : 'Local-only · Sign in with Google for cloud sync'}
+-                  </span>
+-                </button>
+-
+-                <div className="flex items-center gap-1.5 shrink-0">
+-                  {syncStatus === 'retry' && googleProfile && (
+-                    <button
+-                      type="button"
+-                      onClick={handleRetryAutoSync}
+-                      className="min-h-[44px] px-2 bg-[#EA4335] hover:bg-[#C5221F] text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+-                    >
+-                      <RotateCcw className="w-3 h-3" />
+-                      <span>Retry</span>
+-                    </button>
+-                  )}
+-
+-                  {googleProfile ? (
+-                    <button
+-                      type="button"
+-                      onClick={() => void handleManualSync()}
+-                      disabled={
+-                        manualSyncQuota.remaining <= 0 || syncStatus === 'syncing' || !isOnline
+-                      }
+-                      title={
+-                        manualSyncQuota.remaining <= 0
+-                          ? 'Daily manual sync limit reached (3/3 used today) — resets tomorrow'
+-                          : `Trigger on-demand manual sync (${manualSyncQuota.remaining}/${manualSyncQuota.limit} left today)`
+-                      }
+-                      className={`min-h-[44px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap ${
+-                        manualSyncQuota.remaining <= 0 || !isOnline
+-                          ? 'bg-[#F1F3F4] text-[#5F6368] border-[#DADCE0] cursor-not-allowed'
+-                          : 'bg-[#4285F4] hover:bg-[#3367D6] text-white border-[#4285F4] cursor-pointer'
+-                      }`}
+-                    >
+-                      <RefreshCw
+-                        className={`w-3 h-3 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`}
+-                      />
+-                      <span>
+-                        Manual Sync · {manualSyncQuota.remaining}/{manualSyncQuota.limit} left
+-                      </span>
+-                    </button>
+-                  ) : (
+-                    <button
+-                      type="button"
+-                      onClick={handleGoogleSignIn}
+-                      disabled={authLoading}
+-                      className="min-h-[44px] px-2 bg-[#202124] hover:bg-[#3C4043] text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
+-                    >
+-                      Sign in to Sync
+-                    </button>
+-                  )}
++                    {syncStatus === 'retry' || syncStatus === 'conflict' ? (
++                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
++                    ) : lastSavedAt ? (
++                      <Check className="w-3.5 h-3.5 shrink-0" />
++                    ) : isOnline ? (
++                      <Cloud className="w-3.5 h-3.5 shrink-0" />
++                    ) : (
++                      <CloudOff className="w-3.5 h-3.5 shrink-0" />
++                    )}
++                    <span className="truncate">
++                      {syncStatus === 'retry' || syncStatus === 'conflict'
++                        ? formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)
++                        : lastSavedAt
++                          ? `${pickLabel('Đã lưu', 'Saved')} · ${new Date(lastSavedAt).toLocaleTimeString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}`
++                          : pickLabel('Tự lưu khi gõ', 'Autosaves as you type')}
++                    </span>
++                  </button>
++                  <button
++                    type="button"
++                    onClick={handleQuickSave}
++                    title={pickLabel('Lưu (Ctrl/⌘ + S)', 'Save (Ctrl/⌘ + S)')}
++                    className="h-[44px] w-[88px] shrink-0 inline-flex items-center justify-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-bold cursor-pointer"
++                  >
++                    <Save className="w-4 h-4 shrink-0" />
++                    <span>{pickLabel('Lưu', 'Save')}</span>
++                  </button>
+                 </div>
+               </div>
+-
+-              <div className="duo-split-grid">
+-              {/* DUO PANE 1 (Left in 780px Duo / Full in 390px Single): Primary Folder 3-Note Workspace */}
+               <section
+                 ref={pane1SectionRef}
+-                aria-label="Primary 3-note workspace"
++                aria-label={pickLabel('Ghi chú', 'Notes')}
+                 className="space-y-3 min-w-0"
+               >
+-                {/* Pane 1 Action Strip */}
+-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
+-                  <div className="flex items-center gap-2 min-w-0">
+-                    <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#4285F4] text-white shrink-0">
+-                      PANE 1
+-                    </span>
+-                    <span className="text-xs font-bold text-[var(--ws-ink)] truncate">
+-                      {activeFolder.name}
+-                    </span>
+-                    {!activeFolder.isDefault && (
+-                      <button
+-                        type="button"
+-                        onClick={() => handleDeleteFolder(activeFolder.id)}
+-                        title={`Delete folder "${activeFolder.name}"`}
+-                        aria-label={`Delete folder ${activeFolder.name}`}
+-                        className="h-[44px] w-[44px] min-h-[44px] min-w-[44px] inline-flex items-center justify-center border border-[#DADCE0] text-[#5F6368] hover:border-[#EA4335] hover:text-[#EA4335] cursor-pointer shrink-0"
+-                      >
+-                        <Trash2 className="w-3 h-3" />
+-                      </button>
+-                    )}
+-                  </div>
+-
+-                  <div className="flex items-center gap-1.5 shrink-0">
+-                    <div
+-                      role="group"
+-                      aria-label="Note layout"
+-                      className="flex border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+-                    >
+-                      <button
+-                        type="button"
+-                        onClick={() =>
+-                          updateState((prev) => ({ ...prev, viewArrangement: 'stacked' }))
+-                        }
+-                        aria-pressed={state.viewArrangement === 'stacked'}
+-                        title="Stacked 3-note grid"
+-                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+-                        style={{
+-                          backgroundColor:
+-                            state.viewArrangement === 'stacked' ? '#4285F4' : '#FFFFFF',
+-                          color: state.viewArrangement === 'stacked' ? '#FFFFFF' : '#5F6368',
+-                        }}
+-                      >
+-                        <Rows3 className="w-3.5 h-3.5" />
+-                        <span>Stack</span>
+-                      </button>
+-                      <button
+-                        type="button"
+-                        onClick={() =>
+-                          updateState((prev) => ({ ...prev, viewArrangement: 'columns' }))
+-                        }
+-                        aria-pressed={state.viewArrangement === 'columns'}
+-                        title="3-column grid"
+-                        className="min-h-[44px] px-2 flex items-center gap-1 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+-                        style={{
+-                          backgroundColor:
+-                            state.viewArrangement === 'columns' ? '#4285F4' : '#FFFFFF',
+-                          color: state.viewArrangement === 'columns' ? '#FFFFFF' : '#5F6368',
+-                        }}
+-                      >
+-                        <Columns3 className="w-3.5 h-3.5" />
+-                        <span>3-Col</span>
+-                      </button>
+-                    </div>
+-
+-                    <button
+-                      type="button"
+-                      onClick={() => setSyncModalOpen(true)}
+-                      title="Sync status & Quick-Capture clipper (PWA ↔ Chrome Extension)"
+-                      aria-label="Open Sync and Quick Capture center"
+-                      className="min-h-[44px] px-2 flex items-center justify-center gap-1 border font-mono-num text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap min-[420px]:min-w-[132px]"
+-                      style={{
+-                        backgroundColor:
+-                          syncStatus === 'conflict'
+-                            ? '#EA4335'
+-                            : syncStatus === 'offline' || syncStatus === 'pending'
+-                              ? '#FBBC05'
+-                              : '#FFFFFF',
+-                        color:
+-                          syncStatus === 'conflict'
+-                            ? '#FFFFFF'
+-                            : syncStatus === 'offline' || syncStatus === 'pending'
+-                              ? '#202124'
+-                              : '#34A853',
+-                        borderColor:
+-                          syncStatus === 'conflict'
+-                            ? '#EA4335'
+-                            : syncStatus === 'offline' || syncStatus === 'pending'
+-                              ? '#FBBC05'
+-                              : '#DADCE0',
+-                      }}
+-                    >
+-                      {isOnline ? (
+-                        <Cloud className="w-3.5 h-3.5 shrink-0" />
+-                      ) : (
+-                        <CloudOff className="w-3.5 h-3.5 shrink-0" />
+-                      )}
+-                      <span className="hidden min-[420px]:inline">
+-                        {formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}
+-                      </span>
+-                    </button>
+-
+-                    <button
+-                      type="button"
+-                      onClick={() => {
+-                        exportNotesAsTxt(state.folders);
+-                        showToast('Exported all notes as .txt');
+-                        triggerNaturalPausePrompt('completed');
+-                      }}
+-                      title="Export .txt"
+-                      aria-label="Export all notes as text"
+-                      className="min-h-[44px] px-2 flex items-center gap-1 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+-                    >
+-                      <Download className="w-3.5 h-3.5" />
+-                      <span className="hidden sm:inline">.txt</span>
+-                    </button>
+-                  </div>
+-                </div>
+-
+-                {/* Behavioral UX: Quiet Natural-Pause Break Prompt (only at pause/export/copy, never while typing) */}
+-                {breakSuggestion && state.duoRightMode !== 'break' && (
+-                  <div
+-                    role="region"
+-                    aria-label="Optional Word Break suggestion"
+-                    className="bg-white border border-[#DADCE0] border-l-[3px] border-l-[#34A853] px-2.5 py-2 flex items-center justify-between gap-2"
+-                  >
+-                    <div className="flex items-center gap-2 min-w-0">
+-                      <Coffee className="w-3.5 h-3.5 text-[#34A853] shrink-0" />
+-                      <span className="text-[11px] font-medium text-[#202124] truncate">
+-                        {breakSuggestion === 'completed'
+-                          ? 'Done with that note? Take a 60s Word Break.'
+-                          : 'Natural pause — refresh your focus for 60s?'}
+-                      </span>
+-                    </div>
+-                    <div className="flex items-center gap-1 shrink-0">
+-                      <button
+-                        type="button"
+-                        onClick={handleOpenWordBreak}
+-                        className="min-h-[44px] px-2.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+-                      >
+-                        Play Break
+-                      </button>
+-                      <button
+-                        type="button"
+-                        onClick={handleDismissBreakSuggestion}
+-                        aria-label="Dismiss break suggestion"
+-                        className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] flex items-center justify-center bg-white text-[#5F6368] border border-[#DADCE0] hover:border-[#202124] hover:text-[#202124] cursor-pointer"
+-                      >
+-                        <X className="w-3.5 h-3.5" />
+-                      </button>
+-                    </div>
+-                  </div>
+-                )}
+-
+                 {/* 3 Note Cards */}
+-                <div
+-                  className={
+-                    state.viewArrangement === 'columns' && viewportBucket === 'desktop'
+-                      ? 'grid grid-cols-3 gap-2'
+-                      : 'flex flex-col gap-2.5'
+-                  }
+-                >
++                <div className="flex flex-col gap-2.5">
+                   {activeFolder.notes.map((note) => (
+                     <NoteCard
+                       key={`p1-${note.id}`}
+                       note={note}
+                       isActive={state.activeNoteIndex === note.slotIndex}
+-                      arrangement={state.viewArrangement}
++                      arrangement="stacked"
+                       accentColor="#4285F4"
+                       editorRef={(handle) => {
+                         noteEditorRefs.current[note.slotIndex] = handle;
+@@ -4627,7 +4476,6 @@ export default function App() {
+                       }
+                       onCopied={(title) => {
+                         showToast(`Copied "${title}" to clipboard.`);
+-                        triggerNaturalPausePrompt('completed');
+                       }}
+                       onRequestPrint={() =>
+                         setPrintNoteTarget({ note, folderName: activeFolder.name })
+@@ -4642,252 +4490,6 @@ export default function App() {
+                 </div>
+               </section>
+ 
+-              {/* DUO PANE 2 (Right in 780px Duo / Stacked below in 390px Single): Independent Companion Screen */}
+-              <section
+-                ref={pane2SectionRef}
+-                aria-label="Duo companion screen"
+-                className="space-y-3 min-w-0"
+-              >
+-                {/* Pane 2 Independent Mode Selector */}
+-                <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] p-2 flex flex-wrap items-center justify-between gap-2">
+-                  <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white shrink-0">
+-                    PANE 2
+-                  </span>
+-
+-                  <div
+-                    role="tablist"
+-                    aria-label="Duo Pane 2 feature selector"
+-                    className="flex-1 min-w-0 grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)]"
+-                  >
+-                    {(
+-                      [
+-                        { id: 'folder', label: pickLabel('Thư mục', 'Folder') },
+-                        { id: 'focus', label: pickLabel('Tập trung', 'Focus') },
+-                        { id: 'snapshots', label: pickLabel('Công cụ', 'Tools') },
+-                      ] as Array<{ id: DuoRightMode; label: string }>
+-                    ).map((mode) => {
+-                      const active = state.duoRightMode === mode.id;
+-                      return (
+-                        <button
+-                          key={mode.id}
+-                          type="button"
+-                          role="tab"
+-                          aria-selected={active}
+-                          onClick={() => {
+-                            previousRightModeRef.current = mode.id;
+-                            updateState((prev) => ({ ...prev, duoRightMode: mode.id }));
+-                          }}
+-                          className="min-h-[44px] w-full min-w-0 px-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer inline-flex items-center justify-center gap-1"
+-                          style={{
+-                            backgroundColor: active ? '#4285F4' : '#FFFFFF',
+-                            color: active ? '#FFFFFF' : '#5F6368',
+-                          }}
+-                        >
+-                          <span>{mode.label}</span>
+-                        </button>
+-                      );
+-                    })}
+-                  </div>
+-                </div>
+-
+-                {/* Pane 2 Content: 2nd Independent Folder */}
+-                {state.duoRightMode === 'folder' && (
+-                  <div className="space-y-2.5">
+-                    <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--ws-surface)] border border-[var(--ws-border)] px-2.5 py-1.5">
+-                      <span className="text-[11px] font-semibold text-[var(--ws-muted)]">
+-                        Compare / Edit Folder:
+-                      </span>
+-                      <select
+-                        value={secondaryFolder.id}
+-                        onChange={(e) =>
+-                          updateState((prev) => ({
+-                            ...prev,
+-                            secondaryFolderId: e.target.value,
+-                            secondaryNoteIndex: 0,
+-                          }))
+-                        }
+-                        aria-label="Secondary Duo folder"
+-                        className="min-h-[44px] px-2 text-xs font-semibold bg-[#F8F9FA] text-[#202124] border border-[#DADCE0] hover:border-[#34A853] cursor-pointer max-w-full"
+-                      >
+-                        {state.folders.map((f) => (
+-                          <option key={f.id} value={f.id}>
+-                            {f.name}
+-                          </option>
+-                        ))}
+-                      </select>
+-                    </div>
+-
+-                    {secondaryFolder.notes.map((note) => (
+-                      <NoteCard
+-                        key={`p2-${note.id}`}
+-                        note={note}
+-                        isActive={state.secondaryNoteIndex === note.slotIndex}
+-                        arrangement="stacked"
+-                        accentColor="#34A853"
+-                        onActivate={() =>
+-                          updateState((prev) => ({
+-                            ...prev,
+-                            secondaryNoteIndex: note.slotIndex,
+-                          }))
+-                        }
+-                        onChangeTitle={(title) =>
+-                          handleNoteTitleChange(secondaryFolder.id, note.slotIndex, title)
+-                        }
+-                        onChangeContent={(content) =>
+-                          handleNoteContentChange(secondaryFolder.id, note.slotIndex, content)
+-                        }
+-                        onClearNote={(previousContent) =>
+-                          showToast(`Cleared "${note.title}".`, () =>
+-                            handleNoteContentChange(
+-                              secondaryFolder.id,
+-                              note.slotIndex,
+-                              previousContent
+-                            )
+-                          )
+-                        }
+-                        onCopied={(title) => showToast(`Copied "${title}" to clipboard.`)}
+-                        onRequestPrint={() =>
+-                          setPrintNoteTarget({ note, folderName: secondaryFolder.name })
+-                        }
+-                        onTogglePin={() => handleToggleNotePin(secondaryFolder.id, note.slotIndex)}
+-                        onRequestFocusMode={() =>
+-                          updateState((prev) => ({
+-                            ...prev,
+-                            secondaryNoteIndex: note.slotIndex,
+-                            duoRightMode: 'focus',
+-                          }))
+-                        }
+-                      />
+-                    ))}
+-                  </div>
+-                )}
+-
+-                {/* Pane 2 Content: Live Side-by-Side Focus Canvas */}
+-                {state.duoRightMode === 'focus' && (
+-                  <FocusCanvas
+-                    locale={locale}
+-                    folders={state.folders}
+-                    activeFolderId={secondaryFolder.id}
+-                    activeNoteIndex={state.secondaryNoteIndex}
+-                    isPro={Boolean(googleProfile) && isPro}
+-                    compact
+-                    onSelectFolder={(folderId) =>
+-                      updateState((prev) => ({
+-                        ...prev,
+-                        secondaryFolderId: folderId,
+-                        secondaryNoteIndex: 0,
+-                      }))
+-                    }
+-                    onSelectNoteIndex={(index) =>
+-                      updateState((prev) => ({ ...prev, secondaryNoteIndex: index }))
+-                    }
+-                    onChangeTitle={handleNoteTitleChange}
+-                    onChangeContent={handleNoteContentChange}
+-                    onRequestPrint={(note, folderName) =>
+-                      setPrintNoteTarget({ note, folderName })
+-                    }
+-                    onOpenUpgrade={() =>
+-                      updateState((prev) => ({ ...prev, activeTab: 'pro' }))
+-                    }
+-                  />
+-                )}
+-
+-                {/* Pane 2 Content: Quick Duo Tools & Snapshots */}
+-                {(state.duoRightMode === 'snapshots' || state.duoRightMode === 'quick-tools') && (
+-                  <div className="bg-[var(--ws-surface)] border border-[var(--ws-border)] divide-y divide-[var(--ws-border)]">
+-                    <div className="p-3.5 space-y-2">
+-                      <div className="flex items-center justify-between">
+-                        <span className="text-xs font-bold text-[var(--ws-ink)]">
+-                          Workspace Summary
+-                        </span>
+-                        <span className="font-mono-num text-[11px] font-bold text-[#34A853]">
+-                          LOCAL-FIRST
+-                        </span>
+-                      </div>
+-                      <div className="grid grid-cols-3 border border-[var(--ws-border)] divide-x divide-[var(--ws-border)] bg-[var(--ws-canvas)]">
+-                        <div className="p-2.5 text-center">
+-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+-                            {state.folders.length}
+-                          </div>
+-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+-                            FOLDERS
+-                          </div>
+-                        </div>
+-                        <div className="p-2.5 text-center">
+-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+-                            {totalWords}
+-                          </div>
+-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+-                            WORDS
+-                          </div>
+-                        </div>
+-                        <div className="p-2.5 text-center">
+-                          <div className="text-base font-bold font-mono-num text-[var(--ws-ink)]">
+-                            {state.snapshots.length}
+-                          </div>
+-                          <div className="text-[10px] font-semibold text-[var(--ws-muted)]">
+-                            SNAPSHOTS
+-                          </div>
+-                        </div>
+-                      </div>
+-                    </div>
+-
+-                    <div className="p-3.5 space-y-2">
+-                      <div className="text-xs font-bold text-[var(--ws-ink)]">{pickLabel('Thao tác nhanh', 'Quick Actions')}</div>
+-                      <button
+-                        type="button"
+-                        onClick={handleQuickSnapshot}
+-                        className="w-full min-h-[40px] px-3 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-xs font-semibold cursor-pointer"
+-                      >
+-                        {isPro ? 'Save Quick JSON Snapshot' : 'Unlock Pro Encrypted Snapshots'}
+-                      </button>
+-                      <div className="grid grid-cols-2 gap-2">
+-                        <button
+-                          type="button"
+-                          onClick={() => {
+-                            exportNotesAsTxt(state.folders);
+-                            showToast('Exported all notes as .txt');
+-                          }}
+-                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
+-                        >
+-                          Export .txt
+-                        </button>
+-                        <button
+-                          type="button"
+-                          onClick={() => {
+-                            exportNotesAsJson(state.folders, activeFolder.id);
+-                            showToast('Exported all notes as .json');
+-                          }}
+-                          className="min-h-[38px] px-2.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-xs font-semibold cursor-pointer"
+-                        >
+-                          Export .json
+-                        </button>
+-                      </div>
+-                    </div>
+-
+-                    <div className="p-3.5 space-y-2">
+-                      <div className="flex items-center justify-between">
+-                        <span className="text-xs font-bold text-[var(--ws-ink)]">
+-                          Active Theme
+-                        </span>
+-                        <span className="text-[11px] font-mono-num text-[var(--ws-muted)]">
+-                          {themeTokens.name}
+-                        </span>
+-                      </div>
+-                      <button
+-                        type="button"
+-                        onClick={() =>
+-                          updateState((prev) => ({ ...prev, activeTab: 'themes' }))
+-                        }
+-                        className="w-full min-h-[38px] px-3 bg-[#202124] text-white border border-[#202124] text-xs font-semibold cursor-pointer"
+-                      >
+-                        Open Theme Switcher
+-                      </button>
+-                    </div>
+-                  </div>
+-                )}
+-              </section>
+-              </div>
+             </div>
+           )}
+ 
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index be8bbe0..83a1759 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -94,7 +94,7 @@ const LANDING_COPY = {
+     layoutsTitle: 'One workspace that fits every screen.',
+     layouts: [
+       { tag: '390PX', title: 'Single phone', body: 'A focused one-column stack for capture on the move, with sheets that never shift layout.' },
+-      { tag: '780PX', title: 'Duo split view', body: 'Pane 1 writing beside Pane 2 folders, previews, or a break — two panes, zero tab juggling.' },
++      { tag: '780PX', title: 'Duo split preview', body: 'Write on the left, see the live Markdown preview on the right inside each note — one Save button, zero tab juggling.' },
+       { tag: 'DESKTOP', title: 'Wide desktop', body: 'The fullest workspace on large screens, with sync status and tools always one glance away.' },
+     ],
+     stepsEyebrow: 'How it flows',
+@@ -165,7 +165,7 @@ const LANDING_COPY = {
+     layoutsTitle: 'Một không gian vừa với mọi màn hình.',
+     layouts: [
+       { tag: '390PX', title: 'Điện thoại đơn', body: 'Một cột gọn gàng để ghi nhanh khi di chuyển, với các tấm phủ không bao giờ xô lệch bố cục.' },
+-      { tag: '780PX', title: 'Chia đôi Duo', body: 'Ngăn một để viết cạnh ngăn hai chứa thư mục, xem trước hoặc giờ nghỉ — hai ngăn, không cần đổi tab.' },
++      { tag: '780PX', title: 'Chia đôi xem trước', body: 'Viết bên trái, xem trước Markdown bên phải ngay trong từng ghi chú — một nút Lưu, không cần đổi tab.' },
+       { tag: 'DESKTOP', title: 'Máy tính rộng', body: 'Không gian làm việc đầy đủ nhất trên màn hình lớn, trạng thái đồng bộ luôn trong tầm mắt.' },
+     ],
+     stepsEyebrow: 'Quy trình sử dụng',
+diff --git a/src/components/PublicDiscoveryView.tsx b/src/components/PublicDiscoveryView.tsx
+index 4037074..a918481 100644
+--- a/src/components/PublicDiscoveryView.tsx
++++ b/src/components/PublicDiscoveryView.tsx
+@@ -572,9 +572,9 @@ export const PublicDiscoveryView: React.FC<PublicDiscoveryViewProps> = ({
+                 Dual-Screen Quick Notes Engineered for iPhone, iPad &amp; Large Displays
+               </h1>
+               <p className="m-0 text-xs sm:text-sm text-[#5F6368] leading-relaxed">
+-                Write in a crisp 3-note folder on Pane 1 while comparing another folder, live Focus
+-                Mode, or Word Break on Pane 2. Zero border-radius bloat, zero layout shift, and
+-                sub-5ms offline persistence.
++                Write in a crisp 3-note folder, tap Save, and move on — Split mode previews your
++                Markdown beside the draft. Zero border-radius bloat, zero layout shift, and sub-5ms
++                offline persistence.
+               </p>
+ 
+               <div className="flex flex-wrap items-center gap-2 pt-1">
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 0030db3..9068914 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -588,7 +588,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+     {
+       key: 'wordscapesMiniGame',
+       label: { vi: 'Trò chơi nhỏ Wordscapes / Word Break', en: 'Wordscapes / Word Break Mini-Game' },
+-      desc: { vi: 'Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.', en: 'Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.' },
++      desc: { vi: 'Điều khiển trang /word-break và ô Game ở Bottom Nav của trang Ghi chú.', en: 'Controls the /word-break page and the Bottom Nav Game cell on the Notes page.' },
+     },
+     {
+       key: 'labubuPetCuddle',
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+index ebc10eb..92c1d56 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+@@ -8,9 +8,9 @@ Most note apps are designed for a single column. Placed on iPhone Duo, they eith
+ 
+ ## How PinNote organizes the dual screen
+ 
+-PinNote divides the workspace into two independent panes. **Pane 1** is your main folder with its three notes. **Pane 2** is the companion screen: a second folder for cross-referencing, a live-preview focus canvas, or quick tools and snapshots. You can write in Pane 1 while Pane 2 shows related material — capturing and reviewing happen at the same time, with no tab switching. The notes workspace is for writing only; when you want a short break, the Word Break word puzzle lives on its own page at [/word-break](https://shday.app/word-break), fully separate from PinNote.
++PinNote keeps the workspace lean: one folder with three notes in a single column, one **Save** button (or Ctrl/⌘ + S), and a "Saved" confirmation right where you are. On a 780px screen, each note's **Split** mode lets you write on the left and see the live Markdown preview on the right — capturing and reviewing happen at the same time, with no tab switching. The notes workspace is for writing only; when you want a short break, the Word Break word puzzle lives on its own page at [/word-break](https://shday.app/word-break), fully separate from PinNote.
+ 
+-On a single 390px screen, the two panes stack vertically with all data intact; on a tablet or desktop, the layout expands automatically. The entire adaptation is driven by the device's real size via CSS media queries and `matchMedia`, with no manual mode switch anywhere.
++On a single 390px screen, the three notes stack in one column with all data intact; on a tablet or desktop, the editor widens automatically. The entire adaptation is driven by the device's real size via CSS media queries and `matchMedia`, with no manual mode switch anywhere.
+ 
+ ## Fast capture: the `/` command and instant autosave
+ 
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+index 7b76db3..3f1ebfc 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+@@ -8,9 +8,9 @@ Hầu hết app ghi chú được thiết kế cho một cột duy nhất. Đặ
+ 
+ ## Cách PinNote tổ chức màn hình đôi
+ 
+-PinNote chia khu vực làm việc thành hai pane độc lập. **Pane 1** là thư mục chính với ba ghi chú của bạn. **Pane 2** là màn hình đồng hành: thư mục thứ hai để đối chiếu, canvas tập trung xem trước trực tiếp, hoặc bộ công cụ và ảnh chụp nhanh. Bạn có thể viết ở Pane 1 trong khi Pane 2 hiển thị tài liệu liên quan — ghi và xem lại diễn ra đồng thời, không chuyển tab. Không gian ghi chú chỉ phục vụ việc ghi chép; khi cần nghỉ giải lao, trò giải đố chữ Word Break nằm ở trang riêng [/word-break](https://shday.app/word-break), tách hẳn khỏi PinNote.
++PinNote giữ khu vực làm việc thật gọn: một thư mục với ba ghi chú xếp thành một cột, một nút **Lưu** (hoặc Ctrl/⌘ + S) và thông báo "Đã lưu" hiện ngay tại chỗ. Trên màn 780px, chế độ **Chia đôi** trong từng ghi chú cho bạn soạn bên trái và xem trước Markdown bên phải — ghi và xem lại diễn ra đồng thời, không chuyển tab. Không gian ghi chú chỉ phục vụ việc ghi chép; khi cần nghỉ giải lao, trò giải đố chữ Word Break nằm ở trang riêng [/word-break](https://shday.app/word-break), tách hẳn khỏi PinNote.
+ 
+-Ở màn hình đơn 390px, hai pane tự xếp chồng theo chiều dọc và vẫn giữ nguyên dữ liệu; sang tablet hoặc desktop, layout tự mở rộng. Toàn bộ quá trình thích ứng dựa trên kích thước thật của thiết bị qua CSS media query và `matchMedia`, không có công tắc chuyển chế độ thủ công nào.
++Ở màn hình đơn 390px, ba ghi chú xếp theo một cột và vẫn giữ nguyên dữ liệu; sang tablet hoặc desktop, vùng soạn thảo tự mở rộng theo bề ngang. Toàn bộ quá trình thích ứng dựa trên kích thước thật của thiết bị qua CSS media query và `matchMedia`, không có công tắc chuyển chế độ thủ công nào.
+ 
+ ## Ghi nhanh: lệnh `/` và lưu tự động tức thì
+ 
+diff --git a/src/content/blog-app-thich-hop-voi-iphone-duo.en.md b/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
+index 0da94ef..e73a75d 100644
+--- a/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
++++ b/src/content/blog-app-thich-hop-voi-iphone-duo.en.md
+@@ -6,7 +6,7 @@ This article helps you pick the right note-taking app for iPhone Duo in a few mi
+ 
+ ## 1. Real split-screen, not just enlargement
+ 
+-The first and most important criterion: does the app detect the real screen width and rearrange its layout? PinNote uses CSS media queries with real-time `matchMedia` — under 600px it stacks in one column, from 600px up it automatically splits into two panes (Pane 1 primary notes, Pane 2 independent companion), and on desktop it uses a fluid wide shell. There is no manual mode switch and no simulated preset: fold the device, rotate it, or resize the window and the layout adapts.
++The first and most important criterion: does the app detect the real screen width and rearrange its layout? PinNote uses CSS media queries with real-time `matchMedia` — under 600px it keeps one compact column for phones, from 600px up the editor widens and Split mode (write left, live preview right) uses the full width, and on desktop it uses a fluid wide shell. There is no manual mode switch and no simulated preset: fold the device, rotate it, or resize the window and the layout adapts.
+ 
+ Quick test when choosing an app: tilt the device or resize the window. If content breaks layout, overflows sideways, or forces constant scrolling — that is not yet an app suited to iPhone Duo.
+ 
+@@ -16,7 +16,7 @@ On a dual screen, speed means capturing instantly on the left half while the rig
+ 
+ ## 3. Seamless sync across both screens and every device
+ 
+-A good note app for iPhone Duo must sync both screens as one system. In PinNote, Pane 1 and Pane 2 operate independently (different folders, different notes) while sharing one data store; on top of that sit Google-account cloud sync, the desktop browser extension, and AES-256 encrypted backups. You start writing on the phone and continue on the computer — at exactly the cursor position you left.
++A good note app for iPhone Duo must sync both screens as one system. In PinNote, every folder and note shares one local data store; on top of that sit Google-account cloud sync, the desktop browser extension, and AES-256 encrypted backups. You start writing on the phone, tap Save, and continue on the computer — your content is already there.
+ 
+ ## 4. Respecting focus
+ 
+diff --git a/src/content/blog-app-thich-hop-voi-iphone-duo.md b/src/content/blog-app-thich-hop-voi-iphone-duo.md
+index 32fe1e2..2b66043 100644
+--- a/src/content/blog-app-thich-hop-voi-iphone-duo.md
++++ b/src/content/blog-app-thich-hop-voi-iphone-duo.md
+@@ -6,7 +6,7 @@ Bài này giúp bạn chọn đúng ứng dụng ghi chú cho iPhone Duo trong v
+ 
+ ## 1. Chia đôi thật, không phải phóng to
+ 
+-Tiêu chí đầu tiên và quan trọng nhất: ứng dụng có tự nhận diện bề rộng màn hình thật và sắp xếp lại layout hay không? PinNote dùng CSS media queries kèm `matchMedia` theo thời gian thực — dưới 600px xếp chồng một cột, từ 600px trở lên tự tách thành hai cột (Pane 1 ghi chú chính, Pane 2 độc lập), trên desktop dùng khung rộng tối đa linh hoạt. Không có nút chuyển chế độ thủ công, không có preset giả lập: bạn gập máy, xoay máy hay mở rộng cửa sổ, layout tự co giãn theo.
++Tiêu chí đầu tiên và quan trọng nhất: ứng dụng có tự nhận diện bề rộng màn hình thật và sắp xếp lại layout hay không? PinNote dùng CSS media queries kèm `matchMedia` theo thời gian thực — dưới 600px xếp một cột gọn cho điện thoại, từ 600px trở lên vùng soạn thảo tự mở rộng và chế độ Chia đôi (soạn trái, xem trước phải) tận dụng trọn bề ngang, trên desktop dùng khung rộng tối đa linh hoạt. Không có nút chuyển chế độ thủ công, không có preset giả lập: bạn gập máy, xoay máy hay mở rộng cửa sổ, layout tự co giãn theo.
+ 
+ Kiểm tra nhanh khi chọn app: hãy nghiêng máy hoặc thay đổi kích thước cửa sổ. Nếu nội dung vỡ layout, tràn ngang hay phải cuộn dọc liên tục — đó chưa phải app thích hợp với iPhone Duo.
+ 
+@@ -16,7 +16,7 @@ Trên màn hình đôi, tốc độ nằm ở khả năng ghi ngay ở nửa tr
+ 
+ ## 3. Đồng bộ liền mạch giữa hai nửa và mọi thiết bị
+ 
+-Một app ghi chú cho iPhone Duo tốt phải đồng bộ hai màn hình như thể chúng là một hệ thống duy nhất. Trong PinNote, Pane 1 và Pane 2 hoạt động độc lập (thư mục khác nhau, ghi chú khác nhau) nhưng chia sẻ cùng một kho dữ liệu; thêm vào đó là đồng bộ chéo thiết bị qua tài khoản Google, extension trình duyệt và sao lưu mã hóa AES-256. Bạn bắt đầu ghi trên điện thoại, mở tiếp trên máy tính — đúng vị trí con trỏ như lúc rời đi.
++Một app ghi chú cho iPhone Duo tốt phải đồng bộ hai màn hình như thể chúng là một hệ thống duy nhất. Trong PinNote, mọi thư mục và ghi chú dùng chung một kho dữ liệu cục bộ; thêm vào đó là đồng bộ chéo thiết bị qua tài khoản Google, extension trình duyệt và sao lưu mã hóa AES-256. Bạn bắt đầu ghi trên điện thoại, bấm Lưu, rồi mở tiếp trên máy tính — nội dung đã ở đó.
+ 
+ ## 4. Tôn trọng sự tập trung
+ 
+diff --git a/src/content/blog-ung-dung-note-cho-duo-iphone.en.md b/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
+index 803d88d..c970721 100644
+--- a/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
++++ b/src/content/blog-ung-dung-note-cho-duo-iphone.en.md
+@@ -6,7 +6,7 @@ The short answer: yes — but only when the **notes app for DUO iPhone** is desi
+ 
+ ### 1. No context switching
+ 
+-The biggest latency in note-taking is not typing speed — it is how often you leave the paragraph you are writing to check a document. With a dual 780px layout, the source note sits on one side and your draft on the other. PinNote implements this with two independent panes: switching folders in Pane 2 never touches Pane 1, and both save instantly to the device.
++The biggest latency in note-taking is not typing speed — it is how often you leave the paragraph you are writing to check a document. On a 780px screen, Split mode puts your draft on one side and the live Markdown preview on the other, inside the same note. PinNote keeps everything else lean: write, tap Save, see "Saved", and move on — every change is stored instantly on the device.
+ 
+ ### 2. Live preview while writing
+ 
+diff --git a/src/content/blog-ung-dung-note-cho-duo-iphone.md b/src/content/blog-ung-dung-note-cho-duo-iphone.md
+index b11b87b..a442554 100644
+--- a/src/content/blog-ung-dung-note-cho-duo-iphone.md
++++ b/src/content/blog-ung-dung-note-cho-duo-iphone.md
+@@ -6,7 +6,7 @@ Câu trả lời ngắn: có — nhưng chỉ khi **ứng dụng note cho DUO iP
+ 
+ ### 1. Không phải chuyển ngữ cảnh
+ 
+-Độ trễ lớn nhất của ghi chú không phải tốc độ gõ, mà là số lần bạn rời khỏi đoạn đang viết để xem lại tài liệu. Với layout đôi 780px, ghi chú nguồn nằm một bên, bản nháp nằm bên kia. PinNote thực thi điều này bằng hai pane độc lập: đổi thư mục ở Pane 2 không chạm vào Pane 1, và cả hai cùng lưu tức thì xuống máy.
++Độ trễ lớn nhất của ghi chú không phải tốc độ gõ, mà là số lần bạn rời khỏi đoạn đang viết để xem lại tài liệu. Với màn 780px, chế độ Chia đôi đặt bản nháp một bên và bản xem trước Markdown bên kia, ngay trong cùng một ghi chú. PinNote giữ mọi thứ khác thật gọn: viết, bấm Lưu, thấy "Đã lưu", rồi rời đi — mọi thay đổi đều lưu tức thì xuống máy.
+ 
+ ### 2. Xem trước trực tiếp khi viết
+ 
+diff --git a/src/data/bilingualUserGuides.ts b/src/data/bilingualUserGuides.ts
+index 4643c76..24a87d3 100644
+--- a/src/data/bilingualUserGuides.ts
++++ b/src/data/bilingualUserGuides.ts
+@@ -249,8 +249,8 @@ export const BILINGUAL_USER_GUIDES: Record<UserGuideRoleId, BilingualRoleGuide>
+               en: 'Use Dual-Pane Split View on iPhone Duo (780px), Tablets & Desktop',
+             },
+             body: {
+-              vi: 'Bật chế độ Duo (780px) để vừa ghi chú ở Khung 1 (xanh dương) vừa mở thư mục đối chiếu, Focus Mode hoặc bảng sao lưu ở Khung 2 (xanh lá). Gõ phím / ở đầu dòng để mở menu lệnh Markdown tức thì.',
+-              en: 'Switch to Duo (780px) mode to write in Pane 1 (blue) while keeping a reference folder, Focus canvas, or snapshots open in Pane 2 (green). Type / at the start of any line for the Markdown Slash Command menu.',
++              vi: 'Mở /pinnote là viết ngay: bấm Lưu (hoặc Ctrl/⌘ + S) để thấy thông báo Đã lưu. Trên màn 780px, dùng chế độ Chia đôi trong từng ghi chú để soạn và xem trước cùng lúc. Gõ phím / ở đầu dòng để mở menu lệnh Markdown tức thì.',
++              en: 'Open /pinnote and start writing: tap Save (or Ctrl/⌘ + S) to see the Saved confirmation. On a 780px screen, use each note’s Split mode to write and preview at the same time. Type / at the start of any line for the Markdown Slash Command menu.',
+             },
+           },
+         ],
+diff --git a/src/data/seoContent.ts b/src/data/seoContent.ts
+index 673aa5a..6c83b0e 100644
+--- a/src/data/seoContent.ts
++++ b/src/data/seoContent.ts
+@@ -200,12 +200,12 @@ npm run build && npm run lint
+     badge: 'DUO',
+     accentColor: '#202124',
+     summary:
+-      'Designed specifically for PinNote’s 780px iPhone Duo and iPad split view—draft Option A in Pane 1 while auditing criteria in Pane 2.',
++      'Designed for PinNote’s 780px iPhone Duo and iPad layout—draft Option A in one note and keep the criteria in the next, with Split mode for a live preview.',
+     folderName: 'Decisions',
+     slotTitle: 'Option Matrix',
+     keywords: ['ipad split notes', 'iphone duo productivity', 'decision matrix template'],
+     content: `# Side-by-Side Decision Brief
+-> Open Pane 2 in iPhone Duo (780px) to keep reference notes visible while writing.
++> On iPhone Duo (780px), turn on Split mode in a note to keep the preview visible while writing.
+ 
+ ## Option A — Fast & Local-First
+ - **Pros:** Zero latency, works offline, no mandatory login
+@@ -263,7 +263,7 @@ export const PUBLIC_GUIDES: PublicGuideItem[] = [
+         heading: 'Why a Local-First PWA Feels Faster on iOS & iPadOS',
+         paragraphs: [
+           'Traditional note apps fetch remote workspaces before letting you type. PinNote hydrates synchronously from local storage in under 5 milliseconds, so your cursor is ready the instant you tap the icon.',
+-          'On iPad and wide tablet viewports (600px–1023px and 780px Duo mode), PinNote automatically splits into two independent panes so you can compare folders or pair live notes with Focus Mode.',
++          'On iPad and wide tablet viewports (600px–1023px and 780px Duo mode), PinNote widens the editor and offers Split mode in every note, so you can write on the left and read the live preview on the right.',
+         ],
+       },
+       {
+@@ -311,7 +311,7 @@ export const PUBLIC_GUIDES: PublicGuideItem[] = [
+           'Our brand name PinNote and live Markdown editor are engineered to work seamlessly with English workflows while remaining 100% friendly to Vietnamese Telex IME composition—Ghost Text overlays clear cleanly on the first keystroke.',
+         ],
+         bullets: [
+-          'Keep active work sprints in Pane 1 and personal HCMC errands/visa notes in Pane 2.',
++          'Keep active work sprints in one folder and personal HCMC errands/visa notes in another, one tap apart in the folder picker.',
+           'Export AES-256 encrypted JSON snapshots before traveling or switching laptops.',
+           'Print clean A4 Markdown PDFs directly from the browser for visa, lease, or client packets.',
+         ],
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index d6b12ff..23c3a16 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -371,9 +371,9 @@ export function createInitialAdminState(): AdminStoreState {
+         titleVi: 'App Ghi Chú Cho iPhone Duo: Ghi Nhanh Hai Bên, Xem Lại Một Mạch',
+         titleEn: 'A Note App for iPhone Duo: Capture on Both Sides, Review in One Flow',
+         excerptVi:
+-          'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: Pane 1 ghi, Pane 2 đối chiếu, lưu tức thì không cần nút Lưu.',
++          'App ghi chú cho iPhone Duo tốt nhất biến ghi–xem–sửa thành một luồng liền mạch trên 780px: viết, xem trước bằng chế độ Chia đôi, bấm Lưu là xong.',
+         excerptEn:
+-          'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write in Pane 1, cross-reference in Pane 2, saved instantly.',
++          'The best note app for iPhone Duo turns capture–review–revise into one seamless flow across 780px: write, preview with Split mode, tap Save and you are done.',
+         bodyVi: '', bodyFileVi: 'blog-app-ghi-chu-cho-iphone-duo.md',
+         bodyEn: '', bodyFileEn: 'blog-app-ghi-chu-cho-iphone-duo.en.md',
+         tags: ['iPhone Duo', 'Ghi Chú Nhanh', 'Markdown', 'PinNote'],
+diff --git a/src/lib/storageAdapter.ts b/src/lib/storageAdapter.ts
+index a56554f..83d4516 100644
+--- a/src/lib/storageAdapter.ts
++++ b/src/lib/storageAdapter.ts
+@@ -133,7 +133,7 @@ export function createDefaultFolders(): Folder[] {
+         'quick',
+         ['Scratchpad', 'Today', 'Clipboard'],
+         [
+-          '# PinNote Scratchpad\n> Type `/` on any line for **H1–H3**, checklists, quotes, or `code` blocks.\n- Left & right panes run side-by-side in 780px iPhone Duo mode',
++          '# PinNote Scratchpad\n> Type `/` on any line for **H1–H3**, checklists, quotes, or `code` blocks.\n- Tap **Save** (or Ctrl/⌘ + S) any time — notes also autosave as you type',
+           '- [ ] Review sprint priorities\n- [ ] Prepare release checklist\n- [x] Enable instant local auto-save',
+           'Paste temporary links, phone numbers, or try typing `/h1` below.',
+         ]
+```
+
 ## [prm-236-content-sync] Đồng bộ nội dung Blog/Thông cáo với kiến trúc mới: game tách trang riêng, mở khóa thú miễn phí theo retention [PRM-236]
 <!-- coding-task id=prm-236-content-sync -->
 

@@ -133,7 +133,7 @@ export function createDefaultFolders(): Folder[] {
         'quick',
         ['Scratchpad', 'Today', 'Clipboard'],
         [
-          '# PinNote Scratchpad\n> Type `/` on any line for **H1–H3**, checklists, quotes, or `code` blocks.\n- Left & right panes run side-by-side in 780px iPhone Duo mode',
+          '# PinNote Scratchpad\n> Type `/` on any line for **H1–H3**, checklists, quotes, or `code` blocks.\n- Tap **Save** (or Ctrl/⌘ + S) any time — notes also autosave as you type',
           '- [ ] Review sprint priorities\n- [ ] Prepare release checklist\n- [x] Enable instant local auto-save',
           'Paste temporary links, phone numbers, or try typing `/h1` below.',
         ]
