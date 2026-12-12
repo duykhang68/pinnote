@@ -1142,7 +1142,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                       onClick={() => {
                         setSelectedTxId((prev) => (prev === tx.messageId ? null : tx.messageId));
                         window.requestAnimationFrame(() =>
-                          document.getElementById('netlog-label-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                          document.getElementById('netlog-label-picker')?.scrollIntoView({ behavior: 'auto', block: 'start' })
                         );
                       }}
                       title={tx.rawContent}

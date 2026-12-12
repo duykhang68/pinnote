@@ -88,11 +88,13 @@ export function parseLocationRoute(
   const isExtensionSurface =
     typeof window !== 'undefined' && window.location.protocol === 'chrome-extension:';
   if (normalized === '/') {
+    // Root always resolves to the official PinNote product page (/pinnote).
+    // The MV3 extension has no landing page and keeps its workspace surface.
     return {
-      tab: isExtensionSurface ? 'notes' : 'home',
+      tab: 'notes',
       slug: null,
-      pathname: '/',
-      isPrivateWorkspacePath: isExtensionSurface,
+      pathname: '/pinnote',
+      isPrivateWorkspacePath: true,
     };
   }
 

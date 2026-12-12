@@ -23,7 +23,6 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { useViewportBucket } from '../hooks/useViewportBucket';
 import type { BrandingKitContent, NoticeEntry } from '../types/admin';
 import { isNoticePubliclyVisible } from '../lib/adminStore';
-import { smartJumpToElement } from '../lib/smartJump';
 import { SectionPanel } from './layout/SiteLayout';
 import { SITE_LAYOUT_TOKENS } from '../lib/layoutArchitecture';
 
@@ -145,7 +144,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   onBackToWorkspace,
   onToast,
 }) => {
-  const pick = (vi: string, en: string) => en;
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const publishedNotices = notices.filter((n) => isNoticePubliclyVisible(n));
   const publishedBrandPosts = brandingKit.posts.filter((p) => p.status === 'published');
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'v1' | 'v2'>('all');
@@ -172,19 +171,12 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
       setFlashingId(highlightedNoticeId);
     }
 
-    const scrollTimer = window.setTimeout(() => {
-      const targetEl =
-        (highlightedNoticeId && noticeCardRefs.current[highlightedNoticeId]) ||
-        noticesSectionRef.current;
-      smartJumpToElement(targetEl);
-    }, 60);
-
+    // Flat & Static UI: highlight/flash only — never auto-scroll to a notice.
     const flashTimer = highlightedNoticeId
       ? window.setTimeout(() => setFlashingId(null), 2600)
       : null;
 
     return () => {
-      window.clearTimeout(scrollTimer);
       if (flashTimer) window.clearTimeout(flashTimer);
     };
   }, [highlightedNoticeId, scrollToNoticesNonce]);

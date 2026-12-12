@@ -1,5 +1,11 @@
 # PinNote — Quy tắc làm việc của Agent / Agent Workflow Rules
 
+## Bắt buộc: Checkpoint changelog trước khi rời Plan mode / Mandatory: changelog checkpoint before leaving Plan mode
+
+Trước **mỗi** lần chuyển từ Plan mode sang build mode (hoặc chế độ triển khai khác), agent **phải** ghi một checkpoint riêng vào `changelog.md`: tiêu đề `## ⏸ CHECKPOINT <YYYY-MM-DD> — <tên task>`, nêu rõ phát hiện đã kiểm chứng, kế hoạch, quyết định còn treo và trạng thái "chưa sửa file". Khi Plan mode khóa ghi file repo, agent soạn checkpoint vào `/Users/duynguyen/.opencode/plan/<tên>.md`, rồi **việc đầu tiên** sau khi switch là copy nội dung đó vào `changelog.md` trước khi code. Không gộp checkpoint vào mục deploy `## [v...]` hay vùng marker `<!-- ENTRIES:START -->`.
+
+Before **every** Plan → build (or implementation) mode switch, the agent **must** write a dedicated checkpoint into `changelog.md` (`## ⏸ CHECKPOINT <YYYY-MM-DD> — <task name>`) with verified findings, the plan, open decisions and the untouched-file state. While Plan mode blocks repo writes, stage it in `/Users/duynguyen/.opencode/plan/<name>.md` and, as the **first action** after switching, copy it into `changelog.md` before coding. Never merge checkpoints into deploy entries `## [v...]` or the `<!-- ENTRIES:START -->` block.
+
 ## Bắt buộc: Đọc `architecture.md` trước khi code / Mandatory: read `architecture.md` before coding
 
 **Ưu tiên cao nhất sau RULE-CORE.** Mọi AI agent **phải đọc toàn bộ `./architecture.md`**

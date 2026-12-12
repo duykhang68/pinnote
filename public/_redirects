@@ -16,4 +16,6 @@
 /game/* /word-break/:splat 301
 /mini-game /word-break 301
 /mini-game/* /word-break/:splat 301
+# Root always enters the official PinNote product page; other views keep their /<routing_url> sub-routes.
+/ /pinnote 301
 /* /index.html 200

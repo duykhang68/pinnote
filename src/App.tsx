@@ -238,7 +238,6 @@ import {
 import { refreshUiTranslations, getUiConfig, getUiTranslation } from './lib/uiTranslations';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { APP_VERSION } from './lib/appVersion';
-import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
 import { applyAnalyticsHeadTags, trackAnalyticsEvent } from './lib/analyticsInjector';
 import type {
   AdminUserApiOverride,
@@ -388,7 +387,7 @@ export default function App() {
   // PRM-159: live locale mirror for async auth callbacks (single-language errors).
   const localeRef = useRef<SupportedLocale>(locale);
   // PRM-150/PRM-170: landing and workspace are English-first.
-  const [landingLocale, setLandingLocale] = useState<SupportedLocale>('en');
+  const [landingLocale, setLandingLocale] = useState<SupportedLocale>('vi');
   const [miniGameMode, setMiniGameMode] = useState<'wordbreak' | 'labubu'>(
     initialRoute.tab === 'game' && initialRoute.slug === 'labubu' ? 'labubu' : 'wordbreak'
   );
@@ -1620,11 +1619,8 @@ export default function App() {
       duoRightMode: restoreMode,
     }));
     window.requestAnimationFrame(() => {
-      // Single-column (stacked) layouts only: on split viewports Pane 1 is
-      // already visible beside Pane 2, so no scroll (and no layout shift).
-      if (typeof window !== 'undefined' && window.innerWidth < VIEWPORT_DUO_MIN_PX) {
-        smartJumpToElement(pane1SectionRef.current);
-      }
+      // Flat & Static UI: never scroll to a measured coordinate here — only
+      // restore the caret in the editor the user explicitly came back to.
       const editor = noteEditorRefs.current[slotIndex];
       if (editor) {
         editor.focus(start);
@@ -1632,39 +1628,18 @@ export default function App() {
     });
   }, [updateState]);
 
-  // Site-wide smart-jump coordinator (PRM-149): intercepts #hash navigation and
-  // in-page anchor clicks (excluding /focus) so jumping expands collapsed targets
-  // and lands on exact coordinates beneath the sticky headers.
+  // Flat & Static UI (No Jump): browser scroll restoration is disabled and
+  // every route change starts at the standard top (y = 0). No auto-jump,
+  // measured offset, smooth glide or post-settle drift correction anywhere.
   useEffect(() => {
-    if (typeof window === 'undefined' || state.activeTab === 'focus') return;
-
-    const jumpCurrentHash = () => {
-      if (window.location.hash && window.location.hash.length > 1) {
-        smartJumpToId(window.location.hash, { behavior: 'smooth' });
-      }
-    };
-
-    const onAnchorClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      const anchor = target?.closest<HTMLAnchorElement>('a[href^="#"]');
-      if (!anchor) return;
-      const href = anchor.getAttribute('href') || '';
-      if (href.length <= 1) return;
-      event.preventDefault();
-      smartJumpToId(href, { behavior: 'smooth', updateHash: true });
-    };
-
-    jumpCurrentHash();
-    window.addEventListener('hashchange', jumpCurrentHash);
-    document.addEventListener('click', onAnchorClick);
-    return () => {
-      window.removeEventListener('hashchange', jumpCurrentHash);
-      document.removeEventListener('click', onAnchorClick);
-    };
-  }, [state.activeTab, routeSlug]);
+    if (typeof window === 'undefined') return;
+    try {
+      if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+    } catch {
+      // Ignore sandboxed history restrictions
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [currentPathname, routeSlug]);
 
   // SINGLE SOURCE OF TRUTH (state → address bar) for the whole site.
   // Every tab/view owns exactly ONE canonical URL (buildPathForTab). Whatever
@@ -1684,6 +1659,17 @@ export default function App() {
     const effSlug = routeSlug;
     const loc = parseLocationRoute(window.location.pathname, window.location.search);
     const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
+    // Root is never a landing/lost screen: canonicalise it to the official
+    // PinNote product page before any tab comparison runs.
+    if (strippedPath === '/' && window.location.protocol !== 'chrome-extension:') {
+      try {
+        window.history.replaceState({ tab: 'notes' }, '', withBasePath('/pinnote') + window.location.search);
+      } catch {
+        return;
+      }
+      setCurrentPathname(withBasePath('/pinnote'));
+      return;
+    }
     let target: string | null = null;
     let replace = first;
     const gameSlug = (v: string | null | undefined) => (v === 'labubu' ? 'labubu' : null);

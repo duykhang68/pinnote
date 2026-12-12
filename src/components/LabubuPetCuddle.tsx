@@ -16,7 +16,6 @@ import {
 } from '../lib/labubuGame';
 import { LabubuSprite, PixelHeart } from './LabubuSprite';
 import type { SupportedLocale } from '../data/seoContent';
-import { smartJumpToElement } from '../lib/smartJump';
 import { useWordBreakRetentionTotal } from '../hooks/useWordBreakRetentionTotal';
 
 /** Renders only the active locale branch (single-language UI). */
@@ -173,7 +172,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
   };
 
   const focusPedestal = () => {
-    smartJumpToElement(pedestalRef.current);
+    // Flat & Static UI: native instant scroll only, no measured offset.
+    pedestalRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
   };
 
   const handlePlayCta = () => {

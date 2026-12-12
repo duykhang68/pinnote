@@ -17,7 +17,7 @@ export interface UiLanguageConfig {
 }
 
 const DEFAULT_CONFIG: UiLanguageConfig = {
-  defaultLang: 'en',
+  defaultLang: 'vi',
   toggleEnabled: true,
   adminMode: 'vi-force',
 };

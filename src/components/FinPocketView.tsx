@@ -167,6 +167,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
   const [hideBalance, setHideBalance] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'in' | 'out'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [ledgerExpanded, setLedgerExpanded] = useState(false);
   // Secondary blocks start collapsed so the transaction ledger is at eye
   // level on first paint (mobile and desktop alike).
   const [statsBaselineOpen, setStatsBaselineOpen] = useState(false);
@@ -327,6 +328,13 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
       return true;
     });
   }, [transactions, filterType, searchQuery]);
+
+  // Collapsed by default: only the three most recent matching transactions.
+  // The worker already sorts newest-first, so slicing keeps the real history
+  // untouched — it only limits what is rendered.
+  const visibleTransactions = ledgerExpanded
+    ? filteredTransactions
+    : filteredTransactions.slice(0, 3);
 
   const applyStatsBaseline = async (since: string | null) => {
     if (savingBaseline) return;
@@ -714,6 +722,14 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
               <span className="shrink-0 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
                 {filteredTransactions.length} {t('giao dịch', 'transactions')}
               </span>
+              <button
+                type="button"
+                aria-expanded={ledgerExpanded}
+                onClick={() => setLedgerExpanded((v) => !v)}
+                className="min-h-[40px] shrink-0 px-1.5 text-[11px] font-semibold text-[#4285F4] underline cursor-pointer bg-transparent"
+              >
+                {ledgerExpanded ? t('Thu gọn', 'Show less') : t('Xem tất cả', 'Show all')}
+              </button>
               <span className="ml-auto flex w-full sm:w-auto max-w-full border border-[#DADCE0] divide-x divide-[#DADCE0] min-w-0" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
                 {([
                   ['all', t('Tất cả', 'All')],
@@ -763,7 +779,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                 </div>
               ) : (
                 <ul className="m-0 p-0 list-none w-full min-w-0">
-                  {filteredTransactions.map((tx) => {
+                  {visibleTransactions.map((tx) => {
                     const isIn = tx.amount >= 0;
                     const catDef = finpocketCategoryByKey(tx.categoryKey || mapNetlogLabelToFinpocketKey(tx.category));
                     const chipStyle = tx.categoryKey

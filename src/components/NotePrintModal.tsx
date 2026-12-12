@@ -33,7 +33,7 @@ export const NotePrintModal: React.FC<NotePrintModalProps> = ({
   onUpgradeLifetime,
   onClose,
 }) => {
-  const pick = (vi: string, en: string) => en;
+  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
   const isLifetime = userRole === 'lifetime' || userRole === 'admin';
   const pdfImpressionTrackedRef = useRef(false);
   useEffect(() => {

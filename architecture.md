@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-12T13:12:40.578Z
+Last Synced At: 2026-12-12T18:07:06.986Z
 Sync Mode: MANUAL
-Commit SHA: 824bdfd9fbbe
+Commit SHA: 656923adc829
 Scope: LOCAL + GLOBAL
-Content Hash: df57f206dae67020
+Content Hash: c1491870e5c54d06
 
 ## ASCII Sitemap
 
@@ -123,6 +123,7 @@ Worker API routes
 
 Legacy redirects (public/_redirects)
 ------------------------------------
+  / -> /pinnote (301)
   /changelog.md -> /changelog (301)
   /game -> /word-break (301)
   /game/* -> /word-break/:splat (301)
