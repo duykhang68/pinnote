@@ -6,9 +6,168 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:40:48.466Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:54:02.689Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-20fe85b",
+  "version": "v2026.12.12.27+382.20fe85b",
+  "publicVersion": "v2026.12.12.27",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:54:02 GMT+7",
+  "recordedAtIso": "2026-12-12T00:54:02.652Z",
+  "sha": "20fe85b7346bf6cba59867e29d44d783b3a776e2",
+  "shortSha": "20fe85b",
+  "ordinal": 382,
+  "runId": "48909022925",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48909022925",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 18,
+  "additions": 2109,
+  "deletions": 218,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "5c405b5",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]",
+    "body": ""
+   },
+   {
+    "shortSha": "d62ac7a",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 417ed00 [PRM-212] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "20fe85b",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0051 Sheet-D1-admin i18n pipeline [PRM-213]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".github/workflows/i18n-extract.yml",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": ".github/workflows/i18n-sheet-sync.yml",
+    "additions": 6,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 9,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1144,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0051-sheet-d1-admin-i18n-prm213.md",
+    "additions": 100,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0014_ui_translations_status_settings.sql",
+    "additions": 18,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/extract-locale.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "scripts/push-locale-to-sheet.mjs",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/sync-ui-translations.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 34,
+    "deletions": 31
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminI18nSyncTab.tsx",
+    "additions": 305,
+    "deletions": 79
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/d1I18n.ts",
+    "additions": 103,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/uiTranslations.ts",
+    "additions": 4,
+    "deletions": 62
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 213,
+    "deletions": 27
+   }
+  ],
+  "previousSha": "417ed0053f530bd13172f8ba885383ded271d144"
+ },
  {
   "id": "deploy-417ed00",
   "version": "v2026.12.12.26+379.417ed00",
@@ -16153,6 +16312,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-20fe85b",
+  "version": "v2026.12.12.27",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ngôn ngữ — pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]",
+  "titleEn": "I18n — pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]",
+  "changesVi": [
+   "Ngôn ngữ — pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]"
+  ],
+  "changesEn": [
+   "I18n — pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]"
+  ],
+  "sourceSha": "20fe85b7346bf6cba59867e29d44d783b3a776e2",
+  "sourceShortSha": "20fe85b"
+ },
  {
   "id": "auto-adfe379",
   "version": "v2026.12.12.25",

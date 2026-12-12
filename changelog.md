@@ -99,6 +99,51 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.27+382.20fe85b] — 3 commits lên production
+<!-- deploy-entry sha=20fe85b7346bf6cba59867e29d44d783b3a776e2 version=v2026.12.12.27+382.20fe85b run=48909022925 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:54:02 GMT+7 (2026-12-12T00:54:02.652Z)
+- **Commit deploy:** `20fe85b7346bf6cba59867e29d44d783b3a776e2` (ordinal 382)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48909022925 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 18 file thay đổi · +2109 / −218 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `5c405b5` (i18n) pipeline Sheet <-> D1 <-> /admin/i18n trọn bộ (status, settings, override, toggle VI|EN) [PRM-213]
+
+**docs**
+
+- `d62ac7a` (changelog) record successful Cloudflare deploy 417ed00 [PRM-212] [skip ci]
+- `20fe85b` (techblog) publish 0051 Sheet-D1-admin i18n pipeline [PRM-213]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.github/workflows/i18n-extract.yml` | 34 | 0 |
+| M | `.github/workflows/i18n-sheet-sync.yml` | 6 | 6 |
+| M | `architecture.md` | 9 | 3 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 1144 | 0 |
+| A | `content/internal-techblog/0051-sheet-d1-admin-i18n-prm213.md` | 100 | 0 |
+| A | `migrations/0014_ui_translations_status_settings.sql` | 18 | 0 |
+| M | `scripts/extract-locale.mjs` | 1 | 1 |
+| A | `scripts/push-locale-to-sheet.mjs` | 41 | 0 |
+| M | `scripts/sync-ui-translations.mjs` | 1 | 1 |
+| M | `src/App.tsx` | 34 | 31 |
+| M | `src/components/AdminZoneView.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminI18nSyncTab.tsx` | 305 | 79 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| A | `src/lib/d1I18n.ts` | 103 | 0 |
+| M | `src/lib/uiTranslations.ts` | 4 | 62 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 213 | 27 |
+
 ## [v2026.12.12.26+379.417ed00] — 2 commits lên production
 <!-- deploy-entry sha=417ed0053f530bd13172f8ba885383ded271d144 version=v2026.12.12.26+379.417ed00 run=48907451354 -->
 
