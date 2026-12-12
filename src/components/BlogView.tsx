@@ -416,7 +416,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
     'The English translation of this post is in progress — showing the complete Vietnamese version below.';
 
   return (
-    <article className="bg-white border border-[#202124]">
+    <article className="bg-white border border-[#202124] min-h-[calc(100dvh+200px)]">
       <div className="h-[3px] w-full bg-[#137333]" />
       <div className="p-4 sm:p-6 space-y-4">
         <button
@@ -543,7 +543,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
         <div className="max-w-[75ch]">
           {bodyLoading ? (
-            <div aria-busy="true" className="min-h-[320px] space-y-2">
+            <div aria-busy="true" className="min-h-[640px] space-y-2">
               <div className="h-[18px] w-2/3 bg-[#F1F3F4]" />
               <div className="h-[14px] w-full bg-[#F8F9FA]" />
               <div className="h-[14px] w-5/6 bg-[#F8F9FA]" />
