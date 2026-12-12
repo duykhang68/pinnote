@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:37:00.561Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:39:41.393Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-8b75c0b",
+  "version": "v2026.12.12.51+434.8b75c0b",
+  "publicVersion": "v2026.12.12.51",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:39:41 GMT+7",
+  "recordedAtIso": "2026-12-12T06:39:41.353Z",
+  "sha": "8b75c0b8b7d110fd4c29f39e2b13065f715e553d",
+  "shortSha": "8b75c0b",
+  "ordinal": 434,
+  "runId": "48942695811",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48942695811",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 179,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "8b75c0b",
+    "type": "perf",
+    "scope": "blog",
+    "label": "reserve article min-height to kill deep-link CLS footer shift",
+    "body": ""
+   },
+   {
+    "shortSha": "71f907f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5fd0553 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 138,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "5fd0553adcf40dfcdbac9f8f61bf0fba16a03471"
+ },
  {
   "id": "deploy-5fd0553",
   "version": "v2026.12.12.50+432.5fd0553",
@@ -18078,6 +18140,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-8b75c0b",
+  "version": "v2026.12.12.51",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — reserve article min-height to kill deep-link CLS footer shift",
+  "titleEn": "Blog — reserve article min-height to kill deep-link CLS footer shift",
+  "changesVi": [
+   "Blog — reserve article min-height to kill deep-link CLS footer shift"
+  ],
+  "changesEn": [
+   "Blog — reserve article min-height to kill deep-link CLS footer shift"
+  ],
+  "sourceSha": "8b75c0b8b7d110fd4c29f39e2b13065f715e553d",
+  "sourceShortSha": "8b75c0b"
+ },
  {
   "id": "auto-5fd0553",
   "version": "v2026.12.12.50",
