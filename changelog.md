@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.39+409.80c0306] — 2 commits lên production
+<!-- deploy-entry sha=80c030662d489fe3446d01f6f8080f23050f263c version=v2026.12.12.39+409.80c0306 run=48929604350 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 11:14:58 GMT+7 (2026-12-12T04:14:58.529Z)
+- **Commit deploy:** `80c030662d489fe3446d01f6f8080f23050f263c` (ordinal 409)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48929604350 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +146 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `1734dcc` (changelog) record successful Cloudflare deploy dbd1b08 [skip ci]
+- `80c0306` (techblog) publish 0058 custom label Other HSBC
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| A | `content/internal-techblog/0058-custom-label-other-hsbc.md` | 25 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.12.38+407.dbd1b08] — 2 commits lên production
 <!-- deploy-entry sha=dbd1b08a33ce470241603d553c175d1885833034 version=v2026.12.12.38+407.dbd1b08 run=48929492572 -->
 

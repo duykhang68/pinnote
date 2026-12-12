@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:13:46.701Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:14:58.568Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-80c0306",
+  "version": "v2026.12.12.39+409.80c0306",
+  "publicVersion": "v2026.12.12.39",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:14:58 GMT+7",
+  "recordedAtIso": "2026-12-12T04:14:58.529Z",
+  "sha": "80c030662d489fe3446d01f6f8080f23050f263c",
+  "shortSha": "80c0306",
+  "ordinal": 409,
+  "runId": "48929604350",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48929604350",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 146,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "1734dcc",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy dbd1b08 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "80c0306",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0058 custom label Other HSBC",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0058-custom-label-other-hsbc.md",
+    "additions": 25,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "dbd1b08a33ce470241603d553c175d1885833034"
+ },
  {
   "id": "deploy-dbd1b08",
   "version": "v2026.12.12.38+407.dbd1b08",
