@@ -51,6 +51,318 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-249] Pet Club: giới hạn khách 3 lượt nựng, khóa chọn ra chuồng
+<!-- coding-task id=prm-249 -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 03:47:41 GMT+7 (2026-12-12T20:47:41.595Z)
+- **HEAD lúc ghi:** `fcb2beb02ea489fe56a33e8dc1214ab640d309b2` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +182 / −12 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Pet Club: guest limit of 3 cuddles, camp selection locked
+- **VI:** Khách chưa đăng nhập trên /pet-club được nựng tối đa 3 lần (bấm vào bé và nút Nựng dùng chung bộ đếm localStorage, giữ được cả khi storage bị chặn); lượt thứ 4 mở lời mời đăng nhập ngay trong khung sân khấu. Khách không thể Chọn ra chuồng (nút đổi thành Đăng nhập để chọn) và chỉ xem bé mặc định labubu-macaron. Người đã đăng nhập không bị giới hạn. CLS = 0, chuỗi mới đủ VI/EN.
+- **EN:** Signed-out guests on /pet-club get at most 3 cuddles (stage tap and the Cuddle button share one localStorage counter that still holds when storage is blocked); the 4th attempt opens an in-stage sign-in offer. Guests cannot Bring to camp (the button becomes Sign in to choose) and only see the default labubu-macaron. Signed-in users are unlimited. CLS = 0, every new string in VI and EN.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/PetClubView.tsx` | 147 | 12 |
+| M | `src/lib/petClub/storage.ts` | 35 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+index 2997fe9..7a5332a 100644
+--- a/src/components/PetClubView.tsx
++++ b/src/components/PetClubView.tsx
+@@ -1,5 +1,5 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+-import { Clock3, Heart, Puzzle, Sparkles, Timer } from 'lucide-react';
++import { Clock3, Heart, LogIn, Puzzle, Sparkles, Timer } from 'lucide-react';
+ import type { SupportedLocale } from '../data/seoContent';
+ import {
+   PET_CLUB_CHARACTERS,
+@@ -19,8 +19,11 @@ import {
+   CHARACTER_DESC_EN,
+ } from '../lib/petClub/copy';
+ import {
++  GUEST_CUDDLE_LIMIT,
++  getGuestCuddleCount,
+   getPetClubView,
+   performCareAction,
++  recordGuestCuddle,
+   recordHeartbeat,
+   selectActivePet,
+   syncRetentionUnlocks,
+@@ -78,6 +81,14 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   const [bubble, setBubble] = useState<string | null>(null);
+   const [filter, setFilter] = useState<CabinetFilter>('all');
+   const [lastUnlocked, setLastUnlocked] = useState<PetCharacterEntry | null>(null);
++  /* Guest limits: 3 shared cuddles (stage tap + "pet" care button), and the
++     camp pet stays the default starter — "Bring to camp" asks to sign in. */
++  const isGuest = !signedIn;
++  const [guestCuddles, setGuestCuddles] = useState<number>(() => getGuestCuddleCount());
++  const [guestOffer, setGuestOffer] = useState<'cuddle' | null>(null);
++  const [cageOfferSlug, setCageOfferSlug] = useState<string | null>(null);
++  const guestCuddlesLeft = Math.max(0, GUEST_CUDDLE_LIMIT - guestCuddles);
++  const guestCuddleBlocked = isGuest && guestCuddlesLeft === 0;
+   const presenceSecondsRef = useRef(0);
+   const bubbleTimerRef = useRef<number | null>(null);
+   const moodTimerRef = useRef<number | null>(null);
+@@ -87,7 +98,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     [view.ownedPets],
+   );
+   const stagePet: PetCharacterEntry =
+-    (view.profile.activePetSlug ? findPetCharacter(view.profile.activePetSlug) : undefined) ??
++    (!isGuest && view.profile.activePetSlug ? findPetCharacter(view.profile.activePetSlug) : undefined) ??
+     PET_CLUB_CHARACTERS[0];
+   const activeMood = mood ?? stagePet.defaultMood;
+   const totalChars = view.totalCharacters;
+@@ -147,7 +158,25 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   const describe = (entry: PetCharacterEntry): string =>
+     locale === 'en' ? CHARACTER_DESC_EN[entry.slug] ?? entry.description : entry.description;
+ 
++  /* Signing in lifts every guest limit — drop any open sign-in offer. */
++  useEffect(() => {
++    if (signedIn) {
++      setGuestOffer(null);
++      setCageOfferSlug(null);
++    }
++  }, [signedIn]);
++
+   const handleCare = (action: CareActionType) => {
++    if (action === 'pet' && guestCuddleBlocked) {
++      setGuestOffer('cuddle');
++      onToast(
++        t(
++          `Bạn đã dùng hết ${GUEST_CUDDLE_LIMIT} lượt nựng dành cho khách — đăng nhập để nựng tiếp.`,
++          `You've used all ${GUEST_CUDDLE_LIMIT} guest cuddles — sign in to keep cuddling.`,
++        ),
++      );
++      return;
++    }
+     const res = performCareAction(action);
+     if (!res.ok) {
+       if (res.code === 'COOLDOWN') {
+@@ -173,9 +202,31 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+           ? rule.reactionsPikachu
+           : rule.reactionsLabubu;
+     showBubble(reactions[res.reactionIndex] ?? reactions[0], res.mood);
++    if (action === 'pet' && isGuest) {
++      const used = recordGuestCuddle(guestCuddles);
++      setGuestCuddles(used);
++      if (used >= GUEST_CUDDLE_LIMIT) {
++        onToast(
++          t(
++            `Đó là lượt nựng cuối của khách. Đăng nhập Google để nựng ${stagePet.name} không giới hạn.`,
++            `That was your last guest cuddle. Sign in with Google for unlimited cuddles with ${stagePet.name}.`,
++          ),
++        );
++      }
++    }
+   };
+ 
+   const handleSelect = (slug: string) => {
++    if (isGuest) {
++      setCageOfferSlug(slug);
++      onToast(
++        t(
++          'Đăng nhập để chọn bé ra chuồng. Khách chỉ xem được bé mặc định trong chuồng.',
++          'Sign in to choose which pet is in the camp. Guests can only view the default pet.',
++        ),
++      );
++      return;
++    }
+     const res = selectActivePet(slug);
+     if (!res.ok) {
+       onToast(t('Bé này chưa đạt mốc mở khóa.', 'This pet has not reached its unlock milestone yet.'));
+@@ -340,7 +391,11 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                 type="button"
+                 data-mood={activeMood}
+                 onClick={() => handleCare('pet')}
+-                aria-label={t(`Nựng ${stagePet.name}`, `Cuddle ${stagePet.name}`)}
++                aria-label={
++                  guestCuddleBlocked
++                    ? t(`Nựng ${stagePet.name} (cần đăng nhập)`, `Cuddle ${stagePet.name} (sign-in required)`)
++                    : t(`Nựng ${stagePet.name}`, `Cuddle ${stagePet.name}`)
++                }
+                 className="pc-pet-stage h-[210px] w-[186px] flex items-end justify-center cursor-pointer bg-transparent"
+               >
+                 <span
+@@ -348,6 +403,64 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                   dangerouslySetInnerHTML={{ __html: renderPetStageSvg(stagePet) }}
+                 />
+               </button>
++              {/* Guest cuddle counter — absolutely positioned inside the fixed
++                  232px stage, so it never shifts layout (CLS = 0). */}
++              {isGuest && (
++                <span
++                  className={`absolute bottom-2 left-2 z-10 px-1.5 py-0.5 text-[10px] font-bold border tabular-nums ${
++                    guestCuddleBlocked
++                      ? 'bg-[#FEF7E0] text-[#202124] border-[#FBBC05]'
++                      : 'bg-white text-[#5F6368] border-[#DADCE0]'
++                  }`}
++                  aria-live="polite"
++                >
++                  {guestCuddleBlocked
++                    ? t('Khách · đã hết lượt nựng', 'Guest · no cuddles left')
++                    : t(
++                        `Khách · còn ${guestCuddlesLeft}/${GUEST_CUDDLE_LIMIT} lượt nựng`,
++                        `Guest · ${guestCuddlesLeft}/${GUEST_CUDDLE_LIMIT} cuddles left`,
++                      )}
++                </span>
++              )}
++              {/* Sign-in offer — opens only after a blocked cuddle (user action),
++                  overlays the fixed-height stage, never pushes content. */}
++              {isGuest && guestOffer === 'cuddle' && (
++                <div
++                  role="dialog"
++                  aria-modal="false"
++                  aria-labelledby="pc-guest-offer-title"
++                  className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 px-4 bg-white/95 border-t border-[#FBBC05] text-center"
++                >
++                  <p id="pc-guest-offer-title" className="text-sm font-bold text-[#202124]">
++                    {t('Đăng nhập để nựng tiếp', 'Sign in to keep cuddling')}
++                  </p>
++                  <p className="text-[11px] leading-relaxed text-[#5F6368] max-w-[320px]">
++                    {t(
++                      `Khách được nựng ${stagePet.name} ${GUEST_CUDDLE_LIMIT} lần. Đăng nhập Google để nựng không giới hạn và chọn bé ra chuồng.`,
++                      `Guests can cuddle ${stagePet.name} ${GUEST_CUDDLE_LIMIT} times. Sign in with Google for unlimited cuddles and to choose which pet is in the camp.`,
++                    )}
++                  </p>
++                  <div className="flex items-center gap-2 mt-1">
++                    {onSignInGoogle && (
++                      <button
++                        type="button"
++                        onClick={onSignInGoogle}
++                        className="h-[32px] px-3 inline-flex items-center gap-1.5 bg-[#4285F4] text-white text-[11px] font-bold border border-[#4285F4] cursor-pointer"
++                      >
++                        <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
++                        {t('Đăng nhập Google', 'Sign in with Google')}
++                      </button>
++                    )}
++                    <button
++                      type="button"
++                      onClick={() => setGuestOffer(null)}
++                      className="h-[32px] px-3 bg-white text-[#5F6368] text-[11px] font-bold border border-[#DADCE0] cursor-pointer"
++                    >
++                      {t('Để sau', 'Maybe later')}
++                    </button>
++                  </div>
++                </div>
++              )}
+             </div>
+             <p className="px-3 pb-3 text-[11px] leading-relaxed text-[#3C4043]">{describe(stagePet)}</p>
+           </div>
+@@ -388,7 +501,11 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                     {locale === 'en' ? CARE_LABEL_EN[action] : CARE_ACTIONS[action].label}
+                   </span>
+                   <span className="block text-[10px] text-[#5F6368] tabular-nums mt-0.5">
+-                    {cd > 0 ? t(`Đợi ${cd}s`, `Wait ${cd}s`) : careMeta(action)}
++                    {action === 'pet' && guestCuddleBlocked
++                      ? t('Cần đăng nhập để nựng tiếp', 'Sign in to keep cuddling')
++                      : cd > 0
++                        ? t(`Đợi ${cd}s`, `Wait ${cd}s`)
++                        : careMeta(action)}
+                   </span>
+                 </button>
+               );
+@@ -560,7 +677,8 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 mt-3">
+           {filteredCharacters.map((entry) => {
+             const isOwned = ownedMap.has(entry.slug);
+-            const isActive = isOwned && view.profile.activePetSlug === entry.slug;
++            // Guests always see the default starter on stage, so "active" follows stagePet.
++            const isActive = isOwned && stagePet.slug === entry.slug;
+             const milestone = petMilestoneMinutes(entry.slug);
+             const milestonePct = isOwned ? 100 : Math.min(100, Math.round((totalMinutes / Math.max(1, milestone)) * 100));
+             return (
+@@ -616,13 +734,30 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                         {t('Đang trong chuồng', 'In the camp')}
+                       </span>
+                     ) : (
+-                      <button
+-                        type="button"
+-                        onClick={() => handleSelect(entry.slug)}
+-                        className="w-full min-h-[32px] px-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-bold text-[#202124] cursor-pointer"
+-                      >
+-                        {t('Chọn ra chuồng', 'Bring to camp')}
+-                      </button>
++                      isGuest && cageOfferSlug === entry.slug ? (
++                        <button
++                          type="button"
++                          onClick={onSignInGoogle}
++                          disabled={!onSignInGoogle}
++                          className="w-full min-h-[32px] px-2 inline-flex items-center justify-center gap-1 bg-[#FEF7E0] border border-[#FBBC05] text-[11px] font-bold text-[#202124] cursor-pointer disabled:cursor-not-allowed"
++                        >
++                          <LogIn className="w-3 h-3 shrink-0" aria-hidden="true" />
++                          <span className="truncate">{t('Đăng nhập để chọn', 'Sign in to choose')}</span>
++                        </button>
++                      ) : (
++                        <button
++                          type="button"
++                          onClick={() => handleSelect(entry.slug)}
++                          aria-label={
++                            isGuest
++                              ? t(`Chọn ${entry.fullName} ra chuồng (cần đăng nhập)`, `Bring ${entry.fullName} to camp (sign-in required)`)
++                              : undefined
++                          }
++                          className="w-full min-h-[32px] px-2 bg-white border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-bold text-[#202124] cursor-pointer"
++                        >
++                          {t('Chọn ra chuồng', 'Bring to camp')}
++                        </button>
++                      )
+                     )
+                   ) : (
+                     <span className="block text-center px-2 py-1.5 text-[10px] font-semibold text-[#5F6368] border border-[#DADCE0] bg-[#F8F9FA]">
+diff --git a/src/lib/petClub/storage.ts b/src/lib/petClub/storage.ts
+index 9cd2555..67f7fc7 100644
+--- a/src/lib/petClub/storage.ts
++++ b/src/lib/petClub/storage.ts
+@@ -402,3 +402,38 @@ export function selectActivePet(petSlug: string, nowMs = Date.now()): SelectPetR
+   writeStored(stored);
+   return { ok: true, activePetSlug: cleanSlug, state: buildView(stored, nowMs) };
+ }
++
++/* ── Guest (signed-out) limits ────────────────────────────────────────────
++ * Guests may cuddle the camp pet at most GUEST_CUDDLE_LIMIT times (stage tap
++ * and the "pet" care button share one counter) and may not change the camp
++ * pet. The counter is a client-side soft gate in localStorage — there is no
++ * server state for guests; signed-in users are never limited by it. */
++export const PET_CLUB_GUEST_CUDDLE_KEY = 'pinnote_pet_club_guest_cuddles_v1';
++export const GUEST_CUDDLE_LIMIT = 3;
++
++export function getGuestCuddleCount(): number {
++  try {
++    if (typeof window === 'undefined' || !window.localStorage) return 0;
++    const n = Number.parseInt(window.localStorage.getItem(PET_CLUB_GUEST_CUDDLE_KEY) ?? '0', 10);
++    return Number.isFinite(n) && n > 0 ? Math.min(n, GUEST_CUDDLE_LIMIT) : 0;
++  } catch {
++    return 0;
++  }
++}
++
++/**
++ * Records one successful guest cuddle; returns the new count (capped).
++ * `inMemory` is the caller's current count, so the gate still holds for the
++ * session when localStorage is unavailable (private mode / disabled).
++ */
++export function recordGuestCuddle(inMemory = 0): number {
++  const next = Math.min(GUEST_CUDDLE_LIMIT, Math.max(inMemory, getGuestCuddleCount()) + 1);
++  try {
++    if (typeof window !== 'undefined' && window.localStorage) {
++      window.localStorage.setItem(PET_CLUB_GUEST_CUDDLE_KEY, String(next));
++    }
++  } catch {
++    /* storage full / disabled — the in-memory count still gates this session */
++  }
++  return next;
++}
+```
+
 ## [PRM-248] Chế độ test xác minh học thuật dùng một lần cho admin (30 phút)
 <!-- coding-task id=PRM-248 -->
 

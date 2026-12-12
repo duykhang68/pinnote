@@ -402,3 +402,38 @@ export function selectActivePet(petSlug: string, nowMs = Date.now()): SelectPetR
   writeStored(stored);
   return { ok: true, activePetSlug: cleanSlug, state: buildView(stored, nowMs) };
 }
+
+/* ── Guest (signed-out) limits ────────────────────────────────────────────
+ * Guests may cuddle the camp pet at most GUEST_CUDDLE_LIMIT times (stage tap
+ * and the "pet" care button share one counter) and may not change the camp
+ * pet. The counter is a client-side soft gate in localStorage — there is no
+ * server state for guests; signed-in users are never limited by it. */
+export const PET_CLUB_GUEST_CUDDLE_KEY = 'pinnote_pet_club_guest_cuddles_v1';
+export const GUEST_CUDDLE_LIMIT = 3;
+
+export function getGuestCuddleCount(): number {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return 0;
+    const n = Number.parseInt(window.localStorage.getItem(PET_CLUB_GUEST_CUDDLE_KEY) ?? '0', 10);
+    return Number.isFinite(n) && n > 0 ? Math.min(n, GUEST_CUDDLE_LIMIT) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Records one successful guest cuddle; returns the new count (capped).
+ * `inMemory` is the caller's current count, so the gate still holds for the
+ * session when localStorage is unavailable (private mode / disabled).
+ */
+export function recordGuestCuddle(inMemory = 0): number {
+  const next = Math.min(GUEST_CUDDLE_LIMIT, Math.max(inMemory, getGuestCuddleCount()) + 1);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(PET_CLUB_GUEST_CUDDLE_KEY, String(next));
+    }
+  } catch {
+    /* storage full / disabled — the in-memory count still gates this session */
+  }
+  return next;
+}
