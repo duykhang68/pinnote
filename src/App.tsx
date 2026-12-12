@@ -89,7 +89,6 @@ import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
 import type { DiscoverySection } from './components/PublicDiscoveryView';
 import { AuthView } from './components/AuthView';
 import { SmartBreadcrumb } from './components/SmartBreadcrumb';
-import { HomeLandingView } from './components/HomeLandingView';
 import { SiteFooter } from './components/layout/SiteFooter';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 
@@ -667,6 +666,16 @@ export default function App() {
     if (state.activeTab !== 'game') return;
     setMiniGameMode(routeSlug === 'labubu' ? 'labubu' : 'wordbreak');
   }, [state.activeTab, routeSlug]);
+
+  // Safety net: 'home' is not a renderable view any more (the Hub landing has
+  // no route). If anything still sets it (stale history entry, sandbox,
+  // future caller), snap straight back to the Notes workspace at /pinnote.
+  useEffect(() => {
+    if (state.activeTab !== 'home') return;
+    setRouteSlug(null);
+    setCurrentPathname(withBasePath('/pinnote'));
+    setState((prev) => (prev.activeTab === 'home' ? { ...prev, activeTab: 'notes' } : prev));
+  }, [state.activeTab]);
 
   // Copy the exact current sub-route URL (breadcrumb copy-link button).
   const handleCopyCurrentLink = useCallback(() => {
@@ -3780,24 +3789,11 @@ export default function App() {
       style={rootStyle}
       data-viewport-bucket={viewportBucket}
     >
-      {/* PRM-150: `/` renders the dedicated EN-first landing page instead of
-          the workspace shell; Notes live at /pinnote. The MV3 extension
-          surface always renders the workspace (home is guarded above). */}
-      {state.activeTab === 'home' && !isExtension ? (
-        <HomeLandingView
-          locale={landingLocale}
-          onOpenNotes={() => navigateToTab('notes')}
-          onOpenPro={() => navigateToTab('pro')}
-          onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
-          onLocaleChange={handleLandingLocaleChange}
-          footer={
-            <div className="shell-frame bg-white">
-              {siteFooter}
-              {bottomNav}
-            </div>
-          }
-        />
-      ) : (
+      {/* The workspace shell (header + breadcrumb + footer + bottom nav) is
+          the ONLY top-level view. The former Hub landing ("Ba cách dùng
+          PinNote ngay hôm nay", HomeLandingView) has no route since `/` 301s
+          to /pinnote, so it is no longer rendered here: it used to replace
+          the Notes screen under the /pinnote URL until a hard reload. */}
       <>
       {/* Centered App Shell — fluid 100vw on phones/tablets; on desktop it
           grows with the real viewport up to a comfortable reading measure */}
@@ -4841,7 +4837,6 @@ export default function App() {
         {bottomNav}
       </div>
       </>
-      )}
 
       {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
       {sandboxOpen && (

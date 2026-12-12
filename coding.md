@@ -51,6 +51,97 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-251] Hotfix /pinnote rớt về Hub, phải reload mới về Ghi chú
+<!-- coding-task id=prm-251 -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 03:47:44 GMT+7 (2026-12-12T20:47:44.179Z)
+- **HEAD lúc ghi:** `8519c2de1078ff7d46073d50d1904bc868f5334d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +15 / −20 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Hotfix: /pinnote falling back to the Hub until a reload
+- **VI:** Nguyên nhân gốc: nút < breadcrumb, Trang chủ và logo PN gọi navigateToTab('home'), render Hub (Ba cách dùng PinNote ngay hôm nay) rồi URL bị đổi thành /pinnote trong khi tab vẫn là home. Đã gỡ nhánh render Hub khỏi App (component không còn trong bundle) và thêm chốt chặn đưa tab home về Ghi chú. Service worker không liên quan.
+- **EN:** Root cause: breadcrumb Back, Home and the PN logo called navigateToTab('home'), which rendered the Hub and then rewrote the URL to /pinnote while the tab stayed home. The Hub render branch is removed from App (component no longer bundled) and a safety net snaps any home tab back to Notes. The service worker is not involved.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 15 | 20 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 71e335e..c4bd38e 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -89,7 +89,6 @@ import type { MarkdownEditorHandle } from './components/MarkdownSlashEditor';
+ import type { DiscoverySection } from './components/PublicDiscoveryView';
+ import { AuthView } from './components/AuthView';
+ import { SmartBreadcrumb } from './components/SmartBreadcrumb';
+-import { HomeLandingView } from './components/HomeLandingView';
+ import { SiteFooter } from './components/layout/SiteFooter';
+ import { GoogleSignInButton } from './components/GoogleSignInButton';
+ 
+@@ -668,6 +667,16 @@ export default function App() {
+     setMiniGameMode(routeSlug === 'labubu' ? 'labubu' : 'wordbreak');
+   }, [state.activeTab, routeSlug]);
+ 
++  // Safety net: 'home' is not a renderable view any more (the Hub landing has
++  // no route). If anything still sets it (stale history entry, sandbox,
++  // future caller), snap straight back to the Notes workspace at /pinnote.
++  useEffect(() => {
++    if (state.activeTab !== 'home') return;
++    setRouteSlug(null);
++    setCurrentPathname(withBasePath('/pinnote'));
++    setState((prev) => (prev.activeTab === 'home' ? { ...prev, activeTab: 'notes' } : prev));
++  }, [state.activeTab]);
++
+   // Copy the exact current sub-route URL (breadcrumb copy-link button).
+   const handleCopyCurrentLink = useCallback(() => {
+     const url = window.location.href;
+@@ -3780,24 +3789,11 @@ export default function App() {
+       style={rootStyle}
+       data-viewport-bucket={viewportBucket}
+     >
+-      {/* PRM-150: `/` renders the dedicated EN-first landing page instead of
+-          the workspace shell; Notes live at /pinnote. The MV3 extension
+-          surface always renders the workspace (home is guarded above). */}
+-      {state.activeTab === 'home' && !isExtension ? (
+-        <HomeLandingView
+-          locale={landingLocale}
+-          onOpenNotes={() => navigateToTab('notes')}
+-          onOpenPro={() => navigateToTab('pro')}
+-          onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
+-          onLocaleChange={handleLandingLocaleChange}
+-          footer={
+-            <div className="shell-frame bg-white">
+-              {siteFooter}
+-              {bottomNav}
+-            </div>
+-          }
+-        />
+-      ) : (
++      {/* The workspace shell (header + breadcrumb + footer + bottom nav) is
++          the ONLY top-level view. The former Hub landing ("Ba cách dùng
++          PinNote ngay hôm nay", HomeLandingView) has no route since `/` 301s
++          to /pinnote, so it is no longer rendered here: it used to replace
++          the Notes screen under the /pinnote URL until a hard reload. */}
+       <>
+       {/* Centered App Shell — fluid 100vw on phones/tablets; on desktop it
+           grows with the real viewport up to a comfortable reading measure */}
+@@ -4841,7 +4837,6 @@ export default function App() {
+         {bottomNav}
+       </div>
+       </>
+-      )}
+ 
+       {/* Internal tier preview switcher (Ctrl+Shift+D — Admin strictly requires Google SSO) */}
+       {sandboxOpen && (
+```
+
 ## [prm-250] Shell: header/footer/bottom nav trên mọi route, breadcrumb khớp route hiện tại
 <!-- coding-task id=prm-250 -->
 
