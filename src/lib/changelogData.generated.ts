@@ -6,9 +6,84 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T11:32:46.526Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T11:59:34.580Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-338ee0d",
+  "version": "v2026.12.12.63+460.338ee0d",
+  "publicVersion": "v2026.12.12.63",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 18:59:34 GMT+7",
+  "recordedAtIso": "2026-12-12T11:59:34.544Z",
+  "sha": "338ee0d65f32bafb500cdefdfa9227527d0cd166",
+  "shortSha": "338ee0d",
+  "ordinal": 460,
+  "runId": "48971526977",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48971526977",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 4,
+  "additions": 209,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "338ee0d",
+    "type": "feat",
+    "scope": "worker",
+    "label": "add Word Break Lifetime polar plan",
+    "body": "Co-authored-by: Claude Opus 4.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "adf30ec",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f6dc363 [PRM-231] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "1058c86",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0069 Polar revenue & D1 reconciliation [PRM-231] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0069-polar-revenue-reconciliation-prm231.md",
+    "additions": 56,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 108,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 11,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "f6dc3630c33994de1bb33d078e14d4ce11f4960c"
+ },
  {
   "id": "deploy-f6dc363",
   "version": "v2026.12.12.62+457.f6dc363",
@@ -19021,6 +19096,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-338ee0d",
+  "version": "v2026.12.12.63",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Worker — add Word Break Lifetime polar plan",
+  "titleEn": "Worker — add Word Break Lifetime polar plan",
+  "changesVi": [
+   "Worker — add Word Break Lifetime polar plan"
+  ],
+  "changesEn": [
+   "Worker — add Word Break Lifetime polar plan"
+  ],
+  "sourceSha": "338ee0d65f32bafb500cdefdfa9227527d0cd166",
+  "sourceShortSha": "338ee0d"
+ },
  {
   "id": "auto-f6dc363",
   "version": "v2026.12.12.62",

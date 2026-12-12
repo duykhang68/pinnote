@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.63+460.338ee0d] — 3 commits lên production
+<!-- deploy-entry sha=338ee0d65f32bafb500cdefdfa9227527d0cd166 version=v2026.12.12.63+460.338ee0d run=48971526977 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 18:59:34 GMT+7 (2026-12-12T11:59:34.544Z)
+- **Commit deploy:** `338ee0d65f32bafb500cdefdfa9227527d0cd166` (ordinal 460)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48971526977 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 4 file thay đổi · +209 / −6 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `338ee0d` (worker) add Word Break Lifetime polar plan
+
+**docs**
+
+- `adf30ec` (changelog) record successful Cloudflare deploy f6dc363 [PRM-231] [skip ci]
+- `1058c86` (techblog) publish 0069 Polar revenue & D1 reconciliation [PRM-231] [skip ci]
+
+Chi tiết từ body commit `338ee0d`:
+
+- Co-authored-by: Claude Opus 4.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| A | `content/internal-techblog/0069-polar-revenue-reconciliation-prm231.md` | 56 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 108 | 1 |
+| M | `worker/index.ts` | 11 | 5 |
+
 ## [v2026.12.12.62+457.f6dc363] — 2 commits lên production
 <!-- deploy-entry sha=f6dc3630c33994de1bb33d078e14d4ce11f4960c version=v2026.12.12.62+457.f6dc363 run=48969131445 -->
 
