@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.28+385.6403df9] — 3 commits lên production
+<!-- deploy-entry sha=6403df928435e2ddce5accf9e49903d9d862a7c0 version=v2026.12.12.28+385.6403df9 run=48911085557 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 08:11:52 GMT+7 (2026-12-12T01:11:52.549Z)
+- **Commit deploy:** `6403df928435e2ddce5accf9e49903d9d862a7c0` (ordinal 385)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48911085557 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +759 / −4 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `037505b` (tools) nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]
+
+**docs**
+
+- `c74c819` (changelog) record successful Cloudflare deploy 20fe85b [PRM-213] [skip ci]
+- `6403df9` (techblog) publish 0052 ii 6-point checklist [PRM-214]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.devcontainer/devcontainer.json` | 13 | 0 |
+| M | `AGENTS.md` | 12 | 0 |
+| M | `changelog.md` | 45 | 0 |
+| M | `coding.md` | 267 | 0 |
+| A | `content/internal-techblog/0052-ii-6point-checklist-prm214.md` | 90 | 0 |
+| M | `scripts/ii-test.mjs` | 157 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 175 | 1 |
+
 ## [v2026.12.12.27+382.20fe85b] — 3 commits lên production
 <!-- deploy-entry sha=20fe85b7346bf6cba59867e29d44d783b3a776e2 version=v2026.12.12.27+382.20fe85b run=48909022925 -->
 

@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:54:02.689Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T01:11:52.590Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6403df9",
+  "version": "v2026.12.12.28+385.6403df9",
+  "publicVersion": "v2026.12.12.28",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 08:11:52 GMT+7",
+  "recordedAtIso": "2026-12-12T01:11:52.549Z",
+  "sha": "6403df928435e2ddce5accf9e49903d9d862a7c0",
+  "shortSha": "6403df9",
+  "ordinal": 385,
+  "runId": "48911085557",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48911085557",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 759,
+  "deletions": 4,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "037505b",
+    "type": "feat",
+    "scope": "tools",
+    "label": "nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]",
+    "body": ""
+   },
+   {
+    "shortSha": "c74c819",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 20fe85b [PRM-213] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6403df9",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0052 ii 6-point checklist [PRM-214]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".devcontainer/devcontainer.json",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 12,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 45,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 267,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0052-ii-6point-checklist-prm214.md",
+    "additions": 90,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/ii-test.mjs",
+    "additions": 157,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 175,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "20fe85b7346bf6cba59867e29d44d783b3a776e2"
+ },
  {
   "id": "deploy-20fe85b",
   "version": "v2026.12.12.27+382.20fe85b",
@@ -16312,6 +16405,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-6403df9",
+  "version": "v2026.12.12.28",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Tools — nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]",
+  "titleEn": "Tools — nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]",
+  "changesVi": [
+   "Tools — nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]"
+  ],
+  "changesEn": [
+   "Tools — nâng cấp lệnh ii thường trực — prompt tương tác + checklist 6 điểm + devcontainer [PRM-214]"
+  ],
+  "sourceSha": "6403df928435e2ddce5accf9e49903d9d862a7c0",
+  "sourceShortSha": "6403df9"
+ },
  {
   "id": "auto-20fe85b",
   "version": "v2026.12.12.27",
