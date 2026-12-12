@@ -6,9 +6,131 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T06:36:20.455Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:37:00.561Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5fd0553",
+  "version": "v2026.12.12.50+432.5fd0553",
+  "publicVersion": "v2026.12.12.50",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:37:00 GMT+7",
+  "recordedAtIso": "2026-12-12T06:37:00.527Z",
+  "sha": "5fd0553adcf40dfcdbac9f8f61bf0fba16a03471",
+  "shortSha": "5fd0553",
+  "ordinal": 432,
+  "runId": "48942453943",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48942453943",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 13,
+  "additions": 1201,
+  "deletions": 66,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "5fd0553",
+    "type": "perf",
+    "scope": "blog",
+    "label": "split bodies+changelog out of main chunk (1458KB→879KB), CWV harness",
+    "body": ""
+   },
+   {
+    "shortSha": "08148fa",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 48c7cc3 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 601,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/generate-changelog-data.mjs",
+    "additions": 18,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/verify-blog-perf.mjs",
+    "additions": 160,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 98,
+    "deletions": 10
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 47,
+    "deletions": 10
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 58,
+    "deletions": 43
+   },
+   {
+    "status": "A",
+    "path": "src/lib/blogBodies.ts",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/blogOverrides.ts",
+    "additions": 69,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/lib/changelogCounts.generated.ts",
+    "additions": 11,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/types/admin.ts",
+    "additions": 7,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "48c7cc3f2715478ab4942a27c1740f56fc5d0d7d"
+ },
  {
   "id": "deploy-48c7cc3",
   "version": "v2026.12.12.49+430.48c7cc3",
@@ -17956,6 +18078,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5fd0553",
+  "version": "v2026.12.12.50",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — split bodies+changelog out of main chunk (1458KB→879KB), CWV harness",
+  "titleEn": "Blog — split bodies+changelog out of main chunk (1458KB→879KB), CWV harness",
+  "changesVi": [
+   "Blog — split bodies+changelog out of main chunk (1458KB→879KB), CWV harness"
+  ],
+  "changesEn": [
+   "Blog — split bodies+changelog out of main chunk (1458KB→879KB), CWV harness"
+  ],
+  "sourceSha": "5fd0553adcf40dfcdbac9f8f61bf0fba16a03471",
+  "sourceShortSha": "5fd0553"
+ },
  {
   "id": "auto-67f21a9",
   "version": "v2026.12.12.48",
