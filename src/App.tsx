@@ -27,11 +27,8 @@ import {
   UserCheck,
   WifiOff,
   X,
-  House,
-  PawPrint,
   Check,
   Save,
-  Heart,
 } from 'lucide-react';
 import type {
   AppState,
@@ -536,14 +533,11 @@ export default function App() {
 
   const navigateToTab = useCallback(
     (requestedTab: NavTab, slug: string | null = null) => {
-      // PRM-150: the landing page is web-only — inside the MV3 extension the
-      // root surface is always the Notes workspace at /pinnote.
-      const tab: NavTab =
-        requestedTab === 'home' &&
-        typeof window !== 'undefined' &&
-        window.location.protocol === 'chrome-extension:'
-          ? 'notes'
-          : requestedTab;
+      // "Home" (PN monogram, breadcrumb root) always means the PinNote
+      // workspace at /pinnote. Since PRM-244 `/` 301s to /pinnote, so the old
+      // 'home' landing tab had no URL of its own: rendering it left the URL
+      // on /pinnote while the shell header + breadcrumb disappeared.
+      const tab: NavTab = requestedTab === 'home' ? 'notes' : requestedTab;
       setMenuVisits(recordMenuVisit(tab));
       const nextPath = syncBrowserPath(tab, slug);
       trackAnalyticsEvent('page_view', { page_path: nextPath });
@@ -665,11 +659,13 @@ export default function App() {
     [state.activeTab]
   );
 
-  // Deep links: /word-break/labubu lands directly in Labubu Pet Cuddle.
+  // The mini-game follows the URL: /word-break/labubu → Labubu, anything else
+  // on the game tab (/word-break, Back from /word-break/labubu) → Word Break.
+  // Without the reset, browser Back kept Labubu on screen and in the
+  // breadcrumb while the URL already said /word-break.
   useEffect(() => {
     if (state.activeTab !== 'game') return;
-    if (routeSlug === 'labubu') setMiniGameMode('labubu');
-    else if (routeSlug === 'wordbreak') setMiniGameMode('wordbreak');
+    setMiniGameMode(routeSlug === 'labubu' ? 'labubu' : 'wordbreak');
   }, [state.activeTab, routeSlug]);
 
   // Copy the exact current sub-route URL (breadcrumb copy-link button).
@@ -1659,9 +1655,16 @@ export default function App() {
     const effSlug = routeSlug;
     const loc = parseLocationRoute(window.location.pathname, window.location.search);
     const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
-    // Root is never a landing/lost screen: canonicalise it to the official
-    // PinNote product page before any tab comparison runs.
-    if (strippedPath === '/' && window.location.protocol !== 'chrome-extension:') {
+    // Root and unknown paths are never a landing/lost screen: both resolve to
+    // the PinNote workspace, so canonicalise the URL to /pinnote before any
+    // tab comparison runs (URL, view and breadcrumb always agree).
+    if (
+      effTab === 'notes' &&
+      loc.tab === 'notes' &&
+      loc.pathname === '/pinnote' &&
+      strippedPath !== '/pinnote' &&
+      window.location.protocol !== 'chrome-extension:'
+    ) {
       try {
         window.history.replaceState({ tab: 'notes' }, '', withBasePath('/pinnote') + window.location.search);
       } catch {
@@ -3629,34 +3632,11 @@ export default function App() {
   // PRM-153 (CLS = 0): the bottom nav grid is permanently 5 columns.
   // Admin entry stays in the header Admin button / account menu, so role
   // hydration can never reflow the mobile nav from 5 to 6 columns.
-  // PRM-235: one page = one mini app. On /word-break the bottom bar swaps to
-  // game-only cells (same 5-column grid + locked 58px height → CLS = 0):
-  // no Notes / Focus / Backup buttons on the game page; Home links back to
-  // shday.app where PinNote lives on its own route.
-  const gameNavItems: BottomNavItem[] = [
-    { id: 'home', label: pickLabel('Trang chủ', 'Home'), icon: House },
-    {
-      id: 'game',
-      key: 'game-wordbreak',
-      label: pickLabel('Giải đố chữ', 'Word Break'),
-      icon: Gamepad2,
-      onSelect: () => handleSelectMiniGame('wordbreak'),
-      isActive: miniGameMode === 'wordbreak' || !labubuEnabled,
-      accent: '#34A853',
-    },
-    {
-      id: 'game',
-      key: 'game-rescue',
-      label: pickLabel('Giải cứu thú', 'Animal Rescue'),
-      icon: PawPrint,
-      onSelect: () => (labubuEnabled ? handleSelectMiniGame('labubu') : navigateToTab('pet-club')),
-      isActive: labubuEnabled && miniGameMode === 'labubu',
-      accent: '#137333',
-    },
-    { id: 'pet-club', label: 'Pet Club', icon: Heart, accent: '#137333' },
-    baseNavItems[baseNavItems.length - 1],
-  ];
-  const navItems = state.activeTab === 'game' ? gameNavItems : baseNavItems;
+  // The same 5 cells (Notes · Game · Focus · Backup · Pro) render on EVERY
+  // route, /word-break included — the PRM-235 game-only swap made the shared
+  // bottom bar "disappear" on the game page. Word Break ↔ Animal Rescue is
+  // switched from the breadcrumb's Mini-games menu.
+  const navItems = baseNavItems;
 
   const renderActiveMiniGame = () =>
     miniGameMode === 'labubu' && labubuEnabled ? (

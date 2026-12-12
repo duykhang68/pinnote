@@ -385,11 +385,15 @@ export function parseLocationRoute(
     };
   }
 
+  // Unknown paths resolve to the PinNote workspace (same as `/`), never to the
+  // retired 'home' landing tab — that view has no URL since `/` → /pinnote,
+  // so it rendered without the shell header/breadcrumb under a wrong URL.
+  void isExtensionSurface;
   return {
-    tab: isExtensionSurface ? 'notes' : 'home',
+    tab: 'notes',
     slug: null,
-    pathname: '/',
-    isPrivateWorkspacePath: isExtensionSurface,
+    pathname: '/pinnote',
+    isPrivateWorkspacePath: true,
   };
 }
 

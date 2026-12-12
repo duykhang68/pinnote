@@ -43,8 +43,8 @@ export interface SmartBreadcrumbProps {
 const GUIDE_SECTION_LABELS: Record<string, { vi: string; en: string }> = {
   templates: { vi: 'Mẫu ghi chú', en: 'Templates' },
   guides: { vi: 'Hướng dẫn', en: 'Guides' },
-  features: { vi: 'iPhone Duo', en: 'iPhone Duo' },
-  extension: { vi: 'Chrome Extension', en: 'Chrome Extension' },
+  features: { vi: 'Tính năng', en: 'Features' },
+  extension: { vi: 'Tiện ích Chrome', en: 'Chrome Extension' },
 };
 
 const ROLE_KEYS: readonly UserGuideRoleId[] = ['admin', 'paid', 'free', 'guest'];
@@ -104,7 +104,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       key: 'home',
       vi: 'Trang chủ',
       en: 'Home',
-      onClick: () => onNavigate('home'),
+      // Home = the PinNote workspace (/pinnote); `/` 301s there.
+      onClick: () => onNavigate('notes'),
     };
     const seg = (key: string, vi: string, en: string, onClick?: () => void, menuItems?: BreadcrumbMenuItem[]): BreadcrumbSegment => ({
       key,
@@ -153,7 +154,7 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       case 'extension-welcome':
         return [
           home,
-          seg('extension', 'Chrome Extension', 'Chrome Extension', () => onNavigate('extension')),
+          seg('extension', 'Tiện ích Chrome', 'Chrome Extension', () => onNavigate('extension')),
           seg('extension-welcome', 'Chào mừng', 'Welcome'),
         ];
       case 'user-guide': {
@@ -178,10 +179,13 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       case 'blog': {
         const list: BreadcrumbSegment[] = [
           home,
-          seg('blog', 'Tech Blog', 'Tech Blog', () => onNavigate('blog')),
+          seg('blog', 'Nhật ký kỹ thuật', 'Tech Blog', () => onNavigate('blog')),
         ];
         if (slug && blogPostTitle) list.push(seg('blog-post', blogPostTitle.vi, blogPostTitle.en));
-        else if (slug) list.push(seg('blog-post', slug, slug));
+        else if (slug) {
+          const label = humanizeRouteLabel(slug) ?? slug;
+          list.push(seg('blog-post', label, label));
+        }
         return list;
       }
       case 'home':
@@ -195,9 +199,9 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       case 'inner-peace':
         return [home, seg('inner-peace', 'Inner Peace', 'Inner Peace')];
       case 'changelog':
-        return [home, seg('changelog', 'Nhật ký thay đổi', 'Changelog')];
+        return [home, seg('changelog', 'Nhật ký cập nhật', 'Changelog')];
       case 'api':
-        return [home, seg('api', 'Developer API', 'Developer API')];
+        return [home, seg('api', 'API lập trình viên', 'Developer API')];
       case 'auth':
         return [home, seg('auth', 'Đăng nhập', 'Sign In')];
       case 'admin': {
@@ -219,8 +223,8 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
         ];
         if (canLabubu) {
           items.push({
-            vi: 'Labubu Pet Cuddle',
-            en: 'Labubu Pet Cuddle',
+            vi: 'Giải cứu thú',
+            en: 'Animal Rescue',
             active: miniGameMode === 'labubu',
             onClick: () => onSelectMiniGame('labubu'),
           });
@@ -229,15 +233,15 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
           home,
           seg(
             'games',
-            'Mini-games',
-            'Mini-Games',
+            'Trò chơi',
+            'Games',
             undefined,
             items
           ),
           seg(
             'game-current',
-            miniGameMode === 'labubu' ? 'Labubu Pet Cuddle' : 'Giải đố chữ',
-            miniGameMode === 'labubu' ? 'Labubu Pet Cuddle' : 'Word Break'
+            miniGameMode === 'labubu' && canLabubu ? 'Giải cứu thú' : 'Giải đố chữ',
+            miniGameMode === 'labubu' && canLabubu ? 'Animal Rescue' : 'Word Break'
           ),
         ];
       }
@@ -311,6 +315,13 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
   if (segments.length === 0) return null;
 
   const parentSegment = segments.length > 1 ? segments[segments.length - 2] : null;
+  // Back (<) goes to the nearest clickable ancestor — e.g. Games / Discovery
+  // segments are menu-only — falling back to the Home root.
+  const backTarget =
+    segments
+      .slice(0, -1)
+      .reverse()
+      .find((s) => s.onClick) ?? segments[0];
   const middleSegments = segments.length > 3 ? segments.slice(1, segments.length - 2) : [];
   const renderSegment = (segment: BreadcrumbSegment, idx: number, showOnMobile: boolean) => {
     const isCurrent = idx === segments.length - 1;
@@ -380,10 +391,10 @@ export const SmartBreadcrumb: React.FC<SmartBreadcrumbProps> = ({
       {parentSegment && (
         <button
           type="button"
-          aria-label={`Quay lại: ${parentSegment.vi} · Back to ${parentSegment.en}`}
-          title={`Quay lại ${parentSegment.vi} · Back to ${parentSegment.en}`}
+          aria-label={`Quay lại: ${backTarget.vi} · Back to ${backTarget.en}`}
+          title={`Quay lại ${backTarget.vi} · Back to ${backTarget.en}`}
           onClick={() => {
-            if (parentSegment.onClick) parentSegment.onClick();
+            if (backTarget.onClick) backTarget.onClick();
             else onNavigate('notes');
           }}
           className="flex h-[40px] w-[32px] shrink-0 items-center justify-center text-[#5F6368] hover:text-[#137333] cursor-pointer"
