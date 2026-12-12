@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.71+489.c79e7d4] — 2 commits lên production
+<!-- deploy-entry sha=c79e7d4883400e5323becd7e55eee582ac05a400 version=v2026.12.12.71+489.c79e7d4 run=48989103578 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 22:04:17 GMT+7 (2026-12-12T15:04:17.681Z)
+- **Commit deploy:** `c79e7d4883400e5323becd7e55eee582ac05a400` (ordinal 489)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48989103578 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +509 / −37 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `c79e7d4` (admin) collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]
+
+**docs**
+
+- `8054e83` (changelog) record successful Cloudflare deploy eb2d6ba [PRM-241] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 32 | 0 |
+| M | `coding.md` | 264 | 0 |
+| M | `src/components/ArchitectureSitemapView.tsx` | 38 | 8 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 78 | 28 |
+| M | `src/lib/changelogData.generated.ts` | 97 | 1 |
+
 ## [v2026.12.12.70+487.eb2d6ba] — 3 commits lên production
 <!-- deploy-entry sha=eb2d6ba46b30c5d29ac90f392aef4c1513766c05 version=v2026.12.12.70+487.eb2d6ba run=48988192500 -->
 

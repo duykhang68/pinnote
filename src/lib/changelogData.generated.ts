@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T14:55:30.729Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T15:04:17.710Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c79e7d4",
+  "version": "v2026.12.12.71+489.c79e7d4",
+  "publicVersion": "v2026.12.12.71",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 22:04:17 GMT+7",
+  "recordedAtIso": "2026-12-12T15:04:17.681Z",
+  "sha": "c79e7d4883400e5323becd7e55eee582ac05a400",
+  "shortSha": "c79e7d4",
+  "ordinal": 489,
+  "runId": "48989103578",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48989103578",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 509,
+  "deletions": 37,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "c79e7d4",
+    "type": "feat",
+    "scope": "admin",
+    "label": "collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]",
+    "body": ""
+   },
+   {
+    "shortSha": "8054e83",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy eb2d6ba [PRM-241] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 32,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 264,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/ArchitectureSitemapView.tsx",
+    "additions": 38,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 78,
+    "deletions": 28
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 97,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "eb2d6ba46b30c5d29ac90f392aef4c1513766c05"
+ },
  {
   "id": "deploy-eb2d6ba",
   "version": "v2026.12.12.70+487.eb2d6ba",
@@ -20071,6 +20145,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c79e7d4",
+  "version": "v2026.12.12.71",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Admin — collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]",
+  "titleEn": "Admin — collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]",
+  "changesVi": [
+   "Admin — collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]"
+  ],
+  "changesEn": [
+   "Admin — collapse architecture ASCII by default and per-post SEO details behind fixed toggles [PRM-242]"
+  ],
+  "sourceSha": "c79e7d4883400e5323becd7e55eee582ac05a400",
+  "sourceShortSha": "c79e7d4"
+ },
  {
   "id": "auto-eb2d6ba",
   "version": "v2026.12.12.70",
