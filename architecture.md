@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-12T04:50:49.996Z
+Last Synced At: 2026-12-12T05:21:37.442Z
 Sync Mode: MANUAL
-Commit SHA: f38b58714219
+Commit SHA: f1a6e2d61f87
 Scope: LOCAL + GLOBAL
-Content Hash: 3682ae1dc90348f0
+Content Hash: 4ee701fe5bef6d60
 
 ## ASCII Sitemap
 
@@ -171,6 +171,7 @@ External pipelines
 ------------------
   Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_
   changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor
+  check-duplicate-txids.gs: checkDuplicateTxIds_
   GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)
 
 Repository scripts
