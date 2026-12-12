@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.57+447.f49629f] — 2 commits lên production
+<!-- deploy-entry sha=f49629f8264cab4c6dc04a6f8f23a71dfd0234d9 version=v2026.12.12.57+447.f49629f run=48951041459 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 15:13:33 GMT+7 (2026-12-12T08:13:33.855Z)
+- **Commit deploy:** `f49629f8264cab4c6dc04a6f8f23a71dfd0234d9` (ordinal 447)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48951041459 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +281 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `5af8075` (changelog) record successful Cloudflare deploy 569c2b9 [skip ci]
+- `f49629f` (techblog) publish 0066 audit report HSBC V2 visual-first + Blog CWV/label 75
+
+Chi tiết từ body commit `f49629f`:
+
+- Consolidated audit & optimization report (12 items: 8 PASS, 1 FAIL
+- [PERF-BLOG-004], 3 SKIP) re-verified read-only on 2026-12-12:
+- verify-hsbc-math 42 PASS, ii RUN-20261212-150600-37d5 10/0/2,
+- prod main bundle 879,021B / 278,223B gzip. Published to D1
+- pinnotedb.internal_techblog_posts (id 79).
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| A | `content/internal-techblog/0066-hsbc-v2-blog-cwv-audit-report.md` | 192 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+
 ## [v2026.12.12.56+445.569c2b9] — 2 commits lên production
 <!-- deploy-entry sha=569c2b9db485001784366b2f736ed29db7a7c024 version=v2026.12.12.56+445.569c2b9 run=48946645147 -->
 

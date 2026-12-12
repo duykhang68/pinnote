@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T07:23:41.084Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T08:13:33.884Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-f49629f",
+  "version": "v2026.12.12.57+447.f49629f",
+  "publicVersion": "v2026.12.12.57",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 15:13:33 GMT+7",
+  "recordedAtIso": "2026-12-12T08:13:33.855Z",
+  "sha": "f49629f8264cab4c6dc04a6f8f23a71dfd0234d9",
+  "shortSha": "f49629f",
+  "ordinal": 447,
+  "runId": "48951041459",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48951041459",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 281,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "5af8075",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 569c2b9 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "f49629f",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0066 audit report HSBC V2 visual-first + Blog CWV/label 75",
+    "body": "Consolidated audit & optimization report (12 items: 8 PASS, 1 FAIL\n[PERF-BLOG-004], 3 SKIP) re-verified read-only on 2026-12-12:\nverify-hsbc-math 42 PASS, ii RUN-20261212-150600-37d5 10/0/2,\nprod main bundle 879,021B / 278,223B gzip. Published to D1\npinnotedb.internal_techblog_posts (id 79).\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0066-hsbc-v2-blog-cwv-audit-report.md",
+    "additions": 192,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "569c2b9db485001784366b2f736ed29db7a7c024"
+ },
  {
   "id": "deploy-569c2b9",
   "version": "v2026.12.12.56+445.569c2b9",
