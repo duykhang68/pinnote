@@ -228,5 +228,17 @@ check('span all same day', spanAll(new Date(2026, 0, 5).getTime(), new Date(2026
   check('race: stale load response discarded', applied, 'second');
 }
 
+// 11) Custom label length boundary (Worker rule mirror): trim, 1..75 ok.
+{
+  const valid = (s) => {
+    const t = String(s || '').trim();
+    return t.length >= 1 && t.length <= 75;
+  };
+  check('label: 75 chars accepted', valid('a'.repeat(75)), true);
+  check('label: 76 chars rejected', valid('a'.repeat(76)), false);
+  check('label: blank rejected', valid('   '), false);
+  check('label: vietnamese 25 chars accepted', valid('Trả nợ tín dụng Sacombank'), true);
+}
+
 console.log(`\nverify-hsbc-math: ${pass} PASS · ${fail} FAIL`);
 process.exit(fail > 0 ? 1 : 0);

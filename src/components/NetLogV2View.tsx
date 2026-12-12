@@ -24,7 +24,7 @@ interface NetLogV2ViewProps {
 }
 
 /** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
-const CUSTOM_LABEL_MAX_LENGTH = 25;
+const CUSTOM_LABEL_MAX_LENGTH = 75;
 
 const MONO_STYLE: React.CSSProperties = {
   fontFamily: '"JetBrains Mono", monospace',
@@ -217,6 +217,11 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   const [labelSaved, setLabelSaved] = useState(false);
   const [customLabelOpen, setCustomLabelOpen] = useState(false);
   const [customLabelDraft, setCustomLabelDraft] = useState('');
+  const [customLabelComposing, setCustomLabelComposing] = useState(false);
+  const customInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (customLabelOpen) customInputRef.current?.focus();
+  }, [customLabelOpen]);
   const labelSavedTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -228,6 +233,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     setLabelSaved(false);
     setCustomLabelOpen(false);
     setCustomLabelDraft('');
+    setCustomLabelComposing(false);
   }, [selectedTxId]);
   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
   const [baselineDraft, setBaselineDraft] = useState('');
@@ -1162,7 +1168,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                         </span>
                         <span className="ml-auto shrink-0">
                           {tx.category ? (
-                            <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
+                            <span title={tx.category} className="inline-block max-w-[170px] truncate align-middle px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
                               {tx.category}
                             </span>
                           ) : (
@@ -1394,7 +1400,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   <div className="border border-[#DADCE0] p-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-block px-1.5 py-0.5 border text-[10px] font-bold"
+                        title={topCategoryName}
+                        className="inline-block max-w-[62%] truncate align-middle px-1.5 py-0.5 border text-[10px] font-bold"
                         style={topCategoryStyle}
                       >
                         {topCategoryName}
@@ -1605,17 +1612,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                     category === 'Khác'
                       ? customLabelOpen || selectedTx.category === 'Khác' || hasCustomLabel
                       : selectedTx.category === category;
+                  const isOther = category === 'Khác';
                   return (
                     <button
                       key={category}
                       type="button"
                       disabled={savingCategory}
                       onClick={() => handleCategoryPick(category)}
-                      style={{
-                        ...categoryStyleFor(category),
-                        border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
-                        fontWeight: active ? 700 : 600,
-                      }}
+                      style={
+                        isOther
+                          ? active
+                            ? { backgroundColor: '#C2410C', color: '#FFFFFF', border: '2px solid #EA580C', fontWeight: 700 }
+                            : { backgroundColor: '#FFF7ED', color: '#EA580C', border: '1px solid #F97316', fontWeight: 600 }
+                          : {
+                              ...categoryStyleFor(category),
+                              border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
+                              fontWeight: active ? 700 : 600,
+                            }
+                      }
                       className="min-h-[36px] px-2.5 text-[11px] cursor-pointer disabled:opacity-60"
                     >
                       {category}
@@ -1623,53 +1637,79 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   );
                 })}
               </div>
-              {customLabelOpen && (
-                <div className="mt-2 flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={customLabelDraft}
-                    maxLength={CUSTOM_LABEL_MAX_LENGTH}
-                    onChange={(event) => setCustomLabelDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        saveCustomLabel();
-                      }
-                    }}
-                    placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
-                    aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
-                    autoFocus
-                    className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#4285F4] disabled:opacity-60"
-                  />
-                  <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
-                    {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={!customLabelDraft.trim() || savingCategory}
-                    onClick={saveCustomLabel}
-                    className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
+              {/* Fixed-height slots: opening/saving the custom input never
+                  changes picker height, so content below cannot jump. */}
+              <div className="mt-2 h-[40px]">
+                {customLabelOpen && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={customInputRef}
+                      type="text"
+                      value={customLabelDraft}
+                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
+                      onCompositionStart={() => setCustomLabelComposing(true)}
+                      onCompositionEnd={(event) => {
+                        setCustomLabelComposing(false);
+                        setCustomLabelDraft(event.currentTarget.value.slice(0, CUSTOM_LABEL_MAX_LENGTH));
+                      }}
+                      onChange={(event) => {
+                        const v = event.currentTarget.value;
+                        setCustomLabelDraft(customLabelComposing ? v : v.slice(0, CUSTOM_LABEL_MAX_LENGTH));
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                          event.preventDefault();
+                          setCustomLabelOpen(false);
+                          setCustomLabelComposing(false);
+                          setCustomLabelDraft(
+                            selectedTx.category &&
+                              !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category)
+                              ? selectedTx.category
+                              : ''
+                          );
+                          event.currentTarget.blur();
+                        } else if (event.key === 'Enter') {
+                          if (event.nativeEvent.isComposing || customLabelComposing) return;
+                          event.preventDefault();
+                          saveCustomLabel();
+                        }
+                      }}
+                      placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
+                      aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
+                      className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#F97316] disabled:opacity-60"
+                    />
+                    <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
+                      {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={!customLabelDraft.trim() || savingCategory}
+                      onClick={saveCustomLabel}
+                      className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
+                    >
+                      {savingCategory ? t('Đang lưu…', 'Saving…') : t('Lưu', 'Save')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="mt-2 min-h-[34px]">
+                {labelSaved && !categoryError && (
+                  <div
+                    role="status"
+                    className="flex items-center gap-2 border px-2.5 py-2 bg-[#E6F4EA] border-[#A8DAB5] text-[#137333] text-[11px] font-bold"
                   >
-                    {t('Lưu', 'Save')}
-                  </button>
-                </div>
-              )}
-              {labelSaved && !categoryError && (
-                <div
-                  role="status"
-                  className="mt-2 flex items-center gap-2 border px-2.5 py-2 bg-[#E6F4EA] border-[#A8DAB5] text-[#137333] text-[11px] font-bold"
-                >
-                  <span aria-hidden="true" className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px]" style={MONO_STYLE}>
-                    ✓
-                  </span>
-                  {t('Đã lưu nhãn thành công', 'Label saved successfully')}
-                </div>
-              )}
-              {categoryError && (
-                <p role="alert" className="m-0 mt-1.5 text-[11px] leading-snug text-[#EA4335]">
-                  {categoryError}
-                </p>
-              )}
+                    <span aria-hidden="true" className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px]" style={MONO_STYLE}>
+                      ✓
+                    </span>
+                    {t('Đã lưu nhãn thành công', 'Label saved successfully')}
+                  </div>
+                )}
+                {categoryError && (
+                  <p role="alert" className="m-0 text-[11px] leading-snug text-[#EA4335]">
+                    {categoryError}
+                  </p>
+                )}
+              </div>
             </div>
           )}
           {loadState === 'error' && !isLoading ? (
@@ -1719,8 +1759,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                     </span>
                     {tx.category && (
                       <span
+                        title={tx.category}
                         style={categoryStyleFor(tx.category)}
-                        className="inline-block mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
+                        className="inline-block max-w-[220px] truncate align-middle mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
                       >
                         {tx.category}
                       </span>
@@ -1740,7 +1781,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                         setSelectedTxId(tx.messageId);
                       }}
                       aria-label={t('Gắn nhãn giao dịch này', 'Label this transaction')}
-                      className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
+                      title={tx.category}
+                      className="min-h-[32px] max-w-[150px] truncate px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
                     >
                       {tx.category ? tx.category : t('+ Gắn nhãn', '+ Label')}
                     </button>

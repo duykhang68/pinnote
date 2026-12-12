@@ -51,6 +51,303 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [custom-label-75-orange-ime] Nhãn Khác 75 ký tự + hot orange + IME-safe + slot chống jitter trong picker gắn nhãn
+<!-- coding-task id=custom-label-75-orange-ime -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 13:47:11 GMT+7 (2026-12-12T06:47:11.255Z)
+- **HEAD lúc ghi:** `3905c793cdc7738f7bceabdc51d100bb4086a00d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +114 / −60 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Other label 75 chars + hot orange + IME-safe typing + anti-jitter slots in label picker
+- **VI:** CUSTOM_LABEL_MAX_LENGTH 25→75 (counter X/75) và Worker chặn >75 tương ứng. Nút Khác nổi bật hot orange: thường nền #FFF7ED chữ #EA580C viền 1px #F97316, active nền #C2410C chữ trắng viền 2px #EA580C, flat 0px không bóng. Chống jitter: hàng nhập nằm trong slot cố định 40px và vùng feedback min-height 34px luôn hiện diện nên mở/đóng/lưu không đổi chiều cao picker; focus bằng ref khi mở; nút Lưu hiện Đang lưu… khi gửi. IME: theo dõi composition (Telex/VNI) — trong lúc ghép dấu giữ giá trị thô không cắt, Enter bị chặn khi đang composing, chỉ cắt 75 khi composition kết thúc; Escape huỷ đóng sạch khôi phục draft cũ. Chip nhãn dài 75 hiển thị truncate max-width kèm title đầy đủ ở Latest/ledger/top-category/nút dòng. Verify: harness 42 PASS (thêm case biên 75/76), tsc xanh, audit-locale 0, build:cloudflare xanh, _worker.js chứa thông điệp 75 ký tự, chunk chứa #F97316/#C2410C.
+- **EN:** CUSTOM_LABEL_MAX_LENGTH 25→75 (X/75 counter) with the Worker rejecting >75 to match. The Other button gets a hot-orange accent: idle #FFF7ED bg / #EA580C text / 1px #F97316 border, active #C2410C bg / white text / 2px #EA580C border, flat 0px, no shadow. Anti-jitter: the custom input lives in a fixed 40px slot and feedback in a min-height 34px slot that are always present, so open/close/save never change picker height; focus via ref on open; Save button shows Saving… while posting. IME-safe typing: composition state tracked (Telex/VNI) — raw value kept during composition, Enter ignored while composing, 75-char cap applied on composition end; Escape cancels cleanly restoring the previous draft. Long 75-char labels display truncated with full title on Latest/ledger/top-category chips and the row action button. Verified: 42 harness PASS (incl. 75/76 boundary), green tsc, 0 audit-locale violations, green build:cloudflare, _worker.js contains the 75-character message, chunk contains #F97316/#C2410C.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/verify-hsbc-math.mjs` | 12 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 98 | 56 |
+| M | `worker/index.ts` | 4 | 4 |
+| A? | `money.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/verify-hsbc-math.mjs b/scripts/verify-hsbc-math.mjs
+index 6b533a5..a420e20 100644
+--- a/scripts/verify-hsbc-math.mjs
++++ b/scripts/verify-hsbc-math.mjs
+@@ -228,5 +228,17 @@ check('span all same day', spanAll(new Date(2026, 0, 5).getTime(), new Date(2026
+   check('race: stale load response discarded', applied, 'second');
+ }
+ 
++// 11) Custom label length boundary (Worker rule mirror): trim, 1..75 ok.
++{
++  const valid = (s) => {
++    const t = String(s || '').trim();
++    return t.length >= 1 && t.length <= 75;
++  };
++  check('label: 75 chars accepted', valid('a'.repeat(75)), true);
++  check('label: 76 chars rejected', valid('a'.repeat(76)), false);
++  check('label: blank rejected', valid('   '), false);
++  check('label: vietnamese 25 chars accepted', valid('Trả nợ tín dụng Sacombank'), true);
++}
++
+ console.log(`\nverify-hsbc-math: ${pass} PASS · ${fail} FAIL`);
+ process.exit(fail > 0 ? 1 : 0);
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index e9de2cd..8dbf5aa 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -24,7 +24,7 @@ interface NetLogV2ViewProps {
+ }
+ 
+ /** Max length for a free-text custom label typed via the 'Khác' (Other) flow. */
+-const CUSTOM_LABEL_MAX_LENGTH = 25;
++const CUSTOM_LABEL_MAX_LENGTH = 75;
+ 
+ const MONO_STYLE: React.CSSProperties = {
+   fontFamily: '"JetBrains Mono", monospace',
+@@ -217,6 +217,11 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const [labelSaved, setLabelSaved] = useState(false);
+   const [customLabelOpen, setCustomLabelOpen] = useState(false);
+   const [customLabelDraft, setCustomLabelDraft] = useState('');
++  const [customLabelComposing, setCustomLabelComposing] = useState(false);
++  const customInputRef = useRef<HTMLInputElement | null>(null);
++  useEffect(() => {
++    if (customLabelOpen) customInputRef.current?.focus();
++  }, [customLabelOpen]);
+   const labelSavedTimerRef = useRef<number | null>(null);
+   useEffect(
+     () => () => {
+@@ -228,6 +233,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     setLabelSaved(false);
+     setCustomLabelOpen(false);
+     setCustomLabelDraft('');
++    setCustomLabelComposing(false);
+   }, [selectedTxId]);
+   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('30d');
+   const [baselineDraft, setBaselineDraft] = useState('');
+@@ -1162,7 +1168,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                         </span>
+                         <span className="ml-auto shrink-0">
+                           {tx.category ? (
+-                            <span className="inline-block px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
++                            <span title={tx.category} className="inline-block max-w-[170px] truncate align-middle px-1.5 py-0.5 border text-[10px] font-bold" style={categoryStyleFor(tx.category)}>
+                               {tx.category}
+                             </span>
+                           ) : (
+@@ -1394,7 +1400,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   <div className="border border-[#DADCE0] p-2.5">
+                     <div className="flex items-center justify-between gap-2">
+                       <span
+-                        className="inline-block px-1.5 py-0.5 border text-[10px] font-bold"
++                        title={topCategoryName}
++                        className="inline-block max-w-[62%] truncate align-middle px-1.5 py-0.5 border text-[10px] font-bold"
+                         style={topCategoryStyle}
+                       >
+                         {topCategoryName}
+@@ -1605,17 +1612,24 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                     category === 'Khác'
+                       ? customLabelOpen || selectedTx.category === 'Khác' || hasCustomLabel
+                       : selectedTx.category === category;
++                  const isOther = category === 'Khác';
+                   return (
+                     <button
+                       key={category}
+                       type="button"
+                       disabled={savingCategory}
+                       onClick={() => handleCategoryPick(category)}
+-                      style={{
+-                        ...categoryStyleFor(category),
+-                        border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
+-                        fontWeight: active ? 700 : 600,
+-                      }}
++                      style={
++                        isOther
++                          ? active
++                            ? { backgroundColor: '#C2410C', color: '#FFFFFF', border: '2px solid #EA580C', fontWeight: 700 }
++                            : { backgroundColor: '#FFF7ED', color: '#EA580C', border: '1px solid #F97316', fontWeight: 600 }
++                          : {
++                              ...categoryStyleFor(category),
++                              border: active ? `2px solid ${categoryStyleFor(category).color}` : `1px solid ${categoryStyleFor(category).borderColor}`,
++                              fontWeight: active ? 700 : 600,
++                            }
++                      }
+                       className="min-h-[36px] px-2.5 text-[11px] cursor-pointer disabled:opacity-60"
+                     >
+                       {category}
+@@ -1623,53 +1637,79 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                   );
+                 })}
+               </div>
+-              {customLabelOpen && (
+-                <div className="mt-2 flex items-center gap-2">
+-                  <input
+-                    type="text"
+-                    value={customLabelDraft}
+-                    maxLength={CUSTOM_LABEL_MAX_LENGTH}
+-                    onChange={(event) => setCustomLabelDraft(event.target.value)}
+-                    onKeyDown={(event) => {
+-                      if (event.key === 'Enter') {
+-                        event.preventDefault();
+-                        saveCustomLabel();
+-                      }
+-                    }}
+-                    placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
+-                    aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
+-                    autoFocus
+-                    className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#4285F4] disabled:opacity-60"
+-                  />
+-                  <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
+-                    {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
+-                  </span>
+-                  <button
+-                    type="button"
+-                    disabled={!customLabelDraft.trim() || savingCategory}
+-                    onClick={saveCustomLabel}
+-                    className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
++              {/* Fixed-height slots: opening/saving the custom input never
++                  changes picker height, so content below cannot jump. */}
++              <div className="mt-2 h-[40px]">
++                {customLabelOpen && (
++                  <div className="flex items-center gap-2">
++                    <input
++                      ref={customInputRef}
++                      type="text"
++                      value={customLabelDraft}
++                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
++                      onCompositionStart={() => setCustomLabelComposing(true)}
++                      onCompositionEnd={(event) => {
++                        setCustomLabelComposing(false);
++                        setCustomLabelDraft(event.currentTarget.value.slice(0, CUSTOM_LABEL_MAX_LENGTH));
++                      }}
++                      onChange={(event) => {
++                        const v = event.currentTarget.value;
++                        setCustomLabelDraft(customLabelComposing ? v : v.slice(0, CUSTOM_LABEL_MAX_LENGTH));
++                      }}
++                      onKeyDown={(event) => {
++                        if (event.key === 'Escape') {
++                          event.preventDefault();
++                          setCustomLabelOpen(false);
++                          setCustomLabelComposing(false);
++                          setCustomLabelDraft(
++                            selectedTx.category &&
++                              !(NETLOG_CATEGORIES as readonly string[]).includes(selectedTx.category)
++                              ? selectedTx.category
++                              : ''
++                          );
++                          event.currentTarget.blur();
++                        } else if (event.key === 'Enter') {
++                          if (event.nativeEvent.isComposing || customLabelComposing) return;
++                          event.preventDefault();
++                          saveCustomLabel();
++                        }
++                      }}
++                      placeholder={t('Nhập tên nhãn…', 'Type a label name…')}
++                      aria-label={t('Tên nhãn tùy chỉnh', 'Custom label name')}
++                      className="flex-1 min-w-0 h-[40px] px-2.5 border border-[#DADCE0] bg-white text-xs text-[#202124] focus:outline-none focus:border-[#F97316] disabled:opacity-60"
++                    />
++                    <span className="text-[10px] text-[#5F6368] whitespace-nowrap shrink-0" style={MONO_STYLE}>
++                      {customLabelDraft.length}/{CUSTOM_LABEL_MAX_LENGTH}
++                    </span>
++                    <button
++                      type="button"
++                      disabled={!customLabelDraft.trim() || savingCategory}
++                      onClick={saveCustomLabel}
++                      className="min-h-[40px] px-3 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0 disabled:opacity-60"
++                    >
++                      {savingCategory ? t('Đang lưu…', 'Saving…') : t('Lưu', 'Save')}
++                    </button>
++                  </div>
++                )}
++              </div>
++              <div className="mt-2 min-h-[34px]">
++                {labelSaved && !categoryError && (
++                  <div
++                    role="status"
++                    className="flex items-center gap-2 border px-2.5 py-2 bg-[#E6F4EA] border-[#A8DAB5] text-[#137333] text-[11px] font-bold"
+                   >
+-                    {t('Lưu', 'Save')}
+-                  </button>
+-                </div>
+-              )}
+-              {labelSaved && !categoryError && (
+-                <div
+-                  role="status"
+-                  className="mt-2 flex items-center gap-2 border px-2.5 py-2 bg-[#E6F4EA] border-[#A8DAB5] text-[#137333] text-[11px] font-bold"
+-                >
+-                  <span aria-hidden="true" className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px]" style={MONO_STYLE}>
+-                    ✓
+-                  </span>
+-                  {t('Đã lưu nhãn thành công', 'Label saved successfully')}
+-                </div>
+-              )}
+-              {categoryError && (
+-                <p role="alert" className="m-0 mt-1.5 text-[11px] leading-snug text-[#EA4335]">
+-                  {categoryError}
+-                </p>
+-              )}
++                    <span aria-hidden="true" className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px]" style={MONO_STYLE}>
++                      ✓
++                    </span>
++                    {t('Đã lưu nhãn thành công', 'Label saved successfully')}
++                  </div>
++                )}
++                {categoryError && (
++                  <p role="alert" className="m-0 text-[11px] leading-snug text-[#EA4335]">
++                    {categoryError}
++                  </p>
++                )}
++              </div>
+             </div>
+           )}
+           {loadState === 'error' && !isLoading ? (
+@@ -1719,8 +1759,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                     </span>
+                     {tx.category && (
+                       <span
++                        title={tx.category}
+                         style={categoryStyleFor(tx.category)}
+-                        className="inline-block mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
++                        className="inline-block max-w-[220px] truncate align-middle mt-1 px-1.5 py-0.5 border text-[10px] font-bold"
+                       >
+                         {tx.category}
+                       </span>
+@@ -1740,7 +1781,8 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                         setSelectedTxId(tx.messageId);
+                       }}
+                       aria-label={t('Gắn nhãn giao dịch này', 'Label this transaction')}
+-                      className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
++                      title={tx.category}
++                      className="min-h-[32px] max-w-[150px] truncate px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold text-[#202124] cursor-pointer"
+                     >
+                       {tx.category ? tx.category : t('+ Gắn nhãn', '+ Label')}
+                     </button>
+diff --git a/worker/index.ts b/worker/index.ts
+index cd5c4b4..bb17ed5 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -707,10 +707,10 @@ async function handleNetlogCategory(request: Request, env: Env): Promise<Respons
+     return err(400, 'INVALID_TX', 'Mã giao dịch không hợp lệ.', 'Invalid transaction id.', lang);
+   }
+   // Fixed list labels plus free-text custom labels (the 'Khác'/Other flow):
+-  // any non-empty trimmed name up to 25 chars (matches the longest preset
+-  // label, so custom chips never exceed the widest system chip).
+-  if (!category || category.length > 25) {
+-    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 25 ký tự).', 'Invalid category (up to 25 characters).', lang);
++  // any non-empty trimmed name up to 75 chars. Admin-only endpoint above.
++  // Display surfaces truncate long custom chips (full text in title attr).
++  if (!category || category.length > 75) {
++    return err(400, 'INVALID_CATEGORY', 'Nhãn phân loại không hợp lệ (tối đa 75 ký tự).', 'Invalid category (up to 75 characters).', lang);
+   }
+   await env.PINNOTE_DB.prepare(NETLOG_LABELS_TABLE_DDL).run();
+   await env.PINNOTE_DB.prepare(
+```
+
 ## [blog-perf-split-cwv] Hot-fix hiệu năng Blog: tách bodies + changelog khỏi main chunk (1.458MB→879KB), CWV harness
 <!-- coding-task id=blog-perf-split-cwv -->
 
