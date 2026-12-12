@@ -45,6 +45,17 @@ function formatSignedVnd(value: number): string {
 type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 type ReportPeriod = '7d' | '30d' | 'month' | 'all';
 
+/** Structured visual payload attached to each Smart Advice V2 line. */
+type SmartAdviceVisual =
+  | { kind: 'none' }
+  | { kind: 'delta'; from: number; to: number; fromLabel: string; toLabel: string }
+  | { kind: 'spark'; points: number[] }
+  | { kind: 'gauge'; value: number }
+  | { kind: 'meter'; value: number; max: number }
+  | { kind: 'stack'; segments: { label: string; share: number; bg: string }[] }
+  | { kind: 'compare'; left: number; right: number; leftLabel: string; rightLabel: string }
+  | { kind: 'scale'; value: number; max: number };
+
 function parseNetLogDate(time: string): Date | null {
   const match = /^(\d{2})-(\d{2})-(\d{4})/.exec(time);
   if (!match) return null;
@@ -73,6 +84,111 @@ function startOfLocalDay(date: Date): Date {
 
 function formatDayMonth(date: Date): string {
   return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Mini visual for one Smart Advice V2 card: bars/sparkline/gauge, flat 0px. */
+function SmartAdviceVisual({ visual, toneColor }: { visual: SmartAdviceVisual; toneColor: string }) {
+  const track = 'h-[6px] bg-white/70 border border-[#00000014]';
+  if (visual.kind === 'none') return null;
+  if (visual.kind === 'delta') {
+    const max = Math.max(visual.from, visual.to, 1);
+    return (
+      <div className="space-y-1">
+        {[
+          { label: visual.fromLabel, value: visual.from },
+          { label: visual.toLabel, value: visual.to },
+        ].map((row) => (
+          <div key={row.label} className="flex items-center gap-2">
+            <span className="w-[76px] shrink-0 text-[9px] font-semibold text-[#5F6368] truncate">{row.label}</span>
+            <div className={`${track} flex-1 min-w-0`}>
+              <div className="h-full" style={{ width: `${Math.round((row.value / max) * 100)}%`, backgroundColor: toneColor }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (visual.kind === 'spark') {
+    const pts = visual.points;
+    const min = Math.min(...pts);
+    const max = Math.max(...pts);
+    const range = max - min || 1;
+    const coords = pts.map((v, i) => `${(i * 100) / Math.max(1, pts.length - 1)},${24 - ((v - min) / range) * 22}`).join(' ');
+    const zeroY = min < 0 && max > 0 ? 24 - ((0 - min) / range) * 22 : null;
+    return (
+      <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="h-[28px] w-full" aria-hidden="true">
+        {zeroY !== null && <line x1="0" y1={zeroY} x2="100" y2={zeroY} stroke="#5F6368" strokeWidth="0.5" strokeDasharray="2 2" />}
+        <polyline points={coords} fill="none" stroke={toneColor} strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (visual.kind === 'gauge') {
+    const pct = Math.min(100, Math.max(0, (visual.value / 1.5) * 100));
+    return (
+      <div className="relative pt-1 pb-2">
+        <div className={`${track} w-full`}>
+          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: toneColor }} />
+        </div>
+        <span aria-hidden="true" className="absolute top-0 h-[12px] w-[2px] bg-[#202124]" style={{ left: '66.667%' }} />
+      </div>
+    );
+  }
+  if (visual.kind === 'meter') {
+    const pct = Math.min(100, Math.max(0, (visual.value / visual.max) * 100));
+    return (
+      <div className={track}>
+        <div className="h-full" style={{ width: `${pct}%`, backgroundColor: toneColor }} />
+      </div>
+    );
+  }
+  if (visual.kind === 'stack') {
+    return (
+      <div>
+        <div className="flex h-[10px] w-full border border-[#00000014] overflow-hidden" aria-hidden="true">
+          {visual.segments.map((s) => (
+            <div key={s.label} title={`${s.label} ${Math.round(s.share * 100)}%`} style={{ width: `${s.share * 100}%`, backgroundColor: s.bg }} />
+          ))}
+        </div>
+        <div className="mt-1 truncate text-[9px] font-semibold text-[#5F6368]">
+          {visual.segments
+            .slice(0, 3)
+            .map((s) => `${s.label} ${Math.round(s.share * 100)}%`)
+            .join(' · ')}
+        </div>
+      </div>
+    );
+  }
+  if (visual.kind === 'compare') {
+    const max = Math.max(visual.left, visual.right, 1);
+    return (
+      <div className="space-y-1">
+        {[
+          { label: visual.leftLabel, value: visual.left },
+          { label: visual.rightLabel, value: visual.right },
+        ].map((row) => (
+          <div key={row.label} className="flex items-center gap-2">
+            <span className="w-[132px] shrink-0 text-[9px] font-semibold text-[#5F6368] truncate">{row.label}</span>
+            <div className={`${track} flex-1 min-w-0`}>
+              <div className="h-full" style={{ width: `${Math.round((row.value / max) * 100)}%`, backgroundColor: toneColor }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const pct = Math.min(100, Math.max(0, (visual.value / visual.max) * 100));
+  return (
+    <div className="relative pt-1 pb-2">
+      <div className={`${track} w-full`} />
+      <span aria-hidden="true" className="absolute top-0 h-[12px] w-[1px] bg-[#5F6368]" style={{ left: '25%' }} />
+      <span aria-hidden="true" className="absolute top-0 h-[12px] w-[1px] bg-[#5F6368]" style={{ left: '50%' }} />
+      <span
+        aria-hidden="true"
+        className="absolute top-0 h-[10px] w-[10px] border border-[#00000033]"
+        style={{ left: `calc(${pct}% - 5px)`, backgroundColor: toneColor }}
+      />
+    </div>
+  );
 }
 
 export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
@@ -127,14 +243,18 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     onRefreshEntitlement();
   }, [isSignedIn, userEmail, onRefreshEntitlement]);
 
+  const loadSeqRef = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoadState('loading');
     setErrorMessage('');
     try {
       const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
+      if (seq !== loadSeqRef.current) return;
       setData(result);
       setLoadState('ready');
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
       setLoadState('error');
     }
@@ -188,8 +308,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     let income = 0;
     let expense = 0;
     for (const tx of statsTransactions) {
-      if (tx.amount >= 0) income += tx.amount;
-      else expense += Math.abs(tx.amount);
+      // Classify by direction type (not amount sign) and round to whole ₫ at
+      // aggregation time so float amounts from the sheet cannot drift totals.
+      if (tx.type === 'IN') income += Math.round(tx.amount);
+      else expense += Math.abs(Math.round(tx.amount));
     }
     const net = income - expense;
     return {
@@ -216,17 +338,19 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
   });
   const selectedTx = transactions.find((tx) => tx.messageId === selectedTxId) ?? null;
 
-  // Latest update: the 10 newest transactions across the whole ledger
-  // (independent of the type filter/search below), newest first by the
-  // full occurred timestamp. Labels shown are the manually tagged ones;
-  // each row's badge derives from tx.category, so it updates the moment a
-  // label is saved (optimistic state) in every place the tx is rendered.
+  // Latest update: the 10 newest transactions within the statistics
+  // baseline (same scope as Summary/Financial report counters, so a reset
+  // restarts it cleanly; independent of the ledger type filter/search
+  // below), newest first by the full occurred timestamp. Labels shown are
+  // the manually tagged ones; each row's badge derives from tx.category,
+  // so it updates the moment a label is saved (optimistic state) in every
+  // place the tx is rendered. The ledger below still lists all history.
   const latestTransactions = useMemo(
     () =>
-      [...transactions]
+      [...statsTransactions]
         .sort((a, b) => parseNetLogTimestamp(b.time) - parseNetLogTimestamp(a.time))
         .slice(0, 10),
-    [transactions]
+    [statsTransactions]
   );
   const categoryStyleFor = (category: string) => NETLOG_CATEGORY_STYLES[category] ?? NETLOG_CATEGORY_STYLES['Khác'];
 
@@ -264,6 +388,14 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     });
     try {
       await saveNetLogCategory(txId, category);
+      // Re-apply onto the latest state: a background poll may have landed
+      // between the optimistic update and this resolve, briefly reverting
+      // the badge; the server now holds this label, so make state match.
+      setData((prev) =>
+        prev
+          ? { ...prev, transactions: prev.transactions.map((tx) => (tx.messageId === txId ? { ...tx, category } : tx)) }
+          : prev
+      );
       setLabelSaved(true);
       if (labelSavedTimerRef.current !== null) window.clearTimeout(labelSavedTimerRef.current);
       labelSavedTimerRef.current = window.setTimeout(() => setLabelSaved(false), 2600);
@@ -332,10 +464,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     for (const { tx, date } of dated) {
       if (periodStart && (date < periodStart || date >= periodEnd)) continue;
       txCount += 1;
-      const amount = tx.amount;
+      const amount = Math.round(tx.amount);
       const dayKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
       const day = byDay.get(dayKey) ?? { date: startOfLocalDay(date), income: 0, expense: 0 };
-      if (amount >= 0) {
+      if (tx.type === 'IN') {
         income += amount;
         day.income += amount;
       } else {
@@ -773,34 +905,116 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       }
     }
 
+    // Visual payloads aligned 1:1 with `lines` above (same branch order);
+    // formulas and copy are unchanged, this only attaches a metric + mini
+    // visual so each advice renders as a scannable card.
+    const metrics: string[] = [];
+    const visuals: SmartAdviceVisual[] = [];
+    if (daily.length > 0) {
+      metrics.push(expenseTrend ? `${expenseTrend.pct > 0 ? '+' : ''}${expenseTrend.pct}%` : '—');
+      visuals.push(
+        expenseTrend
+          ? {
+              kind: 'delta',
+              from: expenseTrend.from,
+              to: expenseTrend.to,
+              fromLabel: t('Nửa đầu kỳ', 'First half'),
+              toLabel: t('Nửa sau kỳ', 'Second half'),
+            }
+          : { kind: 'none' }
+      );
+      if (incomeTrend) {
+        metrics.push(`${incomeTrend.pct > 0 ? '+' : ''}${incomeTrend.pct}%`);
+        visuals.push({
+          kind: 'delta',
+          from: incomeTrend.from,
+          to: incomeTrend.to,
+          fromLabel: t('Nửa đầu kỳ', 'First half'),
+          toLabel: t('Nửa sau kỳ', 'Second half'),
+        });
+      }
+      if (netSlope !== null && netEma !== null) {
+        metrics.push(formatSignedVnd(netEma));
+        visuals.push({ kind: 'spark', points: daily.map((d) => d.income - d.expense) });
+      }
+      metrics.push(burnMultiple !== null ? `${decimal(burnMultiple)}×` : '—');
+      visuals.push(burnMultiple !== null ? { kind: 'gauge', value: burnMultiple } : { kind: 'none' });
+      if (runwayDays !== null) {
+        metrics.push(`${runwayDays} ${t('ngày', 'days')}`);
+        visuals.push({ kind: 'meter', value: runwayDays, max: 60 });
+      } else if (net <= 0 && expense > 0) {
+        metrics.push(`0 ${t('ngày', 'days')}`);
+        visuals.push({ kind: 'meter', value: 0, max: 60 });
+      }
+      if (expense > 0) {
+        metrics.push(`${top3Share}%`);
+        const segments = cats.slice(0, 4).map((c) => ({
+          label: c.category || t('Chưa gắn nhãn', 'Unlabeled'),
+          share: c.amount / expense,
+          bg: categoryStyleFor(c.category || 'Khác').backgroundColor,
+        }));
+        const shown = segments.reduce((s, x) => s + x.share, 0);
+        if (shown < 0.999) {
+          segments.push({ label: t('Còn lại', 'Other'), share: Math.max(0, 1 - shown), bg: '#DADCE0' });
+        }
+        visuals.push({ kind: 'stack', segments });
+      }
+      if (fv12 !== null && monthlySaving > 0) {
+        metrics.push(formatVnd(fv12));
+        visuals.push({
+          kind: 'compare',
+          left: monthlySaving * 12,
+          right: fv12,
+          leftLabel: t('Góp thẳng', 'Contributions only'),
+          rightLabel: t('Kèm lãi kép 5%/năm', 'With 5%/year compounding'),
+        });
+      } else if (expense > 0) {
+        metrics.push('—');
+        visuals.push({ kind: 'none' });
+      }
+      if (incomeCv !== null) {
+        metrics.push(`${Math.round(incomeCv * 100)}%`);
+        visuals.push({ kind: 'scale', value: incomeCv, max: 2 });
+      }
+    }
+    const linesWithVisual = lines.map((line, i) => ({
+      ...line,
+      metric: metrics[i] ?? '—',
+      visual: visuals[i] ?? ({ kind: 'none' } as SmartAdviceVisual),
+    }));
+
     const stats = [
       {
         id: 'burn',
         label: t('Burn multiple', 'Burn multiple'),
         value: burnMultiple !== null ? `${decimal(burnMultiple)}×` : '—',
+        barPct: burnMultiple !== null ? Math.min(100, (burnMultiple / 1.5) * 100) : null,
         color: burnMultiple !== null && 1 < burnMultiple ? '#EA4335' : burnMultiple !== null && burnMultiple <= 0.8 ? '#137333' : '#202124',
       },
       {
         id: 'breakeven',
         label: t('Chi hòa vốn/ngày', 'Break-even spend/day'),
         value: formatVnd(breakEvenDaily),
+        barPct: null,
         color: '#202124',
       },
       {
         id: 'trend',
         label: t('Xu hướng ròng/ngày có giao dịch', 'Net trend/active day'),
         value: netSlope !== null ? formatSignedVnd(netSlope) : '—',
+        barPct: null,
         color: netSlope !== null && netSlope < 0 ? '#EA4335' : netSlope !== null && 0 < netSlope ? '#137333' : '#202124',
       },
       {
         id: 'runway',
         label: t('Đệm an toàn của kỳ', 'Period runway'),
         value: runwayDays !== null ? `${runwayDays} ${t('ngày', 'days')}` : '—',
+        barPct: runwayDays !== null ? Math.min(100, (runwayDays / 60) * 100) : null,
         color: runwayDays !== null ? '#137333' : '#202124',
       },
     ];
 
-    return { lines, stats };
+    return { lines: linesWithVisual, stats };
   }, [report, locale]);
 
   const kpis = [
@@ -1236,6 +1450,18 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
               <span className="inline-block px-1.5 py-0.5 bg-[#202124] text-white text-[9px] font-bold" style={MONO_STYLE}>
                 V2
               </span>
+              <span className="ml-auto flex items-center gap-1">
+                {smartAdviceV2.lines.some((l) => l.tone === 'good') && (
+                  <span className="inline-block px-1.5 py-0.5 border border-[#A8DAB5] bg-[#E6F4EA] text-[#137333] text-[9px] font-bold whitespace-nowrap" style={MONO_STYLE}>
+                    ✓ {smartAdviceV2.lines.filter((l) => l.tone === 'good').length}
+                  </span>
+                )}
+                {smartAdviceV2.lines.some((l) => l.tone === 'warn') && (
+                  <span className="inline-block px-1.5 py-0.5 border border-[#FDE08D] bg-[#FEF7E0] text-[#B06000] text-[9px] font-bold whitespace-nowrap" style={MONO_STYLE}>
+                    ! {smartAdviceV2.lines.filter((l) => l.tone === 'warn').length}
+                  </span>
+                )}
+              </span>
             </h3>
             <p className="m-0 mt-1 text-[11px] leading-snug text-[#5F6368]">
               {t(
@@ -1245,7 +1471,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
             </p>
             <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border border-[#DADCE0]">
               {smartAdviceV2.stats.map((stat) => (
-                <div key={stat.id} className="bg-white h-[68px] min-w-0 px-3 py-2.5">
+                <div key={stat.id} className="bg-white h-[76px] min-w-0 px-3 py-2.5">
                   <div className="text-[11px] font-medium text-[#5F6368] truncate">{stat.label}</div>
                   <div
                     title={stat.value}
@@ -1254,28 +1480,57 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                   >
                     {stat.value}
                   </div>
+                  {stat.barPct !== null && (
+                    <div className="mt-1.5 h-[4px] bg-[#F1F3F4]">
+                      <div className="h-[4px]" style={{ width: `${stat.barPct}%`, backgroundColor: stat.color }} />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
             <ul className="m-0 mt-3 p-0 list-none space-y-1.5">
               {smartAdviceV2.lines.map((line, index) => {
                 const tone = adviceToneStyles[line.tone];
+                const toneTag =
+                  line.tone === 'good'
+                    ? t('Tốt', 'Good')
+                    : line.tone === 'warn'
+                      ? t('Cần chú ý', 'Attention')
+                      : t('Theo dõi', 'Watch');
                 return (
-                  <li
-                    key={`${line.title}-${index}`}
-                    className="flex items-start gap-2 border px-2 py-1.5"
-                    style={{ backgroundColor: tone.backgroundColor, borderColor: tone.borderColor }}
-                  >
-                    <span
-                      className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 mt-[1px] bg-white text-[10px] font-bold"
-                      style={{ ...MONO_STYLE, color: tone.color }}
-                    >
-                      {index + 1}
-                    </span>
-                    <span className="text-[11px] leading-snug" style={{ color: tone.color }}>
-                      <span className="font-bold">{line.title}: </span>
-                      {line.text}
-                    </span>
+                  <li key={`${line.title}-${index}`} className="border" style={{ backgroundColor: tone.backgroundColor, borderColor: tone.borderColor }}>
+                    <div className="flex items-start justify-between gap-3 px-2.5 py-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 bg-white text-[10px] font-bold"
+                            style={{ ...MONO_STYLE, color: tone.color }}
+                          >
+                            {index + 1}
+                          </span>
+                          <span className="text-[12px] font-bold" style={{ color: tone.color }}>
+                            {line.title}
+                          </span>
+                          <span className="inline-block px-1.5 py-0.5 border bg-white text-[9px] font-bold whitespace-nowrap" style={{ color: tone.color, borderColor: tone.borderColor }}>
+                            {toneTag}
+                          </span>
+                        </div>
+                        <div className="mt-2">
+                          <SmartAdviceVisual visual={line.visual} toneColor={tone.color} />
+                        </div>
+                      </div>
+                      <div className="text-[16px] font-bold leading-tight whitespace-nowrap shrink-0 pt-[1px]" style={{ ...MONO_STYLE, color: tone.color }}>
+                        {line.metric}
+                      </div>
+                    </div>
+                    <details className="border-t px-2.5 py-1.5" style={{ borderColor: tone.borderColor }}>
+                      <summary className="text-[10px] font-bold cursor-pointer whitespace-nowrap" style={{ color: tone.color }}>
+                        {t('Chi tiết', 'Details')}
+                      </summary>
+                      <p className="m-0 mt-1 text-[11px] leading-snug" style={{ color: tone.color }}>
+                        {line.text}
+                      </p>
+                    </details>
                   </li>
                 );
               })}
