@@ -7,6 +7,7 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
   "changelog": "/og/changelog.png",
   "checkout": "/og/checkout.png",
   "chrome-extension": "/og/chrome-extension.png",
+  "cve-vs-cwe-va-format-ma-dinh-danh-test": "/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png",
   "dang-ky-polar-sh-o-viet-nam": "/og/dang-ky-polar-sh-o-viet-nam.png",
   "developers": "/og/developers.png",
   "features": "/og/features.png",

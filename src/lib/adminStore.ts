@@ -19,6 +19,7 @@ import blogOgImageViBody from '../content/blog-nang-cap-og-image-1200x630-cho-pi
 import blogOgImageEnBody from '../content/blog-nang-cap-og-image-1200x630-cho-pinnote.en.md?raw';
 import blogDuoViEnViBody from '../content/blog-pinnote-iphone-duo-note-taking-app.md?raw';
 import blogDuoViEnEnBody from '../content/blog-pinnote-iphone-duo-note-taking-app.en.md?raw';
+import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.md?raw';
 import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
 import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
 
@@ -486,6 +487,24 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-12T00:00:00.000Z',
         updatedAt: '2026-12-12T00:00:00.000Z',
+      },
+      {
+        id: 'blog-cve-cwe-test-id',
+        slug: 'cve-vs-cwe-va-format-ma-dinh-danh-test',
+        titleVi: 'CVE vs CWE: Phân biệt và format mã định danh thống nhất cho mọi loại test',
+        titleEn: '',
+        excerptVi:
+          'CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE.',
+        excerptEn: '',
+        bodyVi: blogCveCweViBody,
+        bodyEn: '',
+        tags: ['security', 'testing', 'cve', 'cwe', 'qa'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-12',
+        author: 'PinNote Team',
+        createdAt: '2026-12-11T23:59:54.000Z',
+        updatedAt: '2026-12-11T23:59:54.000Z',
       },
     ],
     promoCodes: [],

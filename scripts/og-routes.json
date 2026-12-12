@@ -300,6 +300,16 @@
     "indexable": true
   },
   {
+    "path": "/blog/cve-vs-cwe-va-format-ma-dinh-danh-test",
+    "key": "cve-vs-cwe-va-format-ma-dinh-danh-test",
+    "image": "https://shday.app/og/cve-vs-cwe-va-format-ma-dinh-danh-test.png?v=2",
+    "title": "cve-vs-cwe-va-format-ma-dinh-danh-test | PinNote Tech Blog",
+    "description": "CVE và CWE là hai khái niệm khác nhau, và test bảo mật không nhất thiết phải có CVE. Bạn thấy nhiều báo cáo có mã chữ vì họ thường dùng CWE (phân loại loại điểm yếu) chứ không phải CVE (mã của một lỗ ",
+    "alt": "cve-vs-cwe-va-format-ma-dinh-danh-test",
+    "ogType": "article",
+    "indexable": true
+  },
+  {
     "path": "/blog/dang-ky-polar-sh-o-viet-nam",
     "key": "dang-ky-polar-sh-o-viet-nam",
     "image": "https://shday.app/og/dang-ky-polar-sh-o-viet-nam.png?v=2",
