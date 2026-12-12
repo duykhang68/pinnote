@@ -112,10 +112,6 @@ const LANDING_COPY = {
       { title: 'User Guide', body: 'Step-by-step guidance for guests, free, paid, and admins.', tab: 'user-guide' as NavTab },
       { title: 'Developer API', body: 'Scoped keys and signed webhooks for your own sites and devices.', tab: 'api' as NavTab },
     ],
-    footerLine: 'Dual-screen quick notes for iPhone Duo, iPad, desktop, and Chrome.',
-    footerPricing: 'Pricing',
-    footerBlog: 'Tech Blog',
-    footerChangelog: 'Changelog',
   },
   vi: {
     navPro: 'Pro',
@@ -187,10 +183,6 @@ const LANDING_COPY = {
       { title: 'Hướng dẫn sử dụng', body: 'Chỉ dẫn từng bước cho khách, người dùng miễn phí, trả phí và quản trị viên.', tab: 'user-guide' as NavTab },
       { title: 'API cho lập trình viên', body: 'Khoá theo phạm vi và webhook ký số cho trang web và thiết bị của bạn.', tab: 'api' as NavTab },
     ],
-    footerLine: 'Ghi chú nhanh hai màn hình cho iPhone Duo, iPad, máy tính để bàn và Chrome.',
-    footerPricing: 'Bảng giá',
-    footerBlog: 'Nhật ký kỹ thuật',
-    footerChangelog: 'Nhật ký thay đổi',
   },
 } as const;
 
@@ -235,6 +227,8 @@ export interface HomeLandingViewProps {
   onNavigate: (tab: NavTab, slug?: string | null) => void;
   /** Syncs the app-wide locale preference when the visitor toggles. */
   onLocaleChange: (locale: SupportedLocale) => void;
+  /** PRM-234: the shared SiteFooter + bottom bar (same chrome as every route). */
+  footer?: React.ReactNode;
 }
 
 export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
@@ -243,6 +237,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   onOpenPro,
   onNavigate,
   onLocaleChange,
+  footer,
 }) => {
   const switchLocale = (next: SupportedLocale) => {
     onLocaleChange(next);
@@ -284,8 +279,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
   ] as const;
   return (
     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
-      {/* Header — fixed 56px slot, CLS = 0 */}
-      <header data-sticky-header="true" className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
+      {/* Header — shared --shell-header-h (52px) + shell-frame width, CLS = 0 (PRM-234) */}
+      <header data-sticky-header="true" className="shell-header sticky top-0 z-40 border-b border-[#DADCE0] bg-white safe-pt print:hidden">
+        <div className="shell-frame flex h-full items-center justify-between gap-2 safe-px">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -351,6 +347,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <span className="hidden min-[420px]:inline">{c.openNotes}</span>
           </button>
         </div>
+        </div>
       </header>
 
       <main>
@@ -390,7 +387,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
         <section
           id="other-apps"
           aria-label={c.otherAppsEyebrow}
-          className="scroll-mt-[56px] border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12"
+          className="scroll-mt-[52px] border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12"
         >
           <SiteShell>
             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">
@@ -399,7 +396,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">
               {c.otherAppsTitle}
             </h2>
-            <p className="m-0 mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[#5F6368]">
+            <p className="m-0 mt-1 min-h-[42px] max-w-[72ch] text-[13px] leading-relaxed text-[#5F6368]">
               {c.otherAppsBody}
             </p>
 
@@ -437,7 +434,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                           </span>
                           <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
                         </span>
-                        <span className="mt-1 block text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
+                        <span className="mt-1 block h-[50px] overflow-hidden line-clamp-3 text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
                         <span className="mt-auto flex items-center justify-between gap-2 pt-2.5">
                           <span className="min-w-0 truncate font-mono-num text-[10px] text-[#5F6368]">{href}</span>
                           <span
@@ -542,23 +539,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
 
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 sm:px-6 print:hidden">
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-[11px] text-[#5F6368]">
-          <span className="font-mono-num font-bold text-[#202124]">PinNote</span>
-          <span>{c.footerLine}</span>
-        </div>
-        <div className="flex items-center gap-2.5 text-[11px]">
-          <button type="button" onClick={onOpenPro} className="font-semibold text-[#4285F4] hover:underline cursor-pointer">
-            {c.footerPricing}
-          </button>
-          <button type="button" onClick={() => onNavigate('blog')} className="font-semibold text-[#137333] hover:underline cursor-pointer">
-            {c.footerBlog}
-          </button>
-          <button type="button" onClick={() => onNavigate('changelog')} className="font-semibold text-[#4285F4] hover:underline cursor-pointer">
-            {c.footerChangelog}
-          </button>
-        </div>
-      </footer>
+      {footer}
     </div>
   );
 };

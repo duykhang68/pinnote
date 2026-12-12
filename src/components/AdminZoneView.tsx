@@ -482,10 +482,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const rolePending = roleReady === undefined ? !googleProfile : !roleReady;
   if (!confirmedAdmin && rolePending) {
     return (
-      <div
-        className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 min-h-[240px]"
-        aria-hidden="true"
-      />
+      <div className="space-y-2.5 min-h-[calc(100dvh-160px)]" aria-hidden="true">
+        <div className="h-[55px] bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333]" />
+        <div className="h-[44px] bg-white border border-[#DADCE0]" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#DADCE0] border border-[#DADCE0]">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[44px] bg-white" />)}
+        </div>
+        <div className="h-[54px] bg-[#F8F9FA] border border-[#DADCE0]" />
+      </div>
     );
   }
   if (!confirmedAdmin) {
@@ -640,19 +644,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 min-h-[calc(100dvh-160px)]">
       {/* Compact Admin Zone Masthead + 1-Click Quick Publish Strip (Zero CLS) */}
       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] divide-y divide-[#DADCE0]">
-        <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="h-[52px] px-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="w-7 h-7 bg-[#137333] text-white flex items-center justify-center shrink-0">
               <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
-                <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
-                <span className="hidden sm:inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
+              <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
+                <h1 className="m-0 truncate text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
+                <span className="shrink-0 font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
+                <span className="hidden sm:inline-flex shrink-0 items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
                   <ShieldCheck className="w-3 h-3" /> VERIFIED SSO
                 </span>
               </div>
@@ -663,34 +667,34 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 font-mono-num text-[10px] shrink-0">
-            {pendingOrdersCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActivePillar('people');
-                  setPeopleView('payments');
-                }}
-                className="h-[26px] px-2 bg-[#FBBC05] text-[#202124] font-bold cursor-pointer whitespace-nowrap"
-              >
-                {pendingOrdersCount} PENDING
-              </button>
-            )}
+            {/* Fixed-width slot: the pending count arriving never shifts the row. */}
+            <span className="w-[84px] h-[26px] flex justify-end">
+              {pendingOrdersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivePillar('people');
+                    setPeopleView('payments');
+                  }}
+                  className="h-[26px] max-w-full px-2 bg-[#FBBC05] text-[#202124] font-bold cursor-pointer whitespace-nowrap truncate"
+                >
+                  {pendingOrdersCount} PENDING
+                </button>
+              )}
+            </span>
             <button
               type="button"
               onClick={onOpenUserGuide}
               className="h-[26px] px-2 bg-[#F8F9FA] hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
             >
               <BookOpen className="w-3 h-3 text-[#4285F4]" />
-              <span>/user-guide</span>
+              <span className="hidden sm:inline">/user-guide</span>
             </button>
           </div>
         </div>
 
         {/* 1-Click Direct Publishing Shortcuts — Never Hunt for Editors */}
-        <div className="px-3 py-2 bg-[#F8F9FA] flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain">
-          <span className="font-mono-num text-[10px] font-bold text-[#5F6368] mr-1 shrink-0">
-            QUICK EDIT:
-          </span>
+        <div className="p-1 bg-[#F8F9FA] grid grid-cols-2 lg:grid-cols-4 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:justify-center [&>button>svg]:shrink-0 [&>button>span]:truncate">
           <button
             type="button"
             onClick={() => launchStudioAction('notices', true)}
@@ -849,7 +853,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       </div>
 
       {/* Contextual Sub-View Bar per Pillar */}
-      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:whitespace-nowrap [&>button]:justify-start [&>button>svg]:shrink-0 [&>button>span]:truncate">
         {activePillar === 'content-studio' && (
           <>
             <button

@@ -51,6 +51,1016 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-234-unified-shell] Chuẩn hóa shell thống nhất: Header/Breadcrumb/Bottom Bar/Footer cố định trên mọi route, refactor /admin [PRM-234]
+<!-- coding-task id=prm-234-unified-shell -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 20:59:18 GMT+7 (2026-12-12T13:59:18.304Z)
+- **HEAD lúc ghi:** `c906475f6bf4eb59f7ee0871b1f96a5e37c1f672` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +310 / −432 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Unified shell: locked Header/Breadcrumb/Bottom Bar/Footer on every route, /admin refactor [PRM-234]
+- **VI:** Thêm token hình học chung (--shell-max-w 1100, header 52, breadcrumb 40, bottom bar 58, banner 36) và class shell-frame/shell-header/shell-bottom/shell-banner khóa bằng height. SiteFooter dùng chung lưới 12 ô cố định (2/4/6 cột) chứa mọi link phụ, render trên cả trang chủ và workspace; trang chủ dùng cùng header 52px + footer + bottom bar. Bỏ thanh tiện ích 44px riêng /focus và nút Game trùng ở header. main luôn cao tối thiểu 100dvh-92px để footer không bị kéo lên khi lazy view tải xong. /admin: masthead 1 hàng 52px, slot PENDING cố định, Quick Edit và tab con chuyển từ dải cuộn ngang (cắt chữ) sang lưới ô đều, skeleton khớp khung thật. Đo Playwright 9 route × 390/780/1280: header 52, bottom 58, overflow-x 0, CLS ≤ 0.0005.
+- **EN:** Added shared geometry tokens (--shell-max-w 1100, header 52, breadcrumb 40, bottom bar 58, banner 36) and shell-frame/shell-header/shell-bottom/shell-banner classes locked with height. A shared SiteFooter (fixed 12-cell grid, 2/4/6 columns) holds every secondary link and renders on both the landing page and the workspace; the landing page uses the same 52px header + footer + bottom bar. Removed the /focus-only 44px utility bar and the duplicate header Game button. main keeps min-height 100dvh-92px so the footer is never dragged up when a lazy view resolves. /admin: one-row 52px masthead, fixed PENDING slot, Quick Edit and sub-view tabs moved from clipped horizontal scroll strips to equal-cell grids, skeleton mirrors the real frame. Playwright, 9 routes × 390/780/1280: header 52, bottom 58, overflow-x 0, CLS ≤ 0.0005.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 120 | 373 |
+| M | `src/components/AdminZoneView.tsx` | 33 | 29 |
+| M | `src/components/HomeLandingView.tsx` | 11 | 30 |
+| A | `src/components/layout/SiteFooter.tsx` | 102 | 0 |
+| M | `src/index.css` | 44 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index 4481a17..1a25882 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -88,6 +88,7 @@ import type { DiscoverySection } from './components/PublicDiscoveryView';
+ import { AuthView } from './components/AuthView';
+ import { SmartBreadcrumb } from './components/SmartBreadcrumb';
+ import { HomeLandingView } from './components/HomeLandingView';
++import { SiteFooter } from './components/layout/SiteFooter';
+ import { GoogleSignInButton } from './components/GoogleSignInButton';
+ 
+ // PRM-164: heavy non-initial views load on demand instead of bloating the
+@@ -3633,14 +3634,14 @@ export default function App() {
+     <div
+       role="tablist"
+       aria-label="Chọn mini-game · Choose mini-game"
+-      className="mb-3 flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
++      className="mb-3 h-[48px] flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
+     >
+       <button
+         type="button"
+         role="tab"
+         aria-selected={miniGameMode === 'wordbreak'}
+         onClick={() => handleSelectMiniGame('wordbreak')}
+-        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
++        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+       >
+         {pickLabel('Giải đố chữ', 'Word Break')}
+         <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
+@@ -3650,7 +3651,7 @@ export default function App() {
+         role="tab"
+         aria-selected={miniGameMode === 'labubu'}
+         onClick={() => handleSelectMiniGame('labubu')}
+-        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
++        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+       >
+         Labubu Pet Cuddle
+         <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
+@@ -3702,6 +3703,94 @@ export default function App() {
+ 
+   const rootStyle = themeTokens.vars as React.CSSProperties;
+ 
++  // PRM-234: shared chrome rendered on EVERY route (landing included) so
++  // the bottom bar + footer have identical width/height everywhere.
++  // Bottom bar: locked --shell-bottom-h (58px) + safe-area, 5 equal cells.
++  const bottomNav = (
++    <nav
++      aria-label="Primary navigation"
++      className="shell-bottom sticky bottom-0 z-30 shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
++    >
++      {navItems.map((item) => {
++        const Icon = item.icon;
++        const active =
++          item.id === 'game'
++            ? isGameActive
++            : item.id === 'notes'
++              ? state.activeTab === 'notes' && !isGameActive
++              : state.activeTab === item.id;
++        const activeColor =
++          item.id === 'admin'
++            ? '#137333'
++            : item.id === 'game'
++              ? '#34A853'
++              : '#4285F4';
++        return (
++          <button
++            key={item.id}
++            type="button"
++            onClick={() => {
++              if (item.id === 'game') {
++                handleOpenWordBreak();
++              } else if (item.id === 'notes' && isGameActive) {
++                handleReturnToNote();
++              } else {
++                navigateToTab(item.id);
++              }
++            }}
++            aria-current={active ? 'page' : undefined}
++            className="relative h-[57px] min-w-0 px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
++            style={{
++              color: active ? activeColor : item.id === 'admin' ? '#137333' : '#5F6368',
++              backgroundColor: active
++                ? item.id === 'admin'
++                  ? 'rgba(234, 67, 53, 0.06)'
++                  : item.id === 'game'
++                    ? 'rgba(52, 168, 83, 0.06)'
++                    : 'rgba(66, 133, 244, 0.05)'
++                : '#FFFFFF',
++            }}
++          >
++            {/* 3px Solid Active Top Indicator Bar flush against top border */}
++            {active && (
++              <span
++                aria-hidden="true"
++                className="absolute top-0 left-0 right-0 h-[3px]"
++                style={{ backgroundColor: activeColor }}
++              />
++            )}
++
++            <span className="relative inline-flex items-center justify-center">
++              <Icon className="w-5 h-5" />
++              {item.badge && (
++                <span
++                  className="absolute -top-1.5 -right-3 font-mono-num text-[10px] font-bold px-1 leading-[14px]"
++                  style={{
++                    backgroundColor: item.badgeBg ?? '#EA4335',
++                    color: item.badgeText ?? '#FFFFFF',
++                  }}
++                >
++                  {item.badge}
++                </span>
++              )}
++            </span>
++            <span className="max-w-full truncate text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
++          </button>
++        );
++      })}
++    </nav>
++  );
++
++  const siteFooter = (
++    <SiteFooter
++      locale={state.activeTab === 'home' ? landingLocale : locale}
++      version={APP_VERSION}
++      changelogCount={publishedChangelogCount}
++      onNavigate={(tab) => navigateToTab(tab)}
++      onOpenPress={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
++    />
++  );
++
+   return (
+     <div
+       className="min-h-dvh w-full max-w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
+@@ -3718,197 +3807,28 @@ export default function App() {
+           onOpenPro={() => navigateToTab('pro')}
+           onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
+           onLocaleChange={handleLandingLocaleChange}
++          footer={
++            <div className="shell-frame bg-white">
++              {siteFooter}
++              {bottomNav}
++            </div>
++          }
+         />
+       ) : (
+       <>
+-      {/* Desktop utility bar (>= 1024px) — FOCUS TAB ONLY (PRM-166).
+-          Removed from every other surface: all of its entries duplicate
+-          the footer, account menu, and workspace sync bar, and the
+-          8-button row overflowed/clipped at 1024-1280px. The /focus tab
+-          keeps its current instant-load utility shell. */}
+-      <div
+-        data-sticky-header="true"
+-        className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}
+-      >
+-        <button
+-          type="button"
+-          onClick={() => navigateToTab('home')}
+-          className="font-bold tracking-tight text-xs text-left cursor-pointer"
+-        >
+-          PinNote
+-        </button>
+-
+-        <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
+-          <button
+-            type="button"
+-            onClick={() =>
+-              navigateToTab(state.activeTab === 'templates' ? 'notes' : 'templates')
+-            }
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'templates' ? '#4285F4' : '#FFFFFF',
+-              color: state.activeTab === 'templates' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'templates' ? '#4285F4' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('Mẫu ghi chú', 'Templates')}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={() =>
+-              navigateToTab(state.activeTab === 'guides' ? 'notes' : 'guides')
+-            }
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'guides' ? '#34A853' : '#FFFFFF',
+-              color: state.activeTab === 'guides' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'guides' ? '#34A853' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('Hướng dẫn', 'Guides')}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={() =>
+-              navigateToTab(state.activeTab === 'user-guide' ? 'notes' : 'user-guide')
+-            }
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'user-guide' ? '#137333' : '#FFFFFF',
+-              color: state.activeTab === 'user-guide' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'user-guide' ? '#137333' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
+-          </button>
+-          <button
+-            type="button"
+-            onPointerEnter={() => void loadBlogView()}
+-            onFocus={() => void loadBlogView()}
+-            onClick={() =>
+-              navigateToTab(state.activeTab === 'blog' ? 'notes' : 'blog')
+-            }
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'blog' ? '#137333' : '#FFFFFF',
+-              color: state.activeTab === 'blog' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'blog' ? '#137333' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('Nhật ký kỹ thuật', 'Tech Blog')}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={() =>
+-              navigateToTab(state.activeTab === 'extension' ? 'notes' : 'extension')
+-            }
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'extension' ? '#202124' : '#FFFFFF',
+-              color: state.activeTab === 'extension' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'extension' ? '#202124' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('Tiện ích Chrome', 'Chrome Extension')}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={() => navigateToTab(state.activeTab === 'api' ? 'notes' : 'api')}
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'api' ? '#4285F4' : '#FFFFFF',
+-              color: state.activeTab === 'api' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'api' ? '#4285F4' : '#DADCE0',
+-            }}
+-          >
+-            {pickLabel('API cho lập trình viên', 'Developer API')}
+-          </button>
+-          <button
+-            type="button"
+-            onClick={() => setSyncModalOpen(true)}
+-            title="Open PWA & Chrome Extension Sync Center + Quick Capture"
+-            className="h-[28px] min-w-[168px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor:
+-                syncStatus === 'conflict'
+-                  ? '#EA4335'
+-                  : syncStatus === 'offline' || syncStatus === 'pending'
+-                    ? '#FBBC05'
+-                    : '#F8F9FA',
+-              color:
+-                syncStatus === 'conflict'
+-                  ? '#FFFFFF'
+-                  : syncStatus === 'offline' || syncStatus === 'pending'
+-                    ? '#202124'
+-                    : '#34A853',
+-              borderColor:
+-                syncStatus === 'conflict'
+-                  ? '#EA4335'
+-                  : syncStatus === 'offline' || syncStatus === 'pending'
+-                    ? '#FBBC05'
+-                    : '#DADCE0',
+-            }}
+-          >
+-            {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
+-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}</span>
+-          </button>
+-          {googleProfile && (pendingChangesCount > 0 || syncStatus === 'retry') && (
+-            <button
+-              type="button"
+-              disabled={syncStatus === 'syncing'}
+-              onClick={handleSaveNow}
+-              title={syncError ?? undefined}
+-              className="h-[28px] px-2 border border-[#202124] bg-[#202124] text-white font-sans text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+-            >
+-              {syncStatus === 'retry'
+-                ? pickLabel('Thử lại', 'Retry')
+-                : pickLabel('Lưu ngay', 'Save Now')}
+-            </button>
+-          )}
+-          {syncStatus === 'retry' && syncError && (
+-            <span role="alert" className="max-w-[240px] truncate text-[10px] font-bold text-[#EA4335]" title={syncError}>
+-              {syncError}
+-            </span>
+-          )}
+-          <button
+-            type="button"
+-            onClick={() => navigateToTab(state.activeTab === 'auth' ? 'notes' : 'auth')}
+-            title={googleProfile ? `Signed in as ${googleProfile.email}` : 'Sign in with Google SSO'}
+-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+-            style={{
+-              backgroundColor: state.activeTab === 'auth' ? '#4285F4' : '#FFFFFF',
+-              color: state.activeTab === 'auth' ? '#FFFFFF' : '#202124',
+-              borderColor: state.activeTab === 'auth' ? '#4285F4' : '#DADCE0',
+-            }}
+-          >
+-            {headerProfile?.picture ? (
+-              <img
+-                src={headerProfile.picture}
+-                alt=""
+-                width={16}
+-                height={16}
+-                referrerPolicy="no-referrer"
+-                className="w-4 h-4 shrink-0 object-cover border border-[#DADCE0]"
+-              />
+-            ) : (
+-              <UserCheck className="w-3.5 h-3.5" />
+-            )}
+-            <span>{headerProfile ? headerProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
+-          </button>
+-        </div>
+-      </div>
+-
+       {/* Centered App Shell — fluid 100vw on phones/tablets; on desktop it
+           grows with the real viewport up to a comfortable reading measure */}
+       <div
+-        className={`flex-1 w-full mx-auto flex flex-col bg-[var(--ws-canvas)] lg:border-x lg:border-[#DADCE0] lg:max-w-[1100px] ${
++        className={`shell-frame flex-1 flex flex-col bg-[var(--ws-canvas)] ${
+           printNoteTarget ? 'app-shell-print-hide' : ''
+         }`}
+       >
+-        {/* Sticky Top App Header — Locked 52px height, zero CLS */}
++        {/* Sticky Top App Header — locked to the shared --shell-header-h
++            (52px) on EVERY route incl. /focus (PRM-234: the focus-only 44px
++            desktop utility bar is gone; its links live in SiteFooter). */}
+         <header
+           data-sticky-header="true"
+-          className={`sticky top-0 ${state.activeTab === 'focus' ? 'lg:top-[44px]' : 'lg:top-0'} z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden`}
++          className="shell-header sticky top-0 z-30 shrink-0 flex items-center justify-between gap-1 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden"
+         >
+           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
+           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+@@ -3989,30 +3909,6 @@ export default function App() {
+               </button>
+             )}
+ 
+-            {gameEnabled && (
+-              <button
+-                type="button"
+-                onClick={() => {
+-                  if (isGameActive) {
+-                    handleReturnToNote();
+-                  } else {
+-                    handleOpenWordBreak();
+-                  }
+-                }}
+-                aria-pressed={isGameActive}
+-                title="Play Word Break mini-game"
+-                className="h-[44px] min-h-[44px] px-2 hidden sm:flex items-center gap-1 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+-                style={{
+-                  backgroundColor: isGameActive ? '#34A853' : '#FFFFFF',
+-                  color: isGameActive ? '#FFFFFF' : '#34A853',
+-                  borderColor: '#34A853',
+-                }}
+-              >
+-                <Gamepad2 className="w-4 h-4 shrink-0" />
+-                <span className="hidden sm:inline">Game</span>
+-              </button>
+-            )}
+-
+             {/* Sync Center icon (PRM-166): replaces the removed desktop
+                 utility bar's wide sync pill — fixed 44x44 (CLS = 0), full
+                 status text stays in the account menu + workspace sync bar. */}
+@@ -4379,33 +4275,36 @@ export default function App() {
+ 
+         {/* Maintenance Mode Banner (Controlled live by Admin Ops Kill-Switch) */}
+         {adminState.featureFlags.maintenanceMode && !isAdmin && (
+-          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
+-            <span className="inline-flex items-center gap-1.5">
++          <div className="shell-banner shrink-0 px-3 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
++            <span className="inline-flex min-w-0 items-center gap-1.5">
+               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+-              <span>{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
++              <span className="truncate">{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
+             </span>
+-            <span className="font-mono-num text-[10px] font-bold">MAINT</span>
++            <span className="shrink-0 font-mono-num text-[10px] font-bold">MAINT</span>
+           </div>
+         )}
+ 
+         {/* Offline Banner (only shown when network disconnects) */}
+         {!isOnline && (
+-          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between text-xs font-semibold">
+-            <span className="inline-flex items-center gap-1.5">
+-              <WifiOff className="w-3.5 h-3.5" />
+-              <span>{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
++          <div className="shell-banner shrink-0 px-3 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
++            <span className="inline-flex min-w-0 items-center gap-1.5">
++              <WifiOff className="w-3.5 h-3.5 shrink-0" />
++              <span className="truncate">{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
+             </span>
+-            <span className="font-mono-num text-[10px]">OFFLINE</span>
++            <span className="shrink-0 font-mono-num text-[10px]">OFFLINE</span>
+           </div>
+         )}
+ 
+         {/* Main Scrollable Workspace Content */}
+-        <main className="flex-1 p-3 sm:p-4">
++        {/* PRM-234: main always fills the first viewport below header (52) +
++            breadcrumb (40), so the footer starts below the fold on EVERY route
++            and a lazy view resolving shorter/taller never drags it on-screen. */}
++        <main className="flex-1 min-h-[calc(100dvh-92px)] p-3 sm:p-4">
+           {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
+           {/* PRM-172: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
+           <ChunkErrorBoundary locale={locale}>
+           <React.Suspense
+-            fallback={<div aria-busy="true" className="min-h-[calc(100dvh+200px)] w-full border border-[#DADCE0] bg-white" />}
++            fallback={<div aria-busy="true" className="min-h-[calc(100dvh-124px)] w-full bg-[var(--ws-canvas)]" />}
+           >
+           {state.activeTab === 'notes' && (
+             <div className="space-y-3">
+@@ -5384,88 +5283,8 @@ export default function App() {
+           </ChunkErrorBoundary>
+         </main>
+ 
+-        {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
+-        <footer className="px-3 py-2 bg-[#F8F9FA] border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368] print:hidden">
+-          <div className="flex flex-wrap items-center gap-2.5">
+-            <span className="font-mono-num font-bold text-[#202124]">
+-              PinNote · {APP_VERSION}
+-            </span>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('templates')}
+-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+-            >
+-              {LOCALE_COPY[locale].templatesNav}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('guides')}
+-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+-            >
+-              {LOCALE_COPY[locale].guidesNav}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('features')}
+-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+-            >
+-              {LOCALE_COPY[locale].featuresNav}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('extension')}
+-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
+-            >
+-              {LOCALE_COPY[locale].extensionNav}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('user-guide')}
+-              className="font-semibold text-[#137333] hover:underline cursor-pointer"
+-            >
+-              {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('blog')}
+-              className="font-semibold text-[#137333] hover:underline cursor-pointer"
+-              title="Nhật ký kỹ thuật PinNote · The PinNote technical journal"
+-            >
+-              Tech Blog
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('api')}
+-              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
+-            >
+-              API
+-            </button>
+-          </div>
+-          <div className="flex items-center gap-2.5">
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('changelog')}
+-              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
+-            >
+-              Changelog (<span className="inline-block min-w-[2ch] text-right tabular-nums">{publishedChangelogCount}</span>)
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => navigateToTab('branding')}
+-              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+-            >
+-              Brand
+-            </button>
+-            <button
+-              type="button"
+-              onClick={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
+-              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
+-              aria-label="Press Releases"
+-            >
+-              Press
+-            </button>
+-          </div>
+-        </footer>
++        {/* PRM-234: one shared, fixed-grid footer for every route (secondary links live here). */}
++        {siteFooter}
+ 
+         {/* AdSense-Guided Direct Brand Sponsorship Slot — Zero CLS, Max 1 Slot/View, Strictly Unmounted for Pro/Lifetime/Review/Admin */}
+         {!isDiscoveryTab && (!authResolved ? (
+@@ -5485,79 +5304,7 @@ export default function App() {
+           />
+         ))}
+ 
+-        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], always 5 tabs (PRM-153) */}
+-        <nav
+-          aria-label="Primary navigation"
+-          className="sticky bottom-0 z-30 min-h-[58px] shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
+-        >
+-          {navItems.map((item) => {
+-            const Icon = item.icon;
+-            const active =
+-              item.id === 'game'
+-                ? isGameActive
+-                : item.id === 'notes'
+-                  ? state.activeTab === 'notes' && !isGameActive
+-                  : state.activeTab === item.id;
+-            const activeColor =
+-              item.id === 'admin'
+-                ? '#137333'
+-                : item.id === 'game'
+-                  ? '#34A853'
+-                  : '#4285F4';
+-            return (
+-              <button
+-                key={item.id}
+-                type="button"
+-                onClick={() => {
+-                  if (item.id === 'game') {
+-                    handleOpenWordBreak();
+-                  } else if (item.id === 'notes' && isGameActive) {
+-                    handleReturnToNote();
+-                  } else {
+-                    navigateToTab(item.id);
+-                  }
+-                }}
+-                aria-current={active ? 'page' : undefined}
+-                className="relative min-h-[56px] px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+-                style={{
+-                  color: active ? activeColor : item.id === 'admin' ? '#137333' : '#5F6368',
+-                  backgroundColor: active
+-                    ? item.id === 'admin'
+-                      ? 'rgba(234, 67, 53, 0.06)'
+-                      : item.id === 'game'
+-                        ? 'rgba(52, 168, 83, 0.06)'
+-                        : 'rgba(66, 133, 244, 0.05)'
+-                    : '#FFFFFF',
+-                }}
+-              >
+-                {/* 3px Solid Active Top Indicator Bar flush against top border */}
+-                {active && (
+-                  <span
+-                    aria-hidden="true"
+-                    className="absolute top-0 left-0 right-0 h-[3px]"
+-                    style={{ backgroundColor: activeColor }}
+-                  />
+-                )}
+-
+-                <span className="relative inline-flex items-center justify-center">
+-                  <Icon className="w-5 h-5" />
+-                  {item.badge && (
+-                    <span
+-                      className="absolute -top-1.5 -right-3 font-mono-num text-[10px] font-bold px-1 leading-[14px]"
+-                      style={{
+-                        backgroundColor: item.badgeBg ?? '#EA4335',
+-                        color: item.badgeText ?? '#FFFFFF',
+-                      }}
+-                    >
+-                      {item.badge}
+-                    </span>
+-                  )}
+-                </span>
+-                <span className="text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
+-              </button>
+-            );
+-          })}
+-        </nav>
++        {bottomNav}
+       </div>
+       </>
+       )}
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index db4bcfd..517847a 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -482,10 +482,14 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   const rolePending = roleReady === undefined ? !googleProfile : !roleReady;
+   if (!confirmedAdmin && rolePending) {
+     return (
+-      <div
+-        className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] p-6 min-h-[240px]"
+-        aria-hidden="true"
+-      />
++      <div className="space-y-2.5 min-h-[calc(100dvh-160px)]" aria-hidden="true">
++        <div className="h-[55px] bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333]" />
++        <div className="h-[44px] bg-white border border-[#DADCE0]" />
++        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#DADCE0] border border-[#DADCE0]">
++          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[44px] bg-white" />)}
++        </div>
++        <div className="h-[54px] bg-[#F8F9FA] border border-[#DADCE0]" />
++      </div>
+     );
+   }
+   if (!confirmedAdmin) {
+@@ -640,19 +644,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   };
+ 
+   return (
+-    <div className="space-y-2.5">
++    <div className="space-y-2.5 min-h-[calc(100dvh-160px)]">
+       {/* Compact Admin Zone Masthead + 1-Click Quick Publish Strip (Zero CLS) */}
+       <div className="bg-white border border-[#DADCE0] border-t-[3px] border-t-[#137333] divide-y divide-[#DADCE0]">
+-        <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+-          <div className="flex items-center gap-2 min-w-0">
++        <div className="h-[52px] px-3 flex items-center justify-between gap-2">
++          <div className="flex items-center gap-2 min-w-0 flex-1">
+             <div className="w-7 h-7 bg-[#137333] text-white flex items-center justify-center shrink-0">
+               <Lightbulb fill="#FBBC05" fillOpacity={0.35} className="w-4 h-4" />
+             </div>
+             <div className="min-w-0">
+-              <div className="flex items-center gap-2 flex-wrap">
+-                <h1 className="m-0 text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
+-                <span className="font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
+-                <span className="hidden sm:inline-flex items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
++              <div className="flex items-center gap-2 min-w-0 whitespace-nowrap">
++                <h1 className="m-0 truncate text-sm font-bold text-[#202124] tracking-tight">{pick('Khu vực quản trị', 'Admin Zone')}</h1>
++                <span className="shrink-0 font-mono-num text-[10px] font-bold text-[#5F6368]">/admin</span>
++                <span className="hidden sm:inline-flex shrink-0 items-center gap-1 font-mono-num text-[10px] font-bold text-[#137333]">
+                   <ShieldCheck className="w-3 h-3" /> VERIFIED SSO
+                 </span>
+               </div>
+@@ -663,34 +667,34 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           </div>
+ 
+           <div className="flex items-center gap-1.5 font-mono-num text-[10px] shrink-0">
+-            {pendingOrdersCount > 0 && (
+-              <button
+-                type="button"
+-                onClick={() => {
+-                  setActivePillar('people');
+-                  setPeopleView('payments');
+-                }}
+-                className="h-[26px] px-2 bg-[#FBBC05] text-[#202124] font-bold cursor-pointer whitespace-nowrap"
+-              >
+-                {pendingOrdersCount} PENDING
+-              </button>
+-            )}
++            {/* Fixed-width slot: the pending count arriving never shifts the row. */}
++            <span className="w-[84px] h-[26px] flex justify-end">
++              {pendingOrdersCount > 0 && (
++                <button
++                  type="button"
++                  onClick={() => {
++                    setActivePillar('people');
++                    setPeopleView('payments');
++                  }}
++                  className="h-[26px] max-w-full px-2 bg-[#FBBC05] text-[#202124] font-bold cursor-pointer whitespace-nowrap truncate"
++                >
++                  {pendingOrdersCount} PENDING
++                </button>
++              )}
++            </span>
+             <button
+               type="button"
+               onClick={onOpenUserGuide}
+               className="h-[26px] px-2 bg-[#F8F9FA] hover:border-[#4285F4] border border-[#DADCE0] text-[#202124] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+             >
+               <BookOpen className="w-3 h-3 text-[#4285F4]" />
+-              <span>/user-guide</span>
++              <span className="hidden sm:inline">/user-guide</span>
+             </button>
+           </div>
+         </div>
+ 
+         {/* 1-Click Direct Publishing Shortcuts — Never Hunt for Editors */}
+-        <div className="px-3 py-2 bg-[#F8F9FA] flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain">
+-          <span className="font-mono-num text-[10px] font-bold text-[#5F6368] mr-1 shrink-0">
+-            QUICK EDIT:
+-          </span>
++        <div className="p-1 bg-[#F8F9FA] grid grid-cols-2 lg:grid-cols-4 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:justify-center [&>button>svg]:shrink-0 [&>button>span]:truncate">
+           <button
+             type="button"
+             onClick={() => launchStudioAction('notices', true)}
+@@ -849,7 +853,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       </div>
+ 
+       {/* Contextual Sub-View Bar per Pillar */}
+-      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 flex flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain [&>button]:shrink-0 [&>button]:whitespace-nowrap">
++      <div className="bg-[#F8F9FA] border border-[#DADCE0] p-1 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 [&>button]:h-[44px] [&>button]:min-w-0 [&>button]:whitespace-nowrap [&>button]:justify-start [&>button>svg]:shrink-0 [&>button>span]:truncate">
+         {activePillar === 'content-studio' && (
+           <>
+             <button
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 837f771..be8bbe0 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -112,10 +112,6 @@ const LANDING_COPY = {
+       { title: 'User Guide', body: 'Step-by-step guidance for guests, free, paid, and admins.', tab: 'user-guide' as NavTab },
+       { title: 'Developer API', body: 'Scoped keys and signed webhooks for your own sites and devices.', tab: 'api' as NavTab },
+     ],
+-    footerLine: 'Dual-screen quick notes for iPhone Duo, iPad, desktop, and Chrome.',
+-    footerPricing: 'Pricing',
+-    footerBlog: 'Tech Blog',
+-    footerChangelog: 'Changelog',
+   },
+   vi: {
+     navPro: 'Pro',
+@@ -187,10 +183,6 @@ const LANDING_COPY = {
+       { title: 'Hướng dẫn sử dụng', body: 'Chỉ dẫn từng bước cho khách, người dùng miễn phí, trả phí và quản trị viên.', tab: 'user-guide' as NavTab },
+       { title: 'API cho lập trình viên', body: 'Khoá theo phạm vi và webhook ký số cho trang web và thiết bị của bạn.', tab: 'api' as NavTab },
+     ],
+-    footerLine: 'Ghi chú nhanh hai màn hình cho iPhone Duo, iPad, máy tính để bàn và Chrome.',
+-    footerPricing: 'Bảng giá',
+-    footerBlog: 'Nhật ký kỹ thuật',
+-    footerChangelog: 'Nhật ký thay đổi',
+   },
+ } as const;
+ 
+@@ -235,6 +227,8 @@ export interface HomeLandingViewProps {
+   onNavigate: (tab: NavTab, slug?: string | null) => void;
+   /** Syncs the app-wide locale preference when the visitor toggles. */
+   onLocaleChange: (locale: SupportedLocale) => void;
++  /** PRM-234: the shared SiteFooter + bottom bar (same chrome as every route). */
++  footer?: React.ReactNode;
+ }
+ 
+ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+@@ -243,6 +237,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+   onOpenPro,
+   onNavigate,
+   onLocaleChange,
++  footer,
+ }) => {
+   const switchLocale = (next: SupportedLocale) => {
+     onLocaleChange(next);
+@@ -284,8 +279,9 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+   ] as const;
+   return (
+     <div className="w-full bg-white text-[#202124]" data-home-landing="true">
+-      {/* Header — fixed 56px slot, CLS = 0 */}
+-      <header data-sticky-header="true" className="sticky top-0 z-40 flex h-[56px] min-h-[56px] items-center justify-between gap-2 border-b border-[#202124] bg-white px-3 sm:px-5 print:hidden">
++      {/* Header — shared --shell-header-h (52px) + shell-frame width, CLS = 0 (PRM-234) */}
++      <header data-sticky-header="true" className="shell-header sticky top-0 z-40 border-b border-[#DADCE0] bg-white safe-pt print:hidden">
++        <div className="shell-frame flex h-full items-center justify-between gap-2 safe-px">
+         <div className="flex min-w-0 items-center gap-2">
+           <button
+             type="button"
+@@ -351,6 +347,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+             <span className="hidden min-[420px]:inline">{c.openNotes}</span>
+           </button>
+         </div>
++        </div>
+       </header>
+ 
+       <main>
+@@ -390,7 +387,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+         <section
+           id="other-apps"
+           aria-label={c.otherAppsEyebrow}
+-          className="scroll-mt-[56px] border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12"
++          className="scroll-mt-[52px] border-b border-[#DADCE0] bg-white px-4 py-10 sm:px-6 sm:py-12"
+         >
+           <SiteShell>
+             <p className="m-0 font-mono-num text-[11px] font-bold uppercase tracking-wide text-[#137333]">
+@@ -399,7 +396,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+             <h2 className="m-0 mt-1 text-2xl font-bold tracking-tight text-[#202124]">
+               {c.otherAppsTitle}
+             </h2>
+-            <p className="m-0 mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[#5F6368]">
++            <p className="m-0 mt-1 min-h-[42px] max-w-[72ch] text-[13px] leading-relaxed text-[#5F6368]">
+               {c.otherAppsBody}
+             </p>
+ 
+@@ -437,7 +434,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                           </span>
+                           <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
+                         </span>
+-                        <span className="mt-1 block text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
++                        <span className="mt-1 block h-[50px] overflow-hidden line-clamp-3 text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
+                         <span className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+                           <span className="min-w-0 truncate font-mono-num text-[10px] text-[#5F6368]">{href}</span>
+                           <span
+@@ -542,23 +539,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+ 
+       </main>
+ 
+-      <footer className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 sm:px-6 print:hidden">
+-        <div className="flex min-w-0 flex-wrap items-center gap-2.5 text-[11px] text-[#5F6368]">
+-          <span className="font-mono-num font-bold text-[#202124]">PinNote</span>
+-          <span>{c.footerLine}</span>
+-        </div>
+-        <div className="flex items-center gap-2.5 text-[11px]">
+-          <button type="button" onClick={onOpenPro} className="font-semibold text-[#4285F4] hover:underline cursor-pointer">
+-            {c.footerPricing}
+-          </button>
+-          <button type="button" onClick={() => onNavigate('blog')} className="font-semibold text-[#137333] hover:underline cursor-pointer">
+-            {c.footerBlog}
+-          </button>
+-          <button type="button" onClick={() => onNavigate('changelog')} className="font-semibold text-[#4285F4] hover:underline cursor-pointer">
+-            {c.footerChangelog}
+-          </button>
+-        </div>
+-      </footer>
++      {footer}
+     </div>
+   );
+ };
+diff --git a/src/components/layout/SiteFooter.tsx b/src/components/layout/SiteFooter.tsx
+new file mode 100644
+index 0000000..76f30db
+--- /dev/null
++++ b/src/components/layout/SiteFooter.tsx
+@@ -0,0 +1,102 @@
++import React from 'react';
++
++/**
++ * SiteFooter (PRM-234) — the ONE footer for every route (shday.app landing,
++ * /pinnote, /focus, /backup, /word-break, /pricing, /admin…).
++ *
++ * Secondary navigation (templates, guides, features, extension, themes,
++ * pricing, user guide, tech blog, API, changelog, brand, press) lives here
++ * instead of crowding the header / bottom bar.
++ *
++ * CLS = 0: a fixed 12-cell grid (2 / 4 / 6 columns, 12 divides all three so
++ * no row is ever partial) with locked 36px cells
++ * and truncating labels, so the footer height depends only on the
++ * breakpoint — never on locale, label length or hydration. Flat: 0px
++ * radius, no shadow, hairline grid borders.
++ */
++
++export type SiteFooterTab =
++  | 'templates'
++  | 'guides'
++  | 'features'
++  | 'extension'
++  | 'themes'
++  | 'pro'
++  | 'user-guide'
++  | 'blog'
++  | 'api'
++  | 'changelog'
++  | 'branding';
++
++interface SiteFooterProps {
++  locale: 'vi' | 'en';
++  version: string;
++  changelogCount: number;
++  onNavigate: (tab: SiteFooterTab) => void;
++  onOpenPress: () => void;
++}
++
++/** Brand + domain line (proper nouns, identical in every locale). */
++const COPYRIGHT_LINE = '© 2026 shday.app';
++
++type FooterLink = {
++  key: string;
++  vi: string;
++  en: string;
++  onClick: () => void;
++  tone?: 'blue' | 'green';
++};
++
++export const SiteFooter: React.FC<SiteFooterProps> = ({ locale, version, changelogCount, onNavigate, onOpenPress }) => {
++  const pick = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const links: FooterLink[] = [
++    { key: 'templates', vi: 'Mẫu ghi chú', en: 'Templates', onClick: () => onNavigate('templates') },
++    { key: 'guides', vi: 'Hướng dẫn', en: 'Guides', onClick: () => onNavigate('guides') },
++    { key: 'features', vi: 'Tính năng', en: 'Features', onClick: () => onNavigate('features') },
++    { key: 'extension', vi: 'Tiện ích Chrome', en: 'Chrome Extension', onClick: () => onNavigate('extension') },
++    { key: 'themes', vi: 'Giao diện', en: 'Themes', onClick: () => onNavigate('themes') },
++    { key: 'pro', vi: 'Bảng giá', en: 'Pricing', onClick: () => onNavigate('pro'), tone: 'blue' },
++    { key: 'user-guide', vi: 'Hướng dẫn sử dụng', en: 'User Guide', onClick: () => onNavigate('user-guide'), tone: 'green' },
++    { key: 'blog', vi: 'Nhật ký kỹ thuật', en: 'Tech Blog', onClick: () => onNavigate('blog'), tone: 'green' },
++    { key: 'api', vi: 'API lập trình viên', en: 'Developer API', onClick: () => onNavigate('api') },
++    { key: 'changelog', vi: 'Nhật ký cập nhật', en: 'Changelog', onClick: () => onNavigate('changelog'), tone: 'blue' },
++    { key: 'branding', vi: 'Nhận diện thương hiệu', en: 'Brand', onClick: () => onNavigate('branding') },
++    { key: 'press', vi: 'Thông cáo báo chí', en: 'Press', onClick: onOpenPress },
++  ];
++  const toneClass = (tone?: FooterLink['tone']) =>
++    tone === 'blue' ? 'text-[#4285F4]' : tone === 'green' ? 'text-[#137333]' : 'text-[#5F6368]';
++
++  return (
++    <footer className="shrink-0 border-t border-[#DADCE0] bg-[#F8F9FA] text-[11px] print:hidden">
++      <nav
++        aria-label={pick('Liên kết phụ', 'Secondary links')}
++        className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-px bg-[#DADCE0] border-b border-[#DADCE0]"
++      >
++        {links.map((link) => {
++          const label = pick(link.vi, link.en);
++          return (
++            <button
++              key={link.key}
++              type="button"
++              onClick={link.onClick}
++              title={label}
++              className={`h-[36px] min-w-0 px-3 flex items-center gap-1 bg-[#F8F9FA] hover:bg-white font-semibold text-left cursor-pointer ${toneClass(link.tone)}`}
++              style={{ borderRadius: 0, boxShadow: 'none' }}
++            >
++              <span className="truncate">{label}</span>
++              {link.key === 'changelog' && (
++                <span className="shrink-0 inline-block min-w-[3ch] text-right font-mono-num tabular-nums">
++                  {changelogCount}
++                </span>
++              )}
++            </button>
++          );
++        })}
++      </nav>
++      <div className="h-[32px] px-3 flex items-center justify-between gap-2 text-[#5F6368]">
++        <span className="font-mono-num font-bold text-[#202124] truncate">PinNote · {version}</span>
++        <span className="font-mono-num shrink-0">{COPYRIGHT_LINE}</span>
++      </div>
++    </footer>
++  );
++};
+diff --git a/src/index.css b/src/index.css
+index f9442b7..40360a4 100644
+--- a/src/index.css
++++ b/src/index.css
+@@ -178,6 +178,50 @@
+   -webkit-backdrop-filter: blur(8px);
+ }
+ 
++/* ── Unified shell geometry (PRM-234) ─────────────────────────────────
++   ONE set of tokens for every route (/, /pinnote, /focus, /backup,
++   /word-break, /word-break/labubu, /pricing, /admin…): the same frame
++   width and the same header / breadcrumb / bottom-bar heights at every
++   breakpoint, flat (0px radius, no shadow). Heights are locked with
++   `height`, never `min-height`, so no hydration or locale change can
++   grow a bar. Safe-area insets are ADDED on top of the locked height so
++   the 52px / 58px content box is identical on notched phones. */
++:root {
++  --shell-max-w: 1100px;
++  --shell-header-h: 52px;
++  --shell-subnav-h: 40px;
++  --shell-bottom-h: 58px;
++  --shell-banner-h: 36px;
++}
++.shell-frame {
++  width: 100%;
++  margin-left: auto;
++  margin-right: auto;
++}
++@media (min-width: 1024px) {
++  .shell-frame {
++    max-width: var(--shell-max-w);
++    border-left: 1px solid #DADCE0;
++    border-right: 1px solid #DADCE0;
++  }
++}
++.shell-header {
++  height: calc(var(--shell-header-h) + env(safe-area-inset-top, 0px));
++  min-height: calc(var(--shell-header-h) + env(safe-area-inset-top, 0px));
++  max-height: calc(var(--shell-header-h) + env(safe-area-inset-top, 0px));
++  overflow: visible;
++}
++.shell-bottom {
++  height: calc(var(--shell-bottom-h) + env(safe-area-inset-bottom, 0px));
++  min-height: calc(var(--shell-bottom-h) + env(safe-area-inset-bottom, 0px));
++  max-height: calc(var(--shell-bottom-h) + env(safe-area-inset-bottom, 0px));
++}
++.shell-banner {
++  height: var(--shell-banner-h);
++  min-height: var(--shell-banner-h);
++  max-height: var(--shell-banner-h);
++}
++
+ /* Safe area helpers for mobile viewports */
+ .safe-pt {
+   padding-top: env(safe-area-inset-top, 0px);
+```
+
 ## [prm-233-free-retention-unlocks] Gỡ túi mù & VIP Care Pass; /word-break/labubu và /pet-club mở khóa miễn phí theo retention time [PRM-233]
 <!-- coding-task id=prm-233-free-retention-unlocks -->
 

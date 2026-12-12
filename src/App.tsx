@@ -88,6 +88,7 @@ import type { DiscoverySection } from './components/PublicDiscoveryView';
 import { AuthView } from './components/AuthView';
 import { SmartBreadcrumb } from './components/SmartBreadcrumb';
 import { HomeLandingView } from './components/HomeLandingView';
+import { SiteFooter } from './components/layout/SiteFooter';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 
 // PRM-164: heavy non-initial views load on demand instead of bloating the
@@ -3633,14 +3634,14 @@ export default function App() {
     <div
       role="tablist"
       aria-label="Chọn mini-game · Choose mini-game"
-      className="mb-3 flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
+      className="mb-3 h-[48px] flex border border-[#DADCE0] divide-x divide-[#DADCE0] bg-white"
     >
       <button
         type="button"
         role="tab"
         aria-selected={miniGameMode === 'wordbreak'}
         onClick={() => handleSelectMiniGame('wordbreak')}
-        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
+        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'wordbreak' ? 'bg-[#202124] text-white' : 'bg-white text-[#5F6368]'}`}
       >
         {pickLabel('Giải đố chữ', 'Word Break')}
         <span className="block text-[9px] font-medium opacity-80">{pickLabel('Trò chơi từ vựng', 'Vocabulary game')}</span>
@@ -3650,7 +3651,7 @@ export default function App() {
         role="tab"
         aria-selected={miniGameMode === 'labubu'}
         onClick={() => handleSelectMiniGame('labubu')}
-        className={`flex-1 min-h-[44px] px-2 text-[11px] font-bold cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
+        className={`flex-1 min-w-0 h-full px-2 flex flex-col items-center justify-center text-[11px] font-bold leading-tight truncate cursor-pointer ${miniGameMode === 'labubu' ? 'bg-[#137333] text-white' : 'bg-white text-[#137333]'}`}
       >
         Labubu Pet Cuddle
         <span className="block text-[9px] font-medium opacity-80">{pickLabel('Nựng và ôm', 'Cuddle and hug')}</span>
@@ -3702,6 +3703,94 @@ export default function App() {
 
   const rootStyle = themeTokens.vars as React.CSSProperties;
 
+  // PRM-234: shared chrome rendered on EVERY route (landing included) so
+  // the bottom bar + footer have identical width/height everywhere.
+  // Bottom bar: locked --shell-bottom-h (58px) + safe-area, 5 equal cells.
+  const bottomNav = (
+    <nav
+      aria-label="Primary navigation"
+      className="shell-bottom sticky bottom-0 z-30 shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
+    >
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const active =
+          item.id === 'game'
+            ? isGameActive
+            : item.id === 'notes'
+              ? state.activeTab === 'notes' && !isGameActive
+              : state.activeTab === item.id;
+        const activeColor =
+          item.id === 'admin'
+            ? '#137333'
+            : item.id === 'game'
+              ? '#34A853'
+              : '#4285F4';
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              if (item.id === 'game') {
+                handleOpenWordBreak();
+              } else if (item.id === 'notes' && isGameActive) {
+                handleReturnToNote();
+              } else {
+                navigateToTab(item.id);
+              }
+            }}
+            aria-current={active ? 'page' : undefined}
+            className="relative h-[57px] min-w-0 px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            style={{
+              color: active ? activeColor : item.id === 'admin' ? '#137333' : '#5F6368',
+              backgroundColor: active
+                ? item.id === 'admin'
+                  ? 'rgba(234, 67, 53, 0.06)'
+                  : item.id === 'game'
+                    ? 'rgba(52, 168, 83, 0.06)'
+                    : 'rgba(66, 133, 244, 0.05)'
+                : '#FFFFFF',
+            }}
+          >
+            {/* 3px Solid Active Top Indicator Bar flush against top border */}
+            {active && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 left-0 right-0 h-[3px]"
+                style={{ backgroundColor: activeColor }}
+              />
+            )}
+
+            <span className="relative inline-flex items-center justify-center">
+              <Icon className="w-5 h-5" />
+              {item.badge && (
+                <span
+                  className="absolute -top-1.5 -right-3 font-mono-num text-[10px] font-bold px-1 leading-[14px]"
+                  style={{
+                    backgroundColor: item.badgeBg ?? '#EA4335',
+                    color: item.badgeText ?? '#FFFFFF',
+                  }}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </span>
+            <span className="max-w-full truncate text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const siteFooter = (
+    <SiteFooter
+      locale={state.activeTab === 'home' ? landingLocale : locale}
+      version={APP_VERSION}
+      changelogCount={publishedChangelogCount}
+      onNavigate={(tab) => navigateToTab(tab)}
+      onOpenPress={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
+    />
+  );
+
   return (
     <div
       className="min-h-dvh w-full max-w-full flex flex-col bg-[var(--ws-canvas)] text-[var(--ws-ink)]"
@@ -3718,197 +3807,28 @@ export default function App() {
           onOpenPro={() => navigateToTab('pro')}
           onNavigate={(tab, slug) => navigateToTab(tab, slug ?? null)}
           onLocaleChange={handleLandingLocaleChange}
+          footer={
+            <div className="shell-frame bg-white">
+              {siteFooter}
+              {bottomNav}
+            </div>
+          }
         />
       ) : (
       <>
-      {/* Desktop utility bar (>= 1024px) — FOCUS TAB ONLY (PRM-166).
-          Removed from every other surface: all of its entries duplicate
-          the footer, account menu, and workspace sync bar, and the
-          8-button row overflowed/clipped at 1024-1280px. The /focus tab
-          keeps its current instant-load utility shell. */}
-      <div
-        data-sticky-header="true"
-        className={`${state.activeTab === 'focus' ? 'hidden lg:flex' : 'hidden'} sticky top-0 z-40 h-[44px] w-full items-center justify-between px-5 bg-white border-b border-[#DADCE0] text-[#202124] print:hidden`}
-      >
-        <button
-          type="button"
-          onClick={() => navigateToTab('home')}
-          className="font-bold tracking-tight text-xs text-left cursor-pointer"
-        >
-          PinNote
-        </button>
-
-        <div className="flex items-center gap-1.5 text-[11px] font-mono-num text-[#5F6368]">
-          <button
-            type="button"
-            onClick={() =>
-              navigateToTab(state.activeTab === 'templates' ? 'notes' : 'templates')
-            }
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'templates' ? '#4285F4' : '#FFFFFF',
-              color: state.activeTab === 'templates' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'templates' ? '#4285F4' : '#DADCE0',
-            }}
-          >
-            {pickLabel('Mẫu ghi chú', 'Templates')}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigateToTab(state.activeTab === 'guides' ? 'notes' : 'guides')
-            }
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'guides' ? '#34A853' : '#FFFFFF',
-              color: state.activeTab === 'guides' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'guides' ? '#34A853' : '#DADCE0',
-            }}
-          >
-            {pickLabel('Hướng dẫn', 'Guides')}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigateToTab(state.activeTab === 'user-guide' ? 'notes' : 'user-guide')
-            }
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'user-guide' ? '#137333' : '#FFFFFF',
-              color: state.activeTab === 'user-guide' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'user-guide' ? '#137333' : '#DADCE0',
-            }}
-          >
-            {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
-          </button>
-          <button
-            type="button"
-            onPointerEnter={() => void loadBlogView()}
-            onFocus={() => void loadBlogView()}
-            onClick={() =>
-              navigateToTab(state.activeTab === 'blog' ? 'notes' : 'blog')
-            }
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'blog' ? '#137333' : '#FFFFFF',
-              color: state.activeTab === 'blog' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'blog' ? '#137333' : '#DADCE0',
-            }}
-          >
-            {pickLabel('Nhật ký kỹ thuật', 'Tech Blog')}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              navigateToTab(state.activeTab === 'extension' ? 'notes' : 'extension')
-            }
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'extension' ? '#202124' : '#FFFFFF',
-              color: state.activeTab === 'extension' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'extension' ? '#202124' : '#DADCE0',
-            }}
-          >
-            {pickLabel('Tiện ích Chrome', 'Chrome Extension')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateToTab(state.activeTab === 'api' ? 'notes' : 'api')}
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'api' ? '#4285F4' : '#FFFFFF',
-              color: state.activeTab === 'api' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'api' ? '#4285F4' : '#DADCE0',
-            }}
-          >
-            {pickLabel('API cho lập trình viên', 'Developer API')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSyncModalOpen(true)}
-            title="Open PWA & Chrome Extension Sync Center + Quick Capture"
-            className="h-[28px] min-w-[168px] px-2 border font-mono-num text-[10px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor:
-                syncStatus === 'conflict'
-                  ? '#EA4335'
-                  : syncStatus === 'offline' || syncStatus === 'pending'
-                    ? '#FBBC05'
-                    : '#F8F9FA',
-              color:
-                syncStatus === 'conflict'
-                  ? '#FFFFFF'
-                  : syncStatus === 'offline' || syncStatus === 'pending'
-                    ? '#202124'
-                    : '#34A853',
-              borderColor:
-                syncStatus === 'conflict'
-                  ? '#EA4335'
-                  : syncStatus === 'offline' || syncStatus === 'pending'
-                    ? '#FBBC05'
-                    : '#DADCE0',
-            }}
-          >
-            {isOnline ? <Cloud className="w-3 h-3" /> : <CloudOff className="w-3 h-3" />}
-            <span>{formatSyncStatusLabel(syncStatus, pendingChangesCount, syncConflicts.length, locale, lastSyncedAt)}</span>
-          </button>
-          {googleProfile && (pendingChangesCount > 0 || syncStatus === 'retry') && (
-            <button
-              type="button"
-              disabled={syncStatus === 'syncing'}
-              onClick={handleSaveNow}
-              title={syncError ?? undefined}
-              className="h-[28px] px-2 border border-[#202124] bg-[#202124] text-white font-sans text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {syncStatus === 'retry'
-                ? pickLabel('Thử lại', 'Retry')
-                : pickLabel('Lưu ngay', 'Save Now')}
-            </button>
-          )}
-          {syncStatus === 'retry' && syncError && (
-            <span role="alert" className="max-w-[240px] truncate text-[10px] font-bold text-[#EA4335]" title={syncError}>
-              {syncError}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => navigateToTab(state.activeTab === 'auth' ? 'notes' : 'auth')}
-            title={googleProfile ? `Signed in as ${googleProfile.email}` : 'Sign in with Google SSO'}
-            className="h-[28px] px-2 border font-sans text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-            style={{
-              backgroundColor: state.activeTab === 'auth' ? '#4285F4' : '#FFFFFF',
-              color: state.activeTab === 'auth' ? '#FFFFFF' : '#202124',
-              borderColor: state.activeTab === 'auth' ? '#4285F4' : '#DADCE0',
-            }}
-          >
-            {headerProfile?.picture ? (
-              <img
-                src={headerProfile.picture}
-                alt=""
-                width={16}
-                height={16}
-                referrerPolicy="no-referrer"
-                className="w-4 h-4 shrink-0 object-cover border border-[#DADCE0]"
-              />
-            ) : (
-              <UserCheck className="w-3.5 h-3.5" />
-            )}
-            <span>{headerProfile ? headerProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
-          </button>
-        </div>
-      </div>
-
       {/* Centered App Shell — fluid 100vw on phones/tablets; on desktop it
           grows with the real viewport up to a comfortable reading measure */}
       <div
-        className={`flex-1 w-full mx-auto flex flex-col bg-[var(--ws-canvas)] lg:border-x lg:border-[#DADCE0] lg:max-w-[1100px] ${
+        className={`shell-frame flex-1 flex flex-col bg-[var(--ws-canvas)] ${
           printNoteTarget ? 'app-shell-print-hide' : ''
         }`}
       >
-        {/* Sticky Top App Header — Locked 52px height, zero CLS */}
+        {/* Sticky Top App Header — locked to the shared --shell-header-h
+            (52px) on EVERY route incl. /focus (PRM-234: the focus-only 44px
+            desktop utility bar is gone; its links live in SiteFooter). */}
         <header
           data-sticky-header="true"
-          className={`sticky top-0 ${state.activeTab === 'focus' ? 'lg:top-[44px]' : 'lg:top-0'} z-30 min-h-[52px] shrink-0 flex items-center justify-between px-2.5 sm:px-3 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden`}
+          className="shell-header sticky top-0 z-30 shrink-0 flex items-center justify-between gap-1 bg-white border-b border-[#DADCE0] safe-pt safe-px print:hidden"
         >
           {/* Left Zone: 28x28 Blue Monogram + Folder Selector + 38x38 Square + Button */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -3986,30 +3906,6 @@ export default function App() {
                     {pendingOrdersCount}
                   </span>
                 )}
-              </button>
-            )}
-
-            {gameEnabled && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (isGameActive) {
-                    handleReturnToNote();
-                  } else {
-                    handleOpenWordBreak();
-                  }
-                }}
-                aria-pressed={isGameActive}
-                title="Play Word Break mini-game"
-                className="h-[44px] min-h-[44px] px-2 hidden sm:flex items-center gap-1 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
-                style={{
-                  backgroundColor: isGameActive ? '#34A853' : '#FFFFFF',
-                  color: isGameActive ? '#FFFFFF' : '#34A853',
-                  borderColor: '#34A853',
-                }}
-              >
-                <Gamepad2 className="w-4 h-4 shrink-0" />
-                <span className="hidden sm:inline">Game</span>
               </button>
             )}
 
@@ -4379,33 +4275,36 @@ export default function App() {
 
         {/* Maintenance Mode Banner (Controlled live by Admin Ops Kill-Switch) */}
         {adminState.featureFlags.maintenanceMode && !isAdmin && (
-          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="shell-banner shrink-0 px-3 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
+              <span className="truncate">{pickLabel('Bảo trì theo lịch — ghi chú vẫn dùng ngoại tuyến 100%.', 'Scheduled maintenance — your notes stay 100% available offline.')}</span>
             </span>
-            <span className="font-mono-num text-[10px] font-bold">MAINT</span>
+            <span className="shrink-0 font-mono-num text-[10px] font-bold">MAINT</span>
           </div>
         )}
 
         {/* Offline Banner (only shown when network disconnects) */}
         {!isOnline && (
-          <div className="px-3 py-2 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5">
-              <WifiOff className="w-3.5 h-3.5" />
-              <span>{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
+          <div className="shell-banner shrink-0 px-3 bg-[#FBBC05] text-[#202124] border-b border-[#202124] flex items-center justify-between gap-2 text-xs font-semibold">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <WifiOff className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{pickLabel('Chế độ ngoại tuyến — mọi sửa đổi lưu cục bộ, không mất dữ liệu.', 'Offline mode — every edit saves locally with zero data loss.')}</span>
             </span>
-            <span className="font-mono-num text-[10px]">OFFLINE</span>
+            <span className="shrink-0 font-mono-num text-[10px]">OFFLINE</span>
           </div>
         )}
 
         {/* Main Scrollable Workspace Content */}
-        <main className="flex-1 p-3 sm:p-4">
+        {/* PRM-234: main always fills the first viewport below header (52) +
+            breadcrumb (40), so the footer starts below the fold on EVERY route
+            and a lazy view resolving shorter/taller never drags it on-screen. */}
+        <main className="flex-1 min-h-[calc(100dvh-92px)] p-3 sm:p-4">
           {/* PRM-164: fixed-height shell so lazy view loads never shift layout (CLS = 0). */}
           {/* PRM-172: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
           <ChunkErrorBoundary locale={locale}>
           <React.Suspense
-            fallback={<div aria-busy="true" className="min-h-[calc(100dvh+200px)] w-full border border-[#DADCE0] bg-white" />}
+            fallback={<div aria-busy="true" className="min-h-[calc(100dvh-124px)] w-full bg-[var(--ws-canvas)]" />}
           >
           {state.activeTab === 'notes' && (
             <div className="space-y-3">
@@ -5384,88 +5283,8 @@ export default function App() {
           </ChunkErrorBoundary>
         </main>
 
-        {/* Compact Organic Discovery & Changelog Footer Strip (Zero CLS, always accessible) */}
-        <footer className="px-3 py-2 bg-[#F8F9FA] border-t border-[#DADCE0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5F6368] print:hidden">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-mono-num font-bold text-[#202124]">
-              PinNote · {APP_VERSION}
-            </span>
-            <button
-              type="button"
-              onClick={() => navigateToTab('templates')}
-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
-            >
-              {LOCALE_COPY[locale].templatesNav}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('guides')}
-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
-            >
-              {LOCALE_COPY[locale].guidesNav}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('features')}
-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
-            >
-              {LOCALE_COPY[locale].featuresNav}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('extension')}
-              className="font-semibold text-[#5F6368] hover:text-[#4285F4] cursor-pointer"
-            >
-              {LOCALE_COPY[locale].extensionNav}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('user-guide')}
-              className="font-semibold text-[#137333] hover:underline cursor-pointer"
-            >
-              {pickLabel('Hướng dẫn sử dụng', 'User Guide')}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('blog')}
-              className="font-semibold text-[#137333] hover:underline cursor-pointer"
-              title="Nhật ký kỹ thuật PinNote · The PinNote technical journal"
-            >
-              Tech Blog
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('api')}
-              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
-            >
-              API
-            </button>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => navigateToTab('changelog')}
-              className="font-semibold text-[#4285F4] hover:underline cursor-pointer"
-            >
-              Changelog (<span className="inline-block min-w-[2ch] text-right tabular-nums">{publishedChangelogCount}</span>)
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateToTab('branding')}
-              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Brand
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenNotice(OFFICIAL_PRESS_RELEASE_ID)}
-              className="font-semibold text-[#5F6368] hover:text-[#202124] cursor-pointer"
-              aria-label="Press Releases"
-            >
-              Press
-            </button>
-          </div>
-        </footer>
+        {/* PRM-234: one shared, fixed-grid footer for every route (secondary links live here). */}
+        {siteFooter}
 
         {/* AdSense-Guided Direct Brand Sponsorship Slot — Zero CLS, Max 1 Slot/View, Strictly Unmounted for Pro/Lifetime/Review/Admin */}
         {!isDiscoveryTab && (!authResolved ? (
@@ -5485,79 +5304,7 @@ export default function App() {
           />
         ))}
 
-        {/* Sticky Bottom Navigation Bar — Locked min-h-[58px], always 5 tabs (PRM-153) */}
-        <nav
-          aria-label="Primary navigation"
-          className="sticky bottom-0 z-30 min-h-[58px] shrink-0 grid grid-cols-5 bg-white border-t border-[#DADCE0] safe-pb safe-px print:hidden"
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.id === 'game'
-                ? isGameActive
-                : item.id === 'notes'
-                  ? state.activeTab === 'notes' && !isGameActive
-                  : state.activeTab === item.id;
-            const activeColor =
-              item.id === 'admin'
-                ? '#137333'
-                : item.id === 'game'
-                  ? '#34A853'
-                  : '#4285F4';
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  if (item.id === 'game') {
-                    handleOpenWordBreak();
-                  } else if (item.id === 'notes' && isGameActive) {
-                    handleReturnToNote();
-                  } else {
-                    navigateToTab(item.id);
-                  }
-                }}
-                aria-current={active ? 'page' : undefined}
-                className="relative min-h-[56px] px-0.5 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
-                style={{
-                  color: active ? activeColor : item.id === 'admin' ? '#137333' : '#5F6368',
-                  backgroundColor: active
-                    ? item.id === 'admin'
-                      ? 'rgba(234, 67, 53, 0.06)'
-                      : item.id === 'game'
-                        ? 'rgba(52, 168, 83, 0.06)'
-                        : 'rgba(66, 133, 244, 0.05)'
-                    : '#FFFFFF',
-                }}
-              >
-                {/* 3px Solid Active Top Indicator Bar flush against top border */}
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-0 left-0 right-0 h-[3px]"
-                    style={{ backgroundColor: activeColor }}
-                  />
-                )}
-
-                <span className="relative inline-flex items-center justify-center">
-                  <Icon className="w-5 h-5" />
-                  {item.badge && (
-                    <span
-                      className="absolute -top-1.5 -right-3 font-mono-num text-[10px] font-bold px-1 leading-[14px]"
-                      style={{
-                        backgroundColor: item.badgeBg ?? '#EA4335',
-                        color: item.badgeText ?? '#FFFFFF',
-                      }}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </span>
-                <span className="text-[10px] font-semibold tabular-nums leading-none whitespace-nowrap">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        {bottomNav}
       </div>
       </>
       )}
