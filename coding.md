@@ -51,6 +51,139 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm208-blog-vi-forest-ink] Hot-fix màu chữ tiếng Việt trong bài blog: Forest Primary #1B4332 theo Brand Identity
+<!-- coding-task id=prm208-blog-vi-forest-ink -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:21:00 GMT+7 (2026-12-12T00:21:00.813Z)
+- **HEAD lúc ghi:** `158546bb57e7b7154ad55afce3ffc34b3aafa424` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +31 / −6 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Hot-fix Vietnamese blog text color: Forest Primary #1B4332 from Brand Identity
+- **VI:** Admin yêu cầu dòng tiếng Việt trong bài blog có màu chữ khác để dễ đọc, đối chiếu tài liệu branding của dự án (Brand Identity trong BrandIdentityView.tsx + README trỏ tới /branding-identity) rồi hot-fix. Chọn Forest Primary #1B4332 (vai trò Headers trong sách thương hiệu, tương phản cao trên nền trắng đạt ngưỡng đọc dài) thay vì Brand Blue #4285F4 hay Success Green #34A853 vốn không đủ tương phản cho thân văn bản. Kỹ thuật: thêm prop inkClassName vào MarkdownRenderer để ghi đè mực mặc định, BlogView render từng cặp khối song đôi với khối VI dùng mực #1B4332 và khối EN giữ mực thường; tiêu đề và excerpt tiếng Việt (trang chi tiết + card danh sách) cũng chuyển sang #1B4332. Bài lệch cấu trúc khối vẫn dùng đường ghép toàn văn cũ. Cổng kiểm tra: tsc --noEmit xanh, audit-locale 0 vi phạm trên BlogView.tsx và MarkdownRenderer.tsx, npm run build xanh.
+- **EN:** Admin asked for Vietnamese blog lines in a different text color for readability, cross-checked against the project's branding material (Brand Identity in BrandIdentityView.tsx, pointed to from README) before hot-fixing. Chose Forest Primary #1B4332 (Headers role in the brand book, high contrast on white for long-form reading) over Brand Blue #4285F4 or Success Green #34A853, which lack body-text contrast. Implementation: added an inkClassName prop to MarkdownRenderer to override the default ink, BlogView now renders each bilingual block pair with the VI block in #1B4332 and the EN block in default ink; Vietnamese titles and excerpts (detail page and list cards) also switched to #1B4332. Structurally mismatched posts keep the previous full-text merge path. Gates: tsc --noEmit green, audit-locale 0 violations on BlogView.tsx and MarkdownRenderer.tsx, npm run build green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BlogView.tsx` | 27 | 5 |
+| M | `src/components/MarkdownRenderer.tsx` | 4 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/BlogView.tsx b/src/components/BlogView.tsx
+index a7f3a37..f83b561 100644
+--- a/src/components/BlogView.tsx
++++ b/src/components/BlogView.tsx
+@@ -143,6 +143,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+   const activePost = slug ? sorted.find((p) => p.slug === slug) ?? null : null;
+ 
++  // Thân bài song đôi render theo từng cặp khối để tô mực riêng cho bản
++  // VI (Forest Primary #1B4332 theo Brand Identity). Heading VI trong các
++  // bài hiện có đều duy nhất nên id khi render từng khối vẫn khớp mục lục.
++  const bilingualBlocks = useMemo(() => {
++    if (!activePost || !activePost.bodyEn.trim() || !activePost.bodyVi.trim()) return null;
++    const viBlocks = splitMarkdownBlocks(activePost.bodyVi);
++    const enBlocks = splitMarkdownBlocks(activePost.bodyEn);
++    if (viBlocks.length !== enBlocks.length) return null;
++    return viBlocks.map((vi, i) => ({ vi, en: enBlocks[i] }));
++  }, [activePost]);
++
+   const activeBody = useMemo(() => {
+     if (!activePost) return '';
+     return interleaveBilingualBody(activePost.bodyVi, activePost.bodyEn);
+@@ -328,7 +339,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+                     className="text-left cursor-pointer min-w-0"
+                     aria-label={t(`Đọc bài: ${title}`, `Read post: ${title}`)}
+                   >
+-                    <span className="block text-[16px] font-bold leading-snug text-[#202124] hover:underline">
++                    <span className="block text-[16px] font-bold leading-snug text-[#1B4332] hover:underline">
+                       {title}
+                     </span>
+                     {titleEn && (
+@@ -340,7 +351,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+                   {(post.excerptVi || post.excerptEn) && (
+                     <div className="space-y-1">
+                       {post.excerptVi && (
+-                        <p className="m-0 text-xs leading-relaxed text-[#3C4043]">{post.excerptVi}</p>
++                        <p className="m-0 text-xs leading-relaxed text-[#1B4332]">{post.excerptVi}</p>
+                       )}
+                       {post.excerptEn && post.excerptEn !== post.excerptVi && (
+                         <p className="m-0 text-xs leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
+@@ -398,7 +409,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+             </span>
+             <span className="font-mono-num">/blog/{post.slug}</span>
+           </div>
+-          <h1 className="m-0 text-[22px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[#202124]">
++          <h1 className="m-0 text-[22px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[#1B4332]">
+             {postTitle}
+           </h1>
+           {postTitleEn && (
+@@ -436,7 +447,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
+         {(post.excerptVi || post.excerptEn) && (
+           <div className="border-l-[3px] border-l-[#137333] bg-[#F8F9FA] px-3 py-2.5 space-y-1.5">
+             {post.excerptVi && (
+-              <p className="m-0 text-sm leading-relaxed text-[#202124]">{post.excerptVi}</p>
++              <p className="m-0 text-sm leading-relaxed text-[#1B4332]">{post.excerptVi}</p>
+             )}
+             {post.excerptEn && post.excerptEn !== post.excerptVi && (
+               <p className="m-0 text-sm leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
+@@ -501,7 +512,18 @@ export const BlogView: React.FC<BlogViewProps> = ({
+ 
+         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
+         <div className="max-w-[75ch]">
+-          <MarkdownRenderer content={activeBody} />
++          {bilingualBlocks ? (
++            <div className="space-y-2">
++              {bilingualBlocks.map((pair, i) => (
++                <React.Fragment key={i}>
++                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" />
++                  <MarkdownRenderer content={pair.en} />
++                </React.Fragment>
++              ))}
++            </div>
++          ) : (
++            <MarkdownRenderer content={activeBody} />
++          )}
+         </div>
+ 
+         <div className="border-t border-[#DADCE0] pt-3 flex flex-wrap items-center justify-between gap-2">
+diff --git a/src/components/MarkdownRenderer.tsx b/src/components/MarkdownRenderer.tsx
+index 384fc88..a25e06c 100644
+--- a/src/components/MarkdownRenderer.tsx
++++ b/src/components/MarkdownRenderer.tsx
+@@ -12,6 +12,8 @@ interface MarkdownRendererProps {
+   onToggleTodo?: (lineIndex: number) => void;
+   printMode?: boolean;
+   compact?: boolean;
++  /** Overrides the default ink class for headings/body text (e.g. blog VI blocks in Forest ink). */
++  inkClassName?: string;
+   /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
+   headingIdPrefix?: string;
+ }
+@@ -153,6 +155,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+   printMode = false,
+   compact = false,
+   headingIdPrefix = '',
++  inkClassName,
+ }) => {
+   if (!content.trim()) {
+     return (
+@@ -164,7 +167,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+ 
+   const parsed = parseLinesWithContext(content);
+   const nodes = groupParsedLines(parsed);
+-  const inkClass = printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]';
++  const inkClass = inkClassName ?? (printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]');
+   const mutedClass = printMode ? 'text-[#5F6368]' : 'text-[var(--ws-muted)]';
+   const usedHeadingIds = new Map<string, number>();
+   const nextHeadingId = (rawHeading: string): string => {
+```
+
 ## [admin-zone-viet-hoa-locale-tsv-prm207] Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone
 <!-- coding-task id=admin-zone-viet-hoa-locale-tsv-prm207 -->
 

@@ -12,6 +12,8 @@ interface MarkdownRendererProps {
   onToggleTodo?: (lineIndex: number) => void;
   printMode?: boolean;
   compact?: boolean;
+  /** Overrides the default ink class for headings/body text (e.g. blog VI blocks in Forest ink). */
+  inkClassName?: string;
   /** Optional prefix for generated heading IDs so multiple Markdown blocks on one page never collide. */
   headingIdPrefix?: string;
 }
@@ -153,6 +155,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   printMode = false,
   compact = false,
   headingIdPrefix = '',
+  inkClassName,
 }) => {
   if (!content.trim()) {
     return (
@@ -164,7 +167,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   const parsed = parseLinesWithContext(content);
   const nodes = groupParsedLines(parsed);
-  const inkClass = printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]';
+  const inkClass = inkClassName ?? (printMode ? 'text-[#202124]' : 'text-[var(--ws-ink)]');
   const mutedClass = printMode ? 'text-[#5F6368]' : 'text-[var(--ws-muted)]';
   const usedHeadingIds = new Map<string, number>();
   const nextHeadingId = (rawHeading: string): string => {

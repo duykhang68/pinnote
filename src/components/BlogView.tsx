@@ -143,6 +143,17 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
   const activePost = slug ? sorted.find((p) => p.slug === slug) ?? null : null;
 
+  // Thân bài song đôi render theo từng cặp khối để tô mực riêng cho bản
+  // VI (Forest Primary #1B4332 theo Brand Identity). Heading VI trong các
+  // bài hiện có đều duy nhất nên id khi render từng khối vẫn khớp mục lục.
+  const bilingualBlocks = useMemo(() => {
+    if (!activePost || !activePost.bodyEn.trim() || !activePost.bodyVi.trim()) return null;
+    const viBlocks = splitMarkdownBlocks(activePost.bodyVi);
+    const enBlocks = splitMarkdownBlocks(activePost.bodyEn);
+    if (viBlocks.length !== enBlocks.length) return null;
+    return viBlocks.map((vi, i) => ({ vi, en: enBlocks[i] }));
+  }, [activePost]);
+
   const activeBody = useMemo(() => {
     if (!activePost) return '';
     return interleaveBilingualBody(activePost.bodyVi, activePost.bodyEn);
@@ -328,7 +339,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                     className="text-left cursor-pointer min-w-0"
                     aria-label={t(`Đọc bài: ${title}`, `Read post: ${title}`)}
                   >
-                    <span className="block text-[16px] font-bold leading-snug text-[#202124] hover:underline">
+                    <span className="block text-[16px] font-bold leading-snug text-[#1B4332] hover:underline">
                       {title}
                     </span>
                     {titleEn && (
@@ -340,7 +351,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   {(post.excerptVi || post.excerptEn) && (
                     <div className="space-y-1">
                       {post.excerptVi && (
-                        <p className="m-0 text-xs leading-relaxed text-[#3C4043]">{post.excerptVi}</p>
+                        <p className="m-0 text-xs leading-relaxed text-[#1B4332]">{post.excerptVi}</p>
                       )}
                       {post.excerptEn && post.excerptEn !== post.excerptVi && (
                         <p className="m-0 text-xs leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
@@ -398,7 +409,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
             </span>
             <span className="font-mono-num">/blog/{post.slug}</span>
           </div>
-          <h1 className="m-0 text-[22px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[#202124]">
+          <h1 className="m-0 text-[22px] sm:text-[28px] font-bold leading-[1.25] tracking-tight text-[#1B4332]">
             {postTitle}
           </h1>
           {postTitleEn && (
@@ -436,7 +447,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
         {(post.excerptVi || post.excerptEn) && (
           <div className="border-l-[3px] border-l-[#137333] bg-[#F8F9FA] px-3 py-2.5 space-y-1.5">
             {post.excerptVi && (
-              <p className="m-0 text-sm leading-relaxed text-[#202124]">{post.excerptVi}</p>
+              <p className="m-0 text-sm leading-relaxed text-[#1B4332]">{post.excerptVi}</p>
             )}
             {post.excerptEn && post.excerptEn !== post.excerptVi && (
               <p className="m-0 text-sm leading-relaxed text-[#5F6368]">{post.excerptEn}</p>
@@ -501,7 +512,18 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
         {/* PRM-165: cap prose measure on wide screens so lines stay readable. */}
         <div className="max-w-[75ch]">
-          <MarkdownRenderer content={activeBody} />
+          {bilingualBlocks ? (
+            <div className="space-y-2">
+              {bilingualBlocks.map((pair, i) => (
+                <React.Fragment key={i}>
+                  <MarkdownRenderer content={pair.vi} inkClassName="text-[#1B4332]" />
+                  <MarkdownRenderer content={pair.en} />
+                </React.Fragment>
+              ))}
+            </div>
+          ) : (
+            <MarkdownRenderer content={activeBody} />
+          )}
         </div>
 
         <div className="border-t border-[#DADCE0] pt-3 flex flex-wrap items-center justify-between gap-2">
