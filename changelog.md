@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.38+407.dbd1b08] — 2 commits lên production
+<!-- deploy-entry sha=dbd1b08a33ce470241603d553c175d1885833034 version=v2026.12.12.38+407.dbd1b08 run=48929492572 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 11:13:46 GMT+7 (2026-12-12T04:13:46.579Z)
+- **Commit deploy:** `dbd1b08a33ce470241603d553c175d1885833034` (ordinal 407)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48929492572 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +183 / −5 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `dbd1b08` (hsbc) cap custom labels at 25 chars (matches longest preset)
+
+**docs**
+
+- `171fed5` (changelog) record successful Cloudflare deploy 7a17bb8 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| M | `coding.md` | 57 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 1 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+| M | `worker/index.ts` | 4 | 3 |
+
 ## [v2026.12.12.37+405.7a17bb8] — 2 commits lên production
 <!-- deploy-entry sha=7a17bb8103471475e9cb6b2f809a82caffddf102 version=v2026.12.12.37+405.7a17bb8 run=48929358301 -->
 

@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:12:23.749Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:13:46.701Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-dbd1b08",
+  "version": "v2026.12.12.38+407.dbd1b08",
+  "publicVersion": "v2026.12.12.38",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:13:46 GMT+7",
+  "recordedAtIso": "2026-12-12T04:13:46.579Z",
+  "sha": "dbd1b08a33ce470241603d553c175d1885833034",
+  "shortSha": "dbd1b08",
+  "ordinal": 407,
+  "runId": "48929492572",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48929492572",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 183,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "dbd1b08",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "cap custom labels at 25 chars (matches longest preset)",
+    "body": ""
+   },
+   {
+    "shortSha": "171fed5",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 7a17bb8 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 57,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 4,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "7a17bb8103471475e9cb6b2f809a82caffddf102"
+ },
  {
   "id": "deploy-7a17bb8",
   "version": "v2026.12.12.37+405.7a17bb8",
@@ -17085,6 +17159,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-dbd1b08",
+  "version": "v2026.12.12.38",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — cap custom labels at 25 chars (matches longest preset)",
+  "titleEn": "Hsbc — cap custom labels at 25 chars (matches longest preset)",
+  "changesVi": [
+   "Hsbc — cap custom labels at 25 chars (matches longest preset)"
+  ],
+  "changesEn": [
+   "Hsbc — cap custom labels at 25 chars (matches longest preset)"
+  ],
+  "sourceSha": "dbd1b08a33ce470241603d553c175d1885833034",
+  "sourceShortSha": "dbd1b08"
+ },
  {
   "id": "auto-7a17bb8",
   "version": "v2026.12.12.37",
