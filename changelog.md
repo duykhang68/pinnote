@@ -99,6 +99,58 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.23+373.ceb8aea] — 3 commits lên production
+<!-- deploy-entry sha=ceb8aeaaae3499426122497ccd41504b85f05268 version=v2026.12.12.23+373.ceb8aea run=48906358457 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:31:56 GMT+7 (2026-12-12T00:31:56.628Z)
+- **Commit deploy:** `ceb8aeaaae3499426122497ccd41504b85f05268` (ordinal 373)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48906358457 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 25 file thay đổi · +1033 / −35 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `1a1382a` (i18n) đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]
+
+**docs**
+
+- `1956dab` (changelog) record successful Cloudflare deploy e949b2e [PRM-209] [skip ci]
+- `ceb8aea` (techblog) publish 0049 ui_translations D1 integration [PRM-210]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `LOCALE.tsv` | 12 | 12 |
+| M | `architecture.md` | 6 | 3 |
+| M | `changelog.md` | 36 | 0 |
+| M | `coding.md` | 509 | 0 |
+| A | `content/internal-techblog/0049-ui-translations-d1-prm210.md` | 94 | 0 |
+| A | `migrations/0013_ui_translations.sql` | 17 | 0 |
+| M | `package.json` | 1 | 0 |
+| A | `scripts/sync-ui-translations.mjs` | 108 | 0 |
+| M | `src/App.tsx` | 7 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 4 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 3 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 120 | 1 |
+| A | `src/lib/uiTranslations.ts` | 62 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 30 | 0 |
+
 ## [v2026.12.12.22+370.e949b2e] — 2 commits lên production
 <!-- deploy-entry sha=e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b version=v2026.12.12.22+370.e949b2e run=48905804138 -->
 

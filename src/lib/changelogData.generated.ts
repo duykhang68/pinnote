@@ -6,9 +6,210 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:27:21.899Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:31:56.668Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ceb8aea",
+  "version": "v2026.12.12.23+373.ceb8aea",
+  "publicVersion": "v2026.12.12.23",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:31:56 GMT+7",
+  "recordedAtIso": "2026-12-12T00:31:56.628Z",
+  "sha": "ceb8aeaaae3499426122497ccd41504b85f05268",
+  "shortSha": "ceb8aea",
+  "ordinal": 373,
+  "runId": "48906358457",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48906358457",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 25,
+  "additions": 1033,
+  "deletions": 35,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "1a1382a",
+    "type": "feat",
+    "scope": "i18n",
+    "label": "đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]",
+    "body": ""
+   },
+   {
+    "shortSha": "1956dab",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e949b2e [PRM-209] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ceb8aea",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0049 ui_translations D1 integration [PRM-210]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "LOCALE.tsv",
+    "additions": 12,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 6,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 509,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0049-ui-translations-d1-prm210.md",
+    "additions": 94,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0013_ui_translations.sql",
+    "additions": 17,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/sync-ui-translations.mjs",
+    "additions": 108,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 7,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminAnalyticsPanel.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminApiOpsTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminContentStudioTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminDirectAdsTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminPromoCodesTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminRouteTrackingTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSeoInsightsTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminSitemapTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminTechBlogTab.tsx",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminUsersPayments.tsx",
+    "additions": 3,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 120,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/lib/uiTranslations.ts",
+    "additions": 62,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 30,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b"
+ },
  {
   "id": "deploy-e949b2e",
   "version": "v2026.12.12.22+370.e949b2e",
@@ -15694,6 +15895,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ceb8aea",
+  "version": "v2026.12.12.23",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ngôn ngữ — đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]",
+  "titleEn": "I18n — đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]",
+  "changesVi": [
+   "Ngôn ngữ — đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]"
+  ],
+  "changesEn": [
+   "I18n — đồng bộ LOCALE.tsv vào D1 ui_translations + API Worker/Frontend VI|EN [PRM-210]"
+  ],
+  "sourceSha": "ceb8aeaaae3499426122497ccd41504b85f05268",
+  "sourceShortSha": "ceb8aea"
+ },
  {
   "id": "auto-e949b2e",
   "version": "v2026.12.12.22",
