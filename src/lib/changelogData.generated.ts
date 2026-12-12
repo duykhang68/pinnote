@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T05:23:28.151Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T06:11:04.065Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-67f21a9",
+  "version": "v2026.12.12.48+428.67f21a9",
+  "publicVersion": "v2026.12.12.48",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 13:11:04 GMT+7",
+  "recordedAtIso": "2026-12-12T06:11:04.023Z",
+  "sha": "67f21a9b1c9b30493dd758c65aabe018f7a1d62a",
+  "shortSha": "67f21a9",
+  "ordinal": 428,
+  "runId": "48940132627",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48940132627",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 162,
+  "deletions": 16,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "67f21a9",
+    "type": "fix",
+    "scope": "tracking",
+    "label": "remove dead POST /api/v1/tracking/route sync (404 per pageview)",
+    "body": ""
+   },
+   {
+    "shortSha": "1498ea4",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3146d8a [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 69,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/routeTracking.ts",
+    "additions": 4,
+    "deletions": 15
+   }
+  ],
+  "previousSha": "3146d8ac4f9639b6f43afd4cc333c6baddd6099f"
+ },
  {
   "id": "deploy-3146d8a",
   "version": "v2026.12.12.47+426.3146d8a",
@@ -17826,6 +17894,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-67f21a9",
+  "version": "v2026.12.12.48",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Theo dõi đường link — remove dead POST /api/v1/tracking/route sync (404 per pageview)",
+  "titleEn": "Tracking — remove dead POST /api/v1/tracking/route sync (404 per pageview)",
+  "changesVi": [
+   "Theo dõi đường link — remove dead POST /api/v1/tracking/route sync (404 per pageview)"
+  ],
+  "changesEn": [
+   "Tracking — remove dead POST /api/v1/tracking/route sync (404 per pageview)"
+  ],
+  "sourceSha": "67f21a9b1c9b30493dd758c65aabe018f7a1d62a",
+  "sourceShortSha": "67f21a9"
+ },
  {
   "id": "auto-ecaaf2d",
   "version": "v2026.12.12.46",

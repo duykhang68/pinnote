@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.48+428.67f21a9] — 2 commits lên production
+<!-- deploy-entry sha=67f21a9b1c9b30493dd758c65aabe018f7a1d62a version=v2026.12.12.48+428.67f21a9 run=48940132627 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 13:11:04 GMT+7 (2026-12-12T06:11:04.023Z)
+- **Commit deploy:** `67f21a9b1c9b30493dd758c65aabe018f7a1d62a` (ordinal 428)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48940132627 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +162 / −16 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `67f21a9` (tracking) remove dead POST /api/v1/tracking/route sync (404 per pageview)
+
+**docs**
+
+- `1498ea4` (changelog) record successful Cloudflare deploy 3146d8a [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 69 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/routeTracking.ts` | 4 | 15 |
+
 ## [v2026.12.12.47+426.3146d8a] — 2 commits lên production
 <!-- deploy-entry sha=3146d8ac4f9639b6f43afd4cc333c6baddd6099f version=v2026.12.12.47+426.3146d8a run=48935894319 -->
 
