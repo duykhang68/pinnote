@@ -24,6 +24,8 @@ import blogCveCweViBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-
 import blogCveCweEnBody from '../content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md?raw';
 import blogVibeCodeViBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.md?raw';
 import blogVibeCodeEnBody from '../content/blog-vibecode-khong-bug-voi-plan-mode-build-mode-opencode.en.md?raw';
+import blogAppStoreGuidelinesViBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md?raw';
+import blogAppStoreGuidelinesEnBody from '../content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md?raw';
 
 export const ADMIN_STORAGE_KEY = 'pinnote_admin_state_v1';
 export const SANDBOX_ROLE_KEY = 'pinnote_sandbox_role_v1';
@@ -508,6 +510,27 @@ export function createInitialAdminState(): AdminStoreState {
         author: 'PinNote Team',
         createdAt: '2026-12-11T23:59:54.000Z',
         updatedAt: '2026-12-11T23:59:54.000Z',
+      },
+      {
+        id: 'blog-appstore-guidelines-reject',
+        slug: 'app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store',
+        titleVi:
+          'Hiểu Thêm Về App Store Review Guidelines: Những Điểm Nhạy Cảm Dễ Bị Từ Chối Khi Đưa App Lên App Store',
+        titleEn:
+          'App Store Review Guidelines Explained: Sensitive Points That Get Apps Rejected on the App Store',
+        excerptVi:
+          'App bị reject vì Guideline 4.2, 4.8 hay 3.1.1? Checklist thực tế cho dev chuyển PWA/web sang iOS về Sign in with Apple, Apple IAP và bẫy wrapper.',
+        excerptEn:
+          'Rejected for Guideline 4.2, 4.8, or 3.1.1? A practical checklist for moving a PWA or web app to iOS — Sign in with Apple, Apple IAP, and wrapper traps.',
+        bodyVi: blogAppStoreGuidelinesViBody,
+        bodyEn: blogAppStoreGuidelinesEnBody,
+        tags: ['App Store Review Guidelines', 'Guideline 4.2', 'Guideline 4.8', 'Guideline 3.1.1', 'Sign in with Apple', 'Apple In-App Purchase', 'PWA sang iOS'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-12',
+        author: 'PinNote Team',
+        createdAt: '2026-12-12T00:00:00.000Z',
+        updatedAt: '2026-12-12T00:00:00.000Z',
       },
     ],
     promoCodes: [],
