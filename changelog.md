@@ -99,6 +99,40 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.72+492.4333c83] — 3 commits lên production
+<!-- deploy-entry sha=4333c838ed77c27df862f92eed57cf9dbdf826f4 version=v2026.12.12.72+492.4333c83 run=48989782412 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 22:11:03 GMT+7 (2026-12-12T15:11:03.105Z)
+- **Commit deploy:** `4333c838ed77c27df862f92eed57cf9dbdf826f4` (ordinal 492)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48989782412 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +437 / −66 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**refactor**
+
+- `4333c83` (game) fit word-break board, rack and action row in one viewport [PRM-243]
+
+**docs**
+
+- `dfc7e14` (changelog) record successful Cloudflare deploy c79e7d4 [PRM-242] [skip ci]
+- `b575014` (techblog) publish 0079 breadcrumb route labels + admin collapse [PRM-241][PRM-242] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 31 | 0 |
+| M | `coding.md` | 208 | 0 |
+| A | `content/internal-techblog/0079-breadcrumb-route-labels-admin-collapse-prm241-242.md` | 83 | 0 |
+| M | `src/App.tsx` | 0 | 30 |
+| M | `src/components/RetentionHud.tsx` | 2 | 2 |
+| M | `src/components/WordBreakGame.tsx` | 23 | 33 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+
 ## [v2026.12.12.71+489.c79e7d4] — 2 commits lên production
 <!-- deploy-entry sha=c79e7d4883400e5323becd7e55eee582ac05a400 version=v2026.12.12.71+489.c79e7d4 run=48989103578 -->
 

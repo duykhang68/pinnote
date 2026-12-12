@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T15:04:17.710Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T15:11:03.140Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4333c83",
+  "version": "v2026.12.12.72+492.4333c83",
+  "publicVersion": "v2026.12.12.72",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 22:11:03 GMT+7",
+  "recordedAtIso": "2026-12-12T15:11:03.105Z",
+  "sha": "4333c838ed77c27df862f92eed57cf9dbdf826f4",
+  "shortSha": "4333c83",
+  "ordinal": 492,
+  "runId": "48989782412",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48989782412",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 437,
+  "deletions": 66,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "4333c83",
+    "type": "refactor",
+    "scope": "game",
+    "label": "fit word-break board, rack and action row in one viewport [PRM-243]",
+    "body": ""
+   },
+   {
+    "shortSha": "dfc7e14",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c79e7d4 [PRM-242] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "b575014",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0079 breadcrumb route labels + admin collapse [PRM-241][PRM-242] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 208,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0079-breadcrumb-route-labels-admin-collapse-prm241-242.md",
+    "additions": 83,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 0,
+    "deletions": 30
+   },
+   {
+    "status": "M",
+    "path": "src/components/RetentionHud.tsx",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 23,
+    "deletions": 33
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "c79e7d4883400e5323becd7e55eee582ac05a400"
+ },
  {
   "id": "deploy-c79e7d4",
   "version": "v2026.12.12.71+489.c79e7d4",
