@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:53:14.126Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:55:43.438Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-655d266",
+  "version": "v2026.12.12.44+419.655d266",
+  "publicVersion": "v2026.12.12.44",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:55:43 GMT+7",
+  "recordedAtIso": "2026-12-12T04:55:43.398Z",
+  "sha": "655d2661a4051fa43daf698c9d76da0cec4df220",
+  "shortSha": "655d266",
+  "ordinal": 419,
+  "runId": "48933357404",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48933357404",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 1027,
+  "deletions": 29,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "655d266",
+    "type": "fix",
+    "scope": "hsbc",
+    "label": "audit math/state discrepancies + visual-first Smart Advice V2",
+    "body": ""
+   },
+   {
+    "shortSha": "1e0c636",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9b106f1 [PRM-222] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 466,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "scripts/verify-hsbc-math.mjs",
+    "additions": 189,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 283,
+    "deletions": 28
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "9b106f14348c3d702cd7ab6a1f2682407c4679d3"
+ },
  {
   "id": "deploy-9b106f1",
   "version": "v2026.12.12.43+417.9b106f1",
@@ -17529,6 +17603,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-655d266",
+  "version": "v2026.12.12.44",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — audit math/state discrepancies + visual-first Smart Advice V2",
+  "titleEn": "Hsbc — audit math/state discrepancies + visual-first Smart Advice V2",
+  "changesVi": [
+   "Hsbc — audit math/state discrepancies + visual-first Smart Advice V2"
+  ],
+  "changesEn": [
+   "Hsbc — audit math/state discrepancies + visual-first Smart Advice V2"
+  ],
+  "sourceSha": "655d2661a4051fa43daf698c9d76da0cec4df220",
+  "sourceShortSha": "655d266"
+ },
  {
   "id": "auto-0903e63",
   "version": "v2026.12.12.40",
