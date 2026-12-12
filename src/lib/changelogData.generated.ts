@@ -6,9 +6,77 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T01:56:21.651Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T03:04:10.868Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-8ccd83e",
+  "version": "v2026.12.12.31+393.8ccd83e",
+  "publicVersion": "v2026.12.12.31",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 10:04:10 GMT+7",
+  "recordedAtIso": "2026-12-12T03:04:10.827Z",
+  "sha": "8ccd83e5bc1c961bf1c991789f8ceb43222b94cf",
+  "shortSha": "8ccd83e",
+  "ordinal": 393,
+  "runId": "48922880042",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48922880042",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 4,
+  "additions": 275,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "8ccd83e",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "add Daily KPI column to Financial report, rebalance 5-col KPI grid",
+    "body": ""
+   },
+   {
+    "shortSha": "5e7f73e",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 1ac2607 [PRM-216] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 75,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 15,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 145,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc"
+ },
  {
   "id": "deploy-1ac2607",
   "version": "v2026.12.12.30+391.1ac2607",
@@ -16621,6 +16689,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-8ccd83e",
+  "version": "v2026.12.12.31",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — add Daily KPI column to Financial report, rebalance 5-col KPI grid",
+  "titleEn": "Hsbc — add Daily KPI column to Financial report, rebalance 5-col KPI grid",
+  "changesVi": [
+   "Hsbc — add Daily KPI column to Financial report, rebalance 5-col KPI grid"
+  ],
+  "changesEn": [
+   "Hsbc — add Daily KPI column to Financial report, rebalance 5-col KPI grid"
+  ],
+  "sourceSha": "8ccd83e5bc1c961bf1c991789f8ceb43222b94cf",
+  "sourceShortSha": "8ccd83e"
+ },
  {
   "id": "auto-1ac2607",
   "version": "v2026.12.12.30",

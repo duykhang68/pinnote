@@ -99,6 +99,36 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.31+393.8ccd83e] — 2 commits lên production
+<!-- deploy-entry sha=8ccd83e5bc1c961bf1c991789f8ceb43222b94cf version=v2026.12.12.31+393.8ccd83e run=48922880042 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 10:04:10 GMT+7 (2026-12-12T03:04:10.827Z)
+- **Commit deploy:** `8ccd83e5bc1c961bf1c991789f8ceb43222b94cf` (ordinal 393)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48922880042 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 4 file thay đổi · +275 / −6 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `8ccd83e` (hsbc) add Daily KPI column to Financial report, rebalance 5-col KPI grid
+
+**docs**
+
+- `5e7f73e` (changelog) record successful Cloudflare deploy 1ac2607 [PRM-216] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| M | `coding.md` | 75 | 0 |
+| M | `src/components/NetLogV2View.tsx` | 15 | 5 |
+| M | `src/lib/changelogData.generated.ts` | 145 | 1 |
+
 ## [v2026.12.12.30+391.1ac2607] — 3 commits lên production
 <!-- deploy-entry sha=1ac26076a0602ce7c1c7ebd8a96a3ec244ecccbc version=v2026.12.12.30+391.1ac2607 run=48915934596 -->
 
