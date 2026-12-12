@@ -435,7 +435,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
                             <Icon className="h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
                             <span className="truncate text-sm font-bold text-[#202124]">{app.title}</span>
                           </span>
-                          <ArrowRight className="h-4 w-4 shrink-0 text-[#137333] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                          <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
                         </span>
                         <span className="mt-1 block text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
                         <span className="mt-auto flex items-center justify-between gap-2 pt-2.5">

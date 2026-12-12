@@ -51,6 +51,185 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-232-cls-header-hotfix] Hotfix CLS: header hiện đúng tài khoản ngay lần vẽ đầu, bỏ khối trống 40px đẩy trang [PRM-232]
+<!-- coding-task id=prm-232-cls-header-hotfix -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 20:02:42 GMT+7 (2026-12-12T13:02:42.178Z)
+- **HEAD lúc ghi:** `1058c86549e4b144cb21466ef352b62117c2e0c3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +64 / −17 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** CLS hotfix: header paints the real account on first frame, drop the empty 40px slot that pushed the page [PRM-232]
+- **VI:** Nguyên nhân 1: Firebase khôi phục session từ IndexedDB bất đồng bộ nên header luôn vẽ 'Đăng nhập' rồi nhảy sang tên/ảnh. Sửa: module Google SSO ghi bản tóm tắt profile đã được Firebase xác minh (sub, name, picture; không email/token) vào localStorage, xóa khi đăng xuất; App đọc đồng bộ readProfileHint() chỉ cho chrome header đến khi authResolved, auth/role/sync không đổi. Nguyên nhân 2: khối 40px trống mount cho mọi user đã đăng nhập sau khi server trả role, đẩy toàn trang xuống 40px; giờ chỉ mount khi có trial thật. Thêm: bỏ hiệu ứng dịch mũi tên khi hover ở HomeLandingView.
+- **EN:** Cause 1: Firebase restores the session from IndexedDB asynchronously, so the header always painted 'Sign In' then jumped to the name/avatar. Fix: the Google SSO module mirrors the Firebase-verified public profile (sub, name, picture; no email/token) to localStorage, removed on sign-out; App reads readProfileHint() synchronously for header chrome only until authResolved, auth/role/sync untouched. Cause 2: an empty 40px slot mounted for every signed-in user once the server answered, pushing the whole page down 40px; it now mounts only for a real trial. Also: removed the hover arrow nudge in HomeLandingView.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/App.tsx` | 22 | 16 |
+| M | `src/components/HomeLandingView.tsx` | 1 | 1 |
+| M | `src/lib/googleAuth.ts` | 41 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/App.tsx b/src/App.tsx
+index d009610..5ecb615 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -150,6 +150,7 @@ import {
+   resolveAuthenticatedUserRole,
+   signInWithGoogleSSO,
+   signOutGoogleSSO,
++  readProfileHint,
+   subscribeGoogleAuth,
+   type GoogleUserProfile,
+ } from './lib/googleAuth';
+@@ -406,6 +407,11 @@ export default function App() {
+   );
+   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
+   const [authResolved, setAuthResolved] = useState(false);
++  // CLS hotfix: last Firebase-verified identity, read synchronously so the
++  // header chrome paints the real account on first frame (display-only).
++  const [profileHint] = useState(() => readProfileHint());
++  const headerProfile: { name: string; picture: string } | null =
++    googleProfile ?? (authResolved ? null : profileHint);
+   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
+   // PRM-153: latest silent-revalidate closure, exposed via
+   // refreshRoleHydration() so checkout/retention flows can re-check the
+@@ -3929,9 +3935,9 @@ export default function App() {
+               borderColor: state.activeTab === 'auth' ? '#4285F4' : '#DADCE0',
+             }}
+           >
+-            {googleProfile?.picture ? (
++            {headerProfile?.picture ? (
+               <img
+-                src={googleProfile.picture}
++                src={headerProfile.picture}
+                 alt=""
+                 width={16}
+                 height={16}
+@@ -3941,7 +3947,7 @@ export default function App() {
+             ) : (
+               <UserCheck className="w-3.5 h-3.5" />
+             )}
+-            <span>{googleProfile ? googleProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
++            <span>{headerProfile ? headerProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
+           </button>
+         </div>
+       </div>
+@@ -4102,10 +4108,10 @@ export default function App() {
+                 aria-label="Account and plan menu"
+                 className="min-h-[44px] h-[44px] px-2 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] transition-colors cursor-pointer whitespace-nowrap"
+               >
+-                {googleProfile?.picture && (
++                {headerProfile?.picture && (
+                   <img
+-                    src={googleProfile.picture}
+-                    alt={googleProfile.name}
++                    src={headerProfile.picture}
++                    alt={headerProfile.name}
+                     width={20}
+                     height={20}
+                     referrerPolicy="no-referrer"
+@@ -4384,17 +4390,17 @@ export default function App() {
+           </div>
+         </header>
+ 
+-        {/* PRM-153: Pro-trial countdown slot — 40px reserved for every
+-            signed-in user once the server has answered (CLS = 0). */}
+-        {googleProfile && roleHydration.status === 'ready' && (
++        {/* PRM-153: Pro-trial countdown — fixed 40px, mounted only when a real
++            trial entitlement exists. CLS hotfix: the previous empty 40px slot
++            for every signed-in user pushed the whole page down once the
++            server answered. */}
++        {googleProfile && roleHydration.status === 'ready' && serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
+           <div className="h-[40px] shrink-0 print:hidden">
+-            {serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
+-              <TrialCountdownBar
+-                expiresAt={serverEntitlement.expiresAt}
+-                locale={locale}
+-                onUpgrade={() => navigateToCheckout('yearly')}
+-              />
+-            )}
++            <TrialCountdownBar
++              expiresAt={serverEntitlement.expiresAt}
++              locale={locale}
++              onUpgrade={() => navigateToCheckout('yearly')}
++            />
+           </div>
+         )}
+ 
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 4e1de53..7a25fcd 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -435,7 +435,7 @@ export const HomeLandingView: React.FC<HomeLandingViewProps> = ({
+                             <Icon className="h-4 w-4 shrink-0" style={{ color: accent }} aria-hidden="true" />
+                             <span className="truncate text-sm font-bold text-[#202124]">{app.title}</span>
+                           </span>
+-                          <ArrowRight className="h-4 w-4 shrink-0 text-[#137333] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
++                          <ArrowRight className="h-4 w-4 shrink-0 text-[#137333]" aria-hidden="true" />
+                         </span>
+                         <span className="mt-1 block text-[12px] leading-snug text-[#3C4043]">{app.body}</span>
+                         <span className="mt-auto flex items-center justify-between gap-2 pt-2.5">
+diff --git a/src/lib/googleAuth.ts b/src/lib/googleAuth.ts
+index 6069d93..8217410 100644
+--- a/src/lib/googleAuth.ts
++++ b/src/lib/googleAuth.ts
+@@ -222,7 +222,48 @@ function getChromeLocalStorage(): ChromeStorageArea | null {
+  * Syncs ONLY non-sensitive public profile metadata (never OAuth tokens) to chrome.storage.local
+  * when running inside the Manifest V3 Chrome Extension so popup & tab views stay aligned.
+  */
++// CLS hotfix: Firebase restores the session from IndexedDB asynchronously,
++// so the first paint always rendered the guest header and then jumped to the
++// signed-in one. We mirror the last *Firebase-verified* public identity
++// (no email, no token) so the header chrome paints the real account
++// immediately. Display-only: auth, role and sync logic never read this.
++const PROFILE_HINT_KEY = 'pinnote_sso_profile_hint_v1';
++
++export interface GoogleProfileHint {
++  sub: string;
++  name: string;
++  picture: string;
++}
++
++function persistProfileHint(profile: GoogleUserProfile | null): void {
++  try {
++    if (profile) {
++      const hint: GoogleProfileHint = { sub: profile.sub, name: profile.name, picture: profile.picture };
++      window.localStorage.setItem(PROFILE_HINT_KEY, JSON.stringify(hint));
++    } else {
++      window.localStorage.removeItem(PROFILE_HINT_KEY);
++    }
++  } catch {
++    // Storage blocked (private mode): the header simply resolves after auth.
++  }
++}
++
++export function readProfileHint(): GoogleProfileHint | null {
++  try {
++    const raw = window.localStorage.getItem(PROFILE_HINT_KEY);
++    if (!raw) return null;
++    const hint = JSON.parse(raw) as Partial<GoogleProfileHint>;
++    if (!hint || typeof hint.sub !== 'string' || !hint.sub || typeof hint.name !== 'string' || !hint.name) {
++      return null;
++    }
++    return { sub: hint.sub, name: hint.name, picture: sanitizeAvatarUrl(typeof hint.picture === 'string' ? hint.picture : '') };
++  } catch {
++    return null;
++  }
++}
++
+ function syncExtensionPublicProfile(profile: GoogleUserProfile | null): void {
++  persistProfileHint(profile);
+   const chromeLocal = getChromeLocalStorage();
+   if (!chromeLocal) return;
+   try {
+```
+
 ## [PRM-231] Admin Zone: trang Doanh thu Polar & Đối soát D1 (dữ liệu thật, không fallback)
 <!-- coding-task id=PRM-231 -->
 

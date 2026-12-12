@@ -222,7 +222,48 @@ function getChromeLocalStorage(): ChromeStorageArea | null {
  * Syncs ONLY non-sensitive public profile metadata (never OAuth tokens) to chrome.storage.local
  * when running inside the Manifest V3 Chrome Extension so popup & tab views stay aligned.
  */
+// CLS hotfix: Firebase restores the session from IndexedDB asynchronously,
+// so the first paint always rendered the guest header and then jumped to the
+// signed-in one. We mirror the last *Firebase-verified* public identity
+// (no email, no token) so the header chrome paints the real account
+// immediately. Display-only: auth, role and sync logic never read this.
+const PROFILE_HINT_KEY = 'pinnote_sso_profile_hint_v1';
+
+export interface GoogleProfileHint {
+  sub: string;
+  name: string;
+  picture: string;
+}
+
+function persistProfileHint(profile: GoogleUserProfile | null): void {
+  try {
+    if (profile) {
+      const hint: GoogleProfileHint = { sub: profile.sub, name: profile.name, picture: profile.picture };
+      window.localStorage.setItem(PROFILE_HINT_KEY, JSON.stringify(hint));
+    } else {
+      window.localStorage.removeItem(PROFILE_HINT_KEY);
+    }
+  } catch {
+    // Storage blocked (private mode): the header simply resolves after auth.
+  }
+}
+
+export function readProfileHint(): GoogleProfileHint | null {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_HINT_KEY);
+    if (!raw) return null;
+    const hint = JSON.parse(raw) as Partial<GoogleProfileHint>;
+    if (!hint || typeof hint.sub !== 'string' || !hint.sub || typeof hint.name !== 'string' || !hint.name) {
+      return null;
+    }
+    return { sub: hint.sub, name: hint.name, picture: sanitizeAvatarUrl(typeof hint.picture === 'string' ? hint.picture : '') };
+  } catch {
+    return null;
+  }
+}
+
 function syncExtensionPublicProfile(profile: GoogleUserProfile | null): void {
+  persistProfileHint(profile);
   const chromeLocal = getChromeLocalStorage();
   if (!chromeLocal) return;
   try {

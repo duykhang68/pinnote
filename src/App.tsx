@@ -150,6 +150,7 @@ import {
   resolveAuthenticatedUserRole,
   signInWithGoogleSSO,
   signOutGoogleSSO,
+  readProfileHint,
   subscribeGoogleAuth,
   type GoogleUserProfile,
 } from './lib/googleAuth';
@@ -406,6 +407,11 @@ export default function App() {
   );
   const [googleProfile, setGoogleProfile] = useState<GoogleUserProfile | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
+  // CLS hotfix: last Firebase-verified identity, read synchronously so the
+  // header chrome paints the real account on first frame (display-only).
+  const [profileHint] = useState(() => readProfileHint());
+  const headerProfile: { name: string; picture: string } | null =
+    googleProfile ?? (authResolved ? null : profileHint);
   const [roleHydration, setRoleHydration] = useState<RoleHydrationState>(PENDING_ROLE_STATE);
   // PRM-153: latest silent-revalidate closure, exposed via
   // refreshRoleHydration() so checkout/retention flows can re-check the
@@ -3929,9 +3935,9 @@ export default function App() {
               borderColor: state.activeTab === 'auth' ? '#4285F4' : '#DADCE0',
             }}
           >
-            {googleProfile?.picture ? (
+            {headerProfile?.picture ? (
               <img
-                src={googleProfile.picture}
+                src={headerProfile.picture}
                 alt=""
                 width={16}
                 height={16}
@@ -3941,7 +3947,7 @@ export default function App() {
             ) : (
               <UserCheck className="w-3.5 h-3.5" />
             )}
-            <span>{googleProfile ? googleProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
+            <span>{headerProfile ? headerProfile.name.split(' ')[0] : pickLabel('Đăng nhập', 'Sign In')}</span>
           </button>
         </div>
       </div>
@@ -4102,10 +4108,10 @@ export default function App() {
                 aria-label="Account and plan menu"
                 className="min-h-[44px] h-[44px] px-2 flex items-center gap-1.5 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] transition-colors cursor-pointer whitespace-nowrap"
               >
-                {googleProfile?.picture && (
+                {headerProfile?.picture && (
                   <img
-                    src={googleProfile.picture}
-                    alt={googleProfile.name}
+                    src={headerProfile.picture}
+                    alt={headerProfile.name}
                     width={20}
                     height={20}
                     referrerPolicy="no-referrer"
@@ -4384,17 +4390,17 @@ export default function App() {
           </div>
         </header>
 
-        {/* PRM-153: Pro-trial countdown slot — 40px reserved for every
-            signed-in user once the server has answered (CLS = 0). */}
-        {googleProfile && roleHydration.status === 'ready' && (
+        {/* PRM-153: Pro-trial countdown — fixed 40px, mounted only when a real
+            trial entitlement exists. CLS hotfix: the previous empty 40px slot
+            for every signed-in user pushed the whole page down once the
+            server answered. */}
+        {googleProfile && roleHydration.status === 'ready' && serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
           <div className="h-[40px] shrink-0 print:hidden">
-            {serverEntitlement?.source === 'trial' && serverEntitlement.expiresAt && (
-              <TrialCountdownBar
-                expiresAt={serverEntitlement.expiresAt}
-                locale={locale}
-                onUpgrade={() => navigateToCheckout('yearly')}
-              />
-            )}
+            <TrialCountdownBar
+              expiresAt={serverEntitlement.expiresAt}
+              locale={locale}
+              onUpgrade={() => navigateToCheckout('yearly')}
+            />
           </div>
         )}
 
