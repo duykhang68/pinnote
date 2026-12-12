@@ -6,9 +6,90 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T14:53:00.303Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T14:55:30.729Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-eb2d6ba",
+  "version": "v2026.12.12.70+487.eb2d6ba",
+  "publicVersion": "v2026.12.12.70",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 21:55:30 GMT+7",
+  "recordedAtIso": "2026-12-12T14:55:30.695Z",
+  "sha": "eb2d6ba46b30c5d29ac90f392aef4c1513766c05",
+  "shortSha": "eb2d6ba",
+  "ordinal": 487,
+  "runId": "48988192500",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48988192500",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 5,
+  "additions": 220,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "eb2d6ba",
+    "type": "fix",
+    "scope": "ui",
+    "label": "breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]",
+    "body": ""
+   },
+   {
+    "shortSha": "035e928",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy ff37fdd [PRM-240] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "a4855d5",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0078 finpocket CLS + studio hotfix [PRM-240]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 37,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0078-finpocket-cls-studio-hotfix-prm240.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 41,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 103,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "ff37fdd8ac91c205b1f46b13be719524da960371"
+ },
  {
   "id": "deploy-ff37fdd",
   "version": "v2026.12.12.69+484.ff37fdd",
@@ -19990,6 +20071,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-eb2d6ba",
+  "version": "v2026.12.12.70",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ui — breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]",
+  "titleEn": "Ui — breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]",
+  "changesVi": [
+   "Ui — breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]"
+  ],
+  "changesEn": [
+   "Ui — breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]"
+  ],
+  "sourceSha": "eb2d6ba46b30c5d29ac90f392aef4c1513766c05",
+  "sourceShortSha": "eb2d6ba"
+ },
  {
   "id": "auto-ff37fdd",
   "version": "v2026.12.12.69",

@@ -99,6 +99,38 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.70+487.eb2d6ba] — 3 commits lên production
+<!-- deploy-entry sha=eb2d6ba46b30c5d29ac90f392aef4c1513766c05 version=v2026.12.12.70+487.eb2d6ba run=48988192500 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 21:55:30 GMT+7 (2026-12-12T14:55:30.695Z)
+- **Commit deploy:** `eb2d6ba46b30c5d29ac90f392aef4c1513766c05` (ordinal 487)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48988192500 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 5 file thay đổi · +220 / −3 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `eb2d6ba` (ui) breadcrumb labels FinPocket/HSBC/Checkout and derives unknown routes from pathname [PRM-241]
+
+**docs**
+
+- `035e928` (changelog) record successful Cloudflare deploy ff37fdd [PRM-240] [skip ci]
+- `a4855d5` (techblog) publish 0078 finpocket CLS + studio hotfix [PRM-240]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 37 | 0 |
+| A | `content/internal-techblog/0078-finpocket-cls-studio-hotfix-prm240.md` | 38 | 0 |
+| M | `src/App.tsx` | 1 | 0 |
+| M | `src/components/SmartBreadcrumb.tsx` | 41 | 2 |
+| M | `src/lib/changelogData.generated.ts` | 103 | 1 |
+
 ## [v2026.12.12.69+484.ff37fdd] — 3 commits lên production
 <!-- deploy-entry sha=ff37fdd8ac91c205b1f46b13be719524da960371 version=v2026.12.12.69+484.ff37fdd run=48987973539 -->
 
