@@ -6,9 +6,252 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T13:34:01.098Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T14:15:21.291Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-dd2258e",
+  "version": "v2026.12.12.67+476.dd2258e",
+  "publicVersion": "v2026.12.12.67",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 21:15:21 GMT+7",
+  "recordedAtIso": "2026-12-12T14:15:21.264Z",
+  "sha": "dd2258e7981a872fd7cdc12c39a38938ac816a6c",
+  "shortSha": "dd2258e",
+  "ordinal": 476,
+  "runId": "48984269488",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48984269488",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 9,
+  "fileCount": 25,
+  "additions": 3167,
+  "deletions": 1047,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "5de4987",
+    "type": "feat",
+    "scope": "ui",
+    "label": "unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refactor [PRM-234]",
+    "body": "- Shared geometry tokens (--shell-max-w/header/subnav/bottom/banner) and\nshell-frame/shell-header/shell-bottom/shell-banner classes locked with height.\n- SiteFooter: one fixed 12-cell grid (2/4/6 cols) for all secondary links,\nrendered on the landing page and the workspace alike; landing header now\nuses the same 52px token and frame width.\n- Removed the /focus-only 44px desktop utility bar and the duplicate header\nGame button; main reserves 100dvh-92px so lazy views never drag the footer.\n- /admin: single-row 52px masthead with a fixed PENDING slot; Quick Edit and\nsub-view tabs are equal-cell…"
+   },
+   {
+    "shortSha": "c94a55b",
+    "type": "feat",
+    "scope": "word-break",
+    "label": "game-only page — remove Notes workspace, folder controls and Back-to-Note from /word-break [PRM-235]",
+    "body": "- /word-break is always the standalone game tab (no more Notes + game in\nDuo Pane 2 on >=600px); Notes Pane 2 drops its Game mode.\n- Game page header: fixed-width 'Word Break' label replaces folder select\n+ new-folder button (same 108/182px, CLS = 0).\n- Game page bottom bar: Home / Word Break / Animal Rescue / Pet Club / Pro\n(same 5-col grid, 58px).\n- WordBreakGame: drop Back to Note button and notes-pane copy; retention\nHUD, hint exchange and free animal unlocks unchanged.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "dd2258e",
+    "type": "feat",
+    "scope": "pinnote",
+    "label": "quick-capture workspace — drop PANE 2 + side widgets, single Save bar with Ctrl/Cmd+S and Saved status [PRM-237]",
+    "body": "- /pinnote: one 56px bar (folder, fixed-width save status, Save button);\nCtrl/Cmd+S saves; toast confirms device/cloud save. No layout shift.\n- Removed PANE 2 (folder/focus/tools modes, Workspace Summary, Quick JSON\nSnapshot, Export .txt/.json, Theme Switcher), the duplicate sync bar, the\nPANE 1 strip (Stack/3-Col, export) and the in-notes game suggestion.\nExport/snapshots stay in /backup, themes in /themes, sync in Sync Center.\n- Copy: Pane 1/Pane 2 wording replaced in blog posts (VI+EN), User Guide,\nGuides, landing, discovery, admin flag description and the sample note.\nCo-Authored-By: Clau…"
+   },
+   {
+    "shortSha": "4ef0c32",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 530486c [PRM-233] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "c906475",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0071 free retention unlocks [PRM-233] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "83aaf3c",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0072 unified shell [PRM-234] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "bd424f0",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0073 word-break standalone [PRM-235] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "b062557",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0074 content sync [PRM-236] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "66151f7",
+    "type": "content",
+    "scope": null,
+    "label": "sync blog + press release with game-only /word-break and free retention unlocks [PRM-236]",
+    "body": "- blog app-ghi-chu-cho-iphone-duo (VI+EN): Pane 2 no longer lists a mini-game;\nWord Break lives on its own /word-break page.\n- English-first press release: Word Break = standalone puzzle (play time ->\nhints / free animal unlocks); Pet Club = free fixed play-time milestones,\nno purchases, no random draws.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 2396,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0071-free-retention-unlocks-prm233.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0072-unified-shell-prm234.md",
+    "additions": 58,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0073-word-break-standalone-prm235.md",
+    "additions": 42,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0074-content-sync-prm236.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 290,
+    "deletions": 946
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 33,
+    "deletions": 29
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 13,
+    "deletions": 32
+   },
+   {
+    "status": "M",
+    "path": "src/components/PublicDiscoveryView.tsx",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 2,
+    "deletions": 14
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "src/components/layout/SiteFooter.tsx",
+    "additions": 102,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-ghi-chu-cho-iphone-duo.en.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-ghi-chu-cho-iphone-duo.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-thich-hop-voi-iphone-duo.en.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-app-thich-hop-voi-iphone-duo.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-ung-dung-note-cho-duo-iphone.en.md",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/content/blog-ung-dung-note-cho-duo-iphone.md",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/data/bilingualUserGuides.ts",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/data/seoContent.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/index.css",
+    "additions": 44,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/storageAdapter.ts",
+    "additions": 1,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "530486cda6f782289529519e8835584dc6489809"
+ },
  {
   "id": "deploy-530486c",
   "version": "v2026.12.12.66+467.530486c",
@@ -19517,6 +19760,25 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-dd2258e",
+  "version": "v2026.12.12.67",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ui — unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refa…",
+  "titleEn": "Ui — unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refa…",
+  "changesVi": [
+   "Ui — unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refactor [PRM-234]",
+   "Word-break — game-only page — remove Notes workspace, folder controls and Back-to-Note from /word-break [PRM-235]",
+   "Pinnote — quick-capture workspace — drop PANE 2 + side widgets, single Save bar with Ctrl/Cmd+S and Saved status [PRM-237]"
+  ],
+  "changesEn": [
+   "Ui — unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refactor [PRM-234]",
+   "Word-break — game-only page — remove Notes workspace, folder controls and Back-to-Note from /word-break [PRM-235]",
+   "Pinnote — quick-capture workspace — drop PANE 2 + side widgets, single Save bar with Ctrl/Cmd+S and Saved status [PRM-237]"
+  ],
+  "sourceSha": "dd2258e7981a872fd7cdc12c39a38938ac816a6c",
+  "sourceShortSha": "dd2258e"
+ },
  {
   "id": "auto-2401d50",
   "version": "v2026.12.12.65",

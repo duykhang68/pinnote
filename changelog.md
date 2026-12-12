@@ -99,6 +99,131 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.67+476.dd2258e] — 9 commits lên production
+<!-- deploy-entry sha=dd2258e7981a872fd7cdc12c39a38938ac816a6c version=v2026.12.12.67+476.dd2258e run=48984269488 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 21:15:21 GMT+7 (2026-12-12T14:15:21.264Z)
+- **Commit deploy:** `dd2258e7981a872fd7cdc12c39a38938ac816a6c` (ordinal 476)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48984269488 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 9 commit · 25 file thay đổi · +3167 / −1047 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `5de4987` (ui) unified shell — locked header/breadcrumb/bottom bar + shared SiteFooter on every route, /admin grid refactor [PRM-234]
+- `c94a55b` (word-break) game-only page — remove Notes workspace, folder controls and Back-to-Note from /word-break [PRM-235]
+- `dd2258e` (pinnote) quick-capture workspace — drop PANE 2 + side widgets, single Save bar with Ctrl/Cmd+S and Saved status [PRM-237]
+
+**docs**
+
+- `4ef0c32` (changelog) record successful Cloudflare deploy 530486c [PRM-233] [skip ci]
+- `c906475` (techblog) publish 0071 free retention unlocks [PRM-233] [skip ci]
+- `83aaf3c` (techblog) publish 0072 unified shell [PRM-234] [skip ci]
+- `bd424f0` (techblog) publish 0073 word-break standalone [PRM-235] [skip ci]
+- `b062557` (techblog) publish 0074 content sync [PRM-236] [skip ci]
+
+**content**
+
+- `66151f7` sync blog + press release with game-only /word-break and free retention unlocks [PRM-236]
+
+Chi tiết từ body commit `c906475`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `5de4987`:
+
+- - Shared geometry tokens (--shell-max-w/header/subnav/bottom/banner) and
+- shell-frame/shell-header/shell-bottom/shell-banner classes locked with height.
+- - SiteFooter: one fixed 12-cell grid (2/4/6 cols) for all secondary links,
+- rendered on the landing page and the workspace alike; landing header now
+- uses the same 52px token and frame width.
+- - Removed the /focus-only 44px desktop utility bar and the duplicate header
+- Game button; main reserves 100dvh-92px so lazy views never drag the footer.
+- - /admin: single-row 52px masthead with a fixed PENDING slot; Quick Edit and
+- sub-view tabs are equal-cell grids instead of clipped scroll strips;
+- role-pending skeleton mirrors the real frame.
+- - Landing: font-swap text slots reserved (CLS 0.0087 -> 0.0003).
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `83aaf3c`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `c94a55b`:
+
+- - /word-break is always the standalone game tab (no more Notes + game in
+- Duo Pane 2 on >=600px); Notes Pane 2 drops its Game mode.
+- - Game page header: fixed-width 'Word Break' label replaces folder select
+- + new-folder button (same 108/182px, CLS = 0).
+- - Game page bottom bar: Home / Word Break / Animal Rescue / Pet Club / Pro
+- (same 5-col grid, 58px).
+- - WordBreakGame: drop Back to Note button and notes-pane copy; retention
+- HUD, hint exchange and free animal unlocks unchanged.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `bd424f0`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `66151f7`:
+
+- - blog app-ghi-chu-cho-iphone-duo (VI+EN): Pane 2 no longer lists a mini-game;
+- Word Break lives on its own /word-break page.
+- - English-first press release: Word Break = standalone puzzle (play time ->
+- hints / free animal unlocks); Pet Club = free fixed play-time milestones,
+- no purchases, no random draws.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `b062557`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `dd2258e`:
+
+- - /pinnote: one 56px bar (folder, fixed-width save status, Save button);
+- Ctrl/Cmd+S saves; toast confirms device/cloud save. No layout shift.
+- - Removed PANE 2 (folder/focus/tools modes, Workspace Summary, Quick JSON
+- Snapshot, Export .txt/.json, Theme Switcher), the duplicate sync bar, the
+- PANE 1 strip (Stack/3-Col, export) and the in-notes game suggestion.
+- Export/snapshots stay in /backup, themes in /themes, sync in Sync Center.
+- - Copy: Pane 1/Pane 2 wording replaced in blog posts (VI+EN), User Guide,
+- Guides, landing, discovery, admin flag description and the sample note.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 33 | 0 |
+| M | `coding.md` | 2396 | 0 |
+| A | `content/internal-techblog/0071-free-retention-unlocks-prm233.md` | 31 | 0 |
+| A | `content/internal-techblog/0072-unified-shell-prm234.md` | 58 | 0 |
+| A | `content/internal-techblog/0073-word-break-standalone-prm235.md` | 42 | 0 |
+| A | `content/internal-techblog/0074-content-sync-prm236.md` | 35 | 0 |
+| M | `src/App.tsx` | 290 | 946 |
+| M | `src/components/AdminZoneView.tsx` | 33 | 29 |
+| M | `src/components/HomeLandingView.tsx` | 13 | 32 |
+| M | `src/components/PublicDiscoveryView.tsx` | 3 | 3 |
+| M | `src/components/WordBreakGame.tsx` | 2 | 14 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 1 | 1 |
+| A | `src/components/layout/SiteFooter.tsx` | 102 | 0 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 2 | 2 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 2 | 2 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.en.md` | 2 | 2 |
+| M | `src/content/blog-app-thich-hop-voi-iphone-duo.md` | 2 | 2 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.en.md` | 1 | 1 |
+| M | `src/content/blog-ung-dung-note-cho-duo-iphone.md` | 1 | 1 |
+| M | `src/data/bilingualUserGuides.ts` | 2 | 2 |
+| M | `src/data/seoContent.ts` | 4 | 4 |
+| M | `src/index.css` | 44 | 0 |
+| M | `src/lib/adminStore.ts` | 4 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `src/lib/storageAdapter.ts` | 1 | 1 |
+
 ## [v2026.12.12.66+467.530486c] — 2 commits lên production
 <!-- deploy-entry sha=530486cda6f782289529519e8835584dc6489809 version=v2026.12.12.66+467.530486c run=48980354025 -->
 
