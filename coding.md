@@ -51,6 +51,402 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [i18n-sync-fix-prm215] Sửa Sync Now Sheet -> D1: batch D1 theo lô 100, lỗi chi tiết theo stage, banner đỏ tại dashboard
+<!-- coding-task id=i18n-sync-fix-prm215 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 08:18:04 GMT+7 (2026-12-12T01:18:04.039Z)
+- **HEAD lúc ghi:** `be2c2350a269bd72c1f8469cd63527c79314d4c3` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +177 / −79 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Fixing Sheet -> D1 Sync Now: chunked D1 batches of 100, staged detailed errors, red inline error banner
+- **VI:** Root cause: handler đồng bộ ghi 712 dòng bằng .run() tuần tự trong một request (dễ chạm giới hạn subrequest/CPU và treo/lỗi chung chung), lỗi token Google bị nuốt thành 'chưa cấu hình' dù secret có thể sai định dạng, response thiếu syncedCount/updatedAt, dashboard chỉ toast không có banner lỗi và load lại đếm KPI qua edge cache. Sửa worker/index.ts: googleSheetsAccessTokenDetailed phân biệt missing/failed kèm chi tiết lỗi token (không lộ secret); toàn bộ sync bọc try/catch theo stage (token/đọc Sheet/chuẩn hoá/ghi D1/bump) trả 502 với bước lỗi cụ thể; ghi D1 bằng batch() lô 100 statement qua giao diện hẹp tự khai báo (kiểu workers-types cũ chưa có batch) với fallback tuần tự; response thêm syncedCount+updatedAt (giữ upserted/version cũ). Dashboard AdminI18nSyncTab: banner lỗi phẳng border #EA4335 hiện HTTP status + thông điệp cho sync/settings/override/clear-cache, load() dùng cache no-store để KPI cập nhật ngay sau sync. Kiểm chứng: tsc/build/audit đạt; wrangler dev local: GET /api/i18n 200 count 712, POST sync chưa đăng nhập 401 AUTH_REQUIRED.
+- **EN:** Root cause: the sync handler wrote 712 rows with sequential .run() calls in one request (exposed to subrequest/CPU limits and generic failures), Google token errors were swallowed into a misleading 'not configured' message, the response lacked syncedCount/updatedAt, and the dashboard only toasted errors while reloading KPI counts through the edge cache. Fixed worker/index.ts: googleSheetsAccessTokenDetailed distinguishes missing vs failed credentials with sanitized detail; the whole sync is wrapped in staged try/catch returning 502 with the failing step; D1 writes use batch() in chunks of 100 via a narrow self-declared interface (repo workers-types lacks batch) with sequential fallback; response adds syncedCount+updatedAt (legacy fields kept). AdminI18nSyncTab: flat #EA4335 error banner showing HTTP status + message for sync/settings/override/clear-cache, and load() uses cache no-store so KPIs refresh immediately after sync. Verified: tsc/build/audit pass; local wrangler dev: GET /api/i18n 200 count 712, unauthenticated POST sync 401.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/admin/AdminI18nSyncTab.tsx` | 42 | 12 |
+| M | `worker/index.ts` | 135 | 67 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/admin/AdminI18nSyncTab.tsx b/src/components/admin/AdminI18nSyncTab.tsx
+index 0a493c6..550641f 100644
+--- a/src/components/admin/AdminI18nSyncTab.tsx
++++ b/src/components/admin/AdminI18nSyncTab.tsx
+@@ -33,6 +33,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+   const [stats, setStats] = useState<I18nPayload['stats'] | null>(null);
+   const [rows, setRows] = useState<I18nRow[]>([]);
+   const [version, setVersion] = useState<string>('');
++  const [actionError, setActionError] = useState<string | null>(null);
+   const [busy, setBusy] = useState('');
+   const [defaultLang, setDefaultLang] = useState<'en' | 'vi'>(() => getUiConfig().defaultLang);
+   const [toggleEnabled, setToggleEnabled] = useState<boolean>(() => getUiConfig().toggleEnabled);
+@@ -43,7 +44,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+ 
+   const load = useCallback(async () => {
+     try {
+-      const resp = await fetch('/api/i18n?scope=all');
++      const resp = await fetch('/api/i18n?scope=all', { cache: 'no-store' });
+       if (!resp.ok) return;
+       const json = (await resp.json()) as I18nPayload;
+       setStats(json.stats ?? null);
+@@ -72,19 +73,35 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+ 
+   const handleSyncNow = async () => {
+     setBusy('sync');
++    setActionError(null);
+     try {
+       const resp = await withToken('/api/admin/i18n/sync', { method: 'POST' });
+-      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; upserted?: number; error?: string };
+-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      const json = (await resp.json().catch(() => ({}))) as {
++        ok?: boolean;
++        syncedCount?: number;
++        upserted?: number;
++        version?: string;
++        updatedAt?: string;
++        error?: string;
++      };
++      if (!resp.ok || !json.ok) {
++        const detail = `HTTP ${resp.status} — ${json.error ?? pick({ vi: 'Đồng bộ thất bại.', en: 'Sync failed.' })}`;
++        setActionError(detail);
++        onToast?.(detail);
++        return;
++      }
++      if (json.version) setVersion(json.version);
+       onToast?.(
+         pick({
+-          vi: `Đã đồng bộ ${json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
+-          en: `Synced ${json.upserted ?? 0} translations from Google Sheet to D1.`,
++          vi: `Đã đồng bộ ${json.syncedCount ?? json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
++          en: `Synced ${json.syncedCount ?? json.upserted ?? 0} translations from Google Sheet to D1.`,
+         })
+       );
+       await load();
+     } catch (e) {
+-      onToast?.(e instanceof Error ? e.message : 'Sync failed.');
++      const detail = e instanceof Error ? e.message : 'Sync failed.';
++      setActionError(detail);
++      onToast?.(detail);
+     } finally {
+       setBusy('');
+     }
+@@ -92,14 +109,17 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+ 
+   const handleClearCache = async () => {
+     setBusy('clear');
++    setActionError(null);
+     try {
+       const resp = await withToken('/api/admin/i18n/clear-cache', { method: 'POST' });
+       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; version?: string; error?: string };
+-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Clear cache failed.'}`);
+       if (json.version) setVersion(json.version);
+       onToast?.(pick({ vi: 'Đã xóa cache (bump version) — frontend sẽ tải bản dịch mới nhất.', en: 'Cache cleared (version bumped) — the frontend will fetch the latest translations.' }));
+     } catch (e) {
+-      onToast?.(e instanceof Error ? e.message : 'Clear cache failed.');
++      const detail = e instanceof Error ? e.message : 'Clear cache failed.';
++      setActionError(detail);
++      onToast?.(detail);
+     } finally {
+       setBusy('');
+     }
+@@ -107,17 +127,20 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+ 
+   const handleSaveSettings = async () => {
+     setBusy('settings');
++    setActionError(null);
+     try {
+       const resp = await withToken('/api/admin/i18n/settings', {
+         method: 'POST',
+         body: JSON.stringify({ defaultLang, toggleEnabled, adminMode }),
+       });
+       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Save failed.'}`);
+       onToast?.(pick({ vi: 'Đã lưu cấu hình ngôn ngữ.', en: 'Language settings saved.' }));
+       await load();
+     } catch (e) {
+-      onToast?.(e instanceof Error ? e.message : 'Save failed.');
++      const detail = e instanceof Error ? e.message : 'Save failed.';
++      setActionError(detail);
++      onToast?.(detail);
+     } finally {
+       setBusy('');
+     }
+@@ -133,7 +156,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+         body: JSON.stringify({ enText: row.en, viText, scope: row.scope }),
+       });
+       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; sheetSynced?: boolean; error?: string };
+-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
++      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Save failed.'}`);
+       setRows((prev) => prev.map((r) => (r.sourceKey === row.sourceKey ? { ...r, vi: viText, status: 'VERIFIED' as const } : r)));
+       setStats((prev) => (prev ? { ...prev, verified: prev.verified + (row.status === 'AUTO' ? 1 : 0), auto: Math.max(0, prev.auto - (row.status === 'AUTO' ? 1 : 0)) } : prev));
+       onToast?.(
+@@ -143,7 +166,9 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+         })
+       );
+     } catch (e) {
+-      onToast?.(e instanceof Error ? e.message : 'Save failed.');
++      const detail = e instanceof Error ? e.message : 'Save failed.';
++      setActionError(detail);
++      onToast?.(detail);
+     } finally {
+       setBusy('');
+     }
+@@ -201,6 +226,11 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
+       </div>
+ 
+       <div className="p-4 border-b border-[#DADCE0] flex flex-col gap-4">
++        {actionError && (
++          <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E] min-h-[44px] flex items-center">
++            {actionError}
++          </div>
++        )}
+         <div className="flex flex-wrap items-center gap-3">
+           <button
+             type="button"
+diff --git a/worker/index.ts b/worker/index.ts
+index cc393ff..741c4b2 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1728,7 +1728,11 @@ function base64urlEncode(data: string | Uint8Array): string {
+   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+ }
+ 
+-async function googleSheetsAccessToken(env: Env): Promise<string | null> {
++type GoogleTokenResult =
++  | { ok: true; token: string }
++  | { ok: false; reason: 'missing' | 'failed'; detail: string };
++
++async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
+   let email = env.GOOGLE_SA_CLIENT_EMAIL;
+   let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
+   if (env.GOOGLE_SHEETS_SA_JSON) {
+@@ -1739,37 +1743,59 @@ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+         pem = parsed.private_key.replace(/\\n/g, '\n');
+       }
+     } catch {
+-      // Secret không phải JSON hợp lệ: rơi xuống cặp GOOGLE_SA_* bên dưới.
++      return { ok: false, reason: 'failed', detail: 'GOOGLE_SHEETS_SA_JSON không phải JSON hợp lệ.' };
+     }
+   }
+-  if (!email || !pem) return null;
+-  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+-  const key = await crypto.subtle.importKey(
+-    'pkcs8',
+-    der,
+-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+-    false,
+-    ['sign']
+-  );
+-  const now = Math.floor(Date.now() / 1000);
+-  const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
+-    JSON.stringify({
+-      iss: email,
+-      scope: 'https://www.googleapis.com/auth/spreadsheets',
+-      aud: 'https://oauth2.googleapis.com/token',
+-      iat: now,
+-      exp: now + 3600,
+-    })
+-  )}`;
+-  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+-  const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
+-  const resp = await fetch('https://oauth2.googleapis.com/token', {
+-    method: 'POST',
+-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+-  });
+-  const body = (await resp.json().catch(() => ({}))) as { access_token?: string };
+-  return body.access_token ?? null;
++  if (!email || !pem) {
++    return { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' };
++  }
++  try {
++    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
++    const key = await crypto.subtle.importKey(
++      'pkcs8',
++      der,
++      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
++      false,
++      ['sign']
++    );
++    const now = Math.floor(Date.now() / 1000);
++    const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
++      JSON.stringify({
++        iss: email,
++        scope: 'https://www.googleapis.com/auth/spreadsheets',
++        aud: 'https://oauth2.googleapis.com/token',
++        iat: now,
++        exp: now + 3600,
++      })
++    )}`;
++    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
++    const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
++    const resp = await fetch('https://oauth2.googleapis.com/token', {
++      method: 'POST',
++      headers: { 'content-type': 'application/x-www-form-urlencoded' },
++      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
++    });
++    const body = (await resp.json().catch(() => ({}))) as { access_token?: string; error?: string; error_description?: string };
++    if (!resp.ok || !body.access_token) {
++      return {
++        ok: false,
++        reason: 'failed',
++        detail: `Google token endpoint HTTP ${resp.status}${body.error_description ? `: ${body.error_description}` : body.error ? `: ${body.error}` : ''}`,
++      };
++    }
++    return { ok: true, token: body.access_token };
++  } catch (error) {
++    return {
++      ok: false,
++      reason: 'failed',
++      detail: `Ký JWT thất bại: ${error instanceof Error ? error.message : String(error)}`,
++    };
++  }
++}
++
++async function googleSheetsAccessToken(env: Env): Promise<string | null> {
++  const result = await googleSheetsAccessTokenDetailed(env);
++  return result.ok ? result.token : null;
+ }
+ 
+ /**
+@@ -1784,48 +1810,90 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
+   const denied = await requireAdmin(request, env);
+   if (denied) return denied;
+   if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
+-  const token = await googleSheetsAccessToken(env).catch(() => null);
+-  if (!token) {
+-    return json(
+-      { ok: false, error: 'Chưa cấu hình GOOGLE_SHEETS_SA_JSON (Pages secret).' },
+-      503
+-    );
+-  }
+-  const sheetResp = await fetch(
+-    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
+-    { headers: { authorization: `Bearer ${token}` } }
+-  );
+-  if (!sheetResp.ok) return json({ ok: false, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status}).` }, 502);
+-  const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
+-  const rows = sheetBody.values ?? [];
+-  const statements: D1PreparedStatement[] = [];
+-  let skipped = 0;
+-  for (const cols of rows) {
+-    const file = (cols[1] ?? '').trim();
+-    const en = (cols[3] ?? '').trim();
+-    let vi = (cols[4] ?? '').trim();
+-    const note = (cols[5] ?? '').trim().slice(0, 500);
+-    if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
+-    if (vi.startsWith('giữ nguyên')) vi = en;
+-    const scope = uiTranslationScopeOf(file);
+-    const sourceKey = await uiTranslationSourceKey(en);
+-    const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
+-    statements.push(
+-      env.PINNOTE_DB.prepare(
+-        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
+-         VALUES (?, ?, ?, ?, ?, ?, ?)
+-         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+-      ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
++  let stage = 'lấy Google access token';
++  try {
++    const tokenResult = await googleSheetsAccessTokenDetailed(env);
++    if (!tokenResult.ok) {
++      const status = tokenResult.reason === 'missing' ? 503 : 502;
++      return json({ ok: false, stage, error: tokenResult.detail }, status);
++    }
++    stage = 'đọc Google Sheet';
++    const sheetResp = await fetch(
++      `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
++      { headers: { authorization: `Bearer ${tokenResult.token}` } }
+     );
+-    if (statements.length >= 500) {
+-      for (const stmt of statements.splice(0, statements.length)) await stmt.run();
++    if (!sheetResp.ok) {
++      const snippet = (await sheetResp.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
++      return json(
++        { ok: false, stage, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status})${snippet ? `: ${snippet}` : ''}` },
++        502
++      );
+     }
++    const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
++    const rows = sheetBody.values ?? [];
++
++    stage = 'chuẩn hoá dòng dịch';
++    const statements: D1PreparedStatement[] = [];
++    let skipped = 0;
++    for (const cols of rows) {
++      const file = (cols[1] ?? '').trim();
++      const en = (cols[3] ?? '').trim();
++      let vi = (cols[4] ?? '').trim();
++      const note = (cols[5] ?? '').trim().slice(0, 500);
++      if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
++      if (vi.startsWith('giữ nguyên')) vi = en;
++      const scope = uiTranslationScopeOf(file);
++      const sourceKey = await uiTranslationSourceKey(en);
++      const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
++      statements.push(
++        env.PINNOTE_DB.prepare(
++          `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
++           VALUES (?, ?, ?, ?, ?, ?, ?)
++           ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
++        ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
++      );
++      if (statements.length >= 100) {
++        stage = 'ghi D1 theo lô (batch 100)';
++        await runD1Statements(env.PINNOTE_DB, statements.splice(0, statements.length));
++        stage = 'chuẩn hoá dòng dịch';
++      }
++    }
++    stage = 'ghi D1 theo lô (batch 100)';
++    await runD1Statements(env.PINNOTE_DB, statements);
++    stage = 'bump version';
++    const version = await bumpUiVersion(env);
++    const updatedAt = new Date().toISOString();
++    return json({
++      ok: true,
++      syncedCount: rows.length - skipped,
++      upserted: rows.length - skipped,
++      skipped,
++      sheetRows: rows.length,
++      version,
++      updatedAt,
++    });
++  } catch (error) {
++    const message = error instanceof Error ? error.message : String(error);
++    return json({ ok: false, stage, error: `Đồng bộ thất bại ở bước "${stage}": ${message}` }, 502);
+   }
+-  for (const stmt of statements) await stmt.run();
+-  const version = await bumpUiVersion(env);
+-  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped, version });
+ }
+ 
++/**
++ * Ghi nhiều statement D1 bằng batch() theo lô để KHÔNG chạm giới hạn
++ * subrequest/CPU khi sync 700+ dòng trong một request (chạy .run() tuần tự
++ * 712 lần là nguyên nhân sync treo/lỗi trên production). Kiểu
++ * D1Database.batch chưa có trong workers-types của repo nên truy cập qua
++ * giao diện hẹp tự khai báo; runtime không có batch thì fallback tuần tự.
++ */
++async function runD1Statements(db: D1Database, statements: D1PreparedStatement[]): Promise<void> {
++  if (!statements.length) return;
++  const batch = (db as unknown as { batch?: (stmts: D1PreparedStatement[]) => Promise<unknown> }).batch;
++  if (typeof batch === 'function') {
++    await batch.call(db, statements);
++    return;
++  }
++  for (const stmt of statements) await stmt.run();
++}
+ 
+ async function fetchUiSheetRows(env: Env): Promise<{ token: string; rows: string[][] } | null> {
+   const token = await googleSheetsAccessToken(env).catch(() => null);
+```
+
 ## [ii-6point-checklist-prm214] Nâng cấp lệnh ii thường trực: prompt tương tác + checklist 6 điểm + regression /focus,/orangev2 + devcontainer
 <!-- coding-task id=ii-6point-checklist-prm214 -->
 

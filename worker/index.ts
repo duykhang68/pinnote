@@ -1728,7 +1728,11 @@ function base64urlEncode(data: string | Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+type GoogleTokenResult =
+  | { ok: true; token: string }
+  | { ok: false; reason: 'missing' | 'failed'; detail: string };
+
+async function googleSheetsAccessTokenDetailed(env: Env): Promise<GoogleTokenResult> {
   let email = env.GOOGLE_SA_CLIENT_EMAIL;
   let pem = env.GOOGLE_SA_PRIVATE_KEY?.replace(/\\n/g, '\n');
   if (env.GOOGLE_SHEETS_SA_JSON) {
@@ -1739,37 +1743,59 @@ async function googleSheetsAccessToken(env: Env): Promise<string | null> {
         pem = parsed.private_key.replace(/\\n/g, '\n');
       }
     } catch {
-      // Secret không phải JSON hợp lệ: rơi xuống cặp GOOGLE_SA_* bên dưới.
+      return { ok: false, reason: 'failed', detail: 'GOOGLE_SHEETS_SA_JSON không phải JSON hợp lệ.' };
     }
   }
-  if (!email || !pem) return null;
-  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    'pkcs8',
-    der,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
-    JSON.stringify({
-      iss: email,
-      scope: 'https://www.googleapis.com/auth/spreadsheets',
-      aud: 'https://oauth2.googleapis.com/token',
-      iat: now,
-      exp: now + 3600,
-    })
-  )}`;
-  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
-  const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
-  const resp = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-  });
-  const body = (await resp.json().catch(() => ({}))) as { access_token?: string };
-  return body.access_token ?? null;
+  if (!email || !pem) {
+    return { ok: false, reason: 'missing', detail: 'Chưa cấu hình secret GOOGLE_SHEETS_SA_JSON trên Pages.' };
+  }
+  try {
+    const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      der,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    const now = Math.floor(Date.now() / 1000);
+    const unsigned = `${base64urlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${base64urlEncode(
+      JSON.stringify({
+        iss: email,
+        scope: 'https://www.googleapis.com/auth/spreadsheets',
+        aud: 'https://oauth2.googleapis.com/token',
+        iat: now,
+        exp: now + 3600,
+      })
+    )}`;
+    const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+    const assertion = `${unsigned}.${base64urlEncode(new Uint8Array(signature))}`;
+    const resp = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+    });
+    const body = (await resp.json().catch(() => ({}))) as { access_token?: string; error?: string; error_description?: string };
+    if (!resp.ok || !body.access_token) {
+      return {
+        ok: false,
+        reason: 'failed',
+        detail: `Google token endpoint HTTP ${resp.status}${body.error_description ? `: ${body.error_description}` : body.error ? `: ${body.error}` : ''}`,
+      };
+    }
+    return { ok: true, token: body.access_token };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: 'failed',
+      detail: `Ký JWT thất bại: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+  const result = await googleSheetsAccessTokenDetailed(env);
+  return result.ok ? result.token : null;
 }
 
 /**
@@ -1784,48 +1810,90 @@ async function handleSyncUiTranslationsFromSheet(request: Request, env: Env): Pr
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
   if (!env.PINNOTE_DB) return json({ ok: false, error: 'D1 chưa cấu hình.' }, 503);
-  const token = await googleSheetsAccessToken(env).catch(() => null);
-  if (!token) {
-    return json(
-      { ok: false, error: 'Chưa cấu hình GOOGLE_SHEETS_SA_JSON (Pages secret).' },
-      503
-    );
-  }
-  const sheetResp = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
-    { headers: { authorization: `Bearer ${token}` } }
-  );
-  if (!sheetResp.ok) return json({ ok: false, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status}).` }, 502);
-  const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
-  const rows = sheetBody.values ?? [];
-  const statements: D1PreparedStatement[] = [];
-  let skipped = 0;
-  for (const cols of rows) {
-    const file = (cols[1] ?? '').trim();
-    const en = (cols[3] ?? '').trim();
-    let vi = (cols[4] ?? '').trim();
-    const note = (cols[5] ?? '').trim().slice(0, 500);
-    if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
-    if (vi.startsWith('giữ nguyên')) vi = en;
-    const scope = uiTranslationScopeOf(file);
-    const sourceKey = await uiTranslationSourceKey(en);
-    const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
-    statements.push(
-      env.PINNOTE_DB.prepare(
-        `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
-      ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
-    );
-    if (statements.length >= 500) {
-      for (const stmt of statements.splice(0, statements.length)) await stmt.run();
+  let stage = 'lấy Google access token';
+  try {
+    const tokenResult = await googleSheetsAccessTokenDetailed(env);
+    if (!tokenResult.ok) {
+      const status = tokenResult.reason === 'missing' ? 503 : 502;
+      return json({ ok: false, stage, error: tokenResult.detail }, status);
     }
+    stage = 'đọc Google Sheet';
+    const sheetResp = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${UI_TRANSLATIONS_SHEET_ID}/values/${encodeURIComponent('Sheet1!A2:F')}`,
+      { headers: { authorization: `Bearer ${tokenResult.token}` } }
+    );
+    if (!sheetResp.ok) {
+      const snippet = (await sheetResp.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+      return json(
+        { ok: false, stage, error: `Đọc Sheet thất bại (HTTP ${sheetResp.status})${snippet ? `: ${snippet}` : ''}` },
+        502
+      );
+    }
+    const sheetBody = (await sheetResp.json().catch(() => ({}))) as { values?: string[][] };
+    const rows = sheetBody.values ?? [];
+
+    stage = 'chuẩn hoá dòng dịch';
+    const statements: D1PreparedStatement[] = [];
+    let skipped = 0;
+    for (const cols of rows) {
+      const file = (cols[1] ?? '').trim();
+      const en = (cols[3] ?? '').trim();
+      let vi = (cols[4] ?? '').trim();
+      const note = (cols[5] ?? '').trim().slice(0, 500);
+      if (!en || !vi || vi.startsWith('#')) { skipped++; continue; }
+      if (vi.startsWith('giữ nguyên')) vi = en;
+      const scope = uiTranslationScopeOf(file);
+      const sourceKey = await uiTranslationSourceKey(en);
+      const status = note.includes('VERIFIED') ? 'VERIFIED' : 'AUTO';
+      statements.push(
+        env.PINNOTE_DB.prepare(
+          `INSERT INTO ui_translations (scope, source_key, en_text, vi_text, status, source_file, note)
+           VALUES (?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(scope, source_key) DO UPDATE SET en_text = excluded.en_text, vi_text = excluded.vi_text, status = excluded.status, source_file = excluded.source_file, note = excluded.note, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`
+        ).bind(scope, sourceKey, en, vi, status, file || null, note || null)
+      );
+      if (statements.length >= 100) {
+        stage = 'ghi D1 theo lô (batch 100)';
+        await runD1Statements(env.PINNOTE_DB, statements.splice(0, statements.length));
+        stage = 'chuẩn hoá dòng dịch';
+      }
+    }
+    stage = 'ghi D1 theo lô (batch 100)';
+    await runD1Statements(env.PINNOTE_DB, statements);
+    stage = 'bump version';
+    const version = await bumpUiVersion(env);
+    const updatedAt = new Date().toISOString();
+    return json({
+      ok: true,
+      syncedCount: rows.length - skipped,
+      upserted: rows.length - skipped,
+      skipped,
+      sheetRows: rows.length,
+      version,
+      updatedAt,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return json({ ok: false, stage, error: `Đồng bộ thất bại ở bước "${stage}": ${message}` }, 502);
   }
-  for (const stmt of statements) await stmt.run();
-  const version = await bumpUiVersion(env);
-  return json({ ok: true, sheetRows: rows.length, upserted: rows.length - skipped, skipped, version });
 }
 
+/**
+ * Ghi nhiều statement D1 bằng batch() theo lô để KHÔNG chạm giới hạn
+ * subrequest/CPU khi sync 700+ dòng trong một request (chạy .run() tuần tự
+ * 712 lần là nguyên nhân sync treo/lỗi trên production). Kiểu
+ * D1Database.batch chưa có trong workers-types của repo nên truy cập qua
+ * giao diện hẹp tự khai báo; runtime không có batch thì fallback tuần tự.
+ */
+async function runD1Statements(db: D1Database, statements: D1PreparedStatement[]): Promise<void> {
+  if (!statements.length) return;
+  const batch = (db as unknown as { batch?: (stmts: D1PreparedStatement[]) => Promise<unknown> }).batch;
+  if (typeof batch === 'function') {
+    await batch.call(db, statements);
+    return;
+  }
+  for (const stmt of statements) await stmt.run();
+}
 
 async function fetchUiSheetRows(env: Env): Promise<{ token: string; rows: string[][] } | null> {
   const token = await googleSheetsAccessToken(env).catch(() => null);

@@ -33,6 +33,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
   const [stats, setStats] = useState<I18nPayload['stats'] | null>(null);
   const [rows, setRows] = useState<I18nRow[]>([]);
   const [version, setVersion] = useState<string>('');
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [defaultLang, setDefaultLang] = useState<'en' | 'vi'>(() => getUiConfig().defaultLang);
   const [toggleEnabled, setToggleEnabled] = useState<boolean>(() => getUiConfig().toggleEnabled);
@@ -43,7 +44,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
 
   const load = useCallback(async () => {
     try {
-      const resp = await fetch('/api/i18n?scope=all');
+      const resp = await fetch('/api/i18n?scope=all', { cache: 'no-store' });
       if (!resp.ok) return;
       const json = (await resp.json()) as I18nPayload;
       setStats(json.stats ?? null);
@@ -72,19 +73,35 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
 
   const handleSyncNow = async () => {
     setBusy('sync');
+    setActionError(null);
     try {
       const resp = await withToken('/api/admin/i18n/sync', { method: 'POST' });
-      const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; upserted?: number; error?: string };
-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
+      const json = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        syncedCount?: number;
+        upserted?: number;
+        version?: string;
+        updatedAt?: string;
+        error?: string;
+      };
+      if (!resp.ok || !json.ok) {
+        const detail = `HTTP ${resp.status} — ${json.error ?? pick({ vi: 'Đồng bộ thất bại.', en: 'Sync failed.' })}`;
+        setActionError(detail);
+        onToast?.(detail);
+        return;
+      }
+      if (json.version) setVersion(json.version);
       onToast?.(
         pick({
-          vi: `Đã đồng bộ ${json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
-          en: `Synced ${json.upserted ?? 0} translations from Google Sheet to D1.`,
+          vi: `Đã đồng bộ ${json.syncedCount ?? json.upserted ?? 0} bản dịch từ Google Sheet vào D1.`,
+          en: `Synced ${json.syncedCount ?? json.upserted ?? 0} translations from Google Sheet to D1.`,
         })
       );
       await load();
     } catch (e) {
-      onToast?.(e instanceof Error ? e.message : 'Sync failed.');
+      const detail = e instanceof Error ? e.message : 'Sync failed.';
+      setActionError(detail);
+      onToast?.(detail);
     } finally {
       setBusy('');
     }
@@ -92,14 +109,17 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
 
   const handleClearCache = async () => {
     setBusy('clear');
+    setActionError(null);
     try {
       const resp = await withToken('/api/admin/i18n/clear-cache', { method: 'POST' });
       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; version?: string; error?: string };
-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
+      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Clear cache failed.'}`);
       if (json.version) setVersion(json.version);
       onToast?.(pick({ vi: 'Đã xóa cache (bump version) — frontend sẽ tải bản dịch mới nhất.', en: 'Cache cleared (version bumped) — the frontend will fetch the latest translations.' }));
     } catch (e) {
-      onToast?.(e instanceof Error ? e.message : 'Clear cache failed.');
+      const detail = e instanceof Error ? e.message : 'Clear cache failed.';
+      setActionError(detail);
+      onToast?.(detail);
     } finally {
       setBusy('');
     }
@@ -107,17 +127,20 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
 
   const handleSaveSettings = async () => {
     setBusy('settings');
+    setActionError(null);
     try {
       const resp = await withToken('/api/admin/i18n/settings', {
         method: 'POST',
         body: JSON.stringify({ defaultLang, toggleEnabled, adminMode }),
       });
       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
+      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Save failed.'}`);
       onToast?.(pick({ vi: 'Đã lưu cấu hình ngôn ngữ.', en: 'Language settings saved.' }));
       await load();
     } catch (e) {
-      onToast?.(e instanceof Error ? e.message : 'Save failed.');
+      const detail = e instanceof Error ? e.message : 'Save failed.';
+      setActionError(detail);
+      onToast?.(detail);
     } finally {
       setBusy('');
     }
@@ -133,7 +156,7 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
         body: JSON.stringify({ enText: row.en, viText, scope: row.scope }),
       });
       const json = (await resp.json().catch(() => ({}))) as { ok?: boolean; sheetSynced?: boolean; error?: string };
-      if (!resp.ok || !json.ok) throw new Error(json.error ?? `HTTP ${resp.status}`);
+      if (!resp.ok || !json.ok) throw new Error(`HTTP ${resp.status} — ${json.error ?? 'Save failed.'}`);
       setRows((prev) => prev.map((r) => (r.sourceKey === row.sourceKey ? { ...r, vi: viText, status: 'VERIFIED' as const } : r)));
       setStats((prev) => (prev ? { ...prev, verified: prev.verified + (row.status === 'AUTO' ? 1 : 0), auto: Math.max(0, prev.auto - (row.status === 'AUTO' ? 1 : 0)) } : prev));
       onToast?.(
@@ -143,7 +166,9 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
         })
       );
     } catch (e) {
-      onToast?.(e instanceof Error ? e.message : 'Save failed.');
+      const detail = e instanceof Error ? e.message : 'Save failed.';
+      setActionError(detail);
+      onToast?.(detail);
     } finally {
       setBusy('');
     }
@@ -201,6 +226,11 @@ export const AdminI18nSyncTab: React.FC<{ onToast?: (msg: string) => void }> = (
       </div>
 
       <div className="p-4 border-b border-[#DADCE0] flex flex-col gap-4">
+        {actionError && (
+          <div role="alert" className="border border-[#EA4335] bg-[#FCE8E6] px-3 py-2.5 text-xs font-semibold text-[#A50E0E] min-h-[44px] flex items-center">
+            {actionError}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
