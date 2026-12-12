@@ -6,9 +6,96 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T01:11:52.590Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T01:19:24.332Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-41d3e40",
+  "version": "v2026.12.12.29+388.41d3e40",
+  "publicVersion": "v2026.12.12.29",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 08:19:24 GMT+7",
+  "recordedAtIso": "2026-12-12T01:19:24.292Z",
+  "sha": "41d3e400fdc1f42dce0b34a9a269a2492b99ab06",
+  "shortSha": "41d3e40",
+  "ordinal": 388,
+  "runId": "48911916706",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48911916706",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 6,
+  "additions": 793,
+  "deletions": 80,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "448c1ce",
+    "type": "fix",
+    "scope": "i18n",
+    "label": "Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]",
+    "body": ""
+   },
+   {
+    "shortSha": "be2c235",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6403df9 [PRM-214] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "41d3e40",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0053 i18n sync fix [PRM-215]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 34,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 396,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0053-i18n-sync-fix-prm215.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminI18nSyncTab.tsx",
+    "additions": 42,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 109,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 135,
+    "deletions": 67
+   }
+  ],
+  "previousSha": "6403df928435e2ddce5accf9e49903d9d862a7c0"
+ },
  {
   "id": "deploy-6403df9",
   "version": "v2026.12.12.28+385.6403df9",
@@ -16405,6 +16492,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-41d3e40",
+  "version": "v2026.12.12.29",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Ngôn ngữ — Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]",
+  "titleEn": "I18n — Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]",
+  "changesVi": [
+   "Ngôn ngữ — Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]"
+  ],
+  "changesEn": [
+   "I18n — Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]"
+  ],
+  "sourceSha": "41d3e400fdc1f42dce0b34a9a269a2492b99ab06",
+  "sourceShortSha": "41d3e40"
+ },
  {
   "id": "auto-6403df9",
   "version": "v2026.12.12.28",

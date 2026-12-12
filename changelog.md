@@ -99,6 +99,39 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.29+388.41d3e40] — 3 commits lên production
+<!-- deploy-entry sha=41d3e400fdc1f42dce0b34a9a269a2492b99ab06 version=v2026.12.12.29+388.41d3e40 run=48911916706 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 08:19:24 GMT+7 (2026-12-12T01:19:24.292Z)
+- **Commit deploy:** `41d3e400fdc1f42dce0b34a9a269a2492b99ab06` (ordinal 388)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48911916706 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 6 file thay đổi · +793 / −80 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**fix**
+
+- `448c1ce` (i18n) Sync Now Sheet->D1 batch lô 100 + lỗi chi tiết theo stage + banner #EA4335 [PRM-215]
+
+**docs**
+
+- `be2c235` (changelog) record successful Cloudflare deploy 6403df9 [PRM-214] [skip ci]
+- `41d3e40` (techblog) publish 0053 i18n sync fix [PRM-215]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 34 | 0 |
+| M | `coding.md` | 396 | 0 |
+| A | `content/internal-techblog/0053-i18n-sync-fix-prm215.md` | 77 | 0 |
+| M | `src/components/admin/AdminI18nSyncTab.tsx` | 42 | 12 |
+| M | `src/lib/changelogData.generated.ts` | 109 | 1 |
+| M | `worker/index.ts` | 135 | 67 |
+
 ## [v2026.12.12.28+385.6403df9] — 3 commits lên production
 <!-- deploy-entry sha=6403df928435e2ddce5accf9e49903d9d862a7c0 version=v2026.12.12.28+385.6403df9 run=48911085557 -->
 
