@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.43+417.9b106f1] — 2 commits lên production
+<!-- deploy-entry sha=9b106f14348c3d702cd7ab6a1f2682407c4679d3 version=v2026.12.12.43+417.9b106f1 run=48933143461 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 11:53:14 GMT+7 (2026-12-12T04:53:14.087Z)
+- **Commit deploy:** `9b106f14348c3d702cd7ab6a1f2682407c4679d3` (ordinal 417)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48933143461 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +184 / −1 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `8b64455` (changelog) record successful Cloudflare deploy a9fd676 [PRM-222] [skip ci]
+- `9b106f1` (techblog) publish 0060 App Store Review Guidelines blog [PRM-222]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 38 | 0 |
+| A | `content/internal-techblog/0060-app-store-review-guidelines-blog-prm222.md` | 29 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 117 | 1 |
+
 ## [v2026.12.12.42+415.a9fd676] — 2 commits lên production
 <!-- deploy-entry sha=a9fd6761080c7366bda03cea0a14570ddec3810f version=v2026.12.12.42+415.a9fd676 run=48933090853 -->
 

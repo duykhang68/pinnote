@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:52:32.568Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:53:14.126Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-9b106f1",
+  "version": "v2026.12.12.43+417.9b106f1",
+  "publicVersion": "v2026.12.12.43",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:53:14 GMT+7",
+  "recordedAtIso": "2026-12-12T04:53:14.087Z",
+  "sha": "9b106f14348c3d702cd7ab6a1f2682407c4679d3",
+  "shortSha": "9b106f1",
+  "ordinal": 417,
+  "runId": "48933143461",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48933143461",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 184,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "8b64455",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy a9fd676 [PRM-222] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "9b106f1",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0060 App Store Review Guidelines blog [PRM-222]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0060-app-store-review-guidelines-blog-prm222.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 117,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "a9fd6761080c7366bda03cea0a14570ddec3810f"
+ },
  {
   "id": "deploy-a9fd676",
   "version": "v2026.12.12.42+415.a9fd676",
