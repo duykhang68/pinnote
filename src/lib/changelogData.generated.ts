@@ -6,9 +6,288 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T13:03:53.576Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T13:32:50.853Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-2401d50",
+  "version": "v2026.12.12.65+465.2401d50",
+  "publicVersion": "v2026.12.12.65",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 20:32:50 GMT+7",
+  "recordedAtIso": "2026-12-12T13:32:50.819Z",
+  "sha": "2401d50a7f8edfb64b609d1d0ec11a45b35d330d",
+  "shortSha": "2401d50",
+  "ordinal": 465,
+  "runId": "48980243596",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48980243596",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 38,
+  "additions": 5603,
+  "deletions": 2504,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "2401d50",
+    "type": "feat",
+    "scope": "pet-club",
+    "label": "remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /pet-club [PRM-233]",
+    "body": "- /word-break/labubu + /pet-club: every character unlocks for free at a fixed,\npublished Word-Break retention milestone (D1 retention_balances.total_seconds,\nread via GET /api/retention/status). No random draws, no paid tiers/odds,\nmilestones never deduct time (hint exchange untouched).\n- Remove blind bags, golden windows, mystery shards, pity/streak tickets,\nPro gift box and tier-based drop rates; deterministic starter pet.\n- Remove Pet Club VIP Care Pass Polar plans (petclub-half-year/full-year) from\nworker, dev server, client config, monetization allowlist, /api/auth/me and\nwrangler vars;…"
+   },
+   {
+    "shortSha": "14c011f",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy a2ac66f [PRM-232] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "667f61b",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0070 CLS header hotfix [PRM-232] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": ".env.example",
+    "additions": 0,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "LOCALE.tsv",
+    "additions": 0,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "README.md",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 4822,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0070-cls-header-hotfix-prm232.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/og/pet-club.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "scripts/audit-locale.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "scripts/generate_og_images.py",
+    "additions": 5,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "server.ts",
+    "additions": 1,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 10,
+    "deletions": 64
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 0,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/HomeLandingView.tsx",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/LabubuPetCuddle.tsx",
+    "additions": 114,
+    "deletions": 387
+   },
+   {
+    "status": "M",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 154,
+    "deletions": 661
+   },
+   {
+    "status": "M",
+    "path": "src/components/WordBreakGame.tsx",
+    "additions": 2,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminChangelogTechOps.tsx",
+    "additions": 3,
+    "deletions": 57
+   },
+   {
+    "status": "M",
+    "path": "src/components/admin/AdminUsersPayments.tsx",
+    "additions": 1,
+    "deletions": 19
+   },
+   {
+    "status": "A",
+    "path": "src/hooks/useWordBreakRetentionTotal.ts",
+    "additions": 49,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 9,
+    "deletions": 27
+   },
+   {
+    "status": "M",
+    "path": "src/lib/authRole.ts",
+    "additions": 0,
+    "deletions": 8
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/labubuGame.ts",
+    "additions": 59,
+    "deletions": 313
+   },
+   {
+    "status": "M",
+    "path": "src/lib/monetizationTracking.ts",
+    "additions": 1,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/catalog.ts",
+    "additions": 46,
+    "deletions": 64
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/copy.ts",
+    "additions": 0,
+    "deletions": 19
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/engine.ts",
+    "additions": 10,
+    "deletions": 235
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/storage.ts",
+    "additions": 94,
+    "deletions": 473
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarClient.ts",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/polarConfig.ts",
+    "additions": 1,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/wordBreakScore.ts",
+    "additions": 2,
+    "deletions": 43
+   },
+   {
+    "status": "M",
+    "path": "src/types/admin.ts",
+    "additions": 0,
+    "deletions": 10
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 17,
+    "deletions": 55
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 0,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "a2ac66fff6ed7cc846b864ecf789a06659d68592"
+ },
  {
   "id": "deploy-a2ac66f",
   "version": "v2026.12.12.64+462.a2ac66f",
@@ -19176,6 +19455,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-2401d50",
+  "version": "v2026.12.12.65",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Pet-club — remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /p…",
+  "titleEn": "Pet-club — remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /p…",
+  "changesVi": [
+   "Pet-club — remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /pet-club [PRM-233]"
+  ],
+  "changesEn": [
+   "Pet-club — remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /pet-club [PRM-233]"
+  ],
+  "sourceSha": "2401d50a7f8edfb64b609d1d0ec11a45b35d330d",
+  "sourceShortSha": "2401d50"
+ },
  {
   "id": "auto-a2ac66f",
   "version": "v2026.12.12.64",

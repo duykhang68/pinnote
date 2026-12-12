@@ -99,6 +99,91 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.65+465.2401d50] — 3 commits lên production
+<!-- deploy-entry sha=2401d50a7f8edfb64b609d1d0ec11a45b35d330d version=v2026.12.12.65+465.2401d50 run=48980243596 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 20:32:50 GMT+7 (2026-12-12T13:32:50.819Z)
+- **Commit deploy:** `2401d50a7f8edfb64b609d1d0ec11a45b35d330d` (ordinal 465)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48980243596 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 38 file thay đổi · +5603 / −2504 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `2401d50` (pet-club) remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /pet-club [PRM-233]
+
+**docs**
+
+- `14c011f` (changelog) record successful Cloudflare deploy a2ac66f [PRM-232] [skip ci]
+- `667f61b` (techblog) publish 0070 CLS header hotfix [PRM-232] [skip ci]
+
+Chi tiết từ body commit `667f61b`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `2401d50`:
+
+- - /word-break/labubu + /pet-club: every character unlocks for free at a fixed,
+- published Word-Break retention milestone (D1 retention_balances.total_seconds,
+- read via GET /api/retention/status). No random draws, no paid tiers/odds,
+- milestones never deduct time (hint exchange untouched).
+- - Remove blind bags, golden windows, mystery shards, pity/streak tickets,
+- Pro gift box and tier-based drop rates; deterministic starter pet.
+- - Remove Pet Club VIP Care Pass Polar plans (petclub-half-year/full-year) from
+- worker, dev server, client config, monetization allowlist, /api/auth/me and
+- wrangler vars; webhook ignores retired/unknown products (never revokes Pro).
+- - Admin: drop Blind Box tickets/grants, golden-window flag & editor; VietQR
+- approvals no longer grant game items.
+- - Home/SEO/OG/README/LOCALE copy updated; arch:sync.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 0 | 2 |
+| M | `LOCALE.tsv` | 0 | 8 |
+| M | `README.md` | 3 | 3 |
+| M | `architecture.md` | 4 | 4 |
+| M | `changelog.md` | 36 | 0 |
+| M | `coding.md` | 4822 | 0 |
+| A | `content/internal-techblog/0070-cls-header-hotfix-prm232.md` | 47 | 0 |
+| M | `public/og/pet-club.png` | binary | binary |
+| M | `scripts/audit-locale.mjs` | 1 | 1 |
+| M | `scripts/generate_og_images.py` | 5 | 5 |
+| M | `scripts/og-routes.json` | 3 | 3 |
+| M | `server.ts` | 1 | 6 |
+| M | `src/App.tsx` | 10 | 64 |
+| M | `src/components/AdminZoneView.tsx` | 0 | 3 |
+| M | `src/components/HomeLandingView.tsx` | 4 | 4 |
+| M | `src/components/LabubuPetCuddle.tsx` | 114 | 387 |
+| M | `src/components/PetClubView.tsx` | 154 | 661 |
+| M | `src/components/WordBreakGame.tsx` | 2 | 3 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 57 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 1 | 19 |
+| A | `src/hooks/useWordBreakRetentionTotal.ts` | 49 | 0 |
+| M | `src/lib/adminStore.ts` | 9 | 27 |
+| M | `src/lib/authRole.ts` | 0 | 8 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+| M | `src/lib/labubuGame.ts` | 59 | 313 |
+| M | `src/lib/monetizationTracking.ts` | 1 | 7 |
+| M | `src/lib/petClub/catalog.ts` | 46 | 64 |
+| M | `src/lib/petClub/copy.ts` | 0 | 19 |
+| M | `src/lib/petClub/engine.ts` | 10 | 235 |
+| M | `src/lib/petClub/storage.ts` | 94 | 473 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 1 | 7 |
+| M | `src/lib/seoEngine.ts` | 4 | 4 |
+| M | `src/lib/wordBreakScore.ts` | 2 | 43 |
+| M | `src/types/admin.ts` | 0 | 10 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 17 | 55 |
+| M | `wrangler.jsonc` | 0 | 3 |
+
 ## [v2026.12.12.64+462.a2ac66f] — 2 commits lên production
 <!-- deploy-entry sha=a2ac66fff6ed7cc846b864ecf789a06659d68592 version=v2026.12.12.64+462.a2ac66f run=48977505336 -->
 
