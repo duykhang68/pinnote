@@ -51,6 +51,861 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [PRM-231] Admin Zone: trang Doanh thu Polar & Đối soát D1 (dữ liệu thật, không fallback)
+<!-- coding-task id=PRM-231 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 18:31:01 GMT+7 (2026-12-12T11:31:01.794Z)
+- **HEAD lúc ghi:** `6a115f133c893ec1e44180907f91d42894299f57` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +598 / −17 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Admin Zone: Polar Revenue & D1 Reconciliation page (real data, no fallback)
+- **VI:** Thêm tab API Hub → Doanh thu Polar (/admin/revenue) đọc thẳng Polar API (/v1/metrics + /v1/orders) qua endpoint mới GET /api/admin/polar/revenue (Admin SSO Bearer) và đối chiếu với sổ D1 polar_payments: KPI gộp/thuần/đơn/AOV/checkout/MRR, doanh thu theo gói, bảng đối soát từng cặp order⇄ledger kèm mã lỗi (MISSING_IN_LEDGER, GRANT_MISSING, REFUND_NOT_APPLIED, AMOUNT_MISMATCH…), bảng giao dịch + xuất CSV. Khi thiếu POLAR_ACCESS_TOKEN hoặc API lỗi, panel hiện mã lỗi thật thay vì số ước lượng.
+- **EN:** Adds API Hub → Polar Revenue (/admin/revenue): reads the live Polar API (/v1/metrics + /v1/orders) through the new GET /api/admin/polar/revenue endpoint (Admin SSO Bearer) and reconciles it with the D1 polar_payments ledger: gross/net/orders/AOV/checkout/MRR KPIs, revenue by plan, an order⇄ledger reconciliation table with issue codes (MISSING_IN_LEDGER, GRANT_MISSING, REFUND_NOT_APPLIED, AMOUNT_MISMATCH…), a transactions table and CSV export. When POLAR_ACCESS_TOKEN is missing or the API errors, the panel shows the real error code instead of estimated numbers.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 5 | 3 |
+| M | `src/components/AdminZoneView.tsx` | 27 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 4 | 3 |
+| M | `src/lib/adminStore.ts` | 1 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 557 | 5 |
+| A? | `src/components/admin/AdminRevenuePolarTab.tsx` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index b26ce07..cfadade 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T10:53:49.989Z
++Last Synced At: 2026-12-12T11:29:33.199Z
+ Sync Mode: MANUAL
+-Commit SHA: 6c2863a27824
++Commit SHA: 6a115f133c89
+ Scope: LOCAL + GLOBAL
+-Content Hash: fda82c12378540d6
++Content Hash: 76e0bd0c88e6582a
+ 
+ ## ASCII Sitemap
+ 
+@@ -61,6 +61,7 @@ Admin-only routes
+   /admin/ops
+   /admin/payments
+   /admin/promo-codes
++  /admin/revenue
+   /admin/sitemap
+   /admin/studio
+   /admin/tech-blog
+@@ -79,6 +80,7 @@ Worker API routes
+   POST   /api/admin/i18n/sync
+   ANY    /api/admin/internal-techblog
+   GET    /api/admin/monetization-funnel
++  GET    /api/admin/polar/revenue
+   GET    /api/analytics/brand
+   GET    /api/analytics/routes
+   GET    /api/auth/me
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 98cb6ed..8083a58 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -59,6 +59,7 @@ import { AdminSitemapTab } from './admin/AdminSitemapTab';
+ import { AdminSeoInsightsTab } from './admin/AdminSeoInsightsTab';
+ import { AdminRouteTrackingTab } from './admin/AdminRouteTrackingTab';
+ import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
++import { AdminRevenuePolarTab } from './admin/AdminRevenuePolarTab';
+ import { AdminI18nSyncTab } from './admin/AdminI18nSyncTab';
+ import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+@@ -76,7 +77,7 @@ import type { GuideDownloadAnalyticsSummary } from '../types/userGuide';
+ 
+ type AdminPillarId = 'content-studio' | 'api-dashboard' | 'people' | 'ads-ops';
+ type ContentSubView = 'studio' | 'changelog' | 'internal-changelog' | 'internal-techblog' | 'tech-notes' | 'tech-blog' | 'sitemap' | 'promo-codes';
+-type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel' | 'i18n';
++type ApiSubView = 'api-ops' | 'analytics' | 'audit' | 'seo-insights' | 'route-tracking' | 'architecture' | 'funnel' | 'revenue' | 'i18n';
+ type PeopleSubView = 'users' | 'payments';
+ type AdsOpsSubView = 'ads' | 'ad-spots' | 'ops';
+ 
+@@ -368,6 +369,12 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+         setActivePillar('api-dashboard');
+         setApiView('funnel');
+         break;
++      case 'revenue':
++      case 'api/revenue':
++      case 'polar-revenue':
++        setActivePillar('api-dashboard');
++        setApiView('revenue');
++        break;
+       case 'i18n':
+       case 'api/i18n':
+         setActivePillar('api-dashboard');
+@@ -430,6 +437,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       'seo-insights': { vi: 'Thông tin SEO', en: 'SEO insights' },
+       'route-tracking': { vi: 'Thống kê Tracking Link', en: 'Route Tracking' },
+       funnel: { vi: 'Phễu Monetization', en: 'Monetization Funnel' },
++      revenue: { vi: 'Doanh thu Polar', en: 'Polar Revenue' },
+       i18n: { vi: 'Đa ngôn ngữ (D1)', en: 'Localization (D1)' },
+       users: { vi: 'Người dùng', en: 'Users' },
+       payments: { vi: 'Thanh toán', en: 'Payments' },
+@@ -599,6 +607,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     { id: 'payments', label: pick('Duyệt kích hoạt thanh toán', 'Activation Approvals'), keywords: 'thanh toan payment duyet don hang pending orders', action: () => { setActivePillar('people'); setPeopleView('payments'); pushAdminSlug('payments'); } },
+     { id: 'analytics', label: pick('Phân tích & SEO', 'Analytics & SEO'), keywords: 'phan tich analytics seo traffic', action: () => { setActivePillar('api-dashboard'); setApiView('analytics'); pushAdminSlug('api/analytics'); } },
+     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
++    { id: 'revenue', label: pick('Doanh thu Polar & đối soát D1', 'Polar Revenue & D1 Reconciliation'), keywords: 'doanh thu revenue polar orders don hang doi soat reconcile metrics payout hoan tien refund', action: () => { setActivePillar('api-dashboard'); setApiView('revenue'); pushAdminSlug('revenue'); } },
+     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+     { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
+     { id: 'i18n', label: pick('Đa ngôn ngữ (D1) — đồng bộ Sheet → D1', 'Localization (D1) — sync Sheet → D1'), keywords: 'da ngon ngu locale i18n dich ui_translations google sheet sync dong bo', action: () => { setActivePillar('api-dashboard'); setApiView('i18n'); pushAdminSlug('api/i18n'); } },
+@@ -1034,6 +1043,19 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <BarChart3 className="w-3.5 h-3.5" />
+               <span>{pick('Phễu Monetization', 'Monetization Funnel')}</span>
+             </button>
++            <button
++              type="button"
++              onClick={() => { setApiView('revenue'); pushAdminSlug('revenue'); }}
++              aria-pressed={apiView === 'revenue'}
++              className={`min-h-[44px] px-2.5 text-[11px] font-bold inline-flex items-center gap-1.5 border cursor-pointer ${
++                apiView === 'revenue'
++                  ? 'bg-[#4285F4] text-white border-[#4285F4]'
++                  : 'bg-white text-[#5F6368] border-[#DADCE0] hover:text-[#202124]'
++              }`}
++            >
++              <CreditCard className="w-3.5 h-3.5" />
++              <span>{pick('Doanh thu Polar', 'Polar Revenue')}</span>
++            </button>
+             <button
+               type="button"
+               onClick={() => { setApiView('i18n'); pushAdminSlug('api/i18n'); }}
+@@ -1272,6 +1294,10 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+           <AdminMonetizationFunnelTab locale={locale} />
+         )}
+ 
++        {activePillar === 'api-dashboard' && apiView === 'revenue' && (
++          <AdminRevenuePolarTab locale={locale} />
++        )}
++
+         {activePillar === 'api-dashboard' && apiView === 'i18n' && (
+           <AdminI18nSyncTab onToast={onToast} />
+         )}
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index 2c02dde..24fbd2f 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -37,6 +37,7 @@ import {
+ } from '../../lib/analyticsInjector';
+ 
+ const DEFAULT_GSC_PROPERTY = 'https://shday.app';
++const DEFAULT_GSC_SA_EMAIL = 'shday-seo-dashboard@shday-cloudplayer.iam.gserviceaccount.com';
+ const SA_EMAIL_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}@[a-z0-9][a-z0-9-]{0,62}\.iam\.gserviceaccount\.com$/i;
+ 
+ /** Server-verified GSC state — "connected" only ever comes from the API. */
+@@ -82,7 +83,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   );
+   const [ga4Input, setGa4Input] = useState(adminState.analyticsConfig.ga4MeasurementId);
+   const [gscEmailInput, setGscEmailInput] = useState(
+-    adminState.analyticsConfig.gscServiceAccountEmail ?? ''
++    adminState.analyticsConfig.gscServiceAccountEmail || DEFAULT_GSC_SA_EMAIL
+   );
+   const [gscPropertyInput, setGscPropertyInput] = useState(
+     adminState.analyticsConfig.gscPropertyUrl || DEFAULT_GSC_PROPERTY
+@@ -150,7 +151,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   }, []);
+ 
+   const handleVerifyGsc = async () => {
+-    const email = gscEmailInput.trim().toLowerCase();
++    const email = (gscEmailInput.trim() || DEFAULT_GSC_SA_EMAIL).toLowerCase();
+     const property = gscPropertyInput.trim() || DEFAULT_GSC_PROPERTY;
+     if (!SA_EMAIL_PATTERN.test(email)) {
+       setGscState((prev) => ({ ...prev, phase: prev.phase === 'connected' ? 'connected' : 'disconnected', message: pick({ vi: 'Email Service Account không đúng định dạng …@….iam.gserviceaccount.com.', en: 'The Service Account email must look like …@….iam.gserviceaccount.com.' }) }));
+@@ -500,7 +501,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+                 spellCheck={false}
+                 value={gscEmailInput}
+                 onChange={(e) => setGscEmailInput(e.target.value)}
+-                placeholder="ten-sa@ten-project.iam.gserviceaccount.com"
++                placeholder={DEFAULT_GSC_SA_EMAIL}
+                 className="flex-1 min-w-0 min-h-[38px] px-2.5 font-mono-num text-xs bg-[#F8F9FA] text-[#202124] border border-[#DADCE0]"
+               />
+               <button
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index bbc01c6..d0aceeb 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -543,7 +543,7 @@ export function createInitialAdminState(): AdminStoreState {
+     analyticsConfig: {
+       ga4MeasurementId: '',
+       gscVerificationToken: '',
+-      gscServiceAccountEmail: '',
++      gscServiceAccountEmail: 'shday-seo-dashboard@shday-cloudplayer.iam.gserviceaccount.com',
+       gscPropertyUrl: 'https://shday.app',
+       lastSavedAt: null,
+     },
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 3e2eb0f..d74395f 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T10:53:49.989Z",
++  "generatedAt": "2026-12-12T11:29:33.199Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "6c2863a27824",
+-  "contentHash": "fda82c12378540d6"
++  "commitSha": "6a115f133c89",
++  "contentHash": "76e0bd0c88e6582a"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T10:53:49.989Z\nSync Mode: MANUAL\nCommit SHA: 6c2863a27824\nScope: LOCAL + GLOBAL\nContent Hash: fda82c12378540d6\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T11:29:33.199Z\nSync Mode: MANUAL\nCommit SHA: 6a115f133c89\nScope: LOCAL + GLOBAL\nContent Hash: 76e0bd0c88e6582a\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 0ac3c8c..3d89bf6 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -86,6 +86,7 @@ export interface Env {
+   POLAR_PRODUCT_DAILY_LIMIT?: string;
+   POLAR_PRODUCT_PETCLUB_HALF_YEAR?: string;
+   POLAR_PRODUCT_PETCLUB_FULL_YEAR?: string;
++  POLAR_PRODUCT_WORDBREAK_LIFETIME?: string;
+   POLAR_CHECKOUT_LINK_MONTHLY?: string;
+   POLAR_CHECKOUT_LINK_YEARLY?: string;
+   POLAR_CHECKOUT_LINK_PACK_3?: string;
+@@ -393,13 +394,14 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
+ }
+ 
+ // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
+-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
+-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
++type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year' | 'wordbreak-lifetime';
++const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year', 'wordbreak-lifetime'];
+ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
+   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
+   'petclub-half-year': 'Pet Club · 180 days', 'petclub-full-year': 'Pet Club · 365 days',
++  'wordbreak-lifetime': 'Lifetime',
+ };
+-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24 };
++const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24, 'wordbreak-lifetime': 29.99 };
+ 
+ // PRM-153: entitlement resolution straight from D1 — the single source of
+ // truth shared by /api/auth/me, the vault writer and the sync endpoints.
+@@ -461,7 +463,7 @@ async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInf
+ // window end (never lifetime); monthly renews extend from the current
+ // expiry when still valid, otherwise from now.
+ function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
+-  if (planId === 'lifetime') return null;
++  if (planId === 'lifetime' || planId === 'wordbreak-lifetime') return null;
+   if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
+   const days = planId === 'monthly' ? 32
+     : planId === 'petclub-half-year' ? 180
+@@ -482,6 +484,7 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
+     case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+     case 'petclub-half-year': return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
+     case 'petclub-full-year': return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
++    case 'wordbreak-lifetime': return env.POLAR_PRODUCT_WORDBREAK_LIFETIME?.trim() ?? '';
+   }
+ }
+ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+@@ -494,6 +497,7 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+     case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
+     case 'petclub-half-year': return '';
+     case 'petclub-full-year': return '';
++    case 'wordbreak-lifetime': return '';
+   }
+ }
+ function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
+@@ -509,6 +513,7 @@ function polarReadiness(env: Env) {
+     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
+     'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+     'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR', 'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
++    'wordbreak-lifetime': 'POLAR_PRODUCT_WORDBREAK_LIFETIME',
+   };
+   const products = {} as Record<PolarPlanId, boolean>;
+   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
+@@ -1063,6 +1068,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+   }
+   const appBase = (env.APP_BASE_URL?.trim() || new URL(request.url).origin).replace(/\/+$/, '');
+   const apiBase = (env.POLAR_API_BASE_URL?.trim() || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')).replace(/\/+$/, '');
++  const successPath = planId.startsWith('petclub-') ? '/pet-club' : planId.startsWith('wordbreak-') ? '/word-break' : '/checkout';
+   let payload: { id?: string; url?: string } | null = null;
+   try {
+     const upstream = await fetch(`${apiBase}/v1/checkouts`, {
+@@ -1070,7 +1076,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         products: [productId],
+-        success_url: `${appBase}${planId.startsWith('petclub-') ? '/pet-club' : '/checkout'}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
++        success_url: `${appBase}${successPath}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+         customer_email: who.email,
+         external_customer_id: who.sub,
+         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
+@@ -2400,6 +2406,551 @@ async function handleAdminMonetizationFunnel(request: Request, env: Env, url: UR
+     return err(500, 'MONETIZATION_FUNNEL_FAILED', 'Không đọc được dữ liệu phễu monetization.', 'Could not read monetization funnel data.');
+   }
+ }
++// ---------------------------------------------------------------------------
++// Admin: Polar revenue & reconciliation — /api/admin/polar/revenue
++// Auth: Admin SSO Bearer (401 unauthenticated, 403 non-admin).
++// Sources are real only — no mock / placeholder numbers:
++//   1. Polar API (POLAR_ACCESS_TOKEN, scopes orders:read + metrics:read):
++//      /v1/metrics (dashboard-equivalent totals + periods) and /v1/orders
++//      (transaction rows with IDs, statuses, amounts, product, checkout).
++//   2. D1 pinnotedb.polar_payments: the webhook ledger — what actually granted
++//      access. Reconciled against Polar by order_id, then checkout_id.
++// Every section carries its own status/code, so a missing scope or an
++// unreachable API is reported as unavailable instead of fabricated data.
++// ---------------------------------------------------------------------------
++const POLAR_REVENUE_MAX_DAYS = 92;
++const POLAR_ORDERS_MAX_PAGES = 10; // ≤ 1,000 orders per window
++const POLAR_REVENUE_INTERVALS = new Set(['day', 'week', 'month']);
++
++interface PolarApiOrder {
++  id: string;
++  created_at: string;
++  status: string;
++  paid: boolean;
++  subtotal_amount: number;
++  discount_amount: number;
++  net_amount: number;
++  tax_amount: number;
++  total_amount: number;
++  refunded_amount: number;
++  refunded_tax_amount: number;
++  currency: string;
++  billing_reason: string;
++  platform_fee_amount?: number;
++  platform_fee_currency?: string | null;
++  invoice_number?: string | null;
++  checkout_id?: string | null;
++  subscription_id?: string | null;
++  customer?: { email?: string | null; name?: string | null } | null;
++  product?: { id?: string; name?: string | null; is_recurring?: boolean } | null;
++  product_id?: string | null;
++}
++
++interface PolarApiMetricsPeriod {
++  timestamp: string;
++  orders?: number | null;
++  revenue?: number | null;
++  net_revenue?: number | null;
++  cumulative_revenue?: number | null;
++  net_cumulative_revenue?: number | null;
++  average_order_value?: number | null;
++  net_average_order_value?: number | null;
++  checkouts?: number | null;
++  succeeded_checkouts?: number | null;
++  one_time_products?: number | null;
++  one_time_products_revenue?: number | null;
++  one_time_products_net_revenue?: number | null;
++  new_subscriptions?: number | null;
++  new_subscriptions_revenue?: number | null;
++  new_subscriptions_net_revenue?: number | null;
++  renewed_subscriptions?: number | null;
++  renewed_subscriptions_revenue?: number | null;
++  renewed_subscriptions_net_revenue?: number | null;
++  canceled_subscriptions?: number | null;
++  active_subscriptions?: number | null;
++  monthly_recurring_revenue?: number | null;
++}
++
++type PolarFetchResult<T> =
++  | { ok: true; data: T }
++  | { ok: false; status: number | null; code: string };
++
++function polarErrorCode(status: number): string {
++  if (status === 401) return 'TOKEN_INVALID';
++  if (status === 403) return 'SCOPE_MISSING';
++  if (status === 404) return 'NOT_FOUND';
++  if (status === 422) return 'BAD_REQUEST';
++  if (status === 429) return 'RATE_LIMITED';
++  return `HTTP_${status}`;
++}
++
++async function polarApiGet<T>(
++  apiBase: string,
++  token: string,
++  apiPath: string,
++  params: Record<string, string>,
++): Promise<PolarFetchResult<T>> {
++  const qs = new URLSearchParams(params).toString();
++  try {
++    const resp = await fetch(`${apiBase}${apiPath}${qs ? `?${qs}` : ''}`, {
++      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
++    });
++    if (!resp.ok) return { ok: false, status: resp.status, code: polarErrorCode(resp.status) };
++    return { ok: true, data: (await resp.json()) as T };
++  } catch {
++    return { ok: false, status: null, code: 'NETWORK' };
++  }
++}
++
++// Per-isolate organization cache keyed by API base + token hash-free prefix:
++// the token itself never leaves this module.
++let polarOrgCache: { key: string; id: string | null } | null = null;
++
++async function polarResolveOrganizationId(apiBase: string, token: string): Promise<string | null> {
++  const key = `${apiBase}|${token.slice(-8)}`;
++  if (polarOrgCache?.key === key) return polarOrgCache.id;
++  try {
++    const resp = await fetch(`${apiBase}/v1/organizations/?limit=1`, {
++      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
++    });
++    if (!resp.ok) return null;
++    const body = (await resp.json()) as { items?: Array<{ id?: string }> };
++    const id = body.items?.[0]?.id ?? null;
++    polarOrgCache = { key, id };
++    return id;
++  } catch {
++    return null;
++  }
++}
++
++interface PolarRevenueLedgerRow {
++  id: string;
++  checkout_id: string | null;
++  order_id: string | null;
++  event_type: string;
++  user_email: string;
++  plan_id: string;
++  plan_tier: string;
++  amount_usd: number | null;
++  currency: string | null;
++  status: string;
++  granted: number;
++  created_at: string;
++  updated_at: string;
++  expires_at: string | null;
++  revoked_at: string | null;
++}
++
++interface PolarRevenueIssue {
++  code: string;
++  severity: 'high' | 'medium' | 'low';
++}
++
++interface PolarRevenueReconRow {
++  key: string;
++  orderId: string | null;
++  checkoutId: string | null;
++  createdAt: string;
++  polarStatus: string | null;
++  ledgerStatus: string | null;
++  granted: number | null;
++  planId: string | null;
++  productName: string | null;
++  customerEmail: string | null;
++  currency: string;
++  totalCents: number | null;
++  netCents: number | null;
++  refundedCents: number | null;
++  ledgerAmountUsd: number | null;
++  billingReason: string | null;
++  issues: PolarRevenueIssue[];
++}
++
++function polarLedgerStatusIssue(polarStatus: string, ledgerStatus: string): PolarRevenueIssue | null {
++  if (polarStatus === 'paid') {
++    if (ledgerStatus === 'paid') return null;
++    if (ledgerStatus === 'pending') return { code: 'GRANT_MISSING', severity: 'high' };
++    return { code: 'STATUS_MISMATCH', severity: 'high' };
++  }
++  if (polarStatus === 'partially_refunded' || polarStatus === 'refunded') {
++    if (ledgerStatus === 'refunded' || ledgerStatus === 'revoked') return null;
++    return { code: 'REFUND_NOT_APPLIED', severity: 'high' };
++  }
++  if (polarStatus === 'void') {
++    return ledgerStatus === 'paid' ? { code: 'VOID_STILL_GRANTED', severity: 'high' } : null;
++  }
++  // pending / draft: a still-pending ledger row is consistent; a paid ledger
++  // row without a completed Polar order is worth a manual look.
++  return ledgerStatus === 'paid' ? { code: 'PAID_WITHOUT_POLAR_ORDER', severity: 'medium' } : null;
++}
++
++async function handleAdminPolarRevenue(request: Request, env: Env, url: URL): Promise<Response> {
++  const denied = await requireAdmin(request, env);
++  if (denied) return denied;
++  if (!env.PINNOTE_DB) return noDb();
++  const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
++  if (!token) {
++    return err(503, 'POLAR_NOT_CONFIGURED',
++      'Chưa cấu hình POLAR_ACCESS_TOKEN trên Pages secrets — không có nguồn dữ liệu doanh thu Polar.',
++      'POLAR_ACCESS_TOKEN is not configured on Pages secrets — no Polar revenue source available.');
++  }
++
++  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
++  const todayGmt7 = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
++  const to = isDate(url.searchParams.get('to') || '') ? String(url.searchParams.get('to')) : todayGmt7;
++  const fromParam = url.searchParams.get('from') || '';
++  const fromDefault = new Date(Date.parse(`${to}T00:00:00Z`) - 29 * 86400_000).toISOString().slice(0, 10);
++  const from = isDate(fromParam) ? fromParam : fromDefault;
++  const intervalParam = url.searchParams.get('interval') || 'day';
++  const interval = POLAR_REVENUE_INTERVALS.has(intervalParam) ? intervalParam : 'day';
++  const fromMs = Date.parse(`${from}T00:00:00Z`);
++  const toMs = Date.parse(`${to}T00:00:00Z`);
++  if (fromMs > toMs) {
++    return err(400, 'INVALID_RANGE', 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.', 'Start date must be on or before the end date.');
++  }
++  const days = Math.round((toMs - fromMs) / 86400_000) + 1;
++  if (days > POLAR_REVENUE_MAX_DAYS) {
++    return err(400, 'RANGE_TOO_LARGE',
++      `Khoảng thời gian tối đa ${POLAR_REVENUE_MAX_DAYS} ngày mỗi lần đối soát.`,
++      `The reconciliation window is limited to ${POLAR_REVENUE_MAX_DAYS} days.`);
++  }
++
++  const apiBase = (env.POLAR_API_BASE_URL?.trim()
++    || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')
++  ).replace(/\/+$/, '');
++  const organizationId = await polarResolveOrganizationId(apiBase, token);
++  const orgParams: Record<string, string> = organizationId ? { organization_id: organizationId } : {};
++
++  // Polar API reads run in parallel; each one fails independently.
++  const [metricsRes, ordersRes] = await Promise.all([
++    polarApiGet<{ periods?: PolarApiMetricsPeriod[]; totals?: PolarApiMetricsPeriod }>(apiBase, token, '/v1/metrics/', {
++      start_date: from, end_date: to, timezone: 'Asia/Ho_Chi_Minh', interval, ...orgParams,
++    }),
++    (async (): Promise<{ pages: number; truncated: boolean; items: PolarApiOrder[] } & (
++      | { ok: true; totalCount: number | null }
++      | { ok: false; status: number | null; code: string }
++    )> => {
++      const items: PolarApiOrder[] = [];
++      let pages = 0;
++      let totalCount: number | null = null;
++      for (let page = 1; page <= POLAR_ORDERS_MAX_PAGES; page++) {
++        const res = await polarApiGet<{ items?: PolarApiOrder[]; pagination?: { total_count?: number; max_page?: number } }>(
++          apiBase, token, '/v1/orders/', {
++            limit: '100',
++            page: String(page),
++            sorting: '-created_at',
++            created_after: `${from}T00:00:00.000Z`,
++            created_before: `${to}T23:59:59.999Z`,
++            ...orgParams,
++          },
++        );
++        if (!res.ok) {
++          if (page === 1) return { ok: false, status: res.status, code: res.code, pages, truncated: false, items };
++          break;
++        }
++        pages = page;
++        const rows = res.data.items ?? [];
++        items.push(...rows);
++        if (typeof res.data.pagination?.total_count === 'number') totalCount = res.data.pagination.total_count;
++        const maxPage = res.data.pagination?.max_page ?? 0;
++        if (rows.length === 0 || page >= maxPage) break;
++      }
++      return {
++        ok: true,
++        pages,
++        truncated: Boolean(totalCount !== null && items.length < totalCount),
++        items,
++        totalCount,
++      };
++    })(),
++  ]);
++
++  let ledgerRows: PolarRevenueLedgerRow[] = [];
++  let ledgerError: string | null = null;
++  try {
++    const res = await env.PINNOTE_DB.prepare(
++      `SELECT id, checkout_id, order_id, event_type, user_email, plan_id, plan_tier, amount_usd, currency,
++              status, granted, created_at, updated_at, expires_at, revoked_at
++       FROM polar_payments
++       WHERE created_at >= ? AND created_at <= ?
++       ORDER BY created_at DESC
++       LIMIT 5000`
++    ).bind(`${from}T00:00:00.000Z`, `${to}T23:59:59.999Z`).all<PolarRevenueLedgerRow>();
++    ledgerRows = res.results ?? [];
++  } catch {
++    ledgerError = 'QUERY_FAILED';
++  }
++
++  const orders = ordersRes.ok ? ordersRes.items : [];
++  const normOrders = orders.map((o) => ({
++    id: o.id,
++    createdAt: o.created_at,
++    status: o.status,
++    paid: o.paid,
++    currency: (o.currency || 'usd').toUpperCase(),
++    customerEmail: o.customer?.email ?? null,
++    customerName: o.customer?.name ?? null,
++    productId: o.product?.id ?? o.product_id ?? null,
++    productName: o.product?.name ?? null,
++    planId: polarPlanFromProductId(env, o.product_id || o.product?.id || '') || null,
++    billingReason: o.billing_reason ?? null,
++    subtotalCents: o.subtotal_amount ?? null,
++    discountCents: o.discount_amount ?? null,
++    netCents: o.net_amount ?? null,
++    taxCents: o.tax_amount ?? null,
++    totalCents: o.total_amount ?? null,
++    refundedCents: o.refunded_amount ?? null,
++    platformFeeCents: typeof o.platform_fee_amount === 'number' ? o.platform_fee_amount : null,
++    checkoutId: o.checkout_id ?? null,
++    subscriptionId: o.subscription_id ?? null,
++    invoiceNumber: o.invoice_number ?? null,
++  }));
++
++  // --- Reconciliation: Polar order ⇄ D1 webhook ledger -------------------
++  const orderById = new Map(orders.map((o) => [o.id, o]));
++  const orderByCheckout = new Map<string, PolarApiOrder>();
++  for (const o of orders) if (o.checkout_id) orderByCheckout.set(o.checkout_id, o);
++  const ledgerByOrder = new Map<string, PolarRevenueLedgerRow>();
++  const ledgerByCheckout = new Map<string, PolarRevenueLedgerRow>();
++  for (const row of ledgerRows) {
++    if (row.order_id) ledgerByOrder.set(row.order_id, row);
++    if (row.checkout_id) ledgerByCheckout.set(row.checkout_id, row);
++  }
++  const usedLedger = new Set<string>();
++  const reconRows: PolarRevenueReconRow[] = [];
++  const issueCodeCounts: Record<string, number> = {};
++
++  const pushIssue = (row: PolarRevenueReconRow, issue: PolarRevenueIssue) => {
++    row.issues.push(issue);
++    issueCodeCounts[issue.code] = (issueCodeCounts[issue.code] ?? 0) + 1;
++  };
++
++  for (const o of orders) {
++    const ledger = (o.id ? ledgerByOrder.get(o.id) : undefined)
++      || (o.checkout_id ? ledgerByCheckout.get(o.checkout_id) : undefined);
++    if (ledger) usedLedger.add(ledger.id);
++    const row: PolarRevenueReconRow = {
++      key: `order:${o.id}`,
++      orderId: o.id,
++      checkoutId: o.checkout_id ?? null,
++      createdAt: o.created_at,
++      polarStatus: o.status,
++      ledgerStatus: ledger?.status ?? null,
++      granted: ledger?.granted ?? null,
++      planId: polarPlanFromProductId(env, o.product_id || o.product?.id || '') || ledger?.plan_id || null,
++      productName: o.product?.name ?? null,
++      customerEmail: o.customer?.email ?? ledger?.user_email ?? null,
++      currency: (o.currency || 'usd').toUpperCase(),
++      totalCents: o.total_amount ?? null,
++      netCents: o.net_amount ?? null,
++      refundedCents: o.refunded_amount ?? null,
++      ledgerAmountUsd: ledger?.amount_usd ?? null,
++      billingReason: o.billing_reason ?? null,
++      issues: [],
++    };
++    if (!ledger) {
++      if (o.status === 'paid' || o.status === 'partially_refunded' || o.status === 'refunded') {
++        pushIssue(row, { code: 'MISSING_IN_LEDGER', severity: 'high' });
++      }
++    } else {
++      const statusIssue = polarLedgerStatusIssue(o.status, ledger.status);
++      if (statusIssue) pushIssue(row, statusIssue);
++      if (
++        row.currency === 'USD'
++        && typeof o.total_amount === 'number'
++        && typeof ledger.amount_usd === 'number'
++        && Math.abs(ledger.amount_usd * 100 - o.total_amount) >= 1
++      ) {
++        pushIssue(row, { code: 'AMOUNT_MISMATCH', severity: 'medium' });
++      }
++    }
++    reconRows.push(row);
++  }
++
++  for (const ledger of ledgerRows) {
++    if (usedLedger.has(ledger.id)) continue;
++    const row: PolarRevenueReconRow = {
++      key: `ledger:${ledger.id}`,
++      orderId: ledger.order_id,
++      checkoutId: ledger.checkout_id,
++      createdAt: ledger.created_at,
++      polarStatus: null,
++      ledgerStatus: ledger.status,
++      granted: ledger.granted,
++      planId: ledger.plan_id,
++      productName: null,
++      customerEmail: ledger.user_email || null,
++      currency: (ledger.currency || 'USD').toUpperCase(),
++      totalCents: null,
++      netCents: null,
++      refundedCents: null,
++      ledgerAmountUsd: ledger.amount_usd,
++      billingReason: null,
++      issues: [],
++    };
++    if (ledger.status === 'paid' || ledger.granted === 1) {
++      pushIssue(row, { code: 'MISSING_IN_POLAR', severity: 'high' });
++    } else if (ledger.status === 'pending') {
++      pushIssue(row, { code: 'ABANDONED_CHECKOUT', severity: 'low' });
++    }
++    reconRows.push(row);
++  }
++
++  reconRows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
++
++  const matchedCount = reconRows.filter((r) => r.polarStatus && r.ledgerStatus).length;
++  const cleanCount = reconRows.filter((r) => r.issues.length === 0).length;
++  const severityCounts = { high: 0, medium: 0, low: 0 };
++  for (const r of reconRows) {
++    const worst = r.issues.some((i) => i.severity === 'high') ? 'high'
++      : r.issues.some((i) => i.severity === 'medium') ? 'medium'
++        : r.issues.length > 0 ? 'low' : null;
++    if (worst) severityCounts[worst]++;
++  }
++
++  // --- Aggregates ---------------------------------------------------------
++  // Product breakdown from live Polar orders (window, includes tax in gross).
++  const productMap = new Map<string, {
++    planId: string | null; productName: string | null; orders: number; paidOrders: number;
++    refundedOrders: number; grossCents: number; netCents: number; refundedCents: number;
++  }>();
++  for (const o of orders) {
++    const planId = polarPlanFromProductId(env, o.product_id || o.product?.id || '') || null;
++    const key = planId || o.product?.name || o.product_id || '(unknown)';
++    const agg = productMap.get(key) ?? {
++      planId, productName: o.product?.name ?? null, orders: 0, paidOrders: 0, refundedOrders: 0,
++      grossCents: 0, netCents: 0, refundedCents: 0,
++    };
++    agg.orders++;
++    if (o.status === 'paid') agg.paidOrders++;
++    if (o.status === 'refunded' || o.status === 'partially_refunded') agg.refundedOrders++;
++    if (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending') {
++      agg.grossCents += o.total_amount ?? 0;
++      agg.netCents += (o.net_amount ?? 0) - (o.refunded_amount ?? 0);
++      agg.refundedCents += o.refunded_amount ?? 0;
++    }
++    productMap.set(key, agg);
++  }
++  const productBreakdown = [...productMap.entries()]
++    .map(([key, v]) => ({ key, ...v }))
++    .sort((a, b) => b.grossCents - a.grossCents);
++
++  // Ledger breakdown by plan/status (D1 truth for what was granted).
++  const ledgerMap = new Map<string, { planId: string; status: string; rows: number; granted: number; amountUsd: number }>();
++  for (const row of ledgerRows) {
++    const key = `${row.plan_id}|${row.status}`;
++    const agg = ledgerMap.get(key) ?? { planId: row.plan_id, status: row.status, rows: 0, granted: 0, amountUsd: 0 };
++    agg.rows++;
++    agg.granted += row.granted ? 1 : 0;
++    agg.amountUsd += typeof row.amount_usd === 'number' ? row.amount_usd : 0;
++    ledgerMap.set(key, agg);
++  }
++  const ledgerBreakdown = [...ledgerMap.values()].sort((a, b) => b.rows - a.rows);
++
++  const metricsPeriods = metricsRes.ok
++    ? (metricsRes.data.periods ?? []).map((p) => ({
++      timestamp: p.timestamp,
++      orders: p.orders ?? null,
++      revenue: p.revenue ?? null,
++      netRevenue: p.net_revenue ?? null,
++      averageOrderValue: p.average_order_value ?? null,
++      netAverageOrderValue: p.net_average_order_value ?? null,
++      checkouts: p.checkouts ?? null,
++      succeededCheckouts: p.succeeded_checkouts ?? null,
++      oneTimeProducts: p.one_time_products ?? null,
++      oneTimeProductsRevenue: p.one_time_products_revenue ?? null,
++      newSubscriptions: p.new_subscriptions ?? null,
++      newSubscriptionsRevenue: p.new_subscriptions_revenue ?? null,
++      renewedSubscriptions: p.renewed_subscriptions ?? null,
++      renewedSubscriptionsRevenue: p.renewed_subscriptions_revenue ?? null,
++      canceledSubscriptions: p.canceled_subscriptions ?? null,
++      activeSubscriptions: p.active_subscriptions ?? null,
++      monthlyRecurringRevenue: p.monthly_recurring_revenue ?? null,
++    }))
++    : null;
++  const metricsTotals = metricsRes.ok && metricsRes.data.totals
++    ? {
++      orders: metricsRes.data.totals.orders ?? null,
++      revenue: metricsRes.data.totals.revenue ?? null,
++      netRevenue: metricsRes.data.totals.net_revenue ?? null,
++      cumulativeRevenue: metricsRes.data.totals.cumulative_revenue ?? null,
++      netCumulativeRevenue: metricsRes.data.totals.net_cumulative_revenue ?? null,
++      averageOrderValue: metricsRes.data.totals.average_order_value ?? null,
++      netAverageOrderValue: metricsRes.data.totals.net_average_order_value ?? null,
++      checkouts: metricsRes.data.totals.checkouts ?? null,
++      succeededCheckouts: metricsRes.data.totals.succeeded_checkouts ?? null,
++      oneTimeProducts: metricsRes.data.totals.one_time_products ?? null,
++      oneTimeProductsRevenue: metricsRes.data.totals.one_time_products_revenue ?? null,
++      newSubscriptions: metricsRes.data.totals.new_subscriptions ?? null,
++      newSubscriptionsRevenue: metricsRes.data.totals.new_subscriptions_revenue ?? null,
++      renewedSubscriptions: metricsRes.data.totals.renewed_subscriptions ?? null,
++      renewedSubscriptionsRevenue: metricsRes.data.totals.renewed_subscriptions_revenue ?? null,
++      canceledSubscriptions: metricsRes.data.totals.canceled_subscriptions ?? null,
++      activeSubscriptions: metricsRes.data.totals.active_subscriptions ?? null,
++      monthlyRecurringRevenue: metricsRes.data.totals.monthly_recurring_revenue ?? null,
++    }
++    : null;
++
++  const orderSum = {
++    totalCents: normOrders.reduce((n, o) => n + (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending' ? (o.totalCents ?? 0) : 0), 0),
++    netCents: normOrders.reduce((n, o) => n + (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending' ? (o.netCents ?? 0) - (o.refundedCents ?? 0) : 0), 0),
++    refundedCents: normOrders.reduce((n, o) => n + (o.refundedCents ?? 0), 0),
++    paidOrders: normOrders.filter((o) => o.status === 'paid').length,
++    refundedOrders: normOrders.filter((o) => o.status === 'refunded' || o.status === 'partially_refunded').length,
++  };
++
++  return json({
++    ok: true,
++    data: {
++      fetchedAt: new Date().toISOString(),
++      window: { from, to, interval, days, timezone: 'Asia/Ho_Chi_Minh' },
++      polar: {
++        apiBase,
++        organizationId,
++        metrics: metricsRes.ok ? { ok: true, periods: metricsPeriods, totals: metricsTotals } : { ok: false, code: metricsRes.code },
++        orders: ordersRes.ok
++          ? { ok: true, pages: ordersRes.pages, truncated: ordersRes.truncated, totalCount: ordersRes.totalCount }
++          : { ok: false, code: ordersRes.code },
++      },
++      orders: normOrders,
++      orderSum,
++      ledger: ledgerRows.map((r) => ({
++        id: r.id,
++        checkoutId: r.checkout_id,
++        orderId: r.order_id,
++        eventType: r.event_type,
++        email: r.user_email,
++        planId: r.plan_id,
++        planTier: r.plan_tier,
++        amountUsd: r.amount_usd,
++        currency: r.currency,
++        status: r.status,
++        granted: r.granted,
++        createdAt: r.created_at,
++        updatedAt: r.updated_at,
++        expiresAt: r.expires_at,
++        revokedAt: r.revoked_at,
++      })),
++      ledgerError,
++      reconciliation: {
++        summary: {
++          polarOrders: orders.length,
++          ledgerRows: ledgerRows.length,
++          matched: matchedCount,
++          clean: cleanCount,
++          diverged: reconRows.length - cleanCount,
++          severity: severityCounts,
++          issueCounts: issueCodeCounts,
++        },
++        rows: reconRows,
++      },
++      productBreakdown,
++      ledgerBreakdown,
++      limits: { maxDays: POLAR_REVENUE_MAX_DAYS, maxOrderPages: POLAR_ORDERS_MAX_PAGES },
++    },
++  });
++}
++
+ interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
+ 
+ // ---------------------------------------------------------------------------
+@@ -3260,6 +3811,7 @@ export default {
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
++      if (url.pathname === '/api/admin/polar/revenue' && request.method === 'GET') return await handleAdminPolarRevenue(request, env, url);
+       if (url.pathname === '/api/admin/gsc/status' && request.method === 'GET') return await handleAdminGscStatus(request, env);
+       if (url.pathname === '/api/admin/gsc/verify' && request.method === 'POST') return await handleAdminGscVerify(request, env);
+       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
+````
+
 ## [PRM-230] GSC: kết nối bằng Email Service Account + xác minh thật qua Search Console API
 <!-- coding-task id=PRM-230 -->
 

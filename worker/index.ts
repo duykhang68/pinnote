@@ -2400,6 +2400,551 @@ async function handleAdminMonetizationFunnel(request: Request, env: Env, url: UR
     return err(500, 'MONETIZATION_FUNNEL_FAILED', 'Không đọc được dữ liệu phễu monetization.', 'Could not read monetization funnel data.');
   }
 }
+// ---------------------------------------------------------------------------
+// Admin: Polar revenue & reconciliation — /api/admin/polar/revenue
+// Auth: Admin SSO Bearer (401 unauthenticated, 403 non-admin).
+// Sources are real only — no mock / placeholder numbers:
+//   1. Polar API (POLAR_ACCESS_TOKEN, scopes orders:read + metrics:read):
+//      /v1/metrics (dashboard-equivalent totals + periods) and /v1/orders
+//      (transaction rows with IDs, statuses, amounts, product, checkout).
+//   2. D1 pinnotedb.polar_payments: the webhook ledger — what actually granted
+//      access. Reconciled against Polar by order_id, then checkout_id.
+// Every section carries its own status/code, so a missing scope or an
+// unreachable API is reported as unavailable instead of fabricated data.
+// ---------------------------------------------------------------------------
+const POLAR_REVENUE_MAX_DAYS = 92;
+const POLAR_ORDERS_MAX_PAGES = 10; // ≤ 1,000 orders per window
+const POLAR_REVENUE_INTERVALS = new Set(['day', 'week', 'month']);
+
+interface PolarApiOrder {
+  id: string;
+  created_at: string;
+  status: string;
+  paid: boolean;
+  subtotal_amount: number;
+  discount_amount: number;
+  net_amount: number;
+  tax_amount: number;
+  total_amount: number;
+  refunded_amount: number;
+  refunded_tax_amount: number;
+  currency: string;
+  billing_reason: string;
+  platform_fee_amount?: number;
+  platform_fee_currency?: string | null;
+  invoice_number?: string | null;
+  checkout_id?: string | null;
+  subscription_id?: string | null;
+  customer?: { email?: string | null; name?: string | null } | null;
+  product?: { id?: string; name?: string | null; is_recurring?: boolean } | null;
+  product_id?: string | null;
+}
+
+interface PolarApiMetricsPeriod {
+  timestamp: string;
+  orders?: number | null;
+  revenue?: number | null;
+  net_revenue?: number | null;
+  cumulative_revenue?: number | null;
+  net_cumulative_revenue?: number | null;
+  average_order_value?: number | null;
+  net_average_order_value?: number | null;
+  checkouts?: number | null;
+  succeeded_checkouts?: number | null;
+  one_time_products?: number | null;
+  one_time_products_revenue?: number | null;
+  one_time_products_net_revenue?: number | null;
+  new_subscriptions?: number | null;
+  new_subscriptions_revenue?: number | null;
+  new_subscriptions_net_revenue?: number | null;
+  renewed_subscriptions?: number | null;
+  renewed_subscriptions_revenue?: number | null;
+  renewed_subscriptions_net_revenue?: number | null;
+  canceled_subscriptions?: number | null;
+  active_subscriptions?: number | null;
+  monthly_recurring_revenue?: number | null;
+}
+
+type PolarFetchResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number | null; code: string };
+
+function polarErrorCode(status: number): string {
+  if (status === 401) return 'TOKEN_INVALID';
+  if (status === 403) return 'SCOPE_MISSING';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 422) return 'BAD_REQUEST';
+  if (status === 429) return 'RATE_LIMITED';
+  return `HTTP_${status}`;
+}
+
+async function polarApiGet<T>(
+  apiBase: string,
+  token: string,
+  apiPath: string,
+  params: Record<string, string>,
+): Promise<PolarFetchResult<T>> {
+  const qs = new URLSearchParams(params).toString();
+  try {
+    const resp = await fetch(`${apiBase}${apiPath}${qs ? `?${qs}` : ''}`, {
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+    });
+    if (!resp.ok) return { ok: false, status: resp.status, code: polarErrorCode(resp.status) };
+    return { ok: true, data: (await resp.json()) as T };
+  } catch {
+    return { ok: false, status: null, code: 'NETWORK' };
+  }
+}
+
+// Per-isolate organization cache keyed by API base + token hash-free prefix:
+// the token itself never leaves this module.
+let polarOrgCache: { key: string; id: string | null } | null = null;
+
+async function polarResolveOrganizationId(apiBase: string, token: string): Promise<string | null> {
+  const key = `${apiBase}|${token.slice(-8)}`;
+  if (polarOrgCache?.key === key) return polarOrgCache.id;
+  try {
+    const resp = await fetch(`${apiBase}/v1/organizations/?limit=1`, {
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+    });
+    if (!resp.ok) return null;
+    const body = (await resp.json()) as { items?: Array<{ id?: string }> };
+    const id = body.items?.[0]?.id ?? null;
+    polarOrgCache = { key, id };
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+interface PolarRevenueLedgerRow {
+  id: string;
+  checkout_id: string | null;
+  order_id: string | null;
+  event_type: string;
+  user_email: string;
+  plan_id: string;
+  plan_tier: string;
+  amount_usd: number | null;
+  currency: string | null;
+  status: string;
+  granted: number;
+  created_at: string;
+  updated_at: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+}
+
+interface PolarRevenueIssue {
+  code: string;
+  severity: 'high' | 'medium' | 'low';
+}
+
+interface PolarRevenueReconRow {
+  key: string;
+  orderId: string | null;
+  checkoutId: string | null;
+  createdAt: string;
+  polarStatus: string | null;
+  ledgerStatus: string | null;
+  granted: number | null;
+  planId: string | null;
+  productName: string | null;
+  customerEmail: string | null;
+  currency: string;
+  totalCents: number | null;
+  netCents: number | null;
+  refundedCents: number | null;
+  ledgerAmountUsd: number | null;
+  billingReason: string | null;
+  issues: PolarRevenueIssue[];
+}
+
+function polarLedgerStatusIssue(polarStatus: string, ledgerStatus: string): PolarRevenueIssue | null {
+  if (polarStatus === 'paid') {
+    if (ledgerStatus === 'paid') return null;
+    if (ledgerStatus === 'pending') return { code: 'GRANT_MISSING', severity: 'high' };
+    return { code: 'STATUS_MISMATCH', severity: 'high' };
+  }
+  if (polarStatus === 'partially_refunded' || polarStatus === 'refunded') {
+    if (ledgerStatus === 'refunded' || ledgerStatus === 'revoked') return null;
+    return { code: 'REFUND_NOT_APPLIED', severity: 'high' };
+  }
+  if (polarStatus === 'void') {
+    return ledgerStatus === 'paid' ? { code: 'VOID_STILL_GRANTED', severity: 'high' } : null;
+  }
+  // pending / draft: a still-pending ledger row is consistent; a paid ledger
+  // row without a completed Polar order is worth a manual look.
+  return ledgerStatus === 'paid' ? { code: 'PAID_WITHOUT_POLAR_ORDER', severity: 'medium' } : null;
+}
+
+async function handleAdminPolarRevenue(request: Request, env: Env, url: URL): Promise<Response> {
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  if (!env.PINNOTE_DB) return noDb();
+  const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
+  if (!token) {
+    return err(503, 'POLAR_NOT_CONFIGURED',
+      'Chưa cấu hình POLAR_ACCESS_TOKEN trên Pages secrets — không có nguồn dữ liệu doanh thu Polar.',
+      'POLAR_ACCESS_TOKEN is not configured on Pages secrets — no Polar revenue source available.');
+  }
+
+  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+  const todayGmt7 = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const to = isDate(url.searchParams.get('to') || '') ? String(url.searchParams.get('to')) : todayGmt7;
+  const fromParam = url.searchParams.get('from') || '';
+  const fromDefault = new Date(Date.parse(`${to}T00:00:00Z`) - 29 * 86400_000).toISOString().slice(0, 10);
+  const from = isDate(fromParam) ? fromParam : fromDefault;
+  const intervalParam = url.searchParams.get('interval') || 'day';
+  const interval = POLAR_REVENUE_INTERVALS.has(intervalParam) ? intervalParam : 'day';
+  const fromMs = Date.parse(`${from}T00:00:00Z`);
+  const toMs = Date.parse(`${to}T00:00:00Z`);
+  if (fromMs > toMs) {
+    return err(400, 'INVALID_RANGE', 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.', 'Start date must be on or before the end date.');
+  }
+  const days = Math.round((toMs - fromMs) / 86400_000) + 1;
+  if (days > POLAR_REVENUE_MAX_DAYS) {
+    return err(400, 'RANGE_TOO_LARGE',
+      `Khoảng thời gian tối đa ${POLAR_REVENUE_MAX_DAYS} ngày mỗi lần đối soát.`,
+      `The reconciliation window is limited to ${POLAR_REVENUE_MAX_DAYS} days.`);
+  }
+
+  const apiBase = (env.POLAR_API_BASE_URL?.trim()
+    || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')
+  ).replace(/\/+$/, '');
+  const organizationId = await polarResolveOrganizationId(apiBase, token);
+  const orgParams: Record<string, string> = organizationId ? { organization_id: organizationId } : {};
+
+  // Polar API reads run in parallel; each one fails independently.
+  const [metricsRes, ordersRes] = await Promise.all([
+    polarApiGet<{ periods?: PolarApiMetricsPeriod[]; totals?: PolarApiMetricsPeriod }>(apiBase, token, '/v1/metrics/', {
+      start_date: from, end_date: to, timezone: 'Asia/Ho_Chi_Minh', interval, ...orgParams,
+    }),
+    (async (): Promise<{ pages: number; truncated: boolean; items: PolarApiOrder[] } & (
+      | { ok: true; totalCount: number | null }
+      | { ok: false; status: number | null; code: string }
+    )> => {
+      const items: PolarApiOrder[] = [];
+      let pages = 0;
+      let totalCount: number | null = null;
+      for (let page = 1; page <= POLAR_ORDERS_MAX_PAGES; page++) {
+        const res = await polarApiGet<{ items?: PolarApiOrder[]; pagination?: { total_count?: number; max_page?: number } }>(
+          apiBase, token, '/v1/orders/', {
+            limit: '100',
+            page: String(page),
+            sorting: '-created_at',
+            created_after: `${from}T00:00:00.000Z`,
+            created_before: `${to}T23:59:59.999Z`,
+            ...orgParams,
+          },
+        );
+        if (!res.ok) {
+          if (page === 1) return { ok: false, status: res.status, code: res.code, pages, truncated: false, items };
+          break;
+        }
+        pages = page;
+        const rows = res.data.items ?? [];
+        items.push(...rows);
+        if (typeof res.data.pagination?.total_count === 'number') totalCount = res.data.pagination.total_count;
+        const maxPage = res.data.pagination?.max_page ?? 0;
+        if (rows.length === 0 || page >= maxPage) break;
+      }
+      return {
+        ok: true,
+        pages,
+        truncated: Boolean(totalCount !== null && items.length < totalCount),
+        items,
+        totalCount,
+      };
+    })(),
+  ]);
+
+  let ledgerRows: PolarRevenueLedgerRow[] = [];
+  let ledgerError: string | null = null;
+  try {
+    const res = await env.PINNOTE_DB.prepare(
+      `SELECT id, checkout_id, order_id, event_type, user_email, plan_id, plan_tier, amount_usd, currency,
+              status, granted, created_at, updated_at, expires_at, revoked_at
+       FROM polar_payments
+       WHERE created_at >= ? AND created_at <= ?
+       ORDER BY created_at DESC
+       LIMIT 5000`
+    ).bind(`${from}T00:00:00.000Z`, `${to}T23:59:59.999Z`).all<PolarRevenueLedgerRow>();
+    ledgerRows = res.results ?? [];
+  } catch {
+    ledgerError = 'QUERY_FAILED';
+  }
+
+  const orders = ordersRes.ok ? ordersRes.items : [];
+  const normOrders = orders.map((o) => ({
+    id: o.id,
+    createdAt: o.created_at,
+    status: o.status,
+    paid: o.paid,
+    currency: (o.currency || 'usd').toUpperCase(),
+    customerEmail: o.customer?.email ?? null,
+    customerName: o.customer?.name ?? null,
+    productId: o.product?.id ?? o.product_id ?? null,
+    productName: o.product?.name ?? null,
+    planId: polarPlanFromProductId(env, o.product_id || o.product?.id || '') || null,
+    billingReason: o.billing_reason ?? null,
+    subtotalCents: o.subtotal_amount ?? null,
+    discountCents: o.discount_amount ?? null,
+    netCents: o.net_amount ?? null,
+    taxCents: o.tax_amount ?? null,
+    totalCents: o.total_amount ?? null,
+    refundedCents: o.refunded_amount ?? null,
+    platformFeeCents: typeof o.platform_fee_amount === 'number' ? o.platform_fee_amount : null,
+    checkoutId: o.checkout_id ?? null,
+    subscriptionId: o.subscription_id ?? null,
+    invoiceNumber: o.invoice_number ?? null,
+  }));
+
+  // --- Reconciliation: Polar order ⇄ D1 webhook ledger -------------------
+  const orderById = new Map(orders.map((o) => [o.id, o]));
+  const orderByCheckout = new Map<string, PolarApiOrder>();
+  for (const o of orders) if (o.checkout_id) orderByCheckout.set(o.checkout_id, o);
+  const ledgerByOrder = new Map<string, PolarRevenueLedgerRow>();
+  const ledgerByCheckout = new Map<string, PolarRevenueLedgerRow>();
+  for (const row of ledgerRows) {
+    if (row.order_id) ledgerByOrder.set(row.order_id, row);
+    if (row.checkout_id) ledgerByCheckout.set(row.checkout_id, row);
+  }
+  const usedLedger = new Set<string>();
+  const reconRows: PolarRevenueReconRow[] = [];
+  const issueCodeCounts: Record<string, number> = {};
+
+  const pushIssue = (row: PolarRevenueReconRow, issue: PolarRevenueIssue) => {
+    row.issues.push(issue);
+    issueCodeCounts[issue.code] = (issueCodeCounts[issue.code] ?? 0) + 1;
+  };
+
+  for (const o of orders) {
+    const ledger = (o.id ? ledgerByOrder.get(o.id) : undefined)
+      || (o.checkout_id ? ledgerByCheckout.get(o.checkout_id) : undefined);
+    if (ledger) usedLedger.add(ledger.id);
+    const row: PolarRevenueReconRow = {
+      key: `order:${o.id}`,
+      orderId: o.id,
+      checkoutId: o.checkout_id ?? null,
+      createdAt: o.created_at,
+      polarStatus: o.status,
+      ledgerStatus: ledger?.status ?? null,
+      granted: ledger?.granted ?? null,
+      planId: polarPlanFromProductId(env, o.product_id || o.product?.id || '') || ledger?.plan_id || null,
+      productName: o.product?.name ?? null,
+      customerEmail: o.customer?.email ?? ledger?.user_email ?? null,
+      currency: (o.currency || 'usd').toUpperCase(),
+      totalCents: o.total_amount ?? null,
+      netCents: o.net_amount ?? null,
+      refundedCents: o.refunded_amount ?? null,
+      ledgerAmountUsd: ledger?.amount_usd ?? null,
+      billingReason: o.billing_reason ?? null,
+      issues: [],
+    };
+    if (!ledger) {
+      if (o.status === 'paid' || o.status === 'partially_refunded' || o.status === 'refunded') {
+        pushIssue(row, { code: 'MISSING_IN_LEDGER', severity: 'high' });
+      }
+    } else {
+      const statusIssue = polarLedgerStatusIssue(o.status, ledger.status);
+      if (statusIssue) pushIssue(row, statusIssue);
+      if (
+        row.currency === 'USD'
+        && typeof o.total_amount === 'number'
+        && typeof ledger.amount_usd === 'number'
+        && Math.abs(ledger.amount_usd * 100 - o.total_amount) >= 1
+      ) {
+        pushIssue(row, { code: 'AMOUNT_MISMATCH', severity: 'medium' });
+      }
+    }
+    reconRows.push(row);
+  }
+
+  for (const ledger of ledgerRows) {
+    if (usedLedger.has(ledger.id)) continue;
+    const row: PolarRevenueReconRow = {
+      key: `ledger:${ledger.id}`,
+      orderId: ledger.order_id,
+      checkoutId: ledger.checkout_id,
+      createdAt: ledger.created_at,
+      polarStatus: null,
+      ledgerStatus: ledger.status,
+      granted: ledger.granted,
+      planId: ledger.plan_id,
+      productName: null,
+      customerEmail: ledger.user_email || null,
+      currency: (ledger.currency || 'USD').toUpperCase(),
+      totalCents: null,
+      netCents: null,
+      refundedCents: null,
+      ledgerAmountUsd: ledger.amount_usd,
+      billingReason: null,
+      issues: [],
+    };
+    if (ledger.status === 'paid' || ledger.granted === 1) {
+      pushIssue(row, { code: 'MISSING_IN_POLAR', severity: 'high' });
+    } else if (ledger.status === 'pending') {
+      pushIssue(row, { code: 'ABANDONED_CHECKOUT', severity: 'low' });
+    }
+    reconRows.push(row);
+  }
+
+  reconRows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
+  const matchedCount = reconRows.filter((r) => r.polarStatus && r.ledgerStatus).length;
+  const cleanCount = reconRows.filter((r) => r.issues.length === 0).length;
+  const severityCounts = { high: 0, medium: 0, low: 0 };
+  for (const r of reconRows) {
+    const worst = r.issues.some((i) => i.severity === 'high') ? 'high'
+      : r.issues.some((i) => i.severity === 'medium') ? 'medium'
+        : r.issues.length > 0 ? 'low' : null;
+    if (worst) severityCounts[worst]++;
+  }
+
+  // --- Aggregates ---------------------------------------------------------
+  // Product breakdown from live Polar orders (window, includes tax in gross).
+  const productMap = new Map<string, {
+    planId: string | null; productName: string | null; orders: number; paidOrders: number;
+    refundedOrders: number; grossCents: number; netCents: number; refundedCents: number;
+  }>();
+  for (const o of orders) {
+    const planId = polarPlanFromProductId(env, o.product_id || o.product?.id || '') || null;
+    const key = planId || o.product?.name || o.product_id || '(unknown)';
+    const agg = productMap.get(key) ?? {
+      planId, productName: o.product?.name ?? null, orders: 0, paidOrders: 0, refundedOrders: 0,
+      grossCents: 0, netCents: 0, refundedCents: 0,
+    };
+    agg.orders++;
+    if (o.status === 'paid') agg.paidOrders++;
+    if (o.status === 'refunded' || o.status === 'partially_refunded') agg.refundedOrders++;
+    if (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending') {
+      agg.grossCents += o.total_amount ?? 0;
+      agg.netCents += (o.net_amount ?? 0) - (o.refunded_amount ?? 0);
+      agg.refundedCents += o.refunded_amount ?? 0;
+    }
+    productMap.set(key, agg);
+  }
+  const productBreakdown = [...productMap.entries()]
+    .map(([key, v]) => ({ key, ...v }))
+    .sort((a, b) => b.grossCents - a.grossCents);
+
+  // Ledger breakdown by plan/status (D1 truth for what was granted).
+  const ledgerMap = new Map<string, { planId: string; status: string; rows: number; granted: number; amountUsd: number }>();
+  for (const row of ledgerRows) {
+    const key = `${row.plan_id}|${row.status}`;
+    const agg = ledgerMap.get(key) ?? { planId: row.plan_id, status: row.status, rows: 0, granted: 0, amountUsd: 0 };
+    agg.rows++;
+    agg.granted += row.granted ? 1 : 0;
+    agg.amountUsd += typeof row.amount_usd === 'number' ? row.amount_usd : 0;
+    ledgerMap.set(key, agg);
+  }
+  const ledgerBreakdown = [...ledgerMap.values()].sort((a, b) => b.rows - a.rows);
+
+  const metricsPeriods = metricsRes.ok
+    ? (metricsRes.data.periods ?? []).map((p) => ({
+      timestamp: p.timestamp,
+      orders: p.orders ?? null,
+      revenue: p.revenue ?? null,
+      netRevenue: p.net_revenue ?? null,
+      averageOrderValue: p.average_order_value ?? null,
+      netAverageOrderValue: p.net_average_order_value ?? null,
+      checkouts: p.checkouts ?? null,
+      succeededCheckouts: p.succeeded_checkouts ?? null,
+      oneTimeProducts: p.one_time_products ?? null,
+      oneTimeProductsRevenue: p.one_time_products_revenue ?? null,
+      newSubscriptions: p.new_subscriptions ?? null,
+      newSubscriptionsRevenue: p.new_subscriptions_revenue ?? null,
+      renewedSubscriptions: p.renewed_subscriptions ?? null,
+      renewedSubscriptionsRevenue: p.renewed_subscriptions_revenue ?? null,
+      canceledSubscriptions: p.canceled_subscriptions ?? null,
+      activeSubscriptions: p.active_subscriptions ?? null,
+      monthlyRecurringRevenue: p.monthly_recurring_revenue ?? null,
+    }))
+    : null;
+  const metricsTotals = metricsRes.ok && metricsRes.data.totals
+    ? {
+      orders: metricsRes.data.totals.orders ?? null,
+      revenue: metricsRes.data.totals.revenue ?? null,
+      netRevenue: metricsRes.data.totals.net_revenue ?? null,
+      cumulativeRevenue: metricsRes.data.totals.cumulative_revenue ?? null,
+      netCumulativeRevenue: metricsRes.data.totals.net_cumulative_revenue ?? null,
+      averageOrderValue: metricsRes.data.totals.average_order_value ?? null,
+      netAverageOrderValue: metricsRes.data.totals.net_average_order_value ?? null,
+      checkouts: metricsRes.data.totals.checkouts ?? null,
+      succeededCheckouts: metricsRes.data.totals.succeeded_checkouts ?? null,
+      oneTimeProducts: metricsRes.data.totals.one_time_products ?? null,
+      oneTimeProductsRevenue: metricsRes.data.totals.one_time_products_revenue ?? null,
+      newSubscriptions: metricsRes.data.totals.new_subscriptions ?? null,
+      newSubscriptionsRevenue: metricsRes.data.totals.new_subscriptions_revenue ?? null,
+      renewedSubscriptions: metricsRes.data.totals.renewed_subscriptions ?? null,
+      renewedSubscriptionsRevenue: metricsRes.data.totals.renewed_subscriptions_revenue ?? null,
+      canceledSubscriptions: metricsRes.data.totals.canceled_subscriptions ?? null,
+      activeSubscriptions: metricsRes.data.totals.active_subscriptions ?? null,
+      monthlyRecurringRevenue: metricsRes.data.totals.monthly_recurring_revenue ?? null,
+    }
+    : null;
+
+  const orderSum = {
+    totalCents: normOrders.reduce((n, o) => n + (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending' ? (o.totalCents ?? 0) : 0), 0),
+    netCents: normOrders.reduce((n, o) => n + (o.status !== 'void' && o.status !== 'draft' && o.status !== 'pending' ? (o.netCents ?? 0) - (o.refundedCents ?? 0) : 0), 0),
+    refundedCents: normOrders.reduce((n, o) => n + (o.refundedCents ?? 0), 0),
+    paidOrders: normOrders.filter((o) => o.status === 'paid').length,
+    refundedOrders: normOrders.filter((o) => o.status === 'refunded' || o.status === 'partially_refunded').length,
+  };
+
+  return json({
+    ok: true,
+    data: {
+      fetchedAt: new Date().toISOString(),
+      window: { from, to, interval, days, timezone: 'Asia/Ho_Chi_Minh' },
+      polar: {
+        apiBase,
+        organizationId,
+        metrics: metricsRes.ok ? { ok: true, periods: metricsPeriods, totals: metricsTotals } : { ok: false, code: metricsRes.code },
+        orders: ordersRes.ok
+          ? { ok: true, pages: ordersRes.pages, truncated: ordersRes.truncated, totalCount: ordersRes.totalCount }
+          : { ok: false, code: ordersRes.code },
+      },
+      orders: normOrders,
+      orderSum,
+      ledger: ledgerRows.map((r) => ({
+        id: r.id,
+        checkoutId: r.checkout_id,
+        orderId: r.order_id,
+        eventType: r.event_type,
+        email: r.user_email,
+        planId: r.plan_id,
+        planTier: r.plan_tier,
+        amountUsd: r.amount_usd,
+        currency: r.currency,
+        status: r.status,
+        granted: r.granted,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+        expiresAt: r.expires_at,
+        revokedAt: r.revoked_at,
+      })),
+      ledgerError,
+      reconciliation: {
+        summary: {
+          polarOrders: orders.length,
+          ledgerRows: ledgerRows.length,
+          matched: matchedCount,
+          clean: cleanCount,
+          diverged: reconRows.length - cleanCount,
+          severity: severityCounts,
+          issueCounts: issueCodeCounts,
+        },
+        rows: reconRows,
+      },
+      productBreakdown,
+      ledgerBreakdown,
+      limits: { maxDays: POLAR_REVENUE_MAX_DAYS, maxOrderPages: POLAR_ORDERS_MAX_PAGES },
+    },
+  });
+}
+
 interface PageviewRow { path: string; traffic_type: string; bot_name: string | null; visitor_hash: string; referrer: string; duration_ms: number | null; country: string; city: string; device_type: string; created_at: string }
 
 // ---------------------------------------------------------------------------
@@ -3260,6 +3805,7 @@ export default {
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+      if (url.pathname === '/api/admin/polar/revenue' && request.method === 'GET') return await handleAdminPolarRevenue(request, env, url);
       if (url.pathname === '/api/admin/gsc/status' && request.method === 'GET') return await handleAdminGscStatus(request, env);
       if (url.pathname === '/api/admin/gsc/verify' && request.method === 'POST') return await handleAdminGscVerify(request, env);
       if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
