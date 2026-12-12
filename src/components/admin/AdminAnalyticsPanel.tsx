@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   Activity,
   BarChart3,
@@ -50,7 +51,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const insights = computeSmartInsights(adminState);
   const demographicSummary = aggregateDemographics(
     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())

@@ -8,12 +8,12 @@ STT	File	Line	English	Vietnamese	Note
 7	src/components/AdminZoneView.tsx	404	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
 8	src/components/AdminZoneView.tsx	405	Internal Techblog	Nhật kí lập trình nội bộ	label-object {vi,en}
 9	src/components/AdminZoneView.tsx	406	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
-10	src/components/AdminZoneView.tsx	407	Tech Blog	Tech Blog	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+10	src/components/AdminZoneView.tsx	407	Tech Blog	Blog kỹ thuật	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
 11	src/components/AdminZoneView.tsx	408	Sitemap	Sơ đồ trang	label-object {vi,en}
-12	src/components/AdminZoneView.tsx	409	Promo codes	Mã Promo	label-object {vi,en}
+12	src/components/AdminZoneView.tsx	409	Promo codes	Mã khuyến mãi	label-object {vi,en}
 13	src/components/AdminZoneView.tsx	410	API Ops	Vận hành API	label-object {vi,en}
 14	src/components/AdminZoneView.tsx	411	Analytics	Phân tích	label-object {vi,en}
-15	src/components/AdminZoneView.tsx	412	Audit Log	Nhật ký kiểm tra	label-object {vi,en}
+15	src/components/AdminZoneView.tsx	412	Audit Log	Nhật ký kiểm toán	label-object {vi,en}
 16	src/components/AdminZoneView.tsx	413	SEO insights	Thông tin SEO	label-object {vi,en}
 17	src/components/AdminZoneView.tsx	414	Route Tracking	Thống kê Tracking Link	label-object {vi,en}
 18	src/components/AdminZoneView.tsx	415	Users	Người dùng	label-object {vi,en}
@@ -29,14 +29,14 @@ STT	File	Line	English	Vietnamese	Note
 28	src/components/AdminZoneView.tsx	492	Unauthenticated guests cannot access	Khách chưa đăng nhập không truy cập được	pick(vi,en)
 29	src/components/AdminZoneView.tsx	506	Switch Google Account	Chuyển tài khoản Google	pick(vi,en)
 30	src/components/AdminZoneView.tsx	506	Sign in with Google	Đăng nhập Google	pick(vi,en); glossary: Sign in → Đăng nhập
-31	src/components/AdminZoneView.tsx	513	Back to Workspace	Về workspace	pick(vi,en); glossary: Back → Quay lại
+31	src/components/AdminZoneView.tsx	513	Back to Workspace	Quay lại workspace	pick(vi,en); glossary: Back → Quay lại
 32	src/components/AdminZoneView.tsx	543	Content & Branding	Nội dung & Thương hiệu	pick(vi,en)
 33	src/components/AdminZoneView.tsx	544	Content	Nội dung	pick(vi,en)
 34	src/components/AdminZoneView.tsx	551	Analytics & API	Thống kê & API	pick(vi,en)
 35	src/components/AdminZoneView.tsx	552	Stats	Thống kê	pick(vi,en)
 36	src/components/AdminZoneView.tsx	559	Users & Plans	Người dùng & Gói	pick(vi,en)
 37	src/components/AdminZoneView.tsx	560	Users	Người dùng	pick(vi,en)
-38	src/components/AdminZoneView.tsx	563	pending	chờ duyệt	pick(vi,en)
+38	src/components/AdminZoneView.tsx	563	pending	Chờ duyệt	pick(vi,en)
 39	src/components/AdminZoneView.tsx	567	Ads & Ops	Quảng cáo & Vận hành	pick(vi,en)
 40	src/components/AdminZoneView.tsx	568	Ads	Quảng cáo	pick(vi,en)
 41	src/components/AdminZoneView.tsx	577	Demographics & Ad Spot Report (D1)	Báo cáo nhân khẩu học & Ad Spot (D1)	pick(vi,en)
@@ -47,18 +47,18 @@ STT	File	Line	English	Vietnamese	Note
 46	src/components/AdminZoneView.tsx	582	Per-URL Route Tracking	Thống kê Tracking Link theo URL	pick(vi,en)
 47	src/components/AdminZoneView.tsx	583	SEO Insights	Thông tin SEO	pick(vi,en)
 48	src/components/AdminZoneView.tsx	584	Architecture Sitemap (Local + Global)	Sitemap kiến trúc (Local + Global)	pick(vi,en)
-49	src/components/AdminZoneView.tsx	585	Audit Log	Nhật ký kiểm toán (Audit Log)	pick(vi,en)
-50	src/components/AdminZoneView.tsx	586	API Keys, Quotas & Guide Downloads	API Keys, Quota & Tải hướng dẫn	pick(vi,en)
+49	src/components/AdminZoneView.tsx	585	Audit Log	Nhật ký kiểm toán	pick(vi,en)
+50	src/components/AdminZoneView.tsx	586	API Keys, Quotas & Guide Downloads	API key, quota & lượt tải hướng dẫn	pick(vi,en)
 51	src/components/AdminZoneView.tsx	587	Direct Brand Ads	Chiến dịch quảng cáo trực tiếp	pick(vi,en)
-52	src/components/AdminZoneView.tsx	588	Ad Spot Management	Quản lý vị trí quảng cáo (Ad Spot)	pick(vi,en)
+52	src/components/AdminZoneView.tsx	588	Ad Spot Management	Quản lý vị trí quảng cáo	pick(vi,en)
 53	src/components/AdminZoneView.tsx	589	System Flags & Ops	Cờ hệ thống & Vận hành	pick(vi,en)
-54	src/components/AdminZoneView.tsx	590	Promo Codes	Mã khuyến mãi (Promo)	pick(vi,en)
+54	src/components/AdminZoneView.tsx	590	Promo Codes	Mã khuyến mãi	pick(vi,en)
 55	src/components/AdminZoneView.tsx	591	Notices & Press Studio	Thông báo & Thông cáo Studio	pick(vi,en)
-56	src/components/AdminZoneView.tsx	592	Branding Kit	Bộ nhận diện thương hiệu (Branding Kit)	pick(vi,en)
-57	src/components/AdminZoneView.tsx	593	Changelog	Nhật ký thay đổi (Changelog)	pick(vi,en)
+56	src/components/AdminZoneView.tsx	592	Branding Kit	Bộ nhận diện thương hiệu	pick(vi,en)
+57	src/components/AdminZoneView.tsx	593	Changelog	Nhật ký thay đổi	pick(vi,en)
 58	src/components/AdminZoneView.tsx	594	Tech Blog — compose & publish	Tech Blog — soạn & duyệt bài	pick(vi,en)
 59	src/components/AdminZoneView.tsx	595	Internal Techblog	Nhật kí lập trình nội bộ	pick(vi,en)
-60	src/components/AdminZoneView.tsx	596	Sitemap	Sơ đồ trang (Sitemap)	pick(vi,en)
+60	src/components/AdminZoneView.tsx	596	Sitemap	Sơ đồ trang	pick(vi,en)
 61	src/components/AdminZoneView.tsx	617	Admin Zone	Khu vực quản trị	pick(vi,en)
 62	src/components/AdminZoneView.tsx	664	New Notice	Thông báo mới	pick(vi,en)
 63	src/components/AdminZoneView.tsx	672	New Press Release	Thông cáo báo chí mới	pick(vi,en)

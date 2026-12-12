@@ -51,6 +51,515 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [ui-translations-d1-prm210] Tích hợp bản dịch UI từ D1 (ui_translations) cho Admin Zone: LOCALE.tsv -> D1 -> Worker -> Frontend
+<!-- coding-task id=ui-translations-d1-prm210 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:30:17 GMT+7 (2026-12-12T00:30:17.551Z)
+- **HEAD lúc ghi:** `1956dab78b17be72ec1bbcbea1cb6e94e2af0ed7` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 21 file · +87 / −34 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** D1-backed UI translations (ui_translations) for the Admin Zone: LOCALE.tsv -> D1 -> Worker -> Frontend
+- **VI:** Thêm migration 0013_ui_translations.sql (scope/source_key/en_text/vi_text, UNIQUE(scope,source_key)); script scripts/sync-ui-translations.mjs đổ 794 dòng LOCALE.tsv thành 712 bản ghi duy nhất theo chuỗi EN vào D1 pinnotedb; endpoint GET /api/i18n/translations?scope=admin,public,pricing trả map en->vi có cache-control; src/lib/uiTranslations.ts nạp cache localStorage đồng bộ trước render đầu (CLS=0, offline) và fetch nền khi App mount; 12 điểm pick() trong AdminZoneView + 11 tab con tra D1 trước, fallback bản vi đóng gói. Đồng bộ lại 12 dòng TSV lệch glossary và Google Sheet Locale_Admin Zone. arch:sync đã chạy (route+bảng+script mới trong sitemap).
+- **EN:** Added migration 0013_ui_translations.sql (scope/source_key/en_text/vi_text, UNIQUE(scope,source_key)); scripts/sync-ui-translations.mjs upserts 794 LOCALE.tsv rows as 712 unique-by-English-string records into D1 pinnotedb; GET /api/i18n/translations?scope=admin,public,pricing returns an en->vi map with cache-control; src/lib/uiTranslations.ts loads localStorage cache synchronously (CLS=0, offline) and refreshes in the background on App mount; pick() in AdminZoneView + 11 sub-tabs consults D1 first with bundled vi fallback. Realigned 12 TSV rows to bundled glossary fixes and re-synced the Locale_Admin Zone sheet. Ran arch:sync.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `LOCALE.tsv` | 12 | 12 |
+| M | `architecture.md` | 6 | 3 |
+| M | `package.json` | 1 | 0 |
+| M | `src/App.tsx` | 7 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 4 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 2 | 1 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 3 | 2 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 30 | 0 |
+| A? | `migrations/0013_ui_translations.sql` | binary | binary |
+| A? | `scripts/sync-ui-translations.mjs` | binary | binary |
+| A? | `src/lib/uiTranslations.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/LOCALE.tsv b/LOCALE.tsv
+index 513044c..eede8fa 100644
+--- a/LOCALE.tsv
++++ b/LOCALE.tsv
+@@ -8,12 +8,12 @@ STT	File	Line	English	Vietnamese	Note
+ 7	src/components/AdminZoneView.tsx	404	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
+ 8	src/components/AdminZoneView.tsx	405	Internal Techblog	Nhật kí lập trình nội bộ	label-object {vi,en}
+ 9	src/components/AdminZoneView.tsx	406	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
+-10	src/components/AdminZoneView.tsx	407	Tech Blog	Tech Blog	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
++10	src/components/AdminZoneView.tsx	407	Tech Blog	Blog kỹ thuật	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+ 11	src/components/AdminZoneView.tsx	408	Sitemap	Sơ đồ trang	label-object {vi,en}
+-12	src/components/AdminZoneView.tsx	409	Promo codes	Mã Promo	label-object {vi,en}
++12	src/components/AdminZoneView.tsx	409	Promo codes	Mã khuyến mãi	label-object {vi,en}
+ 13	src/components/AdminZoneView.tsx	410	API Ops	Vận hành API	label-object {vi,en}
+ 14	src/components/AdminZoneView.tsx	411	Analytics	Phân tích	label-object {vi,en}
+-15	src/components/AdminZoneView.tsx	412	Audit Log	Nhật ký kiểm tra	label-object {vi,en}
++15	src/components/AdminZoneView.tsx	412	Audit Log	Nhật ký kiểm toán	label-object {vi,en}
+ 16	src/components/AdminZoneView.tsx	413	SEO insights	Thông tin SEO	label-object {vi,en}
+ 17	src/components/AdminZoneView.tsx	414	Route Tracking	Thống kê Tracking Link	label-object {vi,en}
+ 18	src/components/AdminZoneView.tsx	415	Users	Người dùng	label-object {vi,en}
+@@ -29,14 +29,14 @@ STT	File	Line	English	Vietnamese	Note
+ 28	src/components/AdminZoneView.tsx	492	Unauthenticated guests cannot access	Khách chưa đăng nhập không truy cập được	pick(vi,en)
+ 29	src/components/AdminZoneView.tsx	506	Switch Google Account	Chuyển tài khoản Google	pick(vi,en)
+ 30	src/components/AdminZoneView.tsx	506	Sign in with Google	Đăng nhập Google	pick(vi,en); glossary: Sign in → Đăng nhập
+-31	src/components/AdminZoneView.tsx	513	Back to Workspace	Về workspace	pick(vi,en); glossary: Back → Quay lại
++31	src/components/AdminZoneView.tsx	513	Back to Workspace	Quay lại workspace	pick(vi,en); glossary: Back → Quay lại
+ 32	src/components/AdminZoneView.tsx	543	Content & Branding	Nội dung & Thương hiệu	pick(vi,en)
+ 33	src/components/AdminZoneView.tsx	544	Content	Nội dung	pick(vi,en)
+ 34	src/components/AdminZoneView.tsx	551	Analytics & API	Thống kê & API	pick(vi,en)
+ 35	src/components/AdminZoneView.tsx	552	Stats	Thống kê	pick(vi,en)
+ 36	src/components/AdminZoneView.tsx	559	Users & Plans	Người dùng & Gói	pick(vi,en)
+ 37	src/components/AdminZoneView.tsx	560	Users	Người dùng	pick(vi,en)
+-38	src/components/AdminZoneView.tsx	563	pending	chờ duyệt	pick(vi,en)
++38	src/components/AdminZoneView.tsx	563	pending	Chờ duyệt	pick(vi,en)
+ 39	src/components/AdminZoneView.tsx	567	Ads & Ops	Quảng cáo & Vận hành	pick(vi,en)
+ 40	src/components/AdminZoneView.tsx	568	Ads	Quảng cáo	pick(vi,en)
+ 41	src/components/AdminZoneView.tsx	577	Demographics & Ad Spot Report (D1)	Báo cáo nhân khẩu học & Ad Spot (D1)	pick(vi,en)
+@@ -47,18 +47,18 @@ STT	File	Line	English	Vietnamese	Note
+ 46	src/components/AdminZoneView.tsx	582	Per-URL Route Tracking	Thống kê Tracking Link theo URL	pick(vi,en)
+ 47	src/components/AdminZoneView.tsx	583	SEO Insights	Thông tin SEO	pick(vi,en)
+ 48	src/components/AdminZoneView.tsx	584	Architecture Sitemap (Local + Global)	Sitemap kiến trúc (Local + Global)	pick(vi,en)
+-49	src/components/AdminZoneView.tsx	585	Audit Log	Nhật ký kiểm toán (Audit Log)	pick(vi,en)
+-50	src/components/AdminZoneView.tsx	586	API Keys, Quotas & Guide Downloads	API Keys, Quota & Tải hướng dẫn	pick(vi,en)
++49	src/components/AdminZoneView.tsx	585	Audit Log	Nhật ký kiểm toán	pick(vi,en)
++50	src/components/AdminZoneView.tsx	586	API Keys, Quotas & Guide Downloads	API key, quota & lượt tải hướng dẫn	pick(vi,en)
+ 51	src/components/AdminZoneView.tsx	587	Direct Brand Ads	Chiến dịch quảng cáo trực tiếp	pick(vi,en)
+-52	src/components/AdminZoneView.tsx	588	Ad Spot Management	Quản lý vị trí quảng cáo (Ad Spot)	pick(vi,en)
++52	src/components/AdminZoneView.tsx	588	Ad Spot Management	Quản lý vị trí quảng cáo	pick(vi,en)
+ 53	src/components/AdminZoneView.tsx	589	System Flags & Ops	Cờ hệ thống & Vận hành	pick(vi,en)
+-54	src/components/AdminZoneView.tsx	590	Promo Codes	Mã khuyến mãi (Promo)	pick(vi,en)
++54	src/components/AdminZoneView.tsx	590	Promo Codes	Mã khuyến mãi	pick(vi,en)
+ 55	src/components/AdminZoneView.tsx	591	Notices & Press Studio	Thông báo & Thông cáo Studio	pick(vi,en)
+-56	src/components/AdminZoneView.tsx	592	Branding Kit	Bộ nhận diện thương hiệu (Branding Kit)	pick(vi,en)
+-57	src/components/AdminZoneView.tsx	593	Changelog	Nhật ký thay đổi (Changelog)	pick(vi,en)
++56	src/components/AdminZoneView.tsx	592	Branding Kit	Bộ nhận diện thương hiệu	pick(vi,en)
++57	src/components/AdminZoneView.tsx	593	Changelog	Nhật ký thay đổi	pick(vi,en)
+ 58	src/components/AdminZoneView.tsx	594	Tech Blog — compose & publish	Tech Blog — soạn & duyệt bài	pick(vi,en)
+ 59	src/components/AdminZoneView.tsx	595	Internal Techblog	Nhật kí lập trình nội bộ	pick(vi,en)
+-60	src/components/AdminZoneView.tsx	596	Sitemap	Sơ đồ trang (Sitemap)	pick(vi,en)
++60	src/components/AdminZoneView.tsx	596	Sitemap	Sơ đồ trang	pick(vi,en)
+ 61	src/components/AdminZoneView.tsx	617	Admin Zone	Khu vực quản trị	pick(vi,en)
+ 62	src/components/AdminZoneView.tsx	664	New Notice	Thông báo mới	pick(vi,en)
+ 63	src/components/AdminZoneView.tsx	672	New Press Release	Thông cáo báo chí mới	pick(vi,en)
+diff --git a/architecture.md b/architecture.md
+index 3afc82f..2f8ec73 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-11T23:53:47.812Z
++Last Synced At: 2026-12-12T00:29:01.308Z
+ Sync Mode: MANUAL
+-Commit SHA: 6262d172116f
++Commit SHA: 1956dab78b17
+ Scope: LOCAL + GLOBAL
+-Content Hash: 6d6685b804f1337e
++Content Hash: be983b9c3e9c9b77
+ 
+ ## ASCII Sitemap
+ 
+@@ -83,6 +83,7 @@ Worker API routes
+   POST   /api/finpocket/transactions
+   DELETE /api/finpocket/transactions/
+   ANY    /api/health
++  GET    /api/i18n/translations
+   POST   /api/netlog/stats-reset
+   GET    /api/netlog/transactions
+   POST   /api/netlog/transactions/category
+@@ -153,6 +154,7 @@ D1 tables (pinnotedb)
+   route_tracking_events
+   stat_resets
+   system_architecture_sync
++  ui_translations
+   user_demographics
+   word_break_hint_usage
+ 
+@@ -174,6 +176,7 @@ Repository scripts
+   clean = rm -rf dist server.js
+   coding:update = node scripts/update-coding.mjs
+   dev = tsx server.ts
++  i18n:sync = node scripts/sync-ui-translations.mjs
+   ii = node scripts/ii-test.mjs
+   lint = tsc --noEmit
+   og:check = python3 scripts/generate_og_images.py --check
+diff --git a/package.json b/package.json
+index 39d3e28..1df5708 100644
+--- a/package.json
++++ b/package.json
+@@ -15,6 +15,7 @@
+     "changelog:data": "node scripts/generate-changelog-data.mjs",
+     "coding:update": "node scripts/update-coding.mjs",
+     "ii": "node scripts/ii-test.mjs",
++    "i18n:sync": "node scripts/sync-ui-translations.mjs",
+     "arch:sync": "node scripts/sync-architecture.mjs",
+     "clean": "rm -rf dist server.js",
+     "lint": "tsc --noEmit",
+diff --git a/src/App.tsx b/src/App.tsx
+index 3d7549c..f332e49 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -225,6 +225,7 @@ import {
+   upsertGoogleUserInDirectory,
+   OFFICIAL_PRESS_RELEASE_ID,
+ } from './lib/adminStore';
++import { refreshUiTranslations } from './lib/uiTranslations';
+ import { getCanonicalOrigin } from './lib/appOriginPolicy';
+ import { APP_VERSION } from './lib/appVersion';
+ import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
+@@ -648,6 +649,12 @@ export default function App() {
+     [handleSetLocale]
+   );
+ 
++  // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
++  // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
++  useEffect(() => {
++    void refreshUiTranslations();
++  }, []);
++
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+   // On the EN-first landing the landing locale wins over the workspace one.
+   useEffect(() => {
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 1752caf..461bf55 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -62,6 +62,7 @@ import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
+ import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
+ import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
+ import { ArchitectureSitemapView } from './ArchitectureSitemapView';
++import { getUiTranslation } from '../lib/uiTranslations';
+ import type { NavTab } from '../types/notes';
+ import type { MenuVisitsMap } from '../lib/seoInsights';
+ import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
+@@ -275,7 +276,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
+   const [adminSearch, setAdminSearch] = useState('');
+   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
+-  const pick = useCallback((vi: string, en: string) => vi, [locale]);
++  const pick = useCallback((vi: string, en: string) => getUiTranslation(en) ?? vi, [locale]);
+   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+ 
+   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index 0497259..69739de 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -1,4 +1,5 @@
+ import React, { useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Activity,
+   BarChart3,
+@@ -50,7 +51,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const insights = computeSmartInsights(adminState);
+   const demographicSummary = aggregateDemographics(
+     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
+diff --git a/src/components/admin/AdminApiOpsTab.tsx b/src/components/admin/AdminApiOpsTab.tsx
+index 723942a..79984be 100644
+--- a/src/components/admin/AdminApiOpsTab.tsx
++++ b/src/components/admin/AdminApiOpsTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Activity,
+   Ban,
+@@ -59,7 +60,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [query, setQuery] = useState('');
+   const [guideSearch, setGuideSearch] = useState('');
+   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 5a29a28..ffbe169 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useRef, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Check,
+   Clock,
+@@ -54,7 +55,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+   onOpenInternalChangelog,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [editingId, setEditingId] = useState<string | null>(null);
+   const [editVersion, setEditVersion] = useState('');
+   const [editDate, setEditDate] = useState('');
+@@ -305,7 +306,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [filterText, setFilterText] = useState('');
+   const [showAddForm, setShowAddForm] = useState(false);
+   const [versionTag, setVersionTag] = useState('v2.4.1');
+@@ -573,7 +574,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const fileInputRef = useRef<HTMLInputElement | null>(null);
+   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
+     adminState.gameEconomy.minutesPerLabubu
+diff --git a/src/components/admin/AdminContentStudioTab.tsx b/src/components/admin/AdminContentStudioTab.tsx
+index 34feea7..7d7ef8a 100644
+--- a/src/components/admin/AdminContentStudioTab.tsx
++++ b/src/components/admin/AdminContentStudioTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useEffect, useRef, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Calendar,
+   Edit3,
+@@ -65,7 +66,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   // Separate system notices (notice/urgent) vs Press Releases (press)
+   const systemNotices = notices.filter((n) => n.category !== 'press');
+   const pressReleases = notices.filter((n) => n.category === 'press');
+diff --git a/src/components/admin/AdminDirectAdsTab.tsx b/src/components/admin/AdminDirectAdsTab.tsx
+index 02a634e..e6430f9 100644
+--- a/src/components/admin/AdminDirectAdsTab.tsx
++++ b/src/components/admin/AdminDirectAdsTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   BarChart2,
+   Building2,
+@@ -408,7 +409,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
+   const isVi = locale === 'vi';
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [showNewSpot, setShowNewSpot] = useState(false);
+   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+   const [spotForm, setSpotForm] = useState({
+diff --git a/src/components/admin/AdminPromoCodesTab.tsx b/src/components/admin/AdminPromoCodesTab.tsx
+index cd78399..d066898 100644
+--- a/src/components/admin/AdminPromoCodesTab.tsx
++++ b/src/components/admin/AdminPromoCodesTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import { BadgePercent, RefreshCw, Ticket, Timer } from 'lucide-react';
+ import type { PromoCodeEntry, PromoRedemptionEntry } from '../../types/admin';
+ import {
+@@ -61,7 +62,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [codeText, setCodeText] = useState('');
+   const [prefix, setPrefix] = useState('DAILY');
+   const [discountType, setDiscountType] = useState<DiscountType>('percent');
+diff --git a/src/components/admin/AdminRouteTrackingTab.tsx b/src/components/admin/AdminRouteTrackingTab.tsx
+index bf60c69..1fedef0 100644
+--- a/src/components/admin/AdminRouteTrackingTab.tsx
++++ b/src/components/admin/AdminRouteTrackingTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useCallback, useEffect, useMemo, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import { Copy, Link2, RefreshCw, Search, Trash2 } from 'lucide-react';
+ import type { TechBlogPostEntry } from '../../types/admin';
+ import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
+@@ -27,7 +28,7 @@ interface AdminRouteTrackingTabProps {
+  * are aggregated here per code with sessions, users, and last-visit times.
+  */
+ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
+   const [localTick, setLocalTick] = useState(0);
+   const [query, setQuery] = useState('');
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index 0e658e6..40872f5 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import { BarChart3, CheckCircle2, FileText, Globe, Menu, XCircle } from 'lucide-react';
+ import type { TechBlogPostEntry } from '../../types/admin';
+ import { FALLBACK_SITEMAP_ENTRIES } from '../../lib/sitemapTree';
+@@ -46,7 +47,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
+  * menu visit-frequency ranking measured on this device.
+  */
+ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
+   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+diff --git a/src/components/admin/AdminSitemapTab.tsx b/src/components/admin/AdminSitemapTab.tsx
+index 64038c4..cf13660 100644
+--- a/src/components/admin/AdminSitemapTab.tsx
++++ b/src/components/admin/AdminSitemapTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import { Copy, Network, RefreshCw, Search } from 'lucide-react';
+ import {
+   FALLBACK_SITEMAP_ENTRIES,
+@@ -40,7 +41,7 @@ function truncateMiddle(path: string, budget: number): string {
+  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
+  */
+ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [entries, setEntries] = useState<SitemapEntry[]>([]);
+   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
+   const [loading, setLoading] = useState(true);
+diff --git a/src/components/admin/AdminTechBlogTab.tsx b/src/components/admin/AdminTechBlogTab.tsx
+index 4184397..91e0e19 100644
+--- a/src/components/admin/AdminTechBlogTab.tsx
++++ b/src/components/admin/AdminTechBlogTab.tsx
+@@ -1,4 +1,5 @@
+ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import { Eye, Feather, Pin, PinOff, Plus, Save, Send, Trash2, X } from 'lucide-react';
+ import type { TechBlogPostEntry } from '../../types/admin';
+ import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
+@@ -90,7 +91,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [search, setSearch] = useState('');
+   const [formOpen, setFormOpen] = useState(false);
+   const [editingId, setEditingId] = useState<string | null>(null);
+diff --git a/src/components/admin/AdminUsersPayments.tsx b/src/components/admin/AdminUsersPayments.tsx
+index e0f7ff5..270b2cd 100644
+--- a/src/components/admin/AdminUsersPayments.tsx
++++ b/src/components/admin/AdminUsersPayments.tsx
+@@ -1,4 +1,5 @@
+ import React, { useMemo, useState } from 'react';
++import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Ban,
+   Check,
+@@ -45,7 +46,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [query, setQuery] = useState('');
+   const [tierFilter, setTierFilter] = useState<'ALL' | PlanTier>('ALL');
+   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked'>('ALL');
+@@ -412,7 +413,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
+   onViewReceipt,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.vi);
++  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
+   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
+   const [searchQuery, setSearchQuery] = useState('');
+   const [noteByOrderId, setNoteByOrderId] = useState<Record<string, string>>({});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index e70f98f..4019f8f 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-11T23:53:47.812Z",
++  "generatedAt": "2026-12-12T00:29:01.308Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "6262d172116f",
+-  "contentHash": "6d6685b804f1337e"
++  "commitSha": "1956dab78b17",
++  "contentHash": "be983b9c3e9c9b77"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-11T23:53:47.812Z\nSync Mode: MANUAL\nCommit SHA: 6262d172116f\nScope: LOCAL + GLOBAL\nContent Hash: 6d6685b804f1337e\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T00:29:01.308Z\nSync Mode: MANUAL\nCommit SHA: 1956dab78b17\nScope: LOCAL + GLOBAL\nContent Hash: be983b9c3e9c9b77\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 2778483..7c52750 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -1592,6 +1592,35 @@ async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Prom
+   }
+ }
+ 
++
++async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
++  const allowed = new Set(['public', 'admin', 'pricing']);
++  const requested = (url.searchParams.get('scope') || 'admin,public')
++    .split(',')
++    .map((s) => s.trim())
++    .filter((s) => allowed.has(s));
++  const scopes = requested.length ? [...new Set(requested)] : ['public'];
++  const empty = { ok: false, scopes, count: 0, translations: {} as Record<string, string> };
++  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=60' });
++  try {
++    const placeholders = scopes.map(() => '?').join(',');
++    const { results = [] } = await env.PINNOTE_DB.prepare(
++      `SELECT en_text, vi_text FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY id LIMIT 5000`
++    )
++      .bind(...scopes)
++      .all<{ en_text: string; vi_text: string }>();
++    const translations: Record<string, string> = {};
++    for (const row of results) translations[row.en_text] = row.vi_text;
++    return json(
++      { ok: true, scopes, count: results.length, translations },
++      200,
++      { 'cache-control': 'public, max-age=60, stale-while-revalidate=600' }
++    );
++  } catch {
++    return json(empty, 200, { 'cache-control': 'public, max-age=60' });
++  }
++}
++
+ async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
+   let body: Record<string, unknown> = {};
+   try {
+@@ -2542,6 +2571,7 @@ export default {
+       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
+       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
+       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
++      if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
+       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
+       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
+````
+
 ## [prm209-blog-audit-spacing-brand-kit] Rà toàn bộ Public Blog: bổ sung bản EN còn thiếu (9/9 song ngữ) + chuẩn hoá giãn cách theo brand kit
 <!-- coding-task id=prm209-blog-audit-spacing-brand-kit -->
 

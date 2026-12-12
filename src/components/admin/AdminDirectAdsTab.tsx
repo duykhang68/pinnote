@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   BarChart2,
   Building2,
@@ -408,7 +409,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
   const isVi = locale === 'vi';
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [showNewSpot, setShowNewSpot] = useState(false);
   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
   const [spotForm, setSpotForm] = useState({

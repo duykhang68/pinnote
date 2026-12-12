@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   Calendar,
   Edit3,
@@ -65,7 +66,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   // Separate system notices (notice/urgent) vs Press Releases (press)
   const systemNotices = notices.filter((n) => n.category !== 'press');
   const pressReleases = notices.filter((n) => n.category === 'press');

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import { Copy, Network, RefreshCw, Search } from 'lucide-react';
 import {
   FALLBACK_SITEMAP_ENTRIES,
@@ -40,7 +41,7 @@ function truncateMiddle(path: string, budget: number): string {
  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
  */
 export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [entries, setEntries] = useState<SitemapEntry[]>([]);
   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
   const [loading, setLoading] = useState(true);

@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-11T23:53:47.812Z
+Last Synced At: 2026-12-12T00:29:01.308Z
 Sync Mode: MANUAL
-Commit SHA: 6262d172116f
+Commit SHA: 1956dab78b17
 Scope: LOCAL + GLOBAL
-Content Hash: 6d6685b804f1337e
+Content Hash: be983b9c3e9c9b77
 
 ## ASCII Sitemap
 
@@ -83,6 +83,7 @@ Worker API routes
   POST   /api/finpocket/transactions
   DELETE /api/finpocket/transactions/
   ANY    /api/health
+  GET    /api/i18n/translations
   POST   /api/netlog/stats-reset
   GET    /api/netlog/transactions
   POST   /api/netlog/transactions/category
@@ -153,6 +154,7 @@ D1 tables (pinnotedb)
   route_tracking_events
   stat_resets
   system_architecture_sync
+  ui_translations
   user_demographics
   word_break_hint_usage
 
@@ -174,6 +176,7 @@ Repository scripts
   clean = rm -rf dist server.js
   coding:update = node scripts/update-coding.mjs
   dev = tsx server.ts
+  i18n:sync = node scripts/sync-ui-translations.mjs
   ii = node scripts/ii-test.mjs
   lint = tsc --noEmit
   og:check = python3 scripts/generate_og_images.py --check

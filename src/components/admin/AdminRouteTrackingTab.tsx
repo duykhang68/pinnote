@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import { Copy, Link2, RefreshCw, Search, Trash2 } from 'lucide-react';
 import type { TechBlogPostEntry } from '../../types/admin';
 import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
@@ -27,7 +28,7 @@ interface AdminRouteTrackingTabProps {
  * are aggregated here per code with sessions, users, and last-visit times.
  */
 export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
   const [localTick, setLocalTick] = useState(0);
   const [query, setQuery] = useState('');

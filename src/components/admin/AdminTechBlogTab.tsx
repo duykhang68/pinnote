@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import { Eye, Feather, Pin, PinOff, Plus, Save, Send, Trash2, X } from 'lucide-react';
 import type { TechBlogPostEntry } from '../../types/admin';
 import { isTechBlogPubliclyVisible } from '../../lib/adminStore';
@@ -90,7 +91,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import { BadgePercent, RefreshCw, Ticket, Timer } from 'lucide-react';
 import type { PromoCodeEntry, PromoRedemptionEntry } from '../../types/admin';
 import {
@@ -61,7 +62,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [codeText, setCodeText] = useState('');
   const [prefix, setPrefix] = useState('DAILY');
   const [discountType, setDiscountType] = useState<DiscountType>('percent');

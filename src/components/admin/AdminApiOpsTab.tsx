@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   Activity,
   Ban,
@@ -59,7 +60,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const [query, setQuery] = useState('');
   const [guideSearch, setGuideSearch] = useState('');
   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');

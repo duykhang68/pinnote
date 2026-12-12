@@ -62,6 +62,7 @@ import { AdminMonetizationFunnelTab } from './admin/AdminMonetizationFunnelTab';
 import { trackAdminVietQrCheckoutComplete } from '../lib/monetizationTracking';
 import { AdminPromoCodesTab } from './admin/AdminPromoCodesTab';
 import { ArchitectureSitemapView } from './ArchitectureSitemapView';
+import { getUiTranslation } from '../lib/uiTranslations';
 import type { NavTab } from '../types/notes';
 import type { MenuVisitsMap } from '../lib/seoInsights';
 import { AdminDirectAdsTab } from './admin/AdminDirectAdsTab';
@@ -275,7 +276,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
   const [adminSearch, setAdminSearch] = useState('');
   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
-  const pick = useCallback((vi: string, en: string) => vi, [locale]);
+  const pick = useCallback((vi: string, en: string) => getUiTranslation(en) ?? vi, [locale]);
   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).

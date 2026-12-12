@@ -15,6 +15,7 @@
     "changelog:data": "node scripts/generate-changelog-data.mjs",
     "coding:update": "node scripts/update-coding.mjs",
     "ii": "node scripts/ii-test.mjs",
+    "i18n:sync": "node scripts/sync-ui-translations.mjs",
     "arch:sync": "node scripts/sync-architecture.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",

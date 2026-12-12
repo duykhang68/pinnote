@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { getUiTranslation } from '../../lib/uiTranslations';
 import { BarChart3, CheckCircle2, FileText, Globe, Menu, XCircle } from 'lucide-react';
 import type { TechBlogPostEntry } from '../../types/admin';
 import { FALLBACK_SITEMAP_ENTRIES } from '../../lib/sitemapTree';
@@ -46,7 +47,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
  * menu visit-frequency ranking measured on this device.
  */
 export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (text.vi);
+  const pick = (text: { vi: string; en: string }) => getUiTranslation(text.en) ?? text.vi;
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);

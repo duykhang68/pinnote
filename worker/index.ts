@@ -1592,6 +1592,35 @@ async function insertMonetizationEvent(env: Env, ev: MonetizationEventRow): Prom
   }
 }
 
+
+async function handleUiTranslations(env: Env, url: URL): Promise<Response> {
+  const allowed = new Set(['public', 'admin', 'pricing']);
+  const requested = (url.searchParams.get('scope') || 'admin,public')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => allowed.has(s));
+  const scopes = requested.length ? [...new Set(requested)] : ['public'];
+  const empty = { ok: false, scopes, count: 0, translations: {} as Record<string, string> };
+  if (!env.PINNOTE_DB) return json(empty, 200, { 'cache-control': 'public, max-age=60' });
+  try {
+    const placeholders = scopes.map(() => '?').join(',');
+    const { results = [] } = await env.PINNOTE_DB.prepare(
+      `SELECT en_text, vi_text FROM ui_translations WHERE scope IN (${placeholders}) ORDER BY id LIMIT 5000`
+    )
+      .bind(...scopes)
+      .all<{ en_text: string; vi_text: string }>();
+    const translations: Record<string, string> = {};
+    for (const row of results) translations[row.en_text] = row.vi_text;
+    return json(
+      { ok: true, scopes, count: results.length, translations },
+      200,
+      { 'cache-control': 'public, max-age=60, stale-while-revalidate=600' }
+    );
+  } catch {
+    return json(empty, 200, { 'cache-control': 'public, max-age=60' });
+  }
+}
+
 async function handleTrackMonetization(request: Request, env: Env, ctx?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
   let body: Record<string, unknown> = {};
   try {
@@ -2542,6 +2571,7 @@ export default {
       if (url.pathname === '/api/track' && request.method === 'POST') return await handleTrack(request, env);
       if (url.pathname === '/api/track/monetization' && request.method === 'POST') return await handleTrackMonetization(request, env, ctx);
       if (url.pathname === '/api/admin/monetization-funnel' && request.method === 'GET') return await handleAdminMonetizationFunnel(request, env, url);
+      if (url.pathname === '/api/i18n/translations' && request.method === 'GET') return await handleUiTranslations(env, url);
       if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);

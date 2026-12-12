@@ -225,6 +225,7 @@ import {
   upsertGoogleUserInDirectory,
   OFFICIAL_PRESS_RELEASE_ID,
 } from './lib/adminStore';
+import { refreshUiTranslations } from './lib/uiTranslations';
 import { getCanonicalOrigin } from './lib/appOriginPolicy';
 import { APP_VERSION } from './lib/appVersion';
 import { smartJumpToElement, smartJumpToId } from './lib/smartJump';
@@ -647,6 +648,12 @@ export default function App() {
     },
     [handleSetLocale]
   );
+
+  // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
+  // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
+  useEffect(() => {
+    void refreshUiTranslations();
+  }, []);
 
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
   // On the EN-first landing the landing locale wins over the workspace one.
