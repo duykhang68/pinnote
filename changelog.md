@@ -99,6 +99,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.46+424.ecaaf2d] — 3 commits lên production
+<!-- deploy-entry sha=ecaaf2d2d63c3649f278d0b749efc14202ae7c2c version=v2026.12.12.46+424.ecaaf2d run=48935793449 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 12:22:15 GMT+7 (2026-12-12T05:22:15.729Z)
+- **Commit deploy:** `ecaaf2d2d63c3649f278d0b749efc14202ae7c2c` (ordinal 424)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48935793449 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 8 file thay đổi · +294 / −8 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `f1a6e2d` (hsbc) dedup tx_id at Worker, GAS duplicate scanner, race harness cases
+
+**docs**
+
+- `72d395d` (changelog) record successful Cloudflare deploy 1e7a997 [skip ci]
+
+**chore**
+
+- `ecaaf2d` (arch) sync architecture sitemap after GAS duplicate scanner
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 103 | 0 |
+| A | `gas/check-duplicate-txids.gs` | 39 | 0 |
+| M | `scripts/verify-hsbc-math.mjs` | 43 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 12 | 0 |
+
 ## [v2026.12.12.45+421.1e7a997] — 2 commits lên production
 <!-- deploy-entry sha=1e7a99762632ee7d7016a19a4c42db1ab2d31b61 version=v2026.12.12.45+421.1e7a997 run=48933514631 -->
 

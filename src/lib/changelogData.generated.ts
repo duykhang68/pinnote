@@ -6,9 +6,108 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:57:33.298Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T05:22:15.762Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ecaaf2d",
+  "version": "v2026.12.12.46+424.ecaaf2d",
+  "publicVersion": "v2026.12.12.46",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 12:22:15 GMT+7",
+  "recordedAtIso": "2026-12-12T05:22:15.729Z",
+  "sha": "ecaaf2d2d63c3649f278d0b749efc14202ae7c2c",
+  "shortSha": "ecaaf2d",
+  "ordinal": 424,
+  "runId": "48935793449",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48935793449",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 8,
+  "additions": 294,
+  "deletions": 8,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "f1a6e2d",
+    "type": "fix",
+    "scope": "hsbc",
+    "label": "dedup tx_id at Worker, GAS duplicate scanner, race harness cases",
+    "body": ""
+   },
+   {
+    "shortSha": "72d395d",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 1e7a997 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "ecaaf2d",
+    "type": "chore",
+    "scope": "arch",
+    "label": "sync architecture sitemap after GAS duplicate scanner",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 103,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "gas/check-duplicate-txids.gs",
+    "additions": 39,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/verify-hsbc-math.mjs",
+    "additions": 43,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 12,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "1e7a99762632ee7d7016a19a4c42db1ab2d31b61"
+ },
  {
   "id": "deploy-1e7a997",
   "version": "v2026.12.12.45+421.1e7a997",
@@ -17665,6 +17764,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ecaaf2d",
+  "version": "v2026.12.12.46",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — dedup tx_id at Worker, GAS duplicate scanner, race harness cases",
+  "titleEn": "Hsbc — dedup tx_id at Worker, GAS duplicate scanner, race harness cases",
+  "changesVi": [
+   "Hsbc — dedup tx_id at Worker, GAS duplicate scanner, race harness cases"
+  ],
+  "changesEn": [
+   "Hsbc — dedup tx_id at Worker, GAS duplicate scanner, race harness cases"
+  ],
+  "sourceSha": "ecaaf2d2d63c3649f278d0b749efc14202ae7c2c",
+  "sourceShortSha": "ecaaf2d"
+ },
  {
   "id": "auto-655d266",
   "version": "v2026.12.12.44",
