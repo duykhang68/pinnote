@@ -6,9 +6,96 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T14:24:41.283Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T14:53:00.303Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-ff37fdd",
+  "version": "v2026.12.12.69+484.ff37fdd",
+  "publicVersion": "v2026.12.12.69",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 21:53:00 GMT+7",
+  "recordedAtIso": "2026-12-12T14:53:00.274Z",
+  "sha": "ff37fdd8ac91c205b1f46b13be719524da960371",
+  "shortSha": "ff37fdd",
+  "ordinal": 484,
+  "runId": "48987973539",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48987973539",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 6,
+  "additions": 1268,
+  "deletions": 216,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "ff37fdd",
+    "type": "fix",
+    "scope": "admin,finpocket",
+    "label": "studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]",
+    "body": ""
+   },
+   {
+    "shortSha": "d67c768",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f6f3647 [PRM-239] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "0c4cadb",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0077 admin zone category nav [PRM-239] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 70,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 717,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0077-admin-zone-category-nav-prm239.md",
+    "additions": 38,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AdminZoneView.tsx",
+    "additions": 7,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/components/FinPocketView.tsx",
+    "additions": 275,
+    "deletions": 213
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 161,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "f6f36471228db64acda6e93fabb83e548da8b9d7"
+ },
  {
   "id": "deploy-f6f3647",
   "version": "v2026.12.12.68+481.f6f3647",
@@ -19903,6 +19990,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-ff37fdd",
+  "version": "v2026.12.12.69",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Admin,finpocket — studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]",
+  "titleEn": "Admin,finpocket — studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]",
+  "changesVi": [
+   "Admin,finpocket — studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]"
+  ],
+  "changesEn": [
+   "Admin,finpocket — studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]"
+  ],
+  "sourceSha": "ff37fdd8ac91c205b1f46b13be719524da960371",
+  "sourceShortSha": "ff37fdd"
+ },
  {
   "id": "auto-f6f3647",
   "version": "v2026.12.12.68",

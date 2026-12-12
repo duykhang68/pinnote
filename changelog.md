@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.69+484.ff37fdd] — 3 commits lên production
+<!-- deploy-entry sha=ff37fdd8ac91c205b1f46b13be719524da960371 version=v2026.12.12.69+484.ff37fdd run=48987973539 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 21:53:00 GMT+7 (2026-12-12T14:53:00.274Z)
+- **Commit deploy:** `ff37fdd8ac91c205b1f46b13be719524da960371` (ordinal 484)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48987973539 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 6 file thay đổi · +1268 / −216 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `ff37fdd` (admin,finpocket) studio hook-order hotfix + horizontal CLS lock & collapsed secondary blocks [PRM-240]
+
+**docs**
+
+- `d67c768` (changelog) record successful Cloudflare deploy f6f3647 [PRM-239] [skip ci]
+- `0c4cadb` (techblog) publish 0077 admin zone category nav [PRM-239] [skip ci]
+
+Chi tiết từ body commit `0c4cadb`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 70 | 0 |
+| M | `coding.md` | 717 | 0 |
+| A | `content/internal-techblog/0077-admin-zone-category-nav-prm239.md` | 38 | 0 |
+| M | `src/components/AdminZoneView.tsx` | 7 | 2 |
+| M | `src/components/FinPocketView.tsx` | 275 | 213 |
+| M | `src/lib/changelogData.generated.ts` | 161 | 1 |
+
 ## [v2026.12.12.68+481.f6f3647] — 5 commits lên production
 <!-- deploy-entry sha=f6f36471228db64acda6e93fabb83e548da8b9d7 version=v2026.12.12.68+481.f6f3647 run=48985200762 -->
 
