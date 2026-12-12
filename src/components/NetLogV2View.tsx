@@ -371,6 +371,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       daySpan = Math.max(1, Math.round((anchor.getTime() - first.getTime()) / 86400000) + 1);
     }
     const avgDailyExpense = expense > 0 ? Math.round(expense / Math.max(1, daySpan)) : 0;
+    const avgDailyNet = Math.round(net / Math.max(1, daySpan));
     return {
       income,
       expense,
@@ -383,6 +384,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
       topAmount,
       topShare,
       avgDailyExpense,
+      avgDailyNet,
+      daySpan,
+      byCategoryList: [...byCategory.entries()].map(([category, amount]) => ({ category, amount })),
       periodStart,
       anchor,
     };
@@ -511,6 +515,293 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
     warn: { backgroundColor: '#FEF7E0', borderColor: '#FDE08D', color: '#B06000' },
     info: { backgroundColor: '#F8F9FA', borderColor: '#DADCE0', color: '#5F6368' },
   } as const;
+
+  // Smart Advice V2 (additive layer — original KPIs/bars/insights above stay
+  // untouched). Reproducible period math: spending & income velocity
+  // (second vs first half of active days), linear trend + EMA of daily net,
+  // burn multiple vs break-even spend, period runway, spending
+  // concentration (top-3 share + HHI), income volatility (CV), and a
+  // compound-savings projection at an explicitly illustrative 5%/year.
+  const smartAdviceV2 = useMemo(() => {
+    const { income, expense, net, daily, daySpan, avgDailyExpense, avgDailyNet, byCategoryList } = report;
+    const lines: { tone: 'good' | 'warn' | 'info'; title: string; text: string }[] = [];
+    const burnMultiple = income > 0 ? expense / income : null;
+    const breakEvenDaily = Math.round(income / Math.max(1, daySpan));
+
+    const halfTrend = (pick: (d: { income: number; expense: number }) => number) => {
+      if (daily.length < 4) return null;
+      const mid = Math.floor(daily.length / 2);
+      const avg = (rows: typeof daily) => rows.reduce((sum, d) => sum + pick(d), 0) / rows.length;
+      const from = avg(daily.slice(0, mid));
+      const to = avg(daily.slice(mid));
+      if (from <= 0) return null;
+      return { from: Math.round(from), to: Math.round(to), pct: Math.round(((to - from) / from) * 100) };
+    };
+    const expenseTrend = halfTrend((d) => d.expense);
+    const incomeTrend = halfTrend((d) => d.income);
+
+    const netSlope = (() => {
+      const n = daily.length;
+      if (n < 3) return null;
+      const meanX = (n - 1) / 2;
+      const meanY = daily.reduce((s, d) => s + (d.income - d.expense), 0) / n;
+      let num = 0;
+      let den = 0;
+      daily.forEach((d, i) => {
+        num += (i - meanX) * (d.income - d.expense - meanY);
+        den += (i - meanX) ** 2;
+      });
+      return den > 0 ? Math.round(num / den) : null;
+    })();
+    let netEma: number | null = null;
+    for (const d of daily) {
+      const v = d.income - d.expense;
+      netEma = netEma === null ? v : 0.3 * v + 0.7 * netEma;
+    }
+    if (netEma !== null) netEma = Math.round(netEma);
+
+    const runwayDays = net > 0 && avgDailyExpense > 0 ? Math.round(net / avgDailyExpense) : null;
+
+    const cats = [...byCategoryList].sort((a, b) => b.amount - a.amount);
+    const top3Share =
+      expense > 0 ? Math.round((cats.slice(0, 3).reduce((s, c) => s + c.amount, 0) / expense) * 100) : 0;
+    const hhi =
+      expense > 0
+        ? cats.reduce((s, c) => {
+            const share = c.amount / expense;
+            return s + share * share;
+          }, 0)
+        : 0;
+
+    const monthlySaving = avgDailyNet * 30;
+    const fv12 =
+      monthlySaving > 0
+        ? (() => {
+            const r = Math.pow(1.05, 1 / 12) - 1;
+            return Math.round(monthlySaving * ((Math.pow(1 + r, 12) - 1) / r));
+          })()
+        : null;
+
+    const incomeDays = daily.map((d) => d.income).filter((v) => v > 0);
+    const incomeCv = (() => {
+      if (incomeDays.length < 3) return null;
+      const mean = incomeDays.reduce((s, v) => s + v, 0) / incomeDays.length;
+      if (mean <= 0) return null;
+      const sd = Math.sqrt(incomeDays.reduce((s, v) => s + (v - mean) ** 2, 0) / incomeDays.length);
+      return sd / mean;
+    })();
+
+    const decimal = (v: number) => (locale === 'vi' ? v.toFixed(2).replace('.', ',') : v.toFixed(2));
+
+    if (daily.length === 0) {
+      lines.push({
+        tone: 'info',
+        title: t('Chưa đủ dữ liệu', 'Not enough data'),
+        text: t(
+          'Kỳ này chưa có giao dịch nào có ngày hợp lệ để tính Smart Advice V2.',
+          'This period has no dated transactions to compute Smart Advice V2.'
+        ),
+      });
+    } else {
+      if (expenseTrend) {
+        lines.push(
+          expenseTrend.pct >= 10
+            ? {
+                tone: 'warn' as const,
+                title: t('Tốc độ chi tiêu', 'Spending velocity'),
+                text: t(
+                  `Chi đang tăng tốc ${expenseTrend.pct}% (trung bình ${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/ngày giữa nửa đầu và nửa sau kỳ) — giữ đà này, chi sẽ vượt thu nhanh hơn.`,
+                  `Spending is accelerating ${expenseTrend.pct}% (average ${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/active day, first vs second half) — at this pace spending outruns income faster.`
+                ),
+              }
+            : expenseTrend.pct <= -10
+              ? {
+                  tone: 'good' as const,
+                  title: t('Tốc độ chi tiêu', 'Spending velocity'),
+                  text: t(
+                    `Chi đang chậm lại ${Math.abs(expenseTrend.pct)}% (${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/ngày) — đà giảm chi tốt, giữ nhịp này.`,
+                    `Spending is cooling ${Math.abs(expenseTrend.pct)}% (${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/day) — a good deceleration, keep it.`
+                  ),
+                }
+              : {
+                  tone: 'info' as const,
+                  title: t('Tốc độ chi tiêu', 'Spending velocity'),
+                  text: t(
+                    `Tốc độ chi đi ngang (${expenseTrend.pct}%, ${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/ngày).`,
+                    `Spending velocity is flat (${expenseTrend.pct}%, ${formatVnd(expenseTrend.from)} → ${formatVnd(expenseTrend.to)}/day).`
+                  ),
+                }
+        );
+      } else {
+        lines.push({
+          tone: 'info',
+          title: t('Tốc độ chi tiêu', 'Spending velocity'),
+          text: t(
+            'Chưa đủ ngày có giao dịch (tối thiểu 4) để đo tốc độ tăng/giảm của chi.',
+            'Not enough active days (minimum 4) to measure spending velocity.'
+          ),
+        });
+      }
+
+      if (incomeTrend) {
+        lines.push(
+          incomeTrend.pct >= 10
+            ? {
+                tone: 'good' as const,
+                title: t('Tốc độ thu nhập', 'Income velocity'),
+                text: t(
+                  `Thu đang tăng ${incomeTrend.pct}% (${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/ngày giữa nửa đầu và nửa sau kỳ) — động lượng thu vào khỏe.`,
+                  `Income is rising ${incomeTrend.pct}% (${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/day, first vs second half) — healthy inflow momentum.`
+                ),
+              }
+            : incomeTrend.pct <= -10
+              ? {
+                  tone: 'warn' as const,
+                  title: t('Tốc độ thu nhập', 'Income velocity'),
+                  text: t(
+                    `Thu đang chậm lại ${Math.abs(incomeTrend.pct)}% (${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/ngày) — rà soát nguồn thu trước khi nó ảnh hưởng dòng tiền.`,
+                    `Income is slowing ${Math.abs(incomeTrend.pct)}% (${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/day) — review income sources before it hits cash flow.`
+                  ),
+                }
+              : {
+                  tone: 'info' as const,
+                  title: t('Tốc độ thu nhập', 'Income velocity'),
+                  text: t(
+                    `Thu đi ngang (${incomeTrend.pct}%, ${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/ngày).`,
+                    `Income velocity is flat (${incomeTrend.pct}%, ${formatVnd(incomeTrend.from)} → ${formatVnd(incomeTrend.to)}/day).`
+                  ),
+                }
+        );
+      }
+
+      if (netSlope !== null && netEma !== null) {
+        const improving = netSlope > 0 && netEma >= 0;
+        const worsening = netSlope < 0 && netEma < 0;
+        lines.push({
+          tone: improving ? 'good' : worsening ? 'warn' : 'info',
+          title: t('Xu hướng dòng tiền ròng', 'Net cash-flow trend'),
+          text: t(
+            `Dòng tiền ròng mỗi ngày có giao dịch đang ${netSlope >= 0 ? 'tăng' : 'giảm'} ~${formatVnd(Math.abs(netSlope))}/ngày (hồi quy tuyến tính); mức làm mượt EMA hiện tại ${formatSignedVnd(netEma)}/ngày.`,
+            `Net cash flow per active day is ${netSlope >= 0 ? 'rising' : 'falling'} ~${formatVnd(Math.abs(netSlope))}/day (linear trend); the smoothed EMA level is now ${formatSignedVnd(netEma)}/day.`
+          ),
+        });
+      }
+
+      if (burnMultiple !== null) {
+        lines.push({
+          tone: burnMultiple <= 0.8 ? 'good' : burnMultiple <= 1 ? 'info' : 'warn',
+          title: t('Hệ số đốt tiền & điểm hòa vốn', 'Burn multiple & break-even'),
+          text: t(
+            `Mỗi 1₫ thu vào đang chi ${decimal(burnMultiple)}₫ (burn multiple ${decimal(burnMultiple)}×). Mức chi hòa vốn là ${formatVnd(breakEvenDaily)}/ngày so với thực tế ${formatVnd(avgDailyExpense)}/ngày.`,
+            `Every ₫1 of income spends ${decimal(burnMultiple)}₫ (burn multiple ${decimal(burnMultiple)}×). Break-even spending is ${formatVnd(breakEvenDaily)}/day vs the actual ${formatVnd(avgDailyExpense)}/day.`
+          ),
+        });
+      } else {
+        lines.push({
+          tone: 'info',
+          title: t('Hệ số đốt tiền & điểm hòa vốn', 'Burn multiple & break-even'),
+          text: t(
+            `Kỳ này chưa có thu nhập nên chưa tính được burn multiple; điểm hòa vốn tạm tính bằng 0₫/ngày, mọi khoản chi đều làm âm dòng tiền.`,
+            `No income this period, so no burn multiple can be computed; break-even is temporarily 0₫/day, so every expense deepens the deficit.`
+          ),
+        });
+      }
+
+      if (runwayDays !== null) {
+        lines.push({
+          tone: 'good',
+          title: t('Đệm an toàn của kỳ', 'Period safety runway'),
+          text: t(
+            `Phần tích lũy ${formatVnd(net)} của kỳ này đủ chịu ~${runwayDays} ngày chi tiêu ở mức hiện tại nếu thu nhập dừng lại.`,
+            `This period's accumulated ${formatVnd(net)} covers ~${runwayDays} days of spending at the current pace if income stopped.`
+          ),
+        });
+      } else if (net <= 0 && expense > 0) {
+        lines.push({
+          tone: 'warn',
+          title: t('Đệm an toàn của kỳ', 'Period safety runway'),
+          text: t(
+            `Kỳ này chưa tích lũy được gì (ròng ${formatSignedVnd(net)}) — đệm an toàn 0 ngày; đưa chi về dưới mức hòa vốn ${formatVnd(breakEvenDaily)}/ngày để bắt đầu xây đệm.`,
+            `Nothing was accumulated this period (net ${formatSignedVnd(net)}) — a 0-day runway; bring spending under the ${formatVnd(breakEvenDaily)}/day break-even to start building one.`
+          ),
+        });
+      }
+
+      if (expense > 0) {
+        const concentrated = hhi >= 0.25 || top3Share >= 80;
+        lines.push({
+          tone: concentrated ? 'warn' : 'info',
+          title: t('Mức tập trung chi tiêu', 'Spending concentration'),
+          text: t(
+            `Top 3 danh mục chiếm ${top3Share}% tổng chi (HHI ${decimal(hhi)}/1) — ${concentrated ? 'chi đang dồn vào ít đầu mục; một thay đổi giá ở nhóm lớn sẽ rung cả ngân sách.' : 'chi phân bổ khá đều, không phụ thuộc quá nhiều vào một đầu mục.'}`,
+            `The top 3 categories take ${top3Share}% of spending (HHI ${decimal(hhi)}/1) — ${concentrated ? 'spending is concentrated in a few buckets; a price change in the big one shakes the whole budget.' : 'spending is fairly diversified, not hostage to a single bucket.'}`
+          ),
+        });
+      }
+
+      if (fv12 !== null && monthlySaving > 0) {
+        const diff = fv12 - monthlySaving * 12;
+        lines.push({
+          tone: 'good',
+          title: t('Lũy tiến tiết kiệm (hàm mũ)', 'Compound savings projection'),
+          text: t(
+            `Tiết kiệm ${formatVnd(monthlySaving)}/tháng theo nhịp kỳ này, gửi lãi kép giả định 5%/năm trong 12 tháng thành ~${formatVnd(fv12)} (gốc góp ${formatVnd(monthlySaving * 12)}, lãi kép cộng thêm ~${formatVnd(diff)}). Đây là mô phỏng minh họa, không phải cam kết lợi nhuận.`,
+            `Saving ${formatVnd(monthlySaving)}/month at this period's pace, compounded at an illustrative 5%/year for 12 months, grows to ~${formatVnd(fv12)} (contributions ${formatVnd(monthlySaving * 12)}, compounding adds ~${formatVnd(diff)}). Illustration only, not a promised return.`
+          ),
+        });
+      } else if (expense > 0) {
+        lines.push({
+          tone: 'info',
+          title: t('Lũy tiến tiết kiệm (hàm mũ)', 'Compound savings projection'),
+          text: t(
+            `Dòng tiền ròng hiện ≤0 nên chưa có thặng dư để lũy tiến; khi chi về dưới hòa vốn ${formatVnd(breakEvenDaily)}/ngày, mỗi 1₫ thặng dư gửi đúng nhịp sẽ phình theo lãi kép.`,
+            `Net cash flow is currently ≤0, so there is no surplus to compound yet; once spending drops under the ${formatVnd(breakEvenDaily)}/day break-even, every surplus ₫ saved steadily will grow by compounding.`
+          ),
+        });
+      }
+
+      if (incomeCv !== null) {
+        const cvPct = Math.round(incomeCv * 100);
+        lines.push({
+          tone: incomeCv <= 0.5 ? 'good' : incomeCv <= 1 ? 'info' : 'warn',
+          title: t('Độ ổn định thu nhập', 'Income stability'),
+          text: t(
+            `Thu nhập theo ngày có biến động ${cvPct}% quanh mức trung bình (hệ số biến thiên CV) — ${incomeCv <= 0.5 ? 'đều đặn, dễ lập kế hoạch.' : incomeCv <= 1 ? 'bấp bênh vừa phải, nên giữ đệm tiền mặt cao hơn.' : 'rất thất thường, ưu tiên quỹ khẩn cấp trước mọi mục tiêu dài hạn.'}`,
+            `Daily income varies ${cvPct}% around its mean (coefficient of variation) — ${incomeCv <= 0.5 ? 'steady and plannable.' : incomeCv <= 1 ? 'moderately uneven; keep a larger cash buffer.' : 'highly irregular; prioritize an emergency fund over long-term goals.'}`
+          ),
+        });
+      }
+    }
+
+    const stats = [
+      {
+        id: 'burn',
+        label: t('Burn multiple', 'Burn multiple'),
+        value: burnMultiple !== null ? `${decimal(burnMultiple)}×` : '—',
+        color: burnMultiple !== null && 1 < burnMultiple ? '#EA4335' : burnMultiple !== null && burnMultiple <= 0.8 ? '#137333' : '#202124',
+      },
+      {
+        id: 'breakeven',
+        label: t('Chi hòa vốn/ngày', 'Break-even spend/day'),
+        value: formatVnd(breakEvenDaily),
+        color: '#202124',
+      },
+      {
+        id: 'trend',
+        label: t('Xu hướng ròng/ngày có giao dịch', 'Net trend/active day'),
+        value: netSlope !== null ? formatSignedVnd(netSlope) : '—',
+        color: netSlope !== null && netSlope < 0 ? '#EA4335' : netSlope !== null && 0 < netSlope ? '#137333' : '#202124',
+      },
+      {
+        id: 'runway',
+        label: t('Đệm an toàn của kỳ', 'Period runway'),
+        value: runwayDays !== null ? `${runwayDays} ${t('ngày', 'days')}` : '—',
+        color: runwayDays !== null ? '#137333' : '#202124',
+      },
+    ];
+
+    return { lines, stats };
+  }, [report, locale]);
 
   const kpis = [
     { id: 'net', label: t('Số dư hiện tại', 'Current balance'), value: formatVnd(statsSummary.netBalance), color: '#202124' },
@@ -937,6 +1228,64 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
                 </ul>
               </div>
             </div>
+          </div>
+
+          <div className="border-t border-[#DADCE0] p-3.5" aria-label={t('Cố vấn thông minh V2', 'Smart Advice V2')}>
+            <h3 className="m-0 flex items-center gap-2 text-[12px] font-bold">
+              {t('Cố vấn thông minh', 'Smart Advice')}
+              <span className="inline-block px-1.5 py-0.5 bg-[#202124] text-white text-[9px] font-bold" style={MONO_STYLE}>
+                V2
+              </span>
+            </h3>
+            <p className="m-0 mt-1 text-[11px] leading-snug text-[#5F6368]">
+              {t(
+                'Bức tranh tài chính kỳ này bằng số học: tốc độ vào/ra, điểm hòa vốn, đệm an toàn và đà lũy tiến tiết kiệm.',
+                'This period in numbers: inflow/outflow velocity, break-even, safety runway and savings momentum.'
+              )}
+            </p>
+            <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#DADCE0] border border-[#DADCE0]">
+              {smartAdviceV2.stats.map((stat) => (
+                <div key={stat.id} className="bg-white h-[68px] min-w-0 px-3 py-2.5">
+                  <div className="text-[11px] font-medium text-[#5F6368] truncate">{stat.label}</div>
+                  <div
+                    title={stat.value}
+                    className="mt-1 text-[14px] font-bold leading-tight whitespace-nowrap overflow-hidden"
+                    style={{ ...MONO_STYLE, color: stat.color }}
+                  >
+                    {stat.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <ul className="m-0 mt-3 p-0 list-none space-y-1.5">
+              {smartAdviceV2.lines.map((line, index) => {
+                const tone = adviceToneStyles[line.tone];
+                return (
+                  <li
+                    key={`${line.title}-${index}`}
+                    className="flex items-start gap-2 border px-2 py-1.5"
+                    style={{ backgroundColor: tone.backgroundColor, borderColor: tone.borderColor }}
+                  >
+                    <span
+                      className="inline-flex items-center justify-center w-[16px] h-[16px] shrink-0 mt-[1px] bg-white text-[10px] font-bold"
+                      style={{ ...MONO_STYLE, color: tone.color }}
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="text-[11px] leading-snug" style={{ color: tone.color }}>
+                      <span className="font-bold">{line.title}: </span>
+                      {line.text}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="m-0 mt-2 text-[10px] leading-relaxed text-[#5F6368]">
+              {t(
+                'Cơ sở tính: giao dịch trong kỳ đã chọn; tốc độ và xu hướng đo trên ngày có giao dịch (tối đa 30 ngày gần nhất như biểu đồ dòng tiền). Dự phóng lũy tiến dùng lãi suất giả định minh họa 5%/năm gửi tiết kiệm — không phải cam kết lợi nhuận hay gợi ý đầu tư.',
+                'Basis: transactions in the selected period; velocity and trend are measured over active days (up to the latest 30 days, like the cash-flow chart). The compounding projection assumes an illustrative 5%/year savings rate — not a promised return or investment advice.'
+              )}
+            </p>
           </div>
         </section>
 
