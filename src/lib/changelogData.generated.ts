@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T10:45:40.127Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T10:46:33.400Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6c2863a",
+  "version": "v2026.12.12.59+451.6c2863a",
+  "publicVersion": "v2026.12.12.59",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 17:46:33 GMT+7",
+  "recordedAtIso": "2026-12-12T10:46:33.352Z",
+  "sha": "6c2863a27824336293bd08dc3da50dc07dd22ac9",
+  "shortSha": "6c2863a",
+  "ordinal": 451,
+  "runId": "48964911018",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48964911018",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 271,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "7f3c44a",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy b39f27c [PRM-229] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6c2863a",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0067 SEO iPhone Duo keyword coverage [PRM-229]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 55,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0067-seo-iphone-duo-keyword-coverage-prm229.md",
+    "additions": 60,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 156,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "b39f27c2515a551d23c93adecf53359eed7c1457"
+ },
  {
   "id": "deploy-b39f27c",
   "version": "v2026.12.12.58+449.b39f27c",
