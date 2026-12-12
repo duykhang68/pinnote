@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T03:16:19.563Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:12:23.749Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-7a17bb8",
+  "version": "v2026.12.12.37+405.7a17bb8",
+  "publicVersion": "v2026.12.12.37",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:12:23 GMT+7",
+  "recordedAtIso": "2026-12-12T04:12:23.717Z",
+  "sha": "7a17bb8103471475e9cb6b2f809a82caffddf102",
+  "shortSha": "7a17bb8",
+  "ordinal": 405,
+  "runId": "48929358301",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48929358301",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 327,
+  "deletions": 5,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "7a17bb8",
+    "type": "feat",
+    "scope": "hsbc",
+    "label": "Other category opens free-text label input (max 30 chars) with Save",
+    "body": ""
+   },
+   {
+    "shortSha": "9443030",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6e076a0 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 165,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/NetLogV2View.tsx",
+    "additions": 69,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 4,
+    "deletions": 2
+   }
+  ],
+  "previousSha": "6e076a0702d6884780d552ef0d75af14707a66a0"
+ },
  {
   "id": "deploy-6e076a0",
   "version": "v2026.12.12.36+403.6e076a0",
@@ -17011,6 +17085,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-7a17bb8",
+  "version": "v2026.12.12.37",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Hsbc — Other category opens free-text label input (max 30 chars) with Save",
+  "titleEn": "Hsbc — Other category opens free-text label input (max 30 chars) with Save",
+  "changesVi": [
+   "Hsbc — Other category opens free-text label input (max 30 chars) with Save"
+  ],
+  "changesEn": [
+   "Hsbc — Other category opens free-text label input (max 30 chars) with Save"
+  ],
+  "sourceSha": "7a17bb8103471475e9cb6b2f809a82caffddf102",
+  "sourceShortSha": "7a17bb8"
+ },
  {
   "id": "auto-1ad2a9e",
   "version": "v2026.12.12.35",
