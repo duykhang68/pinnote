@@ -33,6 +33,41 @@ const MONO_STYLE: React.CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
 };
 
+/**
+ * Flat, fixed-header disclosure used by the secondary FinPocket blocks.
+ * The 44px header is constant whether the body is open or closed, so the
+ * ledger frame above never moves when these blocks are toggled (CLS = 0).
+ */
+interface FinCollapsibleProps {
+  title: string;
+  meta?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}
+
+const FinCollapsible: React.FC<FinCollapsibleProps> = ({ title, meta, open, onToggle, children }) => (
+  <div className="border-t border-[#DADCE0] min-w-0 max-w-full">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="w-full h-[44px] px-4 flex items-center gap-2 bg-white hover:bg-[#F8F9FA] text-left cursor-pointer min-w-0"
+    >
+      <span aria-hidden="true" className="shrink-0 w-3 text-[10px] text-[#5F6368]" style={MONO_STYLE}>
+        {open ? '▼' : '▶'}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-[10px] font-bold tracking-wider text-[#5F6368]">{title}</span>
+      {meta && (
+        <span className="shrink-0 max-w-[48%] truncate text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+          {meta}
+        </span>
+      )}
+    </button>
+    {open && <div className="min-w-0 max-w-full">{children}</div>}
+  </div>
+);
+
 function formatMoney(value: number, hide = false): string {
   if (hide) return '•••••• ₫';
   return `${Math.abs(Math.round(value)).toLocaleString('en-US')} ₫`;
@@ -132,6 +167,11 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
   const [hideBalance, setHideBalance] = useState(false);
   const [filterType, setFilterType] = useState<'all' | 'in' | 'out'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  // Secondary blocks start collapsed so the transaction ledger is at eye
+  // level on first paint (mobile and desktop alike).
+  const [statsBaselineOpen, setStatsBaselineOpen] = useState(false);
+  const [budgetsOpen, setBudgetsOpen] = useState(false);
+  const [utilityOpen, setUtilityOpen] = useState(false);
   const [flashTxId, setFlashTxId] = useState<string | null>(null);
   const [utilityTab, setUtilityTab] = useState<UtilityTab>('checklist');
   const [bannerText, setBannerText] = useState('');
@@ -416,12 +456,12 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
 
   return (
     <div
-      className="min-h-[100dvh] flex flex-col bg-[#F8F9FA] text-[#202124] pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0"
+      className="min-h-[100dvh] w-full max-w-full min-w-0 flex flex-col bg-[#F8F9FA] text-[#202124] pb-[calc(56px+env(safe-area-inset-bottom))] lg:pb-0"
       style={{ fontFamily: '"Be Vietnam Pro", sans-serif' }}
     >
       <header className="bg-white border-b border-[#DADCE0] sticky top-0 z-40 w-full">
         <div className="h-[3px] w-full bg-[#4285F4]" />
-        <div className="max-w-[1480px] mx-auto w-full flex items-center gap-2.5 px-4 h-[56px]">
+        <div className="max-w-[1480px] mx-auto w-full min-w-0 flex items-center gap-2.5 px-4 h-[56px]">
           <span
             aria-hidden="true"
             className="inline-flex items-center justify-center w-[28px] h-[28px] shrink-0 bg-[#4285F4] text-white text-[12px] font-bold"
@@ -433,7 +473,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
             <span className="block text-[15px] font-bold leading-tight">FinPocket</span>
             <span className="block text-[11px] leading-tight text-[#5F6368]">shday.app</span>
           </span>
-          <span className="ml-auto flex items-center gap-3">
+          <span className="ml-auto flex items-center gap-3 min-w-0 max-w-[55%] sm:max-w-none">
             {isSignedIn && (userName || userEmail) && (
               <span className="hidden sm:block min-w-0 text-right shrink-0">
                 <span className="block text-[12px] font-semibold leading-tight truncate max-w-[180px]">{userName || userEmail}</span>
@@ -471,7 +511,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
         )}
       </header>
 
-      <main className="w-full max-w-[1480px] mx-auto flex-1 grid grid-cols-12 gap-4 p-4 items-start">
+      <main className="w-full max-w-[1480px] min-w-0 mx-auto flex-1 grid grid-cols-12 gap-4 p-4 items-start">
         {!isSignedIn && !authLoading && (
           <section className="col-span-12 bg-white border border-[#DADCE0] p-4 flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="m-0 text-xs leading-relaxed flex-1">
@@ -501,10 +541,10 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
         )}
 
         <div className="col-span-12 lg:col-span-8 flex flex-col gap-4 min-w-0">
-          <section id="finpocket-summary" aria-label={t('Tổng quan số dư', 'Balance summary')} className="bg-white border border-[#DADCE0]">
+          <section id="finpocket-summary" aria-label={t('Tổng quan số dư', 'Balance summary')} className="bg-white border border-[#DADCE0] min-w-0 max-w-full">
             <div className="p-4">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">{t('SỐ DƯ RÒNG HIỆN TẠI', 'CURRENT NET BALANCE')}</span>
+              <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+                <span className="min-w-0 truncate text-[10px] font-bold tracking-wider text-[#5F6368]">{t('SỐ DƯ RÒNG HIỆN TẠI', 'CURRENT NET BALANCE')}</span>
                 <button
                   type="button"
                   onClick={() => setHideBalance((v) => !v)}
@@ -515,28 +555,28 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                 </button>
               </div>
               {isLoading ? (
-                <div aria-hidden="true" className="h-[34px] w-44 bg-[#F1F3F4] my-1.5" />
+                <div aria-hidden="true" className="h-[34px] w-44 max-w-full bg-[#F1F3F4] my-1.5" />
               ) : (
-                <div className="text-2xl font-bold tracking-tight my-1.5" style={MONO_STYLE}>
+                <div className="text-xl sm:text-2xl font-bold tracking-tight my-1.5 min-w-0 max-w-full truncate" style={MONO_STYLE}>
                   {formatMoney(totals.net, hideBalance)}
                 </div>
               )}
               <div className="grid grid-cols-3 border border-[#DADCE0] mt-3 bg-[#F8F9FA]">
-                <div className="p-2.5 border-r border-[#DADCE0]">
+                <div className="p-2.5 border-r border-[#DADCE0] min-w-0">
                   <div className="text-[10px] font-bold text-[#5F6368] tracking-wider">{t('THU VÀO (+)', 'MONEY IN (+)')}</div>
                   <div className="text-xs font-bold mt-0.5 truncate" style={{ ...MONO_STYLE, color: '#34A853' }}>
                     {isLoading ? '—' : formatMoney(totals.totalIn, hideBalance)}
                   </div>
                 </div>
-                <div className="p-2.5 border-r border-[#DADCE0]">
+                <div className="p-2.5 border-r border-[#DADCE0] min-w-0">
                   <div className="text-[10px] font-bold text-[#5F6368] tracking-wider">{t('CHI RA (-)', 'MONEY OUT (-)')}</div>
                   <div className="text-xs font-bold mt-0.5 truncate" style={{ ...MONO_STYLE, color: '#EA4335' }}>
                     {isLoading ? '—' : formatMoney(totals.totalOut, hideBalance)}
                   </div>
                 </div>
-                <div className="p-2.5">
+                <div className="p-2.5 min-w-0">
                   <div className="text-[10px] font-bold text-[#5F6368] tracking-wider">{t('TIẾT KIỆM', 'SAVINGS')}</div>
-                  <div className="text-xs font-bold text-[#4285F4] mt-0.5" style={MONO_STYLE}>
+                  <div className="text-xs font-bold text-[#4285F4] mt-0.5 truncate" style={MONO_STYLE}>
                     {isLoading ? '—' : `${totals.savingsRate}%`}
                   </div>
                 </div>
@@ -544,134 +584,137 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
             </div>
 
             {/* Statistics baseline — resets aggregate figures, never deletes
-                ledger rows. Budget spend also counts from this point. */}
-            <div className="px-4 py-3 border-t border-[#DADCE0] space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">
-                  {t('MỐC THỐNG KÊ', 'STATISTICS BASELINE')}
-                </span>
-                <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
-                  {statsSince
-                    ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
-                    : t('Toàn bộ thời gian', 'All time')}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="datetime-local"
-                  value={baselineDraft}
-                  onChange={(event) => setBaselineDraft(event.target.value)}
-                  aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
-                  className="min-h-[44px] border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
-                  style={MONO_STYLE}
-                />
-                <button
-                  type="button"
-                  onClick={resetFromDraft}
-                  disabled={savingBaseline}
-                  className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {savingBaseline
-                    ? t('Đang đặt lại…', 'Resetting…')
-                    : baselineDraft
-                      ? t('Đặt lại từ mốc này', 'Reset from this time')
-                      : t('Đặt lại từ bây giờ', 'Reset from now')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void applyStatsBaseline(null)}
-                  disabled={savingBaseline || !statsSince}
-                  className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
-                </button>
-              </div>
-              <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
-                {t(
-                  'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp và ngân sách đếm từ mốc này.',
-                  'The ledger keeps full history; aggregate figures and budgets count from this baseline.'
+                ledger rows. Collapsed by default so the ledger stays at eye
+                level; the current baseline stays visible in the header. */}
+            <FinCollapsible
+              title={t('MỐC THỐNG KÊ', 'STATISTICS BASELINE')}
+              meta={
+                statsSince
+                  ? new Date(statsSince).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', { hour12: false })
+                  : t('Toàn bộ thời gian', 'All time')
+              }
+              open={statsBaselineOpen}
+              onToggle={() => setStatsBaselineOpen((v) => !v)}
+            >
+              <div className="px-4 pb-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <input
+                    type="datetime-local"
+                    value={baselineDraft}
+                    onChange={(event) => setBaselineDraft(event.target.value)}
+                    aria-label={t('Chọn mốc thời gian thống kê', 'Pick a statistics baseline time')}
+                    className="min-h-[44px] max-w-full min-w-0 border border-[#DADCE0] bg-white px-2 text-xs focus:outline-none focus:border-[#4285F4]"
+                    style={MONO_STYLE}
+                  />
+                  <button
+                    type="button"
+                    onClick={resetFromDraft}
+                    disabled={savingBaseline}
+                    className="min-h-[44px] px-3 bg-[#4285F4] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {savingBaseline
+                      ? t('Đang đặt lại…', 'Resetting…')
+                      : baselineDraft
+                        ? t('Đặt lại từ mốc này', 'Reset from this time')
+                        : t('Đặt lại từ bây giờ', 'Reset from now')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void applyStatsBaseline(null)}
+                    disabled={savingBaseline || !statsSince}
+                    className="min-h-[44px] px-3 bg-white border border-[#DADCE0] text-[#202124] text-xs font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    {t('Xoá mốc (toàn bộ)', 'Clear baseline (all time)')}
+                  </button>
+                </div>
+                <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+                  {t(
+                    'Sổ giao dịch vẫn giữ đủ lịch sử; chỉ số liệu tổng hợp và ngân sách đếm từ mốc này.',
+                    'The ledger keeps full history; aggregate figures and budgets count from this baseline.'
+                  )}
+                </p>
+                {baselineError && (
+                  <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
                 )}
-              </p>
-              {baselineError && (
-                <p className="m-0 text-[11px] font-semibold text-[#EA4335]" role="alert">{baselineError}</p>
-              )}
-            </div>
+              </div>
+            </FinCollapsible>
 
-            <div className="p-4 border-t border-[#DADCE0] bg-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold tracking-wider text-[#5F6368]">{t('NGÂN SÁCH DANH MỤC (3PX BARS)', 'CATEGORY BUDGETS (3PX BARS)')}</span>
-                <span className="text-[10px] font-semibold text-[#4285F4]" style={MONO_STYLE}>
-                  {nowMonthKey.slice(5, 7)}/{nowMonthKey.slice(0, 4)}
-                </span>
-              </div>
-              <div className="divide-y divide-[#F8F9FA]">
-                {budgetRows.map((row) => {
-                  const limit = budgets[row.key] ?? row.defaultLimit;
-                  const pct = limit > 0 ? Math.min(100, Math.round((row.spent / limit) * 100)) : 0;
-                  const isOver = limit > 0 && row.spent > limit;
-                  const barColor = isOver ? '#EA4335' : pct >= 80 ? '#FBBC05' : '#4285F4';
-                  const editing = editingBudgetKey === row.key;
-                  return (
-                    <div key={row.key} className="py-2">
-                      <div className="flex items-center justify-between text-xs mb-1 gap-2">
-                        <span className="font-medium">{row.label}</span>
-                        {editing ? (
-                          <span className="flex items-center gap-1.5">
-                            <input
-                              value={budgetDraft}
-                              onChange={(e) => setBudgetDraft(e.target.value)}
-                              inputMode="numeric"
-                              aria-label={t('Hạn mức ngân sách', 'Budget limit')}
-                              className="w-28 h-[32px] px-2 border border-[#DADCE0] text-xs outline-none focus:border-[#4285F4]"
-                              style={MONO_STYLE}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void handleSaveBudget(row.key)}
-                              className="min-h-[32px] px-2 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer"
-                            >
-                              {t('Lưu', 'Save')}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingBudgetKey(null)}
-                              className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer"
-                            >
-                              {t('Huỷ', 'Cancel')}
-                            </button>
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-2">
-                            <span className={`text-[11px] ${isOver ? 'text-[#EA4335] font-bold' : 'text-[#5F6368]'}`} style={MONO_STYLE}>
-                              {formatMoney(row.spent)} / {formatMoney(limit)}
+            <FinCollapsible
+              title={t('NGÂN SÁCH DANH MỤC (3PX BARS)', 'CATEGORY BUDGETS (3PX BARS)')}
+              meta={`${nowMonthKey.slice(5, 7)}/${nowMonthKey.slice(0, 4)}`}
+              open={budgetsOpen}
+              onToggle={() => setBudgetsOpen((v) => !v)}
+            >
+              <div className="px-4 pb-4 pt-1 min-w-0">
+                <div className="divide-y divide-[#F8F9FA]">
+                  {budgetRows.map((row) => {
+                    const limit = budgets[row.key] ?? row.defaultLimit;
+                    const pct = limit > 0 ? Math.min(100, Math.round((row.spent / limit) * 100)) : 0;
+                    const isOver = limit > 0 && row.spent > limit;
+                    const barColor = isOver ? '#EA4335' : pct >= 80 ? '#FBBC05' : '#4285F4';
+                    const editing = editingBudgetKey === row.key;
+                    return (
+                      <div key={row.key} className="py-2 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs mb-1 min-w-0">
+                          <span className="font-medium min-w-0 break-words">{row.label}</span>
+                          {editing ? (
+                            <span className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <input
+                                value={budgetDraft}
+                                onChange={(e) => setBudgetDraft(e.target.value)}
+                                inputMode="numeric"
+                                aria-label={t('Hạn mức ngân sách', 'Budget limit')}
+                                className="w-28 max-w-full h-[32px] px-2 border border-[#DADCE0] text-xs outline-none focus:border-[#4285F4]"
+                                style={MONO_STYLE}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveBudget(row.key)}
+                                className="min-h-[32px] px-2 bg-[#4285F4] text-white text-[11px] font-bold cursor-pointer shrink-0"
+                              >
+                                {t('Lưu', 'Save')}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingBudgetKey(null)}
+                                className="min-h-[32px] px-2 bg-white border border-[#DADCE0] text-[11px] font-semibold cursor-pointer shrink-0"
+                              >
+                                {t('Huỷ', 'Cancel')}
+                              </button>
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => { setEditingBudgetKey(row.key); setBudgetDraft(String(limit)); }}
-                              className="min-h-[32px] px-1.5 text-[11px] font-semibold text-[#4285F4] underline cursor-pointer bg-transparent"
-                            >
-                              {t('Sửa hạn mức', 'Edit limit')}
-                            </button>
-                          </span>
-                        )}
+                          ) : (
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                              <span className={`text-[11px] min-w-0 [overflow-wrap:anywhere] ${isOver ? 'text-[#EA4335] font-bold' : 'text-[#5F6368]'}`} style={MONO_STYLE}>
+                                {formatMoney(row.spent)} / {formatMoney(limit)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => { setEditingBudgetKey(row.key); setBudgetDraft(String(limit)); }}
+                                className="min-h-[32px] px-1.5 text-[11px] font-semibold text-[#4285F4] underline cursor-pointer bg-transparent shrink-0"
+                              >
+                                {t('Sửa hạn mức', 'Edit limit')}
+                              </button>
+                            </span>
+                          )}
+                        </div>
+                        <div className="w-full h-[3px] bg-[#F8F9FA] border-x border-[#DADCE0]">
+                          <div className="h-[3px]" style={{ width: `${pct}%`, backgroundColor: barColor }} />
+                        </div>
                       </div>
-                      <div className="w-full h-[3px] bg-[#F8F9FA] border-x border-[#DADCE0]">
-                        <div className="h-[3px]" style={{ width: `${pct}%`, backgroundColor: barColor }} />
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            </FinCollapsible>
           </section>
 
-          <section id="finpocket-ledger" aria-label={t('Sổ thu chi & biến động số dư', 'Income & expense ledger')} className="bg-white border border-[#DADCE0] scroll-mt-20">
-            <div className="px-4 py-3 border-b border-[#DADCE0] flex flex-wrap items-center gap-2">
-              <h2 className="m-0 text-[13px] font-bold">{t('SỔ THU CHI & BIẾN ĐỘNG SỐ DƯ', 'INCOME & EXPENSE LEDGER')}</h2>
-              <span className="text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+          <section id="finpocket-ledger" aria-label={t('Sổ thu chi & biến động số dư', 'Income & expense ledger')} className="bg-white border border-[#DADCE0] scroll-mt-20 min-w-0 max-w-full">
+            <div className="px-4 py-3 border-b border-[#DADCE0] flex flex-wrap items-center gap-2 min-w-0">
+              <h2 className="m-0 min-w-0 break-words text-[13px] font-bold">{t('SỔ THU CHI & BIẾN ĐỘNG SỐ DƯ', 'INCOME & EXPENSE LEDGER')}</h2>
+              <span className="shrink-0 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
                 {filteredTransactions.length} {t('giao dịch', 'transactions')}
               </span>
-              <span className="ml-auto flex border border-[#DADCE0] divide-x divide-[#DADCE0]" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
+              <span className="ml-auto flex w-full sm:w-auto max-w-full border border-[#DADCE0] divide-x divide-[#DADCE0] min-w-0" role="tablist" aria-label={t('Bộ lọc giao dịch', 'Transaction filter')}>
                 {([
                   ['all', t('Tất cả', 'All')],
                   ['in', t('Thu vào (+)', 'Money in (+)')],
@@ -685,7 +728,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setFilterType(id)}
-                      className={`min-h-[40px] px-3 text-[12px] font-semibold cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
+                      className={`flex-1 sm:flex-none min-w-0 min-h-[40px] px-2 sm:px-3 text-[12px] font-semibold whitespace-nowrap cursor-pointer ${active ? 'bg-[#4285F4] text-white' : 'bg-white text-[#202124]'}`}
                     >
                       {label}
                     </button>
@@ -693,7 +736,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                 })}
               </span>
             </div>
-            <div className="px-4 py-2.5 border-b border-[#DADCE0]">
+            <div className="px-4 py-2.5 border-b border-[#DADCE0] min-w-0">
               <input
                 type="search"
                 value={searchQuery}
@@ -701,78 +744,95 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                 placeholder={t('Tìm theo ghi chú, ngân hàng, danh mục…', 'Search by note, bank, category…')}
                 aria-label={t('Tìm giao dịch', 'Search transactions')}
                 autoComplete="off"
-                className="w-full h-[40px] px-3 bg-white border border-[#DADCE0] text-xs outline-none focus:border-[#4285F4]"
+                className="w-full min-w-0 h-[40px] px-3 bg-white border border-[#DADCE0] text-xs outline-none focus:border-[#4285F4]"
               />
             </div>
-            {isLoading ? (
-              <div aria-hidden="true" className="p-4 space-y-2.5 min-h-[240px]">
-                <div className="h-[52px] bg-[#F1F3F4]" />
-                <div className="h-[52px] bg-[#F1F3F4]" />
-                <div className="h-[52px] bg-[#F1F3F4]" />
-              </div>
-            ) : filteredTransactions.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#5F6368] min-h-[160px] flex items-center justify-center">
-                {t('Không có giao dịch nào phù hợp với bộ lọc hiện tại.', 'No transactions match the current filter.')}
-              </div>
-            ) : (
-              <ul className="m-0 p-0 list-none max-h-[560px] overflow-y-auto">
-                {filteredTransactions.map((tx) => {
-                  const isIn = tx.amount >= 0;
-                  const catDef = finpocketCategoryByKey(tx.categoryKey || mapNetlogLabelToFinpocketKey(tx.category));
-                  const chipStyle = tx.categoryKey
-                    ? catDef
-                    : null;
-                  return (
-                    <li
-                      key={tx.messageId}
-                      className={`flex items-start gap-2.5 px-4 py-2.5 border-b border-[#DADCE0] last:border-b-0 ${flashTxId === tx.messageId ? 'bg-[#E6F4EA]' : ''}`}
-                    >
-                      <span className="inline-flex items-center justify-center min-w-[40px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0" style={MONO_STYLE}>
-                        {tx.bank}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          {tx.category && (
-                            <span
-                              style={chipStyle ? { backgroundColor: chipStyle.backgroundColor, color: chipStyle.color, borderColor: chipStyle.borderColor } : undefined}
-                              className="inline-block px-1.5 py-0.5 border border-[#DADCE0] bg-[#F1F3F4] text-[10px] font-semibold text-[#202124]"
-                            >
-                              {tx.category}
-                            </span>
-                          )}
-                          {tx.source === 'email' && (
-                            <span className="inline-block px-1.5 py-0.5 border border-[#FDE08D] bg-[#FEF7E0] text-[10px] font-bold text-[#7A4B00]">
-                              ⚡ EMAIL AUTO
-                            </span>
-                          )}
+            {/* Fixed-height frame + permanently reserved scrollbar gutter:
+                loading, empty and loaded states all occupy the exact same
+                width, so data arriving never resizes the page sideways. */}
+            <div className="h-[380px] sm:h-[420px] w-full min-w-0 overflow-y-scroll overflow-x-hidden overscroll-contain [scrollbar-gutter:stable]">
+              {isLoading ? (
+                <div aria-hidden="true" className="p-4 space-y-2.5 h-full">
+                  <div className="h-[52px] bg-[#F1F3F4]" />
+                  <div className="h-[52px] bg-[#F1F3F4]" />
+                  <div className="h-[52px] bg-[#F1F3F4]" />
+                </div>
+              ) : filteredTransactions.length === 0 ? (
+                <div className="p-8 text-center text-xs text-[#5F6368] h-full flex items-center justify-center">
+                  {t('Không có giao dịch nào phù hợp với bộ lọc hiện tại.', 'No transactions match the current filter.')}
+                </div>
+              ) : (
+                <ul className="m-0 p-0 list-none w-full min-w-0">
+                  {filteredTransactions.map((tx) => {
+                    const isIn = tx.amount >= 0;
+                    const catDef = finpocketCategoryByKey(tx.categoryKey || mapNetlogLabelToFinpocketKey(tx.category));
+                    const chipStyle = tx.categoryKey
+                      ? catDef
+                      : null;
+                    return (
+                      <li
+                        key={tx.messageId}
+                        className={`flex items-start gap-2.5 px-4 py-2.5 border-b border-[#DADCE0] last:border-b-0 min-w-0 ${flashTxId === tx.messageId ? 'bg-[#E6F4EA]' : ''}`}
+                      >
+                        <span className="inline-flex items-center justify-center min-w-[40px] max-w-[112px] h-[24px] px-1.5 bg-[#F8F9FA] border border-[#DADCE0] text-[11px] font-bold shrink-0 truncate" style={MONO_STYLE}>
+                          {tx.bank}
                         </span>
-                        <span className="block text-xs leading-snug break-words mt-1">{tx.rawContent}</span>
-                        <span className="block mt-0.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
-                          {tx.time}
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            {tx.category && (
+                              <span
+                                style={chipStyle ? { backgroundColor: chipStyle.backgroundColor, color: chipStyle.color, borderColor: chipStyle.borderColor } : undefined}
+                                className="inline-block max-w-full px-1.5 py-0.5 border border-[#DADCE0] bg-[#F1F3F4] text-[10px] font-semibold text-[#202124] [overflow-wrap:anywhere]"
+                              >
+                                {tx.category}
+                              </span>
+                            )}
+                            {tx.source === 'email' && (
+                              <span className="inline-block px-1.5 py-0.5 border border-[#FDE08D] bg-[#FEF7E0] text-[10px] font-bold text-[#7A4B00]">
+                                ⚡ EMAIL AUTO
+                              </span>
+                            )}
+                          </span>
+                          <span className="block text-xs leading-snug [overflow-wrap:anywhere] break-words mt-1">{tx.rawContent}</span>
+                          <span className="block mt-0.5 text-[11px] text-[#5F6368]" style={MONO_STYLE}>
+                            {tx.time}
+                          </span>
                         </span>
-                      </span>
-                      <span className="flex flex-col items-end gap-1 shrink-0">
-                        <span className="text-[13px] font-bold" style={{ ...MONO_STYLE, color: isIn ? '#34A853' : '#EA4335' }}>
-                          {formatSigned(tx.amount)}
+                        <span className="flex flex-col items-end gap-1 shrink-0 min-w-0 max-w-[46%]">
+                          <span className="text-[13px] font-bold max-w-full truncate" style={{ ...MONO_STYLE, color: isIn ? '#34A853' : '#EA4335' }}>
+                            {formatSigned(tx.amount)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(tx)}
+                            className="min-h-[32px] px-2 text-[11px] font-semibold text-[#5F6368] hover:text-[#EA4335] underline cursor-pointer bg-transparent"
+                          >
+                            {t('Xóa', 'Delete')}
+                          </button>
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(tx)}
-                          className="min-h-[32px] px-2 text-[11px] font-semibold text-[#5F6368] hover:text-[#EA4335] underline cursor-pointer bg-transparent"
-                        >
-                          {t('Xóa', 'Delete')}
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </section>
         </div>
 
-        <aside id="finpocket-utility" className="col-span-12 lg:col-span-4 bg-white border border-[#DADCE0] scroll-mt-20 min-w-0">
-          <div className="flex border-b border-[#DADCE0]" role="tablist" aria-label={t('Tiện ích', 'Utilities')}>
+        <aside id="finpocket-utility" className="col-span-12 lg:col-span-4 bg-white border border-[#DADCE0] scroll-mt-20 min-w-0 max-w-full">
+          <button
+            type="button"
+            onClick={() => setUtilityOpen((v) => !v)}
+            aria-expanded={utilityOpen}
+            className="w-full h-[44px] px-4 flex items-center gap-2 bg-white hover:bg-[#F8F9FA] text-left cursor-pointer min-w-0"
+          >
+            <span aria-hidden="true" className="shrink-0 w-3 text-[10px] text-[#5F6368]" style={MONO_STYLE}>{utilityOpen ? '▼' : '▶'}</span>
+            <span className="min-w-0 flex-1 truncate text-[10px] font-bold tracking-wider text-[#5F6368]">{t('TIỆN ÍCH & CÔNG CỤ', 'UTILITIES & TOOLS')}</span>
+            <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#4285F4]" style={MONO_STYLE}>{checklistDoneCount}/4</span>
+          </button>
+          {utilityOpen && (
+            <>
+          <div className="flex border-t border-b border-[#DADCE0]" role="tablist" aria-label={t('Tiện ích', 'Utilities')}>
             {([
               ['checklist', t('Checklist thiết lập', 'Setup checklist')],
               ['parser', t('Bóc tách email', 'Email parser')],
@@ -785,7 +845,7 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setUtilityTab(id)}
-                  className={`flex-1 min-h-[44px] px-2 text-xs font-bold cursor-pointer ${active ? 'text-[#4285F4] border-b-[3px] border-[#4285F4]' : 'text-[#5F6368]'}`}
+                  className={`flex-1 min-w-0 min-h-[44px] px-2 text-xs font-bold truncate cursor-pointer ${active ? 'text-[#4285F4] border-b-[3px] border-[#4285F4]' : 'text-[#5F6368]'}`}
                 >
                   {label}
                 </button>
@@ -795,10 +855,10 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
 
           {utilityTab === 'checklist' ? (
             <div className="p-4 space-y-3 bg-white">
-              <div className="border border-[#DADCE0] bg-[#F8F9FA] p-3 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-bold">{t('Bật Email Alert trên app ngân hàng của bạn', 'Enable Email Alerts in your banking app')}</div>
-                  <div className="text-[11px] text-[#5F6368] mt-0.5">{t('Miễn phí 0₫ • Nhận cả tiền vào (+) & tiền ra (-)', 'Free • Receive both money in (+) & money out (-)')}</div>
+              <div className="border border-[#DADCE0] bg-[#F8F9FA] p-3 flex items-center justify-between gap-2 min-w-0">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold break-words">{t('Bật Email Alert trên app ngân hàng của bạn', 'Enable Email Alerts in your banking app')}</div>
+                  <div className="text-[11px] text-[#5F6368] mt-0.5 break-words">{t('Miễn phí 0₫ • Nhận cả tiền vào (+) & tiền ra (-)', 'Free • Receive both money in (+) & money out (-)')}</div>
                 </div>
                 <span className="font-mono-num text-xs font-bold px-2 py-1 bg-[#4285F4] text-white shrink-0" style={MONO_STYLE}>
                   {checklistDoneCount}/4
@@ -818,8 +878,8 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
                         {done ? '✓' : item.id}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-xs font-bold leading-snug">{item.title}</span>
-                        <span className="block text-[11px] text-[#5F6368] leading-snug mt-0.5">{item.desc}</span>
+                        <span className="block text-xs font-bold leading-snug break-words">{item.title}</span>
+                        <span className="block text-[11px] text-[#5F6368] leading-snug mt-0.5 break-words">{item.desc}</span>
                       </span>
                     </button>
                   );
@@ -827,21 +887,21 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="p-4 space-y-4 bg-white">
-              <div className="border border-[#DADCE0] bg-[#F8F9FA] p-3">
+            <div className="p-4 space-y-4 bg-white min-w-0">
+              <div className="border border-[#DADCE0] bg-[#F8F9FA] p-3 min-w-0">
                 <div className="text-[10px] font-bold text-[#5F6368] tracking-wider mb-2">
                   {t('NGÂN HÀNG HỖ TRỢ EMAIL IN & OUT', 'BANKS SUPPORTING EMAIL IN & OUT')}
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   {['HSBC', 'BVBank', 'Timo', 'ACB ONE'].slice(0, 3).map((bank) => (
-                    <div key={bank} className="border border-[#DADCE0] bg-white p-2">
-                      <div className="text-xs font-bold" style={MONO_STYLE}>{bank}</div>
-                      <div className="text-[10px] font-semibold text-[#34A853] mt-0.5" style={MONO_STYLE}>{'● IN / OUT'}</div>
+                    <div key={bank} className="border border-[#DADCE0] bg-white p-2 min-w-0">
+                      <div className="text-xs font-bold truncate" style={MONO_STYLE}>{bank}</div>
+                      <div className="text-[10px] font-semibold text-[#34A853] mt-0.5 truncate" style={MONO_STYLE}>{'● IN / OUT'}</div>
                     </div>
                   ))}
                 </div>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="finpocket-parser-text" className="block text-[10px] font-bold text-[#5F6368] tracking-wider mb-1.5">
                   {t('DÁN NGUYÊN VĂN EMAIL/SMS BIẾN ĐỘNG SỐ DƯ', 'PASTE THE RAW BALANCE-CHANGE EMAIL/SMS TEXT')}
                 </label>
@@ -877,6 +937,8 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
               </div>
             </div>
           )}
+            </>
+          )}
         </aside>
       </main>
 
@@ -895,14 +957,14 @@ export const FinPocketView: React.FC<FinPocketViewProps> = ({
         <a href="#finpocket-ledger" className="flex-1 min-h-[48px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline border-x border-[#DADCE0]">
           {t('Giao dịch', 'Transactions')}
         </a>
-        <a href="#finpocket-utility" className="flex-1 min-h-[48px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline">
+        <a href="#finpocket-utility" onClick={() => setUtilityOpen(true)} className="flex-1 min-h-[48px] inline-flex items-center justify-center text-[11px] font-semibold text-[#5F6368] no-underline">
           {t('Tiện ích', 'Utilities')}
         </a>
       </nav>
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-[#202124]/40 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-label={t('Thêm giao dịch thủ công', 'Add manual transaction')}>
-          <div className="bg-white border border-[#DADCE0] w-full max-w-md max-h-[92dvh] overflow-y-auto">
+          <div className="bg-white border border-[#DADCE0] w-full min-w-0 max-w-md max-h-[92dvh] overflow-y-auto">
             <div className="px-4 py-3 border-b border-[#DADCE0] flex items-center justify-between">
               <span className="text-xs font-bold tracking-wider">{t('+ THÊM GIAO DỊCH THỦ CÔNG', '+ ADD MANUAL TRANSACTION')}</span>
               <button type="button" aria-label="Close" onClick={() => setModalOpen(false)} className="min-h-[36px] px-2 text-sm font-bold cursor-pointer bg-transparent">

@@ -285,6 +285,13 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [adsOpsView, setAdsOpsView] = useState<AdsOpsSubView>('ads');
   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
   const [adminSearch, setAdminSearch] = useState('');
+  // Refs must be declared before the RBAC early returns below: declaring them
+  // after a conditional return makes the hook count differ between the
+  // pending-role render and the confirmed-admin render, which React rejects
+  // with "Rendered more hooks than during the previous render" (the Studio
+  // branch then falls into ChunkErrorBoundary's recovery screen).
+  const subListRef = useRef<HTMLDivElement | null>(null);
+  const categoryGridRef = useRef<HTMLElement | null>(null);
   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
   const pick = useCallback((vi: string, en: string) => getUiTranslation(en) ?? vi, [locale]);
   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -711,8 +718,6 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     setActivePillar(id);
     pushAdminSlug(id === 'content-studio' ? 'studio' : id === 'api-dashboard' ? 'api' : id);
   };
-  const subListRef = useRef<HTMLDivElement | null>(null);
-  const categoryGridRef = useRef<HTMLElement | null>(null);
 
   // Search index: every Category, every Sub-category (labelled "Category ›
   // Sub"), plus quick actions and public shortcuts — nothing is unreachable.
