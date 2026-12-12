@@ -99,6 +99,32 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.26+379.417ed00] — 2 commits lên production
+<!-- deploy-entry sha=417ed0053f530bd13172f8ba885383ded271d144 version=v2026.12.12.26+379.417ed00 run=48907451354 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:40:48 GMT+7 (2026-12-12T00:40:48.421Z)
+- **Commit deploy:** `417ed0053f530bd13172f8ba885383ded271d144` (ordinal 379)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48907451354 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +273 / −1 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**docs**
+
+- `da7a14b` (changelog) record successful Cloudflare deploy adfe379 [PRM-212] [skip ci]
+- `417ed00` (techblog) publish 0050 locale-map pipeline [PRM-212]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 40 | 0 |
+| A | `content/internal-techblog/0050-locale-map-pipeline-prm212.md` | 89 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 144 | 1 |
+
 ## [v2026.12.12.25+377.adfe379] — 2 commits lên production
 <!-- deploy-entry sha=adfe37970b36e25c3375c8de7c70bd5005a510f5 version=v2026.12.12.25+377.adfe379 run=48907343850 -->
 

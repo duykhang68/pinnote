@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:39:48.969Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:40:48.466Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-417ed00",
+  "version": "v2026.12.12.26+379.417ed00",
+  "publicVersion": "v2026.12.12.26",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:40:48 GMT+7",
+  "recordedAtIso": "2026-12-12T00:40:48.421Z",
+  "sha": "417ed0053f530bd13172f8ba885383ded271d144",
+  "shortSha": "417ed00",
+  "ordinal": 379,
+  "runId": "48907451354",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48907451354",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 273,
+  "deletions": 1,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "da7a14b",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy adfe379 [PRM-212] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "417ed00",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0050 locale-map pipeline [PRM-212]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 40,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0050-locale-map-pipeline-prm212.md",
+    "additions": 89,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 144,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "adfe37970b36e25c3375c8de7c70bd5005a510f5"
+ },
  {
   "id": "deploy-adfe379",
   "version": "v2026.12.12.25+377.adfe379",
