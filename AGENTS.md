@@ -33,6 +33,28 @@ task's commit** before pushing `main`. `node scripts/sync-architecture.mjs
 --check` is the CI gate: a sitemap out of sync fails the build. Never hand-
 edit generated content; fix the scanner and re-run it.
 
+## Skill dùng chung cho mọi AI agent / Shared skills for every AI agent
+
+Nguồn duy nhất: `.agents/skills/<tên>/SKILL.md` (frontmatter `name` + `description`).
+`.claude/skills/<tên>` là symlink trỏ về đó, để Claude Code tự nhận skill. Agent nào
+không tự nạp skill (Codex, OpenCode, Cursor, Kilo…) thì **phải tự mở và đọc
+`SKILL.md` tương ứng** khi task khớp trigger dưới đây, trước khi code. Sửa skill
+thì chỉ sửa trong `.agents/skills/`, không sửa qua symlink, không nhân bản.
+
+| Skill | Khi nào đọc |
+|---|---|
+| `design-system-guard` | Mọi thay đổi UI, CSS, copy, toast, modal: flat 0px, không shadow, CLS = 0, palette/font, VI mặc định + đủ VI/EN, không pop-up tự mở, đúng phạm vi |
+| `smart-coding` | Bắt đầu tính năng, route, API, D1/R2, secret: code backend đặt ở `worker/index.ts` (không dùng `functions/`), diff gọn, không hardcode secret |
+| `auto-fix-debug` | Build, typecheck, CI đỏ, API lỗi, bug người dùng báo: tái hiện, tìm root cause, sửa, kiểm chứng lại, hoặc dừng và báo cáo |
+| `project-workflow-sync` | Mở task, trước commit/push, trước khi đóng phiên: worktree `/tmp`, cổng kiểm tra, `[PRM-XXX]`, webhook + `status.md`, dọn worktree |
+| `polar-*`, `setup-polar` | Tích hợp hoặc kiểm thử thanh toán Polar |
+
+Single source: `.agents/skills/<name>/SKILL.md`; `.claude/skills/<name>` symlinks
+there so Claude Code auto-discovers them. Agents that do not auto-load skills
+(Codex, OpenCode, Cursor, Kilo…) **must open and read the matching `SKILL.md`**
+when a task matches the triggers above, before coding. Edit skills only under
+`.agents/skills/`, never through the symlink and never by copying.
+
 ## Phạm vi công việc — không có khu vực cấm / Task scope — no protected surfaces
 
 **Không route, trang hay component nào bị cấm sửa theo mặc định.** Nguồn
@@ -712,6 +734,142 @@ returns HTTP 200; API returns the expected unauthenticated status). If CI
 has not finished yet, say "waiting for CI" with the run link — never claim
 live prematurely.
 
+## Bắt buộc: Mỗi task code một Git worktree trong `/tmp`, xóa ngay sau push /
+## Mandatory: one Git worktree in `/tmp` per coding task, removed right after push
+
+Mục tiêu: không bao giờ code trên worktree mặc định (`Desktop/pinnote`,
+thường còn file sửa dở), không để nhiều phiên song song làm bẩn nhau hay kẹt
+CI, và không để lại thư mục rác.
+
+1. **Tạo worktree riêng trong `/tmp`** — mỗi task code mới, từ repo chính:
+   ```bash
+   git fetch origin
+   git worktree add -b feat/<task-slug> /tmp/pinnote-wt-<task-slug> origin/main
+   cd /tmp/pinnote-wt-<task-slug> && bun install --frozen-lockfile
+   ```
+   `<task-slug>`: chữ thường, không dấu, nối bằng `-` (ví dụ `prm-240-webhook-log`).
+   Tạo từ `origin/main` (không phải `HEAD` của repo chính) để không kéo theo
+   commit local chưa push. Cài dependencies đúng lệnh CI (`bun install
+   --frozen-lockfile`); **không** symlink `node_modules` từ repo chính
+   (`.gitignore` chỉ có `node_modules/`, symlink sẽ hiện thành file untracked).
+   **Cấm** đặt worktree ở Desktop, thư mục home hay bên trong thư mục dự án
+   (tránh `git status`, file watcher, Vite/tsc quét nhầm).
+
+2. **Code và kiểm tra trong worktree** — mọi chỉnh sửa, lệnh build/test và
+   script quy trình (`arch:sync`, `coding:update`, audit locale…) đều chạy
+   trong `/tmp/pinnote-wt-<task-slug>`. Chuỗi mới soạn tiếng Việt trước và có
+   đủ cặp VI + EN trước khi chốt (cổng song ngữ ở trên); locale mặc định của
+   giao diện theo mục “Giao diện một ngôn ngữ theo locale”. Chỉ khi
+   `npx tsc --noEmit`, `npm run build` (và audit liên quan) đều pass mới commit.
+
+3. **Đẩy lên live từ chính worktree** — không merge qua worktree mặc định
+   (nó có thể đang bẩn):
+   ```bash
+   git fetch origin && git rebase origin/main   # xung đột → sửa, chạy lại kiểm tra
+   git push origin HEAD:main                    # push thẳng main, không PR
+   ```
+
+4. **Xóa worktree ngay sau khi push xong (bắt buộc)** — chạy từ repo chính:
+   ```bash
+   git worktree remove --force /tmp/pinnote-wt-<task-slug>
+   git merge-base --is-ancestor feat/<task-slug> origin/main && git branch -D feat/<task-slug>
+   git worktree prune
+   git worktree list && git status --short
+   ```
+   Chỉ xóa nhánh tạm khi `origin/main` đã chứa nó. Task bị dừng hoặc hủy
+   (không push) thì vẫn xóa worktree, nhưng **giữ nhánh** và báo lại cho
+   admin. Trước khi báo xong task, `git worktree list` không được còn
+   `/tmp/pinnote-wt-<task-slug>` của task. Chỉ dọn worktree do chính agent
+   tạo; worktree của phiên/công cụ khác thì liệt kê trong báo cáo, không tự xóa.
+   macOS có thể dọn `/tmp` khi khởi động lại, để lại metadata mồ côi:
+   `git worktree prune` xử lý việc này.
+
+Goal: never code in the default worktree (`Desktop/pinnote`, which often holds
+unfinished edits), keep parallel sessions from dirtying each other or jamming
+CI, and leave no stray directories.
+
+1. **Own worktree under `/tmp`** — for every new coding task:
+   `git fetch origin && git worktree add -b feat/<task-slug> /tmp/pinnote-wt-<task-slug> origin/main`,
+   then `bun install --frozen-lockfile` inside it (same as CI; never symlink
+   `node_modules`, which `.gitignore`'s `node_modules/` would not hide). Base on
+   `origin/main`, not the main repo's `HEAD`, so unpushed local commits never
+   ride along. Never place worktrees on the Desktop, in home, or inside the
+   project folder.
+2. **Code and verify inside the worktree** — all edits, builds, tests and
+   workflow scripts run in `/tmp/pinnote-wt-<task-slug>`. Author new strings
+   Vietnamese-first with complete VI + EN pairs (bilingual gate above); the UI
+   default locale follows the “Single-locale UI” section. Commit only after
+   `npx tsc --noEmit`, `npm run build` (and relevant audits) pass.
+3. **Ship from the worktree** — `git fetch origin && git rebase origin/main`,
+   re-verify on conflicts, then `git push origin HEAD:main` (straight to
+   `main`, no PR). Never merge through the possibly-dirty default worktree.
+4. **Remove the worktree right after the push (mandatory)** — from the main
+   repo: `git worktree remove --force /tmp/pinnote-wt-<task-slug>`; delete
+   `feat/<task-slug>` only once `git merge-base --is-ancestor` confirms
+   `origin/main` contains it; then `git worktree prune`, `git worktree list`
+   and `git status --short`. A stopped/cancelled task (nothing pushed) still
+   removes its worktree but **keeps the branch** and reports it. Only clean up
+   worktrees the agent itself created; list other sessions' worktrees in the
+   report instead of deleting them. macOS may wipe `/tmp` on reboot, leaving
+   orphaned metadata; `git worktree prune` handles that.
+
+## Bắt buộc: Đồng bộ trạng thái PRM + ghi `status.md` trước khi kết thúc task /
+## Mandatory: sync PRM status + log to `status.md` before ending a task
+
+Bước cuối của **mọi** task (kể cả task dừng giữa chừng/thất bại), trước khi
+đóng phiên terminal — để trạng thái không bị sót khi tắt máy.
+
+1. **Gửi trạng thái lên `Prompt_Archive`** — khi task gắn `PRM-XXX` (hoặc môi
+   trường có cấu hình webhook/CLI): `SUCCESS` kèm commit hash + nguồn thực thi
+   (`Claude Code` / `Codex` / `OpenCode` / `Cursor` / `Terminal`); `PARTIAL`
+   nếu dở dang/chưa push; `FAILED` nếu lỗi hoặc bị hủy. Ưu tiên CLI local
+   (`gsheet-log` nếu máy có); không có thì gọi thẳng webhook bằng biến môi
+   trường — token đi qua stdin, không nằm trên dòng lệnh:
+   ```bash
+   jq -n --arg t "$PRM_SECRET_TOKEN" --arg id "PRM-XXX" --arg r "SUCCESS" \
+         --arg s "Claude Code" --arg c "$(git rev-parse --short HEAD)" \
+         '{token:$t, prompt_id:$id, result:$r, source:$s, commit:$c}' \
+     | curl -sS --max-time 15 -X POST -H 'content-type: application/json' \
+         --data @- "$PRM_WEBHOOK_URL"
+   ```
+   **Tuyệt đối không** ghi URL webhook hay token vào repo, `AGENTS.md`,
+   `status.md`, log hay báo cáo; chỉ đọc từ biến môi trường
+   (`PRM_WEBHOOK_URL`, `PRM_SECRET_TOKEN`, `SHIPKIT_WEBHOOK_URL`,
+   `SHIPKIT_SECRET_TOKEN`) hoặc CLI cục bộ. Thiếu cấu hình hoặc webhook lỗi
+   thì không chặn task: ghi rõ “chưa đồng bộ Sheet: <lý do>” trong báo cáo và
+   trong dòng `status.md`. Không thay thế CI tracker sau deploy (mục Prompt-ID).
+
+2. **Ghi một dòng vào `status.md`** — chèn **ngay dưới** marker
+   `<!-- STATUS-LOG:START -->` (mới nhất lên trên), đúng 6 cột:
+   `| Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |`.
+   Giờ lấy từ `TZ=Asia/Ho_Chi_Minh date '+%Y-%m-%d %H:%M +07:00'`, hash từ
+   `git rev-parse --short HEAD` — không gõ tay. Chỉ append, không sửa dòng cũ.
+
+3. **Thứ tự khi chạy trong worktree** `/tmp/pinnote-wt-<task-slug>`: commit code
+   → push → kiểm chứng nhẹ → gửi webhook (bước 1) → ghi `status.md` (bước 2),
+   commit `docs(status): <tóm tắt> [PRM-XXX] [skip ci]` và push → **rồi mới**
+   xóa worktree (mục worktree ở trên). Nếu admin cấm commit/push, ghi dòng
+   `status.md` ở repo chính (để uncommitted) và nêu rõ trong báo cáo. Chuỗi
+   mới của task vẫn theo cổng song ngữ VI + EN.
+
+Last step of **every** task (including stopped/failed ones), before closing the
+terminal session, so no status is lost:
+1. **Push status to `Prompt_Archive`** when the task has a `PRM-XXX` (or a
+   webhook/CLI is configured): `SUCCESS` with commit hash + execution source,
+   `PARTIAL` if unfinished/unpushed, `FAILED` if broken or cancelled. Prefer a
+   local CLI (`gsheet-log` if installed); otherwise POST to `$PRM_WEBHOOK_URL`
+   with the token piped via stdin as above. Never write webhook URLs or tokens
+   into the repo, `AGENTS.md`, `status.md`, logs or reports; read them only
+   from env vars or a local CLI. Missing config or a failing webhook never
+   blocks the task: say “Sheet not synced: <reason>” in the report and row.
+2. **Log one row in `status.md`** right under `<!-- STATUS-LOG:START -->`
+   (newest first) with the 6 columns above; timestamp and hash come from
+   `date`/`git rev-parse`, never typed by hand. Append only.
+3. **In a worktree:** commit → push → light verify → webhook → `status.md` row
+   committed as `docs(status): … [PRM-XXX] [skip ci]` and pushed → **then**
+   remove the worktree. If the admin forbids commit/push, write the row in the
+   main repo (uncommitted) and say so. New strings still pass the VI + EN gate.
+
 ## Bắt buộc: Đạt chuẩn là tự deploy — không cần watch CI /
 ## Mandatory: Ready checks passed = auto-deploy, no CI watching
 
@@ -738,6 +896,34 @@ blocking the session on CI. A direct stop instruction from the user in
 the current session still overrides this authorization; ambiguous or
 hard-to-reverse changes still get asked about before touching them.
 Push straight to `main`, never open Pull Requests.
+
+**Lệnh admin 13/12/2026 — test OK là đẩy live, KHÔNG hỏi:** khi mọi cổng
+kiểm tra của task đã xanh (tsc, audit-locale, `sync-architecture --check`,
+`build:cloudflare`, test của task), agent **đẩy thẳng lên live ngay** — không
+dừng ở “commit local, chờ duyệt push”, không hỏi “có muốn push không?”.
+- Working tree chính bẩn **không phải lý do** để hỏi: làm trong worktree
+  `/tmp/pinnote-wt-<task-slug>` từ `origin/main`, chỉ stage file của task.
+- Task chưa có mã PRM thì **tự gán** mã kế tiếp (đọc dòng `PRM-` cuối trong
+  Sheet theo mục Google Sheet) rồi đẩy, không hỏi xin mã.
+- Nhiều task cùng lúc: vẫn tuần tự từng task; task nào xanh là đẩy task đó.
+- Chỉ dừng lại hỏi khi: admin ra lệnh dừng/không push trong phiên; thay đổi
+  phá hủy hoặc khó đảo ngược (xóa dữ liệu D1/R2, migration xóa cột/bảng,
+  force push, xóa nhánh người khác); cần secret/quyền agent không có; hoặc
+  yêu cầu nghiệp vụ mơ hồ chưa thể code (hỏi trước khi code, không hỏi trước
+  khi push).
+
+**Admin order 2026-12-13 — tests pass = push live, do NOT ask:** once every
+gate of the task is green (tsc, audit-locale, `sync-architecture --check`,
+`build:cloudflare`, task tests), the agent **ships to live immediately** —
+never stop at “committed locally, awaiting push approval”, never ask “should
+I push?”. A dirty main working tree is not a reason to ask (use a `/tmp`
+worktree from `origin/main` and stage only the task's files). A task without
+a PRM id gets the next id **self-assigned** from the Sheet. Multiple tasks stay
+sequential; each green task ships. Only stop to ask for: an in-session stop /
+no-push order from the admin; destructive or hard-to-reverse changes (D1/R2
+data deletion, column/table-dropping migrations, force push, deleting others'
+branches); missing secrets/permissions; or business requirements too
+ambiguous to code (ask before coding, never before pushing).
 
 ## Bắt buộc: CI đỏ sau khi push = đọc kinh nghiệm tích lũy, tự sửa tới xanh /
 ## Mandatory: red CI after push = use accumulated experience, self-fix until green
