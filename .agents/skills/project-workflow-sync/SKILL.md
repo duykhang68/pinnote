@@ -57,8 +57,11 @@ Webhook `Prompt_Archive` (khi task có `PRM-XXX`). Token đi qua stdin, không n
 jq -n --arg t "$PRM_SECRET_TOKEN" --arg id PRM-XXX --arg r SUCCESS \
       --arg s "Claude Code" --arg c "$(git rev-parse --short HEAD)" \
       '{token:$t, prompt_id:$id, result:$r, source:$s, commit:$c}' \
-  | curl -sS --max-time 15 -X POST -H 'content-type: application/json' --data @- "$PRM_WEBHOOK_URL"
+  | curl -sS -L --max-time 20 -H 'content-type: application/json' --data @- "$PRM_WEBHOOK_URL"
 ```
+
+- Không dùng `-X POST`: Apps Script trả 302, POST bị ép cả bước redirect → HTTP 405. `--data` + `-L` là đủ.
+  `{"ok":false,"error":"Prompt ID not found"}` = tab `Prompt_Archive` chưa có dòng của mã đó.
 
 - `result` nhận `SUCCESS`, `PARTIAL` hoặc `FAILED`. `source` là `Claude Code`, `Codex`, `OpenCode`, `Cursor`, `Kilo` hoặc `Terminal`.
 - Shipkit dùng cùng cách với `$SHIPKIT_WEBHOOK_URL` / `$SHIPKIT_SECRET_TOKEN`, payload

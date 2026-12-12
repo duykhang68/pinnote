@@ -829,9 +829,16 @@ Bước cuối của **mọi** task (kể cả task dừng giữa chừng/thất
    jq -n --arg t "$PRM_SECRET_TOKEN" --arg id "PRM-XXX" --arg r "SUCCESS" \
          --arg s "Claude Code" --arg c "$(git rev-parse --short HEAD)" \
          '{token:$t, prompt_id:$id, result:$r, source:$s, commit:$c}' \
-     | curl -sS --max-time 15 -X POST -H 'content-type: application/json' \
+     | curl -sS -L --max-time 20 -H 'content-type: application/json' \
          --data @- "$PRM_WEBHOOK_URL"
    ```
+   Không dùng `-X POST`: Apps Script trả 302, `-X POST` ép POST cả bước
+   redirect → HTTP 405 “Không tìm thấy trang”; `--data` + `-L` mới đúng.
+   Phản hồi `{"ok":false,"error":"Prompt ID not found"}` nghĩa là tab
+   `Prompt_Archive` chưa có dòng của mã đó (ghi “chưa đồng bộ Sheet”).
+   / Never `-X POST`: Apps Script answers 302 and a forced POST on the
+   redirect returns 405; use `--data` + `-L`. `Prompt ID not found` means
+   `Prompt_Archive` has no row for that id yet.
    **Tuyệt đối không** ghi URL webhook hay token vào repo, `AGENTS.md`,
    `status.md`, log hay báo cáo; chỉ đọc từ biến môi trường
    (`PRM_WEBHOOK_URL`, `PRM_SECRET_TOKEN`, `SHIPKIT_WEBHOOK_URL`,
