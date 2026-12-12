@@ -51,6 +51,146 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm211-brand-color-palette-subpage] Thêm trang con Color Palette (mặc định gập) minh hoạ mọi màu trong brand kit
+<!-- coding-task id=prm211-brand-color-palette-subpage -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:35:01 GMT+7 (2026-12-12T00:35:01.892Z)
+- **HEAD lúc ghi:** `f933b6c416dbb2bc1af7f5877834100bb3a3bdad` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +84 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Add collapsed Color Palette sub-page illustrating every brand-kit color
+- **VI:** Admin yêu cầu tạo một trang con mặc định gập tên Color Palette để minh hoạ mọi màu của brand kit (nếu chưa có phần minh hoạ này). Kiểm tra hiện trạng: /branding-identity đã có Section B Color Palette Evolution luôn mở với danh sách swatch V1/V2 dạng hàng ngang (tên, vai trò, hex, bấm để copy) nhưng chưa có trang con gập riêng và chưa có minh hoạ mẫu chữ trên từng màu. Đã thêm section gập mặc định đóng ngay sau Section B trong BrandIdentityView.tsx: nút tiêu đề Color Palette kèm số màu và ChevronDown, khi mở hiện lưới 13 màu duy nhất của brand kit (gộp V1+V2, khử trùng theo hex) — mỗi thẻ gồm vùng màu lớn với mẫu 'Aa' + mã hex theo đúng textColor của swatch, tên, vai trò, ghi chú sử dụng cho các màu trọng yếu (#1B4332 mực khối VI trong blog, #202124 mực khối EN, #EA4335 chỉ cho lỗi) và dòng hex bấm-để-copy dùng lại handleCopyHex sẵn có. Dữ liệu lấy trực tiếp từ V1_SWATCHES/V2_SWATCHES nên tự đồng bộ khi palette đổi. Cổng kiểm tra: tsc --noEmit xanh, audit-locale 0 vi phạm trên BrandIdentityView.tsx, npm run build xanh.
+- **EN:** Admin asked for a default-collapsed sub-page named Color Palette illustrating every brand-kit color (if such illustration did not exist yet). Current state: /branding-identity already had an always-open Section B Color Palette Evolution listing V1/V2 swatches as rows (name, role, hex, click-to-copy) but no dedicated collapsed sub-page and no per-color text-on-color illustration. Added a collapsed-by-default section right after Section B in BrandIdentityView.tsx: a Color Palette header button with color count and ChevronDown; when open it shows a grid of the 13 unique brand-kit colors (V1+V2 merged, deduped by hex) — each card has a large color field with an 'Aa' sample and hex in the swatch's own textColor, name, role, usage notes for key tokens (#1B4332 as the blog VI ink, #202124 as the EN ink, #EA4335 reserved for errors), and a click-to-copy hex line reusing the existing handleCopyHex. Data comes straight from V1_SWATCHES/V2_SWATCHES so it stays in sync when the palette changes. Gates: tsc --noEmit green, audit-locale 0 violations on BrandIdentityView.tsx, npm run build green.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/BrandIdentityView.tsx` | 84 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/BrandIdentityView.tsx b/src/components/BrandIdentityView.tsx
+index 479888f..0e5dff6 100644
+--- a/src/components/BrandIdentityView.tsx
++++ b/src/components/BrandIdentityView.tsx
+@@ -4,6 +4,7 @@ import {
+   BookOpen,
+   Calendar,
+   Check,
++  ChevronDown,
+   Copy,
+   Download,
+   Edit3,
+@@ -66,6 +67,18 @@ const V2_SWATCHES: ColorSwatchSpec[] = [
+   { name: 'Canvas Track', hex: '#F8F9FA', role: 'Outer backdrop & input fill', textColor: '#202124', bordered: true },
+ ];
+ 
++/** Every unique brand-kit color (docs/brand-kit.md §2), deduped by hex. */
++const BRAND_KIT_PALETTE: ColorSwatchSpec[] = [...V1_SWATCHES, ...V2_SWATCHES].filter(
++  (swatch, index, all) => all.findIndex((other) => other.hex === swatch.hex) === index
++);
++
++/** Usage notes shown in the Color Palette sub-page (docs/brand-kit.md §5). */
++const PALETTE_USAGE_NOTES: Record<string, string> = {
++  '#1B4332': 'Mực khối tiếng Việt trong bài blog công khai (song đôi VI→EN)',
++  '#202124': 'Mực khối tiếng Anh mặc định trong bài blog công khai',
++  '#EA4335': 'Chỉ dùng cho lỗi thật và hành động phá huỷ',
++};
++
+ const GALLERY_SCREENS: Array<{
+   id: ScreenGalleryId;
+   title: string;
+@@ -141,6 +154,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
+   const viewportBucket = useViewportBucket();
+   const previewViewport: PreviewViewport = viewportBucket === 'single' ? 'single' : 'duo';
+   const [copiedHex, setCopiedHex] = useState<string | null>(null);
++  const [paletteOpen, setPaletteOpen] = useState(false);
+   const [noticeFilter, setNoticeFilter] = useState<'all' | 'press' | 'general'>('all');
+   const [flashingId, setFlashingId] = useState<string | null>(null);
+   const noticesSectionRef = useRef<HTMLElement | null>(null);
+@@ -599,6 +613,76 @@ Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit)
+         </div>
+       </section>
+ 
++      {/* SUB-PAGE — Color Palette (collapsed by default): every brand-kit color illustrated */}
++      <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)]">
++        <button
++          type="button"
++          onClick={() => setPaletteOpen((open) => !open)}
++          aria-expanded={paletteOpen}
++          className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
++        >
++          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ws-ink)]">
++            <Palette className="w-3.5 h-3.5 text-[#4285F4]" />
++            Color Palette
++            <span className="font-mono-num text-[10px] font-bold text-[var(--ws-muted)]">
++              {BRAND_KIT_PALETTE.length}
++            </span>
++          </span>
++          <ChevronDown
++            className={`w-4 h-4 text-[var(--ws-muted)] shrink-0 transition-transform ${
++              paletteOpen ? 'rotate-180' : ''
++            }`}
++          />
++        </button>
++        {paletteOpen && (
++          <div className="border-t border-[var(--ws-border)] p-3.5">
++            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
++              {BRAND_KIT_PALETTE.map((swatch) => (
++                <button
++                  key={`palette-${swatch.hex}`}
++                  type="button"
++                  onClick={() => handleCopyHex(swatch.hex)}
++                  className="text-left border border-[var(--ws-border)] bg-white cursor-pointer overflow-hidden"
++                >
++                  <span
++                    className="h-20 flex flex-col justify-between p-2.5"
++                    style={{
++                      backgroundColor: swatch.hex,
++                      color: swatch.textColor,
++                      borderBottom: swatch.bordered ? '1px solid #202124' : undefined,
++                    }}
++                  >
++                    <span className="text-lg font-bold leading-none">Aa</span>
++                    <span className="text-[10px] font-mono-num font-bold">{swatch.hex}</span>
++                  </span>
++                  <span className="block p-2.5 space-y-0.5">
++                    <span className="block text-xs font-semibold text-[var(--ws-ink)]">
++                      {swatch.name}
++                    </span>
++                    <span className="block text-[11px] leading-relaxed text-[var(--ws-muted)]">
++                      {swatch.role}
++                    </span>
++                    {PALETTE_USAGE_NOTES[swatch.hex] && (
++                      <span className="block text-[11px] leading-relaxed text-[#1B4332]">
++                        {PALETTE_USAGE_NOTES[swatch.hex]}
++                      </span>
++                    )}
++                    <span className="inline-flex items-center gap-1 pt-0.5 font-mono-num text-[10px] font-bold text-[var(--ws-muted)]">
++                      {copiedHex === swatch.hex ? (
++                        <Check className="w-3 h-3 text-[#34A853]" />
++                      ) : (
++                        <Copy className="w-3 h-3" />
++                      )}
++                      {swatch.hex}
++                    </span>
++                  </span>
++                </button>
++              ))}
++            </div>
++          </div>
++        )}
++      </section>
++
+       {/* SECTION C — Live Interactive Button & Component Kit Spec */}
+       <section className="space-y-3">
+         <div className="flex items-center justify-between">
+```
+
 ## [ui-translations-d1-prm210] Tích hợp bản dịch UI từ D1 (ui_translations) cho Admin Zone: LOCALE.tsv -> D1 -> Worker -> Frontend
 <!-- coding-task id=ui-translations-d1-prm210 -->
 

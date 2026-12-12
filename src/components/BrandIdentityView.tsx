@@ -4,6 +4,7 @@ import {
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
   Copy,
   Download,
   Edit3,
@@ -65,6 +66,18 @@ const V2_SWATCHES: ColorSwatchSpec[] = [
   { name: 'Hairline Border', hex: '#DADCE0', role: '1px structural dividers', textColor: '#202124', bordered: true },
   { name: 'Canvas Track', hex: '#F8F9FA', role: 'Outer backdrop & input fill', textColor: '#202124', bordered: true },
 ];
+
+/** Every unique brand-kit color (docs/brand-kit.md §2), deduped by hex. */
+const BRAND_KIT_PALETTE: ColorSwatchSpec[] = [...V1_SWATCHES, ...V2_SWATCHES].filter(
+  (swatch, index, all) => all.findIndex((other) => other.hex === swatch.hex) === index
+);
+
+/** Usage notes shown in the Color Palette sub-page (docs/brand-kit.md §5). */
+const PALETTE_USAGE_NOTES: Record<string, string> = {
+  '#1B4332': 'Mực khối tiếng Việt trong bài blog công khai (song đôi VI→EN)',
+  '#202124': 'Mực khối tiếng Anh mặc định trong bài blog công khai',
+  '#EA4335': 'Chỉ dùng cho lỗi thật và hành động phá huỷ',
+};
 
 const GALLERY_SCREENS: Array<{
   id: ScreenGalleryId;
@@ -141,6 +154,7 @@ export const BrandIdentityView: React.FC<BrandIdentityViewProps> = ({
   const viewportBucket = useViewportBucket();
   const previewViewport: PreviewViewport = viewportBucket === 'single' ? 'single' : 'duo';
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [noticeFilter, setNoticeFilter] = useState<'all' | 'press' | 'general'>('all');
   const [flashingId, setFlashingId] = useState<string | null>(null);
   const noticesSectionRef = useRef<HTMLElement | null>(null);
@@ -597,6 +611,76 @@ Canonical file in repo: docs/brand-kit.md (keep both in sync in the same commit)
             </div>
           </div>
         </div>
+      </section>
+
+      {/* SUB-PAGE — Color Palette (collapsed by default): every brand-kit color illustrated */}
+      <section className="bg-[var(--ws-surface)] border border-[var(--ws-border)]">
+        <button
+          type="button"
+          onClick={() => setPaletteOpen((open) => !open)}
+          aria-expanded={paletteOpen}
+          className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ws-ink)]">
+            <Palette className="w-3.5 h-3.5 text-[#4285F4]" />
+            Color Palette
+            <span className="font-mono-num text-[10px] font-bold text-[var(--ws-muted)]">
+              {BRAND_KIT_PALETTE.length}
+            </span>
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-[var(--ws-muted)] shrink-0 transition-transform ${
+              paletteOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+        {paletteOpen && (
+          <div className="border-t border-[var(--ws-border)] p-3.5">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+              {BRAND_KIT_PALETTE.map((swatch) => (
+                <button
+                  key={`palette-${swatch.hex}`}
+                  type="button"
+                  onClick={() => handleCopyHex(swatch.hex)}
+                  className="text-left border border-[var(--ws-border)] bg-white cursor-pointer overflow-hidden"
+                >
+                  <span
+                    className="h-20 flex flex-col justify-between p-2.5"
+                    style={{
+                      backgroundColor: swatch.hex,
+                      color: swatch.textColor,
+                      borderBottom: swatch.bordered ? '1px solid #202124' : undefined,
+                    }}
+                  >
+                    <span className="text-lg font-bold leading-none">Aa</span>
+                    <span className="text-[10px] font-mono-num font-bold">{swatch.hex}</span>
+                  </span>
+                  <span className="block p-2.5 space-y-0.5">
+                    <span className="block text-xs font-semibold text-[var(--ws-ink)]">
+                      {swatch.name}
+                    </span>
+                    <span className="block text-[11px] leading-relaxed text-[var(--ws-muted)]">
+                      {swatch.role}
+                    </span>
+                    {PALETTE_USAGE_NOTES[swatch.hex] && (
+                      <span className="block text-[11px] leading-relaxed text-[#1B4332]">
+                        {PALETTE_USAGE_NOTES[swatch.hex]}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 pt-0.5 font-mono-num text-[10px] font-bold text-[var(--ws-muted)]">
+                      {copiedHex === swatch.hex ? (
+                        <Check className="w-3 h-3 text-[#34A853]" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      {swatch.hex}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* SECTION C — Live Interactive Button & Component Kit Spec */}
