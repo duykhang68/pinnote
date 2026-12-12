@@ -8,7 +8,7 @@ Most note apps are designed for a single column. Placed on iPhone Duo, they eith
 
 ## How PinNote organizes the dual screen
 
-PinNote divides the workspace into two independent panes. **Pane 1** is your main folder with its three notes. **Pane 2** is the companion screen: a second folder for cross-referencing, a live-preview focus canvas, a micro-break mini-game, or quick tools and snapshots. You can write in Pane 1 while Pane 2 shows related material — capturing and reviewing happen at the same time, with no tab switching.
+PinNote divides the workspace into two independent panes. **Pane 1** is your main folder with its three notes. **Pane 2** is the companion screen: a second folder for cross-referencing, a live-preview focus canvas, or quick tools and snapshots. You can write in Pane 1 while Pane 2 shows related material — capturing and reviewing happen at the same time, with no tab switching. The notes workspace is for writing only; when you want a short break, the Word Break word puzzle lives on its own page at [/word-break](https://shday.app/word-break), fully separate from PinNote.
 
 On a single 390px screen, the two panes stack vertically with all data intact; on a tablet or desktop, the layout expands automatically. The entire adaptation is driven by the device's real size via CSS media queries and `matchMedia`, with no manual mode switch anywhere.
 

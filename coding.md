@@ -51,6 +51,73 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-236-content-sync] Đồng bộ nội dung Blog/Thông cáo với kiến trúc mới: game tách trang riêng, mở khóa thú miễn phí theo retention [PRM-236]
+<!-- coding-task id=prm-236-content-sync -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 21:08:47 GMT+7 (2026-12-12T14:08:47.814Z)
+- **HEAD lúc ghi:** `bd424f08f5eec4736c70492cc905485f0f3a10ce` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +4 / −4 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Sync Blog/press content with the new architecture: game on its own page, free retention-based animal unlocks [PRM-236]
+- **VI:** Rà toàn bộ nguồn nội dung (src/content/*.md, content/blog, content/notices, bilingualUserGuides, seoContent, aiblog, seed thông cáo trong adminStore; bài/thông cáo không lưu D1). Không còn bài nào nhắc túi mù/VIP Care Pass. Sửa: bài 'app-ghi-chu-cho-iphone-duo' (VI+EN) bỏ 'mini-game giải lao' khỏi Pane 2, thêm câu game Word Break ở trang riêng /word-break; thông cáo báo chí English-first: Word Break là trang giải đố độc lập, thời gian chơi đổi hint/mở khóa thú miễn phí; Pet Club mở khóa miễn phí theo mốc thời gian chơi, không mua, không quay ngẫu nhiên.
+- **EN:** Audited every content source (src/content/*.md, content/blog, content/notices, bilingualUserGuides, seoContent, aiblog, the press-release seed in adminStore; posts/notices are not stored in D1). No post mentions blind boxes/VIP Care Pass anymore. Changed: the 'app-ghi-chu-cho-iphone-duo' post (VI+EN) drops the 'micro-break mini-game' from Pane 2 and points to Word Break on its own /word-break page; the English-first press release now describes Word Break as a standalone puzzle whose play time trades for hints/free animal unlocks, and Pet Club as free unlocks at fixed play-time milestones with no purchases or random draws.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.en.md` | 1 | 1 |
+| M | `src/content/blog-app-ghi-chu-cho-iphone-duo.md` | 1 | 1 |
+| M | `src/lib/adminStore.ts` | 2 | 2 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+index dc98039..ebc10eb 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.en.md
+@@ -8,7 +8,7 @@ Most note apps are designed for a single column. Placed on iPhone Duo, they eith
+ 
+ ## How PinNote organizes the dual screen
+ 
+-PinNote divides the workspace into two independent panes. **Pane 1** is your main folder with its three notes. **Pane 2** is the companion screen: a second folder for cross-referencing, a live-preview focus canvas, a micro-break mini-game, or quick tools and snapshots. You can write in Pane 1 while Pane 2 shows related material — capturing and reviewing happen at the same time, with no tab switching.
++PinNote divides the workspace into two independent panes. **Pane 1** is your main folder with its three notes. **Pane 2** is the companion screen: a second folder for cross-referencing, a live-preview focus canvas, or quick tools and snapshots. You can write in Pane 1 while Pane 2 shows related material — capturing and reviewing happen at the same time, with no tab switching. The notes workspace is for writing only; when you want a short break, the Word Break word puzzle lives on its own page at [/word-break](https://shday.app/word-break), fully separate from PinNote.
+ 
+ On a single 390px screen, the two panes stack vertically with all data intact; on a tablet or desktop, the layout expands automatically. The entire adaptation is driven by the device's real size via CSS media queries and `matchMedia`, with no manual mode switch anywhere.
+ 
+diff --git a/src/content/blog-app-ghi-chu-cho-iphone-duo.md b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+index 922b656..7b76db3 100644
+--- a/src/content/blog-app-ghi-chu-cho-iphone-duo.md
++++ b/src/content/blog-app-ghi-chu-cho-iphone-duo.md
+@@ -8,7 +8,7 @@ Hầu hết app ghi chú được thiết kế cho một cột duy nhất. Đặ
+ 
+ ## Cách PinNote tổ chức màn hình đôi
+ 
+-PinNote chia khu vực làm việc thành hai pane độc lập. **Pane 1** là thư mục chính với ba ghi chú của bạn. **Pane 2** là màn hình đồng hành: thư mục thứ hai để đối chiếu, canvas tập trung xem trước trực tiếp, mini-game giải lao, hoặc bộ công cụ và ảnh chụp nhanh. Bạn có thể viết ở Pane 1 trong khi Pane 2 hiển thị tài liệu liên quan — ghi và xem lại diễn ra đồng thời, không chuyển tab.
++PinNote chia khu vực làm việc thành hai pane độc lập. **Pane 1** là thư mục chính với ba ghi chú của bạn. **Pane 2** là màn hình đồng hành: thư mục thứ hai để đối chiếu, canvas tập trung xem trước trực tiếp, hoặc bộ công cụ và ảnh chụp nhanh. Bạn có thể viết ở Pane 1 trong khi Pane 2 hiển thị tài liệu liên quan — ghi và xem lại diễn ra đồng thời, không chuyển tab. Không gian ghi chú chỉ phục vụ việc ghi chép; khi cần nghỉ giải lao, trò giải đố chữ Word Break nằm ở trang riêng [/word-break](https://shday.app/word-break), tách hẳn khỏi PinNote.
+ 
+ Ở màn hình đơn 390px, hai pane tự xếp chồng theo chiều dọc và vẫn giữ nguyên dữ liệu; sang tablet hoặc desktop, layout tự mở rộng. Toàn bộ quá trình thích ứng dựa trên kích thước thật của thiết bị qua CSS media query và `matchMedia`, không có công tắc chuyển chế độ thủ công nào.
+ 
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index ea106f8..d6b12ff 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -170,8 +170,8 @@ export const OFFICIAL_PRESS_RELEASE: NoticeEntry = {
+     '## The product suite',
+     '',
+     '- **[PinNote Notes](/pinnote)** — dual-screen (780px) scratchpad notes with instant capture, Markdown slash commands, offline-first storage, and encrypted cross-device backup.',
+-    '- **[Word Break](/word-break)** — a fast daily word game for a one-minute reset between deep-work blocks.',
+-    '- **[Pet Club](/pet-club)** — collectible pixel companions that grow with your quiet minutes, earned through presence, never grind.',
++    '- **[Word Break](/word-break)** — a standalone daily word puzzle for a one-minute reset between deep-work blocks; your play time adds up to trade for hints or to unlock rescued animals for free.',
++    '- **[Pet Club](/pet-club)** — pixel companions that unlock for free at fixed Word Break play-time milestones — no purchases, no random draws.',
+     '- **[Inner Peace](/inner-peace)** — guided quiet sessions with a growing peace-tree, gentle 25/5 rhythm or one still stretch, and a new **lights-out mode** that dims everything except the clock, the tree, and the time remaining.',
+     '',
+     '## Why English-first',
+```
+
 ## [prm-235-word-break-standalone] /word-break chỉ còn game: gỡ toàn bộ phần Ghi chú khỏi trang game [PRM-235]
 <!-- coding-task id=prm-235-word-break-standalone -->
 
