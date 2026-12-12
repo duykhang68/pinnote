@@ -6,9 +6,125 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T04:18:58.598Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T04:52:32.568Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-a9fd676",
+  "version": "v2026.12.12.42+415.a9fd676",
+  "publicVersion": "v2026.12.12.42",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 11:52:32 GMT+7",
+  "recordedAtIso": "2026-12-12T04:52:32.509Z",
+  "sha": "a9fd6761080c7366bda03cea0a14570ddec3810f",
+  "shortSha": "a9fd676",
+  "ordinal": 415,
+  "runId": "48933090853",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48933090853",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 12,
+  "additions": 656,
+  "deletions": 6,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "2978568",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy f38b587 [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "a9fd676",
+    "type": "blog",
+    "scope": null,
+    "label": "App Store Review Guidelines rejection risks VI+EN [PRM-222]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 2,
+    "deletions": 2
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 154,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/og/app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md",
+    "additions": 184,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 23,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 63,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 3,
+    "deletions": 3
+   }
+  ],
+  "previousSha": "f38b5871421996d94fa93e05757de8f1ec756331"
+ },
  {
   "id": "deploy-f38b587",
   "version": "v2026.12.12.41+413.f38b587",

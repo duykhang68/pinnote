@@ -99,6 +99,44 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.42+415.a9fd676] — 2 commits lên production
+<!-- deploy-entry sha=a9fd6761080c7366bda03cea0a14570ddec3810f version=v2026.12.12.42+415.a9fd676 run=48933090853 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 11:52:32 GMT+7 (2026-12-12T04:52:32.509Z)
+- **Commit deploy:** `a9fd6761080c7366bda03cea0a14570ddec3810f` (ordinal 415)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48933090853 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 12 file thay đổi · +656 / −6 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**docs**
+
+- `2978568` (changelog) record successful Cloudflare deploy f38b587 [skip ci]
+
+**blog**
+
+- `a9fd676` App Store Review Guidelines rejection risks VI+EN [PRM-222]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| M | `changelog.md` | 26 | 0 |
+| M | `coding.md` | 154 | 0 |
+| A | `public/og/app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| A | `src/content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.en.md` | 184 | 0 |
+| A | `src/content/blog-app-store-review-guidelines-bi-reject-khi-dua-app-len-app-store.md` | 184 | 0 |
+| M | `src/lib/adminStore.ts` | 23 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 63 | 1 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+
 ## [v2026.12.12.41+413.f38b587] — 2 commits lên production
 <!-- deploy-entry sha=f38b5871421996d94fa93e05757de8f1ec756331 version=v2026.12.12.41+413.f38b587 run=48929986203 -->
 
