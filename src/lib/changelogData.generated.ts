@@ -6,9 +6,102 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T18:43:17.583Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T18:55:14.395Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-c23a806",
+  "version": "v2026.12.13.3+499.c23a806",
+  "publicVersion": "v2026.12.13.3",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 01:55:14 GMT+7",
+  "recordedAtIso": "2026-12-12T18:55:14.357Z",
+  "sha": "c23a8063f9057d7671416f1a8633286cb0a78934",
+  "shortSha": "c23a806",
+  "ordinal": 499,
+  "runId": "49012852931",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49012852931",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 7,
+  "additions": 612,
+  "deletions": 19,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "c23a806",
+    "type": "feat",
+    "scope": "checkout",
+    "label": "one-shot 30-min admin test window for academic verification [PRM-248]",
+    "body": "- POST /api/v1/academic/verify {\"test\":true} from a verified Google admin\nopens a single method=admin_test window (30 min); the D1 row keeps the\nmarker so it can never reopen, then normal domain rules apply\n- Webhook honors admin_test bindings only inside the window\n- /checkout?plan=student&academic_test=1 (admin only) skips the local\npre-check and shows the expiry on the verified card\n- No email hard-coded; non-admins sending test:true are ignored\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "af304ff",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4bcbff7 [PRM-247] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "9480278",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0080 student academic verification [PRM-247] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 51,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 268,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0080-student-academic-verification-prm247.md",
+    "additions": 66,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/CheckoutView.tsx",
+    "additions": 28,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/academicClient.ts",
+    "additions": 13,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 126,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 60,
+    "deletions": 8
+   }
+  ],
+  "previousSha": "4bcbff7eba580966c487010a0f422dc5567fcbb8"
+ },
  {
   "id": "deploy-4bcbff7",
   "version": "v2026.12.13.2+496.4bcbff7",
@@ -20518,6 +20611,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-c23a806",
+  "version": "v2026.12.13.3",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Checkout — one-shot 30-min admin test window for academic verification [PRM-248]",
+  "titleEn": "Checkout — one-shot 30-min admin test window for academic verification [PRM-248]",
+  "changesVi": [
+   "Checkout — one-shot 30-min admin test window for academic verification [PRM-248]"
+  ],
+  "changesEn": [
+   "Checkout — one-shot 30-min admin test window for academic verification [PRM-248]"
+  ],
+  "sourceSha": "c23a8063f9057d7671416f1a8633286cb0a78934",
+  "sourceShortSha": "c23a806"
+ },
  {
   "id": "auto-4bcbff7",
   "version": "v2026.12.13.2",

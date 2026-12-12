@@ -99,6 +99,55 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.3+499.c23a806] — 3 commits lên production
+<!-- deploy-entry sha=c23a8063f9057d7671416f1a8633286cb0a78934 version=v2026.12.13.3+499.c23a806 run=49012852931 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 01:55:14 GMT+7 (2026-12-12T18:55:14.357Z)
+- **Commit deploy:** `c23a8063f9057d7671416f1a8633286cb0a78934` (ordinal 499)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49012852931 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 7 file thay đổi · +612 / −19 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `c23a806` (checkout) one-shot 30-min admin test window for academic verification [PRM-248]
+
+**docs**
+
+- `af304ff` (changelog) record successful Cloudflare deploy 4bcbff7 [PRM-247] [skip ci]
+- `9480278` (techblog) publish 0080 student academic verification [PRM-247] [skip ci]
+
+Chi tiết từ body commit `9480278`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `c23a806`:
+
+- - POST /api/v1/academic/verify {"test":true} from a verified Google admin
+- opens a single method=admin_test window (30 min); the D1 row keeps the
+- marker so it can never reopen, then normal domain rules apply
+- - Webhook honors admin_test bindings only inside the window
+- - /checkout?plan=student&academic_test=1 (admin only) skips the local
+- pre-check and shows the expiry on the verified card
+- - No email hard-coded; non-admins sending test:true are ignored
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 51 | 0 |
+| M | `coding.md` | 268 | 0 |
+| A | `content/internal-techblog/0080-student-academic-verification-prm247.md` | 66 | 0 |
+| M | `src/components/CheckoutView.tsx` | 28 | 5 |
+| M | `src/lib/academicClient.ts` | 13 | 5 |
+| M | `src/lib/changelogData.generated.ts` | 126 | 1 |
+| M | `worker/index.ts` | 60 | 8 |
+
 ## [v2026.12.13.2+496.4bcbff7] — 2 commits lên production
 <!-- deploy-entry sha=4bcbff7eba580966c487010a0f422dc5567fcbb8 version=v2026.12.13.2+496.4bcbff7 run=49011634586 -->
 
