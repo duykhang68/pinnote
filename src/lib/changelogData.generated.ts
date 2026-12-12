@@ -6,9 +6,113 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T00:26:13.052Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T00:27:21.899Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e949b2e",
+  "version": "v2026.12.12.22+370.e949b2e",
+  "publicVersion": "v2026.12.12.22",
+  "releaseDate": "2026-12-12",
+  "recordedAtLabel": "2026-12-12 07:27:21 GMT+7",
+  "recordedAtIso": "2026-12-12T00:27:21.866Z",
+  "sha": "e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b",
+  "shortSha": "e949b2e",
+  "ordinal": 370,
+  "runId": "48905804138",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/48905804138",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 10,
+  "additions": 1834,
+  "deletions": 17,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "duykhang68"
+  ],
+  "commits": [
+   {
+    "shortSha": "e949b2e",
+    "type": "feat",
+    "scope": "blog",
+    "label": "complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-209]",
+    "body": ""
+   },
+   {
+    "shortSha": "4641a06",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9e7e9a2 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 1032,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "docs/brand-kit.md",
+    "additions": 84,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/BlogView.tsx",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/components/BrandIdentityView.tsx",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/MarkdownRenderer.tsx",
+    "additions": 16,
+    "deletions": 8
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md",
+    "additions": 16,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/techblog1.en.md",
+    "additions": 516,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 7,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 114,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "9e7e9a207b43dd749adf882157a5a9e21bac31c2"
+ },
  {
   "id": "deploy-9e7e9a2",
   "version": "v2026.12.12.21+368.9e7e9a2",
@@ -15590,6 +15694,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e949b2e",
+  "version": "v2026.12.12.22",
+  "releaseDate": "2026-12-12",
+  "titleVi": "Blog — complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-20…",
+  "titleEn": "Blog — complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-20…",
+  "changesVi": [
+   "Blog — complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-209]"
+  ],
+  "changesEn": [
+   "Blog — complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-209]"
+  ],
+  "sourceSha": "e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b",
+  "sourceShortSha": "e949b2e"
+ },
  {
   "id": "auto-9e7e9a2",
   "version": "v2026.12.12.21",

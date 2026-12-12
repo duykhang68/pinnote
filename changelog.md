@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.12.22+370.e949b2e] — 2 commits lên production
+<!-- deploy-entry sha=e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b version=v2026.12.12.22+370.e949b2e run=48905804138 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-12 07:27:21 GMT+7 (2026-12-12T00:27:21.866Z)
+- **Commit deploy:** `e949b2e90ad0bf2ac876fcd1be66dd2cf1b4ae9b` (ordinal 370)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/48905804138 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 10 file thay đổi · +1834 / −17 dòng
+- **Tác giả commit:** github-actions[bot], duykhang68
+
+### Commit trong phiên
+
+**feat**
+
+- `e949b2e` (blog) complete EN for Google Sign-In + CVE posts (9/9 bilingual) + blog spacing standard & brand kit [PRM-209]
+
+**docs**
+
+- `4641a06` (changelog) record successful Cloudflare deploy 9e7e9a2 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `coding.md` | 1032 | 0 |
+| A | `docs/brand-kit.md` | 84 | 0 |
+| M | `src/components/BlogView.tsx` | 4 | 4 |
+| M | `src/components/BrandIdentityView.tsx` | 10 | 0 |
+| M | `src/components/MarkdownRenderer.tsx` | 16 | 8 |
+| A | `src/content/blog-cve-vs-cwe-va-format-ma-dinh-danh-test.en.md` | 16 | 0 |
+| A | `src/content/techblog1.en.md` | 516 | 0 |
+| M | `src/lib/adminStore.ts` | 7 | 4 |
+| M | `src/lib/changelogData.generated.ts` | 114 | 1 |
+
 ## [v2026.12.12.21+368.9e7e9a2] — 2 commits lên production
 <!-- deploy-entry sha=9e7e9a207b43dd749adf882157a5a9e21bac31c2 version=v2026.12.12.21+368.9e7e9a2 run=48905657890 -->
 
