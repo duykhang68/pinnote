@@ -7,7 +7,6 @@ import {
   Lock,
   Printer,
   Search,
-  Ticket,
   Unlock,
   UserPlus,
   X,
@@ -28,7 +27,6 @@ interface AdminUsersTabProps {
   onChangePlan: (userId: string, tier: PlanTier) => void;
   onRevokeUserEntitlement: (userId: string) => void;
   onGrantLabubu: (userId: string) => void;
-  onGrantBlindBox: (userId: string) => void;
   onToggleLock: (userId: string) => void;
   onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
   onToast: (msg: string) => void;
@@ -40,7 +38,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onChangePlan,
   onRevokeUserEntitlement,
   onGrantLabubu,
-  onGrantBlindBox,
   onToggleLock,
   onQuickGrantEmail,
   onToast,
@@ -297,7 +294,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               </div>
 
               {/* Row 2: Retention & Collection Telemetry */}
-              <div className="grid grid-cols-3 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-[#F8F9FA] text-center">
+              <div className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-[#F8F9FA] text-center">
                 <div className="py-1.5 px-1">
                   <div className="font-mono-num text-xs font-bold text-[#202124]">
                     {user.retentionHours.toFixed(1)}h
@@ -309,12 +306,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                     {user.labubuCount}
                   </div>
                   <div className="text-[10px] text-[#5F6368]">Labubu</div>
-                </div>
-                <div className="py-1.5 px-1">
-                  <div className="font-mono-num text-xs font-bold text-[#202124]">
-                    {user.blindBoxTickets}
-                  </div>
-                  <div className="text-[10px] text-[#5F6368]">Blind Box</div>
                 </div>
               </div>
 
@@ -340,15 +331,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
                 >
                   <Gift className="w-3 h-3 text-[#34A853]" />
                   <span>+1 Labubu</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onGrantBlindBox(user.id)}
-                  className="h-[32px] px-2 bg-[#FBBC05]/20 hover:bg-[#FBBC05] text-[#202124] border border-[#FBBC05] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                >
-                  <Ticket className="w-3 h-3" />
-                  <span>{pick({ vi: '+1 Vé', en: '+1 Ticket' })}</span>
                 </button>
 
                 {user.role !== 'admin' && user.planTier !== 'Free' && (

@@ -46,15 +46,15 @@ const LEGACY_SEED_USER_IDS = new Set<string>([
   'usr-07',
   'usr-08',
 ]);
-const LEGACY_SEED_USER_ENGAGEMENT: Record<string, { retentionHours: number; labubuCount: number; blindBoxTickets: number }> = {
-  'usr-admin-01': { retentionHours: 48.5, labubuCount: 12, blindBoxTickets: 5 },
-  'usr-02': { retentionHours: 14.2, labubuCount: 6, blindBoxTickets: 2 },
-  'usr-03': { retentionHours: 9.8, labubuCount: 4, blindBoxTickets: 1 },
-  'usr-04': { retentionHours: 5.4, labubuCount: 3, blindBoxTickets: 0 },
-  'usr-05': { retentionHours: 3.1, labubuCount: 1, blindBoxTickets: 0 },
-  'usr-06': { retentionHours: 11.6, labubuCount: 5, blindBoxTickets: 1 },
-  'usr-07': { retentionHours: 1.4, labubuCount: 0, blindBoxTickets: 0 },
-  'usr-08': { retentionHours: 0.7, labubuCount: 0, blindBoxTickets: 0 },
+const LEGACY_SEED_USER_ENGAGEMENT: Record<string, { retentionHours: number; labubuCount: number }> = {
+  'usr-admin-01': { retentionHours: 48.5, labubuCount: 12 },
+  'usr-02': { retentionHours: 14.2, labubuCount: 6 },
+  'usr-03': { retentionHours: 9.8, labubuCount: 4 },
+  'usr-04': { retentionHours: 5.4, labubuCount: 3 },
+  'usr-05': { retentionHours: 3.1, labubuCount: 1 },
+  'usr-06': { retentionHours: 11.6, labubuCount: 5 },
+  'usr-07': { retentionHours: 1.4, labubuCount: 0 },
+  'usr-08': { retentionHours: 0.7, labubuCount: 0 },
 };
 const LEGACY_SEED_ORDER_IDS = new Set<string>([
   'ord-1000',
@@ -96,8 +96,6 @@ function stripLegacySeedEngagement(user: AdminUserRecord): AdminUserRecord {
     retentionHours:
       user.retentionHours === seed.retentionHours ? 0 : user.retentionHours,
     labubuCount: user.labubuCount === seed.labubuCount ? 0 : user.labubuCount,
-    blindBoxTickets:
-      user.blindBoxTickets === seed.blindBoxTickets ? 0 : user.blindBoxTickets,
   };
 }
 
@@ -528,17 +526,11 @@ export function createInitialAdminState(): AdminStoreState {
     featureFlags: {
       wordscapesMiniGame: true,
       labubuPetCuddle: true,
-      lifetimeBlindBoxGoldenWindows: true,
       publicRegistration: true,
       maintenanceMode: false,
     },
     gameEconomy: {
       minutesPerLabubu: 30,
-      goldenWindows: [
-        { id: 'gw-1', label: 'Morning Boost', startTime: '09:00', endTime: '10:30' },
-        { id: 'gw-2', label: 'Afternoon Focus', startTime: '14:00', endTime: '15:30' },
-        { id: 'gw-3', label: 'Night Owl Drop', startTime: '21:00', endTime: '22:00' },
-      ],
     },
     analyticsConfig: {
       ga4MeasurementId: '',
@@ -663,11 +655,6 @@ export function loadAdminStateSync(): AdminStoreState {
           typeof parsed.gameEconomy?.minutesPerLabubu === 'number'
             ? parsed.gameEconomy.minutesPerLabubu
             : fallback.gameEconomy.minutesPerLabubu,
-        goldenWindows:
-          Array.isArray(parsed.gameEconomy?.goldenWindows) &&
-          parsed.gameEconomy.goldenWindows.length > 0
-            ? parsed.gameEconomy.goldenWindows
-            : fallback.gameEconomy.goldenWindows,
       },
       analyticsConfig: {
         ...fallback.analyticsConfig,
@@ -941,9 +928,6 @@ export function validateImportedAdminJson(rawText: string): AdminStoreState | nu
           typeof candidate.gameEconomy?.minutesPerLabubu === 'number'
             ? candidate.gameEconomy.minutesPerLabubu
             : base.gameEconomy.minutesPerLabubu,
-        goldenWindows: Array.isArray(candidate.gameEconomy?.goldenWindows)
-          ? candidate.gameEconomy.goldenWindows
-          : base.gameEconomy.goldenWindows,
       },
       analyticsConfig: { ...base.analyticsConfig, ...(candidate.analyticsConfig ?? {}) },
     };
@@ -994,7 +978,6 @@ export function buildUserDisplayRecord(
     entitlementStatus: 'active',
     retentionHours: 0,
     labubuCount: planTier === 'Free' ? 0 : 1,
-    blindBoxTickets: planTier === 'Lifetime' ? 2 : 0,
     status: 'Active',
     joinedAt: now.toISOString().slice(0, 10),
     lastActiveAt: stamp,
@@ -1055,7 +1038,6 @@ export function upsertGoogleUserInDirectory(
     entitlementStatus: 'active',
     retentionHours: 0.1,
     labubuCount: 0,
-    blindBoxTickets: 0,
     status: 'Active',
     joinedAt: now.toISOString().slice(0, 10),
     lastActiveAt: stamp,

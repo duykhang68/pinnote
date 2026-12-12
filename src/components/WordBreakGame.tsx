@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { WORD_PUZZLES, type WordPuzzle } from '../data/wordPuzzles';
 import {
-  computeWordBreakBoost,
   loadWordBreakScore,
   recordWordBreakPoints,
 } from '../lib/wordBreakScore';
@@ -173,7 +172,7 @@ interface WordBreakGameProps {
   onToast?: (message: string) => void;
   /** Google sub khi đã đăng nhập; null = khách (điểm lưu theo thiết bị). */
   googleSub?: string | null;
-  /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
+  /** Báo về App mỗi khi điểm tích lũy tăng. */
   onScoreRecorded?: (lifetimePoints: number) => void;
   locale?: SupportedLocale;
   /** Hiện HUD thời gian tích luỹ (chỉ trang /word-break đầy đủ, PRM-147). */
@@ -812,7 +811,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
         </span>
         <span className="font-bold text-[#137333]">
-          {pick({ vi: `Túi Mù hiếm +${computeWordBreakBoost(lifetimePoints).bonusPercent}%`, en: `Blind Box rare +${computeWordBreakBoost(lifetimePoints).bonusPercent}%` })}
+          {pick({ vi: 'Thời gian chơi mở khóa Labubu miễn phí', en: 'Play time unlocks Labubu for free' })}
         </span>
       </div>
 

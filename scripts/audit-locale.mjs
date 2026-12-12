@@ -69,7 +69,7 @@ for (const file of files) {
       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
       if (/^(VI|EN)$/.test(text)) continue;
       // Proper names / code identifiers identical in both locales.
-      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|API Tier|Blind Box|\+1 Labubu|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
+      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|API Tier|\+1 Labubu|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
       if (/^\d+(\s*\/\s*\d+)+$/.test(text)) continue; // HTTP status code lists
       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
       violations++;

@@ -95,7 +95,6 @@ interface AdminZoneViewProps {
   onChangeUserPlan: (userId: string, tier: PlanTier) => void;
   onRevokeUserEntitlement: (userId: string) => void;
   onGrantLabubu: (userId: string) => void;
-  onGrantBlindBox: (userId: string) => void;
   onToggleUserLock: (userId: string) => void;
   onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
   onApproveOrder: (orderId: string, adminNote?: string) => PaymentOrder | null;
@@ -182,7 +181,6 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onChangeUserPlan,
   onRevokeUserEntitlement,
   onGrantLabubu,
-  onGrantBlindBox,
   onToggleUserLock,
   onQuickGrantEmail,
   onApproveOrder,
@@ -1395,7 +1393,6 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onChangePlan={onChangeUserPlan}
             onRevokeUserEntitlement={onRevokeUserEntitlement}
             onGrantLabubu={onGrantLabubu}
-            onGrantBlindBox={onGrantBlindBox}
             onToggleLock={onToggleUserLock}
             onQuickGrantEmail={onQuickGrantEmail}
             onToast={onToast}

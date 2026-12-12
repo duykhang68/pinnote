@@ -75,7 +75,6 @@ export interface AdminUserRecord {
   gender?: string;
   location?: string;
   labubuCount: number;
-  blindBoxTickets: number;
   status: 'Active' | 'Locked';
   joinedAt: string; // YYYY-MM-DD
   lastActiveAt?: string; // ISO or YYYY-MM-DD HH:mm
@@ -172,21 +171,12 @@ export interface TechNoteEntry {
 export interface FeatureFlags {
   wordscapesMiniGame: boolean;
   labubuPetCuddle: boolean;
-  lifetimeBlindBoxGoldenWindows: boolean;
   publicRegistration: boolean;
   maintenanceMode: boolean;
 }
 
-export interface GoldenWindowSlot {
-  id: string;
-  label: string;
-  startTime: string; // HH:mm
-  endTime: string; // HH:mm
-}
-
 export interface GameEconomyConfig {
   minutesPerLabubu: number;
-  goldenWindows: GoldenWindowSlot[];
 }
 
 export interface AnalyticsConfig {

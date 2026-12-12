@@ -53,8 +53,6 @@ import {
 } from './lib/backupEngine';
 import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
 import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucket';
-import { useActiveRetention } from './hooks/useActiveRetention';
-import { grantProWelcomeGiftBox } from './lib/labubuGame';
 import { loadWordBreakScore } from './lib/wordBreakScore';
 import { recordRouteVisit } from './lib/routeTracking';
 import { setMonetizationUserSub, trackTrialExpireIfDue } from './lib/monetizationTracking';
@@ -399,8 +397,6 @@ export default function App() {
   const lastTabForDwellRef = useRef<NavTab | null>(null);
   const tabEnteredAtRef = useRef(Date.now());
 
-  const { secondsRef: retentionSecondsRef, minuteTick: retentionMinuteTick } = useActiveRetention();
-  const prevPaidAccountRef = useRef<{ sub: string | null; paid: boolean }>({ sub: null, paid: false });
   const [adminState, setAdminState] = useState<AdminStoreState>(() => loadAdminStateSync());
   const [sandboxRole, setSandboxRole] = useState<UserRole>(() =>
     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
@@ -1087,17 +1083,6 @@ export default function App() {
   const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
   const labubuEnabled = adminState.featureFlags.labubuPetCuddle;
 
-  // Labubu Pro welcome gift: the moment a signed-in account becomes paid,
-  // grant exactly one pending Gift Box (written only for paid accounts).
-  useEffect(() => {
-    const sub = googleProfile?.sub ?? null;
-    const paid = Boolean(googleProfile && isPro);
-    const prev = prevPaidAccountRef.current;
-    if (sub && paid && !(prev.sub === sub && prev.paid)) {
-      grantProWelcomeGiftBox(sub);
-    }
-    prevPaidAccountRef.current = { sub, paid };
-  }, [googleProfile?.sub, isPro]);
   const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
   // PRM-157: count from the SAME merged builder /changelog renders
   // (admin-published + generated PUBLIC entries, deduped) — counting only
@@ -2508,26 +2493,6 @@ export default function App() {
     showToast(`Granted +1 Labubu to ${target.name}.`);
   };
 
-  const handleAdminGrantBlindBox = (userId: string) => {
-    if (!isAdmin) return;
-    const target = adminState.users.find((u) => u.id === userId);
-    if (!target) return;
-    updateAdminState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) =>
-        u.id === userId ? { ...u, blindBoxTickets: u.blindBoxTickets + 1 } : u
-      ),
-      auditLog: appendAuditEntry(
-        prev.auditLog,
-        adminActorEmail,
-        'BLIND_BOX_GRANTED',
-        'RBAC',
-        `Granted +1 Blind Box Ticket to ${target.email}.`
-      ),
-    }));
-    showToast(`Granted +1 Blind Box Ticket to ${target.name}.`);
-  };
-
   const handleAdminToggleUserLock = (userId: string) => {
     if (!isAdmin) return;
     const target = adminState.users.find((u) => u.id === userId);
@@ -2594,8 +2559,8 @@ export default function App() {
 
     const perkGranted =
       target.planTier === 'Lifetime'
-        ? 'Lifetime Blind Box Ticket (+2) + Golden Window Access'
-        : 'Pro Labubu Welcome Gift (+1)';
+        ? 'PinNote Lifetime unlocked'
+        : 'PinNote Pro unlocked';
     const receiptNumber = `RCP-${new Date().getFullYear()}-${target.orderCode.slice(-4)}`;
     const processedAt = new Date().toISOString();
     const updatedOrder: PaymentOrder = {
@@ -2625,12 +2590,6 @@ export default function App() {
                   role: mapPlanTierToRole(target.planTier, u.role),
                   entitlementStatus: 'active' as const,
                   lastAdminNote: updatedOrder.adminNote,
-                  labubuCount:
-                    target.planTier === 'Lifetime' ? u.labubuCount : u.labubuCount + 1,
-                  blindBoxTickets:
-                    target.planTier === 'Lifetime'
-                      ? u.blindBoxTickets + 2
-                      : u.blindBoxTickets,
                 }
               : u
           )
@@ -3365,10 +3324,10 @@ export default function App() {
         adminActorEmail,
         'GAME_ECONOMY_UPDATED',
         'OPS',
-        `Updated Labubu threshold to ${economy.minutesPerLabubu} min & ${economy.goldenWindows.length} Golden Windows.`
+        `Updated Labubu threshold to ${economy.minutesPerLabubu} min.`
       ),
     }));
-    showToast('Updated Game Economy & Golden Windows.');
+    showToast('Updated Game Economy.');
   };
 
   const handleAdminImportFullState = (next: AdminStoreState) => {
@@ -3703,22 +3662,9 @@ export default function App() {
     miniGameMode === 'labubu' && labubuEnabled ? (
       <LabubuPetCuddle
         googleSub={googleProfile?.sub ?? null}
-        isPaidLoggedIn={Boolean(googleProfile && isPro)}
-        blindTier={
-          !googleProfile || !isPro
-            ? 'guest-free'
-            : effectiveRole === 'lifetime' || accountEntitlement.planTier === 'Lifetime'
-              ? 'lifetime'
-              : 'pro'
-        }
-        retentionSecondsRef={retentionSecondsRef}
-        retentionMinuteTick={retentionMinuteTick}
-        goldenWindows={adminState.gameEconomy.goldenWindows}
-        blindBoxEnabled={adminState.featureFlags.lifetimeBlindBoxGoldenWindows}
-        wordBreakPoints={wordBreakPoints}
         onToast={(msg) => showToast(msg)}
         onSignInGoogle={handleGoogleSignIn}
-        onOpenUpgrade={() => navigateToTab('pro')}
+        onOpenWordBreak={() => handleSelectMiniGame('wordbreak')}
         locale={locale}
       />
     ) : (
@@ -5175,11 +5121,12 @@ export default function App() {
               locale={locale}
               onBackToWorkspace={() => navigateToTab('notes')}
               onToast={(msg) => showToast(msg)}
-              petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
-              entitlementLoading={Boolean(googleProfile && roleHydration.status !== 'ready' && !cachedRole)}
-              isSignedIn={Boolean(googleProfile)}
+              googleSub={googleProfile?.sub ?? null}
               onSignInGoogle={handleGoogleSignIn}
-              onRefreshPetPass={refreshRoleHydration}
+              onOpenWordBreak={() => {
+                setMiniGameMode('wordbreak');
+                navigateToTab('game');
+              }}
             />
           )}
 
@@ -5275,7 +5222,6 @@ export default function App() {
               onChangeUserPlan={handleAdminChangeUserPlan}
               onRevokeUserEntitlement={handleAdminRevokeUserEntitlement}
               onGrantLabubu={handleAdminGrantLabubu}
-              onGrantBlindBox={handleAdminGrantBlindBox}
               onToggleUserLock={handleAdminToggleUserLock}
               onQuickGrantEmail={handleAdminQuickGrantEmail}
               onApproveOrder={handleAdminApproveOrder}

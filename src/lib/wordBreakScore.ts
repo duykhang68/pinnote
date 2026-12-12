@@ -1,6 +1,6 @@
 /**
  * Word Break lifetime score system — points are accumulated and PERSISTED
- * per account so they can feed the Labubu Blind Box odds.
+ * per account (display/bragging only; they never affect any unlock odds).
  *
  * Storage contract:
  * - Logged-in users (any tier incl. Free): keyed by Google `sub`.
@@ -10,8 +10,7 @@
  * - Legacy migration: the pre-existing global `pinnote_wordbreak_v1` score
  *   seeds a freshly created per-account record exactly once.
  *
- * Points never decrease. The Blind Box boost derived from them is capped
- * (see `computeWordBreakBoost`), so farming Word Break helps — within bounds.
+ * Points never decrease.
  */
 
 export interface WordBreakScoreRecord {
@@ -130,44 +129,4 @@ export function recordWordBreakPoints(
   };
   saveWordBreakScoreRecord(next);
   return next;
-}
-
-export interface WordBreakBoostTier {
-  minPoints: number;
-  /** Percentage points shifted from COMMON toward rarer Blind Box drops. */
-  bonusPercent: number;
-}
-
-/** Lifetime-points tiers for the Blind Box rare-drop boost (capped at +40). */
-export const WORD_BREAK_BOOST_TIERS: readonly WordBreakBoostTier[] = [
-  { minPoints: 0, bonusPercent: 0 },
-  { minPoints: 500, bonusPercent: 4 },
-  { minPoints: 1000, bonusPercent: 8 },
-  { minPoints: 2500, bonusPercent: 12 },
-  { minPoints: 5000, bonusPercent: 16 },
-  { minPoints: 10000, bonusPercent: 22 },
-  { minPoints: 25000, bonusPercent: 30 },
-  { minPoints: 50000, bonusPercent: 40 },
-] as const;
-
-export function computeWordBreakBoost(lifetimePoints: number): {
-  bonusPercent: number;
-  tierMinPoints: number;
-  nextTierMinPoints: number | null;
-  pointsToNext: number | null;
-} {
-  const points = Math.max(0, Math.floor(lifetimePoints));
-  let current = WORD_BREAK_BOOST_TIERS[0];
-  let next: WordBreakBoostTier | null = null;
-  for (const tier of WORD_BREAK_BOOST_TIERS) {
-    if (points >= tier.minPoints) current = tier;
-  }
-  const idx = WORD_BREAK_BOOST_TIERS.indexOf(current);
-  next = idx + 1 < WORD_BREAK_BOOST_TIERS.length ? WORD_BREAK_BOOST_TIERS[idx + 1] : null;
-  return {
-    bonusPercent: current.bonusPercent,
-    tierMinPoints: current.minPoints,
-    nextTierMinPoints: next ? next.minPoints : null,
-    pointsToNext: next ? Math.max(0, next.minPoints - points) : null,
-  };
 }

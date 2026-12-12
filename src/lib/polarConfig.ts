@@ -19,7 +19,7 @@
  *   POLAR_API_BASE_URL        optional override (testing / self-hosted mocks)
  */
 
-export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
+export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
 
 export interface PolarReadiness {
   enabled: boolean;
@@ -73,10 +73,6 @@ export function getPolarProductId(planId: PolarPlanId): string {
       return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
     case 'daily-limit':
       return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
-    case 'petclub-half-year':
-      return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
-    case 'petclub-full-year':
-      return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
     default:
       return '';
   }
@@ -89,8 +85,6 @@ const PRODUCT_ENV_NAMES: Record<PolarPlanId, string> = {
   student: 'POLAR_PRODUCT_STUDENT',
   lifetime: 'POLAR_PRODUCT_LIFETIME',
   'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
-  'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR',
-  'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
 };
 
 /**

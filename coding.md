@@ -51,6 +51,4828 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm-233-free-retention-unlocks] Gỡ túi mù & VIP Care Pass; /word-break/labubu và /pet-club mở khóa miễn phí theo retention time [PRM-233]
+<!-- coding-task id=prm-233-free-retention-unlocks -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 20:30:28 GMT+7 (2026-12-12T13:30:28.549Z)
+- **HEAD lúc ghi:** `85d4719e9cc6f1e4e5129b9ae9ad8b70d0c55958` · diff của commit HEAD
+- **Quy mô task:** 34 file · +602 / −2503 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Remove blind boxes & VIP Care Pass; free retention-milestone unlocks for /word-break/labubu and /pet-club [PRM-233]
+- **VI:** Gỡ toàn bộ túi mù/khung giờ vàng/mảnh bí ẩn/hộp quà Pro/tỉ lệ rơi theo gói và gói Polar Pet Club VIP Care Pass (worker, server.ts, client, wrangler, admin, SEO/OG). Mỗi nhân vật Labubu (32) và Pet Club (38) mở khóa miễn phí ở mốc phút cố định theo tổng retention time Word Break (D1 retention_balances.total_seconds qua /api/retention/status); không trừ thời gian, trang đổi hint giữ nguyên. Webhook Polar bỏ qua sản phẩm đã gỡ để không thu hồi nhầm Pro.
+- **EN:** Removed all blind bags/golden windows/mystery shards/Pro gift box/tier-based drop odds and the Pet Club VIP Care Pass Polar plans (worker, server.ts, client, wrangler, admin, SEO/OG). Every Labubu (32) and Pet Club (38) character now unlocks for free at a fixed minute milestone of cumulative Word Break retention time (D1 retention_balances.total_seconds via /api/retention/status); no time is deducted and the hint exchange is unchanged. The Polar webhook ignores retired products so it never wrongly revokes Pro.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `.env.example` | 0 | 2 |
+| M | `LOCALE.tsv` | 0 | 8 |
+| M | `README.md` | 3 | 3 |
+| M | `architecture.md` | 4 | 4 |
+| M | `public/og/pet-club.png` | binary | binary |
+| M | `scripts/audit-locale.mjs` | 1 | 1 |
+| M | `scripts/generate_og_images.py` | 5 | 5 |
+| M | `scripts/og-routes.json` | 3 | 3 |
+| M | `server.ts` | 1 | 6 |
+| M | `src/App.tsx` | 10 | 64 |
+| M | `src/components/AdminZoneView.tsx` | 0 | 3 |
+| M | `src/components/HomeLandingView.tsx` | 4 | 4 |
+| M | `src/components/LabubuPetCuddle.tsx` | 114 | 387 |
+| M | `src/components/PetClubView.tsx` | 154 | 661 |
+| M | `src/components/WordBreakGame.tsx` | 2 | 3 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 57 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 1 | 19 |
+| A | `src/hooks/useWordBreakRetentionTotal.ts` | 49 | 0 |
+| M | `src/lib/adminStore.ts` | 9 | 27 |
+| M | `src/lib/authRole.ts` | 0 | 8 |
+| M | `src/lib/labubuGame.ts` | 59 | 313 |
+| M | `src/lib/monetizationTracking.ts` | 1 | 7 |
+| M | `src/lib/petClub/catalog.ts` | 46 | 64 |
+| M | `src/lib/petClub/copy.ts` | 0 | 19 |
+| M | `src/lib/petClub/engine.ts` | 10 | 235 |
+| M | `src/lib/petClub/storage.ts` | 94 | 473 |
+| M | `src/lib/polarClient.ts` | 1 | 1 |
+| M | `src/lib/polarConfig.ts` | 1 | 7 |
+| M | `src/lib/seoEngine.ts` | 4 | 4 |
+| M | `src/lib/wordBreakScore.ts` | 2 | 43 |
+| M | `src/types/admin.ts` | 0 | 10 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 17 | 55 |
+| M | `wrangler.jsonc` | 0 | 3 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/.env.example b/.env.example
+index 8cacb99..c58d02a 100644
+--- a/.env.example
++++ b/.env.example
+@@ -48,8 +48,6 @@ APP_URL="MY_APP_URL"
+ # POLAR_PRODUCT_STUDENT=
+ # POLAR_PRODUCT_LIFETIME=
+ # POLAR_PRODUCT_PACK_3=            # optional — falls back to Pro Yearly product
+-# POLAR_PRODUCT_PETCLUB_HALF_YEAR= # Pet Club VIP pass 180 days ($14 one-time)
+-# POLAR_PRODUCT_PETCLUB_FULL_YEAR= # Pet Club VIP pass 365 days ($24 one-time)
+ # POLAR_API_BASE_URL=              # optional override (defaults to sandbox/production API)
+ # POLAR_PAYMENTS_FILE=/var/lib/pinnote/polar-payments.json
+ 
+diff --git a/LOCALE.tsv b/LOCALE.tsv
+index eede8fa..f3ef28e 100644
+--- a/LOCALE.tsv
++++ b/LOCALE.tsv
+@@ -263,8 +263,6 @@ STT	File	Line	English	Vietnamese	Note
+ 262	src/components/admin/AdminChangelogTechOps.tsx	592	Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.	Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.	label-object {vi,en}
+ 263	src/components/admin/AdminChangelogTechOps.tsx	596	Labubu Pet Cuddle & Retention Rewards	Âu yếm Labubu & phần thưởng giữ chân	label-object {vi,en}
+ 264	src/components/admin/AdminChangelogTechOps.tsx	597	Enables Labubu unlock counter and cuddle reward notifications.	Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.	label-object {vi,en}
+-265	src/components/admin/AdminChangelogTechOps.tsx	601	Lifetime Blind Box Golden Windows	Cửa sổ giờ vàng Blind Box trọn đời	label-object {vi,en}
+-266	src/components/admin/AdminChangelogTechOps.tsx	602	Activates scheduled daily drop windows for Lifetime members.	Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.	label-object {vi,en}
+ 267	src/components/admin/AdminChangelogTechOps.tsx	606	Public License & Sign-Up Flow	Đăng ký & luồng cấp phép công khai	label-object {vi,en}
+ 268	src/components/admin/AdminChangelogTechOps.tsx	607	Allows new visitors to register accounts and submit Pro upgrade orders.	Cho phép khách mới đăng ký tài khoản và gửi đơn nâng cấp Pro.	label-object {vi,en}
+ 269	src/components/admin/AdminChangelogTechOps.tsx	611	Maintenance Mode Kill-Switch	Công tắc dừng bảo trì	label-object {vi,en}
+@@ -274,18 +272,12 @@ STT	File	Line	English	Vietnamese	Note
+ 273	src/components/admin/AdminChangelogTechOps.tsx	648	Could not read backup JSON file.	Không đọc được file sao lưu JSON.	pick({vi,en})
+ 274	src/components/admin/AdminChangelogTechOps.tsx	661	Feature Flags & Maintenance Kill-Switch	Feature Flags & công tắc dừng bảo trì	pick({vi,en})
+ 275	src/components/admin/AdminChangelogTechOps.tsx	663	LIVE RUNTIME	ĐANG CHẠY TRỰC TIẾP	pick({vi,en})
+-276	src/components/admin/AdminChangelogTechOps.tsx	714	Game Economy & Golden-Hour Tuning	Điều chỉnh kinh tế game & giờ vàng	pick({vi,en})
+ 277	src/components/admin/AdminChangelogTechOps.tsx	717	RETENTION ENGINE	ĐỘNG CƠ GIỮ CHÂN	pick({vi,en})
+ 278	src/components/admin/AdminChangelogTechOps.tsx	724	Retention Threshold (Minutes per Labubu Unlock)	Ngưỡng giữ chân (số phút mỗi lần mở khoá Labubu)	pick({vi,en})
+ 279	src/components/admin/AdminChangelogTechOps.tsx	737	Minutes per Labubu unlock	Số phút mỗi lần mở khoá Labubu	pick({vi,en})
+ 280	src/components/admin/AdminChangelogTechOps.tsx	741	5m (Fast)	5 phút (Nhanh)	pick({vi,en})
+ 281	src/components/admin/AdminChangelogTechOps.tsx	742	30m (Balanced)	30 phút (Cân bằng)	pick({vi,en})
+ 282	src/components/admin/AdminChangelogTechOps.tsx	743	120m (Strict)	120 phút (Chặt)	pick({vi,en})
+-283	src/components/admin/AdminChangelogTechOps.tsx	750	Daily Lifetime Blind Box Golden Windows (Local Time)	Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)	pick({vi,en})
+-284	src/components/admin/AdminChangelogTechOps.tsx	761	Golden window label	Nhãn cửa sổ giờ vàng	pick({vi,en})
+-285	src/components/admin/AdminChangelogTechOps.tsx	768	Golden window start time	Giờ bắt đầu cửa sổ giờ vàng	pick({vi,en})
+-286	src/components/admin/AdminChangelogTechOps.tsx	778	Golden window end time	Giờ kết thúc cửa sổ giờ vàng	pick({vi,en})
+-287	src/components/admin/AdminChangelogTechOps.tsx	789	Apply Economy & Golden Windows	Áp dụng kinh tế & cửa sổ giờ vàng	pick({vi,en})
+ 288	src/components/admin/AdminChangelogTechOps.tsx	798	System Audit Log & Full JSON State Backup	Nhật ký kiểm toán hệ thống & sao lưu JSON đầy đủ	pick({vi,en})
+ 289	src/components/admin/AdminChangelogTechOps.tsx	805	Exported full Admin JSON database backup.	Đã xuất file sao lưu JSON Admin đầy đủ.	pick({vi,en})
+ 290	src/components/admin/AdminChangelogTechOps.tsx	810	Export JSON	Xuất JSON	pick({vi,en}); glossary: Export → Xuất dữ liệu
+diff --git a/README.md b/README.md
+index dcdac24..7926889 100644
+--- a/README.md
++++ b/README.md
+@@ -56,11 +56,11 @@ Trên host tĩnh (GitHub Pages), ứng dụng **không** gửi `POST /api/v1/syn
+ 
+ On static hosting (GitHub Pages) the app does **not** POST to `/api/v1/sync/*` on a static host (which answers 405): the client probes `GET /api/v1/health` once, detects no backend, and switches to device-local mode (notes still save instantly via localStorage + per-sub vault, manual JSON export/import) without looping failed retries. With a real Node backend deployed (same-origin or via `VITE_SYNC_API_BASE_URL` + `GUIDE_API_ALLOWED_ORIGINS`), `/api/v1/sync/login|auto|manual` work as before behind Firebase token auth.
+ 
+-### Điểm Word Break tích lũy & tỉ lệ Túi Mù / Accumulated Word Break score & Blind Box odds
++### Mở khóa Labubu & Pet Club miễn phí theo retention time / Free Labubu & Pet Club unlocks by retention time
+ 
+-Điểm Word Break được **tích lũy và lưu bền vào hệ thống** theo tài khoản (khóa theo Google `sub` khi đã đăng nhập, khóa `guest` theo thiết bị khi chưa đăng nhập; đồng bộ sang `chrome.storage.local` trong extension, có migration từ điểm toàn cục cũ). Điểm tích lũy càng cao, tỉ lệ ra hàng hiếm trong Túi Mù Labubu càng cao theo bậc (+4% ở 500đ … tối đa +40% ở 50.000đ), cộng hưởng với tỉ lệ gốc theo hạng gói (Khách/Free 38% · Pro 60% · Lifetime 82% hàng hiếm).
++`/word-break/labubu` và `/pet-club` **hoàn toàn miễn phí**: mỗi nhân vật có một mốc thời gian chơi Word Break cố định, công khai. Khi tổng retention time tích lũy của tài khoản (D1 `retention_balances.total_seconds`, do HUD `/word-break` ghi) đạt mốc, nhân vật tự mở khóa — không bốc thăm, không bán bằng tiền, không trừ thời gian (ngân hàng hint/trang đổi hint giữ nguyên). Điểm Word Break chỉ để hiển thị, không ảnh hưởng mở khóa.
+ 
+-Word Break points are **accumulated and persisted per account** (keyed by Google `sub` when signed in, device-local `guest` otherwise; mirrored to `chrome.storage.local` in the extension, with one-time migration from the legacy global score). The higher the lifetime points, the higher the Labubu Blind Box rare-drop chance in tiers (+4% at 500 pts … capped +40% at 50,000 pts), stacked on top of the membership base rates (Guest/Free 38% · Pro 60% · Lifetime 82% rare).
++`/word-break/labubu` and `/pet-club` are **completely free**: every character has a fixed, published Word Break play-time milestone. When the account's cumulative retention time (D1 `retention_balances.total_seconds`, written by the `/word-break` HUD) reaches it, the character unlocks automatically — no random draws, never sold for money, and no time is deducted (the hint bank/exchange page is untouched). Word Break points are display-only and never affect unlocks.
+ 
+ ### Hai changelog tự động / Twin auto changelogs
+ 
+diff --git a/architecture.md b/architecture.md
+index cfadade..2fd97b4 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-12T11:29:33.199Z
++Last Synced At: 2026-12-12T13:12:40.578Z
+ Sync Mode: MANUAL
+-Commit SHA: 6a115f133c89
++Commit SHA: 824bdfd9fbbe
+ Scope: LOCAL + GLOBAL
+-Content Hash: 76e0bd0c88e6582a
++Content Hash: df57f206dae67020
+ 
+ ## ASCII Sitemap
+ 
+@@ -138,7 +138,7 @@ Cloudflare bindings
+   Pages project: pinnote
+   D1: PINNOTE_DB -> pinnotedb
+   R2: PINNOTE_MEDIA -> pinnote-media
+-  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN
++  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN
+ 
+ D1 tables (pinnotedb)
+ ---------------------
+diff --git a/public/og/pet-club.png b/public/og/pet-club.png
+index 6413c0d..536434d 100644
+Binary files a/public/og/pet-club.png and b/public/og/pet-club.png differ
+diff --git a/scripts/audit-locale.mjs b/scripts/audit-locale.mjs
+index 5801a39..9714fad 100644
+--- a/scripts/audit-locale.mjs
++++ b/scripts/audit-locale.mjs
+@@ -69,7 +69,7 @@ for (const file of files) {
+       if (/^[\d\s.,:%$·—–-]+$/.test(text)) continue;
+       if (/^(VI|EN)$/.test(text)) continue;
+       // Proper names / code identifiers identical in both locales.
+-      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|API Tier|Blind Box|\+1 Labubu|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
++      if (/^(A4 PDF|PWA &amp; Chrome MV3|PWA Cloud \+ Vault|Chrome MV3 Bridge|API Tier|\+1 Labubu|npm run build|dist\/.*|chrome:\/\/extensions|extension-manifest\.json)$/.test(text)) continue;
+       if (/^\d+(\s*\/\s*\d+)+$/.test(text)) continue; // HTTP status code lists
+       console.log(`${file}:${idx + 1}: ${text.slice(0, 110)}`);
+       violations++;
+diff --git a/scripts/generate_og_images.py b/scripts/generate_og_images.py
+index bbe52be..be84a6d 100644
+--- a/scripts/generate_og_images.py
++++ b/scripts/generate_og_images.py
+@@ -310,11 +310,11 @@ STATIC_PAGES = [
+       "PinNote Brand Identity & Press Notices",
+       "Explore PinNote flat 0px visual architecture, Google 4-color palette tokens, Vietnamese Telex-safe naming, and official notices."),
+     P("/pet-club", "pet-club", "play",
+-      "Xé túi mù Labubu online miễn phí",
+-      "LABUBU & PIKACHU CLUB", "3 KHUNG GIỜ VÀNG UTC+7 MỖI NGÀY", "PET CLUB", "SHDAY.APP/PET-CLUB",
+-      "Nuôi thú pixel, tích độ thân thiết, săn nhân vật hiếm", "07:00 · 12:00 · 00:00 (UTC+7)",
+-      "Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote",
+-      "Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm."),
++      "Nuôi Labubu & Pikachu pixel miễn phí",
++      "LABUBU & PIKACHU CLUB", "MỞ KHÓA THEO MỐC THỜI GIAN CHƠI", "PET CLUB", "SHDAY.APP/PET-CLUB",
++      "Nuôi thú pixel, tích độ thân thiết, mở khóa miễn phí", "Không bốc thăm · không trả phí",
++      "Nuôi Labubu & Pikachu pixel miễn phí – Labubu & Pikachu Club | PinNote",
++      "Trại nuôi thú pixel Labubu & Pikachu miễn phí: chăm bé, tích độ thân thiết và mở khóa đủ 38 nhân vật theo mốc thời gian chơi Word Break công khai — không bốc thăm, không trả phí."),
+     P("/word-break", "word-break", "play",
+       "Word Break: nối chữ, ghi nhớ mỗi ngày",
+       "TRÒ CHƠI NỐI CHỮ", "GIẢI TRÍ NHANH NGAY TRONG PINNOTE", "WORD BREAK", "SHDAY.APP/WORD-BREAK",
+diff --git a/scripts/og-routes.json b/scripts/og-routes.json
+index 096e00b..8370d1c 100644
+--- a/scripts/og-routes.json
++++ b/scripts/og-routes.json
+@@ -203,9 +203,9 @@
+     "path": "/pet-club",
+     "key": "pet-club",
+     "image": "https://shday.app/og/pet-club.png?v=2",
+-    "title": "Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote",
+-    "description": "Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm.",
+-    "alt": "Xé túi mù Labubu online miễn phí",
++    "title": "Nuôi Labubu & Pikachu pixel miễn phí – Labubu & Pikachu Club | PinNote",
++    "description": "Trại nuôi thú pixel Labubu & Pikachu miễn phí: chăm bé, tích độ thân thiết và mở khóa đủ 38 nhân vật theo mốc thời gian chơi Word Break công khai — không bốc thăm, không trả phí.",
++    "alt": "Nuôi Labubu & Pikachu pixel miễn phí",
+     "ogType": "website",
+     "indexable": true
+   },
+diff --git a/server.ts b/server.ts
+index 38692b0..5a004b6 100644
+--- a/server.ts
++++ b/server.ts
+@@ -316,8 +316,6 @@ const POLAR_PLAN_TIER_MAP: Record<PolarPlanId, string> = {
+   student: 'Pro Yearly',
+   lifetime: 'Lifetime',
+   'daily-limit': 'Pro Monthly',
+-  'petclub-half-year': 'Pet Club · 180 days',
+-  'petclub-full-year': 'Pet Club · 365 days',
+ };
+ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   monthly: 5,
+@@ -326,8 +324,6 @@ const POLAR_PLAN_AMOUNT_USD: Record<PolarPlanId, number> = {
+   student: 18,
+   lifetime: 99,
+   'daily-limit': 1,
+-  'petclub-half-year': 14,
+-  'petclub-full-year': 24,
+ };
+ /** Daily Limit flash window (mirrors src/lib/promoCodes.ts) — card sales close after this. */
+ const DAILY_LIMIT_FLASH_END_MS = Date.parse('2026-12-11T23:59:59+07:00');
+@@ -338,7 +334,6 @@ function polarGrantTierForSub(sub: string): PlanTier | null {
+   let best: PlanTier | null = null;
+   for (const record of polarPaymentsStore.records) {
+     if (record.googleSub !== sub || record.status !== 'paid' || !record.granted) continue;
+-    if (record.planId.startsWith('petclub-')) continue; // Pet Club passes never grant PinNote Pro tiers
+     if (!best || PLAN_TIER_RANK[record.planTier] > PLAN_TIER_RANK[best]) best = record.planTier;
+   }
+   return best;
+@@ -1540,7 +1535,7 @@ async function startServer(): Promise<void> {
+   }
+ 
+   // --- Polar.sh International Card Payments (env-gated; QR flow untouched when unconfigured) ---
+-  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
++  const VALID_POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+ 
+   apiRouter.get('/payments/polar/status', (_req, res) => {
+     const readiness = getPolarReadiness();
+diff --git a/src/App.tsx b/src/App.tsx
+index 5ecb615..4481a17 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -53,8 +53,6 @@ import {
+ } from './lib/backupEngine';
+ import { useOnlineStatus, usePWAInstall } from './hooks/usePWAInstall';
+ import { useViewportBucket, VIEWPORT_DUO_MIN_PX } from './hooks/useViewportBucket';
+-import { useActiveRetention } from './hooks/useActiveRetention';
+-import { grantProWelcomeGiftBox } from './lib/labubuGame';
+ import { loadWordBreakScore } from './lib/wordBreakScore';
+ import { recordRouteVisit } from './lib/routeTracking';
+ import { setMonetizationUserSub, trackTrialExpireIfDue } from './lib/monetizationTracking';
+@@ -399,8 +397,6 @@ export default function App() {
+   const lastTabForDwellRef = useRef<NavTab | null>(null);
+   const tabEnteredAtRef = useRef(Date.now());
+ 
+-  const { secondsRef: retentionSecondsRef, minuteTick: retentionMinuteTick } = useActiveRetention();
+-  const prevPaidAccountRef = useRef<{ sub: string | null; paid: boolean }>({ sub: null, paid: false });
+   const [adminState, setAdminState] = useState<AdminStoreState>(() => loadAdminStateSync());
+   const [sandboxRole, setSandboxRole] = useState<UserRole>(() =>
+     loadSandboxRoleSync(storageAdapter.loadSync().license.active ? 'pro' : 'free')
+@@ -1087,17 +1083,6 @@ export default function App() {
+   const gameEnabled = adminState.featureFlags.wordscapesMiniGame;
+   const labubuEnabled = adminState.featureFlags.labubuPetCuddle;
+ 
+-  // Labubu Pro welcome gift: the moment a signed-in account becomes paid,
+-  // grant exactly one pending Gift Box (written only for paid accounts).
+-  useEffect(() => {
+-    const sub = googleProfile?.sub ?? null;
+-    const paid = Boolean(googleProfile && isPro);
+-    const prev = prevPaidAccountRef.current;
+-    if (sub && paid && !(prev.sub === sub && prev.paid)) {
+-      grantProWelcomeGiftBox(sub);
+-    }
+-    prevPaidAccountRef.current = { sub, paid };
+-  }, [googleProfile?.sub, isPro]);
+   const pendingOrdersCount = adminState.orders.filter((o) => o.status === 'Pending').length;
+   // PRM-157: count from the SAME merged builder /changelog renders
+   // (admin-published + generated PUBLIC entries, deduped) — counting only
+@@ -2508,26 +2493,6 @@ export default function App() {
+     showToast(`Granted +1 Labubu to ${target.name}.`);
+   };
+ 
+-  const handleAdminGrantBlindBox = (userId: string) => {
+-    if (!isAdmin) return;
+-    const target = adminState.users.find((u) => u.id === userId);
+-    if (!target) return;
+-    updateAdminState((prev) => ({
+-      ...prev,
+-      users: prev.users.map((u) =>
+-        u.id === userId ? { ...u, blindBoxTickets: u.blindBoxTickets + 1 } : u
+-      ),
+-      auditLog: appendAuditEntry(
+-        prev.auditLog,
+-        adminActorEmail,
+-        'BLIND_BOX_GRANTED',
+-        'RBAC',
+-        `Granted +1 Blind Box Ticket to ${target.email}.`
+-      ),
+-    }));
+-    showToast(`Granted +1 Blind Box Ticket to ${target.name}.`);
+-  };
+-
+   const handleAdminToggleUserLock = (userId: string) => {
+     if (!isAdmin) return;
+     const target = adminState.users.find((u) => u.id === userId);
+@@ -2594,8 +2559,8 @@ export default function App() {
+ 
+     const perkGranted =
+       target.planTier === 'Lifetime'
+-        ? 'Lifetime Blind Box Ticket (+2) + Golden Window Access'
+-        : 'Pro Labubu Welcome Gift (+1)';
++        ? 'PinNote Lifetime unlocked'
++        : 'PinNote Pro unlocked';
+     const receiptNumber = `RCP-${new Date().getFullYear()}-${target.orderCode.slice(-4)}`;
+     const processedAt = new Date().toISOString();
+     const updatedOrder: PaymentOrder = {
+@@ -2625,12 +2590,6 @@ export default function App() {
+                   role: mapPlanTierToRole(target.planTier, u.role),
+                   entitlementStatus: 'active' as const,
+                   lastAdminNote: updatedOrder.adminNote,
+-                  labubuCount:
+-                    target.planTier === 'Lifetime' ? u.labubuCount : u.labubuCount + 1,
+-                  blindBoxTickets:
+-                    target.planTier === 'Lifetime'
+-                      ? u.blindBoxTickets + 2
+-                      : u.blindBoxTickets,
+                 }
+               : u
+           )
+@@ -3365,10 +3324,10 @@ export default function App() {
+         adminActorEmail,
+         'GAME_ECONOMY_UPDATED',
+         'OPS',
+-        `Updated Labubu threshold to ${economy.minutesPerLabubu} min & ${economy.goldenWindows.length} Golden Windows.`
++        `Updated Labubu threshold to ${economy.minutesPerLabubu} min.`
+       ),
+     }));
+-    showToast('Updated Game Economy & Golden Windows.');
++    showToast('Updated Game Economy.');
+   };
+ 
+   const handleAdminImportFullState = (next: AdminStoreState) => {
+@@ -3703,22 +3662,9 @@ export default function App() {
+     miniGameMode === 'labubu' && labubuEnabled ? (
+       <LabubuPetCuddle
+         googleSub={googleProfile?.sub ?? null}
+-        isPaidLoggedIn={Boolean(googleProfile && isPro)}
+-        blindTier={
+-          !googleProfile || !isPro
+-            ? 'guest-free'
+-            : effectiveRole === 'lifetime' || accountEntitlement.planTier === 'Lifetime'
+-              ? 'lifetime'
+-              : 'pro'
+-        }
+-        retentionSecondsRef={retentionSecondsRef}
+-        retentionMinuteTick={retentionMinuteTick}
+-        goldenWindows={adminState.gameEconomy.goldenWindows}
+-        blindBoxEnabled={adminState.featureFlags.lifetimeBlindBoxGoldenWindows}
+-        wordBreakPoints={wordBreakPoints}
+         onToast={(msg) => showToast(msg)}
+         onSignInGoogle={handleGoogleSignIn}
+-        onOpenUpgrade={() => navigateToTab('pro')}
++        onOpenWordBreak={() => handleSelectMiniGame('wordbreak')}
+         locale={locale}
+       />
+     ) : (
+@@ -5175,11 +5121,12 @@ export default function App() {
+               locale={locale}
+               onBackToWorkspace={() => navigateToTab('notes')}
+               onToast={(msg) => showToast(msg)}
+-              petPass={serverEntitlement?.petPass ?? cachedRole?.entitlement?.petPass ?? null}
+-              entitlementLoading={Boolean(googleProfile && roleHydration.status !== 'ready' && !cachedRole)}
+-              isSignedIn={Boolean(googleProfile)}
++              googleSub={googleProfile?.sub ?? null}
+               onSignInGoogle={handleGoogleSignIn}
+-              onRefreshPetPass={refreshRoleHydration}
++              onOpenWordBreak={() => {
++                setMiniGameMode('wordbreak');
++                navigateToTab('game');
++              }}
+             />
+           )}
+ 
+@@ -5275,7 +5222,6 @@ export default function App() {
+               onChangeUserPlan={handleAdminChangeUserPlan}
+               onRevokeUserEntitlement={handleAdminRevokeUserEntitlement}
+               onGrantLabubu={handleAdminGrantLabubu}
+-              onGrantBlindBox={handleAdminGrantBlindBox}
+               onToggleUserLock={handleAdminToggleUserLock}
+               onQuickGrantEmail={handleAdminQuickGrantEmail}
+               onApproveOrder={handleAdminApproveOrder}
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 8083a58..db4bcfd 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -95,7 +95,6 @@ interface AdminZoneViewProps {
+   onChangeUserPlan: (userId: string, tier: PlanTier) => void;
+   onRevokeUserEntitlement: (userId: string) => void;
+   onGrantLabubu: (userId: string) => void;
+-  onGrantBlindBox: (userId: string) => void;
+   onToggleUserLock: (userId: string) => void;
+   onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
+   onApproveOrder: (orderId: string, adminNote?: string) => PaymentOrder | null;
+@@ -182,7 +181,6 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   onChangeUserPlan,
+   onRevokeUserEntitlement,
+   onGrantLabubu,
+-  onGrantBlindBox,
+   onToggleUserLock,
+   onQuickGrantEmail,
+   onApproveOrder,
+@@ -1395,7 +1393,6 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             onChangePlan={onChangeUserPlan}
+             onRevokeUserEntitlement={onRevokeUserEntitlement}
+             onGrantLabubu={onGrantLabubu}
+-            onGrantBlindBox={onGrantBlindBox}
+             onToggleLock={onToggleUserLock}
+             onQuickGrantEmail={onQuickGrantEmail}
+             onToast={onToast}
+diff --git a/src/components/HomeLandingView.tsx b/src/components/HomeLandingView.tsx
+index 7a25fcd..837f771 100644
+--- a/src/components/HomeLandingView.tsx
++++ b/src/components/HomeLandingView.tsx
+@@ -50,7 +50,7 @@ const LANDING_COPY = {
+     products: [
+       { title: 'PinNote Notes', body: 'Dual-screen quick notes with Markdown slash commands and offline-first capture.', cta: 'Open your notes', target: 'notes' as const },
+       { title: 'Word-Break', body: 'Mini-games and quick brain breaks built right into your workspace.', cta: 'Play Word-Break', target: 'game' as const },
+-      { title: 'Pet Club', body: 'Virtual pets, blind boxes, and VIP passes woven into your writing routine.', cta: 'Explore Pet Club', target: 'pet-club' as const },
++      { title: 'Pet Club', body: 'Free pixel pets that unlock as you play Word Break — no draws, no payments.', cta: 'Explore Pet Club', target: 'pet-club' as const },
+     ],
+     otherAppsEyebrow: 'Other apps',
+     otherAppsTitle: 'Every other app in the system.',
+@@ -65,7 +65,7 @@ const LANDING_COPY = {
+       { id: 'focus', tab: 'focus' as const, slug: null, admin: false, title: 'Focus Mode', body: 'Full-screen focus mode with a timer and minimal capture.' },
+       { id: 'themes', tab: 'themes' as const, slug: null, admin: false, title: 'Themes', body: 'Switch palettes and visual themes across the workspace.' },
+       { id: 'backup', tab: 'backup' as const, slug: null, admin: false, title: 'Backup', body: 'AES-256 encrypted snapshots and one-click restore.' },
+-      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Pet Labubu, open blind boxes, and collect golden rewards.' },
++      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Cuddle Labubu and unlock companions free with Word Break play time.' },
+       { id: 'templates', tab: 'templates' as const, slug: null, admin: false, title: 'Templates', body: 'Daily, sprint, and travel templates ready to load.' },
+       { id: 'guides', tab: 'guides' as const, slug: null, admin: false, title: 'Discovery Guides', body: 'Scenario-based walkthroughs for every PinNote workflow.' },
+       { id: 'user-guide', tab: 'user-guide' as const, slug: null, admin: false, title: 'User Guide', body: 'Bilingual guidance for guest, free, paid, and admin roles.' },
+@@ -125,7 +125,7 @@ const LANDING_COPY = {
+     products: [
+       { title: 'PinNote Notes', body: 'Ghi chú nhanh hai màn hình với lệnh gạch chéo Markdown và lưu ngoại tuyến trước tiên.', cta: 'Mở ghi chú của bạn', target: 'notes' as const },
+       { title: 'Word-Break', body: 'Mini-game và khoảng nghỉ nhanh ngay trong không gian làm việc của bạn.', cta: 'Chơi Word-Break', target: 'game' as const },
+-      { title: 'Pet Club', body: 'Thú cưng ảo, hộp mù và gói VIP gắn liền với thói quen viết của bạn.', cta: 'Khám phá Pet Club', target: 'pet-club' as const },
++      { title: 'Pet Club', body: 'Thú cưng pixel miễn phí, mở khóa khi bạn chơi Word Break — không bốc thăm, không trả phí.', cta: 'Khám phá Pet Club', target: 'pet-club' as const },
+     ],
+     otherAppsEyebrow: 'Ứng dụng khác',
+     otherAppsTitle: 'Toàn bộ ứng dụng còn lại của hệ thống.',
+@@ -140,7 +140,7 @@ const LANDING_COPY = {
+       { id: 'focus', tab: 'focus' as const, slug: null, admin: false, title: 'Focus Mode', body: 'Tập trung toàn màn hình với đồng hồ và ghi chú tối giản.' },
+       { id: 'themes', tab: 'themes' as const, slug: null, admin: false, title: 'Themes', body: 'Đổi bảng màu và giao diện trên toàn workspace.' },
+       { id: 'backup', tab: 'backup' as const, slug: null, admin: false, title: 'Backup', body: 'Ảnh chụp mã hoá AES-256 và khôi phục một cú nhấp.' },
+-      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Vuốt ve Labubu, mở hộp mù và nhận thưởng vàng.' },
++      { id: 'labubu', tab: 'game' as const, slug: 'labubu', admin: false, title: 'Labubu Pet Cuddle', body: 'Nựng Labubu và mở khóa bạn đồng hành miễn phí bằng thời gian chơi Word Break.' },
+       { id: 'templates', tab: 'templates' as const, slug: null, admin: false, title: 'Templates', body: 'Mẫu hằng ngày, sprint và du lịch sẵn dùng.' },
+       { id: 'guides', tab: 'guides' as const, slug: null, admin: false, title: 'Discovery Guides', body: 'Hướng dẫn theo tình huống cho mọi quy trình PinNote.' },
+       { id: 'user-guide', tab: 'user-guide' as const, slug: null, admin: false, title: 'User Guide', body: 'Hướng dẫn song ngữ cho khách, free, paid và admin.' },
+diff --git a/src/components/LabubuPetCuddle.tsx b/src/components/LabubuPetCuddle.tsx
+index bef35b6..3a36d5e 100644
+--- a/src/components/LabubuPetCuddle.tsx
++++ b/src/components/LabubuPetCuddle.tsx
+@@ -1,31 +1,25 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+-import { Gift, Heart, Lock, Sparkles, Timer } from 'lucide-react';
++import { Heart, Lock, Puzzle, Timer } from 'lucide-react';
+ import {
+   LABUBU_ROSTER,
+   LABUBU_BY_ID,
+-  computeUnspentMinutes,
++  LABUBU_UNLOCK_ORDER,
+   createEmptySanctuary,
+-  formatCountdown,
+   formatDurationMinutes,
+   formatRemainingLabel,
+-  getBlindBoxWindowState,
+-  loadPaidSanctuary,
+-  nextClaimableCharacter,
+-  rollBlindBox,
+-  rollProGiftBox,
+-  savePaidSanctuary,
+-  type BlindBoxWindow,
+-  type LabubuBlindTier,
+-  LABUBU_BLIND_DROP_RATES,
+-  computeEffectiveBlindRates,
++  loadSanctuary,
++  nextLabubuMilestone,
++  saveSanctuary,
++  unlockedLabubuIds,
+   type LabubuCharacterDef,
+   type LabubuSanctuaryState,
+ } from '../lib/labubuGame';
+ import { LabubuSprite, PixelHeart } from './LabubuSprite';
+ import type { SupportedLocale } from '../data/seoContent';
+ import { smartJumpToElement } from '../lib/smartJump';
++import { useWordBreakRetentionTotal } from '../hooks/useWordBreakRetentionTotal';
+ 
+-/** Renders only the active locale branch (single-language UI, default vi). */
++/** Renders only the active locale branch (single-language UI). */
+ const Bi: React.FC<{ vi: string; en: string; locale?: SupportedLocale; viClassName?: string }> = ({ vi, en, locale = 'vi', viClassName }) => (
+   <span className="block">
+     <span className={`block ${viClassName ?? ''}`}>{locale === 'en' ? en : vi}</span>
+@@ -49,79 +43,47 @@ interface BurstHeart {
+ 
+ export interface LabubuPetCuddleProps {
+   googleSub: string | null;
+-  /** Logged-in AND active paid plan (Pro Monthly/Yearly/Student/3-Devices/Lifetime). */
+-  isPaidLoggedIn: boolean;
+-  /** Blind Box drop-rate tier: everyone may rip; rarer odds scale up with membership. */
+-  blindTier: LabubuBlindTier;
+-  /** Live-reflected active retention seconds for this browser session. */
+-  retentionSecondsRef: React.MutableRefObject<number>;
+-  /** Increments each time a new active minute is earned app-wide. */
+-  retentionMinuteTick: number;
+-  goldenWindows: readonly BlindBoxWindow[];
+-  blindBoxEnabled: boolean;
+-  /** Word Break lifetime points — raises Blind Box rare odds on top of tier rates. */
+-  wordBreakPoints: number;
+   onToast: (msg: string) => void;
+   onSignInGoogle: () => void;
+-  onOpenUpgrade: () => void;
++  /** Switches the mini-game area back to Word Break (where retention time accrues). */
++  onOpenWordBreak: () => void;
+   locale?: SupportedLocale;
+ }
+ 
+ /**
+- * Labubu Pet Cuddle — cozy companion mini-game.
++ * Labubu Pet Cuddle — free companion mini-game.
+  *
+- * Persistence contract: only logged-in PAID accounts write sanctuary state
+- * (localStorage, keyed by Google sub). Guests and Free users play in pure
+- * ephemeral React state — nothing is written, reload resets everything.
+- * All motion is transform-based (idle bounce / cuddle jump / floating
+- * hearts) inside fixed-height containers, so CLS stays 0.
++ * Unlocks are 100% free and deterministic: each character has a fixed
++ * milestone of cumulative Word-Break retention minutes (D1 ledger
++ * `retention_balances.total_seconds`, written by the /word-break HUD).
++ * Reaching a milestone unlocks that character automatically — no draws,
++ * no purchases, and no time is deducted (the hint exchange is untouched).
++ * All motion is transform-based inside fixed-height containers (CLS = 0).
+  */
+ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+   googleSub,
+-  isPaidLoggedIn,
+-  blindTier,
+-  retentionSecondsRef,
+-  retentionMinuteTick,
+-  goldenWindows,
+-  blindBoxEnabled,
+-  wordBreakPoints,
+   onToast,
+   onSignInGoogle,
+-  onOpenUpgrade,
++  onOpenWordBreak,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
+-  const accountKey = `${googleSub ?? 'guest'}:${isPaidLoggedIn ? 'paid' : 'ephemeral'}`;
++  const pick = (text: { vi: string; en: string }) => (locale === 'vi' ? text.vi : text.en);
++  const { totalSeconds, loaded, signedIn } = useWordBreakRetentionTotal(googleSub);
+   const [sanctuary, setSanctuary] = useState<LabubuSanctuaryState>(() =>
+-    isPaidLoggedIn && googleSub ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub) : createEmptySanctuary(googleSub ?? 'guest')
++    (googleSub ? loadSanctuary(googleSub) : null) ?? createEmptySanctuary(googleSub ?? 'guest')
+   );
+-  const accountKeyRef = useRef(accountKey);
+-  const [selectedId, setSelectedId] = useState<string>('happy');
+   const [hearts, setHearts] = useState<BurstHeart[]>([]);
+   const [jumpKey, setJumpKey] = useState(0);
+   const [isJumping, setIsJumping] = useState(false);
+   const jumpTimeoutRef = useRef<number | null>(null);
+-  const [displaySeconds, setDisplaySeconds] = useState(0);
+-  const [nowTick, setNowTick] = useState(() => new Date());
+-  const [giftReveal, setGiftReveal] = useState<{ character: LabubuCharacterDef | null; bonusMinutes: number } | null>(null);
+-  const [blindReveal, setBlindReveal] = useState<{ character: LabubuCharacterDef | null; bonusMinutes: number } | null>(null);
+-  const bankedSessionMinutesRef = useRef(0);
+   const pedestalRef = useRef<HTMLDivElement | null>(null);
++  const announcedRef = useRef<Set<string> | null>(null);
+ 
+-  // Reload sanctuary when the account/paid status flips (never carry state across accounts).
++  // Reload cosmetic state when the account changes (never carry state across accounts).
+   useEffect(() => {
+-    if (accountKeyRef.current === accountKey) return;
+-    accountKeyRef.current = accountKey;
+-    bankedSessionMinutesRef.current = Math.floor(retentionSecondsRef.current / 60);
+-    setGiftReveal(null);
+-    setBlindReveal(null);
+-    setSanctuary(
+-      isPaidLoggedIn && googleSub
+-        ? loadPaidSanctuary(googleSub) ?? createEmptySanctuary(googleSub)
+-        : createEmptySanctuary(googleSub ?? 'guest')
+-    );
+-    setSelectedId('happy');
+-  }, [accountKey, googleSub, isPaidLoggedIn]);
++    setSanctuary((googleSub ? loadSanctuary(googleSub) : null) ?? createEmptySanctuary(googleSub ?? 'guest'));
++    announcedRef.current = null;
++  }, [googleSub]);
+ 
+   useEffect(
+     () => () => {
+@@ -130,58 +92,41 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     []
+   );
+ 
+-  // Local 1s display ticker (game subtree only; session seconds come from the app-wide ref).
++  const totalMinutes = Math.floor(totalSeconds / 60);
++  const unlockedIds = useMemo(() => unlockedLabubuIds(totalMinutes), [totalMinutes]);
++  const nextCharacter = useMemo(() => nextLabubuMilestone(totalMinutes), [totalMinutes]);
++
++  // Toast once per newly reached milestone (skips the initial load).
+   useEffect(() => {
+-    const id = window.setInterval(() => {
+-      setDisplaySeconds(retentionSecondsRef.current);
+-      setNowTick(new Date());
+-    }, 1000);
+-    return () => window.clearInterval(id);
+-  }, [retentionSecondsRef]);
++    if (!loaded) return;
++    if (announcedRef.current === null) {
++      announcedRef.current = new Set(unlockedIds);
++      return;
++    }
++    const fresh = unlockedIds.filter((id) => !announcedRef.current!.has(id));
++    fresh.forEach((id) => announcedRef.current!.add(id));
++    const last = fresh.length > 0 ? LABUBU_BY_ID[fresh[fresh.length - 1]] : null;
++    if (last) {
++      onToast(pick({ vi: `Đã mở khóa miễn phí ${last.name} nhờ thời gian chơi Word Break!`, en: `${last.name} unlocked for free with your Word Break time!` }));
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [unlockedIds, loaded]);
++
++  const fallbackId = unlockedIds[unlockedIds.length - 1] ?? LABUBU_UNLOCK_ORDER[0].id;
++  const selectedId = sanctuary.selectedId && LABUBU_BY_ID[sanctuary.selectedId] ? sanctuary.selectedId : fallbackId;
++  const selected: LabubuCharacterDef = LABUBU_BY_ID[selectedId] ?? LABUBU_ROSTER[0];
++  const selectedUnlocked = unlockedIds.includes(selected.id);
++  const selectedAffection = sanctuary.affection[selected.id] ?? 0;
+ 
+   const updateSanctuary = (fn: (prev: LabubuSanctuaryState) => LabubuSanctuaryState) => {
+     setSanctuary((prev) => {
+       const next = fn(prev);
+-      if (isPaidLoggedIn) savePaidSanctuary(next);
++      if (googleSub) saveSanctuary(next);
+       return next;
+     });
+   };
+ 
+-  // Bank earned session minutes into the paid sanctuary (paid accounts only).
+-  useEffect(() => {
+-    if (!isPaidLoggedIn) return;
+-    const sessionMinutes = Math.floor(retentionSecondsRef.current / 60);
+-    const delta = sessionMinutes - bankedSessionMinutesRef.current;
+-    if (delta <= 0) return;
+-    bankedSessionMinutesRef.current = sessionMinutes;
+-    updateSanctuary((prev) => ({ ...prev, totalMinutesEarned: prev.totalMinutesEarned + delta }));
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [retentionMinuteTick, isPaidLoggedIn]);
+-
+-  const sessionMinutes = Math.floor(displaySeconds / 60);
+-  const paidBankedMinutes = isPaidLoggedIn ? sanctuary.totalMinutesEarned : 0;
+-  const totalMinutes = paidBankedMinutes + (isPaidLoggedIn ? sessionMinutes - bankedSessionMinutesRef.current : sessionMinutes);
+-  const unspentMinutes = computeUnspentMinutes({
+-    totalMinutesEarned: totalMinutes,
+-    bonusMinutes: sanctuary.bonusMinutes,
+-    unlockedIds: sanctuary.unlockedIds,
+-  });
+-  const nextCharacter = useMemo(
+-    () => nextClaimableCharacter(sanctuary.unlockedIds),
+-    [sanctuary.unlockedIds]
+-  );
+-  const selected: LabubuCharacterDef = LABUBU_BY_ID[selectedId] ?? LABUBU_ROSTER[0];
+-  const selectedUnlocked = sanctuary.unlockedIds.includes(selected.id);
+-  const selectedAffection = sanctuary.affection[selected.id] ?? 0;
+-
+-  const windowState = useMemo(
+-    () => getBlindBoxWindowState(blindBoxEnabled ? goldenWindows : [], nowTick),
+-    [blindBoxEnabled, goldenWindows, nowTick]
+-  );
+-  const blindOpenKey = windowState.activeWindow
+-    ? `${windowState.dateKey}#${windowState.activeWindow.id}`
+-    : null;
+-  const blindAlreadyOpened = Boolean(blindOpenKey && sanctuary.blindBoxOpens.includes(blindOpenKey));
++  const selectCompanion = (id: string) => updateSanctuary((prev) => ({ ...prev, selectedId: id }));
+ 
+   const spawnHearts = () => {
+     const colors = ['#EA4335', '#FBBC05', '#F06292'];
+@@ -209,12 +154,8 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     triggerJump();
+     spawnHearts();
+     if (!selectedUnlocked) {
+-      const remaining = selected.thresholdMinutes !== null ? Math.max(0, selected.thresholdMinutes - unspentMinutes) : 0;
+-      onToast(
+-        selected.thresholdMinutes !== null
+-          ? pick({ vi: `Hãy tiếp tục đồng hành ${formatRemainingLabel(remaining)} để mở khóa ${selected.name}!`, en: `Keep hanging out for ${formatRemainingLabel(remaining)} to unlock ${selected.name}!` })
+-          : pick({ vi: `${selected.name} chỉ có trong Túi Mù Lifetime!`, en: `${selected.name} is Lifetime Blind Box exclusive!` })
+-      );
++      const remaining = Math.max(0, selected.thresholdMinutes - totalMinutes);
++      onToast(pick({ vi: `Chơi Word Break thêm ${formatRemainingLabel(remaining)} để mở khóa miễn phí ${selected.name}!`, en: `Play Word Break for ${formatRemainingLabel(remaining)} more to unlock ${selected.name} for free!` }));
+       return;
+     }
+     const nextAffection = Math.min(100, selectedAffection + 2);
+@@ -240,78 +181,12 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+     handleCuddle();
+   };
+ 
+-  const handleExchange = (character: LabubuCharacterDef) => {
+-    if (character.thresholdMinutes === null) return;
+-    if (unspentMinutes < character.thresholdMinutes) {
+-      onToast(
+-        pick({ vi: `Chưa đủ thời gian gắn bó — còn ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} nữa!`, en: `Not enough time yet — ${formatRemainingLabel(character.thresholdMinutes - unspentMinutes)} to go!` })
+-      );
+-      return;
+-    }
+-    updateSanctuary((prev) =>
+-      prev.unlockedIds.includes(character.id)
+-        ? prev
+-        : { ...prev, unlockedIds: [...prev.unlockedIds, character.id] }
+-    );
+-    setSelectedId(character.id);
+-    triggerJump();
+-    spawnHearts();
+-    onToast(pick({ vi: `Đã mở khóa ${character.name}! Chào mừng đến khu sanctuary!`, en: `Unlocked ${character.name}! Welcome to the sanctuary!` }));
+-  };
+-
+-  const handleOpenGiftBox = () => {
+-    if (sanctuary.pendingGiftBoxes <= 0) return;
+-    const roll = rollProGiftBox(sanctuary.unlockedIds);
+-    updateSanctuary((prev) => ({
+-      ...prev,
+-      pendingGiftBoxes: Math.max(0, prev.pendingGiftBoxes - 1),
+-      unlockedIds: roll.character ? [...prev.unlockedIds, roll.character.id] : prev.unlockedIds,
+-      bonusMinutes: prev.bonusMinutes + roll.bonusMinutes,
+-    }));
+-    setGiftReveal(roll);
+-    if (roll.character) setSelectedId(roll.character.id);
+-    triggerJump();
+-    spawnHearts();
+-    onToast(
+-      roll.character
+-        ? pick({ vi: `Hộp quà Pro: ${roll.character.name} đã gia nhập sanctuary!`, en: `Pro Gift Box: ${roll.character.name} joined your sanctuary!` })
+-        : pick({ vi: `Hộp quà Pro: +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Pro Gift Box: +${roll.bonusMinutes} bonus retention minutes!` })
+-    );
+-  };
+-
+-  const handleRipBlindBox = () => {
+-    if (!windowState.activeWindow || !blindOpenKey || blindAlreadyOpened) return;
+-    const roll = rollBlindBox(sanctuary.unlockedIds, blindTier, wordBreakPoints);
+-    updateSanctuary((prev) => ({
+-      ...prev,
+-      unlockedIds: roll.character ? [...prev.unlockedIds, roll.character.id] : prev.unlockedIds,
+-      bonusMinutes: prev.bonusMinutes + roll.bonusMinutes,
+-      blindBoxOpens: [...prev.blindBoxOpens, blindOpenKey],
+-    }));
+-    setBlindReveal(roll);
+-    if (roll.character) setSelectedId(roll.character.id);
+-    triggerJump();
+-    spawnHearts();
+-    onToast(
+-      roll.character
+-        ? pick({ vi: `Xé Túi Mù: ${roll.character.name} (${roll.character.rarity}) xuất hiện!`, en: `Blind Box Rip: ${roll.character.name} (${roll.character.rarity}) appeared!` })
+-        : pick({ vi: `Xé Túi Mù: trùng ${roll.rarity} — +${roll.bonusMinutes} phút gắn bó thưởng!`, en: `Blind Box Rip: duplicate ${roll.rarity} — +${roll.bonusMinutes} bonus retention minutes!` })
+-    );
+-  };
+-
+-  const sessionLabel = (() => {
+-    const h = Math.floor(displaySeconds / 3600);
+-    const m = Math.floor((displaySeconds % 3600) / 60);
+-    const sec = displaySeconds % 60;
+-    const mm = String(m).padStart(2, '0');
+-    const ss = String(sec).padStart(2, '0');
+-    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+-  })();
+-
+-  const nextProgressPct =
+-    nextCharacter?.thresholdMinutes
+-      ? Math.min(100, Math.round((unspentMinutes / nextCharacter.thresholdMinutes) * 100))
+-      : 100;
++  const prevMilestone = nextCharacter
++    ? LABUBU_UNLOCK_ORDER.filter((c) => c.thresholdMinutes < nextCharacter.thresholdMinutes).pop()?.thresholdMinutes ?? 0
++    : 0;
++  const nextProgressPct = nextCharacter
++    ? Math.min(100, Math.round(((totalMinutes - prevMilestone) / Math.max(1, nextCharacter.thresholdMinutes - prevMilestone)) * 100))
++    : 100;
+ 
+   return (
+     <div className="space-y-3">
+@@ -327,7 +202,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                 viClassName="text-base font-bold leading-snug text-[#202124]"
+               />
+               <p className="m-0 mt-1 text-[11px] leading-relaxed text-[#5F6368]">
+-                {pick({ vi: 'Dành thời gian trong app để mở khóa bạn đồng hành mới — không mua bằng tiền, chỉ bằng thời gian gắn bó.', en: 'Spend active time in the app to unlock companions — never bought with money, only earned with retention time.' })}
++                {pick({ vi: 'Hoàn toàn miễn phí: mỗi bạn đồng hành mở khóa ở một mốc thời gian chơi Word Break cố định — không bốc thăm, không bán bằng tiền.', en: 'Completely free: each companion unlocks at a fixed Word Break play-time milestone — no random draws, never sold for money.' })}
+               </p>
+             </div>
+             <div className="w-12 h-12 shrink-0">
+@@ -346,51 +221,37 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             </span>
+           </button>
+ 
+-          {!isPaidLoggedIn && (
++          {!signedIn && (
+             <div className="border border-[#B06000] bg-[#FEF7E0] p-3 space-y-2">
+               <p className="m-0 text-[11px] font-semibold leading-relaxed text-[#202124]">
+-                {pick({ vi: 'Chế độ chơi Khách/Free — Tiến trình không được lưu. Đăng nhập & nâng cấp Pro để lưu khu sanctuary Labubu & lịch sử chơi của bạn.', en: 'Guest / Free Play Mode — Progress is not saved. Log in & upgrade to Pro to save your Labubu sanctuary & history.' })}
++                {pick({ vi: 'Đăng nhập miễn phí để thời gian chơi Word Break được tích lũy và mở khóa bạn đồng hành. Khách chỉ xem trước bộ sưu tập.', en: 'Sign in for free so your Word Break play time is banked and unlocks companions. Guests can only preview the collection.' })}
+               </p>
+-              <div className="flex flex-wrap gap-2">
+-                <button
+-                  type="button"
+-                  onClick={onSignInGoogle}
+-                  className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+-                >
+-                  {pick({ vi: 'Đăng nhập', en: 'Log in' })}
+-                </button>
+-                <button
+-                  type="button"
+-                  onClick={onOpenUpgrade}
+-                  className="min-h-[44px] px-3 bg-white border border-[#137333] text-[#137333] text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+-                >
+-                  <Sparkles className="w-3.5 h-3.5" />
+-                  {pick({ vi: 'Mở khóa Pro', en: 'Upgrade to Pro' })}
+-                </button>
+-              </div>
++              <button
++                type="button"
++                onClick={onSignInGoogle}
++                className="min-h-[44px] px-3 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
++              >
++                {pick({ vi: 'Đăng nhập miễn phí', en: 'Sign in free' })}
++              </button>
+             </div>
+           )}
+         </div>
+       </section>
+ 
+-      {/* Retention HUD: session timer / total / next-unlock countdown bar */}
+-      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label={pick({ vi: 'Bộ đếm thời gian gắn bó', en: 'Retention timer' })}>
+-        <div className="grid grid-cols-3 divide-x divide-[#DADCE0] border border-[#DADCE0] text-center">
+-          <div className="p-2">
+-            <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">{sessionLabel}</div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Phiên này', en: 'Session' })}</div>
+-          </div>
++      {/* Retention milestones HUD: Word-Break cumulative time → next free unlock */}
++      <section className="bg-white border border-[#DADCE0] p-3 space-y-2.5" aria-label={pick({ vi: 'Mốc mở khóa theo thời gian chơi', en: 'Retention unlock milestones' })}>
++        <div className="grid grid-cols-2 divide-x divide-[#DADCE0] border border-[#DADCE0] text-center">
+           <div className="p-2">
+             <div className="font-mono-num text-sm font-bold tabular-nums text-[#202124]">
+-              {formatDurationMinutes(totalMinutes)}
++              {loaded ? formatDurationMinutes(totalMinutes) : '--:--'}
+             </div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tổng gắn bó', en: 'Total' })}</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Tổng thời gian Word Break', en: 'Word Break time' })}</div>
+           </div>
+           <div className="p-2">
+             <div className="font-mono-num text-sm font-bold tabular-nums text-[#137333]">
+-              {formatDurationMinutes(unspentMinutes)}
++              {unlockedIds.length}/{LABUBU_ROSTER.length}
+             </div>
+-            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Chưa chi tiêu', en: 'Unspent' })}</div>
++            <div className="text-[9px] font-bold uppercase text-[#5F6368]">{pick({ vi: 'Đã mở khóa', en: 'Unlocked' })}</div>
+           </div>
+         </div>
+ 
+@@ -399,100 +260,34 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+             <span className="inline-flex items-center gap-1 font-semibold text-[#202124]">
+               <Timer className="w-3 h-3 text-[#137333]" />
+               {nextCharacter
+-                ? pick({ vi: `Bạn tiếp theo: ${nextCharacter.name}`, en: `Next companion: ${nextCharacter.name}` })
+-                : pick({ vi: 'Đã sưu tập đủ mọi bạn đồng hành thường!', en: 'Collected all regular companions!' })}
++                ? pick({ vi: `Mốc tiếp theo: ${nextCharacter.name}`, en: `Next milestone: ${nextCharacter.name}` })
++                : pick({ vi: 'Đã mở khóa toàn bộ bạn đồng hành!', en: 'Every companion unlocked!' })}
+             </span>
+             <span className="font-mono-num tabular-nums text-[#5F6368]">
+-              {nextCharacter?.thresholdMinutes
+-                ? pick({ vi: `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - unspentMinutes))} left` })
++              {nextCharacter
++                ? pick({ vi: `còn ${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - totalMinutes))}`, en: `${formatRemainingLabel(Math.max(0, nextCharacter.thresholdMinutes - totalMinutes))} left` })
+                 : 'FULL'}
+             </span>
+           </div>
+           <div className="mt-1 h-[10px] w-full border border-[#DADCE0] bg-[#F8F9FA]" role="progressbar" aria-valuenow={nextProgressPct} aria-valuemin={0} aria-valuemax={100}>
+             <div className="h-full bg-[#34A853] transition-[width] duration-500" style={{ width: `${nextProgressPct}%` }} />
+           </div>
+-          <div className="mt-0.5 text-[10px] text-[#444746]">
+-            {pick({ vi: 'Mở khóa hoàn toàn bằng thời gian hoạt động trong app — ẩn tab làm tạm dừng đếm.', en: 'Unlocked purely by active in-app time — hidden tabs pause the timer.' })}
++          <div className="mt-1 flex items-center justify-between gap-2">
++            <span className="text-[10px] text-[#444746]">
++              {pick({ vi: 'Thời gian tích lũy khi chơi Word Break — đổi hint không làm giảm mốc mở khóa.', en: 'Time banked while playing Word Break — exchanging hints never lowers your milestones.' })}
++            </span>
++            <button
++              type="button"
++              onClick={onOpenWordBreak}
++              className="shrink-0 min-h-[32px] px-2 bg-white border border-[#202124] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
++            >
++              <Puzzle className="w-3 h-3" />
++              {pick({ vi: 'Chơi Word Break', en: 'Play Word Break' })}
++            </button>
+           </div>
+         </div>
+       </section>
+ 
+-      {/* Pro Gift Box (paid only) */}
+-      {isPaidLoggedIn && sanctuary.pendingGiftBoxes > 0 && (
+-        <section className="bg-[#E6F4EA] border border-[#137333] p-3.5 space-y-2.5">
+-          <Bi locale={locale}
+-            vi="Hộp Quà Labubu chào mừng Pro của bạn!"
+-            en="Your Pro welcome Labubu Gift Box!"
+-            viClassName="text-sm font-bold text-[#202124]"
+-          />
+-          <button
+-            type="button"
+-            onClick={handleOpenGiftBox}
+-            className="w-full min-h-[48px] px-4 bg-[#137333] hover:bg-[#0F5C28] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+-          >
+-            <Gift className="w-4 h-4" />
+-            <span>
+-              {pick({ vi: 'Mở Hộp Quà', en: 'Open Gift Box' })}
+-              <span className="block text-[10px] font-medium opacity-90">{pick({ vi: 'Đảm bảo Rare/Secret', en: 'Guaranteed Rare/Secret' })}</span>
+-            </span>
+-          </button>
+-        </section>
+-      )}
+-
+-      {/* Blind Box golden windows — every tier may rip; rarer odds scale with membership */}
+-      {blindBoxEnabled && (
+-        <section className="bg-white border border-[#202124] p-3.5 space-y-2.5">
+-          <div className="flex items-start justify-between gap-2">
+-            <Bi locale={locale}
+-              vi="Túi Mù Labubu — Xé trong khung giờ vàng"
+-              en="Labubu Blind Box — rip during golden windows"
+-              viClassName="text-sm font-bold text-[#202124]"
+-            />
+-            <span className="font-mono-num text-xs font-bold tabular-nums text-[#B06000] shrink-0">
+-              {formatCountdown(windowState.secondsToFlip)}
+-            </span>
+-          </div>
+-          <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-            {locale === 'en'
+-              ? `Rare-drop chance (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Guest/Free 38%${(() => {
+-                  const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+-                  return eff.wordBreakBonusPercent > 0
+-                    ? ` — yours: ${eff.rarePlusPercent}% (your Word Break score adds +${eff.wordBreakBonusPercent}%). Higher tiers roll rarer; everyone can rip during golden windows.`
+-                    : '. Higher tiers roll rarer; everyone can rip during golden windows.';
+-                })()}`
+-              : <>
+-                  Tỉ lệ ra hàng hiếm (Rare+Secret+Mythic): Lifetime 82% · Pro 60% · Khách/Free 38%
+-                  {(() => {
+-                    const eff = computeEffectiveBlindRates(blindTier, wordBreakPoints);
+-                    return eff.wordBreakBonusPercent > 0
+-                      ? <> — của bạn: {eff.rarePlusPercent}% (điểm Word Break <strong className="font-mono-num tabular-nums text-[#137333]">{wordBreakPoints}</strong> giúp +{eff.wordBreakBonusPercent}%).</>
+-                      : '.';
+-                  })()}
+-                </>}
+-          </p>
+-          <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-            {windowState.activeWindow
+-              ? pick({ vi: `Đang mở: ${windowState.activeWindow.label} (${windowState.activeWindow.startTime}–${windowState.activeWindow.endTime}) — còn ${formatCountdown(windowState.secondsToFlip)}.`, en: `Open now: ${windowState.activeWindow.label} — closes in ${formatCountdown(windowState.secondsToFlip)}.` })
+-              : pick({ vi: `Cửa sổ tiếp theo: ${windowState.nextWindow?.label ?? ''} mở sau ${formatCountdown(windowState.secondsToFlip)}.`, en: `Next window opens in ${formatCountdown(windowState.secondsToFlip)}.` })}
+-          </p>
+-          <button
+-            type="button"
+-            disabled={!windowState.activeWindow || blindAlreadyOpened}
+-            onClick={handleRipBlindBox}
+-            className="w-full min-h-[48px] px-4 bg-[#FBBC05] hover:bg-[#F2B100] text-[#202124] border border-[#202124] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+-          >
+-            <Sparkles className="w-4 h-4" />
+-            <span>
+-              {windowState.activeWindow
+-                ? blindAlreadyOpened
+-                  ? pick({ vi: 'Đã xé khung này', en: 'Already ripped this window' })
+-                  : pick({ vi: 'Xé Túi Mù Ngay', en: 'Rip Blind Box Now' })
+-                : pick({ vi: 'Chưa tới giờ vàng', en: 'Waiting for golden window' })}
+-            </span>
+-          </button>
+-        </section>
+-      )}
+-
+       {/* Sanctuary pedestal: cuddle canvas */}
+       <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3">
+         <Bi locale={locale}
+@@ -514,7 +309,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           >
+             <LabubuSprite
+               character={selected}
+-              silhouette={!selectedUnlocked && selected.thresholdMinutes !== null}
++              silhouette={!selectedUnlocked}
+               idleBounce={!isJumping}
+               jumpKey={jumpKey}
+               className="block h-full w-full"
+@@ -548,9 +343,9 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+         </div>
+ 
+         {/* Companion selector (unlocked buddies) */}
+-        {sanctuary.unlockedIds.length > 0 ? (
++        {unlockedIds.length > 0 ? (
+           <div className="flex gap-2 overflow-x-auto pb-1" aria-label={pick({ vi: 'Bạn đồng hành đã mở khóa', en: 'Unlocked companions' })}>
+-            {sanctuary.unlockedIds.map((id) => {
++            {unlockedIds.map((id) => {
+               const def = LABUBU_BY_ID[id];
+               if (!def) return null;
+               const isSel = id === selected.id;
+@@ -559,7 +354,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   key={id}
+                   type="button"
+                   onClick={() => {
+-                    setSelectedId(id);
++                    selectCompanion(id);
+                     triggerJump();
+                     spawnHearts();
+                   }}
+@@ -576,82 +371,29 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+           </div>
+         ) : (
+           <p className="m-0 text-[11px] text-[#444746]">
+-            {pick({ vi: 'Chạm vào Labubu phía trên để thử nựng — mở khóa bạn đầu tiên chỉ sau 15 phút gắn bó!', en: 'Tap the Labubu above to try cuddling — your first buddy unlocks after just 15 minutes!' })}
++            {pick({ vi: 'Chạm vào Labubu phía trên để thử nựng — bạn đầu tiên mở khóa miễn phí sau 15 phút chơi Word Break!', en: 'Tap the Labubu above to try cuddling — your first buddy unlocks free after 15 minutes of Word Break!' })}
+           </p>
+         )}
+       </section>
+ 
+-      {/* Reveal cards */}
+-      {(giftReveal || blindReveal) && (
+-        <section className="bg-white border border-[#FBBC05] bg-[#FEF7E0] p-3.5" aria-live="polite">
+-          {(() => {
+-            const reveal = giftReveal ?? blindReveal;
+-            if (!reveal) return null;
+-            const isGift = Boolean(giftReveal);
+-            return (
+-              <div className="flex items-center gap-3">
+-                {reveal.character ? (
+-                  <span className="block w-[72px] h-[82px] shrink-0">
+-                    <LabubuSprite character={reveal.character} idleBounce className="block h-full w-full" />
+-                  </span>
+-                ) : (
+-                  <span className="w-[72px] h-[82px] shrink-0 flex items-center justify-center border border-[#FBBC05] bg-white">
+-                    <Sparkles className="w-7 h-7 text-[#B06000]" />
+-                  </span>
+-                )}
+-                <div className="min-w-0 space-y-1">
+-                  <Bi locale={locale}
+-                    vi={isGift ? 'Từ Hộp Quà Pro:' : 'Từ Túi Mù Lifetime:'}
+-                    en={isGift ? 'From your Pro Gift Box:' : 'From the Lifetime Blind Box:'}
+-                    viClassName="text-xs font-bold text-[#202124]"
+-                  />
+-                  <div className="text-sm font-bold text-[#202124]">
+-                    {reveal.character
+-                      ? reveal.character.name
+-                      : pick({ vi: `+${reveal.bonusMinutes} phút gắn bó thưởng`, en: `+${reveal.bonusMinutes} bonus minutes` })}
+-                  </div>
+-                  {reveal.character && (
+-                    <span
+-                      className="inline-block px-1.5 py-0.5 text-[9px] font-bold"
+-                      style={{ backgroundColor: RARITY_STYLE[reveal.character.rarity].bg, color: RARITY_STYLE[reveal.character.rarity].text }}
+-                    >
+-                      {reveal.character.rarity}
+-                    </span>
+-                  )}
+-                </div>
+-              </div>
+-            );
+-          })()}
+-        </section>
+-      )}
+-
+-      {/* Exchange Hub */}
+-      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label={pick({ vi: 'Trung tâm đổi thưởng', en: 'Retention Exchange Hub' })}>
++      {/* Milestone roster — every character, its fixed free-unlock time, and progress */}
++      <section className="bg-white border border-[#DADCE0] p-3.5 space-y-3" aria-label={pick({ vi: 'Bộ sưu tập mở khóa theo mốc', en: 'Milestone collection' })}>
+         <div className="flex flex-wrap items-center justify-between gap-2">
+           <Bi locale={locale}
+-            vi="Trung tâm đổi thưởng gắn bó"
+-            en="Retention Exchange Hub"
++            vi="Bộ sưu tập — mốc mở khóa miễn phí"
++            en="Collection — free unlock milestones"
+             viClassName="text-sm font-bold text-[#202124]"
+           />
+           <span className="font-mono-num text-[11px] font-bold tabular-nums text-[#137333]">
+-            {sanctuary.unlockedIds.length}/{LABUBU_ROSTER.length} · {pick({ vi: `Chưa dùng ${formatDurationMinutes(unspentMinutes)}`, en: `Unspent ${formatDurationMinutes(unspentMinutes)}` })}
++            {unlockedIds.length}/{LABUBU_ROSTER.length}
+           </span>
+         </div>
+ 
+         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+-          {LABUBU_ROSTER.map((character) => {
+-            const unlocked = sanctuary.unlockedIds.includes(character.id);
+-            const isMythic = character.rarity === 'MYTHIC';
++          {LABUBU_UNLOCK_ORDER.map((character) => {
++            const unlocked = unlockedIds.includes(character.id);
+             const threshold = character.thresholdMinutes;
+-            const canExchange = !unlocked && threshold !== null && unspentMinutes >= threshold;
+-            const progressPct =
+-              threshold !== null
+-                ? unlocked
+-                  ? 100
+-                  : Math.min(100, Math.round((unspentMinutes / threshold) * 100))
+-                : unlocked
+-                  ? 100
+-                  : 0;
++            const progressPct = unlocked ? 100 : Math.min(100, Math.round((totalMinutes / threshold) * 100));
+             return (
+               <div key={character.id} className="border border-[#DADCE0] bg-white p-2 space-y-1.5">
+                 <div className="h-[76px] flex items-end justify-center">
+@@ -675,7 +417,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                     {character.rarity}
+                   </span>
+                   <span className="font-mono-num text-[9px] tabular-nums text-[#5F6368]">
+-                    {threshold !== null ? pick({ vi: `${formatRemainingLabel(threshold)} gắn bó`, en: `${formatRemainingLabel(threshold)} retention` }) : pick({ vi: 'Túi Mù', en: 'Blind Box' })}
++                    {pick({ vi: `Mốc ${formatRemainingLabel(threshold)}`, en: `At ${formatRemainingLabel(threshold)}` })}
+                   </span>
+                 </div>
+                 <div className="h-[6px] w-full border border-[#DADCE0] bg-[#F8F9FA]">
+@@ -685,33 +427,18 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+                   <button
+                     type="button"
+                     onClick={() => {
+-                      setSelectedId(character.id);
++                      selectCompanion(character.id);
+                       focusPedestal();
+                     }}
+                     className="w-full min-h-[36px] px-2 bg-[#E6F4EA] border border-[#137333] text-[#137333] text-[10px] font-bold cursor-pointer"
+                   >
+-                    {pick({ vi: 'Đã mở khóa', en: 'Selected' })}
+-                  </button>
+-                ) : isMythic ? (
+-                  <button
+-                    type="button"
+-                    disabled
+-                    className="w-full min-h-[36px] px-2 bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368] text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-not-allowed"
+-                  >
+-                    <Lock className="w-3 h-3" />
+-                    {pick({ vi: 'Trong Túi Mù', en: 'Blind Box' })}
++                    {character.id === selected.id ? pick({ vi: 'Đang chọn', en: 'Selected' }) : pick({ vi: 'Chọn bạn này', en: 'Choose' })}
+                   </button>
+                 ) : (
+-                  <button
+-                    type="button"
+-                    onClick={() => handleExchange(character)}
+-                    disabled={!canExchange}
+-                    className="w-full min-h-[36px] px-2 bg-[#34A853] hover:bg-[#2B8A43] text-white text-[10px] font-bold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+-                  >
+-                    {canExchange
+-                      ? pick({ vi: 'Đổi thời gian', en: 'Exchange' })
+-                      : pick({ vi: `Còn ${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))}`, en: `${formatRemainingLabel(Math.max(0, (threshold ?? 0) - unspentMinutes))} left` })}
+-                  </button>
++                  <span className="w-full min-h-[36px] px-2 bg-[#F8F9FA] border border-[#DADCE0] text-[#5F6368] text-[10px] font-bold inline-flex items-center justify-center gap-1">
++                    <Lock className="w-3 h-3" />
++                    {pick({ vi: `Còn ${formatRemainingLabel(Math.max(0, threshold - totalMinutes))}`, en: `${formatRemainingLabel(Math.max(0, threshold - totalMinutes))} left` })}
++                  </span>
+                 )}
+               </div>
+             );
+@@ -719,7 +446,7 @@ export const LabubuPetCuddle: React.FC<LabubuPetCuddleProps> = ({
+         </div>
+ 
+         <p className="m-0 text-[10px] leading-relaxed text-[#444746]">
+-          {pick({ vi: 'Nhân vật thường mở khóa hoàn toàn bằng thời gian gắn bó thực trong app — không bán bằng tiền. Nâng cấp Pro nhận 1 Hộp Quà (đảm bảo Rare/Secret); mọi hạng đều xé Túi Mù được trong khung giờ vàng, hạng càng cao tỉ lệ ra hàng hiếm càng lớn (Lifetime 82%).', en: 'Standard characters unlock purely with real in-app retention time — never sold for money. Pro includes 1 Gift Box (guaranteed Rare/Secret); every tier can rip Blind Boxes during golden windows, with higher tiers rolling rarer drops (Lifetime 82%).' })}
++          {pick({ vi: 'Mọi nhân vật mở khóa miễn phí theo mốc thời gian chơi Word Break được công bố sẵn ở trên. Không có bốc thăm ngẫu nhiên, không có gói trả phí hay tỉ lệ rơi — ai đạt mốc đều nhận đúng nhân vật đó.', en: 'Every character unlocks for free at the published Word Break play-time milestone above. No random draws, no paid packs, no drop rates — reaching a milestone always grants that exact character.' })}
+         </p>
+       </section>
+     </div>
+diff --git a/src/components/PetClubView.tsx b/src/components/PetClubView.tsx
+index 6d2adc1..2997fe9 100644
+--- a/src/components/PetClubView.tsx
++++ b/src/components/PetClubView.tsx
+@@ -1,67 +1,44 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+-import { Clock3, Crown, Flame, Gift, Heart, Sparkles } from 'lucide-react';
++import { Clock3, Heart, Puzzle, Sparkles, Timer } from 'lucide-react';
+ import type { SupportedLocale } from '../data/seoContent';
+ import {
+   PET_CLUB_CHARACTERS,
+-  PET_CLUB_PASS_PLANS,
+   RARITY_TIERS,
+-  characterDropRates,
+   findPetCharacter,
++  nextPetMilestone,
++  petMilestoneMinutes,
+   renderPetStageSvg,
+   type PetCharacterEntry,
+   type PetRarityTier,
+ } from '../lib/petClub/catalog';
+-import {
+-  CARE_ACTIONS,
+-  GOLDEN_WINDOWS,
+-  SHARDS_FOR_GUARANTEED_NEW,
+-  STREAK_MILESTONES,
+-  formatCountdownHms,
+-  getVietnamWindowState,
+-  type CareActionType,
+-} from '../lib/petClub/engine';
++import { CARE_ACTIONS, type CareActionType } from '../lib/petClub/engine';
+ import {
+   AFFECTION_TITLE_EN,
+   CARE_LABEL_EN,
+   CARE_REACTION_EN,
+   CHARACTER_DESC_EN,
+-  GOLDEN_WINDOW_EN,
+-  PASS_PLAN_EN,
+ } from '../lib/petClub/copy';
+ import {
+-  FREE_WINDOW_PULLS_PER_DAY,
+   getPetClubView,
+-  isPetPassActive,
+-  openBlindBox,
+-  resolvePetClubEntitlementStatus,
+   performCareAction,
+   recordHeartbeat,
+   selectActivePet,
+-  type BlindBoxResult,
++  syncRetentionUnlocks,
+   type PetClubViewState,
+-  type PetPassEntitlement,
+ } from '../lib/petClub/storage';
+-import { createPolarCheckout, fetchPolarStatus, type PolarStatusResponse } from '../lib/polarClient';
+-import type { PolarPlanId } from '../lib/polarConfig';
++import { useWordBreakRetentionTotal } from '../hooks/useWordBreakRetentionTotal';
+ 
+ export interface PetClubViewProps {
+   locale: SupportedLocale;
+   onBackToWorkspace: () => void;
+   onToast: (message: string) => void;
+-  /** Real Polar pass entitlement from D1 (null while unknown / signed out). */
+-  petPass?: PetPassEntitlement | null;
+-  /** PRM-160: server entitlement hydration still pending (fixed-height placeholder, no false lock flash). */
+-  entitlementLoading?: boolean;
+-  isSignedIn?: boolean;
++  /** Google sub when signed in — reads the Word-Break retention ledger. */
++  googleSub?: string | null;
+   onSignInGoogle?: () => void;
+-  onRefreshPetPass?: () => Promise<boolean> | void;
++  /** Opens /word-break, where retention time accrues. */
++  onOpenWordBreak?: () => void;
+ }
+ 
+-const PASS_POLAR_PLAN_ID: Record<string, PolarPlanId> = {
+-  half_year: 'petclub-half-year',
+-  full_year: 'petclub-full-year',
+-};
+-
+ type CabinetFilter = 'all' | PetRarityTier | 'labubu' | 'pikachu';
+ 
+ function formatDurationMmSs(totalSec: number): string {
+@@ -71,65 +48,40 @@ function formatDurationMmSs(totalSec: number): string {
+   return `${String(min).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+ }
+ 
+-function formatVnDateTime(iso: string): string {
+-  const ms = Date.parse(iso);
+-  if (!Number.isFinite(ms)) return '—';
+-  const dt = new Date(ms + 7 * 3600 * 1000);
+-  const d = String(dt.getUTCDate()).padStart(2, '0');
+-  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+-  const y = dt.getUTCFullYear();
+-  const h = String(dt.getUTCHours()).padStart(2, '0');
+-  const min = String(dt.getUTCMinutes()).padStart(2, '0');
+-  return `${d}/${m}/${y} ${h}:${min} (UTC+7)`;
++/** `45m` · `3h` · `18h 30m` — milestone labels (locale-neutral units). */
++function formatMinutesLabel(minutes: number): string {
++  const mins = Math.max(0, Math.ceil(minutes));
++  if (mins < 60) return `${mins}m`;
++  const h = Math.floor(mins / 60);
++  const m = mins % 60;
++  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+ }
+ 
+-/** Pixel crate artwork for the blind-bag theater (copied from the source stage art). */
+-const CRATE_SVG = `<svg viewBox="0 0 120 120" width="112" height="112" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+-  <rect x="14" y="102" width="92" height="8" fill="#DADCE0"/>
+-  <g><rect x="16" y="20" width="88" height="20" fill="#4285F4"/><rect x="16" y="20" width="88" height="5" fill="#669DF6"/><rect x="52" y="20" width="16" height="20" fill="#FBBC05"/><rect x="42" y="12" width="12" height="8" fill="#FBBC05"/><rect x="66" y="12" width="12" height="8" fill="#FBBC05"/><rect x="54" y="14" width="12" height="6" fill="#F9AB00"/></g>
+-  <g><rect x="20" y="42" width="80" height="60" fill="#137333"/><rect x="24" y="46" width="72" height="52" fill="#34A853"/><rect x="52" y="42" width="16" height="60" fill="#FBBC05"/><rect x="20" y="66" width="80" height="12" fill="#FBBC05"/><rect x="46" y="58" width="28" height="28" fill="#FFFFFF"/><rect x="50" y="62" width="20" height="20" fill="#202124"/><rect x="55" y="65" width="10" height="3" fill="#4285F4"/><rect x="62" y="68" width="3" height="4" fill="#4285F4"/><rect x="58" y="71" width="5" height="3" fill="#4285F4"/><rect x="58" y="76" width="4" height="4" fill="#4285F4"/></g>
+-</svg>`;
+-
++/**
++ * /pet-club — free pixel pet camp. Every character unlocks for free at a
++ * fixed, published Word-Break retention milestone (D1
++ * `retention_balances.total_seconds`). No draws, no passes, no checkout.
++ */
+ export const PetClubView: React.FC<PetClubViewProps> = ({
+   locale,
+   onBackToWorkspace,
+   onToast,
+-  petPass = null,
+-  entitlementLoading = false,
+-  isSignedIn = false,
++  googleSub = null,
+   onSignInGoogle,
+-  onRefreshPetPass,
++  onOpenWordBreak,
+ }) => {
+-  const t = (vi: string, en: string) => en;
++  const t = (vi: string, en: string) => (locale === 'vi' ? vi : en);
++  const { totalSeconds, loaded, signedIn } = useWordBreakRetentionTotal(googleSub);
++  const totalMinutes = Math.floor(totalSeconds / 60);
+   const [view, setView] = useState<PetClubViewState>(() => getPetClubView());
+-  const [nowTick, setNowTick] = useState(() => Date.now());
+   const [mood, setMood] = useState<string | null>(null);
+   const [bubble, setBubble] = useState<string | null>(null);
+-  const [reveal, setReveal] = useState<Extract<BlindBoxResult, { ok: true }> | null>(null);
+   const [filter, setFilter] = useState<CabinetFilter>('all');
+-  const [polarStatus, setPolarStatus] = useState<PolarStatusResponse | null>(null);
+-  const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+-  const passActive = isPetPassActive(petPass);
+-  // PRM-160: one deterministic status for the pass gate (loading never
+-  // flashes a false checkout/lock CTA before /api/auth/me settles).
+-  const entitlementStatus = resolvePetClubEntitlementStatus({
+-    petPass,
+-    isSignedIn,
+-    loading: entitlementLoading,
+-    polarConfigured: Boolean(
+-      polarStatus?.enabled &&
+-        (polarStatus.products['petclub-half-year'] || polarStatus.products['petclub-full-year']),
+-    ),
+-  });
+-  const passActiveRef = useRef(passActive);
+-  useEffect(() => {
+-    passActiveRef.current = passActive;
+-  }, [passActive]);
++  const [lastUnlocked, setLastUnlocked] = useState<PetCharacterEntry | null>(null);
+   const presenceSecondsRef = useRef(0);
+   const bubbleTimerRef = useRef<number | null>(null);
+   const moodTimerRef = useRef<number | null>(null);
+ 
+-  const windowState = useMemo(() => getVietnamWindowState(nowTick), [nowTick]);
+   const ownedMap = useMemo(
+     () => new Map(view.ownedPets.map((o) => [o.slug, o])),
+     [view.ownedPets],
+@@ -139,32 +91,26 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     PET_CLUB_CHARACTERS[0];
+   const activeMood = mood ?? stagePet.defaultMood;
+   const totalChars = view.totalCharacters;
+-  const allOwned = view.ownedPets.length >= totalChars;
+-  const activeWindow = windowState.activeWindow;
+-  const activeWindowClaimed = activeWindow ? view.todayClaimedWindows.includes(activeWindow.id) : false;
+-  const canOpenWindowNow = Boolean(activeWindow && !activeWindowClaimed && view.cycle.ready);
+-  const canOpenShardsPity = Boolean(!allOwned && view.profile.mysteryShards >= SHARDS_FOR_GUARANTEED_NEW);
+-  const canOpenStreakPity = Boolean(!allOwned && view.profile.unclaimedStreakMilestones.length > 0);
+-  const presencePct = Math.min(
+-    100,
+-    Math.round((view.profile.cyclePresenceSeconds / Math.max(1, view.cycle.presenceSeconds)) * 100),
+-  );
+-  const carePct = Math.min(
+-    100,
+-    Math.round((view.profile.cycleCarePoints / Math.max(1, view.cycle.carePoints)) * 100),
+-  );
+-  const shardsPct = Math.min(100, Math.round((view.profile.mysteryShards / SHARDS_FOR_GUARANTEED_NEW) * 100));
+-  const countdownSec =
+-    activeWindow && !activeWindowClaimed ? windowState.activeWindowRemainingSec : windowState.nextWindowInSec;
++  const nextPet = nextPetMilestone(totalMinutes);
++  const nextPetMinutes = nextPet ? petMilestoneMinutes(nextPet.slug) : 0;
++  const nextPct = nextPet ? Math.min(100, Math.round((totalMinutes / Math.max(1, nextPetMinutes)) * 100)) : 100;
+ 
+-  const windowName = (id: string): string => {
+-    if (id === 'pity_shards') return t('Bảo hiểm 100 mảnh', '100-shard guarantee');
+-    if (id === 'pity_streak') return t('Thưởng chuỗi streak', 'Streak reward');
+-    const en = GOLDEN_WINDOW_EN[id];
+-    const spec = GOLDEN_WINDOWS.find((w) => w.id === id);
+-    if (locale === 'en' && en && spec) return `${en.name} (${spec.timeRangeLabel})`;
+-    return spec ? `${spec.name} (${spec.timeRangeLabel})` : id;
+-  };
++  /* Free milestone unlocks: sync whenever the Word-Break ledger total moves. */
++  useEffect(() => {
++    if (!loaded) return;
++    const res = syncRetentionUnlocks(totalMinutes);
++    setView(res.state);
++    if (res.newlyUnlocked.length > 0) {
++      const newest = res.newlyUnlocked[res.newlyUnlocked.length - 1];
++      setLastUnlocked(newest);
++      onToast(
++        res.newlyUnlocked.length === 1
++          ? t(`Mở khóa miễn phí: ${newest.fullName}!`, `Unlocked for free: ${newest.fullName}!`)
++          : t(`Mở khóa miễn phí ${res.newlyUnlocked.length} bé mới nhờ thời gian chơi Word Break!`, `${res.newlyUnlocked.length} new pets unlocked for free with your Word Break time!`),
++      );
++    }
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, [totalMinutes, loaded]);
+ 
+   const showBubble = (text: string, nextMood: string) => {
+     setBubble(text);
+@@ -178,7 +124,6 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   useEffect(() => {
+     const id = window.setInterval(() => {
+       const now = Date.now();
+-      setNowTick(now);
+       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+         presenceSecondsRef.current += 1;
+         if (presenceSecondsRef.current >= 60) {
+@@ -199,80 +144,6 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     [],
+   );
+ 
+-  /* Polar readiness (env-gated): drives price/CTA availability on pass cards. */
+-  useEffect(() => {
+-    let cancelled = false;
+-    void fetchPolarStatus().then((status) => {
+-      if (!cancelled) setPolarStatus(status);
+-    });
+-    return () => {
+-      cancelled = true;
+-    };
+-  }, []);
+-
+-  /* Returning from Polar hosted checkout (?status=success): poll the server
+-     entitlement until the webhook grant lands, then toast once. */
+-  const [returnPolling, setReturnPolling] = useState<boolean>(() => {
+-    if (typeof window === 'undefined') return false;
+-    return new URLSearchParams(window.location.search).get('status') === 'success';
+-  });
+-  useEffect(() => {
+-    if (!returnPolling) return;
+-    let tries = 0;
+-    const poll = async () => {
+-      tries += 1;
+-      await onRefreshPetPass?.();
+-      if (tries === 10) {
+-        setReturnPolling(false);
+-        // PRM-160: webhook still settling after ~20s — say so once and point
+-        // at the manual refresh instead of silently giving up.
+-        if (!passActiveRef.current) {
+-          onToast(
+-            t(
+-              'Thanh toán chưa được ghi nhận xong. Hãy chờ một lát rồi chọn “Làm mới quyền truy cập”.',
+-              'Payment is not confirmed yet. Wait a moment, then choose “Refresh access”.',
+-            ),
+-          );
+-        }
+-      }
+-    };
+-    void poll();
+-    const id = window.setInterval(() => void poll(), 2000);
+-    return () => window.clearInterval(id);
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [returnPolling]);
+-  useEffect(() => {
+-    if (!returnPolling || !passActive) return;
+-    setReturnPolling(false);
+-    onToast(
+-      t(
+-        'Thanh toán thành công — VIP Care Pass đã mở đủ 3 khung giờ vàng mỗi ngày!',
+-        'Payment successful — your VIP Care Pass now unlocks all 3 golden windows daily!',
+-      ),
+-    );
+-    const url = new URL(window.location.href);
+-    url.searchParams.delete('status');
+-    url.searchParams.delete('plan');
+-    url.searchParams.delete('checkout_id');
+-    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-  }, [returnPolling, passActive]);
+-
+-  const handlePassCheckout = async (planKey: string) => {
+-    const polarPlanId = PASS_POLAR_PLAN_ID[planKey];
+-    if (!polarPlanId || busyPlanId) return;
+-    setBusyPlanId(planKey);
+-    try {
+-      const { url } = await createPolarCheckout(polarPlanId);
+-      window.location.href = url;
+-    } catch (err) {
+-      const raw = err instanceof Error ? err.message : '';
+-      const parts = raw.split(' · ');
+-      onToast(parts.length >= 2 ? (locale === 'en' ? parts[1] : parts[0]) : raw || t('Chưa tạo được phiên thanh toán — thử lại sau.', 'Could not start checkout — try again later.'));
+-      setBusyPlanId(null);
+-    }
+-  };
+-
+   const describe = (entry: PetCharacterEntry): string =>
+     locale === 'en' ? CHARACTER_DESC_EN[entry.slug] ?? entry.description : entry.description;
+ 
+@@ -307,7 +178,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+   const handleSelect = (slug: string) => {
+     const res = selectActivePet(slug);
+     if (!res.ok) {
+-      onToast(t('Bạn chưa sở hữu nhân vật này.', 'You do not own this character yet.'));
++      onToast(t('Bé này chưa đạt mốc mở khóa.', 'This pet has not reached its unlock milestone yet.'));
+       return;
+     }
+     setView(res.state);
+@@ -320,77 +191,6 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     );
+   };
+ 
+-  const handleBlindBox = (mode: 'window' | 'pity_shards' | 'pity_streak') => {
+-    const res = openBlindBox(mode, { petPass });
+-    if (!res.ok) {
+-      switch (res.code) {
+-        case 'PASS_REQUIRED':
+-          onToast(
+-            t(
+-              `Gói Free đã xé ${FREE_WINDOW_PULLS_PER_DAY} lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng!`,
+-              `Your Free plan used today's ${FREE_WINDOW_PULLS_PER_DAY} bag. Get a VIP Care Pass to open all 3 golden windows!`,
+-            ),
+-          );
+-          document.getElementById('pc-passes')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+-          break;
+-        case 'WINDOW_CLOSED':
+-          onToast(
+-            t(
+-              `Chưa tới khung giờ vàng. Khung kế tiếp: ${windowName(windowState.nextWindow.id)}.`,
+-              `Golden hour is closed. Next window: ${windowName(windowState.nextWindow.id)}.`,
+-            ),
+-          );
+-          break;
+-        case 'WINDOW_ALREADY_CLAIMED':
+-          onToast(
+-            t(
+-              `Khung này hôm nay đã xé rồi. Hẹn khung kế tiếp: ${windowName(windowState.nextWindow.id)}.`,
+-              `This window was already opened today. Next: ${windowName(windowState.nextWindow.id)}.`,
+-            ),
+-          );
+-          break;
+-        case 'CYCLE_NOT_READY':
+-          onToast(
+-            t(
+-              `Chưa đủ chu kỳ: còn thiếu ${formatDurationMmSs(res.missingPresenceSec ?? 0)} hiện diện và ${res.missingCarePoints ?? 0} điểm chăm sóc.`,
+-              `Cycle incomplete: missing ${formatDurationMmSs(res.missingPresenceSec ?? 0)} presence and ${res.missingCarePoints ?? 0} care points.`,
+-            ),
+-          );
+-          break;
+-        case 'SHARDS_NOT_ENOUGH':
+-          onToast(
+-            t(
+-              `Cần đủ ${SHARDS_FOR_GUARANTEED_NEW} mảnh bảo hiểm (hiện có ${view.profile.mysteryShards}).`,
+-              `You need ${SHARDS_FOR_GUARANTEED_NEW} guarantee shards (you have ${view.profile.mysteryShards}).`,
+-            ),
+-          );
+-          break;
+-        case 'NO_STREAK_TICKET':
+-          onToast(
+-            t(
+-              'Chưa có vé thưởng chuỗi (đạt 3 / 7 / 14 ngày liên tiếp để mở).',
+-              'No streak ticket yet (reach 3 / 7 / 14 straight days to earn one).',
+-            ),
+-          );
+-          break;
+-        case 'ALL_OWNED':
+-          onToast(t('Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!', 'You collected every Labubu & Pikachu character!'));
+-          break;
+-        default:
+-          onToast(t('Chế độ xé túi mù không hợp lệ.', 'Invalid blind-bag mode.'));
+-      }
+-      return;
+-    }
+-    setView(res.state);
+-    setReveal(res);
+-    setMood('happy');
+-    onToast(
+-      res.isNew
+-        ? t(`Mở khóa bé mới: ${res.character.fullName}!`, `New pet unlocked: ${res.character.fullName}!`)
+-        : t(`Trùng bé ${res.character.fullName} · +${res.shardsAwarded} mảnh bảo hiểm.`, `Duplicate ${res.character.fullName} · +${res.shardsAwarded} guarantee shards.`),
+-    );
+-  };
+-
+   const careMeta = (action: CareActionType): string => {
+     const rule = CARE_ACTIONS[action];
+     if (action === 'feed') return `+${rule.energyDelta} ${t('Năng lượng', 'Energy')} · +${rule.carePoints} ${t('ĐCS', 'care pts')}`;
+@@ -402,7 +202,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     if (filter === 'all') return true;
+     if (filter === 'labubu' || filter === 'pikachu') return entry.species === filter;
+     return entry.tier === filter;
+-  });
++  }).sort((a, b) => petMilestoneMinutes(a.slug) - petMilestoneMinutes(b.slug));
+   const countBy = (pred: (e: PetCharacterEntry) => boolean) => PET_CLUB_CHARACTERS.filter(pred).length;
+   const filters: Array<{ id: CabinetFilter; label: string }> = [
+     { id: 'all', label: t(`Tất cả (${totalChars})`, `All (${totalChars})`) },
+@@ -413,14 +213,12 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+     { id: 'pikachu', label: t(`Pikachu (${countBy((e) => e.species === 'pikachu')})`, `Pikachu (${countBy((e) => e.species === 'pikachu')})`) },
+   ];
+ 
+-  const revealEntry = reveal ? findPetCharacter(reveal.character.slug) : undefined;
+   const coupleBar = 'h-[8px] w-full border border-[#DADCE0] bg-[#F8F9FA] overflow-hidden';
+   const barFill = (pct: number, color: string) =>
+     ({ width: `${Math.max(0, Math.min(100, pct))}%`, background: color, height: '100%' }) as React.CSSProperties;
+ 
+   return (
+     <div className="pc-app space-y-5" data-pet-club>
+-      {/* HERO — same display logic as the source page, brand V2 shell */}
+       <header className="bg-white border border-[#202124]" aria-labelledby="pc-page-title">
+         <div className="h-[3px] w-full grid grid-cols-4" aria-hidden="true">
+           <span className="bg-[#4285F4]" />
+@@ -432,15 +230,15 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+           <div className="flex flex-wrap items-start justify-between gap-3">
+             <div className="space-y-1 min-w-0">
+               <p className="font-mono-num text-[10px] font-bold tracking-wide text-[#5F6368]">
+-                {t('TRẠI NUÔI & XÉ TÚI MÙ ẢO · NHÂN VẬT PIXEL', 'VIRTUAL PET CAMP & BLIND BAGS · PIXEL CHARACTERS')}
++                {t('TRẠI NUÔI THÚ ẢO MIỄN PHÍ · NHÂN VẬT PIXEL', 'FREE VIRTUAL PET CAMP · PIXEL CHARACTERS')}
+               </p>
+               <h1 id="pc-page-title" className="text-xl font-bold tracking-tight text-[#202124]">
+-                {t('Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí', 'Labubu & Pikachu Club — Free online Labubu blind bags')}
++                {t('Labubu & Pikachu Club — Nuôi thú pixel miễn phí', 'Labubu & Pikachu Club — Free pixel pet camp')}
+               </h1>
+               <p className="text-xs leading-relaxed text-[#5F6368] max-w-[62ch]">
+                 {t(
+-                  `Nuôi bé trong chuồng, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 mỗi ngày để tự tay xé túi mù săn ${totalChars} mẫu Labubu & Pikachu hiếm.`,
+-                  `Raise your pet in the camp, build affection, and catch the 3 daily UTC+7 golden hours to open blind bags hunting all ${totalChars} rare Labubu & Pikachu characters.`,
++                  `Chăm bé trong chuồng và mở khóa miễn phí đủ ${totalChars} nhân vật Labubu & Pikachu theo các mốc thời gian chơi Word Break công khai — không bốc thăm, không trả phí.`,
++                  `Care for your pet and unlock all ${totalChars} Labubu & Pikachu characters for free at published Word Break play-time milestones — no random draws, no payments.`,
+                 )}
+               </p>
+             </div>
+@@ -456,11 +254,9 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+             <div className="border border-[#DADCE0] bg-[#F8F9FA] px-3 py-2.5 min-h-[64px]">
+               <span className="block text-[10px] font-semibold text-[#5F6368]">{t('Trạng thái trại nuôi', 'Camp status')}</span>
+-              <strong className="block text-sm font-bold text-[#137333]">
+-                {t('MỞ TOÀN BỘ · PILOT MIỄN PHÍ', 'FULLY OPEN · FREE PILOT')}
+-              </strong>
++              <strong className="block text-sm font-bold text-[#137333]">{t('MIỄN PHÍ CHO MỌI NGƯỜI', 'FREE FOR EVERYONE')}</strong>
+               <span className="block text-[11px] text-[#5F6368]">
+-                {t('Ai cũng vào chơi được, không cần đăng nhập', 'Open to everyone, no sign-in needed')}
++                {t('Không có gói trả phí hay vật phẩm bán', 'No paid packs or items for sale')}
+               </span>
+             </div>
+             <div className="border border-[#DADCE0] px-3 py-2.5 min-h-[64px]">
+@@ -478,14 +274,15 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+             <div className="border border-[#DADCE0] px-3 py-2.5 min-h-[64px]">
+               <span className="flex items-center gap-1 text-[10px] font-semibold text-[#5F6368]">
+                 <Clock3 className="w-3 h-3" aria-hidden="true" />
+-                {t('Giờ Việt Nam (UTC+7)', 'Vietnam time (UTC+7)')}
++                {t('Thời gian chơi Word Break', 'Word Break play time')}
+               </span>
+-              <strong className="block text-sm font-bold text-[#202124] tabular-nums">VN {windowState.vnTimeLabel}</strong>
++              <strong className="block text-sm font-bold text-[#202124] tabular-nums">
++                {signedIn ? (loaded ? formatMinutesLabel(totalMinutes) : '—') : t('Chưa đăng nhập', 'Signed out')}
++              </strong>
+               <span className="block text-[11px] text-[#5F6368]">
+-                {t(
+-                  `Khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel})`,
+-                  `Next window: ${GOLDEN_WINDOW_EN[windowState.nextWindow.id]?.name ?? windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel})`,
+-                )}
++                {nextPet
++                  ? t(`Mốc kế tiếp: ${nextPet.name} (${formatMinutesLabel(nextPetMinutes)})`, `Next milestone: ${nextPet.name} (${formatMinutesLabel(nextPetMinutes)})`)
++                  : t('Đã mở khóa toàn bộ!', 'Everything unlocked!')}
+               </span>
+             </div>
+           </div>
+@@ -623,350 +420,105 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+           </div>
+         </section>
+ 
+-        {/* RIGHT — golden hours & pity */}
+-        <section className="bg-white border border-[#DADCE0]" aria-labelledby="pc-bb-heading">
+-          <div className="flex items-start justify-between gap-2 px-4 pt-4">
+-            <div>
+-              <p className="text-[10px] font-bold tracking-wide text-[#137333]">
+-                {t('XÉ TÚI MÙ HẰNG NGÀY (UTC+7)', 'DAILY BLIND BAGS (UTC+7)')}
+-              </p>
+-              <h2 id="pc-bb-heading" className="text-base font-bold text-[#202124]">
+-                {t('3 Khung Giờ Vàng Săn Bé Mới', '3 Golden Hours for New Pets')}
+-              </h2>
+-            </div>
+-            <span className="px-1.5 py-0.5 text-[10px] font-bold font-mono-num bg-[#202124] text-white tabular-nums shrink-0">
+-              VN {windowState.vnTimeLabel}
+-            </span>
+-          </div>
+-
+-          <div
+-            className={`mx-4 mt-3 px-3 py-2 flex items-center justify-between gap-2 border ${
+-              activeWindow && !activeWindowClaimed ? 'border-[#34A853] bg-[#E6F4EA]' : 'border-[#DADCE0] bg-[#F8F9FA]'
+-            }`}
+-          >
+-            <span className="text-[11px] font-semibold text-[#202124]">
+-              {activeWindow
+-                ? activeWindowClaimed
+-                  ? t(
+-                      `Đã xé ${windowName(activeWindow.id)} hôm nay · Khung kế tiếp sau`,
+-                      `${windowName(activeWindow.id)} already opened today · Next window in`,
+-                    )
+-                  : t(`ĐANG MỞ: ${windowName(activeWindow.id)} · Còn lại`, `OPEN: ${windowName(activeWindow.id)} · Remaining`)
+-                : t(
+-                    `Khung kế tiếp: ${windowName(windowState.nextWindow.id)} · Sau`,
+-                    `Next window: ${windowName(windowState.nextWindow.id)} · In`,
+-                  )}
+-            </span>
+-            <strong className="text-sm font-bold tabular-nums text-[#202124]">{formatCountdownHms(countdownSec)}</strong>
+-          </div>
+-
+-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-4 pb-0" role="list" aria-label={t('3 khung giờ vàng mỗi ngày', '3 daily golden hours')}>
+-            {GOLDEN_WINDOWS.map((win) => {
+-              const isNow = activeWindow?.id === win.id;
+-              const isClaimed = view.todayClaimedWindows.includes(win.id);
+-              const statusText = isClaimed
+-                ? t('Đã xé hôm nay', 'Opened today')
+-                : isNow
+-                  ? t('ĐANG MỞ', 'OPEN NOW')
+-                  : t('Chờ giờ vàng', 'Waiting');
+-              return (
+-                <div
+-                  key={win.id}
+-                  role="listitem"
+-                  className={`border p-2.5 min-h-[92px] ${isNow ? 'border-[#34A853] bg-[#E6F4EA]' : 'border-[#DADCE0] bg-white'} ${
+-                    win.secretBoost ? 'border-t-[3px] border-t-[#FBBC05]' : ''
+-                  }`}
+-                >
+-                  <div className="flex items-center justify-between gap-1">
+-                    <strong className="text-[11px] tabular-nums text-[#202124]">{win.timeRangeLabel}</strong>
+-                    <span
+-                      className={`px-1 py-px text-[9px] font-bold ${
+-                        isClaimed ? 'bg-[#E8EAED] text-[#5F6368]' : isNow ? 'bg-[#137333] text-white' : 'border border-[#DADCE0] text-[#5F6368]'
+-                      }`}
+-                    >
+-                      {statusText}
+-                    </span>
+-                  </div>
+-                  <p className="text-xs font-bold text-[#202124] mt-1 leading-snug">
+-                    {locale === 'en' ? GOLDEN_WINDOW_EN[win.id]?.name ?? win.name : win.name}
+-                  </p>
+-                  <p className="text-[10px] text-[#5F6368] leading-snug mt-0.5">
+-                    {locale === 'en' ? GOLDEN_WINDOW_EN[win.id]?.note ?? win.highlightNote : win.highlightNote}
+-                  </p>
+-                </div>
+-              );
+-            })}
++        {/* RIGHT — free retention milestones (Word Break play time) */}
++        <section className="bg-white border border-[#DADCE0]" aria-labelledby="pc-ms-heading">
++          <div className="px-4 pt-4">
++            <p className="text-[10px] font-bold tracking-wide text-[#137333]">
++              {t('MỞ KHÓA MIỄN PHÍ THEO MỐC', 'FREE MILESTONE UNLOCKS')}
++            </p>
++            <h2 id="pc-ms-heading" className="text-base font-bold text-[#202124]">
++              {t('Chơi Word Break để mở khóa bé mới', 'Play Word Break to unlock new pets')}
++            </h2>
++            <p className="text-[11px] leading-relaxed text-[#5F6368] mt-1">
++              {t(
++                'Mỗi bé có một mốc thời gian chơi cố định. Đạt mốc là bé tự vào tủ — không trừ thời gian, không ảnh hưởng ngân hàng hint.',
++                'Each pet has a fixed play-time milestone. Reach it and the pet joins your cabinet — no time is deducted and your hint bank is untouched.',
++              )}
++            </p>
+           </div>
+ 
+           <div className="mx-4 mt-3 border border-[#DADCE0] p-3">
+-            <div className="flex items-center justify-between gap-2">
+-              <strong className="text-[11px] text-[#202124]">
+-                {t(`Điều kiện chu kỳ #${view.cycle.cycleNumber} (Mở khóa tuần tự)`, `Cycle #${view.cycle.cycleNumber} requirements (sequential unlock)`)}
+-              </strong>
+-              <span
+-                className={`px-1.5 py-0.5 text-[9px] font-bold shrink-0 ${
+-                  view.cycle.ready ? 'bg-[#137333] text-white' : 'border border-[#DADCE0] text-[#5F6368]'
+-                }`}
+-              >
+-                {view.cycle.ready ? t('Đủ điều kiện xé túi', 'Ready to open') : t('Đang tích lũy', 'Building up')}
++            <div className="flex items-center justify-between gap-2 text-[11px]">
++              <span className="inline-flex items-center gap-1 font-semibold text-[#202124]">
++                <Timer className="w-3.5 h-3.5 text-[#137333]" aria-hidden="true" />
++                {nextPet
++                  ? t(`Mốc kế tiếp: ${nextPet.fullName}`, `Next milestone: ${nextPet.fullName}`)
++                  : t('Đã mở khóa toàn bộ bộ sưu tập!', 'Whole collection unlocked!')}
+               </span>
++              <strong className="tabular-nums text-[#202124] shrink-0">
++                {nextPet ? `${formatMinutesLabel(totalMinutes)} / ${formatMinutesLabel(nextPetMinutes)}` : 'FULL'}
++              </strong>
+             </div>
+-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2.5">
+-              <div>
+-                <div className="flex items-center justify-between text-[11px]">
+-                  <span className="text-[#3C4043]">{t('Thời gian vào chuồng', 'Camp time')}</span>
+-                  <strong className="tabular-nums text-[#202124]">
+-                    {formatDurationMmSs(view.profile.cyclePresenceSeconds)} / {formatDurationMmSs(view.cycle.presenceSeconds)}
+-                  </strong>
+-                </div>
+-                <div className={coupleBar}>
+-                  <div style={barFill(presencePct, '#4285F4')} />
+-                </div>
+-              </div>
+-              <div>
+-                <div className="flex items-center justify-between text-[11px]">
+-                  <span className="text-[#3C4043]">{t('Điểm chăm sóc chu kỳ', 'Cycle care points')}</span>
+-                  <strong className="tabular-nums text-[#202124]">
+-                    {view.profile.cycleCarePoints} / {view.cycle.carePoints}
+-                  </strong>
+-                </div>
+-                <div className={coupleBar}>
+-                  <div style={barFill(carePct, '#34A853')} />
+-                </div>
+-              </div>
++            <div className={`${coupleBar} mt-1.5`} role="progressbar" aria-valuenow={nextPct} aria-valuemin={0} aria-valuemax={100}>
++              <div style={barFill(nextPct, '#34A853')} />
+             </div>
+           </div>
+ 
+           <div className="m-4 border border-[#DADCE0] bg-[#F8F9FA]">
+             <div className="h-[132px] flex items-center justify-center border-b border-[#DADCE0] bg-white">
+-              {reveal && revealEntry ? (
+-                <div className="flex items-center gap-3 px-3">
+-                  <span
+-                    className="block h-[104px] w-[92px] shrink-0 [&>svg]:h-full [&>svg]:w-full"
+-                    dangerouslySetInnerHTML={{ __html: renderPetStageSvg(revealEntry) }}
+-                  />
+-                  <div className="min-w-0">
+-                    <p className="text-[10px] font-bold text-[#137333]">
+-                      {reveal.isNew ? t('MỞ KHÓA BÉ MỚI!', 'NEW PET UNLOCKED!') : t('BÉ TRÙNG LẶP', 'DUPLICATE PET')}
+-                    </p>
+-                    <p className="text-sm font-bold text-[#202124] leading-tight">{reveal.character.fullName}</p>
+-                    <p className="text-[11px] text-[#5F6368] leading-snug">
+-                      {reveal.isNew
+-                        ? t('Đã vào tủ trưng bày của bạn.', 'Added to your cabinet.')
+-                        : t(`Tự đổi thành +${reveal.shardsAwarded} mảnh bảo hiểm.`, `Converted to +${reveal.shardsAwarded} guarantee shards.`)}
+-                    </p>
++              {(() => {
++                const shown = lastUnlocked ?? nextPet;
++                if (!shown) {
++                  return (
++                    <span className="flex items-center gap-2 text-sm font-bold text-[#137333]">
++                      <Sparkles className="w-5 h-5" aria-hidden="true" />
++                      {t('Trọn bộ sưu tập!', 'Full collection!')}
++                    </span>
++                  );
++                }
++                const isNew = Boolean(lastUnlocked);
++                return (
++                  <div className="flex items-center gap-3 px-3">
++                    <span
++                      className={`block h-[104px] w-[92px] shrink-0 [&>svg]:h-full [&>svg]:w-full ${isNew ? '' : 'opacity-45 grayscale'}`}
++                      dangerouslySetInnerHTML={{ __html: renderPetStageSvg(shown) }}
++                    />
++                    <div className="min-w-0">
++                      <p className="text-[10px] font-bold text-[#137333]">
++                        {isNew ? t('VỪA MỞ KHÓA MIỄN PHÍ!', 'JUST UNLOCKED FOR FREE!') : t('BÉ KẾ TIẾP', 'UP NEXT')}
++                      </p>
++                      <p className="text-sm font-bold text-[#202124] leading-tight">{shown.fullName}</p>
++                      <p className="text-[11px] text-[#5F6368] leading-snug">
++                        {isNew
++                          ? t('Đã vào tủ trưng bày của bạn.', 'Added to your cabinet.')
++                          : t(`Mở khóa ở mốc ${formatMinutesLabel(nextPetMinutes)} thời gian chơi.`, `Unlocks at ${formatMinutesLabel(nextPetMinutes)} of play time.`)}
++                      </p>
++                    </div>
+                   </div>
+-                </div>
+-              ) : (
+-                <span className="block h-[112px] w-[112px]" dangerouslySetInnerHTML={{ __html: CRATE_SVG }} />
+-              )}
++                );
++              })()}
+             </div>
+             <div className="p-3 space-y-2">
+-              <button
+-                type="button"
+-                onClick={() => handleBlindBox('window')}
+-                className="w-full min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-sm font-bold cursor-pointer"
+-              >
+-                <Gift className="w-4 h-4" aria-hidden="true" />
+-                {t('Xé Túi Mù Khung Giờ Vàng', 'Open Golden-Hour Blind Bag')}
+-              </button>
++              {signedIn ? (
++                <button
++                  type="button"
++                  onClick={() => onOpenWordBreak?.()}
++                  className="w-full min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#4285F4] hover:bg-[#3367D6] text-white border border-[#4285F4] text-sm font-bold cursor-pointer"
++                >
++                  <Puzzle className="w-4 h-4" aria-hidden="true" />
++                  {t('Chơi Word Break để tích thời gian', 'Play Word Break to bank time')}
++                </button>
++              ) : (
++                <button
++                  type="button"
++                  onClick={() => onSignInGoogle?.()}
++                  className="w-full min-h-[44px] px-3 flex items-center justify-center gap-1.5 bg-[#202124] hover:bg-[#3C4043] text-white text-sm font-bold cursor-pointer"
++                >
++                  <Heart className="w-4 h-4" aria-hidden="true" />
++                  {t('Đăng nhập miễn phí để tích thời gian', 'Sign in free to bank play time')}
++                </button>
++              )}
+               <p className="text-[11px] leading-relaxed text-[#5F6368]">
+-                {activeWindow && !activeWindowClaimed
+-                  ? view.cycle.ready
+-                    ? t(
+-                        `Khung ${windowName(activeWindow.id)} đang mở và bạn đã đủ điều kiện — bấm Xé Túi Mù ngay!`,
+-                        `${windowName(activeWindow.id)} is open and your cycle is ready — open it now!`,
+-                      )
+-                    : t(
+-                        'Hãy ở lại chuồng và bấm Cho ăn / Cho uống / Nựng để hoàn thành thanh chu kỳ.',
+-                        'Stay in the camp and tap Feed / Water / Cuddle to fill the cycle bars.',
+-                      )
+-                  : t(
+-                      'Canh đúng 07:00, 12:00 hoặc 00:00 (2× Secret) theo giờ Việt Nam để xé túi mù. Trùng bé tự đổi thành Mảnh Hộp Bí Ẩn.',
+-                      'Catch 07:00, 12:00 or 00:00 (2× Secret) Vietnam time to open. Duplicates convert to Mystery Shards.',
+-                    )}
++                {t(
++                  'Thời gian chỉ được tính khi bạn đang chơi Word Break (tab mở, có tương tác). Bé khởi đầu luôn miễn phí cho mọi người.',
++                  'Time counts only while you actively play Word Break (tab open, interacting). The starter pet is always free for everyone.',
++                )}
+               </p>
+             </div>
+           </div>
+-
+-          <div className="mx-4 mb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+-            <div className="border border-[#DADCE0] p-3">
+-              <div className="flex items-center justify-between text-[11px]">
+-                <span className="font-semibold text-[#202124] flex items-center gap-1">
+-                  <Sparkles className="w-3.5 h-3.5 text-[#F9AB00]" aria-hidden="true" />
+-                  {t('Mảnh Hộp Bí Ẩn (Bảo hiểm chống trùng)', 'Mystery Shards (anti-duplicate guarantee)')}
+-                </span>
+-                <strong className="tabular-nums text-[#202124] shrink-0">
+-                  {view.profile.mysteryShards} / {SHARDS_FOR_GUARANTEED_NEW}
+-                </strong>
+-              </div>
+-              <div className={`${coupleBar} mt-1.5`}>
+-                <div style={barFill(shardsPct, '#FBBC05')} />
+-              </div>
+-              <button
+-                type="button"
+-                disabled={!canOpenShardsPity}
+-                onClick={() => handleBlindBox('pity_shards')}
+-                className="w-full min-h-[40px] mt-2.5 px-2 bg-[#FBBC05] hover:bg-[#F9AB00] text-[#202124] border border-[#FBBC05] text-[11px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+-              >
+-                {t(`Xé Túi Chắc Chắn Ra Bé Mới (${SHARDS_FOR_GUARANTEED_NEW} mảnh)`, `Guaranteed New-Pet Bag (${SHARDS_FOR_GUARANTEED_NEW} shards)`)}
+-              </button>
+-            </div>
+-            <div className="border border-[#DADCE0] p-3">
+-              <div className="flex items-center justify-between text-[11px]">
+-                <span className="font-semibold text-[#202124] flex items-center gap-1">
+-                  <Flame className="w-3.5 h-3.5 text-[#EA4335]" aria-hidden="true" />
+-                  {t('Chuỗi chăm sóc liên tiếp (Streak)', 'Care streak')}
+-                </span>
+-                <strong className="tabular-nums text-[#202124] shrink-0">
+-                  {t(`${view.profile.careStreak} ngày (Kỷ lục ${view.profile.bestStreak})`, `${view.profile.careStreak} days (Best ${view.profile.bestStreak})`)}
+-                </strong>
+-              </div>
+-              <div className="flex flex-wrap gap-1 mt-2">
+-                {STREAK_MILESTONES.map((m) => {
+-                  const claimed = view.profile.claimedStreakMilestones.includes(m);
+-                  const ready = view.profile.unclaimedStreakMilestones.includes(m);
+-                  return (
+-                    <span
+-                      key={m}
+-                      className={`px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+-                        claimed
+-                          ? 'bg-[#E8EAED] text-[#5F6368]'
+-                          : ready
+-                            ? 'bg-[#34A853] text-white'
+-                            : 'border border-[#DADCE0] text-[#5F6368]'
+-                      }`}
+-                    >
+-                      {claimed
+-                        ? t(`${m} ngày · Đã nhận`, `${m} days · Claimed`)
+-                        : ready
+-                          ? t(`${m} ngày · Có vé!`, `${m} days · Ticket ready!`)
+-                          : t(`${m} ngày`, `${m} days`)}
+-                    </span>
+-                  );
+-                })}
+-              </div>
+-              <button
+-                type="button"
+-                disabled={!canOpenStreakPity}
+-                onClick={() => handleBlindBox('pity_streak')}
+-                className="w-full min-h-[40px] mt-2.5 px-2 bg-white text-[#202124] border border-[#DADCE0] hover:border-[#4285F4] hover:text-[#4285F4] text-[11px] font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+-              >
+-                {t('Nhận Túi Chắc Chắn Ra Bé Mới (Thưởng Streak)', 'Claim Guaranteed New-Pet Bag (Streak reward)')}
+-              </button>
+-            </div>
+-          </div>
+         </section>
+       </div>
+ 
+-      {/* PASS PLANS — Polar checkout (PRM-154): Free plays daily, pass unlocks all 3 windows */}
+-      <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-passes" aria-labelledby="pc-passes-title">
+-        <p className="text-[10px] font-bold tracking-wide text-[#137333]">
+-          {t('THẺ HỘI VIÊN TRẠI NUÔI', 'CAMP MEMBER PASSES')}
+-        </p>
+-        <h2 id="pc-passes-title" className="text-base font-bold text-[#202124] mt-0.5">
+-          {t('Chơi Free mỗi ngày — VIP mở đủ 3 khung giờ vàng', 'Play Free every day — VIP opens all 3 golden windows')}
+-        </h2>
+-        <p className="text-xs leading-relaxed text-[#5F6368] mt-1 max-w-[72ch]">
+-          {t(
+-            'Gói Free (kể cả chưa đăng nhập): nhận bé khởi đầu, chăm sóc không giới hạn, xé 1 túi mù mỗi ngày và tích Mảnh Hộp Bí như thường. VIP Care Pass mở đủ 3 lượt mỗi ngày, gồm khung Nửa Đêm với tỉ lệ Secret gấp đôi — trả một lần, không tự gia hạn.',
+-            'Free plan (even signed out): starter pet, unlimited care, 1 blind bag per day, and Mystery Shards as usual. A VIP Care Pass unlocks all 3 daily bags, including the Midnight window at double Secret rate — one-time payment, no auto-renewal.',
+-          )}
+-        </p>
+-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+-          {PET_CLUB_PASS_PLANS.map((plan) => {
+-            const en = PASS_PLAN_EN[plan.id];
+-            return (
+-              <article
+-                key={plan.id}
+-                className={`border p-3 flex flex-col ${plan.recommended ? 'border-[#202124] border-t-[3px] border-t-[#34A853]' : 'border-[#DADCE0] bg-[#F8F9FA]'}`}
+-              >
+-                <div className="flex items-center justify-between gap-1">
+-                  <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#202124] text-white">
+-                    {locale === 'en' ? en?.badge ?? plan.badge : plan.badge}
+-                  </span>
+-                  {plan.recommended && (
+-                    <span className="flex items-center gap-1 text-[10px] font-bold text-[#137333]">
+-                      <Crown className="w-3.5 h-3.5" aria-hidden="true" />
+-                      {t('Khuyên dùng', 'Recommended')}
+-                    </span>
+-                  )}
+-                </div>
+-                <h3 className="text-base font-bold text-[#202124] mt-1.5">
+-                  {locale === 'en' ? en?.name ?? plan.name : plan.name}
+-                </h3>
+-                <p className="text-[11px] text-[#5F6368] leading-snug">
+-                  {locale === 'en' ? en?.subtitle ?? plan.subtitle : plan.subtitle}
+-                </p>
+-                <ul className="text-[11px] leading-relaxed text-[#3C4043] mt-2 space-y-1 flex-1">
+-                  <li>{t('Tặng ngay 01 bé khởi đầu Common ngẫu nhiên (nếu chưa có bé)', 'Instant random starter Common pet (if you have none)')}</li>
+-                  <li>{t('Cho ăn, cho uống, nựng bé & tích lũy độ thân thiết không giới hạn', 'Feed, water, cuddle & build affection without limits')}</li>
+-                  <li>{t('Tham gia Xé Túi Mù 07:00 · 12:00 · 00:00 (2× Secret) mỗi ngày', 'Join blind bags at 07:00 · 12:00 · 00:00 (2× Secret) daily')}</li>
+-                  <li>{t('Tích Mảnh Hộp Bí Ẩn & vé Streak 3/7/14 ngày chắc chắn ra bé mới', 'Earn Mystery Shards & 3/7/14-day streak tickets for guaranteed new pets')}</li>
+-                </ul>
+-                <div className="mt-3">
+-                  <p className="text-sm font-bold text-[#202124] tabular-nums">
+-                    ${plan.priceUsd}
+-                    <span className="ml-1.5 text-[11px] font-semibold text-[#5F6368]">
+-                      {t(`trả một lần · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/ngày`, `one-time · ≈ $${(plan.priceUsd / plan.durationDays).toFixed(2)}/day`)}
+-                    </span>
+-                  </p>
+-                  <div className="min-h-[40px] mt-2">
+-                    {entitlementStatus === 'loading' ? (
+-                      <p aria-live="polite" className="min-h-[40px] flex items-center justify-center px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold text-center">
+-                        {t('Đang kiểm tra trạng thái thẻ…', 'Checking pass status…')}
+-                      </p>
+-                    ) : passActive ? (
+-                      <p className="min-h-[40px] flex items-center justify-center px-2 bg-[#E6F4EA] text-[#137333] border border-[#34A853] text-[11px] font-bold text-center">
+-                        {petPass?.expiresAt
+-                          ? t(`Đang mở khóa · hết hạn ${formatVnDateTime(petPass.expiresAt)}`, `Pass active · expires ${formatVnDateTime(petPass.expiresAt)}`)
+-                          : t('Đang mở khóa VIP', 'VIP pass active')}
+-                      </p>
+-                    ) : !isSignedIn ? (
+-                      <button
+-                        type="button"
+-                        onClick={() => onSignInGoogle?.()}
+-                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043]"
+-                      >
+-                        {t('Đăng nhập Google để mở khóa bằng thẻ', 'Sign in with Google to unlock by card')}
+-                      </button>
+-                    ) : !(polarStatus?.enabled && polarStatus.products[PASS_POLAR_PLAN_ID[plan.id]]) ? (
+-                      <button
+-                        type="button"
+-                        disabled
+-                        className="w-full min-h-[40px] px-2 bg-[#F8F9FA] text-[#5F6368] border border-[#DADCE0] text-[11px] font-bold cursor-not-allowed"
+-                      >
+-                        {t('Sắp mở bán qua Polar', 'Coming soon via Polar')}
+-                      </button>
+-                    ) : (
+-                      <button
+-                        type="button"
+-                        disabled={busyPlanId !== null}
+-                        onClick={() => void handlePassCheckout(plan.id)}
+-                        className="w-full min-h-[40px] px-2 bg-[#202124] text-white text-[11px] font-bold cursor-pointer hover:bg-[#3c4043] disabled:opacity-50 disabled:cursor-wait"
+-                      >
+-                        {busyPlanId === plan.id
+-                          ? t('Đang tạo phiên thanh toán…', 'Creating checkout…')
+-                          : t(`Mở khóa $${plan.priceUsd} bằng thẻ`, `Unlock for $${plan.priceUsd} by card`)}
+-                      </button>
+-                    )}
+-                  </div>
+-                </div>
+-              </article>
+-            );
+-          })}
+-        </div>
+-        {isSignedIn && !passActive && entitlementStatus !== 'loading' && (
+-          <button
+-            type="button"
+-            onClick={() => void onRefreshPetPass?.()}
+-            className="mt-3 min-h-[40px] px-3 border border-[#202124] bg-white text-[#202124] text-[11px] font-bold cursor-pointer hover:bg-[#E6F4EA]"
+-          >
+-            {t('Làm mới quyền truy cập', 'Refresh access')}
+-          </button>
+-        )}
+-      </section>
+-
+       {/* CABINET */}
+       <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" id="pc-cabinet" aria-labelledby="pc-cabinet-title">
+         <div className="flex flex-wrap items-start justify-between gap-2">
+@@ -981,23 +533,9 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+               )}
+             </h2>
+           </div>
+-          <div className="flex flex-wrap gap-1" aria-label={t('Bảng tỷ lệ phân cấp độ hiếm', 'Rarity rate table')}>
+-            {(['common', 'rare', 'secret'] as const).map((tier) => {
+-              const meta = RARITY_TIERS[tier];
+-              return (
+-                <span
+-                  key={tier}
+-                  className="px-1.5 py-0.5 text-[10px] font-bold border tabular-nums"
+-                  style={{ background: meta.badgeBg, color: meta.badgeText, borderColor: meta.badgeBorder }}
+-                >
+-                  {t(
+-                    `${meta.shortLabel} (${countBy((e) => e.tier === tier)}): ${meta.normalRatePct}% · Đêm ${meta.midnightRatePct}%`,
+-                    `${meta.shortLabel} (${countBy((e) => e.tier === tier)}): ${meta.normalRatePct}% · Night ${meta.midnightRatePct}%`,
+-                  )}
+-                </span>
+-              );
+-            })}
+-          </div>
++          <span className="px-1.5 py-0.5 text-[10px] font-bold border border-[#34A853] bg-[#E6F4EA] text-[#137333] tabular-nums">
++            {t(`Đã mở ${view.ownedPets.length}/${totalChars} · miễn phí theo mốc`, `${view.ownedPets.length}/${totalChars} unlocked · free by milestone`)}
++          </span>
+         </div>
+ 
+         <div className="flex flex-wrap gap-1.5 mt-3" role="tablist" aria-label={t('Lọc tủ trưng bày', 'Filter cabinet')}>
+@@ -1021,10 +559,10 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+ 
+         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 mt-3">
+           {filteredCharacters.map((entry) => {
+-            const owned = ownedMap.get(entry.slug);
+-            const isOwned = Boolean(owned);
++            const isOwned = ownedMap.has(entry.slug);
+             const isActive = isOwned && view.profile.activePetSlug === entry.slug;
+-            const rates = characterDropRates(entry);
++            const milestone = petMilestoneMinutes(entry.slug);
++            const milestonePct = isOwned ? 100 : Math.min(100, Math.round((totalMinutes / Math.max(1, milestone)) * 100));
+             return (
+               <article
+                 key={entry.slug}
+@@ -1059,20 +597,17 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                     className={`block h-[96px] w-[84px] [&>svg]:h-full [&>svg]:w-full ${isOwned ? '' : 'opacity-45 grayscale'}`}
+                     dangerouslySetInnerHTML={{ __html: renderPetStageSvg(entry) }}
+                   />
+-                  {isOwned && owned && owned.copies > 1 && (
+-                    <span className="absolute top-1 right-1 px-1 text-[10px] font-bold bg-[#202124] text-white tabular-nums">
+-                      ×{owned.copies}
+-                    </span>
+-                  )}
+                 </div>
+                 <div className="px-2 pt-1.5">
+                   <h3 className="text-xs font-bold text-[#202124] leading-tight truncate">{entry.fullName}</h3>
+                   <p className="text-[10px] text-[#5F6368] tabular-nums">
+-                    {t(
+-                      `Thường ${rates.normalPct}% · Đêm ${rates.midnightPct}%`,
+-                      `Normal ${rates.normalPct}% · Night ${rates.midnightPct}%`,
+-                    )}
++                    {milestone === 0
++                      ? t('Bé khởi đầu · miễn phí', 'Starter · free')
++                      : t(`Mở khóa ở mốc ${formatMinutesLabel(milestone)}`, `Unlocks at ${formatMinutesLabel(milestone)}`)}
+                   </p>
++                  <div className={`${coupleBar} mt-1`}>
++                    <div style={barFill(milestonePct, '#34A853')} />
++                  </div>
+                 </div>
+                 <div className="px-2 pb-2 pt-1 mt-auto">
+                   {isOwned ? (
+@@ -1091,7 +626,7 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+                     )
+                   ) : (
+                     <span className="block text-center px-2 py-1.5 text-[10px] font-semibold text-[#5F6368] border border-[#DADCE0] bg-[#F8F9FA]">
+-                      {t('Chưa sở hữu', 'Not owned yet')}
++                      {t(`Còn ${formatMinutesLabel(Math.max(0, milestone - totalMinutes))}`, `${formatMinutesLabel(Math.max(0, milestone - totalMinutes))} to go`)}
+                     </span>
+                   )}
+                 </div>
+@@ -1101,48 +636,6 @@ export const PetClubView: React.FC<PetClubViewProps> = ({
+         </div>
+       </section>
+ 
+-      {/* HISTORY */}
+-      <section className="bg-white border border-[#DADCE0] p-4 sm:p-5" aria-labelledby="pc-history-title">
+-        <p className="text-[10px] font-bold tracking-wide text-[#137333]">{t('NHẬT KÝ SĂN BÉ', 'PET HUNT LOG')}</p>
+-        <h2 id="pc-history-title" className="text-base font-bold text-[#202124] mt-0.5">
+-          {t('Lịch sử Xé Túi Mù gần đây', 'Recent blind-bag openings')}
+-        </h2>
+-        <div className="mt-3">
+-          {view.recentDraws.length === 0 ? (
+-            <p className="text-xs text-[#5F6368] border border-[#DADCE0] bg-[#F8F9FA] p-3">
+-              {t(
+-                'Chưa có lượt xé túi mù nào. Hãy vào chuồng chăm bé và canh khung giờ vàng UTC+7!',
+-                'No blind bags opened yet. Care for your pet and catch the UTC+7 golden hours!',
+-              )}
+-            </p>
+-          ) : (
+-            <ul className="divide-y divide-[#DADCE0] border border-[#DADCE0]">
+-              {view.recentDraws.map((d) => (
+-                <li key={d.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-[11px]">
+-                  <span className="tabular-nums text-[#5F6368] shrink-0">{formatVnDateTime(d.createdAt)}</span>
+-                  <span className="font-semibold text-[#3C4043]">{windowName(d.windowId)}</span>
+-                  <strong className="text-[#202124]">{d.petName}</strong>
+-                  <span
+-                    className="px-1 py-px text-[9px] font-bold border"
+-                    style={{
+-                      background: RARITY_TIERS[d.rarityTier].badgeBg,
+-                      color: RARITY_TIERS[d.rarityTier].badgeText,
+-                      borderColor: RARITY_TIERS[d.rarityTier].badgeBorder,
+-                    }}
+-                  >
+-                    {RARITY_TIERS[d.rarityTier].shortLabel}
+-                  </span>
+-                  <span className={d.isNew ? 'font-bold text-[#137333]' : 'text-[#5F6368] tabular-nums'}>
+-                    {d.isNew
+-                      ? t('Mở khóa bé mới', 'New pet unlocked')
+-                      : t(`Trùng · +${d.shardsAwarded} mảnh`, `Duplicate · +${d.shardsAwarded} shards`)}
+-                  </span>
+-                </li>
+-              ))}
+-            </ul>
+-          )}
+-        </div>
+-      </section>
+     </div>
+   );
+ };
+diff --git a/src/components/WordBreakGame.tsx b/src/components/WordBreakGame.tsx
+index b45b0a7..213c1f4 100644
+--- a/src/components/WordBreakGame.tsx
++++ b/src/components/WordBreakGame.tsx
+@@ -13,7 +13,6 @@ import {
+ } from 'lucide-react';
+ import { WORD_PUZZLES, type WordPuzzle } from '../data/wordPuzzles';
+ import {
+-  computeWordBreakBoost,
+   loadWordBreakScore,
+   recordWordBreakPoints,
+ } from '../lib/wordBreakScore';
+@@ -173,7 +172,7 @@ interface WordBreakGameProps {
+   onToast?: (message: string) => void;
+   /** Google sub khi đã đăng nhập; null = khách (điểm lưu theo thiết bị). */
+   googleSub?: string | null;
+-  /** Báo về App mỗi khi điểm tích lũy tăng (để Blind Box dùng boost). */
++  /** Báo về App mỗi khi điểm tích lũy tăng. */
+   onScoreRecorded?: (lifetimePoints: number) => void;
+   locale?: SupportedLocale;
+   /** Hiện HUD thời gian tích luỹ (chỉ trang /word-break đầy đủ, PRM-147). */
+@@ -812,7 +811,7 @@ export const WordBreakGame: React.FC<WordBreakGameProps> = ({
+           <strong className="font-mono-num tabular-nums text-[#137333]">{lifetimePoints}</strong>
+         </span>
+         <span className="font-bold text-[#137333]">
+-          {pick({ vi: `Túi Mù hiếm +${computeWordBreakBoost(lifetimePoints).bonusPercent}%`, en: `Blind Box rare +${computeWordBreakBoost(lifetimePoints).bonusPercent}%` })}
++          {pick({ vi: 'Thời gian chơi mở khóa Labubu miễn phí', en: 'Play time unlocks Labubu for free' })}
+         </span>
+       </div>
+ 
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index ffbe169..0030db3 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
+ import { getUiTranslation } from '../../lib/uiTranslations';
+ import {
+   Check,
+-  Clock,
+   Copy,
+   Download,
+   ExternalLink,
+@@ -579,7 +578,6 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
+     adminState.gameEconomy.minutesPerLabubu
+   );
+-  const [windows, setWindows] = useState(adminState.gameEconomy.goldenWindows);
+ 
+   const flagDefinitions: Array<{
+     key: keyof FeatureFlags;
+@@ -597,11 +595,6 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+       label: { vi: 'Âu yếm Labubu & phần thưởng giữ chân', en: 'Labubu Pet Cuddle & Retention Rewards' },
+       desc: { vi: 'Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.', en: 'Enables Labubu unlock counter and cuddle reward notifications.' },
+     },
+-    {
+-      key: 'lifetimeBlindBoxGoldenWindows',
+-      label: { vi: 'Cửa sổ giờ vàng Blind Box trọn đời', en: 'Lifetime Blind Box Golden Windows' },
+-      desc: { vi: 'Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.', en: 'Activates scheduled daily drop windows for Lifetime members.' },
+-    },
+     {
+       key: 'publicRegistration',
+       label: { vi: 'Đăng ký & luồng cấp phép công khai', en: 'Public License & Sign-Up Flow' },
+@@ -621,18 +614,9 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+     setMinutesPerLabubu(clamped);
+     onUpdateEconomy({
+       minutesPerLabubu: clamped,
+-      goldenWindows: windows,
+     });
+   };
+ 
+-  const handleWindowChange = (
+-    id: string,
+-    field: 'label' | 'startTime' | 'endTime',
+-    value: string
+-  ) => {
+-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, [field]: value } : w)));
+-  };
+-
+   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+     const file = e.target.files?.[0];
+     if (!file) return;
+@@ -704,7 +688,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+         </div>
+       </div>
+ 
+-      {/* 2. Game Economy & Golden-Hour Tuning */}
++      {/* 2. Game Economy Tuning */}
+       <form
+         onSubmit={handleSaveEconomy}
+         className="bg-white border border-[#DADCE0] p-3.5 space-y-3"
+@@ -712,7 +696,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+         <div className="flex items-center justify-between pb-2 border-b border-[#DADCE0]">
+           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
+             <Sliders className="w-4 h-4 text-[#4285F4]" />
+-            <span>{pick({ vi: 'Điều chỉnh kinh tế game & giờ vàng', en: 'Game Economy & Golden-Hour Tuning' })}</span>
++            <span>{pick({ vi: 'Điều chỉnh kinh tế game', en: 'Game Economy Tuning' })}</span>
+           </div>
+           <span className="px-1.5 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold">
+             {pick({ vi: 'ĐỘNG CƠ GIỮ CHÂN', en: 'RETENTION ENGINE' })}
+@@ -745,49 +729,11 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+           </div>
+         </div>
+ 
+-        <div className="space-y-2">
+-          <div className="text-[11px] font-bold text-[#202124] inline-flex items-center gap-1">
+-            <Clock className="w-3.5 h-3.5 text-[#FBBC05]" />
+-            <span>{pick({ vi: 'Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)', en: 'Daily Lifetime Blind Box Golden Windows (Local Time)' })}</span>
+-          </div>
+-          {windows.map((w) => (
+-            <div
+-              key={w.id}
+-              className="grid grid-cols-12 gap-1.5 items-center bg-[#F8F9FA] border border-[#DADCE0] p-2"
+-            >
+-              <input
+-                type="text"
+-                value={w.label}
+-                onChange={(e) => handleWindowChange(w.id, 'label', e.target.value)}
+-                aria-label={pick({ vi: 'Nhãn cửa sổ giờ vàng', en: 'Golden window label' })}
+-                className="col-span-5 min-h-[32px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]"
+-              />
+-              <input
+-                type="time"
+-                value={w.startTime}
+-                onChange={(e) => handleWindowChange(w.id, 'startTime', e.target.value)}
+-                aria-label={pick({ vi: 'Giờ bắt đầu cửa sổ giờ vàng', en: 'Golden window start time' })}
+-                className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
+-              />
+-              <span className="col-span-1 text-center font-mono-num text-xs text-[#5F6368]">
+-                →
+-              </span>
+-              <input
+-                type="time"
+-                value={w.endTime}
+-                onChange={(e) => handleWindowChange(w.id, 'endTime', e.target.value)}
+-                aria-label={pick({ vi: 'Giờ kết thúc cửa sổ giờ vàng', en: 'Golden window end time' })}
+-                className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
+-              />
+-            </div>
+-          ))}
+-        </div>
+-
+         <button
+           type="submit"
+           className="min-h-[36px] px-3.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer"
+         >
+-          {pick({ vi: 'Áp dụng kinh tế & cửa sổ giờ vàng', en: 'Apply Economy & Golden Windows' })}
++          {pick({ vi: 'Áp dụng cấu hình kinh tế', en: 'Apply Economy Settings' })}
+         </button>
+       </form>
+ 
+diff --git a/src/components/admin/AdminUsersPayments.tsx b/src/components/admin/AdminUsersPayments.tsx
+index 270b2cd..d724867 100644
+--- a/src/components/admin/AdminUsersPayments.tsx
++++ b/src/components/admin/AdminUsersPayments.tsx
+@@ -7,7 +7,6 @@ import {
+   Lock,
+   Printer,
+   Search,
+-  Ticket,
+   Unlock,
+   UserPlus,
+   X,
+@@ -28,7 +27,6 @@ interface AdminUsersTabProps {
+   onChangePlan: (userId: string, tier: PlanTier) => void;
+   onRevokeUserEntitlement: (userId: string) => void;
+   onGrantLabubu: (userId: string) => void;
+-  onGrantBlindBox: (userId: string) => void;
+   onToggleLock: (userId: string) => void;
+   onQuickGrantEmail: (email: string, tier: PlanTier, googleSub?: string) => void;
+   onToast: (msg: string) => void;
+@@ -40,7 +38,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+   onChangePlan,
+   onRevokeUserEntitlement,
+   onGrantLabubu,
+-  onGrantBlindBox,
+   onToggleLock,
+   onQuickGrantEmail,
+   onToast,
+@@ -297,7 +294,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+               </div>
+ 
+               {/* Row 2: Retention & Collection Telemetry */}
+-              <div className="grid grid-cols-3 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-[#F8F9FA] text-center">
++              <div className="grid grid-cols-2 border border-[#DADCE0] divide-x divide-[#DADCE0] bg-[#F8F9FA] text-center">
+                 <div className="py-1.5 px-1">
+                   <div className="font-mono-num text-xs font-bold text-[#202124]">
+                     {user.retentionHours.toFixed(1)}h
+@@ -310,12 +307,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+                   </div>
+                   <div className="text-[10px] text-[#5F6368]">Labubu</div>
+                 </div>
+-                <div className="py-1.5 px-1">
+-                  <div className="font-mono-num text-xs font-bold text-[#202124]">
+-                    {user.blindBoxTickets}
+-                  </div>
+-                  <div className="text-[10px] text-[#5F6368]">Blind Box</div>
+-                </div>
+               </div>
+ 
+               {/* Row 3: 1-Click Admin Actions */}
+@@ -342,15 +333,6 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+                   <span>+1 Labubu</span>
+                 </button>
+ 
+-                <button
+-                  type="button"
+-                  onClick={() => onGrantBlindBox(user.id)}
+-                  className="h-[32px] px-2 bg-[#FBBC05]/20 hover:bg-[#FBBC05] text-[#202124] border border-[#FBBC05] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+-                >
+-                  <Ticket className="w-3 h-3" />
+-                  <span>{pick({ vi: '+1 Vé', en: '+1 Ticket' })}</span>
+-                </button>
+-
+                 {user.role !== 'admin' && user.planTier !== 'Free' && (
+                   <button
+                     type="button"
+diff --git a/src/hooks/useWordBreakRetentionTotal.ts b/src/hooks/useWordBreakRetentionTotal.ts
+new file mode 100644
+index 0000000..3d74cc1
+--- /dev/null
++++ b/src/hooks/useWordBreakRetentionTotal.ts
+@@ -0,0 +1,49 @@
++import { useEffect, useState } from 'react';
++import { fetchRetentionStatus } from '../lib/retention';
++
++const REFRESH_MS = 60_000;
++
++/**
++ * Cumulative Word-Break retention time for the signed-in account, read from
++ * the D1 ledger (`GET /api/retention/status` → `totalSeconds`). This is the
++ * exact counter the /word-break Retention HUD writes; it only ever grows
++ * (hint exchanges spend `availableSeconds`, never `totalSeconds`), so it is
++ * the free-unlock source for /word-break/labubu and /pet-club.
++ *
++ * Guests get `{ totalSeconds: 0, loaded: true, signedIn: false }` without a
++ * network call. Signed-in users refresh every 60s while the tab is visible.
++ */
++export function useWordBreakRetentionTotal(googleSub: string | null): {
++  totalSeconds: number;
++  loaded: boolean;
++  signedIn: boolean;
++} {
++  const [totalSeconds, setTotalSeconds] = useState(0);
++  const [loaded, setLoaded] = useState(!googleSub);
++
++  useEffect(() => {
++    if (!googleSub) {
++      setTotalSeconds(0);
++      setLoaded(true);
++      return;
++    }
++    let alive = true;
++    setLoaded(false);
++    const load = async () => {
++      const status = await fetchRetentionStatus();
++      if (!alive) return;
++      if (status) setTotalSeconds(Math.max(0, Math.floor(status.totalSeconds)));
++      setLoaded(true);
++    };
++    void load();
++    const id = window.setInterval(() => {
++      if (document.visibilityState === 'visible') void load();
++    }, REFRESH_MS);
++    return () => {
++      alive = false;
++      window.clearInterval(id);
++    };
++  }, [googleSub]);
++
++  return { totalSeconds, loaded, signedIn: Boolean(googleSub) };
++}
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index bbc01c6..ea106f8 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -46,15 +46,15 @@ const LEGACY_SEED_USER_IDS = new Set<string>([
+   'usr-07',
+   'usr-08',
+ ]);
+-const LEGACY_SEED_USER_ENGAGEMENT: Record<string, { retentionHours: number; labubuCount: number; blindBoxTickets: number }> = {
+-  'usr-admin-01': { retentionHours: 48.5, labubuCount: 12, blindBoxTickets: 5 },
+-  'usr-02': { retentionHours: 14.2, labubuCount: 6, blindBoxTickets: 2 },
+-  'usr-03': { retentionHours: 9.8, labubuCount: 4, blindBoxTickets: 1 },
+-  'usr-04': { retentionHours: 5.4, labubuCount: 3, blindBoxTickets: 0 },
+-  'usr-05': { retentionHours: 3.1, labubuCount: 1, blindBoxTickets: 0 },
+-  'usr-06': { retentionHours: 11.6, labubuCount: 5, blindBoxTickets: 1 },
+-  'usr-07': { retentionHours: 1.4, labubuCount: 0, blindBoxTickets: 0 },
+-  'usr-08': { retentionHours: 0.7, labubuCount: 0, blindBoxTickets: 0 },
++const LEGACY_SEED_USER_ENGAGEMENT: Record<string, { retentionHours: number; labubuCount: number }> = {
++  'usr-admin-01': { retentionHours: 48.5, labubuCount: 12 },
++  'usr-02': { retentionHours: 14.2, labubuCount: 6 },
++  'usr-03': { retentionHours: 9.8, labubuCount: 4 },
++  'usr-04': { retentionHours: 5.4, labubuCount: 3 },
++  'usr-05': { retentionHours: 3.1, labubuCount: 1 },
++  'usr-06': { retentionHours: 11.6, labubuCount: 5 },
++  'usr-07': { retentionHours: 1.4, labubuCount: 0 },
++  'usr-08': { retentionHours: 0.7, labubuCount: 0 },
+ };
+ const LEGACY_SEED_ORDER_IDS = new Set<string>([
+   'ord-1000',
+@@ -96,8 +96,6 @@ function stripLegacySeedEngagement(user: AdminUserRecord): AdminUserRecord {
+     retentionHours:
+       user.retentionHours === seed.retentionHours ? 0 : user.retentionHours,
+     labubuCount: user.labubuCount === seed.labubuCount ? 0 : user.labubuCount,
+-    blindBoxTickets:
+-      user.blindBoxTickets === seed.blindBoxTickets ? 0 : user.blindBoxTickets,
+   };
+ }
+ 
+@@ -528,17 +526,11 @@ export function createInitialAdminState(): AdminStoreState {
+     featureFlags: {
+       wordscapesMiniGame: true,
+       labubuPetCuddle: true,
+-      lifetimeBlindBoxGoldenWindows: true,
+       publicRegistration: true,
+       maintenanceMode: false,
+     },
+     gameEconomy: {
+       minutesPerLabubu: 30,
+-      goldenWindows: [
+-        { id: 'gw-1', label: 'Morning Boost', startTime: '09:00', endTime: '10:30' },
+-        { id: 'gw-2', label: 'Afternoon Focus', startTime: '14:00', endTime: '15:30' },
+-        { id: 'gw-3', label: 'Night Owl Drop', startTime: '21:00', endTime: '22:00' },
+-      ],
+     },
+     analyticsConfig: {
+       ga4MeasurementId: '',
+@@ -663,11 +655,6 @@ export function loadAdminStateSync(): AdminStoreState {
+           typeof parsed.gameEconomy?.minutesPerLabubu === 'number'
+             ? parsed.gameEconomy.minutesPerLabubu
+             : fallback.gameEconomy.minutesPerLabubu,
+-        goldenWindows:
+-          Array.isArray(parsed.gameEconomy?.goldenWindows) &&
+-          parsed.gameEconomy.goldenWindows.length > 0
+-            ? parsed.gameEconomy.goldenWindows
+-            : fallback.gameEconomy.goldenWindows,
+       },
+       analyticsConfig: {
+         ...fallback.analyticsConfig,
+@@ -941,9 +928,6 @@ export function validateImportedAdminJson(rawText: string): AdminStoreState | nu
+           typeof candidate.gameEconomy?.minutesPerLabubu === 'number'
+             ? candidate.gameEconomy.minutesPerLabubu
+             : base.gameEconomy.minutesPerLabubu,
+-        goldenWindows: Array.isArray(candidate.gameEconomy?.goldenWindows)
+-          ? candidate.gameEconomy.goldenWindows
+-          : base.gameEconomy.goldenWindows,
+       },
+       analyticsConfig: { ...base.analyticsConfig, ...(candidate.analyticsConfig ?? {}) },
+     };
+@@ -994,7 +978,6 @@ export function buildUserDisplayRecord(
+     entitlementStatus: 'active',
+     retentionHours: 0,
+     labubuCount: planTier === 'Free' ? 0 : 1,
+-    blindBoxTickets: planTier === 'Lifetime' ? 2 : 0,
+     status: 'Active',
+     joinedAt: now.toISOString().slice(0, 10),
+     lastActiveAt: stamp,
+@@ -1055,7 +1038,6 @@ export function upsertGoogleUserInDirectory(
+     entitlementStatus: 'active',
+     retentionHours: 0.1,
+     labubuCount: 0,
+-    blindBoxTickets: 0,
+     status: 'Active',
+     joinedAt: now.toISOString().slice(0, 10),
+     lastActiveAt: stamp,
+diff --git a/src/lib/authRole.ts b/src/lib/authRole.ts
+index 7493e03..6bec878 100644
+--- a/src/lib/authRole.ts
++++ b/src/lib/authRole.ts
+@@ -29,20 +29,12 @@ export interface RoleHydrationState {
+   entitlement: ServerEntitlement | null;
+ }
+ 
+-export interface ServerPetPass {
+-  active: boolean;
+-  planId: string | null;
+-  expiresAt: string | null;
+-}
+-
+ export interface ServerEntitlement {
+   isPro: boolean;
+   planId: string | null;
+   planTier: string | null;
+   source: 'admin' | 'polar' | 'trial' | 'free';
+   expiresAt: string | null;
+-  /** Pet Club VIP pass resolved from D1 (PRM-154); absent on older payloads. */
+-  petPass?: ServerPetPass | null;
+ }
+ 
+ export interface ServerRolePayload {
+diff --git a/src/lib/labubuGame.ts b/src/lib/labubuGame.ts
+index 77e42c8..eb154f5 100644
+--- a/src/lib/labubuGame.ts
++++ b/src/lib/labubuGame.ts
+@@ -1,4 +1,3 @@
+-import { computeWordBreakBoost } from './wordBreakScore';
+ import happyImg from '../assets/labubu/labubu-happy.webp';
+ import macaronImg from '../assets/labubu/labubu-macaron.webp';
+ import matchaImg from '../assets/labubu/labubu-matcha-zen.webp';
+@@ -33,19 +32,19 @@ import kirinImg from '../assets/labubu/labubu-thunder-kirin.webp';
+ import vampireImg from '../assets/labubu/labubu-velvet-vampire.webp';
+ 
+ /**
+- * Labubu Pet Cuddle — roster, retention-exchange economy, and the strict
+- * persistence rule.
++ * Labubu Pet Cuddle — roster and the free retention-milestone unlock rule.
+  *
+- * Persistence contract (enforced here, not just in the UI):
+- * - Logged-in PAID users (Pro Monthly/Yearly, Student, 3-Devices, Lifetime):
+- *   sanctuary state (earned minutes, unlocks, affection, pending gift boxes,
+- *   blind-box opens) is written to localStorage keyed by Google `sub`.
+- * - Guests and FREE (unpaid) users: NOTHING is ever written by this module;
+- *   their progress lives only in ephemeral React state and resets on reload.
++ * Unlock rule (transparent, never sold): every character carries a fixed
++ * `thresholdMinutes` milestone. A character is unlocked the moment the
++ * account's cumulative Word-Break retention time (D1
++ * `retention_balances.total_seconds`, the same ledger the /word-break HUD
++ * writes) reaches that milestone. Milestones never spend or deduct time, so
++ * the hint-exchange balance on /word-break is untouched. No random draws,
++ * no paid tiers, no purchasable odds.
+  *
+- * Unlock rule (anti pay-to-win): standard characters are claimed with
+- * accumulated active retention minutes only — never bought with money.
+- * Mythic characters come exclusively from the Lifetime Blind Box.
++ * Persistence: signed-in accounts keep cosmetic sanctuary state (affection,
++ * last selected companion) in localStorage keyed by Google `sub`; guests
++ * play in ephemeral React state only.
+  */
+ 
+ export type LabubuRarity = 'COMMON' | 'RARE' | 'SECRET' | 'MYTHIC';
+@@ -82,8 +81,8 @@ export interface LabubuCharacterDef {
+   /** English translation pass. */
+   titleEn: string;
+   rarity: LabubuRarity;
+-  /** Retention minutes required to exchange (null = Blind Box exclusive). */
+-  thresholdMinutes: number | null;
++  /** Cumulative Word-Break retention minutes that unlock this character for free. */
++  thresholdMinutes: number;
+   eyes: 'round' | 'heart' | 'squint';
+   accessory: LabubuAccessory;
+   palette: LabubuPalette;
+@@ -218,7 +217,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Cyber Neon đêm: bốn màu Google lệch kênh, tín hiệu nhiễu đáng yêu',
+     titleEn: 'Google 4-color channel-shift glitch, static-heart signature',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 5400,
+     eyes: 'squint',
+     accessory: 'glitch',
+     palette: { suit: '#3C4043', suitShade: '#202124', face: '#E8F0FE', innerEar: '#4285F4', cheek: '#FBBC05', accent: '#34A853' },
+@@ -230,7 +229,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Kim cương lăng kính đêm, ngực gắn bảo thạch cầu vồng',
+     titleEn: 'Crystal-white suit with a rainbow prism gem on its chest',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 5760,
+     eyes: 'heart',
+     accessory: 'prism',
+     palette: { suit: '#E9EEF5', suitShade: '#C3CEDD', face: '#FFFFFF', innerEar: '#BFE3FF', cheek: '#F8BBD0', accent: '#4285F4' },
+@@ -242,7 +241,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Bộ lông hồng mochi anh đào, cánh hoa rơi quanh tai',
+     titleEn: 'Sakura-mochi pink suit with petals drifting around its ears',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 6120,
+     eyes: 'heart',
+     accessory: 'sakura',
+     palette: { suit: '#F7A8C4', suitShade: '#EE7FA8', face: '#FFF5F8', innerEar: '#FFD9E8', cheek: '#F06292', accent: '#EA4335' },
+@@ -254,7 +253,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Bộ lông đen obsidian, vương miện tối gắn bảo thạch tím',
+     titleEn: 'Obsidian-black suit, dark crown with a violet gem',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 6480,
+     eyes: 'round',
+     accessory: 'obsidian-crown',
+     palette: { suit: '#2B2B33', suitShade: '#17171D', face: '#E8E4F5', innerEar: '#8E7CC3', cheek: '#B39DDB', accent: '#8E7CC3' },
+@@ -266,7 +265,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Hộ vệ rêu rừng — người gác thầm lặng của khu vườn đêm',
+     titleEn: 'Moss Guardian — quiet keeper of the night garden',
+     rarity: 'RARE',
+-    thresholdMinutes: null,
++    thresholdMinutes: 1800,
+     eyes: 'round',
+     accessory: 'sprout',
+     palette: { suit: '#7A9B6D', suitShade: '#5C7A52', face: '#FFF6E9', innerEar: '#B9D9A8', cheek: '#A8C69A', accent: '#137333' },
+@@ -278,7 +277,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Barista espresso đêm — thức khuya cùng bạn',
+     titleEn: 'Night espresso barista — keeps you company past midnight',
+     rarity: 'RARE',
+-    thresholdMinutes: null,
++    thresholdMinutes: 2160,
+     eyes: 'round',
+     accessory: 'heart',
+     palette: { suit: '#8D6E63', suitShade: '#6D4C41', face: '#FFF3E0', innerEar: '#D7CCC8', cheek: '#BCAAA4', accent: '#FBBC05' },
+@@ -290,7 +289,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Sen ngọc bích thanh tịnh giữa hồ đêm',
+     titleEn: 'Jade lotus serenity on a midnight pond',
+     rarity: 'RARE',
+-    thresholdMinutes: null,
++    thresholdMinutes: 2520,
+     eyes: 'round',
+     accessory: 'leaf-crown',
+     palette: { suit: '#57B98A', suitShade: '#3E9A6A', face: '#EFFAF3', innerEar: '#B9E7CC', cheek: '#8FD0AE', accent: '#F8BBD0' },
+@@ -302,7 +301,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Nàng tiên cá san hô dưới làn nước đêm',
+     titleEn: 'Coral mermaid beneath moonlit water',
+     rarity: 'RARE',
+-    thresholdMinutes: null,
++    thresholdMinutes: 2880,
+     eyes: 'heart',
+     accessory: 'heart',
+     palette: { suit: '#F08A7A', suitShade: '#D96A57', face: '#FFF1EA', innerEar: '#FFC9B8', cheek: '#FF9E8A', accent: '#4285F4' },
+@@ -314,7 +313,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Nhật thực đêm — vành hào quang quanh người',
+     titleEn: 'Lunar eclipse — a corona halo around its silhouette',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 3240,
+     eyes: 'round',
+     accessory: 'visor',
+     palette: { suit: '#3C4043', suitShade: '#202124', face: '#E8EAED', innerEar: '#9AA0A6', cheek: '#BDC1C6', accent: '#FBBC05' },
+@@ -326,7 +325,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Ma cà rồng nhung — quý tộc của màn đêm',
+     titleEn: 'Velvet vampire — royalty of the night',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 3600,
+     eyes: 'squint',
+     accessory: 'hat',
+     palette: { suit: '#5E2129', suitShade: '#40161D', face: '#F1E4E4', innerEar: '#D7A1A1', cheek: '#C98A94', accent: '#EA4335' },
+@@ -338,7 +337,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Bóng ma nhà hát — giai điệu ám ảnh dưới đèn chùm',
+     titleEn: 'Phantom of the opera — haunting melodies under the chandelier',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 3960,
+     eyes: 'squint',
+     accessory: 'hat',
+     palette: { suit: '#444B6E', suitShade: '#323757', face: '#ECEFFA', innerEar: '#C5CAE9', cheek: '#9FA8DA', accent: '#FBBC05' },
+@@ -350,7 +349,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Thiên thần giáng thế — cánh trắng ánh sao',
+     titleEn: 'Celestial angel — starlit white wings',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 4320,
+     eyes: 'heart',
+     accessory: 'wings',
+     palette: { suit: '#F5F0E6', suitShade: '#E3D8C3', face: '#FFFFFF', innerEar: '#FFE9A8', cheek: '#F8BBD0', accent: '#FBBC05' },
+@@ -362,7 +361,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Cực quang pha lê — ánh bắc cực chảy trên bộ lông',
+     titleEn: 'Crystal aurora — northern lights flowing over its fur',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 4680,
+     eyes: 'round',
+     accessory: 'prism',
+     palette: { suit: '#A8D8EA', suitShade: '#7FB8D4', face: '#F2FBFF', innerEar: '#C8F0FF', cheek: '#A8D8EA', accent: '#34A853' },
+@@ -374,7 +373,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Sứ Minh hoa lam — thanh nhã như đồ gốm quý',
+     titleEn: 'Ming porcelain blue-and-white — elegant as fine ceramic',
+     rarity: 'SECRET',
+-    thresholdMinutes: null,
++    thresholdMinutes: 5040,
+     eyes: 'round',
+     accessory: 'leaf-crown',
+     palette: { suit: '#F4F8FC', suitShade: '#D6E4F0', face: '#FFFFFF', innerEar: '#A8C8E8', cheek: '#B9D2EC', accent: '#4285F4' },
+@@ -386,7 +385,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Hóa thạch hổ phách — bảo vật từ thời xa xưa',
+     titleEn: 'Amber fossil — a treasure from ancient times',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 6840,
+     eyes: 'round',
+     accessory: 'prism',
+     palette: { suit: '#D98E2B', suitShade: '#B06E14', face: '#FFF3D6', innerEar: '#FFD98A', cheek: '#F2B95E', accent: '#8D5524' },
+@@ -398,7 +397,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Rồng ngọc lục bảo — hơi thở thần thoại',
+     titleEn: 'Emerald dragon — a mythic breath of legend',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 7200,
+     eyes: 'squint',
+     accessory: 'leaf-crown',
+     palette: { suit: '#0E7A5F', suitShade: '#095C48', face: '#E2F5EC', innerEar: '#8FE3C0', cheek: '#5FC9A0', accent: '#FBBC05' },
+@@ -410,7 +409,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Phượng hoàng than lửa — tái sinh từ tro tàn',
+     titleEn: 'Phoenix ember — reborn from the ashes',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 7560,
+     eyes: 'squint',
+     accessory: 'wings',
+     palette: { suit: '#E8590C', suitShade: '#C2410C', face: '#FFF1E0', innerEar: '#FFD8A8', cheek: '#FFA94D', accent: '#FBBC05' },
+@@ -422,7 +421,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Võ sĩ Shogun — danh dự và kiếm trong đêm',
+     titleEn: 'Samurai Shogun — honor and blade in the night',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 7920,
+     eyes: 'squint',
+     accessory: 'hat',
+     palette: { suit: '#37474F', suitShade: '#263238', face: '#ECEFF1', innerEar: '#B0BEC5', cheek: '#90A4AE', accent: '#EA4335' },
+@@ -434,7 +433,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Nhà giả kim ánh sao — biến đêm thành vàng',
+     titleEn: 'Starlight alchemist — turns night into gold',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 8280,
+     eyes: 'round',
+     accessory: 'visor',
+     palette: { suit: '#5E35B1', suitShade: '#4527A0', face: '#EDE7F6', innerEar: '#B39DDB', cheek: '#9575CD', accent: '#FBBC05' },
+@@ -446,7 +445,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Đồng hồ hơi nước — người canh giữ thời gian',
+     titleEn: 'Steampunk clock — keeper of time itself',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 8640,
+     eyes: 'round',
+     accessory: 'crown',
+     palette: { suit: '#8D6E63', suitShade: '#6D4C41', face: '#FBE9D9', innerEar: '#D2A679', cheek: '#BCAAA4', accent: '#E8A317' },
+@@ -458,7 +457,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Kỳ lân sấm — thánh thú gọi bão đêm',
+     titleEn: 'Thunder Kirin — sacred beast calling the storm',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 9000,
+     eyes: 'squint',
+     accessory: 'visor',
+     palette: { suit: '#78909C', suitShade: '#546E7A', face: '#E3F2FD', innerEar: '#BBDEFB', cheek: '#90CAF9', accent: '#34E1E1' },
+@@ -470,7 +469,7 @@ export const LABUBU_ROSTER: readonly LabubuCharacterDef[] = [
+     titleVi: 'Bộ lông tím khoai môn mềm như mây, mắt mơ màng',
+     titleEn: 'Soft taro-purple cloud suit, dreamy eyes',
+     rarity: 'MYTHIC',
+-    thresholdMinutes: null,
++    thresholdMinutes: 9360,
+     eyes: 'round',
+     accessory: 'sakura',
+     palette: { suit: '#C5A3E0', suitShade: '#A678D1', face: '#F6EEFF', innerEar: '#E3D0FF', cheek: '#D8B4FE', accent: '#8E44AD' },
+@@ -482,323 +481,70 @@ export const LABUBU_BY_ID: Record<string, LabubuCharacterDef> = Object.fromEntri
+   LABUBU_ROSTER.map((c) => [c.id, c])
+ );
+ 
+-export const LABUBU_RETENTION_ROSTER: readonly LabubuCharacterDef[] = LABUBU_ROSTER.filter(
+-  (c) => c.thresholdMinutes !== null
+-);
+-export const LABUBU_MYTHIC_ROSTER: readonly LabubuCharacterDef[] = LABUBU_ROSTER.filter(
+-  (c) => c.rarity === 'MYTHIC'
++/** Roster ordered by unlock milestone (ascending) — the free unlock path. */
++export const LABUBU_UNLOCK_ORDER: readonly LabubuCharacterDef[] = [...LABUBU_ROSTER].sort(
++  (a, b) => a.thresholdMinutes - b.thresholdMinutes
+ );
+ 
+-/** Bonus retention minutes granted when a Gift/Blind Box yields a duplicate. */
+-export const LABUBU_DUPLICATE_BONUS_MINUTES = 60;
+-export const LABUBU_GIFT_ALL_OWNED_BONUS_MINUTES = 120;
+-export const LABUBU_BLIND_ALL_OWNED_BONUS_MINUTES = 180;
++/** Characters unlocked by `totalMinutes` of cumulative retention time. */
++export function unlockedLabubuIds(totalMinutes: number): string[] {
++  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
++  return LABUBU_UNLOCK_ORDER.filter((c) => safe >= c.thresholdMinutes).map((c) => c.id);
++}
++
++/** Next character still locked at `totalMinutes` (null once everyone is unlocked). */
++export function nextLabubuMilestone(totalMinutes: number): LabubuCharacterDef | null {
++  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
++  return LABUBU_UNLOCK_ORDER.find((c) => safe < c.thresholdMinutes) ?? null;
++}
+ 
+ export interface LabubuSanctuaryState {
+-  version: 1;
++  version: 2;
+   /** Google sub this sanctuary belongs to — never carried across accounts. */
+   sub: string;
+-  /** Lifetime active retention minutes banked for this account (paid only). */
+-  totalMinutesEarned: number;
+-  /** Extra spendable minutes from duplicate Gift/Blind Box pulls. */
+-  bonusMinutes: number;
+-  unlockedIds: string[];
+   affection: Record<string, number>;
+-  pendingGiftBoxes: number;
+-  /** Whether the one-time Pro activation gift has been issued. */
+-  proGiftGranted: boolean;
+-  /** Blind Box opens keyed `YYYY-MM-DD#windowId` (max 1 rip per window). */
+-  blindBoxOpens: string[];
++  selectedId: string | null;
+   createdAt: string;
+   updatedAt: string;
+ }
+ 
+-const SANCTUARY_STORAGE_KEY = 'pinnote_labubu_sanctuary_v1';
++const SANCTUARY_STORAGE_KEY = 'pinnote_labubu_sanctuary_v2';
+ 
+ export function createEmptySanctuary(sub: string): LabubuSanctuaryState {
+   const now = new Date().toISOString();
+-  return {
+-    version: 1,
+-    sub,
+-    totalMinutesEarned: 0,
+-    bonusMinutes: 0,
+-    unlockedIds: [],
+-    affection: {},
+-    pendingGiftBoxes: 0,
+-    proGiftGranted: false,
+-    blindBoxOpens: [],
+-    createdAt: now,
+-    updatedAt: now,
+-  };
++  return { version: 2, sub, affection: {}, selectedId: null, createdAt: now, updatedAt: now };
+ }
+ 
+-/**
+- * Loads the sanctuary ONLY for a logged-in paid account. Guests/Free users
+- * must call this with `null` and receive a fresh ephemeral state instead —
+- * this function never writes anything by itself.
+- */
+-export function loadPaidSanctuary(sub: string | null): LabubuSanctuaryState | null {
++/** Loads cosmetic sanctuary state for a signed-in account (guests pass null). */
++export function loadSanctuary(sub: string | null): LabubuSanctuaryState | null {
+   if (!sub || typeof window === 'undefined') return null;
+   try {
+     const raw = window.localStorage.getItem(SANCTUARY_STORAGE_KEY);
+     if (!raw) return createEmptySanctuary(sub);
+     const parsed = JSON.parse(raw) as Partial<LabubuSanctuaryState>;
+-    if (!parsed || parsed.sub !== sub || parsed.version !== 1) return createEmptySanctuary(sub);
++    if (!parsed || parsed.sub !== sub || parsed.version !== 2) return createEmptySanctuary(sub);
+     return {
+       ...createEmptySanctuary(sub),
+       ...parsed,
+-      unlockedIds: Array.isArray(parsed.unlockedIds) ? parsed.unlockedIds.filter((id) => LABUBU_BY_ID[id]) : [],
+       affection: parsed.affection && typeof parsed.affection === 'object' ? parsed.affection : {},
+-      blindBoxOpens: Array.isArray(parsed.blindBoxOpens) ? parsed.blindBoxOpens : [],
++      selectedId: typeof parsed.selectedId === 'string' && LABUBU_BY_ID[parsed.selectedId] ? parsed.selectedId : null,
+     };
+   } catch {
+     return createEmptySanctuary(sub);
+   }
+ }
+ 
+-/** Persists sanctuary state. Callers MUST gate on logged-in paid accounts. */
+-export function savePaidSanctuary(state: LabubuSanctuaryState): void {
++/** Persists cosmetic sanctuary state. Callers gate on a signed-in account. */
++export function saveSanctuary(state: LabubuSanctuaryState): void {
+   if (typeof window === 'undefined') return;
+   try {
+     const next: LabubuSanctuaryState = { ...state, updatedAt: new Date().toISOString() };
+     window.localStorage.setItem(SANCTUARY_STORAGE_KEY, JSON.stringify(next));
+-    const g = globalThis as unknown as {
+-      chrome?: { storage?: { local?: { set?: (obj: Record<string, unknown>) => void } } };
+-    };
+-    g.chrome?.storage?.local?.set?.({ [SANCTUARY_STORAGE_KEY]: next });
+   } catch {
+     // Storage quota / private mode — in-memory state still serves this session.
+   }
+ }
+ 
+-/**
+- * Pro activation welcome gift: issues exactly one pending Gift Box per paid
+- * account. Returns the updated sanctuary, or null when not applicable.
+- */
+-export function grantProWelcomeGiftBox(sub: string): LabubuSanctuaryState | null {
+-  const current = loadPaidSanctuary(sub);
+-  if (!current || current.proGiftGranted) return current;
+-  const next: LabubuSanctuaryState = {
+-    ...current,
+-    pendingGiftBoxes: current.pendingGiftBoxes + 1,
+-    proGiftGranted: true,
+-  };
+-  savePaidSanctuary(next);
+-  return next;
+-}
+-
+-export function spentRetentionMinutes(unlockedIds: readonly string[]): number {
+-  return unlockedIds.reduce((sum, id) => {
+-    const def = LABUBU_BY_ID[id];
+-    return def?.thresholdMinutes ? sum + def.thresholdMinutes : sum;
+-  }, 0);
+-}
+-
+-/** Unspent pool = banked + session minutes + bonuses − thresholds already claimed. */
+-export function computeUnspentMinutes(params: {
+-  totalMinutesEarned: number;
+-  bonusMinutes: number;
+-  unlockedIds: readonly string[];
+-}): number {
+-  return Math.max(
+-    0,
+-    Math.floor(params.totalMinutesEarned) +
+-      Math.floor(params.bonusMinutes) -
+-      spentRetentionMinutes(params.unlockedIds)
+-  );
+-}
+-
+-export function nextClaimableCharacter(unlockedIds: readonly string[]): LabubuCharacterDef | null {
+-  return (
+-    LABUBU_RETENTION_ROSTER.find((c) => !unlockedIds.includes(c.id)) ?? null
+-  );
+-}
+-
+-function pickRandom<T>(items: readonly T[]): T | null {
+-  if (items.length === 0) return null;
+-  return items[Math.floor(Math.random() * items.length)];
+-}
+-
+-/** Pro Gift Box roll: guaranteed Rare/Epic-secret, unowned first. */
+-export function rollProGiftBox(
+-  unlockedIds: readonly string[]
+-): { character: LabubuCharacterDef | null; bonusMinutes: number } {
+-  const pool = LABUBU_ROSTER.filter((c) => c.rarity === 'RARE' || c.rarity === 'SECRET');
+-  const unowned = pool.filter((c) => !unlockedIds.includes(c.id));
+-  const character = pickRandom(unowned.length > 0 ? unowned : pool);
+-  if (!character || unlockedIds.includes(character.id)) {
+-    return { character: null, bonusMinutes: LABUBU_GIFT_ALL_OWNED_BONUS_MINUTES };
+-  }
+-  return { character, bonusMinutes: 0 };
+-}
+-
+-/**
+- * Effective Blind Box rates for a tier after the Word Break lifetime-score
+- * boost: up to `bonusPercent` points are shifted out of COMMON into
+- * RARE (45%) / SECRET (35%) / MYTHIC (20%), keeping COMMON >= 5% and the
+- * total at 100. Higher Word Break points => proportionally rarer pulls,
+- * stacked on top of the membership-tier base rates.
+- */
+-export function computeEffectiveBlindRates(
+-  tier: LabubuBlindTier,
+-  wordBreakPoints = 0
+-): { rates: Record<LabubuRarity, number>; wordBreakBonusPercent: number; rarePlusPercent: number } {
+-  const base = LABUBU_BLIND_DROP_RATES[tier];
+-  const { bonusPercent } = computeWordBreakBoost(wordBreakPoints);
+-  const shift = Math.min(bonusPercent, Math.max(0, base.COMMON - 5));
+-  const round1 = (v: number) => Math.round(v * 10) / 10;
+-  const rates: Record<LabubuRarity, number> = {
+-    COMMON: round1(base.COMMON - shift),
+-    RARE: round1(base.RARE + shift * 0.45),
+-    SECRET: round1(base.SECRET + shift * 0.35),
+-    MYTHIC: round1(base.MYTHIC + shift * 0.2),
+-  };
+-  // Absorb rounding drift into COMMON so the table always sums to 100.
+-  const total = rates.COMMON + rates.RARE + rates.SECRET + rates.MYTHIC;
+-  rates.COMMON = round1(rates.COMMON + (100 - total));
+-  return {
+-    rates,
+-    wordBreakBonusPercent: bonusPercent,
+-    rarePlusPercent: round1(100 - rates.COMMON),
+-  };
+-}
+-
+-/** Bonus retention minutes when a Blind Box duplicates a rarity tier. */
+-export const LABUBU_DUPLICATE_BONUS_BY_RARITY: Record<LabubuRarity, number> = {
+-  COMMON: 30,
+-  RARE: 60,
+-  SECRET: 120,
+-  MYTHIC: 180,
+-};
+-
+-export type LabubuBlindTier = 'guest-free' | 'pro' | 'lifetime';
+-
+-/**
+- * Blind Box drop rates per membership tier (percent, sums to 100).
+- * Everyone may rip during golden windows; higher tiers simply roll rarer.
+- * - Guest/Free:  COMMON 62 / RARE 24 / SECRET 10 / MYTHIC 4  (rare+ = 38%)
+- * - Pro:         COMMON 40 / RARE 32 / SECRET 19 / MYTHIC 9  (rare+ = 60%)
+- * - Lifetime:    COMMON 18 / RARE 33 / SECRET 31 / MYTHIC 18 (rare+ = 82%)
+- */
+-export const LABUBU_BLIND_DROP_RATES: Record<LabubuBlindTier, Record<LabubuRarity, number>> = {
+-  'guest-free': { COMMON: 62, RARE: 24, SECRET: 10, MYTHIC: 4 },
+-  pro: { COMMON: 40, RARE: 32, SECRET: 19, MYTHIC: 9 },
+-  lifetime: { COMMON: 18, RARE: 33, SECRET: 31, MYTHIC: 18 },
+-};
+-
+-/**
+- * Blind Box roll for ANY tier: weighted rarity first (per-tier drop rates),
+- * then a random unowned character of that rarity; duplicates of the rolled
+- * rarity convert to bonus retention minutes. Unowned is preferred so a rip
+- * almost always grows the collection while anything relevant is missing.
+- */
+-export function rollBlindBox(
+-  unlockedIds: readonly string[],
+-  tier: LabubuBlindTier = 'guest-free',
+-  wordBreakPoints = 0
+-): { character: LabubuCharacterDef | null; bonusMinutes: number; rarity: LabubuRarity } {
+-  const rates = computeEffectiveBlindRates(tier, wordBreakPoints).rates;
+-  const rarities: LabubuRarity[] = ['COMMON', 'RARE', 'SECRET', 'MYTHIC'];
+-  let roll = Math.random() * 100;
+-  let rarity: LabubuRarity = 'COMMON';
+-  for (const r of rarities) {
+-    roll -= rates[r];
+-    if (roll < 0) {
+-      rarity = r;
+-      break;
+-    }
+-    rarity = r;
+-  }
+-  const pool = LABUBU_ROSTER.filter((c) => c.rarity === rarity);
+-  const unowned = pool.filter((c) => !unlockedIds.includes(c.id));
+-  const character = pickRandom(unowned.length > 0 ? unowned : pool);
+-  if (!character || unlockedIds.includes(character.id)) {
+-    return { character: null, bonusMinutes: LABUBU_DUPLICATE_BONUS_BY_RARITY[rarity], rarity };
+-  }
+-  return { character, bonusMinutes: 0, rarity };
+-}
+-
+-// --- Blind Box drop windows (admin-configurable Golden Windows) ---
+-
+-export interface BlindBoxWindow {
+-  id: string;
+-  label: string;
+-  startTime: string; // HH:mm
+-  endTime: string; // HH:mm
+-}
+-
+-/** Spec-shaped default windows (circadian peaks) used when admin config is empty. */
+-export const DEFAULT_BLIND_BOX_WINDOWS: readonly BlindBoxWindow[] = [
+-  { id: 'lunch', label: 'Nghỉ trưa · Lunch Break', startTime: '12:00', endTime: '13:00' },
+-  { id: 'evening', label: 'Buổi tối thư giãn · Evening Wind-Down', startTime: '20:00', endTime: '21:30' },
+-  { id: 'latenight', label: 'Một món quà đêm · One More Treat', startTime: '23:00', endTime: '23:59' },
+-];
+-
+-function parseHm(value: string): { h: number; m: number } | null {
+-  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+-  if (!m) return null;
+-  const h = Number(m[1]);
+-  const min = Number(m[2]);
+-  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+-  return { h, m: min };
+-}
+-
+-export interface BlindBoxWindowState {
+-  activeWindow: BlindBoxWindow | null;
+-  nextWindow: BlindBoxWindow | null;
+-  /** Seconds until the active window ends (or the next one opens). */
+-  secondsToFlip: number;
+-  /** Local date key for today's windows. */
+-  dateKey: string;
+-}
+-
+-export function getBlindBoxWindowState(
+-  windowsInput: readonly BlindBoxWindow[],
+-  now = new Date()
+-): BlindBoxWindowState {
+-  const windows = (windowsInput.length > 0 ? windowsInput : DEFAULT_BLIND_BOX_WINDOWS)
+-    .map((w) => ({ w, start: parseHm(w.startTime), end: parseHm(w.endTime) }))
+-    .filter((x): x is { w: BlindBoxWindow; start: { h: number; m: number }; end: { h: number; m: number } } =>
+-      Boolean(x.start && x.end)
+-    )
+-    .sort((a, b) => a.start.h * 60 + a.start.m - (b.start.h * 60 + b.start.m));
+-
+-  const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+-    now.getDate()
+-  ).padStart(2, '0')}`;
+-  const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+-
+-  for (const { w, start, end } of windows) {
+-    const s = start.h * 3600 + start.m * 60;
+-    const e = end.h * 3600 + end.m * 60 + 59;
+-    if (nowSec >= s && nowSec <= e) {
+-      return { activeWindow: w, nextWindow: null, secondsToFlip: Math.max(0, e - nowSec), dateKey };
+-    }
+-  }
+-  for (const { w, start } of windows) {
+-    const s = start.h * 3600 + start.m * 60;
+-    if (nowSec < s) {
+-      return { activeWindow: null, nextWindow: w, secondsToFlip: Math.max(0, s - nowSec), dateKey };
+-    }
+-  }
+-  const first = windows[0];
+-  if (first) {
+-    const s = first.start.h * 3600 + first.start.m * 60 + 24 * 3600;
+-    return { activeWindow: null, nextWindow: first.w, secondsToFlip: Math.max(0, s - nowSec), dateKey };
+-  }
+-  return { activeWindow: null, nextWindow: null, secondsToFlip: 0, dateKey };
+-}
+-
+-export function formatCountdown(seconds: number): string {
+-  const s = Math.max(0, Math.floor(seconds));
+-  const h = Math.floor(s / 3600);
+-  const m = Math.floor((s % 3600) / 60);
+-  const sec = s % 60;
+-  const mm = String(m).padStart(2, '0');
+-  const ss = String(sec).padStart(2, '0');
+-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+-}
+-
+ export function formatDurationMinutes(totalMinutes: number): string {
+   const mins = Math.max(0, Math.floor(totalMinutes));
+   const h = Math.floor(mins / 60);
+diff --git a/src/lib/monetizationTracking.ts b/src/lib/monetizationTracking.ts
+index 59cf785..f66a169 100644
+--- a/src/lib/monetizationTracking.ts
++++ b/src/lib/monetizationTracking.ts
+@@ -24,7 +24,7 @@ export const MONETIZATION_GATES = ['focus', 'themes', 'snapshot', 'api', 'pdf',
+ export type MonetizationGate = (typeof MONETIZATION_GATES)[number];
+ 
+ export const MONETIZATION_PLANS = [
+-  'monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit', 'petclub-half', 'petclub-full',
++  'monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit',
+ ] as const;
+ export type MonetizationPlanId = (typeof MONETIZATION_PLANS)[number];
+ 
+@@ -83,12 +83,6 @@ export function toMonetizationPlanId(planId: string | null | undefined): Monetiz
+     case 'lifetime':
+     case 'daily-limit':
+       return planId as MonetizationPlanId;
+-    case 'petclub-half-year':
+-    case 'petclub-half':
+-      return 'petclub-half';
+-    case 'petclub-full-year':
+-    case 'petclub-full':
+-      return 'petclub-full';
+     default:
+       return null;
+   }
+diff --git a/src/lib/petClub/catalog.ts b/src/lib/petClub/catalog.ts
+index 76175f4..6fd76fd 100644
+--- a/src/lib/petClub/catalog.ts
++++ b/src/lib/petClub/catalog.ts
+@@ -1,5 +1,7 @@
+ /**
+- * Danh mục nhân vật pixel art (33 Labubu + 5 Pikachu = 38 bé) và 2 gói VIP Care Pass cho /pet-club.
++ * Danh mục nhân vật pixel art (33 Labubu + 5 Pikachu = 38 bé) cho /pet-club.
++ * Mỗi bé mở khóa miễn phí ở một mốc thời gian chơi Word Break cố định
++ * (retention time tích lũy) — không bốc thăm, không bán bằng tiền.
+  * Đồ họa chép nguyên trạng từ `labubuArt.ts` và `rareCharacters.ts` kèm theo module này.
+  */
+ 
+@@ -19,9 +21,6 @@ export interface PetTierMeta {
+   id: PetRarityTier;
+   label: string;
+   shortLabel: string;
+-  normalRatePct: number;
+-  midnightRatePct: number;
+-  duplicateShards: number;
+   badgeBg: string;
+   badgeText: string;
+   badgeBorder: string;
+@@ -32,9 +31,6 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
+     id: "common",
+     label: "Common / Uncommon",
+     shortLabel: "Common",
+-    normalRatePct: 66,
+-    midnightRatePct: 58,
+-    duplicateShards: 20,
+     badgeBg: "#EEF6EE",
+     badgeText: "#166534",
+     badgeBorder: "#8FB39A",
+@@ -43,9 +39,6 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
+     id: "rare",
+     label: "Rare / Epic",
+     shortLabel: "Rare · Epic",
+-    normalRatePct: 28,
+-    midnightRatePct: 30,
+-    duplicateShards: 35,
+     badgeBg: "#EFF6FF",
+     badgeText: "#1D4ED8",
+     badgeBorder: "#93C5FD",
+@@ -54,58 +47,12 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
+     id: "secret",
+     label: "Ultra Rare / Secret",
+     shortLabel: "Secret",
+-    normalRatePct: 6,
+-    midnightRatePct: 12,
+-    duplicateShards: 60,
+     badgeBg: "#FFF3D6",
+     badgeText: "#7A4E0D",
+     badgeBorder: "#F59E0B",
+   },
+ };
+ 
+-export type PetPassPlanId = "half_year" | "full_year";
+-
+-export interface PetPassPlan {
+-  id: PetPassPlanId;
+-  name: string;
+-  subtitle: string;
+-  durationDays: number;
+-  /** One-time Polar price in USD. Must match worker POLAR_PLAN_AMOUNT pets and the Polar product price. */
+-  priceUsd: number;
+-  recommended: boolean;
+-  badge: string;
+-}
+-
+-/**
+- * Đúng 2 gói VIP Care Pass. Free plan (guest or signed-in without a pass)
+- * still plays daily: starter pet, unlimited care, 1 window bag per day.
+- * A pass unlocks all 3 golden windows per day (see isPetPassActive in storage.ts).
+- */
+-export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
+-  {
+-    id: "half_year",
+-    name: "Gói Nửa Năm",
+-    subtitle: "180 ngày vào trại nuôi & xé túi mù hằng ngày",
+-    durationDays: 180,
+-    priceUsd: 14,
+-    recommended: false,
+-    badge: "180 ngày",
+-  },
+-  {
+-    id: "full_year",
+-    name: "Gói 1 Năm",
+-    subtitle: "365 ngày chăm bé, giữ chuỗi streak & săn Secret",
+-    durationDays: 365,
+-    priceUsd: 24,
+-    recommended: true,
+-    badge: "365 ngày · Trọn năm",
+-  },
+-] as const;
+-
+-export function findPassPlan(planId: string): PetPassPlan | undefined {
+-  return PET_CLUB_PASS_PLANS.find((p) => p.id === planId);
+-}
+-
+ export interface PetCharacterEntry {
+   slug: string;
+   species: CharacterSpecies;
+@@ -266,14 +213,49 @@ export function charactersByTier(tier: PetRarityTier): PetCharacterEntry[] {
+   return PET_CLUB_CHARACTERS.filter((c) => c.tier === tier);
+ }
+ 
+-/** Tỷ lệ rơi từng bé cụ thể (%) cho khung giờ thường và khung Nửa Đêm 00:00–01:00. */
+-export function characterDropRates(entry: PetCharacterEntry): { normalPct: number; midnightPct: number } {
+-  const meta = RARITY_TIERS[entry.tier];
+-  const count = charactersByTier(entry.tier).length;
+-  return {
+-    normalPct: Number((meta.normalRatePct / count).toFixed(2)),
+-    midnightPct: Number((meta.midnightRatePct / count).toFixed(2)),
+-  };
++/**
++ * Mốc mở khóa miễn phí theo tổng thời gian chơi Word Break (phút), theo đúng
++ * thứ tự danh mục: Common → Rare/Epic → Secret. Bé đầu tiên (0 phút) là bé
++ * khởi đầu cố định cho mọi người. Mốc không trừ thời gian đã tích lũy.
++ */
++const COMMON_MILESTONES = [0, 15, 30, 60, 90, 120, 180] as const;
++const RARE_MILESTONES = [240, 300, 360, 480, 600, 720, 900] as const;
++const SECRET_FIRST_MILESTONE = 1080;
++const SECRET_MILESTONE_STEP = 240;
++
++const MILESTONE_BY_SLUG = new Map<string, number>(
++  (() => {
++    const pairs: Array<[string, number]> = [];
++    charactersByTier("common").forEach((c, i) => pairs.push([c.slug, COMMON_MILESTONES[Math.min(i, COMMON_MILESTONES.length - 1)]]));
++    charactersByTier("rare").forEach((c, i) => pairs.push([c.slug, RARE_MILESTONES[Math.min(i, RARE_MILESTONES.length - 1)]]));
++    charactersByTier("secret").forEach((c, i) => pairs.push([c.slug, SECRET_FIRST_MILESTONE + i * SECRET_MILESTONE_STEP]));
++    return pairs;
++  })(),
++);
++
++/** Số phút retention cần để mở khóa miễn phí bé này. */
++export function petMilestoneMinutes(slug: string): number {
++  return MILESTONE_BY_SLUG.get(slug) ?? Number.POSITIVE_INFINITY;
++}
++
++/** Danh mục sắp theo mốc mở khóa tăng dần. */
++export const PET_CLUB_UNLOCK_ORDER: readonly PetCharacterEntry[] = [...PET_CLUB_CHARACTERS].sort(
++  (a, b) => petMilestoneMinutes(a.slug) - petMilestoneMinutes(b.slug),
++);
++
++/** Bé khởi đầu cố định (mốc 0 phút). */
++export const PET_CLUB_STARTER: PetCharacterEntry = PET_CLUB_UNLOCK_ORDER[0];
++
++/** Các bé đã đạt mốc với `totalMinutes` retention. */
++export function petsUnlockedAt(totalMinutes: number): PetCharacterEntry[] {
++  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
++  return PET_CLUB_UNLOCK_ORDER.filter((c) => safe >= petMilestoneMinutes(c.slug));
++}
++
++/** Bé kế tiếp chưa đạt mốc (null khi đã mở khóa toàn bộ). */
++export function nextPetMilestone(totalMinutes: number): PetCharacterEntry | null {
++  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
++  return PET_CLUB_UNLOCK_ORDER.find((c) => safe < petMilestoneMinutes(c.slug)) ?? null;
+ }
+ 
+ /** Render inline SVG pixel art sắc cạnh 0px để hiển thị sống động trong chuồng nuôi. */
+diff --git a/src/lib/petClub/copy.ts b/src/lib/petClub/copy.ts
+index be91a8a..569ee23 100644
+--- a/src/lib/petClub/copy.ts
++++ b/src/lib/petClub/copy.ts
+@@ -45,25 +45,6 @@ export const CHARACTER_DESC_EN: Readonly<Record<string, string>> = {
+   "labubu-starlight-alchemist": "Starlight-alchemist Labubu sealed in the night, wearing a Night badge.",
+ };
+ 
+-export const PASS_PLAN_EN: Readonly<Record<string, { name: string; subtitle: string; badge: string }>> = {
+-  half_year: {
+-    name: "Half-Year Pack",
+-    subtitle: "180 days of pet camp and daily blind-bag openings",
+-    badge: "180 days",
+-  },
+-  full_year: {
+-    name: "Full-Year Pack",
+-    subtitle: "365 days of care, streaks, and Secret hunting",
+-    badge: "365 days · Full year",
+-  },
+-};
+-
+-export const GOLDEN_WINDOW_EN: Readonly<Record<string, { name: string; note: string }>> = {
+-  dawn: { name: "Dawn Blind Bag", note: "Start the day · unlocks the morning cycle" },
+-  noon: { name: "Noon Blind Bag", note: "Lunch break · earn mystery shards" },
+-  midnight: { name: "Midnight Blind Bag · 2× Secret", note: "Doubles the Secret rate (6% → 12%)" },
+-};
+-
+ export const AFFECTION_TITLE_EN: readonly string[] = [
+   "New acquaintance",
+   "Campmate",
+diff --git a/src/lib/petClub/engine.ts b/src/lib/petClub/engine.ts
+index 6233ca5..c63f63a 100644
+--- a/src/lib/petClub/engine.ts
++++ b/src/lib/petClub/engine.ts
+@@ -1,145 +1,28 @@
+ /**
+  * Engine toán học thuần cho /pet-club:
+- * - Khung giờ vàng xé túi mù theo giờ Việt Nam UTC+7 (07:00–08:00, 12:00–13:00, 00:00–01:00).
+- * - Chu kỳ tích lũy thời gian trong chuồng + điểm chăm sóc để mở khóa tuần tự.
+- * - Xác suất biến thiên (Variable Ratio) + cơ chế Mảnh Hộp Bí Ẩn (Pity) & Chuỗi Streak 3/7/14 ngày.
++ * - Ngày Việt Nam UTC+7 cho chuỗi chăm sóc (streak).
++ * - Hành động chăm sóc, suy giảm chỉ số, độ thân thiết.
++ * Việc mở khóa bé hoàn toàn miễn phí theo mốc retention time của Word Break
++ * (xem `petMilestoneMinutes` trong catalog.ts) — không có bốc thăm ngẫu nhiên.
+  */
+ 
+-import {
+-  PET_CLUB_CHARACTERS,
+-  RARITY_TIERS,
+-  charactersByTier,
+-  type PetCharacterEntry,
+-  type PetRarityTier,
+-} from "./catalog";
+-
+ export const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+ 
+-export type GoldenWindowId = "midnight" | "dawn" | "noon";
+-
+-export interface GoldenWindowSpec {
+-  id: GoldenWindowId;
+-  name: string;
+-  shortLabel: string;
+-  startHour: number;
+-  endHour: number;
+-  timeRangeLabel: string;
+-  secretBoost: boolean;
+-  highlightNote: string;
+-}
+-
+-/** 3 khung giờ vàng mỗi ngày (UTC+7). */
+-export const GOLDEN_WINDOWS: readonly GoldenWindowSpec[] = [
+-  {
+-    id: "dawn",
+-    name: "Túi mù Bình Minh",
+-    shortLabel: "Bình Minh",
+-    startHour: 7,
+-    endHour: 8,
+-    timeRangeLabel: "07:00 – 08:00",
+-    secretBoost: false,
+-    highlightNote: "Khởi động ngày mới · mở khóa chu kỳ sáng",
+-  },
+-  {
+-    id: "noon",
+-    name: "Túi mù Giữa Trưa",
+-    shortLabel: "Giữa Trưa",
+-    startHour: 12,
+-    endHour: 13,
+-    timeRangeLabel: "12:00 – 13:00",
+-    secretBoost: false,
+-    highlightNote: "Giờ nghỉ trưa · tích lũy mảnh hộp",
+-  },
+-  {
+-    id: "midnight",
+-    name: "Túi mù Nửa Đêm",
+-    shortLabel: "Nửa Đêm · 2× Secret",
+-    startHour: 0,
+-    endHour: 1,
+-    timeRangeLabel: "00:00 – 01:00",
+-    secretBoost: true,
+-    highlightNote: "Tăng gấp đôi xác suất Secret (6% → 12%)",
+-  },
+-] as const;
+-
+-export interface VietnamWindowState {
++export interface VietnamClockState {
+   vnDate: string;
+   vnTimeLabel: string;
+-  hour: number;
+-  minute: number;
+-  second: number;
+-  activeWindow: GoldenWindowSpec | null;
+-  activeWindowRemainingSec: number;
+-  nextWindow: GoldenWindowSpec;
+-  nextWindowInSec: number;
+-  nextWindowAtIso: string;
+ }
+ 
+ function pad2(n: number): string {
+   return String(n).padStart(2, "0");
+ }
+ 
+-/** Chuyển mốc Unix ms sang ngày/giờ Việt Nam UTC+7 và tính khung giờ vàng hiện tại / kế tiếp. */
+-export function getVietnamWindowState(nowMs: number): VietnamWindowState {
++/** Chuyển mốc Unix ms sang ngày/giờ Việt Nam UTC+7. */
++export function getVietnamClock(nowMs: number): VietnamClockState {
+   const shifted = new Date(nowMs + VN_OFFSET_MS);
+-  const year = shifted.getUTCFullYear();
+-  const month = shifted.getUTCMonth() + 1;
+-  const day = shifted.getUTCDate();
+-  const hour = shifted.getUTCHours();
+-  const minute = shifted.getUTCMinutes();
+-  const second = shifted.getUTCSeconds();
+-
+-  const vnDate = `${year}-${pad2(month)}-${pad2(day)}`;
+-  const vnTimeLabel = `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
+-  const secOfDay = hour * 3600 + minute * 60 + second;
+-
+-  const sortedByHour: GoldenWindowSpec[] = [
+-    GOLDEN_WINDOWS[2], // 00:00
+-    GOLDEN_WINDOWS[0], // 07:00
+-    GOLDEN_WINDOWS[1], // 12:00
+-  ];
+-
+-  let activeWindow: GoldenWindowSpec | null = null;
+-  let activeWindowRemainingSec = 0;
+-
+-  for (const win of sortedByHour) {
+-    const startSec = win.startHour * 3600;
+-    const endSec = win.endHour * 3600;
+-    const inWindow =
+-      secOfDay >= startSec &&
+-      secOfDay < endSec;
+-    if (inWindow) {
+-      activeWindow = win;
+-      activeWindowRemainingSec = Math.max(1, endSec - secOfDay);
+-      break;
+-    }
+-  }
+-
+-  let nextWindow: GoldenWindowSpec = sortedByHour[0];
+-  let nextWindowInSec = 86400 - secOfDay;
+-  for (const win of sortedByHour) {
+-    const startSec = win.startHour * 3600;
+-    if (startSec > secOfDay) {
+-      nextWindow = win;
+-      nextWindowInSec = startSec - secOfDay;
+-      break;
+-    }
+-  }
+-
+-  const nextWindowAtIso = new Date(nowMs + nextWindowInSec * 1000).toISOString();
+-
+-  return {
+-    vnDate,
+-    vnTimeLabel,
+-    hour,
+-    minute,
+-    second,
+-    activeWindow,
+-    activeWindowRemainingSec,
+-    nextWindow,
+-    nextWindowInSec,
+-    nextWindowAtIso,
+-  };
++  const vnDate = `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
++  const vnTimeLabel = `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}`;
++  return { vnDate, vnTimeLabel };
+ }
+ 
+ export function previousVnDate(vnDate: string): string {
+@@ -148,8 +31,6 @@ export function previousVnDate(vnDate: string): string {
+   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+ }
+ 
+-export const STREAK_MILESTONES = [3, 7, 14] as const;
+-export const SHARDS_FOR_GUARANTEED_NEW = 100;
+ export const HEARTBEAT_STEP_SECONDS = 60;
+ export const HEARTBEAT_MIN_INTERVAL_SECONDS = 50;
+ 
+@@ -215,28 +96,6 @@ export const CARE_ACTIONS: Record<CareActionType, CareActionRule> = {
+   },
+ };
+ 
+-export interface CycleRequirement {
+-  presenceSeconds: number;
+-  carePoints: number;
+-  cycleNumber: number;
+-}
+-
+-/**
+- * Điều kiện mở khóa tuần tự cho lượt xé túi mù kế tiếp:
+- * tăng dần nhẹ theo số bé đã sở hữu, đảm bảo user thực sự ở lại chuồng và chăm bé.
+- */
+-export function cycleRequirementsForOwnedCount(ownedCount: number): CycleRequirement {
+-  const safeOwned = Math.max(0, Math.min(PET_CLUB_CHARACTERS.length, Math.floor(ownedCount)));
+-  const tierStep = Math.floor(Math.max(0, safeOwned - 1) / 2);
+-  const presenceSeconds = Math.min(600, 180 + tierStep * 60); // 3 phút → tối đa 10 phút
+-  const carePoints = Math.min(90, 30 + tierStep * 10); // 30 → tối đa 90 điểm chăm sóc
+-  return {
+-    presenceSeconds,
+-    carePoints,
+-    cycleNumber: safeOwned + 1,
+-  };
+-}
+-
+ export interface PetVitals {
+   energy: number;
+   hydration: number;
+@@ -325,93 +184,9 @@ export function computeUpdatedStreak(
+   };
+ }
+ 
+-/** Danh sách mốc streak (3 / 7 / 14 ngày) đã đạt nhưng chưa nhận vé Xé Túi Chắc Chắn Ra Bé Mới. */
+-export function unclaimedStreakMilestones(
+-  bestStreak: number,
+-  claimed: readonly number[],
+-): number[] {
+-  const claimedSet = new Set(claimed);
+-  return STREAK_MILESTONES.filter((m) => bestStreak >= m && !claimedSet.has(m));
+-}
+-
+ /** RNG an toàn bằng Web Crypto của trình duyệt. */
+ export function secureRandomUnit(): number {
+   const buf = new Uint32Array(1);
+   crypto.getRandomValues(buf);
+   return buf[0] / 4294967296;
+ }
+-
+-/** Chọn ngẫu nhiên 01 bé khởi đầu thuộc nhóm Common khi vừa mua gói VIP Care Pass. */
+-export function pickStarterCharacter(rng: () => number = secureRandomUnit): PetCharacterEntry {
+-  const commons = charactersByTier("common");
+-  const idx = Math.min(commons.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * commons.length));
+-  return commons[idx];
+-}
+-
+-/** Quay túi mù theo tỷ lệ toán học; khung `midnight` (00:00–01:00) tăng gấp đôi xác suất Secret. */
+-export function rollBlindBoxCharacter(
+-  windowId: GoldenWindowId,
+-  rng: () => number = secureRandomUnit,
+-): PetCharacterEntry {
+-  const isMidnight = windowId === "midnight";
+-  const secretCutoff = isMidnight ? RARITY_TIERS.secret.midnightRatePct : RARITY_TIERS.secret.normalRatePct;
+-  const rareCutoff = secretCutoff + (isMidnight ? RARITY_TIERS.rare.midnightRatePct : RARITY_TIERS.rare.normalRatePct);
+-
+-  const rollPct = Math.max(0, Math.min(0.999999, rng())) * 100;
+-  let tier: PetRarityTier = "common";
+-  if (rollPct < secretCutoff) tier = "secret";
+-  else if (rollPct < rareCutoff) tier = "rare";
+-
+-  const pool = charactersByTier(tier);
+-  const subRoll = Math.max(0, Math.min(0.999999, rng()));
+-  const idx = Math.min(pool.length - 1, Math.floor(subRoll * pool.length));
+-  return pool[idx];
+-}
+-
+-/**
+- * Xé Túi Mù Chắc Chắn Ra Bé Mới (Pity Mảnh Hộp hoặc Mốc Streak 3/7/14 ngày):
+- * ưu tiên theo bậc độ hiếm còn thiếu (Common → Rare → Secret theo trọng số ưu tiên cao hơn khi càng về cuối),
+- * đảm bảo 100% không trùng nếu user chưa đủ 18 bé.
+- */
+-export function rollGuaranteedNewCharacter(
+-  ownedSlugs: ReadonlySet<string>,
+-  rng: () => number = secureRandomUnit,
+-): PetCharacterEntry | null {
+-  const unowned = PET_CLUB_CHARACTERS.filter((c) => !ownedSlugs.has(c.slug));
+-  if (unowned.length === 0) return null;
+-
+-  // Ưu tiên phân bổ theo bậc độ hiếm: Secret được trọng số cao nhất trong lượt bảo hiểm, kế đến Rare, rồi Common.
+-  const tierWeight: Record<PetRarityTier, number> = {
+-    secret: 45,
+-    rare: 35,
+-    common: 20,
+-  };
+-
+-  const availableTiers = (["secret", "rare", "common"] as const).filter((tier) =>
+-    unowned.some((c) => c.tier === tier),
+-  );
+-  const totalWeight = availableTiers.reduce((sum, tier) => sum + tierWeight[tier], 0);
+-  const pickWeight = Math.max(0, Math.min(0.999999, rng())) * totalWeight;
+-
+-  let chosenTier: PetRarityTier = availableTiers[0];
+-  let acc = 0;
+-  for (const tier of availableTiers) {
+-    acc += tierWeight[tier];
+-    if (pickWeight < acc) {
+-      chosenTier = tier;
+-      break;
+-    }
+-  }
+-
+-  const pool = unowned.filter((c) => c.tier === chosenTier);
+-  const idx = Math.min(pool.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * pool.length));
+-  return pool[idx];
+-}
+-
+-export function formatCountdownHms(totalSeconds: number): string {
+-  const safe = Math.max(0, Math.floor(totalSeconds));
+-  const h = Math.floor(safe / 3600);
+-  const m = Math.floor((safe % 3600) / 60);
+-  const s = safe % 60;
+-  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+-}
+diff --git a/src/lib/petClub/storage.ts b/src/lib/petClub/storage.ts
+index 21e304e..9cd2555 100644
+--- a/src/lib/petClub/storage.ts
++++ b/src/lib/petClub/storage.ts
+@@ -1,139 +1,49 @@
+ /**
+- * Pet Club local storage — the public pilot state layer for `/pet-club`.
++ * Pet Club local storage — the per-browser state layer for `/pet-club`.
+  *
+- * Runs the exact same rules as the source store (care/cooldowns, decay,
+- * heartbeat presence, streaks, mystery-shard & streak pity, golden-hour
+- * windows, cycle requirements) on top of `engine.ts`, persisted per-browser
+- * in localStorage. The starter pet is granted on first visit with no
+- * sign-in; only extra daily bags are gated by the Polar pass (below).
+- *
+- * Entitlement seam (PRM-154): Polar is wired through the injected
+- * `PetPassEntitlement` argument — D1 is the source of truth, this file only
+- * reads it. Free players (guest or signed-in without a pass) still play:
+- * starter pet + unlimited care + 1 golden-window bag per day. An active
+- * pass unlocks all 3 windows daily. `engine.ts` stays untouched.
++ * Care/cooldowns, stat decay, heartbeat presence and care streaks run on top
++ * of `engine.ts`, persisted in localStorage. Collection unlocks are FREE and
++ * deterministic: every character has a fixed Word-Break retention milestone
++ * (`petMilestoneMinutes` in catalog.ts). `syncRetentionUnlocks` adds every
++ * character whose milestone the account's cumulative retention time
++ * (D1 `retention_balances.total_seconds`) has reached. No random draws, no
++ * paid passes; reaching a milestone never deducts any time.
+  */
+ import {
+   PET_CLUB_CHARACTERS,
+-  RARITY_TIERS,
++  PET_CLUB_STARTER,
+   findPetCharacter,
++  petsUnlockedAt,
+   type PetCharacterEntry,
+-  type PetRarityTier,
+ } from './catalog';
+ import {
+   CARE_ACTIONS,
+   HEARTBEAT_MIN_INTERVAL_SECONDS,
+   HEARTBEAT_STEP_SECONDS,
+-  SHARDS_FOR_GUARANTEED_NEW,
+   affectionLevelInfo,
+   applyStatDecay,
+   clampStat,
+   computeUpdatedStreak,
+-  cycleRequirementsForOwnedCount,
+-  getVietnamWindowState,
+-  pickStarterCharacter,
+-  rollBlindBoxCharacter,
+-  rollGuaranteedNewCharacter,
++  getVietnamClock,
+   secureRandomUnit,
+-  unclaimedStreakMilestones,
+   type AffectionLevelInfo,
+   type CareActionType,
+-  type CycleRequirement,
+-  type GoldenWindowId,
+-  type VietnamWindowState,
++  type VietnamClockState,
+ } from './engine';
+ 
+ export const PET_CLUB_STORAGE_KEY = 'pinnote_pet_club_v1';
+ 
+-/** Entitlement injected from the shared Polar/D1 system (/api/auth/me petPass). */
+-export interface PetPassEntitlement {
+-  active: boolean;
+-  planId?: string | null;
+-  expiresAt?: string | null;
+-}
+-
+-/** Free plan allowance: golden-window bags per VN day without an active pass. */
+-export const FREE_WINDOW_PULLS_PER_DAY = 1;
+-
+-export function isPetPassActive(
+-  pass: PetPassEntitlement | null | undefined,
+-  nowMs = Date.now(),
+-): boolean {
+-  if (!pass?.active) return false;
+-  if (pass.expiresAt) {
+-    const exp = Date.parse(pass.expiresAt);
+-    if (Number.isFinite(exp) && exp <= nowMs) return false;
+-  }
+-  return true;
+-}
+-
+-/** Alias kept so outer UI/host code reads the seam with one clear name. */
+-export function hasPetClubEntitlement(
+-  pass: PetPassEntitlement | null | undefined,
+-  nowMs = Date.now(),
+-): boolean {
+-  return isPetPassActive(pass, nowMs);
+-}
+-
+-/**
+- * PRM-160 deterministic entitlement status for the outer gate UI (engine
+- * untouched). Host hydration stays in App.tsx (`GET /api/auth/me` →
+- * `serverEntitlement.petPass`); this pure resolver only maps that injected
+- * state to one status so loading never flashes a false lock/unlock:
+- * entitled > loading > error > unauthenticated > unconfigured > locked.
+- * Free daily play (1 golden-window bag/day, ungated pity) sits UNDER
+- * 'locked'/'unauthenticated' — the pass gate never blocks the starter/care.
+- */
+-export type PetClubEntitlementStatus =
+-  | 'loading'
+-  | 'entitled'
+-  | 'unauthenticated'
+-  | 'locked'
+-  | 'error'
+-  | 'unconfigured';
+-
+-export interface PetClubEntitlementInput {
+-  petPass?: PetPassEntitlement | null;
+-  isSignedIn: boolean;
+-  loading?: boolean;
+-  error?: boolean;
+-  polarConfigured?: boolean;
+-}
+-
+-export function resolvePetClubEntitlementStatus(
+-  input: PetClubEntitlementInput,
+-  nowMs = Date.now(),
+-): PetClubEntitlementStatus {
+-  if (isPetPassActive(input.petPass ?? null, nowMs)) return 'entitled';
+-  if (input.loading) return 'loading';
+-  if (input.error) return 'error';
+-  if (!input.isSignedIn) return 'unauthenticated';
+-  if (input.polarConfigured === false) return 'unconfigured';
+-  return 'locked';
+-}
+-
+-export type ObtainedVia = 'starter' | 'blindbox' | 'pity_shards' | 'pity_streak';
++/** How a pet entered the collection. `legacy` = kept from an older pilot build. */
++export type ObtainedVia = 'starter' | 'retention' | 'legacy';
+ 
+ export interface OwnedPet {
+   slug: string;
+   obtainedVia: ObtainedVia;
+-  copies: number;
+   affection: number;
+   unlockedAt: string;
+   lastInteractedAt: string;
+ }
+ 
+-export interface DrawRecord {
+-  id: string;
+-  vnDate: string;
+-  windowId: GoldenWindowId | 'pity_shards' | 'pity_streak';
+-  petSlug: string;
+-  rarityTier: PetRarityTier;
+-  isNew: boolean;
+-  shardsAwarded: number;
+-  createdAt: string;
+-}
+-
+ export interface StoredProfile {
+   activePetSlug: string | null;
+   energy: number;
+@@ -141,15 +51,10 @@ export interface StoredProfile {
+   happiness: number;
+   affection: number;
+   presenceSecondsTotal: number;
+-  cyclePresenceSeconds: number;
+-  cycleCarePoints: number;
+   carePointsTotal: number;
+-  mysteryShards: number;
+-  pityCounter: number;
+   careStreak: number;
+   bestStreak: number;
+   lastCareVnDate: string | null;
+-  claimedStreakMilestones: number[];
+   lastFeedAt: number;
+   lastDrinkAt: number;
+   lastPetAt: number;
+@@ -162,7 +67,6 @@ export interface StoredProfile {
+ export interface StoredState {
+   profile: StoredProfile;
+   owned: OwnedPet[];
+-  draws: DrawRecord[];
+ }
+ 
+ export interface PetClubProfileView {
+@@ -173,29 +77,19 @@ export interface PetClubProfileView {
+   affection: number;
+   affectionLevel: AffectionLevelInfo;
+   presenceSecondsTotal: number;
+-  cyclePresenceSeconds: number;
+-  cycleCarePoints: number;
+   carePointsTotal: number;
+-  mysteryShards: number;
+-  shardsForGuaranteed: number;
+-  pityCounter: number;
+   careStreak: number;
+   bestStreak: number;
+   lastCareVnDate: string | null;
+-  claimedStreakMilestones: number[];
+-  unclaimedStreakMilestones: number[];
+   cooldowns: { feed: number; drink: number; pet: number };
+   nextHeartbeatInSec: number;
+ }
+ 
+ export interface PetClubViewState {
+-  window: VietnamWindowState;
+-  todayClaimedWindows: GoldenWindowId[];
++  clock: VietnamClockState;
+   profile: PetClubProfileView;
+-  cycle: CycleRequirement & { presenceReady: boolean; careReady: boolean; ready: boolean };
+   ownedPets: OwnedPet[];
+   totalCharacters: number;
+-  recentDraws: Array<DrawRecord & { petName: string }>;
+   serverNowMs: number;
+ }
+ 
+@@ -212,15 +106,10 @@ function defaultProfile(nowMs: number): StoredProfile {
+     happiness: 80,
+     affection: 0,
+     presenceSecondsTotal: 0,
+-    cyclePresenceSeconds: 0,
+-    cycleCarePoints: 0,
+     carePointsTotal: 0,
+-    mysteryShards: 0,
+-    pityCounter: 0,
+     careStreak: 0,
+     bestStreak: 0,
+     lastCareVnDate: null,
+-    claimedStreakMilestones: [],
+     lastFeedAt: 0,
+     lastDrinkAt: 0,
+     lastPetAt: 0,
+@@ -231,37 +120,48 @@ function defaultProfile(nowMs: number): StoredProfile {
+   };
+ }
+ 
+-function grantStarter(state: StoredState, nowMs: number, rng: () => number): StoredState {
++/** Deterministic starter (0-minute milestone) — granted to everyone, no draw. */
++function grantStarter(state: StoredState, nowMs: number): StoredState {
+   if (state.owned.length > 0) return state;
+-  const starter = pickStarterCharacter(rng);
+   const iso = nowIso(nowMs);
+   return {
+     ...state,
+-    profile: { ...state.profile, activePetSlug: starter.slug, updatedAt: iso },
++    profile: { ...state.profile, activePetSlug: PET_CLUB_STARTER.slug, updatedAt: iso },
+     owned: [
+-      {
+-        slug: starter.slug,
+-        obtainedVia: 'starter',
+-        copies: 1,
+-        affection: 0,
+-        unlockedAt: iso,
+-        lastInteractedAt: iso,
+-      },
++      { slug: PET_CLUB_STARTER.slug, obtainedVia: 'starter', affection: 0, unlockedAt: iso, lastInteractedAt: iso },
+     ],
+   };
+ }
+ 
++function normaliseOwned(raw: unknown): OwnedPet | null {
++  if (!raw || typeof raw !== 'object') return null;
++  const o = raw as Partial<OwnedPet> & { obtainedVia?: string };
++  if (typeof o.slug !== 'string' || !findPetCharacter(o.slug)) return null;
++  const via: ObtainedVia = o.obtainedVia === 'starter' || o.obtainedVia === 'retention' ? o.obtainedVia : 'legacy';
++  const iso = typeof o.unlockedAt === 'string' ? o.unlockedAt : new Date().toISOString();
++  return {
++    slug: o.slug,
++    obtainedVia: via,
++    affection: Number.isFinite(o.affection) ? Number(o.affection) : 0,
++    unlockedAt: iso,
++    lastInteractedAt: typeof o.lastInteractedAt === 'string' ? o.lastInteractedAt : iso,
++  };
++}
++
+ function readStored(): StoredState | null {
+   try {
+     if (typeof window === 'undefined' || !window.localStorage) return null;
+     const raw = window.localStorage.getItem(PET_CLUB_STORAGE_KEY);
+     if (!raw) return null;
+-    const parsed = JSON.parse(raw) as StoredState;
++    const parsed = JSON.parse(raw) as { profile?: Partial<StoredProfile>; owned?: unknown[] };
+     if (!parsed || typeof parsed !== 'object' || !parsed.profile || !Array.isArray(parsed.owned)) return null;
++    const base = defaultProfile(Date.now());
++    const profile = Object.fromEntries(
++      Object.keys(base).map((k) => [k, (parsed.profile as Record<string, unknown>)[k] ?? (base as unknown as Record<string, unknown>)[k]]),
++    ) as unknown as StoredProfile;
+     return {
+-      profile: { ...defaultProfile(Date.now()), ...parsed.profile },
+-      owned: parsed.owned.filter((o) => o && typeof o.slug === 'string'),
+-      draws: Array.isArray(parsed.draws) ? parsed.draws : [],
++      profile,
++      owned: parsed.owned.map(normaliseOwned).filter((o): o is OwnedPet => o !== null),
+     };
+   } catch {
+     return null;
+@@ -277,30 +177,20 @@ function writeStored(state: StoredState): void {
+   }
+ }
+ 
+-/** Load (creating + granting the starter on first visit) and persist. */
+-export function loadPetClubState(nowMs = Date.now(), rng: () => number = secureRandomUnit): StoredState {
++/** Load (creating + granting the fixed starter on first visit) and persist. */
++export function loadPetClubState(nowMs = Date.now()): StoredState {
+   const existing = readStored();
+   if (existing) {
+-    const granted = grantStarter(existing, nowMs, rng);
++    const granted = grantStarter(existing, nowMs);
+     if (granted !== existing) writeStored(granted);
+     return granted;
+   }
+-  const created = grantStarter(
+-    { profile: defaultProfile(nowMs), owned: [], draws: [] },
+-    nowMs,
+-    rng,
+-  );
++  const created = grantStarter({ profile: defaultProfile(nowMs), owned: [] }, nowMs);
+   writeStored(created);
+   return created;
+ }
+ 
+-/** Test/seed hook: replace the whole stored state (used by smoke tests). */
+-export function savePetClubState(state: StoredState): void {
+-  writeStored(state);
+-}
+-
+ export function buildView(state: StoredState, nowMs = Date.now()): PetClubViewState {
+-  const windowState = getVietnamWindowState(nowMs);
+   const nowSec = Math.floor(nowMs / 1000);
+   const p = state.profile;
+   const decayed = applyStatDecay(
+@@ -312,56 +202,30 @@ export function buildView(state: StoredState, nowMs = Date.now()): PetClubViewSt
+     p.activePetSlug && state.owned.some((o) => o.slug === p.activePetSlug)
+       ? p.activePetSlug
+       : (state.owned[0]?.slug ?? null);
+-  const profile: PetClubProfileView = {
+-    activePetSlug: activeSlug,
+-    energy: decayed.energy,
+-    hydration: decayed.hydration,
+-    happiness: decayed.happiness,
+-    affection: p.affection,
+-    affectionLevel: affectionLevelInfo(p.affection),
+-    presenceSecondsTotal: p.presenceSecondsTotal,
+-    cyclePresenceSeconds: p.cyclePresenceSeconds,
+-    cycleCarePoints: p.cycleCarePoints,
+-    carePointsTotal: p.carePointsTotal,
+-    mysteryShards: p.mysteryShards,
+-    shardsForGuaranteed: SHARDS_FOR_GUARANTEED_NEW,
+-    pityCounter: p.pityCounter,
+-    careStreak: p.careStreak,
+-    bestStreak: p.bestStreak,
+-    lastCareVnDate: p.lastCareVnDate,
+-    claimedStreakMilestones: p.claimedStreakMilestones,
+-    unclaimedStreakMilestones: unclaimedStreakMilestones(p.bestStreak, p.claimedStreakMilestones),
+-    cooldowns: {
+-      feed: Math.max(0, p.lastFeedAt + CARE_ACTIONS.feed.cooldownSec - nowSec),
+-      drink: Math.max(0, p.lastDrinkAt + CARE_ACTIONS.drink.cooldownSec - nowSec),
+-      pet: Math.max(0, p.lastPetAt + CARE_ACTIONS.pet.cooldownSec - nowSec),
+-    },
+-    nextHeartbeatInSec:
+-      p.lastHeartbeatAt > 0
+-        ? Math.max(0, p.lastHeartbeatAt + HEARTBEAT_MIN_INTERVAL_SECONDS - nowSec)
+-        : 0,
+-  };
+-  const cycleReq = cycleRequirementsForOwnedCount(state.owned.length);
+-  const presenceReady = profile.cyclePresenceSeconds >= cycleReq.presenceSeconds;
+-  const careReady = profile.cycleCarePoints >= cycleReq.carePoints;
+-  const todayClaimedWindows = state.draws
+-    .filter(
+-      (d) =>
+-        d.vnDate === windowState.vnDate &&
+-        (d.windowId === 'dawn' || d.windowId === 'noon' || d.windowId === 'midnight'),
+-    )
+-    .map((d) => d.windowId as GoldenWindowId);
+   return {
+-    window: windowState,
+-    todayClaimedWindows,
+-    profile,
+-    cycle: { ...cycleReq, presenceReady, careReady, ready: presenceReady && careReady },
++    clock: getVietnamClock(nowMs),
++    profile: {
++      activePetSlug: activeSlug,
++      energy: decayed.energy,
++      hydration: decayed.hydration,
++      happiness: decayed.happiness,
++      affection: p.affection,
++      affectionLevel: affectionLevelInfo(p.affection),
++      presenceSecondsTotal: p.presenceSecondsTotal,
++      carePointsTotal: p.carePointsTotal,
++      careStreak: p.careStreak,
++      bestStreak: p.bestStreak,
++      lastCareVnDate: p.lastCareVnDate,
++      cooldowns: {
++        feed: Math.max(0, p.lastFeedAt + CARE_ACTIONS.feed.cooldownSec - nowSec),
++        drink: Math.max(0, p.lastDrinkAt + CARE_ACTIONS.drink.cooldownSec - nowSec),
++        pet: Math.max(0, p.lastPetAt + CARE_ACTIONS.pet.cooldownSec - nowSec),
++      },
++      nextHeartbeatInSec:
++        p.lastHeartbeatAt > 0 ? Math.max(0, p.lastHeartbeatAt + HEARTBEAT_MIN_INTERVAL_SECONDS - nowSec) : 0,
++    },
+     ownedPets: state.owned,
+     totalCharacters: PET_CLUB_CHARACTERS.length,
+-    recentDraws: [...state.draws]
+-      .slice(-12)
+-      .reverse()
+-      .map((d) => ({ ...d, petName: findPetCharacter(d.petSlug)?.name ?? d.petSlug })),
+     serverNowMs: nowMs,
+   };
+ }
+@@ -370,6 +234,32 @@ export function getPetClubView(nowMs = Date.now()): PetClubViewState {
+   return buildView(loadPetClubState(nowMs), nowMs);
+ }
+ 
++/**
++ * Free milestone unlock: adds every character whose Word-Break retention
++ * milestone is reached by `totalRetentionMinutes`. Idempotent; never removes
++ * pets and never deducts time.
++ */
++export function syncRetentionUnlocks(
++  totalRetentionMinutes: number,
++  nowMs = Date.now(),
++): { state: PetClubViewState; newlyUnlocked: PetCharacterEntry[] } {
++  let stored = loadPetClubState(nowMs);
++  const ownedSlugs = new Set(stored.owned.map((o) => o.slug));
++  const fresh = petsUnlockedAt(totalRetentionMinutes).filter((c) => !ownedSlugs.has(c.slug));
++  if (fresh.length > 0) {
++    const iso = nowIso(nowMs);
++    stored = {
++      ...stored,
++      owned: [
++        ...stored.owned,
++        ...fresh.map((c): OwnedPet => ({ slug: c.slug, obtainedVia: 'retention', affection: 0, unlockedAt: iso, lastInteractedAt: iso })),
++      ],
++    };
++    writeStored(stored);
++  }
++  return { state: buildView(stored, nowMs), newlyUnlocked: fresh };
++}
++
+ export type CareResult =
+   | {
+       ok: true;
+@@ -394,7 +284,7 @@ export function performCareAction(
+   }
+   const action: CareActionType = actionRaw;
+   const rule = CARE_ACTIONS[action];
+-  let state = loadPetClubState(nowMs, rng);
++  let state = loadPetClubState(nowMs);
+   const p = state.profile;
+   if (state.owned.length === 0) {
+     return { ok: false, code: 'NO_PET', error: 'Chuồng chưa có bé nào để chăm sóc.' };
+@@ -419,7 +309,7 @@ export function performCareAction(
+     p.lastDecayAt,
+     nowSec,
+   );
+-  const vnState = getVietnamWindowState(nowMs);
++  const vnState = getVietnamClock(nowMs);
+   const streak = computeUpdatedStreak(p.lastCareVnDate, p.careStreak, p.bestStreak, vnState.vnDate);
+   const iso = nowIso(nowMs);
+   const nextProfile: StoredProfile = {
+@@ -429,7 +319,6 @@ export function performCareAction(
+     hydration: clampStat(decayed.hydration + rule.hydrationDelta),
+     happiness: clampStat(decayed.happiness + rule.happinessDelta),
+     affection: p.affection + rule.affectionGain,
+-    cycleCarePoints: p.cycleCarePoints + rule.carePoints,
+     carePointsTotal: p.carePointsTotal + rule.carePoints,
+     careStreak: streak.careStreak,
+     bestStreak: streak.bestStreak,
+@@ -481,7 +370,6 @@ export function recordHeartbeat(options: { nowMs?: number } = {}): HeartbeatResu
+     profile: {
+       ...p,
+       presenceSecondsTotal: p.presenceSecondsTotal + HEARTBEAT_STEP_SECONDS,
+-      cyclePresenceSeconds: p.cyclePresenceSeconds + HEARTBEAT_STEP_SECONDS,
+       affection: p.affection + 2,
+       lastHeartbeatAt: nowSec,
+       updatedAt: nowIso(nowMs),
+@@ -514,270 +402,3 @@ export function selectActivePet(petSlug: string, nowMs = Date.now()): SelectPetR
+   writeStored(stored);
+   return { ok: true, activePetSlug: cleanSlug, state: buildView(stored, nowMs) };
+ }
+-
+-export type BlindBoxMode = 'window' | 'pity_shards' | 'pity_streak';
+-
+-export interface BlindBoxCharacterPayload {
+-  slug: string;
+-  name: string;
+-  fullName: string;
+-  species: 'labubu' | 'pikachu';
+-  tier: PetRarityTier;
+-  tierLabel: string;
+-  accentColor: string;
+-  accentBg: string;
+-}
+-
+-export type BlindBoxResult =
+-  | {
+-      ok: true;
+-      mode: BlindBoxMode;
+-      windowId: GoldenWindowId | 'pity_shards' | 'pity_streak';
+-      character: BlindBoxCharacterPayload;
+-      isNew: boolean;
+-      shardsAwarded: number;
+-      streakMilestoneUsed: number | null;
+-      state: PetClubViewState;
+-    }
+-  | {
+-      ok: false;
+-      code:
+-        | 'INVALID_MODE'
+-        | 'PASS_REQUIRED'
+-        | 'WINDOW_CLOSED'
+-        | 'WINDOW_ALREADY_CLAIMED'
+-        | 'CYCLE_NOT_READY'
+-        | 'SHARDS_NOT_ENOUGH'
+-        | 'NO_STREAK_TICKET'
+-        | 'ALL_OWNED';
+-      error: string;
+-      missingPresenceSec?: number;
+-      missingCarePoints?: number;
+-      nextWindowInSec?: number;
+-      nextWindowName?: string;
+-    };
+-
+-function toCharacterPayload(entry: PetCharacterEntry): BlindBoxCharacterPayload {
+-  return {
+-    slug: entry.slug,
+-    name: entry.name,
+-    fullName: entry.fullName,
+-    species: entry.species,
+-    tier: entry.tier,
+-    tierLabel: RARITY_TIERS[entry.tier].label,
+-    accentColor: entry.accentColor,
+-    accentBg: entry.accentBg,
+-  };
+-}
+-
+-function newDrawId(): string {
+-  return `pcdraw_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`;
+-}
+-
+-export function openBlindBox(
+-  modeRaw: string,
+-  options: { nowMs?: number; rng?: () => number; petPass?: PetPassEntitlement | null } = {},
+-): BlindBoxResult {
+-  const nowMs = options.nowMs ?? Date.now();
+-  const iso = nowIso(nowMs);
+-  const rng = options.rng ?? secureRandomUnit;
+-  if (modeRaw !== 'window' && modeRaw !== 'pity_shards' && modeRaw !== 'pity_streak') {
+-    return { ok: false, code: 'INVALID_MODE', error: 'Chế độ xé túi mù không hợp lệ.' };
+-  }
+-  const mode: BlindBoxMode = modeRaw;
+-  let stored = loadPetClubState(nowMs, rng);
+-  const p = stored.profile;
+-  const ownedSet = new Set(stored.owned.map((o) => o.slug));
+-  const windowState = getVietnamWindowState(nowMs);
+-  const drawId = newDrawId();
+-
+-  if (mode === 'pity_shards') {
+-    if (p.mysteryShards < SHARDS_FOR_GUARANTEED_NEW) {
+-      return {
+-        ok: false,
+-        code: 'SHARDS_NOT_ENOUGH',
+-        error: `Cần đủ ${SHARDS_FOR_GUARANTEED_NEW} Mảnh Hộp Bí Ẩn (hiện có ${p.mysteryShards}).`,
+-      };
+-    }
+-    const picked = rollGuaranteedNewCharacter(ownedSet, rng);
+-    if (!picked) {
+-      return { ok: false, code: 'ALL_OWNED', error: 'Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!' };
+-    }
+-    stored = {
+-      profile: { ...p, mysteryShards: p.mysteryShards - SHARDS_FOR_GUARANTEED_NEW, pityCounter: 0, updatedAt: iso },
+-      owned: [
+-        ...stored.owned,
+-        { slug: picked.slug, obtainedVia: 'pity_shards', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
+-      ],
+-      draws: [
+-        ...stored.draws,
+-        {
+-          id: drawId,
+-          vnDate: windowState.vnDate,
+-          windowId: 'pity_shards',
+-          petSlug: picked.slug,
+-          rarityTier: picked.tier,
+-          isNew: true,
+-          shardsAwarded: 0,
+-          createdAt: iso,
+-        },
+-      ],
+-    };
+-    writeStored(stored);
+-    return {
+-      ok: true,
+-      mode,
+-      windowId: 'pity_shards',
+-      character: toCharacterPayload(picked),
+-      isNew: true,
+-      shardsAwarded: 0,
+-      streakMilestoneUsed: null,
+-      state: buildView(stored, nowMs),
+-    };
+-  }
+-
+-  if (mode === 'pity_streak') {
+-    const available = unclaimedStreakMilestones(p.bestStreak, p.claimedStreakMilestones);
+-    if (available.length === 0) {
+-      return {
+-        ok: false,
+-        code: 'NO_STREAK_TICKET',
+-        error: 'Chưa có vé thưởng chuỗi chăm sóc (đạt 3 / 7 / 14 ngày liên tiếp để mở).',
+-      };
+-    }
+-    const picked = rollGuaranteedNewCharacter(ownedSet, rng);
+-    if (!picked) {
+-      return { ok: false, code: 'ALL_OWNED', error: 'Bạn đã sưu tập trọn bộ nhân vật Labubu & Pikachu!' };
+-    }
+-    const milestoneUsed = available[0];
+-    stored = {
+-      profile: {
+-        ...p,
+-        claimedStreakMilestones: [...p.claimedStreakMilestones, milestoneUsed].sort((a, b) => a - b),
+-        pityCounter: 0,
+-        updatedAt: iso,
+-      },
+-      owned: [
+-        ...stored.owned,
+-        { slug: picked.slug, obtainedVia: 'pity_streak', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
+-      ],
+-      draws: [
+-        ...stored.draws,
+-        {
+-          id: drawId,
+-          vnDate: windowState.vnDate,
+-          windowId: 'pity_streak',
+-          petSlug: picked.slug,
+-          rarityTier: picked.tier,
+-          isNew: true,
+-          shardsAwarded: 0,
+-          createdAt: iso,
+-        },
+-      ],
+-    };
+-    writeStored(stored);
+-    return {
+-      ok: true,
+-      mode,
+-      windowId: 'pity_streak',
+-      character: toCharacterPayload(picked),
+-      isNew: true,
+-      shardsAwarded: 0,
+-      streakMilestoneUsed: milestoneUsed,
+-      state: buildView(stored, nowMs),
+-    };
+-  }
+-
+-  if (!windowState.activeWindow) {
+-    return {
+-      ok: false,
+-      code: 'WINDOW_CLOSED',
+-      error: `Chưa tới khung giờ vàng. Khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel} giờ VN).`,
+-      nextWindowInSec: windowState.nextWindowInSec,
+-      nextWindowName: windowState.nextWindow.name,
+-    };
+-  }
+-  const activeWin = windowState.activeWindow;
+-  const viewBefore = buildView(stored, nowMs);
+-  if (viewBefore.todayClaimedWindows.includes(activeWin.id)) {
+-    return {
+-      ok: false,
+-      code: 'WINDOW_ALREADY_CLAIMED',
+-      error: `Bạn đã xé ${activeWin.name} hôm nay rồi. Hẹn khung kế tiếp: ${windowState.nextWindow.name} (${windowState.nextWindow.timeRangeLabel}).`,
+-      nextWindowInSec: windowState.nextWindowInSec,
+-      nextWindowName: windowState.nextWindow.name,
+-    };
+-  }
+-  if (
+-    !isPetPassActive(options.petPass ?? null, nowMs) &&
+-    viewBefore.todayClaimedWindows.length >= FREE_WINDOW_PULLS_PER_DAY
+-  ) {
+-    return {
+-      ok: false,
+-      code: 'PASS_REQUIRED',
+-      error: 'Gói Free đã xé lượt hôm nay. Mở VIP Care Pass để xé đủ 3 khung giờ vàng mỗi ngày.',
+-    };
+-  }
+-  const cycleReq = cycleRequirementsForOwnedCount(stored.owned.length);
+-  const missingPresenceSec = Math.max(0, cycleReq.presenceSeconds - p.cyclePresenceSeconds);
+-  const missingCarePoints = Math.max(0, cycleReq.carePoints - p.cycleCarePoints);
+-  if (missingPresenceSec > 0 || missingCarePoints > 0) {
+-    return {
+-      ok: false,
+-      code: 'CYCLE_NOT_READY',
+-      error: 'Chưa đủ điều kiện chu kỳ chuồng nuôi để xé túi mù khung giờ này.',
+-      missingPresenceSec,
+-      missingCarePoints,
+-    };
+-  }
+-
+-  const rolled = rollBlindBoxCharacter(activeWin.id, rng);
+-  const isNew = !ownedSet.has(rolled.slug);
+-  const shardsAwarded = isNew ? 0 : RARITY_TIERS[rolled.tier].duplicateShards;
+-  const draw: DrawRecord = {
+-    id: drawId,
+-    vnDate: windowState.vnDate,
+-    windowId: activeWin.id,
+-    petSlug: rolled.slug,
+-    rarityTier: rolled.tier,
+-    isNew,
+-    shardsAwarded,
+-    createdAt: iso,
+-  };
+-  if (isNew) {
+-    stored = {
+-      profile: { ...p, cyclePresenceSeconds: 0, cycleCarePoints: 0, pityCounter: 0, updatedAt: iso },
+-      owned: [
+-        ...stored.owned,
+-        { slug: rolled.slug, obtainedVia: 'blindbox', copies: 1, affection: 0, unlockedAt: iso, lastInteractedAt: iso },
+-      ],
+-      draws: [...stored.draws, draw],
+-    };
+-  } else {
+-    stored = {
+-      profile: {
+-        ...p,
+-        cyclePresenceSeconds: 0,
+-        cycleCarePoints: 0,
+-        mysteryShards: p.mysteryShards + shardsAwarded,
+-        pityCounter: p.pityCounter + 1,
+-        updatedAt: iso,
+-      },
+-      owned: stored.owned.map((o) =>
+-        o.slug === rolled.slug ? { ...o, copies: o.copies + 1, lastInteractedAt: iso } : o,
+-      ),
+-      draws: [...stored.draws, draw],
+-    };
+-  }
+-  writeStored(stored);
+-  return {
+-    ok: true,
+-    mode,
+-    windowId: activeWin.id,
+-    character: toCharacterPayload(rolled),
+-    isNew,
+-    shardsAwarded,
+-    streakMilestoneUsed: null,
+-    state: buildView(stored, nowMs),
+-  };
+-}
+diff --git a/src/lib/polarClient.ts b/src/lib/polarClient.ts
+index 95ed045..2488116 100644
+--- a/src/lib/polarClient.ts
++++ b/src/lib/polarClient.ts
+@@ -22,7 +22,7 @@ export interface PolarStatusResponse {
+ const POLAR_STATUS_FALLBACK: PolarStatusResponse = {
+   enabled: false,
+   env: 'sandbox',
+-  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false, 'petclub-half-year': false, 'petclub-full-year': false },
++  products: { monthly: false, yearly: false, 'pack-3': false, student: false, lifetime: false, 'daily-limit': false },
+   missing: ['POLAR_ACCESS_TOKEN'],
+   vietqr: { configured: false, bankBin: '', accountNumber: '', accountName: '' },
+ };
+diff --git a/src/lib/polarConfig.ts b/src/lib/polarConfig.ts
+index 26e9e7a..43ba9ec 100644
+--- a/src/lib/polarConfig.ts
++++ b/src/lib/polarConfig.ts
+@@ -19,7 +19,7 @@
+  *   POLAR_API_BASE_URL        optional override (testing / self-hosted mocks)
+  */
+ 
+-export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
++export type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
+ 
+ export interface PolarReadiness {
+   enabled: boolean;
+@@ -73,10 +73,6 @@ export function getPolarProductId(planId: PolarPlanId): string {
+       return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+     case 'daily-limit':
+       return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+-    case 'petclub-half-year':
+-      return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
+-    case 'petclub-full-year':
+-      return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
+     default:
+       return '';
+   }
+@@ -89,8 +85,6 @@ const PRODUCT_ENV_NAMES: Record<PolarPlanId, string> = {
+   student: 'POLAR_PRODUCT_STUDENT',
+   lifetime: 'POLAR_PRODUCT_LIFETIME',
+   'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+-  'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR',
+-  'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
+ };
+ 
+ /**
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 5d8a056..bbd2319 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -814,9 +814,9 @@ export function resolveRouteSeoMeta(
+   if (tab === 'pet-club') {
+     const petClubUrl = `${origin}/pet-club`;
+     return {
+-      title: 'Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote',
++      title: 'Nuôi Labubu & Pikachu pixel miễn phí – Labubu & Pikachu Club | PinNote',
+       description:
+-        'Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm. Free online Labubu blind-bag pet camp on shday.app.',
++        'Trại nuôi thú pixel Labubu & Pikachu miễn phí: chăm bé, tích độ thân thiết và mở khóa đủ 38 nhân vật theo mốc thời gian chơi Word Break công khai — không bốc thăm, không trả phí. Free Labubu & Pikachu pixel pet camp on shday.app.',
+       canonicalPath: '/pet-club',
+       indexable: true,
+       ogType: 'website',
+@@ -825,13 +825,13 @@ export function resolveRouteSeoMeta(
+         {
+           '@type': 'WebApplication',
+           '@id': `${petClubUrl}#app`,
+-          name: 'Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí',
++          name: 'Labubu & Pikachu Club — Nuôi thú pixel miễn phí',
+           url: petClubUrl,
+           applicationCategory: 'GameApplication',
+           operatingSystem: 'Any',
+           inLanguage: ['vi', 'en'],
+           description:
+-            'Trại nuôi thú ảo và xé túi mù nhân vật pixel art Labubu & Pikachu hiếm theo 3 khung giờ vàng UTC+7 trên shday.app.',
++            'Trại nuôi thú ảo pixel art Labubu & Pikachu miễn phí, mở khóa nhân vật theo mốc thời gian chơi Word Break trên shday.app.',
+         },
+         {
+           '@type': 'BreadcrumbList',
+diff --git a/src/lib/wordBreakScore.ts b/src/lib/wordBreakScore.ts
+index 370e010..28bfc15 100644
+--- a/src/lib/wordBreakScore.ts
++++ b/src/lib/wordBreakScore.ts
+@@ -1,6 +1,6 @@
+ /**
+  * Word Break lifetime score system — points are accumulated and PERSISTED
+- * per account so they can feed the Labubu Blind Box odds.
++ * per account (display/bragging only; they never affect any unlock odds).
+  *
+  * Storage contract:
+  * - Logged-in users (any tier incl. Free): keyed by Google `sub`.
+@@ -10,8 +10,7 @@
+  * - Legacy migration: the pre-existing global `pinnote_wordbreak_v1` score
+  *   seeds a freshly created per-account record exactly once.
+  *
+- * Points never decrease. The Blind Box boost derived from them is capped
+- * (see `computeWordBreakBoost`), so farming Word Break helps — within bounds.
++ * Points never decrease.
+  */
+ 
+ export interface WordBreakScoreRecord {
+@@ -131,43 +130,3 @@ export function recordWordBreakPoints(
+   saveWordBreakScoreRecord(next);
+   return next;
+ }
+-
+-export interface WordBreakBoostTier {
+-  minPoints: number;
+-  /** Percentage points shifted from COMMON toward rarer Blind Box drops. */
+-  bonusPercent: number;
+-}
+-
+-/** Lifetime-points tiers for the Blind Box rare-drop boost (capped at +40). */
+-export const WORD_BREAK_BOOST_TIERS: readonly WordBreakBoostTier[] = [
+-  { minPoints: 0, bonusPercent: 0 },
+-  { minPoints: 500, bonusPercent: 4 },
+-  { minPoints: 1000, bonusPercent: 8 },
+-  { minPoints: 2500, bonusPercent: 12 },
+-  { minPoints: 5000, bonusPercent: 16 },
+-  { minPoints: 10000, bonusPercent: 22 },
+-  { minPoints: 25000, bonusPercent: 30 },
+-  { minPoints: 50000, bonusPercent: 40 },
+-] as const;
+-
+-export function computeWordBreakBoost(lifetimePoints: number): {
+-  bonusPercent: number;
+-  tierMinPoints: number;
+-  nextTierMinPoints: number | null;
+-  pointsToNext: number | null;
+-} {
+-  const points = Math.max(0, Math.floor(lifetimePoints));
+-  let current = WORD_BREAK_BOOST_TIERS[0];
+-  let next: WordBreakBoostTier | null = null;
+-  for (const tier of WORD_BREAK_BOOST_TIERS) {
+-    if (points >= tier.minPoints) current = tier;
+-  }
+-  const idx = WORD_BREAK_BOOST_TIERS.indexOf(current);
+-  next = idx + 1 < WORD_BREAK_BOOST_TIERS.length ? WORD_BREAK_BOOST_TIERS[idx + 1] : null;
+-  return {
+-    bonusPercent: current.bonusPercent,
+-    tierMinPoints: current.minPoints,
+-    nextTierMinPoints: next ? next.minPoints : null,
+-    pointsToNext: next ? Math.max(0, next.minPoints - points) : null,
+-  };
+-}
+diff --git a/src/types/admin.ts b/src/types/admin.ts
+index 42c943b..d8f90d9 100644
+--- a/src/types/admin.ts
++++ b/src/types/admin.ts
+@@ -75,7 +75,6 @@ export interface AdminUserRecord {
+   gender?: string;
+   location?: string;
+   labubuCount: number;
+-  blindBoxTickets: number;
+   status: 'Active' | 'Locked';
+   joinedAt: string; // YYYY-MM-DD
+   lastActiveAt?: string; // ISO or YYYY-MM-DD HH:mm
+@@ -172,21 +171,12 @@ export interface TechNoteEntry {
+ export interface FeatureFlags {
+   wordscapesMiniGame: boolean;
+   labubuPetCuddle: boolean;
+-  lifetimeBlindBoxGoldenWindows: boolean;
+   publicRegistration: boolean;
+   maintenanceMode: boolean;
+ }
+ 
+-export interface GoldenWindowSlot {
+-  id: string;
+-  label: string;
+-  startTime: string; // HH:mm
+-  endTime: string; // HH:mm
+-}
+-
+ export interface GameEconomyConfig {
+   minutesPerLabubu: number;
+-  goldenWindows: GoldenWindowSlot[];
+ }
+ 
+ export interface AnalyticsConfig {
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index d74395f..b98f0af 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-12T11:29:33.199Z",
++  "generatedAt": "2026-12-12T13:12:40.578Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "6a115f133c89",
+-  "contentHash": "76e0bd0c88e6582a"
++  "commitSha": "824bdfd9fbbe",
++  "contentHash": "df57f206dae67020"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T11:29:33.199Z\nSync Mode: MANUAL\nCommit SHA: 6a115f133c89\nScope: LOCAL + GLOBAL\nContent Hash: 76e0bd0c88e6582a\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PETCLUB_FULL_YEAR, POLAR_PRODUCT_PETCLUB_HALF_YEAR, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-12T13:12:40.578Z\nSync Mode: MANUAL\nCommit SHA: 824bdfd9fbbe\nScope: LOCAL + GLOBAL\nContent Hash: df57f206dae67020\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n  /orangev2 -> /admin/api/architecture (301)\n  /orangev2/ -> /admin/api/architecture (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN\n\nD1 tables (pinnotedb)\n---------------------\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n```\n";
+diff --git a/worker/index.ts b/worker/index.ts
+index 720405b..3daec7c 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -84,8 +84,6 @@ export interface Env {
+   POLAR_PRODUCT_LIFETIME?: string;
+   POLAR_PRODUCT_PACK_3?: string;
+   POLAR_PRODUCT_DAILY_LIMIT?: string;
+-  POLAR_PRODUCT_PETCLUB_HALF_YEAR?: string;
+-  POLAR_PRODUCT_PETCLUB_FULL_YEAR?: string;
+   POLAR_CHECKOUT_LINK_MONTHLY?: string;
+   POLAR_CHECKOUT_LINK_YEARLY?: string;
+   POLAR_CHECKOUT_LINK_PACK_3?: string;
+@@ -393,13 +391,12 @@ async function handleMedia(request: Request, env: Env, url: URL): Promise<Respon
+ }
+ 
+ // --- Polar.sh card payments (Pages-native port of server.ts; env-gated) ---
+-type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit' | 'petclub-half-year' | 'petclub-full-year';
+-const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit', 'petclub-half-year', 'petclub-full-year'];
++type PolarPlanId = 'monthly' | 'yearly' | 'pack-3' | 'student' | 'lifetime' | 'daily-limit';
++const POLAR_PLAN_IDS: PolarPlanId[] = ['monthly', 'yearly', 'pack-3', 'student', 'lifetime', 'daily-limit'];
+ const POLAR_PLAN_TIER: Record<PolarPlanId, string> = {
+   monthly: 'Pro Monthly', yearly: 'Pro Yearly', 'pack-3': 'Pro Yearly', student: 'Pro Yearly', lifetime: 'Lifetime', 'daily-limit': 'Pro Monthly',
+-  'petclub-half-year': 'Pet Club · 180 days', 'petclub-full-year': 'Pet Club · 365 days',
+ };
+-const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1, 'petclub-half-year': 14, 'petclub-full-year': 24 };
++const POLAR_PLAN_AMOUNT: Record<PolarPlanId, number> = { monthly: 5, yearly: 48, 'pack-3': 60, student: 18, lifetime: 99, 'daily-limit': 1 };
+ 
+ // PRM-153: entitlement resolution straight from D1 — the single source of
+ // truth shared by /api/auth/me, the vault writer and the sync endpoints.
+@@ -435,38 +432,13 @@ async function resolveEntitlement(db: D1Database, who: Identity): Promise<Entitl
+   return { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+ }
+ 
+-interface PetPassInfo {
+-  active: boolean;
+-  planId: string | null;
+-  expiresAt: string | null;
+-}
+-const PET_PASS_SQL = `SELECT plan_id, expires_at FROM polar_payments
+-  WHERE status = 'paid' AND granted = 1 AND revoked_at IS NULL
+-    AND plan_id IN ('petclub-half-year', 'petclub-full-year')
+-    AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))`;
+-async function resolvePetPass(db: D1Database, who: Identity): Promise<PetPassInfo> {
+-  if (who.isAdmin) return { active: true, planId: null, expiresAt: null };
+-  const orderBy = ' ORDER BY (expires_at IS NOT NULL), expires_at DESC, created_at DESC LIMIT 1';
+-  let row = await db.prepare(`${PET_PASS_SQL} AND google_sub = ?${orderBy}`).bind(who.sub)
+-    .first<{ plan_id: string; expires_at: string | null }>();
+-  if (!row && who.emailVerified && who.email) {
+-    row = await db.prepare(`${PET_PASS_SQL} AND lower(user_email) = ?${orderBy}`).bind(who.email)
+-      .first<{ plan_id: string; expires_at: string | null }>();
+-  }
+-  if (row) return { active: true, planId: row.plan_id, expiresAt: row.expires_at };
+-  return { active: false, planId: null, expiresAt: null };
+-}
+-
+ // Expiry per plan (PRM-153): the $1 flash plan ends at the daily-limit
+ // window end (never lifetime); monthly renews extend from the current
+ // expiry when still valid, otherwise from now.
+ function polarExpiresAt(planId: PolarPlanId, now: Date, existingExpiresAt?: string | null): string | null {
+   if (planId === 'lifetime') return null;
+   if (planId === 'daily-limit') return new Date(DAILY_LIMIT_WINDOW_END_ISO).toISOString();
+-  const days = planId === 'monthly' ? 32
+-    : planId === 'petclub-half-year' ? 180
+-    : planId === 'petclub-full-year' ? 365
+-    : 370;
++  const days = planId === 'monthly' ? 32 : 370;
+   const existing = existingExpiresAt ? Date.parse(existingExpiresAt) : NaN;
+   const base = Number.isFinite(existing) && existing > now.getTime() ? existing : now.getTime();
+   return new Date(base + days * 86_400_000).toISOString();
+@@ -480,8 +452,6 @@ function polarProductId(env: Env, planId: PolarPlanId): string {
+     case 'student': return env.POLAR_PRODUCT_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_PRODUCT_LIFETIME?.trim() ?? '';
+     case 'daily-limit': return env.POLAR_PRODUCT_DAILY_LIMIT?.trim() ?? '';
+-    case 'petclub-half-year': return env.POLAR_PRODUCT_PETCLUB_HALF_YEAR?.trim() ?? '';
+-    case 'petclub-full-year': return env.POLAR_PRODUCT_PETCLUB_FULL_YEAR?.trim() ?? '';
+   }
+ }
+ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+@@ -492,8 +462,6 @@ function polarCheckoutLink(env: Env, planId: PolarPlanId): string {
+     case 'student': return env.POLAR_CHECKOUT_LINK_STUDENT?.trim() ?? '';
+     case 'lifetime': return env.POLAR_CHECKOUT_LINK_LIFETIME?.trim() ?? '';
+     case 'daily-limit': return env.POLAR_CHECKOUT_LINK_DAILY_LIMIT?.trim() ?? '';
+-    case 'petclub-half-year': return '';
+-    case 'petclub-full-year': return '';
+   }
+ }
+ function polarPlanFromProductId(env: Env, productId: string): PolarPlanId | '' {
+@@ -508,7 +476,6 @@ function polarReadiness(env: Env) {
+   const envNames: Record<PolarPlanId, string> = {
+     monthly: 'POLAR_PRODUCT_PRO_MONTHLY', yearly: 'POLAR_PRODUCT_PRO_YEARLY',
+     'pack-3': 'POLAR_PRODUCT_PACK_3', student: 'POLAR_PRODUCT_STUDENT', lifetime: 'POLAR_PRODUCT_LIFETIME', 'daily-limit': 'POLAR_PRODUCT_DAILY_LIMIT',
+-    'petclub-half-year': 'POLAR_PRODUCT_PETCLUB_HALF_YEAR', 'petclub-full-year': 'POLAR_PRODUCT_PETCLUB_FULL_YEAR',
+   };
+   const products = {} as Record<PolarPlanId, boolean>;
+   const checkoutLinks = {} as Partial<Record<PolarPlanId, string>>;
+@@ -1070,7 +1037,7 @@ async function handlePolarCheckout(request: Request, env: Env): Promise<Response
+       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+       body: JSON.stringify({
+         products: [productId],
+-        success_url: `${appBase}${planId.startsWith('petclub-') ? '/pet-club' : '/checkout'}?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
++        success_url: `${appBase}/checkout?status=success&plan=${planId}&checkout_id={CHECKOUT_ID}`,
+         customer_email: who.email,
+         external_customer_id: who.sub,
+         metadata: { sub: who.sub, google_id: who.sub, user_id: who.sub, plan_id: planId, pricing_plan_id: planId },
+@@ -1193,6 +1160,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   const productId = str(data.product_id) || (Array.isArray(data.products) && typeof data.products[0] === 'string' ? String(data.products[0]) : '');
+   const planIdRaw = str(metadata.plan_id) || str(metadata.pricing_plan_id) || pending?.plan_id || polarPlanFromProductId(env, productId);
+   const planId = (POLAR_PLAN_IDS.includes(planIdRaw as PolarPlanId) ? planIdRaw : '') as PolarPlanId | '';
++  // Retired or unknown product (e.g. an archived Polar product): acknowledge
++  // the event but never grant, and never fall through to the plan-less
++  // revoke below (that would strip unrelated PinNote Pro grants).
++  const unknownProduct = !planId && (Boolean(planIdRaw) || Boolean(productId && !polarPlanFromProductId(env, productId)));
+   const isPaid = eventType === 'order.paid' || eventType === 'checkout.succeeded' || eventType === 'subscription.active'
+     || (eventType === 'order.created' && data.status === 'paid')
+     || (eventType === 'checkout.updated' && data.status === 'succeeded');
+@@ -1241,11 +1212,11 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+         gate: null,
+         planId: monetizationPlanId(planId),
+         provider: 'polar',
+-        route: planId.startsWith('petclub-') ? '/pet-club' : '/checkout',
++        route: '/checkout',
+         metaJson: sanitiseMonetizationMeta({ amount_usd: amountUsd }),
+       });
+     } catch { return dbFailed(); }
+-  } else if (db && sub && (isRevoked || isRefunded)) {
++  } else if (db && sub && !unknownProduct && (isRevoked || isRefunded)) {
+     try {
+       const newStatus = isRefunded ? 'refunded' : 'revoked';
+       if (planId) {
+@@ -1575,7 +1546,7 @@ async function requireAdmin(request: Request, env: Env): Promise<Response | null
+ const MONETIZATION_CLIENT_EVENTS = new Set(['paywall_impression', 'paywall_click', 'checkout_start', 'trial_expire']);
+ const MONETIZATION_ALL_EVENTS = new Set([...MONETIZATION_CLIENT_EVENTS, 'checkout_complete', 'trial_redeem']);
+ const MONETIZATION_GATES = new Set(['focus', 'themes', 'snapshot', 'api', 'pdf', 'note_limit', 'ads']);
+-const MONETIZATION_PLANS = new Set(['monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit', 'petclub-half', 'petclub-full']);
++const MONETIZATION_PLANS = new Set(['monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit']);
+ const MONETIZATION_PROVIDERS = new Set(['polar', 'vietqr', 'retention']);
+ const MONETIZATION_META_DENY = /email|ip|card|token|secret|password|passwd|name|phone/i;
+ 
+@@ -1586,8 +1557,7 @@ function monetizationSafeId(value: unknown): string | null {
+ 
+ function monetizationPlanId(value: unknown): string | null {
+   const s = typeof value === 'string' ? value.trim() : '';
+-  const normalized = s === 'petclub-half-year' ? 'petclub-half' : s === 'petclub-full-year' ? 'petclub-full' : s;
+-  return MONETIZATION_PLANS.has(normalized) ? normalized : null;
++  return MONETIZATION_PLANS.has(s) ? s : null;
+ }
+ 
+ function sanitiseMonetizationMeta(value: unknown): string | null {
+@@ -3263,18 +3233,10 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+   let entitlement: EntitlementInfo = isAdmin
+     ? { isPro: true, planId: null, planTier: 'admin', source: 'admin', expiresAt: null }
+     : { isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null };
+-  let petPass: PetPassInfo = isAdmin
+-    ? { active: true, planId: null, expiresAt: null }
+-    : { active: false, planId: null, expiresAt: null };
+-  // PRM-163: entitlement + pet-pass are independent reads - run them in
+-  // parallel instead of serial D1 round-trips on every auth hydration.
+-  // Each keeps its fail-closed catch (errors degrade to free, never pro).
++  // Fail-closed: a D1 error degrades to free, never pro.
+   if (env.PINNOTE_DB && !isAdmin) {
+-    const db = env.PINNOTE_DB;
+-    [entitlement, petPass] = await Promise.all([
+-      resolveEntitlement(db, who).catch((): EntitlementInfo => ({ isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null })),
+-      resolvePetPass(db, who).catch((): PetPassInfo => ({ active: false, planId: null, expiresAt: null })),
+-    ]);
++    entitlement = await resolveEntitlement(env.PINNOTE_DB, who)
++      .catch((): EntitlementInfo => ({ isPro: false, planId: null, planTier: null, source: 'free', expiresAt: null }));
+   }
+   const isPro = entitlement.isPro;
+   const role = isAdmin ? 'admin' : isPro ? 'pro' : 'free';
+@@ -3286,7 +3248,7 @@ async function handleAuthMe(request: Request, env: Env): Promise<Response> {
+     authenticated: true,
+     user: { id: who.sub, email: who.email, name: who.name || who.email.split('@')[0] || '' },
+     role,
+-    entitlement: { ...entitlement, petPass },
++    entitlement,
+     permissions: { isAdmin, isPro: isPro || isAdmin, zones },
+     verifiedAt: Date.now(),
+   });
+diff --git a/wrangler.jsonc b/wrangler.jsonc
+index 5a78a5c..bdc3484 100644
+--- a/wrangler.jsonc
++++ b/wrangler.jsonc
+@@ -21,9 +21,6 @@
+     "POLAR_PRODUCT_LIFETIME": "d2419ee8-dcc9-4f96-adea-5b61ce7df329",
+     // Daily Limit $1: flash-sale window only (see DAILY_LIMIT_WINDOW_END_ISO in src/lib/promoCodes.ts); checkout sessions are server-gated to that window.
+     "POLAR_PRODUCT_DAILY_LIMIT": "e0c35a1f-3746-4b94-9bca-2f085637663a",
+-    // Pet Club VIP Care Pass (one-time, PRM-161): $14 / 180 days, $24 / 365 days.
+-    "POLAR_PRODUCT_PETCLUB_HALF_YEAR": "ca449a90-648b-488e-bc60-22152269c5d2",
+-    "POLAR_PRODUCT_PETCLUB_FULL_YEAR": "e15f7240-1875-4719-829d-66e9cd465bea",
+     "POLAR_CHECKOUT_LINK_MONTHLY": "https://buy.polar.sh/polar_cl_SipwsY7JRsWebO9MVawP4cYmHpK131HOuWQ3b1RevWN",
+     "POLAR_CHECKOUT_LINK_YEARLY": "https://buy.polar.sh/polar_cl_sogYrHW7oOGE7iT3cOjWyoq655RvaJv418VSe0NpsD8",
+     "POLAR_CHECKOUT_LINK_PACK_3": "https://buy.polar.sh/polar_cl_xlICzRFRor7igX30s6VTzoIswuzLm2speYqGO0a14Wb",
+````
+
 ## [prm-232-cls-header-hotfix] Hotfix CLS: header hiện đúng tài khoản ngay lần vẽ đầu, bỏ khối trống 40px đẩy trang [PRM-232]
 <!-- coding-task id=prm-232-cls-header-hotfix -->
 

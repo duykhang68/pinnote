@@ -263,8 +263,6 @@ STT	File	Line	English	Vietnamese	Note
 262	src/components/admin/AdminChangelogTechOps.tsx	592	Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.	Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.	label-object {vi,en}
 263	src/components/admin/AdminChangelogTechOps.tsx	596	Labubu Pet Cuddle & Retention Rewards	Âu yếm Labubu & phần thưởng giữ chân	label-object {vi,en}
 264	src/components/admin/AdminChangelogTechOps.tsx	597	Enables Labubu unlock counter and cuddle reward notifications.	Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.	label-object {vi,en}
-265	src/components/admin/AdminChangelogTechOps.tsx	601	Lifetime Blind Box Golden Windows	Cửa sổ giờ vàng Blind Box trọn đời	label-object {vi,en}
-266	src/components/admin/AdminChangelogTechOps.tsx	602	Activates scheduled daily drop windows for Lifetime members.	Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.	label-object {vi,en}
 267	src/components/admin/AdminChangelogTechOps.tsx	606	Public License & Sign-Up Flow	Đăng ký & luồng cấp phép công khai	label-object {vi,en}
 268	src/components/admin/AdminChangelogTechOps.tsx	607	Allows new visitors to register accounts and submit Pro upgrade orders.	Cho phép khách mới đăng ký tài khoản và gửi đơn nâng cấp Pro.	label-object {vi,en}
 269	src/components/admin/AdminChangelogTechOps.tsx	611	Maintenance Mode Kill-Switch	Công tắc dừng bảo trì	label-object {vi,en}
@@ -274,18 +272,12 @@ STT	File	Line	English	Vietnamese	Note
 273	src/components/admin/AdminChangelogTechOps.tsx	648	Could not read backup JSON file.	Không đọc được file sao lưu JSON.	pick({vi,en})
 274	src/components/admin/AdminChangelogTechOps.tsx	661	Feature Flags & Maintenance Kill-Switch	Feature Flags & công tắc dừng bảo trì	pick({vi,en})
 275	src/components/admin/AdminChangelogTechOps.tsx	663	LIVE RUNTIME	ĐANG CHẠY TRỰC TIẾP	pick({vi,en})
-276	src/components/admin/AdminChangelogTechOps.tsx	714	Game Economy & Golden-Hour Tuning	Điều chỉnh kinh tế game & giờ vàng	pick({vi,en})
 277	src/components/admin/AdminChangelogTechOps.tsx	717	RETENTION ENGINE	ĐỘNG CƠ GIỮ CHÂN	pick({vi,en})
 278	src/components/admin/AdminChangelogTechOps.tsx	724	Retention Threshold (Minutes per Labubu Unlock)	Ngưỡng giữ chân (số phút mỗi lần mở khoá Labubu)	pick({vi,en})
 279	src/components/admin/AdminChangelogTechOps.tsx	737	Minutes per Labubu unlock	Số phút mỗi lần mở khoá Labubu	pick({vi,en})
 280	src/components/admin/AdminChangelogTechOps.tsx	741	5m (Fast)	5 phút (Nhanh)	pick({vi,en})
 281	src/components/admin/AdminChangelogTechOps.tsx	742	30m (Balanced)	30 phút (Cân bằng)	pick({vi,en})
 282	src/components/admin/AdminChangelogTechOps.tsx	743	120m (Strict)	120 phút (Chặt)	pick({vi,en})
-283	src/components/admin/AdminChangelogTechOps.tsx	750	Daily Lifetime Blind Box Golden Windows (Local Time)	Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)	pick({vi,en})
-284	src/components/admin/AdminChangelogTechOps.tsx	761	Golden window label	Nhãn cửa sổ giờ vàng	pick({vi,en})
-285	src/components/admin/AdminChangelogTechOps.tsx	768	Golden window start time	Giờ bắt đầu cửa sổ giờ vàng	pick({vi,en})
-286	src/components/admin/AdminChangelogTechOps.tsx	778	Golden window end time	Giờ kết thúc cửa sổ giờ vàng	pick({vi,en})
-287	src/components/admin/AdminChangelogTechOps.tsx	789	Apply Economy & Golden Windows	Áp dụng kinh tế & cửa sổ giờ vàng	pick({vi,en})
 288	src/components/admin/AdminChangelogTechOps.tsx	798	System Audit Log & Full JSON State Backup	Nhật ký kiểm toán hệ thống & sao lưu JSON đầy đủ	pick({vi,en})
 289	src/components/admin/AdminChangelogTechOps.tsx	805	Exported full Admin JSON database backup.	Đã xuất file sao lưu JSON Admin đầy đủ.	pick({vi,en})
 290	src/components/admin/AdminChangelogTechOps.tsx	810	Export JSON	Xuất JSON	pick({vi,en}); glossary: Export → Xuất dữ liệu

@@ -2,7 +2,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import { getUiTranslation } from '../../lib/uiTranslations';
 import {
   Check,
-  Clock,
   Copy,
   Download,
   ExternalLink,
@@ -579,7 +578,6 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
     adminState.gameEconomy.minutesPerLabubu
   );
-  const [windows, setWindows] = useState(adminState.gameEconomy.goldenWindows);
 
   const flagDefinitions: Array<{
     key: keyof FeatureFlags;
@@ -596,11 +594,6 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
       key: 'labubuPetCuddle',
       label: { vi: 'Âu yếm Labubu & phần thưởng giữ chân', en: 'Labubu Pet Cuddle & Retention Rewards' },
       desc: { vi: 'Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.', en: 'Enables Labubu unlock counter and cuddle reward notifications.' },
-    },
-    {
-      key: 'lifetimeBlindBoxGoldenWindows',
-      label: { vi: 'Cửa sổ giờ vàng Blind Box trọn đời', en: 'Lifetime Blind Box Golden Windows' },
-      desc: { vi: 'Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.', en: 'Activates scheduled daily drop windows for Lifetime members.' },
     },
     {
       key: 'publicRegistration',
@@ -621,16 +614,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
     setMinutesPerLabubu(clamped);
     onUpdateEconomy({
       minutesPerLabubu: clamped,
-      goldenWindows: windows,
     });
-  };
-
-  const handleWindowChange = (
-    id: string,
-    field: 'label' | 'startTime' | 'endTime',
-    value: string
-  ) => {
-    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, [field]: value } : w)));
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -704,7 +688,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
         </div>
       </div>
 
-      {/* 2. Game Economy & Golden-Hour Tuning */}
+      {/* 2. Game Economy Tuning */}
       <form
         onSubmit={handleSaveEconomy}
         className="bg-white border border-[#DADCE0] p-3.5 space-y-3"
@@ -712,7 +696,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
         <div className="flex items-center justify-between pb-2 border-b border-[#DADCE0]">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#202124]">
             <Sliders className="w-4 h-4 text-[#4285F4]" />
-            <span>{pick({ vi: 'Điều chỉnh kinh tế game & giờ vàng', en: 'Game Economy & Golden-Hour Tuning' })}</span>
+            <span>{pick({ vi: 'Điều chỉnh kinh tế game', en: 'Game Economy Tuning' })}</span>
           </div>
           <span className="px-1.5 py-0.5 bg-[#FBBC05] text-[#202124] font-mono-num text-[10px] font-bold">
             {pick({ vi: 'ĐỘNG CƠ GIỮ CHÂN', en: 'RETENTION ENGINE' })}
@@ -745,49 +729,11 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="text-[11px] font-bold text-[#202124] inline-flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-[#FBBC05]" />
-            <span>{pick({ vi: 'Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)', en: 'Daily Lifetime Blind Box Golden Windows (Local Time)' })}</span>
-          </div>
-          {windows.map((w) => (
-            <div
-              key={w.id}
-              className="grid grid-cols-12 gap-1.5 items-center bg-[#F8F9FA] border border-[#DADCE0] p-2"
-            >
-              <input
-                type="text"
-                value={w.label}
-                onChange={(e) => handleWindowChange(w.id, 'label', e.target.value)}
-                aria-label={pick({ vi: 'Nhãn cửa sổ giờ vàng', en: 'Golden window label' })}
-                className="col-span-5 min-h-[32px] px-2 text-xs font-semibold bg-white border border-[#DADCE0]"
-              />
-              <input
-                type="time"
-                value={w.startTime}
-                onChange={(e) => handleWindowChange(w.id, 'startTime', e.target.value)}
-                aria-label={pick({ vi: 'Giờ bắt đầu cửa sổ giờ vàng', en: 'Golden window start time' })}
-                className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
-              />
-              <span className="col-span-1 text-center font-mono-num text-xs text-[#5F6368]">
-                →
-              </span>
-              <input
-                type="time"
-                value={w.endTime}
-                onChange={(e) => handleWindowChange(w.id, 'endTime', e.target.value)}
-                aria-label={pick({ vi: 'Giờ kết thúc cửa sổ giờ vàng', en: 'Golden window end time' })}
-                className="col-span-3 min-h-[32px] px-1.5 font-mono-num text-[11px] bg-white border border-[#DADCE0]"
-              />
-            </div>
-          ))}
-        </div>
-
         <button
           type="submit"
           className="min-h-[36px] px-3.5 bg-[#4285F4] hover:bg-[#3367D6] text-white text-xs font-bold cursor-pointer"
         >
-          {pick({ vi: 'Áp dụng kinh tế & cửa sổ giờ vàng', en: 'Apply Economy & Golden Windows' })}
+          {pick({ vi: 'Áp dụng cấu hình kinh tế', en: 'Apply Economy Settings' })}
         </button>
       </form>
 

@@ -1,145 +1,28 @@
 /**
  * Engine toán học thuần cho /pet-club:
- * - Khung giờ vàng xé túi mù theo giờ Việt Nam UTC+7 (07:00–08:00, 12:00–13:00, 00:00–01:00).
- * - Chu kỳ tích lũy thời gian trong chuồng + điểm chăm sóc để mở khóa tuần tự.
- * - Xác suất biến thiên (Variable Ratio) + cơ chế Mảnh Hộp Bí Ẩn (Pity) & Chuỗi Streak 3/7/14 ngày.
+ * - Ngày Việt Nam UTC+7 cho chuỗi chăm sóc (streak).
+ * - Hành động chăm sóc, suy giảm chỉ số, độ thân thiết.
+ * Việc mở khóa bé hoàn toàn miễn phí theo mốc retention time của Word Break
+ * (xem `petMilestoneMinutes` trong catalog.ts) — không có bốc thăm ngẫu nhiên.
  */
-
-import {
-  PET_CLUB_CHARACTERS,
-  RARITY_TIERS,
-  charactersByTier,
-  type PetCharacterEntry,
-  type PetRarityTier,
-} from "./catalog";
 
 export const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-export type GoldenWindowId = "midnight" | "dawn" | "noon";
-
-export interface GoldenWindowSpec {
-  id: GoldenWindowId;
-  name: string;
-  shortLabel: string;
-  startHour: number;
-  endHour: number;
-  timeRangeLabel: string;
-  secretBoost: boolean;
-  highlightNote: string;
-}
-
-/** 3 khung giờ vàng mỗi ngày (UTC+7). */
-export const GOLDEN_WINDOWS: readonly GoldenWindowSpec[] = [
-  {
-    id: "dawn",
-    name: "Túi mù Bình Minh",
-    shortLabel: "Bình Minh",
-    startHour: 7,
-    endHour: 8,
-    timeRangeLabel: "07:00 – 08:00",
-    secretBoost: false,
-    highlightNote: "Khởi động ngày mới · mở khóa chu kỳ sáng",
-  },
-  {
-    id: "noon",
-    name: "Túi mù Giữa Trưa",
-    shortLabel: "Giữa Trưa",
-    startHour: 12,
-    endHour: 13,
-    timeRangeLabel: "12:00 – 13:00",
-    secretBoost: false,
-    highlightNote: "Giờ nghỉ trưa · tích lũy mảnh hộp",
-  },
-  {
-    id: "midnight",
-    name: "Túi mù Nửa Đêm",
-    shortLabel: "Nửa Đêm · 2× Secret",
-    startHour: 0,
-    endHour: 1,
-    timeRangeLabel: "00:00 – 01:00",
-    secretBoost: true,
-    highlightNote: "Tăng gấp đôi xác suất Secret (6% → 12%)",
-  },
-] as const;
-
-export interface VietnamWindowState {
+export interface VietnamClockState {
   vnDate: string;
   vnTimeLabel: string;
-  hour: number;
-  minute: number;
-  second: number;
-  activeWindow: GoldenWindowSpec | null;
-  activeWindowRemainingSec: number;
-  nextWindow: GoldenWindowSpec;
-  nextWindowInSec: number;
-  nextWindowAtIso: string;
 }
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** Chuyển mốc Unix ms sang ngày/giờ Việt Nam UTC+7 và tính khung giờ vàng hiện tại / kế tiếp. */
-export function getVietnamWindowState(nowMs: number): VietnamWindowState {
+/** Chuyển mốc Unix ms sang ngày/giờ Việt Nam UTC+7. */
+export function getVietnamClock(nowMs: number): VietnamClockState {
   const shifted = new Date(nowMs + VN_OFFSET_MS);
-  const year = shifted.getUTCFullYear();
-  const month = shifted.getUTCMonth() + 1;
-  const day = shifted.getUTCDate();
-  const hour = shifted.getUTCHours();
-  const minute = shifted.getUTCMinutes();
-  const second = shifted.getUTCSeconds();
-
-  const vnDate = `${year}-${pad2(month)}-${pad2(day)}`;
-  const vnTimeLabel = `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
-  const secOfDay = hour * 3600 + minute * 60 + second;
-
-  const sortedByHour: GoldenWindowSpec[] = [
-    GOLDEN_WINDOWS[2], // 00:00
-    GOLDEN_WINDOWS[0], // 07:00
-    GOLDEN_WINDOWS[1], // 12:00
-  ];
-
-  let activeWindow: GoldenWindowSpec | null = null;
-  let activeWindowRemainingSec = 0;
-
-  for (const win of sortedByHour) {
-    const startSec = win.startHour * 3600;
-    const endSec = win.endHour * 3600;
-    const inWindow =
-      secOfDay >= startSec &&
-      secOfDay < endSec;
-    if (inWindow) {
-      activeWindow = win;
-      activeWindowRemainingSec = Math.max(1, endSec - secOfDay);
-      break;
-    }
-  }
-
-  let nextWindow: GoldenWindowSpec = sortedByHour[0];
-  let nextWindowInSec = 86400 - secOfDay;
-  for (const win of sortedByHour) {
-    const startSec = win.startHour * 3600;
-    if (startSec > secOfDay) {
-      nextWindow = win;
-      nextWindowInSec = startSec - secOfDay;
-      break;
-    }
-  }
-
-  const nextWindowAtIso = new Date(nowMs + nextWindowInSec * 1000).toISOString();
-
-  return {
-    vnDate,
-    vnTimeLabel,
-    hour,
-    minute,
-    second,
-    activeWindow,
-    activeWindowRemainingSec,
-    nextWindow,
-    nextWindowInSec,
-    nextWindowAtIso,
-  };
+  const vnDate = `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}`;
+  const vnTimeLabel = `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}`;
+  return { vnDate, vnTimeLabel };
 }
 
 export function previousVnDate(vnDate: string): string {
@@ -148,8 +31,6 @@ export function previousVnDate(vnDate: string): string {
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 
-export const STREAK_MILESTONES = [3, 7, 14] as const;
-export const SHARDS_FOR_GUARANTEED_NEW = 100;
 export const HEARTBEAT_STEP_SECONDS = 60;
 export const HEARTBEAT_MIN_INTERVAL_SECONDS = 50;
 
@@ -214,28 +95,6 @@ export const CARE_ACTIONS: Record<CareActionType, CareActionRule> = {
     reactionsPikachu: ["Pika-chuuu~ ấm áp quá!", "Vẫy đuôi tia chớp mừng rỡ!", "Tím mắt vì quá vui luôn!"],
   },
 };
-
-export interface CycleRequirement {
-  presenceSeconds: number;
-  carePoints: number;
-  cycleNumber: number;
-}
-
-/**
- * Điều kiện mở khóa tuần tự cho lượt xé túi mù kế tiếp:
- * tăng dần nhẹ theo số bé đã sở hữu, đảm bảo user thực sự ở lại chuồng và chăm bé.
- */
-export function cycleRequirementsForOwnedCount(ownedCount: number): CycleRequirement {
-  const safeOwned = Math.max(0, Math.min(PET_CLUB_CHARACTERS.length, Math.floor(ownedCount)));
-  const tierStep = Math.floor(Math.max(0, safeOwned - 1) / 2);
-  const presenceSeconds = Math.min(600, 180 + tierStep * 60); // 3 phút → tối đa 10 phút
-  const carePoints = Math.min(90, 30 + tierStep * 10); // 30 → tối đa 90 điểm chăm sóc
-  return {
-    presenceSeconds,
-    carePoints,
-    cycleNumber: safeOwned + 1,
-  };
-}
 
 export interface PetVitals {
   energy: number;
@@ -325,93 +184,9 @@ export function computeUpdatedStreak(
   };
 }
 
-/** Danh sách mốc streak (3 / 7 / 14 ngày) đã đạt nhưng chưa nhận vé Xé Túi Chắc Chắn Ra Bé Mới. */
-export function unclaimedStreakMilestones(
-  bestStreak: number,
-  claimed: readonly number[],
-): number[] {
-  const claimedSet = new Set(claimed);
-  return STREAK_MILESTONES.filter((m) => bestStreak >= m && !claimedSet.has(m));
-}
-
 /** RNG an toàn bằng Web Crypto của trình duyệt. */
 export function secureRandomUnit(): number {
   const buf = new Uint32Array(1);
   crypto.getRandomValues(buf);
   return buf[0] / 4294967296;
-}
-
-/** Chọn ngẫu nhiên 01 bé khởi đầu thuộc nhóm Common khi vừa mua gói VIP Care Pass. */
-export function pickStarterCharacter(rng: () => number = secureRandomUnit): PetCharacterEntry {
-  const commons = charactersByTier("common");
-  const idx = Math.min(commons.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * commons.length));
-  return commons[idx];
-}
-
-/** Quay túi mù theo tỷ lệ toán học; khung `midnight` (00:00–01:00) tăng gấp đôi xác suất Secret. */
-export function rollBlindBoxCharacter(
-  windowId: GoldenWindowId,
-  rng: () => number = secureRandomUnit,
-): PetCharacterEntry {
-  const isMidnight = windowId === "midnight";
-  const secretCutoff = isMidnight ? RARITY_TIERS.secret.midnightRatePct : RARITY_TIERS.secret.normalRatePct;
-  const rareCutoff = secretCutoff + (isMidnight ? RARITY_TIERS.rare.midnightRatePct : RARITY_TIERS.rare.normalRatePct);
-
-  const rollPct = Math.max(0, Math.min(0.999999, rng())) * 100;
-  let tier: PetRarityTier = "common";
-  if (rollPct < secretCutoff) tier = "secret";
-  else if (rollPct < rareCutoff) tier = "rare";
-
-  const pool = charactersByTier(tier);
-  const subRoll = Math.max(0, Math.min(0.999999, rng()));
-  const idx = Math.min(pool.length - 1, Math.floor(subRoll * pool.length));
-  return pool[idx];
-}
-
-/**
- * Xé Túi Mù Chắc Chắn Ra Bé Mới (Pity Mảnh Hộp hoặc Mốc Streak 3/7/14 ngày):
- * ưu tiên theo bậc độ hiếm còn thiếu (Common → Rare → Secret theo trọng số ưu tiên cao hơn khi càng về cuối),
- * đảm bảo 100% không trùng nếu user chưa đủ 18 bé.
- */
-export function rollGuaranteedNewCharacter(
-  ownedSlugs: ReadonlySet<string>,
-  rng: () => number = secureRandomUnit,
-): PetCharacterEntry | null {
-  const unowned = PET_CLUB_CHARACTERS.filter((c) => !ownedSlugs.has(c.slug));
-  if (unowned.length === 0) return null;
-
-  // Ưu tiên phân bổ theo bậc độ hiếm: Secret được trọng số cao nhất trong lượt bảo hiểm, kế đến Rare, rồi Common.
-  const tierWeight: Record<PetRarityTier, number> = {
-    secret: 45,
-    rare: 35,
-    common: 20,
-  };
-
-  const availableTiers = (["secret", "rare", "common"] as const).filter((tier) =>
-    unowned.some((c) => c.tier === tier),
-  );
-  const totalWeight = availableTiers.reduce((sum, tier) => sum + tierWeight[tier], 0);
-  const pickWeight = Math.max(0, Math.min(0.999999, rng())) * totalWeight;
-
-  let chosenTier: PetRarityTier = availableTiers[0];
-  let acc = 0;
-  for (const tier of availableTiers) {
-    acc += tierWeight[tier];
-    if (pickWeight < acc) {
-      chosenTier = tier;
-      break;
-    }
-  }
-
-  const pool = unowned.filter((c) => c.tier === chosenTier);
-  const idx = Math.min(pool.length - 1, Math.floor(Math.max(0, Math.min(0.999999, rng())) * pool.length));
-  return pool[idx];
-}
-
-export function formatCountdownHms(totalSeconds: number): string {
-  const safe = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(safe / 3600);
-  const m = Math.floor((safe % 3600) / 60);
-  const s = safe % 60;
-  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
 }

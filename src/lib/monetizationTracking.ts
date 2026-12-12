@@ -24,7 +24,7 @@ export const MONETIZATION_GATES = ['focus', 'themes', 'snapshot', 'api', 'pdf', 
 export type MonetizationGate = (typeof MONETIZATION_GATES)[number];
 
 export const MONETIZATION_PLANS = [
-  'monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit', 'petclub-half', 'petclub-full',
+  'monthly', 'yearly', 'student', 'pack-3', 'lifetime', 'daily-limit',
 ] as const;
 export type MonetizationPlanId = (typeof MONETIZATION_PLANS)[number];
 
@@ -83,12 +83,6 @@ export function toMonetizationPlanId(planId: string | null | undefined): Monetiz
     case 'lifetime':
     case 'daily-limit':
       return planId as MonetizationPlanId;
-    case 'petclub-half-year':
-    case 'petclub-half':
-      return 'petclub-half';
-    case 'petclub-full-year':
-    case 'petclub-full':
-      return 'petclub-full';
     default:
       return null;
   }

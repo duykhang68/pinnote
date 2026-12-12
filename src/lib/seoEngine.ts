@@ -814,9 +814,9 @@ export function resolveRouteSeoMeta(
   if (tab === 'pet-club') {
     const petClubUrl = `${origin}/pet-club`;
     return {
-      title: 'Xé túi mù Labubu online miễn phí – Labubu & Pikachu Club | PinNote',
+      title: 'Nuôi Labubu & Pikachu pixel miễn phí – Labubu & Pikachu Club | PinNote',
       description:
-        'Xé túi mù Labubu online miễn phí: nuôi Labubu & Pikachu pixel art, tích lũy độ thân thiết và canh 3 khung giờ vàng UTC+7 (07:00, 12:00, 00:00) để săn trọn bộ nhân vật hiếm. Free online Labubu blind-bag pet camp on shday.app.',
+        'Trại nuôi thú pixel Labubu & Pikachu miễn phí: chăm bé, tích độ thân thiết và mở khóa đủ 38 nhân vật theo mốc thời gian chơi Word Break công khai — không bốc thăm, không trả phí. Free Labubu & Pikachu pixel pet camp on shday.app.',
       canonicalPath: '/pet-club',
       indexable: true,
       ogType: 'website',
@@ -825,13 +825,13 @@ export function resolveRouteSeoMeta(
         {
           '@type': 'WebApplication',
           '@id': `${petClubUrl}#app`,
-          name: 'Labubu & Pikachu Club — Xé túi mù Labubu online miễn phí',
+          name: 'Labubu & Pikachu Club — Nuôi thú pixel miễn phí',
           url: petClubUrl,
           applicationCategory: 'GameApplication',
           operatingSystem: 'Any',
           inLanguage: ['vi', 'en'],
           description:
-            'Trại nuôi thú ảo và xé túi mù nhân vật pixel art Labubu & Pikachu hiếm theo 3 khung giờ vàng UTC+7 trên shday.app.',
+            'Trại nuôi thú ảo pixel art Labubu & Pikachu miễn phí, mở khóa nhân vật theo mốc thời gian chơi Word Break trên shday.app.',
         },
         {
           '@type': 'BreadcrumbList',

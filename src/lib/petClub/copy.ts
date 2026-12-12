@@ -45,25 +45,6 @@ export const CHARACTER_DESC_EN: Readonly<Record<string, string>> = {
   "labubu-starlight-alchemist": "Starlight-alchemist Labubu sealed in the night, wearing a Night badge.",
 };
 
-export const PASS_PLAN_EN: Readonly<Record<string, { name: string; subtitle: string; badge: string }>> = {
-  half_year: {
-    name: "Half-Year Pack",
-    subtitle: "180 days of pet camp and daily blind-bag openings",
-    badge: "180 days",
-  },
-  full_year: {
-    name: "Full-Year Pack",
-    subtitle: "365 days of care, streaks, and Secret hunting",
-    badge: "365 days · Full year",
-  },
-};
-
-export const GOLDEN_WINDOW_EN: Readonly<Record<string, { name: string; note: string }>> = {
-  dawn: { name: "Dawn Blind Bag", note: "Start the day · unlocks the morning cycle" },
-  noon: { name: "Noon Blind Bag", note: "Lunch break · earn mystery shards" },
-  midnight: { name: "Midnight Blind Bag · 2× Secret", note: "Doubles the Secret rate (6% → 12%)" },
-};
-
 export const AFFECTION_TITLE_EN: readonly string[] = [
   "New acquaintance",
   "Campmate",

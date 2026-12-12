@@ -1,5 +1,7 @@
 /**
- * Danh mục nhân vật pixel art (33 Labubu + 5 Pikachu = 38 bé) và 2 gói VIP Care Pass cho /pet-club.
+ * Danh mục nhân vật pixel art (33 Labubu + 5 Pikachu = 38 bé) cho /pet-club.
+ * Mỗi bé mở khóa miễn phí ở một mốc thời gian chơi Word Break cố định
+ * (retention time tích lũy) — không bốc thăm, không bán bằng tiền.
  * Đồ họa chép nguyên trạng từ `labubuArt.ts` và `rareCharacters.ts` kèm theo module này.
  */
 
@@ -19,9 +21,6 @@ export interface PetTierMeta {
   id: PetRarityTier;
   label: string;
   shortLabel: string;
-  normalRatePct: number;
-  midnightRatePct: number;
-  duplicateShards: number;
   badgeBg: string;
   badgeText: string;
   badgeBorder: string;
@@ -32,9 +31,6 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
     id: "common",
     label: "Common / Uncommon",
     shortLabel: "Common",
-    normalRatePct: 66,
-    midnightRatePct: 58,
-    duplicateShards: 20,
     badgeBg: "#EEF6EE",
     badgeText: "#166534",
     badgeBorder: "#8FB39A",
@@ -43,9 +39,6 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
     id: "rare",
     label: "Rare / Epic",
     shortLabel: "Rare · Epic",
-    normalRatePct: 28,
-    midnightRatePct: 30,
-    duplicateShards: 35,
     badgeBg: "#EFF6FF",
     badgeText: "#1D4ED8",
     badgeBorder: "#93C5FD",
@@ -54,57 +47,11 @@ export const RARITY_TIERS: Record<PetRarityTier, PetTierMeta> = {
     id: "secret",
     label: "Ultra Rare / Secret",
     shortLabel: "Secret",
-    normalRatePct: 6,
-    midnightRatePct: 12,
-    duplicateShards: 60,
     badgeBg: "#FFF3D6",
     badgeText: "#7A4E0D",
     badgeBorder: "#F59E0B",
   },
 };
-
-export type PetPassPlanId = "half_year" | "full_year";
-
-export interface PetPassPlan {
-  id: PetPassPlanId;
-  name: string;
-  subtitle: string;
-  durationDays: number;
-  /** One-time Polar price in USD. Must match worker POLAR_PLAN_AMOUNT pets and the Polar product price. */
-  priceUsd: number;
-  recommended: boolean;
-  badge: string;
-}
-
-/**
- * Đúng 2 gói VIP Care Pass. Free plan (guest or signed-in without a pass)
- * still plays daily: starter pet, unlimited care, 1 window bag per day.
- * A pass unlocks all 3 golden windows per day (see isPetPassActive in storage.ts).
- */
-export const PET_CLUB_PASS_PLANS: readonly PetPassPlan[] = [
-  {
-    id: "half_year",
-    name: "Gói Nửa Năm",
-    subtitle: "180 ngày vào trại nuôi & xé túi mù hằng ngày",
-    durationDays: 180,
-    priceUsd: 14,
-    recommended: false,
-    badge: "180 ngày",
-  },
-  {
-    id: "full_year",
-    name: "Gói 1 Năm",
-    subtitle: "365 ngày chăm bé, giữ chuỗi streak & săn Secret",
-    durationDays: 365,
-    priceUsd: 24,
-    recommended: true,
-    badge: "365 ngày · Trọn năm",
-  },
-] as const;
-
-export function findPassPlan(planId: string): PetPassPlan | undefined {
-  return PET_CLUB_PASS_PLANS.find((p) => p.id === planId);
-}
 
 export interface PetCharacterEntry {
   slug: string;
@@ -266,14 +213,49 @@ export function charactersByTier(tier: PetRarityTier): PetCharacterEntry[] {
   return PET_CLUB_CHARACTERS.filter((c) => c.tier === tier);
 }
 
-/** Tỷ lệ rơi từng bé cụ thể (%) cho khung giờ thường và khung Nửa Đêm 00:00–01:00. */
-export function characterDropRates(entry: PetCharacterEntry): { normalPct: number; midnightPct: number } {
-  const meta = RARITY_TIERS[entry.tier];
-  const count = charactersByTier(entry.tier).length;
-  return {
-    normalPct: Number((meta.normalRatePct / count).toFixed(2)),
-    midnightPct: Number((meta.midnightRatePct / count).toFixed(2)),
-  };
+/**
+ * Mốc mở khóa miễn phí theo tổng thời gian chơi Word Break (phút), theo đúng
+ * thứ tự danh mục: Common → Rare/Epic → Secret. Bé đầu tiên (0 phút) là bé
+ * khởi đầu cố định cho mọi người. Mốc không trừ thời gian đã tích lũy.
+ */
+const COMMON_MILESTONES = [0, 15, 30, 60, 90, 120, 180] as const;
+const RARE_MILESTONES = [240, 300, 360, 480, 600, 720, 900] as const;
+const SECRET_FIRST_MILESTONE = 1080;
+const SECRET_MILESTONE_STEP = 240;
+
+const MILESTONE_BY_SLUG = new Map<string, number>(
+  (() => {
+    const pairs: Array<[string, number]> = [];
+    charactersByTier("common").forEach((c, i) => pairs.push([c.slug, COMMON_MILESTONES[Math.min(i, COMMON_MILESTONES.length - 1)]]));
+    charactersByTier("rare").forEach((c, i) => pairs.push([c.slug, RARE_MILESTONES[Math.min(i, RARE_MILESTONES.length - 1)]]));
+    charactersByTier("secret").forEach((c, i) => pairs.push([c.slug, SECRET_FIRST_MILESTONE + i * SECRET_MILESTONE_STEP]));
+    return pairs;
+  })(),
+);
+
+/** Số phút retention cần để mở khóa miễn phí bé này. */
+export function petMilestoneMinutes(slug: string): number {
+  return MILESTONE_BY_SLUG.get(slug) ?? Number.POSITIVE_INFINITY;
+}
+
+/** Danh mục sắp theo mốc mở khóa tăng dần. */
+export const PET_CLUB_UNLOCK_ORDER: readonly PetCharacterEntry[] = [...PET_CLUB_CHARACTERS].sort(
+  (a, b) => petMilestoneMinutes(a.slug) - petMilestoneMinutes(b.slug),
+);
+
+/** Bé khởi đầu cố định (mốc 0 phút). */
+export const PET_CLUB_STARTER: PetCharacterEntry = PET_CLUB_UNLOCK_ORDER[0];
+
+/** Các bé đã đạt mốc với `totalMinutes` retention. */
+export function petsUnlockedAt(totalMinutes: number): PetCharacterEntry[] {
+  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
+  return PET_CLUB_UNLOCK_ORDER.filter((c) => safe >= petMilestoneMinutes(c.slug));
+}
+
+/** Bé kế tiếp chưa đạt mốc (null khi đã mở khóa toàn bộ). */
+export function nextPetMilestone(totalMinutes: number): PetCharacterEntry | null {
+  const safe = Number.isFinite(totalMinutes) ? Math.max(0, Math.floor(totalMinutes)) : 0;
+  return PET_CLUB_UNLOCK_ORDER.find((c) => safe < petMilestoneMinutes(c.slug)) ?? null;
 }
 
 /** Render inline SVG pixel art sắc cạnh 0px để hiển thị sống động trong chuồng nuôi. */
