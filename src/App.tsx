@@ -4428,7 +4428,7 @@ export default function App() {
           {/* PRM-172: ChunkErrorBoundary catches stale-chunk rejections locally instead of crashing the whole shell. */}
           <ChunkErrorBoundary locale={locale}>
           <React.Suspense
-            fallback={<div aria-busy="true" className="min-h-[420px] w-full border border-[#DADCE0] bg-white" />}
+            fallback={<div aria-busy="true" className="min-h-[calc(100dvh+200px)] w-full border border-[#DADCE0] bg-white" />}
           >
           {state.activeTab === 'notes' && (
             <div className="space-y-3">
