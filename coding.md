@@ -51,6 +51,273 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [ii-6point-checklist-prm214] Nâng cấp lệnh ii thường trực: prompt tương tác + checklist 6 điểm + regression /focus,/orangev2 + devcontainer
+<!-- coding-task id=ii-6point-checklist-prm214 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 08:10:37 GMT+7 (2026-12-12T01:10:37.309Z)
+- **HEAD lúc ghi:** `c74c8190deafe297767279b21e42f5dbfaf74b92` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +169 / −3 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Upgrading the permanent ii shortcut: interactive prompts + 6-point checklist + /focus,/orangev2 regression + devcontainer
+- **VI:** scripts/ii-test.mjs: giữ nguyên chế độ --target/--env/--json/--list và log Run-ID hiện có; prompt môi trường dùng đúng wording Local 127.0.0.1:8787/Production; thêm các hàng kiểm tra chỉ-đọc mỗi môi trường: DB health (/api/health), Third-party Polar status (không 5xx), Edge probe (?__ii_edge=1 không 5xx), Regression /focus intact và /orangev2/ intact (đều PASS trên prod); thêm chạy test suite khớp keyword (vitest nếu có, node --test cho .mjs, không có thì SKIP); cuối báo cáo in tổng kết Checklist 6 điểm và 2 dòng lệnh npm link/alias ~/.zshrc cho macOS. Tạo .devcontainer/devcontainer.json với postCreateCommand npm install && npm link. Append mục Permanent Shortcut ii (6-Point) vào AGENTS.md giữ nguyên toàn bộ rule cũ (template 9 chiều A1-I2 vẫn hiệu lực, 6 điểm là lớp tổng kết). Kiểm chứng: prod /admin/i18n 10 PASS 0 FAIL 2 SKIP với đủ 6 điểm PASS/SKIP rõ ràng, prompt hiện dưới pseudo-TTY, tsc PASS. Không đụng /focus hay /orange/* (runner chỉ GET).
+- **EN:** scripts/ii-test.mjs: kept the existing --target/--env/--json/--list modes and Run-ID logging; environment prompt now uses the exact Local 127.0.0.1:8787 / Production wording; added read-only per-environment checks: DB health (/api/health), Third-party Polar status (no 5xx), Edge probe (?__ii_edge=1 no 5xx), Regression /focus intact and /orangev2/ intact (all PASS on prod); added keyword-matched test-suite runs (vitest if present, node --test for .mjs, otherwise SKIP); the report now ends with a 6-Point Checklist summary and the exact two macOS npm link / ~/.zshrc alias lines. Created .devcontainer/devcontainer.json with postCreateCommand npm install && npm link. Appended the Permanent Shortcut ii (6-Point) section to AGENTS.md preserving all existing rules (the A1-I2 9-dimension template stays in force; the 6 points are a summary layer). Verified: prod /admin/i18n 10 PASS 0 FAIL 2 SKIP, prompt renders under a pseudo-TTY, tsc PASS. /focus and /orange/* untouched (runner is GET-only).
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `AGENTS.md` | 12 | 0 |
+| M | `scripts/ii-test.mjs` | 157 | 3 |
+| A? | `.devcontainer/` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/AGENTS.md b/AGENTS.md
+index 5937608..f6714cf 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -924,3 +924,15 @@ request on 2026-12-11.
+ - Chi tiết quảng cáo/lưu trữ/triển khai: xem `README.md` (mục “Deployment &
+   User Guide Telemetry Persistence”, “Direct Brand Ads”).
+   / Ad/persistence/deployment details: see `README.md`.
++
++## Permanent Shortcut: `ii` (6-Point Integration Test)
++- **Trigger:** Whenever the user types `ii` or `ii <feature-or-route>`.
++- **Step 1 (Ask if missing):** If no feature name or routing URL is provided after `ii`, immediately ask: *"Nhập tên chức năng hoặc routing URL bạn muốn chạy Integration Test?"*
++- **Step 2 (Execute 6-Point Checklist):** Run a structured integration test covering all 6 dimensions:
++  1. **API & Contract:** Status codes, JSON response schema, CORS, redirects.
++  2. **Database & Storage:** Read/write/dedup integrity (non-destructive on prod).
++  3. **Auth & Permissions (SSO):** Unauthenticated block, token/session guard, Admin role guard.
++  4. **3rd-Party & Webhooks:** Polar.sh checkout/entitlement, GAS/external API error & timeout handling.
++  5. **Routing & Regression:** Target route works AND `/focus` + legacy `/orange/*` remain untouched.
++  6. **Edge Cases & Empty State:** Real empty state (zero mock fallback), invalid input returns `4xx` not `500`.
++- **Step 3 (Report):** Print a concise `PASS / FAIL / SKIP` table in the terminal with exact root causes and file paths for any failure.
+diff --git a/scripts/ii-test.mjs b/scripts/ii-test.mjs
+index 86b56ee..4815f6f 100755
+--- a/scripts/ii-test.mjs
++++ b/scripts/ii-test.mjs
+@@ -23,7 +23,7 @@ import crypto from 'node:crypto';
+ import fs from 'node:fs';
+ import net from 'node:net';
+ import path from 'node:path';
+-import { spawn } from 'node:child_process';
++import { spawn, spawnSync } from 'node:child_process';
+ import { fileURLToPath } from 'node:url';
+ import { stdin as input, stdout as output } from 'node:process';
+ import readline from 'node:readline/promises';
+@@ -629,6 +629,10 @@ function codeForName(name) {
+   if (name.startsWith('HTTP route') || name.startsWith('Title + mount') || name.startsWith('UI interaction') || name.startsWith('Đọc HTML')) return 'A1';
+   if (name.startsWith('Content-Type') || name.startsWith('Assets') || name.startsWith('Redirect legacy') || name.startsWith('API body') || name.startsWith('API semantics')) return 'B1';
+   if (name.startsWith('HTML lang')) return 'I2';
++  if (name.startsWith('DB health')) return 'G1';
++  if (name.startsWith('Third-party')) return 'B2';
++  if (name.startsWith('Edge probe')) return 'A2';
++  if (name.startsWith('Regression')) return 'C1';
+   if (name.startsWith('Admin API') || name.startsWith('API auth')) return 'D1';
+   if (name.startsWith('API ')) return 'B1';
+   return '';
+@@ -649,6 +653,20 @@ function failureMetaFor(name) {
+       fix: 'Đọc log gốc của lượt chạy (gh run view --log-failed nếu là CI) + coding.md/techblog tìm nguyên nhân cũ; sửa đúng cơ chế đã dùng, không chế cách mới.',
+     };
+   }
++  if (name.startsWith('DB health')) {
++    return {
++      severity: 'High',
++      cwe: '',
++      fix: 'Kiểm tra GET /api/health trong worker/index.ts + binding PINNOTE_DB (wrangler.jsonc); D1 lỗi phải trả trạng thái sức khoẻ rõ ràng thay vì 5xx khó hiểu.',
++    };
++  }
++  if (name.startsWith('Regression')) {
++    return {
++      severity: 'High',
++      cwe: '',
++      fix: 'Không sửa /focus hay legacy /orange/* trong lúc test (quy tắc an toàn ii); đối chiếu redirect trong public/_redirects và route tab focus trong src/App.tsx.',
++    };
++  }
+   if (name.startsWith('API ')) {
+     return {
+       severity: 'Medium',
+@@ -669,6 +687,129 @@ function row(name, env, status, detail) {
+   return { code: codeForName(name), name, env, status, detail, ...meta };
+ }
+ 
++// ---------------------------------------------------------------------------
++// Checklist 6 điểm: DB read-only, bên thứ 3, edge probe và regression các
++// route được bảo vệ — tất cả chỉ GET, không ghi dữ liệu (an toàn production).
++// ---------------------------------------------------------------------------
++async function probeGet(url, timeoutMs) {
++  const started = Date.now();
++  const res = await fetch(url, {
++    headers: { 'user-agent': UA, accept: 'application/json' },
++    signal: AbortSignal.timeout(timeoutMs),
++    redirect: 'follow',
++  });
++  const text = await res.text().catch(() => '');
++  return { res, text, ms: Date.now() - started };
++}
++
++async function checkSixPointExtras(base, target, opts) {
++  const rows = [];
++  // (2) Database & Storage — chỉ đọc: /api/health báo trạng thái D1, không ghi.
++  try {
++    const { res, text } = await probeGet(`${base}/api/health`, opts.timeoutMs);
++    let healthy = false;
++    try { healthy = JSON.parse(text)?.ok === true; } catch { healthy = false; }
++    rows.push(row('DB health (read-only)', target.envLabel,
++      res.status === 200 && healthy ? STATUS.PASS : STATUS.FAIL,
++      `HTTP ${res.status} · ok=${healthy}`));
++  } catch (error) {
++    rows.push(row('DB health (read-only)', target.envLabel, STATUS.FAIL, error.message));
++  }
++  // (4) 3rd-Party: Polar status phải trả lời có kiểm soát (không 5xx) khi chưa có phiên.
++  try {
++    const { res } = await probeGet(`${base}/api/v1/payments/polar/status`, opts.timeoutMs);
++    rows.push(row('Third-party Polar status', target.envLabel,
++      res.status < 500 ? STATUS.PASS : STATUS.FAIL,
++      `HTTP ${res.status} · không 5xx khi chưa đăng nhập`));
++  } catch (error) {
++    rows.push(row('Third-party Polar status', target.envLabel, STATUS.FAIL, error.message));
++  }
++  // (6) Edge: tham số lạ không được biến thành 5xx trên chính target.
++  try {
++    const edgeUrl = `${base}${target.path}${target.path.includes('?') ? '&' : '?'}__ii_edge=1`;
++    const { res } = await probeGet(edgeUrl, opts.timeoutMs);
++    rows.push(row('Edge probe (tham số lạ)', target.envLabel,
++      res.status < 500 ? STATUS.PASS : STATUS.FAIL,
++      `HTTP ${res.status} với ?__ii_edge=1`));
++  } catch (error) {
++    rows.push(row('Edge probe (tham số lạ)', target.envLabel, STATUS.FAIL, error.message));
++  }
++  // (5) Regression: /focus và legacy /orangev2/ phải còn nguyên (chỉ đọc, không sửa).
++  try {
++    const { res } = await probeGet(`${base}/focus`, opts.timeoutMs);
++    rows.push(row('Regression /focus intact', target.envLabel,
++      res.status === 200 ? STATUS.PASS : STATUS.FAIL, `HTTP ${res.status}`));
++  } catch (error) {
++    rows.push(row('Regression /focus intact', target.envLabel, STATUS.FAIL, error.message));
++  }
++  try {
++    const followed = await followGet(`${base}/orangev2/`, opts.timeoutMs);
++    const ok = followed.res.status === 200 || (followed.res.status >= 300 && followed.res.status < 400);
++    rows.push(row('Regression /orangev2/ intact', target.envLabel,
++      ok ? STATUS.PASS : STATUS.FAIL,
++      `HTTP ${followed.res.status}${followed.chain.length ? ` · redirect ${followed.chain.map((h) => h.status).join('→')}` : ''} · ${followed.finalUrl.href}`));
++  } catch (error) {
++    rows.push(row('Regression /orangev2/ intact', target.envLabel, STATUS.FAIL, error.message));
++  }
++  return rows;
++}
++
++function dimension6ForName(name) {
++  if (name.startsWith('DB health') || name.startsWith('Test suites')) return '2. Database & Storage';
++  if (name.startsWith('Admin API') || name.startsWith('API auth')) return '3. Auth & Authorization (SSO)';
++  if (name.startsWith('Third-party')) return '4. 3rd-Party & Webhooks';
++  if (name.startsWith('Regression')) return '5. Routing & Regression';
++  if (name.startsWith('Edge probe') || name.startsWith('UI interaction')) return '6. Edge Cases & Empty State';
++  return '1. API & Contract';
++}
++
++function findMatchingTestFiles(keyword) {
++  const needle = String(keyword).toLowerCase();
++  const hits = [];
++  const walkLocal = (dir) => {
++    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
++      if (ent.name === 'node_modules' || ent.name === 'dist' || ent.name.startsWith('.')) continue;
++      const full = path.join(dir, ent.name);
++      if (ent.isDirectory()) walkLocal(full);
++      else if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(ent.name)) hits.push(full);
++    }
++  };
++  try { walkLocal(ROOT); } catch { return []; }
++  return hits.filter((f) => {
++    if (path.basename(f).toLowerCase().includes(needle)) return true;
++    try { return fs.readFileSync(f, 'utf8').slice(0, 200_000).toLowerCase().includes(needle); } catch { return false; }
++  }).slice(0, 20);
++}
++
++function runMatchingTestSuites(target) {
++  const keyword = target.input ?? target.path ?? '';
++  const files = findMatchingTestFiles(keyword);
++  if (!files.length) {
++    return [row('Test suites (theo keyword)', 'local', STATUS.SKIP, 'Không có file *.test.*/*.spec.* khớp keyword trong repo.')];
++  }
++  const rel = files.map((f) => path.relative(ROOT, f));
++  const vitestBin = path.join(ROOT, 'node_modules', '.bin', 'vitest');
++  const run = (file, runArgs) => {
++    const out = spawnSync(file, runArgs, { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
++    if (out.error) throw out.error;
++    if (out.status !== 0) throw new Error(truncate(`${out.stdout ?? ''}\n${out.stderr ?? ''}`, 200));
++  };
++  try {
++    if (fs.existsSync(vitestBin)) {
++      run(vitestBin, ['run', ...rel]);
++      return [row('Test suites (theo keyword)', 'local', STATUS.PASS, `vitest: ${rel.length} file khớp`)];
++    }
++    const nodeTestFiles = rel.filter((f) => /\.mjs$/.test(f));
++    if (nodeTestFiles.length) {
++      run(process.execPath, ['--test', ...nodeTestFiles]);
++      return [row('Test suites (theo keyword)', 'local', STATUS.PASS, `node --test: ${nodeTestFiles.join(', ')}`)];
++    }
++  } catch (error) {
++    return [row('Test suites (theo keyword)', 'local', STATUS.FAIL, truncate(error.message, 200))];
++  }
++  return [row('Test suites (theo keyword)', 'local', STATUS.SKIP, `Thấy ${rel.length} file test nhưng không có runner (vitest/node --test .mjs).`)];
++}
++
+ async function checkPage(base, target, opts) {
+   const url = target.url ?? `${base}${target.path}`;
+   const rows = [];
+@@ -1011,6 +1152,15 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
+   console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
+   console.log(renderTable(rows));
+   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
++  const dims6 = ['1. API & Contract', '2. Database & Storage', '3. Auth & Authorization (SSO)', '4. 3rd-Party & Webhooks', '5. Routing & Regression', '6. Edge Cases & Empty State'];
++  console.log('\nChecklist 6 điểm:');
++  for (const dim of dims6) {
++    const dimRows = rows.filter((entry) => dimension6ForName(entry.name) === dim);
++    const dimStatus = dimRows.some((e) => e.status === STATUS.FAIL) ? STATUS.FAIL
++      : dimRows.some((e) => e.status === STATUS.PASS) ? STATUS.PASS : STATUS.SKIP;
++    const counts = ['PASS', 'FAIL', 'SKIP'].map((s) => `${s} ${dimRows.filter((e) => e.status === s).length}`).join(' · ');
++    console.log(`  [${dimStatus}] ${dim} (${counts})`);
++  }
+   if (failed > 0) {
+     const rank = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+     const fails = rows
+@@ -1031,7 +1181,9 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
+ 
+   console.log('\nLIÊN KẾT');
+   console.log(buildLinks(target, envBases));
+-  console.log('\nGhi chú an toàn: runner chỉ gửi GET/HEAD, không POST/PUT/DELETE và không tạo dữ liệu test.\n');
++  console.log('\nGhi chú an toàn: runner chỉ gửi GET/HEAD, không POST/PUT/DELETE và không tạo dữ liệu test.');
++  console.log('ii toàn cục trên máy này (chạy 1 lần): npm link');
++  console.log('Hoặc thêm vào ~/.zshrc: alias ii="node $PWD/scripts/ii-test.mjs"\n');
+   return failed === 0 ? 0 : 1;
+ }
+ 
+@@ -1084,7 +1236,7 @@ async function promptForTarget(opts) {
+       opts.target = answer;
+     }
+     if (!opts.env) {
+-      const answer = (await rl.question('🌐 Môi trường [1: Local (mặc định) | 2: Prod (shday.app) | 3: Cả hai]: ')).trim();
++      const answer = (await rl.question('🌐 Môi trường [1: Local (http://127.0.0.1:8787) | 2: Production (https://shday.app) | 3: Cả hai]: ')).trim();
+       opts.env = answer === '2' ? 'prod' : answer === '3' ? 'both' : 'local';
+     }
+   } finally {
+@@ -1210,7 +1362,9 @@ async function main() {
+       } else {
+         rows.push(...(await checkPage(env.base, envTarget, opts)));
+       }
++      rows.push(...(await checkSixPointExtras(env.base, envTarget, opts)));
+     }
++    rows.push(...runMatchingTestSuites(target));
+ 
+     const failed = rows.filter((entry) => entry.status === STATUS.FAIL);
+     if (failed.length) notes.push(`${failed.length} test FAIL — xem bằng chứng và cân nhắc sửa theo quy tắc failure-fix.`);
+```
+
 ## [i18n-e2e-sheet-d1-prm213] Triển khai trọn bộ đa ngôn ngữ Sheet <-> D1 <-> /admin/i18n (status, cấu hình động, override tại chỗ)
 <!-- coding-task id=i18n-e2e-sheet-d1-prm213 -->
 

@@ -23,7 +23,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stdin as input, stdout as output } from 'node:process';
 import readline from 'node:readline/promises';
@@ -629,6 +629,10 @@ function codeForName(name) {
   if (name.startsWith('HTTP route') || name.startsWith('Title + mount') || name.startsWith('UI interaction') || name.startsWith('Đọc HTML')) return 'A1';
   if (name.startsWith('Content-Type') || name.startsWith('Assets') || name.startsWith('Redirect legacy') || name.startsWith('API body') || name.startsWith('API semantics')) return 'B1';
   if (name.startsWith('HTML lang')) return 'I2';
+  if (name.startsWith('DB health')) return 'G1';
+  if (name.startsWith('Third-party')) return 'B2';
+  if (name.startsWith('Edge probe')) return 'A2';
+  if (name.startsWith('Regression')) return 'C1';
   if (name.startsWith('Admin API') || name.startsWith('API auth')) return 'D1';
   if (name.startsWith('API ')) return 'B1';
   return '';
@@ -649,6 +653,20 @@ function failureMetaFor(name) {
       fix: 'Đọc log gốc của lượt chạy (gh run view --log-failed nếu là CI) + coding.md/techblog tìm nguyên nhân cũ; sửa đúng cơ chế đã dùng, không chế cách mới.',
     };
   }
+  if (name.startsWith('DB health')) {
+    return {
+      severity: 'High',
+      cwe: '',
+      fix: 'Kiểm tra GET /api/health trong worker/index.ts + binding PINNOTE_DB (wrangler.jsonc); D1 lỗi phải trả trạng thái sức khoẻ rõ ràng thay vì 5xx khó hiểu.',
+    };
+  }
+  if (name.startsWith('Regression')) {
+    return {
+      severity: 'High',
+      cwe: '',
+      fix: 'Không sửa /focus hay legacy /orange/* trong lúc test (quy tắc an toàn ii); đối chiếu redirect trong public/_redirects và route tab focus trong src/App.tsx.',
+    };
+  }
   if (name.startsWith('API ')) {
     return {
       severity: 'Medium',
@@ -667,6 +685,129 @@ function row(name, env, status, detail) {
   const meta =
     status === STATUS.FAIL ? failureMetaFor(name) : { severity: '-', cwe: name.startsWith('Admin API') || name.startsWith('API auth') ? 'CWE-862' : '-', fix: '-' };
   return { code: codeForName(name), name, env, status, detail, ...meta };
+}
+
+// ---------------------------------------------------------------------------
+// Checklist 6 điểm: DB read-only, bên thứ 3, edge probe và regression các
+// route được bảo vệ — tất cả chỉ GET, không ghi dữ liệu (an toàn production).
+// ---------------------------------------------------------------------------
+async function probeGet(url, timeoutMs) {
+  const started = Date.now();
+  const res = await fetch(url, {
+    headers: { 'user-agent': UA, accept: 'application/json' },
+    signal: AbortSignal.timeout(timeoutMs),
+    redirect: 'follow',
+  });
+  const text = await res.text().catch(() => '');
+  return { res, text, ms: Date.now() - started };
+}
+
+async function checkSixPointExtras(base, target, opts) {
+  const rows = [];
+  // (2) Database & Storage — chỉ đọc: /api/health báo trạng thái D1, không ghi.
+  try {
+    const { res, text } = await probeGet(`${base}/api/health`, opts.timeoutMs);
+    let healthy = false;
+    try { healthy = JSON.parse(text)?.ok === true; } catch { healthy = false; }
+    rows.push(row('DB health (read-only)', target.envLabel,
+      res.status === 200 && healthy ? STATUS.PASS : STATUS.FAIL,
+      `HTTP ${res.status} · ok=${healthy}`));
+  } catch (error) {
+    rows.push(row('DB health (read-only)', target.envLabel, STATUS.FAIL, error.message));
+  }
+  // (4) 3rd-Party: Polar status phải trả lời có kiểm soát (không 5xx) khi chưa có phiên.
+  try {
+    const { res } = await probeGet(`${base}/api/v1/payments/polar/status`, opts.timeoutMs);
+    rows.push(row('Third-party Polar status', target.envLabel,
+      res.status < 500 ? STATUS.PASS : STATUS.FAIL,
+      `HTTP ${res.status} · không 5xx khi chưa đăng nhập`));
+  } catch (error) {
+    rows.push(row('Third-party Polar status', target.envLabel, STATUS.FAIL, error.message));
+  }
+  // (6) Edge: tham số lạ không được biến thành 5xx trên chính target.
+  try {
+    const edgeUrl = `${base}${target.path}${target.path.includes('?') ? '&' : '?'}__ii_edge=1`;
+    const { res } = await probeGet(edgeUrl, opts.timeoutMs);
+    rows.push(row('Edge probe (tham số lạ)', target.envLabel,
+      res.status < 500 ? STATUS.PASS : STATUS.FAIL,
+      `HTTP ${res.status} với ?__ii_edge=1`));
+  } catch (error) {
+    rows.push(row('Edge probe (tham số lạ)', target.envLabel, STATUS.FAIL, error.message));
+  }
+  // (5) Regression: /focus và legacy /orangev2/ phải còn nguyên (chỉ đọc, không sửa).
+  try {
+    const { res } = await probeGet(`${base}/focus`, opts.timeoutMs);
+    rows.push(row('Regression /focus intact', target.envLabel,
+      res.status === 200 ? STATUS.PASS : STATUS.FAIL, `HTTP ${res.status}`));
+  } catch (error) {
+    rows.push(row('Regression /focus intact', target.envLabel, STATUS.FAIL, error.message));
+  }
+  try {
+    const followed = await followGet(`${base}/orangev2/`, opts.timeoutMs);
+    const ok = followed.res.status === 200 || (followed.res.status >= 300 && followed.res.status < 400);
+    rows.push(row('Regression /orangev2/ intact', target.envLabel,
+      ok ? STATUS.PASS : STATUS.FAIL,
+      `HTTP ${followed.res.status}${followed.chain.length ? ` · redirect ${followed.chain.map((h) => h.status).join('→')}` : ''} · ${followed.finalUrl.href}`));
+  } catch (error) {
+    rows.push(row('Regression /orangev2/ intact', target.envLabel, STATUS.FAIL, error.message));
+  }
+  return rows;
+}
+
+function dimension6ForName(name) {
+  if (name.startsWith('DB health') || name.startsWith('Test suites')) return '2. Database & Storage';
+  if (name.startsWith('Admin API') || name.startsWith('API auth')) return '3. Auth & Authorization (SSO)';
+  if (name.startsWith('Third-party')) return '4. 3rd-Party & Webhooks';
+  if (name.startsWith('Regression')) return '5. Routing & Regression';
+  if (name.startsWith('Edge probe') || name.startsWith('UI interaction')) return '6. Edge Cases & Empty State';
+  return '1. API & Contract';
+}
+
+function findMatchingTestFiles(keyword) {
+  const needle = String(keyword).toLowerCase();
+  const hits = [];
+  const walkLocal = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (ent.name === 'node_modules' || ent.name === 'dist' || ent.name.startsWith('.')) continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walkLocal(full);
+      else if (/\.(test|spec)\.[cm]?[jt]sx?$/.test(ent.name)) hits.push(full);
+    }
+  };
+  try { walkLocal(ROOT); } catch { return []; }
+  return hits.filter((f) => {
+    if (path.basename(f).toLowerCase().includes(needle)) return true;
+    try { return fs.readFileSync(f, 'utf8').slice(0, 200_000).toLowerCase().includes(needle); } catch { return false; }
+  }).slice(0, 20);
+}
+
+function runMatchingTestSuites(target) {
+  const keyword = target.input ?? target.path ?? '';
+  const files = findMatchingTestFiles(keyword);
+  if (!files.length) {
+    return [row('Test suites (theo keyword)', 'local', STATUS.SKIP, 'Không có file *.test.*/*.spec.* khớp keyword trong repo.')];
+  }
+  const rel = files.map((f) => path.relative(ROOT, f));
+  const vitestBin = path.join(ROOT, 'node_modules', '.bin', 'vitest');
+  const run = (file, runArgs) => {
+    const out = spawnSync(file, runArgs, { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
+    if (out.error) throw out.error;
+    if (out.status !== 0) throw new Error(truncate(`${out.stdout ?? ''}\n${out.stderr ?? ''}`, 200));
+  };
+  try {
+    if (fs.existsSync(vitestBin)) {
+      run(vitestBin, ['run', ...rel]);
+      return [row('Test suites (theo keyword)', 'local', STATUS.PASS, `vitest: ${rel.length} file khớp`)];
+    }
+    const nodeTestFiles = rel.filter((f) => /\.mjs$/.test(f));
+    if (nodeTestFiles.length) {
+      run(process.execPath, ['--test', ...nodeTestFiles]);
+      return [row('Test suites (theo keyword)', 'local', STATUS.PASS, `node --test: ${nodeTestFiles.join(', ')}`)];
+    }
+  } catch (error) {
+    return [row('Test suites (theo keyword)', 'local', STATUS.FAIL, truncate(error.message, 200))];
+  }
+  return [row('Test suites (theo keyword)', 'local', STATUS.SKIP, `Thấy ${rel.length} file test nhưng không có runner (vitest/node --test .mjs).`)];
 }
 
 async function checkPage(base, target, opts) {
@@ -1011,6 +1152,15 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
   console.log(`🗄️ Cloudflare DB liên quan: ${cloudflareDbForTarget(target)}\n`);
   console.log(renderTable(rows));
   console.log(`\nTổng: ${pass} PASS · ${failed} FAIL · ${skipped} SKIP`);
+  const dims6 = ['1. API & Contract', '2. Database & Storage', '3. Auth & Authorization (SSO)', '4. 3rd-Party & Webhooks', '5. Routing & Regression', '6. Edge Cases & Empty State'];
+  console.log('\nChecklist 6 điểm:');
+  for (const dim of dims6) {
+    const dimRows = rows.filter((entry) => dimension6ForName(entry.name) === dim);
+    const dimStatus = dimRows.some((e) => e.status === STATUS.FAIL) ? STATUS.FAIL
+      : dimRows.some((e) => e.status === STATUS.PASS) ? STATUS.PASS : STATUS.SKIP;
+    const counts = ['PASS', 'FAIL', 'SKIP'].map((s) => `${s} ${dimRows.filter((e) => e.status === s).length}`).join(' · ');
+    console.log(`  [${dimStatus}] ${dim} (${counts})`);
+  }
   if (failed > 0) {
     const rank = { Critical: 0, High: 1, Medium: 2, Low: 3 };
     const fails = rows
@@ -1031,7 +1181,9 @@ function printReport({ target, rows, notes, envBases, logInfo }) {
 
   console.log('\nLIÊN KẾT');
   console.log(buildLinks(target, envBases));
-  console.log('\nGhi chú an toàn: runner chỉ gửi GET/HEAD, không POST/PUT/DELETE và không tạo dữ liệu test.\n');
+  console.log('\nGhi chú an toàn: runner chỉ gửi GET/HEAD, không POST/PUT/DELETE và không tạo dữ liệu test.');
+  console.log('ii toàn cục trên máy này (chạy 1 lần): npm link');
+  console.log('Hoặc thêm vào ~/.zshrc: alias ii="node $PWD/scripts/ii-test.mjs"\n');
   return failed === 0 ? 0 : 1;
 }
 
@@ -1084,7 +1236,7 @@ async function promptForTarget(opts) {
       opts.target = answer;
     }
     if (!opts.env) {
-      const answer = (await rl.question('🌐 Môi trường [1: Local (mặc định) | 2: Prod (shday.app) | 3: Cả hai]: ')).trim();
+      const answer = (await rl.question('🌐 Môi trường [1: Local (http://127.0.0.1:8787) | 2: Production (https://shday.app) | 3: Cả hai]: ')).trim();
       opts.env = answer === '2' ? 'prod' : answer === '3' ? 'both' : 'local';
     }
   } finally {
@@ -1210,7 +1362,9 @@ async function main() {
       } else {
         rows.push(...(await checkPage(env.base, envTarget, opts)));
       }
+      rows.push(...(await checkSixPointExtras(env.base, envTarget, opts)));
     }
+    rows.push(...runMatchingTestSuites(target));
 
     const failed = rows.filter((entry) => entry.status === STATUS.FAIL);
     if (failed.length) notes.push(`${failed.length} test FAIL — xem bằng chứng và cân nhắc sửa theo quy tắc failure-fix.`);

@@ -924,3 +924,15 @@ request on 2026-12-11.
 - Chi tiết quảng cáo/lưu trữ/triển khai: xem `README.md` (mục “Deployment &
   User Guide Telemetry Persistence”, “Direct Brand Ads”).
   / Ad/persistence/deployment details: see `README.md`.
+
+## Permanent Shortcut: `ii` (6-Point Integration Test)
+- **Trigger:** Whenever the user types `ii` or `ii <feature-or-route>`.
+- **Step 1 (Ask if missing):** If no feature name or routing URL is provided after `ii`, immediately ask: *"Nhập tên chức năng hoặc routing URL bạn muốn chạy Integration Test?"*
+- **Step 2 (Execute 6-Point Checklist):** Run a structured integration test covering all 6 dimensions:
+  1. **API & Contract:** Status codes, JSON response schema, CORS, redirects.
+  2. **Database & Storage:** Read/write/dedup integrity (non-destructive on prod).
+  3. **Auth & Permissions (SSO):** Unauthenticated block, token/session guard, Admin role guard.
+  4. **3rd-Party & Webhooks:** Polar.sh checkout/entitlement, GAS/external API error & timeout handling.
+  5. **Routing & Regression:** Target route works AND `/focus` + legacy `/orange/*` remain untouched.
+  6. **Edge Cases & Empty State:** Real empty state (zero mock fallback), invalid input returns `4xx` not `500`.
+- **Step 3 (Report):** Print a concise `PASS / FAIL / SKIP` table in the terminal with exact root causes and file paths for any failure.
