@@ -27,7 +27,21 @@ const INIT = `
 window.__cwv = { fcp: null, lcp: null, shifts: [], longtasks: [], events: [] };
 try {
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__cwv.fcp = e.startTime; }).observe({ type: 'paint', buffered: true });
-  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+  new PerformanceObserver((l) => {
+    for (const e of l.getEntries()) {
+      window.__cwv.lcp = e.startTime;
+      try {
+        const el = e.element;
+        window.__cwv.lcpElement = {
+          tag: el ? el.tagName : '',
+          url: e.url || '',
+          startTime: Math.round(e.startTime),
+          loadTime: Math.round(e.loadTime || 0),
+          size: e.size,
+        };
+      } catch {}
+    }
+  }).observe({ type: 'largest-contentful-paint', buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.shifts.push({ value: e.value, startTime: e.startTime, hadRecentInput: e.hadRecentInput }); }).observe({ type: 'layout-shift', buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 50) window.__cwv.longtasks.push({ startTime: e.startTime, duration: e.duration }); }).observe({ type: 'longtask', buffered: true });
   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 0) window.__cwv.events.push({ name: e.name, duration: e.duration, startTime: e.startTime }); }).observe({ type: 'event', buffered: true });
@@ -73,6 +87,7 @@ async function collect(page, fn) {
   const vitals = await page.evaluate(() => ({
     fcp: window.__cwv?.fcp,
     lcp: window.__cwv?.lcp,
+    lcpElement: window.__cwv?.lcpElement || null,
     cls: window.__cls ? window.__cls() : null,
     longtasks: window.__cwv?.longtasks?.length ?? 0,
     longtaskTotal: Math.round((window.__cwv?.longtasks || []).reduce((s, e) => s + e.duration, 0)),
@@ -155,6 +170,8 @@ for (const cfg of configs) {
     const med = (k) => median(runs.map((r) => r[k] ?? 0));
     console.log(`\n== ${cfg.name} · ${scenario} · n=${runs.length} ==`);
     console.log(`FCP ${Math.round(med('fcp'))}ms · LCP ${Math.round(med('lcp'))}ms · CLS ${med('cls').toFixed(3)} · INP(approx) ${med('inpApprox')}ms · longtasks ${med('longtasks')} (${med('longtaskTotal')}ms) · JS transfer ${Math.round(med('mainJsBytes') / 1024)}KB · lsBytes ${med('bogus') || runs[0].lsParseMs.bytes} lsParse ${runs[0].lsParseMs.ms}ms · overflowX ${runs.some((r) => r.overflowX)}${runs[0].toBlogMs ? ` · toBlog ${med('toBlogMs')}ms · toArticle ${med('toArticleMs')}ms` : ''}`);
+    const el = runs.map((r) => r.lcpElement).filter(Boolean).pop();
+    if (el) console.log(`  LCP element: ${el.tag} ${el.url ? el.url.split('/').pop() : ''} start=${el.startTime}ms load=${el.loadTime}ms size=${el.size}`);
   }
 }
 await browser.close();

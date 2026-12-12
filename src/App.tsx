@@ -726,8 +726,33 @@ export default function App() {
 
   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
+  // Deferred to idle: the 42KB ?scope=all fetch must not compete with the
+  // main chunk / LCP hero during the first paint on slow networks.
   useEffect(() => {
-    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
+    let cancelled = false;
+    const run = () => {
+      if (!cancelled) {
+        void refreshUiTranslations().then(() => {
+          if (!cancelled) setUiConfig(getUiConfig());
+        });
+      }
+    };
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(run, { timeout: 3000 });
+      return () => {
+        cancelled = true;
+        w.cancelIdleCallback?.(id);
+      };
+    }
+    const t = window.setTimeout(run, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
   }, []);
 
   // Keep <html lang> truthful for screen readers/SEO as the user toggles.

@@ -195,6 +195,13 @@ if (BASE === '/') {
     doc = setMeta(doc, 'name', 'twitter:description', route.description);
     doc = setMeta(doc, 'name', 'twitter:image', route.image);
     doc = setCanonical(doc, `${ORIGIN}${route.path}`);
+    // Blog hero is the LCP element: preload it from HTML parse time so the
+    // fetch starts before the SPA bundle renders the <img> (fetchPriority
+    // high mirrors the in-app hero img). Article routes only.
+    if (route.path.startsWith('/blog/')) {
+      const preload = `<link rel="preload" as="image" fetchpriority="high" href="${esc(route.image)}" />`;
+      doc = doc.includes('rel="preload" as="image"') ? doc : doc.replace('</head>', `  ${preload}\n  </head>`);
+    }
     if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
       console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
       process.exit(1);

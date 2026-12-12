@@ -51,6 +51,534 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [hsbc-picker-ime-poll] Picker nhãn: maxLength nhả khi composing, Escape nhường IME, poll nền không đá về loading
+<!-- coding-task id=hsbc-picker-ime-poll -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 14:18:00 GMT+7 (2026-12-12T07:18:00.336Z)
+- **HEAD lúc ghi:** `bfaedee283abed28520a27ef77c5a375dfd1bd14` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +232 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Label picker: maxLength released while composing, Escape yields to IME, background poll keeps ready UI
+- **VI:** Ba điểm siết cho luồng nhập nhãn Khác tối đa 75 ký tự: (1) thuộc tính maxLength gỡ tạm khi đang IME composition (tránh browser cắt cụm jamo/dấu đang ghép), chỉ áp trần 75 khi composition kết thúc; (2) Escape khi đang composing nhường IME tự huỷ cụm — chỉ Escape thứ hai (không composing) mới đóng ô và khôi phục draft; Enter vẫn bị chặn khi composing. (3) load() refresh nền giữ nguyên trạng thái ready (chỉ lần tải đầu mới loading): poll 60s không còn nháy skeleton Latest/ledger giữa lúc đang gõ, và lỗi poll không thay thế dữ liệu đang hiển thị. (Áp lại nguyên văn sau sự cố thư mục repo cục bộ.) Verify: tsc xanh, audit-locale 0, build:cloudflare xanh. Kiểm chứng IME/post-poll trên browser Admin thật vẫn là bước tay (SKIP trung thực).
+- **EN:** Three hardening points for the 75-char Other-label flow: (1) the maxLength attribute is released while IME composition is active (some browsers truncate in-flight jamo/diacritic sequences), the 75 cap applies on compositionend as before; (2) Escape during composition yields to the IME (first Escape cancels the composition only; a non-composing Escape closes the input and restores the draft); Enter remains blocked while composing. (3) Background load() refreshes keep the ready UI mounted (only the first load shows loading): the 60s poll no longer flashes Latest/ledger skeletons mid-typing, and a failed poll no longer replaces on-screen data. (Re-applied verbatim after the local repo directory incident.) Verified: green tsc, 0 audit-locale violations, green build:cloudflare. Real-browser IME/post-poll verification remains a manual step (honest SKIP).
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `coding.md` | 172 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 7 | 0 |
+| M | `scripts/verify-blog-perf.mjs` | 18 | 1 |
+| M | `src/App.tsx` | 26 | 1 |
+| M | `src/components/NetLogV2View.tsx` | 9 | 3 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/coding.md b/coding.md
+index a92c502..dd17953 100644
+--- a/coding.md
++++ b/coding.md
+@@ -51,6 +51,178 @@ Generated verbatim from the working tree at HEAD after the route-tracking task.
+ ## Nội dung file nguyên văn / Verbatim file contents
+ 
+ <!-- CODING-TASKS:START -->
++## [blog-lcp-preload-hero] Preload hero từ stub HTML + hoãn fetch i18n lúc boot, harness in LCP element
++<!-- coding-task id=blog-lcp-preload-hero -->
++
++- **Thời điểm ghi nhận:** 2026-12-12 14:17:59 GMT+7 (2026-12-12T07:17:59.318Z)
++- **HEAD lúc ghi:** `bfaedee283abed28520a27ef77c5a375dfd1bd14` · thay đổi đang ở working tree (chưa commit — diff của task này)
++- **Quy mô task:** 4 file · +60 / −5 dòng
++
++### Tóm tắt task / Task summary
++
++- **EN:** Preload hero from stub HTML + defer boot i18n fetch, harness prints LCP element
++- **VI:** Chẩn đoán LCP deep-link bằng PerformanceObserver (LCP element = IMG /og/<slug>.png 37KB; request chỉ bắt đầu ~4.4s ở 390px throttled vì chờ React mount, JS dur 2145ms). Stub HTML tĩnh của route blog nay chèn link preload as=image fetchpriority=high trỏ og:image nên trình duyệt tải hero từ lúc parse HTML, trước cả JS. Refresh bản dịch UI lúc boot chuyển sang requestIdleCallback (timeout 3s, fallback setTimeout 1500ms) để fetch i18n?scope=all 42KB không tranh chấp với main chunk/hero ở những giây đầu. Harness verify-blog-perf.mjs bổ sung lcpElement (tag/url/start/load/size) vào output mỗi cấu hình. (Đợt sửa này từng bị mất khi thư mục repo bị trống cục bộ rồi khôi phục từ snapshot cũ; đã áp lại nguyên văn trên origin sau fast-forward.) Verify: tsc xanh, audit-locale 0, build:cloudflare xanh, stub dist chứa thẻ preload đúng og:image, trang chủ không có preload.
++- **EN:** Diagnosed deep-link LCP with PerformanceObserver (LCP element = IMG /og/<slug>.png, 37KB; its request only started ~4.4s into the load at 390px throttled because React mounts the article late, JS duration 2145ms). The per-route static stub HTML for blog routes now injects a preload as=image fetchpriority=high link to the og:image so the browser fetches the hero during HTML parse, before JS. Boot UI-translation refresh is deferred to requestIdleCallback (3s timeout, 1500ms setTimeout fallback) so the 42KB i18n?scope=all fetch no longer competes with the main chunk/hero in the first seconds. The verify-blog-perf.mjs harness now prints lcpElement (tag/url/start/load/size) per config. (This batch was lost when the local repo directory briefly emptied and was restored from an older snapshot; re-applied verbatim on origin after fast-forward.) Verified: green tsc, 0 audit-locale violations, green build:cloudflare, dist stub contains the exact preload tag, homepage has none.
++
++### File thay đổi
++
++| Trạng thái | File | + | − |
++|---|---|---:|---:|
++| M | `scripts/build-cloudflare-pages.mjs` | 7 | 0 |
++| M | `scripts/verify-blog-perf.mjs` | 18 | 1 |
++| M | `src/App.tsx` | 26 | 1 |
++| M | `src/components/NetLogV2View.tsx` | 9 | 3 |
++
++### Nội dung code nguyên văn của task
++
++```diff
++diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
++index d45099b..42d79e3 100644
++--- a/scripts/build-cloudflare-pages.mjs
+++++ b/scripts/build-cloudflare-pages.mjs
++@@ -195,6 +195,13 @@ if (BASE === '/') {
++     doc = setMeta(doc, 'name', 'twitter:description', route.description);
++     doc = setMeta(doc, 'name', 'twitter:image', route.image);
++     doc = setCanonical(doc, `${ORIGIN}${route.path}`);
+++    // Blog hero is the LCP element: preload it from HTML parse time so the
+++    // fetch starts before the SPA bundle renders the <img> (fetchPriority
+++    // high mirrors the in-app hero img). Article routes only.
+++    if (route.path.startsWith('/blog/')) {
+++      const preload = `<link rel="preload" as="image" fetchpriority="high" href="${esc(route.image)}" />`;
+++      doc = doc.includes('rel="preload" as="image"') ? doc : doc.replace('</head>', `  ${preload}\n  </head>`);
+++    }
++     if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
++       console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
++       process.exit(1);
++diff --git a/scripts/verify-blog-perf.mjs b/scripts/verify-blog-perf.mjs
++index eecc827..a0c514a 100644
++--- a/scripts/verify-blog-perf.mjs
+++++ b/scripts/verify-blog-perf.mjs
++@@ -27,7 +27,21 @@ const INIT = `
++ window.__cwv = { fcp: null, lcp: null, shifts: [], longtasks: [], events: [] };
++ try {
++   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__cwv.fcp = e.startTime; }).observe({ type: 'paint', buffered: true });
++-  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+++  new PerformanceObserver((l) => {
+++    for (const e of l.getEntries()) {
+++      window.__cwv.lcp = e.startTime;
+++      try {
+++        const el = e.element;
+++        window.__cwv.lcpElement = {
+++          tag: el ? el.tagName : '',
+++          url: e.url || '',
+++          startTime: Math.round(e.startTime),
+++          loadTime: Math.round(e.loadTime || 0),
+++          size: e.size,
+++        };
+++      } catch {}
+++    }
+++  }).observe({ type: 'largest-contentful-paint', buffered: true });
++   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.shifts.push({ value: e.value, startTime: e.startTime, hadRecentInput: e.hadRecentInput }); }).observe({ type: 'layout-shift', buffered: true });
++   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 50) window.__cwv.longtasks.push({ startTime: e.startTime, duration: e.duration }); }).observe({ type: 'longtask', buffered: true });
++   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 0) window.__cwv.events.push({ name: e.name, duration: e.duration, startTime: e.startTime }); }).observe({ type: 'event', buffered: true });
++@@ -73,6 +87,7 @@ async function collect(page, fn) {
++   const vitals = await page.evaluate(() => ({
++     fcp: window.__cwv?.fcp,
++     lcp: window.__cwv?.lcp,
+++    lcpElement: window.__cwv?.lcpElement || null,
++     cls: window.__cls ? window.__cls() : null,
++     longtasks: window.__cwv?.longtasks?.length ?? 0,
++     longtaskTotal: Math.round((window.__cwv?.longtasks || []).reduce((s, e) => s + e.duration, 0)),
++@@ -155,6 +170,8 @@ for (const cfg of configs) {
++     const med = (k) => median(runs.map((r) => r[k] ?? 0));
++     console.log(`\n== ${cfg.name} · ${scenario} · n=${runs.length} ==`);
++     console.log(`FCP ${Math.round(med('fcp'))}ms · LCP ${Math.round(med('lcp'))}ms · CLS ${med('cls').toFixed(3)} · INP(approx) ${med('inpApprox')}ms · longtasks ${med('longtasks')} (${med('longtaskTotal')}ms) · JS transfer ${Math.round(med('mainJsBytes') / 1024)}KB · lsBytes ${med('bogus') || runs[0].lsParseMs.bytes} lsParse ${runs[0].lsParseMs.ms}ms · overflowX ${runs.some((r) => r.overflowX)}${runs[0].toBlogMs ? ` · toBlog ${med('toBlogMs')}ms · toArticle ${med('toArticleMs')}ms` : ''}`);
+++    const el = runs.map((r) => r.lcpElement).filter(Boolean).pop();
+++    if (el) console.log(`  LCP element: ${el.tag} ${el.url ? el.url.split('/').pop() : ''} start=${el.startTime}ms load=${el.loadTime}ms size=${el.size}`);
++   }
++ }
++ await browser.close();
++diff --git a/src/App.tsx b/src/App.tsx
++index d1b0f26..d009610 100644
++--- a/src/App.tsx
+++++ b/src/App.tsx
++@@ -726,8 +726,33 @@ export default function App() {
++ 
++   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
++   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
+++  // Deferred to idle: the 42KB ?scope=all fetch must not compete with the
+++  // main chunk / LCP hero during the first paint on slow networks.
++   useEffect(() => {
++-    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
+++    let cancelled = false;
+++    const run = () => {
+++      if (!cancelled) {
+++        void refreshUiTranslations().then(() => {
+++          if (!cancelled) setUiConfig(getUiConfig());
+++        });
+++      }
+++    };
+++    const w = window as unknown as {
+++      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+++      cancelIdleCallback?: (id: number) => void;
+++    };
+++    if (typeof w.requestIdleCallback === 'function') {
+++      const id = w.requestIdleCallback(run, { timeout: 3000 });
+++      return () => {
+++        cancelled = true;
+++        w.cancelIdleCallback?.(id);
+++      };
+++    }
+++    const t = window.setTimeout(run, 1500);
+++    return () => {
+++      cancelled = true;
+++      window.clearTimeout(t);
+++    };
++   }, []);
++ 
++   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
++diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
++index 8dbf5aa..d5a7e03 100644
++--- a/src/components/NetLogV2View.tsx
+++++ b/src/components/NetLogV2View.tsx
++@@ -252,7 +252,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
++   const loadSeqRef = useRef(0);
++   const load = useCallback(async () => {
++     const seq = ++loadSeqRef.current;
++-    setLoadState('loading');
+++    // Background refresh (poll/focus after first load) must keep the ready
+++    // UI mounted: flipping to 'loading' every 60s flickers Latest/ledger
+++    // skeletons and can disturb IME composition in the label input.
+++    setLoadState((prev) => (prev === 'ready' ? prev : 'loading'));
++     setErrorMessage('');
++     try {
++       const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
++@@ -262,7 +265,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
++     } catch (err) {
++       if (seq !== loadSeqRef.current) return;
++       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
++-      setLoadState('error');
+++      setLoadState((prev) => (prev === 'ready' ? prev : 'error'));
++     }
++     // eslint-disable-next-line react-hooks/exhaustive-deps
++   }, []);
++@@ -1646,7 +1649,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
++                       ref={customInputRef}
++                       type="text"
++                       value={customLabelDraft}
++-                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
+++                      maxLength={customLabelComposing ? undefined : CUSTOM_LABEL_MAX_LENGTH}
++                       onCompositionStart={() => setCustomLabelComposing(true)}
++                       onCompositionEnd={(event) => {
++                         setCustomLabelComposing(false);
++@@ -1658,6 +1661,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
++                       }}
++                       onKeyDown={(event) => {
++                         if (event.key === 'Escape') {
+++                          // First Escape cancels the IME composition itself;
+++                          // only a non-composing Escape closes the input.
+++                          if (event.nativeEvent.isComposing || customLabelComposing) return;
++                           event.preventDefault();
++                           setCustomLabelOpen(false);
++                           setCustomLabelComposing(false);
++```
++
+ ## [custom-label-75-orange-ime] Nhãn Khác 75 ký tự + hot orange + IME-safe + slot chống jitter trong picker gắn nhãn
+ <!-- coding-task id=custom-label-75-orange-ime -->
+ 
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index d45099b..42d79e3 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -195,6 +195,13 @@ if (BASE === '/') {
+     doc = setMeta(doc, 'name', 'twitter:description', route.description);
+     doc = setMeta(doc, 'name', 'twitter:image', route.image);
+     doc = setCanonical(doc, `${ORIGIN}${route.path}`);
++    // Blog hero is the LCP element: preload it from HTML parse time so the
++    // fetch starts before the SPA bundle renders the <img> (fetchPriority
++    // high mirrors the in-app hero img). Article routes only.
++    if (route.path.startsWith('/blog/')) {
++      const preload = `<link rel="preload" as="image" fetchpriority="high" href="${esc(route.image)}" />`;
++      doc = doc.includes('rel="preload" as="image"') ? doc : doc.replace('</head>', `  ${preload}\n  </head>`);
++    }
+     if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
+       console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
+       process.exit(1);
+diff --git a/scripts/verify-blog-perf.mjs b/scripts/verify-blog-perf.mjs
+index eecc827..a0c514a 100644
+--- a/scripts/verify-blog-perf.mjs
++++ b/scripts/verify-blog-perf.mjs
+@@ -27,7 +27,21 @@ const INIT = `
+ window.__cwv = { fcp: null, lcp: null, shifts: [], longtasks: [], events: [] };
+ try {
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__cwv.fcp = e.startTime; }).observe({ type: 'paint', buffered: true });
+-  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
++  new PerformanceObserver((l) => {
++    for (const e of l.getEntries()) {
++      window.__cwv.lcp = e.startTime;
++      try {
++        const el = e.element;
++        window.__cwv.lcpElement = {
++          tag: el ? el.tagName : '',
++          url: e.url || '',
++          startTime: Math.round(e.startTime),
++          loadTime: Math.round(e.loadTime || 0),
++          size: e.size,
++        };
++      } catch {}
++    }
++  }).observe({ type: 'largest-contentful-paint', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.shifts.push({ value: e.value, startTime: e.startTime, hadRecentInput: e.hadRecentInput }); }).observe({ type: 'layout-shift', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 50) window.__cwv.longtasks.push({ startTime: e.startTime, duration: e.duration }); }).observe({ type: 'longtask', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 0) window.__cwv.events.push({ name: e.name, duration: e.duration, startTime: e.startTime }); }).observe({ type: 'event', buffered: true });
+@@ -73,6 +87,7 @@ async function collect(page, fn) {
+   const vitals = await page.evaluate(() => ({
+     fcp: window.__cwv?.fcp,
+     lcp: window.__cwv?.lcp,
++    lcpElement: window.__cwv?.lcpElement || null,
+     cls: window.__cls ? window.__cls() : null,
+     longtasks: window.__cwv?.longtasks?.length ?? 0,
+     longtaskTotal: Math.round((window.__cwv?.longtasks || []).reduce((s, e) => s + e.duration, 0)),
+@@ -155,6 +170,8 @@ for (const cfg of configs) {
+     const med = (k) => median(runs.map((r) => r[k] ?? 0));
+     console.log(`\n== ${cfg.name} · ${scenario} · n=${runs.length} ==`);
+     console.log(`FCP ${Math.round(med('fcp'))}ms · LCP ${Math.round(med('lcp'))}ms · CLS ${med('cls').toFixed(3)} · INP(approx) ${med('inpApprox')}ms · longtasks ${med('longtasks')} (${med('longtaskTotal')}ms) · JS transfer ${Math.round(med('mainJsBytes') / 1024)}KB · lsBytes ${med('bogus') || runs[0].lsParseMs.bytes} lsParse ${runs[0].lsParseMs.ms}ms · overflowX ${runs.some((r) => r.overflowX)}${runs[0].toBlogMs ? ` · toBlog ${med('toBlogMs')}ms · toArticle ${med('toArticleMs')}ms` : ''}`);
++    const el = runs.map((r) => r.lcpElement).filter(Boolean).pop();
++    if (el) console.log(`  LCP element: ${el.tag} ${el.url ? el.url.split('/').pop() : ''} start=${el.startTime}ms load=${el.loadTime}ms size=${el.size}`);
+   }
+ }
+ await browser.close();
+diff --git a/src/App.tsx b/src/App.tsx
+index d1b0f26..d009610 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -726,8 +726,33 @@ export default function App() {
+ 
+   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
+   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
++  // Deferred to idle: the 42KB ?scope=all fetch must not compete with the
++  // main chunk / LCP hero during the first paint on slow networks.
+   useEffect(() => {
+-    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
++    let cancelled = false;
++    const run = () => {
++      if (!cancelled) {
++        void refreshUiTranslations().then(() => {
++          if (!cancelled) setUiConfig(getUiConfig());
++        });
++      }
++    };
++    const w = window as unknown as {
++      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
++      cancelIdleCallback?: (id: number) => void;
++    };
++    if (typeof w.requestIdleCallback === 'function') {
++      const id = w.requestIdleCallback(run, { timeout: 3000 });
++      return () => {
++        cancelled = true;
++        w.cancelIdleCallback?.(id);
++      };
++    }
++    const t = window.setTimeout(run, 1500);
++    return () => {
++      cancelled = true;
++      window.clearTimeout(t);
++    };
+   }, []);
+ 
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 8dbf5aa..d5a7e03 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -252,7 +252,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const loadSeqRef = useRef(0);
+   const load = useCallback(async () => {
+     const seq = ++loadSeqRef.current;
+-    setLoadState('loading');
++    // Background refresh (poll/focus after first load) must keep the ready
++    // UI mounted: flipping to 'loading' every 60s flickers Latest/ledger
++    // skeletons and can disturb IME composition in the label input.
++    setLoadState((prev) => (prev === 'ready' ? prev : 'loading'));
+     setErrorMessage('');
+     try {
+       const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
+@@ -262,7 +265,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     } catch (err) {
+       if (seq !== loadSeqRef.current) return;
+       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
+-      setLoadState('error');
++      setLoadState((prev) => (prev === 'ready' ? prev : 'error'));
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, []);
+@@ -1646,7 +1649,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       ref={customInputRef}
+                       type="text"
+                       value={customLabelDraft}
+-                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
++                      maxLength={customLabelComposing ? undefined : CUSTOM_LABEL_MAX_LENGTH}
+                       onCompositionStart={() => setCustomLabelComposing(true)}
+                       onCompositionEnd={(event) => {
+                         setCustomLabelComposing(false);
+@@ -1658,6 +1661,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       }}
+                       onKeyDown={(event) => {
+                         if (event.key === 'Escape') {
++                          // First Escape cancels the IME composition itself;
++                          // only a non-composing Escape closes the input.
++                          if (event.nativeEvent.isComposing || customLabelComposing) return;
+                           event.preventDefault();
+                           setCustomLabelOpen(false);
+                           setCustomLabelComposing(false);
+````
+
+## [blog-lcp-preload-hero] Preload hero từ stub HTML + hoãn fetch i18n lúc boot, harness in LCP element
+<!-- coding-task id=blog-lcp-preload-hero -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 14:17:59 GMT+7 (2026-12-12T07:17:59.318Z)
+- **HEAD lúc ghi:** `bfaedee283abed28520a27ef77c5a375dfd1bd14` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +60 / −5 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Preload hero from stub HTML + defer boot i18n fetch, harness prints LCP element
+- **VI:** Chẩn đoán LCP deep-link bằng PerformanceObserver (LCP element = IMG /og/<slug>.png 37KB; request chỉ bắt đầu ~4.4s ở 390px throttled vì chờ React mount, JS dur 2145ms). Stub HTML tĩnh của route blog nay chèn link preload as=image fetchpriority=high trỏ og:image nên trình duyệt tải hero từ lúc parse HTML, trước cả JS. Refresh bản dịch UI lúc boot chuyển sang requestIdleCallback (timeout 3s, fallback setTimeout 1500ms) để fetch i18n?scope=all 42KB không tranh chấp với main chunk/hero ở những giây đầu. Harness verify-blog-perf.mjs bổ sung lcpElement (tag/url/start/load/size) vào output mỗi cấu hình. (Đợt sửa này từng bị mất khi thư mục repo bị trống cục bộ rồi khôi phục từ snapshot cũ; đã áp lại nguyên văn trên origin sau fast-forward.) Verify: tsc xanh, audit-locale 0, build:cloudflare xanh, stub dist chứa thẻ preload đúng og:image, trang chủ không có preload.
+- **EN:** Diagnosed deep-link LCP with PerformanceObserver (LCP element = IMG /og/<slug>.png, 37KB; its request only started ~4.4s into the load at 390px throttled because React mounts the article late, JS duration 2145ms). The per-route static stub HTML for blog routes now injects a preload as=image fetchpriority=high link to the og:image so the browser fetches the hero during HTML parse, before JS. Boot UI-translation refresh is deferred to requestIdleCallback (3s timeout, 1500ms setTimeout fallback) so the 42KB i18n?scope=all fetch no longer competes with the main chunk/hero in the first seconds. The verify-blog-perf.mjs harness now prints lcpElement (tag/url/start/load/size) per config. (This batch was lost when the local repo directory briefly emptied and was restored from an older snapshot; re-applied verbatim on origin after fast-forward.) Verified: green tsc, 0 audit-locale violations, green build:cloudflare, dist stub contains the exact preload tag, homepage has none.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/build-cloudflare-pages.mjs` | 7 | 0 |
+| M | `scripts/verify-blog-perf.mjs` | 18 | 1 |
+| M | `src/App.tsx` | 26 | 1 |
+| M | `src/components/NetLogV2View.tsx` | 9 | 3 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index d45099b..42d79e3 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -195,6 +195,13 @@ if (BASE === '/') {
+     doc = setMeta(doc, 'name', 'twitter:description', route.description);
+     doc = setMeta(doc, 'name', 'twitter:image', route.image);
+     doc = setCanonical(doc, `${ORIGIN}${route.path}`);
++    // Blog hero is the LCP element: preload it from HTML parse time so the
++    // fetch starts before the SPA bundle renders the <img> (fetchPriority
++    // high mirrors the in-app hero img). Article routes only.
++    if (route.path.startsWith('/blog/')) {
++      const preload = `<link rel="preload" as="image" fetchpriority="high" href="${esc(route.image)}" />`;
++      doc = doc.includes('rel="preload" as="image"') ? doc : doc.replace('</head>', `  ${preload}\n  </head>`);
++    }
+     if (!doc.includes(route.image) || /og:image"\s+content="[^"]*pwa-512x512/.test(doc)) {
+       console.error(`[cloudflare-pages] stub ${route.path} thiếu og:image đúng route hoặc còn icon vuông cũ`);
+       process.exit(1);
+diff --git a/scripts/verify-blog-perf.mjs b/scripts/verify-blog-perf.mjs
+index eecc827..a0c514a 100644
+--- a/scripts/verify-blog-perf.mjs
++++ b/scripts/verify-blog-perf.mjs
+@@ -27,7 +27,21 @@ const INIT = `
+ window.__cwv = { fcp: null, lcp: null, shifts: [], longtasks: [], events: [] };
+ try {
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') window.__cwv.fcp = e.startTime; }).observe({ type: 'paint', buffered: true });
+-  new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
++  new PerformanceObserver((l) => {
++    for (const e of l.getEntries()) {
++      window.__cwv.lcp = e.startTime;
++      try {
++        const el = e.element;
++        window.__cwv.lcpElement = {
++          tag: el ? el.tagName : '',
++          url: e.url || '',
++          startTime: Math.round(e.startTime),
++          loadTime: Math.round(e.loadTime || 0),
++          size: e.size,
++        };
++      } catch {}
++    }
++  }).observe({ type: 'largest-contentful-paint', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.shifts.push({ value: e.value, startTime: e.startTime, hadRecentInput: e.hadRecentInput }); }).observe({ type: 'layout-shift', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 50) window.__cwv.longtasks.push({ startTime: e.startTime, duration: e.duration }); }).observe({ type: 'longtask', buffered: true });
+   new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 0) window.__cwv.events.push({ name: e.name, duration: e.duration, startTime: e.startTime }); }).observe({ type: 'event', buffered: true });
+@@ -73,6 +87,7 @@ async function collect(page, fn) {
+   const vitals = await page.evaluate(() => ({
+     fcp: window.__cwv?.fcp,
+     lcp: window.__cwv?.lcp,
++    lcpElement: window.__cwv?.lcpElement || null,
+     cls: window.__cls ? window.__cls() : null,
+     longtasks: window.__cwv?.longtasks?.length ?? 0,
+     longtaskTotal: Math.round((window.__cwv?.longtasks || []).reduce((s, e) => s + e.duration, 0)),
+@@ -155,6 +170,8 @@ for (const cfg of configs) {
+     const med = (k) => median(runs.map((r) => r[k] ?? 0));
+     console.log(`\n== ${cfg.name} · ${scenario} · n=${runs.length} ==`);
+     console.log(`FCP ${Math.round(med('fcp'))}ms · LCP ${Math.round(med('lcp'))}ms · CLS ${med('cls').toFixed(3)} · INP(approx) ${med('inpApprox')}ms · longtasks ${med('longtasks')} (${med('longtaskTotal')}ms) · JS transfer ${Math.round(med('mainJsBytes') / 1024)}KB · lsBytes ${med('bogus') || runs[0].lsParseMs.bytes} lsParse ${runs[0].lsParseMs.ms}ms · overflowX ${runs.some((r) => r.overflowX)}${runs[0].toBlogMs ? ` · toBlog ${med('toBlogMs')}ms · toArticle ${med('toArticleMs')}ms` : ''}`);
++    const el = runs.map((r) => r.lcpElement).filter(Boolean).pop();
++    if (el) console.log(`  LCP element: ${el.tag} ${el.url ? el.url.split('/').pop() : ''} start=${el.startTime}ms load=${el.loadTime}ms size=${el.size}`);
+   }
+ }
+ await browser.close();
+diff --git a/src/App.tsx b/src/App.tsx
+index d1b0f26..d009610 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -726,8 +726,33 @@ export default function App() {
+ 
+   // Bản dịch UI từ D1 (ui_translations): tải cache nền một lần lúc khởi động;
+   // offline/API lỗi thì giữ nguyên cache + chuỗi đóng gói (xem uiTranslations.ts).
++  // Deferred to idle: the 42KB ?scope=all fetch must not compete with the
++  // main chunk / LCP hero during the first paint on slow networks.
+   useEffect(() => {
+-    void refreshUiTranslations().then(() => setUiConfig(getUiConfig()));
++    let cancelled = false;
++    const run = () => {
++      if (!cancelled) {
++        void refreshUiTranslations().then(() => {
++          if (!cancelled) setUiConfig(getUiConfig());
++        });
++      }
++    };
++    const w = window as unknown as {
++      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
++      cancelIdleCallback?: (id: number) => void;
++    };
++    if (typeof w.requestIdleCallback === 'function') {
++      const id = w.requestIdleCallback(run, { timeout: 3000 });
++      return () => {
++        cancelled = true;
++        w.cancelIdleCallback?.(id);
++      };
++    }
++    const t = window.setTimeout(run, 1500);
++    return () => {
++      cancelled = true;
++      window.clearTimeout(t);
++    };
+   }, []);
+ 
+   // Keep <html lang> truthful for screen readers/SEO as the user toggles.
+diff --git a/src/components/NetLogV2View.tsx b/src/components/NetLogV2View.tsx
+index 8dbf5aa..d5a7e03 100644
+--- a/src/components/NetLogV2View.tsx
++++ b/src/components/NetLogV2View.tsx
+@@ -252,7 +252,10 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+   const loadSeqRef = useRef(0);
+   const load = useCallback(async () => {
+     const seq = ++loadSeqRef.current;
+-    setLoadState('loading');
++    // Background refresh (poll/focus after first load) must keep the ready
++    // UI mounted: flipping to 'loading' every 60s flickers Latest/ledger
++    // skeletons and can disturb IME composition in the label input.
++    setLoadState((prev) => (prev === 'ready' ? prev : 'loading'));
+     setErrorMessage('');
+     try {
+       const result = await fetchNetLogTransactions({ type: 'ALL', limit: 200 });
+@@ -262,7 +265,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+     } catch (err) {
+       if (seq !== loadSeqRef.current) return;
+       setErrorMessage(err instanceof Error ? err.message : t('Không tải được dữ liệu NetLog.', 'Could not load NetLog data.'));
+-      setLoadState('error');
++      setLoadState((prev) => (prev === 'ready' ? prev : 'error'));
+     }
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, []);
+@@ -1646,7 +1649,7 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       ref={customInputRef}
+                       type="text"
+                       value={customLabelDraft}
+-                      maxLength={CUSTOM_LABEL_MAX_LENGTH}
++                      maxLength={customLabelComposing ? undefined : CUSTOM_LABEL_MAX_LENGTH}
+                       onCompositionStart={() => setCustomLabelComposing(true)}
+                       onCompositionEnd={(event) => {
+                         setCustomLabelComposing(false);
+@@ -1658,6 +1661,9 @@ export const NetLogV2View: React.FC<NetLogV2ViewProps> = ({
+                       }}
+                       onKeyDown={(event) => {
+                         if (event.key === 'Escape') {
++                          // First Escape cancels the IME composition itself;
++                          // only a non-composing Escape closes the input.
++                          if (event.nativeEvent.isComposing || customLabelComposing) return;
+                           event.preventDefault();
+                           setCustomLabelOpen(false);
+                           setCustomLabelComposing(false);
+```
+
 ## [custom-label-75-orange-ime] Nhãn Khác 75 ký tự + hot orange + IME-safe + slot chống jitter trong picker gắn nhãn
 <!-- coding-task id=custom-label-75-orange-ime -->
 
