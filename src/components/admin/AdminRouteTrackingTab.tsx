@@ -27,7 +27,7 @@ interface AdminRouteTrackingTabProps {
  * are aggregated here per code with sessions, users, and last-visit times.
  */
 export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
   const [localTick, setLocalTick] = useState(0);
   const [query, setQuery] = useState('');

@@ -45,7 +45,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [query, setQuery] = useState('');
   const [tierFilter, setTierFilter] = useState<'ALL' | PlanTier>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked'>('ALL');
@@ -412,7 +412,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
   onViewReceipt,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [noteByOrderId, setNoteByOrderId] = useState<Record<string, string>>({});

@@ -54,7 +54,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
   onOpenInternalChangelog,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editVersion, setEditVersion] = useState('');
   const [editDate, setEditDate] = useState('');
@@ -305,7 +305,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [filterText, setFilterText] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [versionTag, setVersionTag] = useState('v2.4.1');
@@ -573,7 +573,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
     adminState.gameEconomy.minutesPerLabubu

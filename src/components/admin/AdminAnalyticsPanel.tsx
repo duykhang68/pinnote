@@ -50,7 +50,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const insights = computeSmartInsights(adminState);
   const demographicSummary = aggregateDemographics(
     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())

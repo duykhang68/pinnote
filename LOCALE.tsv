@@ -1,0 +1,795 @@
+STT	File	Line	English	Vietnamese	Note
+1	src/components/AdminZoneView.tsx	396	Content Studio	Trung tâm nội dung	label-object {vi,en}
+2	src/components/AdminZoneView.tsx	397	API Hub	Tổng API	label-object {vi,en}
+3	src/components/AdminZoneView.tsx	398	Users & Plans	Người dùng & Gói	label-object {vi,en}
+4	src/components/AdminZoneView.tsx	399	Ads & Ops	Quảng cáo & Vận hành	label-object {vi,en}
+5	src/components/AdminZoneView.tsx	402	Studio	Studio	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+6	src/components/AdminZoneView.tsx	403	Changelog	Nhật ký thay đổi	label-object {vi,en}
+7	src/components/AdminZoneView.tsx	404	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
+8	src/components/AdminZoneView.tsx	405	Internal Techblog	Nhật kí lập trình nội bộ	label-object {vi,en}
+9	src/components/AdminZoneView.tsx	406	Internal Changelog	Nhật ký kỹ thuật nội bộ	label-object {vi,en}
+10	src/components/AdminZoneView.tsx	407	Tech Blog	Tech Blog	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+11	src/components/AdminZoneView.tsx	408	Sitemap	Sơ đồ trang	label-object {vi,en}
+12	src/components/AdminZoneView.tsx	409	Promo codes	Mã Promo	label-object {vi,en}
+13	src/components/AdminZoneView.tsx	410	API Ops	Vận hành API	label-object {vi,en}
+14	src/components/AdminZoneView.tsx	411	Analytics	Phân tích	label-object {vi,en}
+15	src/components/AdminZoneView.tsx	412	Audit Log	Nhật ký kiểm tra	label-object {vi,en}
+16	src/components/AdminZoneView.tsx	413	SEO insights	Thông tin SEO	label-object {vi,en}
+17	src/components/AdminZoneView.tsx	414	Route Tracking	Thống kê Tracking Link	label-object {vi,en}
+18	src/components/AdminZoneView.tsx	415	Users	Người dùng	label-object {vi,en}
+19	src/components/AdminZoneView.tsx	416	Payments	Thanh toán	label-object {vi,en}
+20	src/components/AdminZoneView.tsx	417	Direct Ads	Quảng cáo trực tiếp	label-object {vi,en}
+21	src/components/AdminZoneView.tsx	418	AD Spot Manage	Quản lý vị trí quảng cáo	label-object {vi,en}
+22	src/components/AdminZoneView.tsx	419	Ops	Vận hành	label-object {vi,en}
+23	src/components/AdminZoneView.tsx	431	${pillar.en} · ${sub.en}	${pillar.vi} · ${sub.vi}	label-object {vi,en}
+24	src/components/AdminZoneView.tsx	474	403 · AUTHORIZED ADMIN GOOGLE SSO REQUIRED	403 · YÊU CẦU ĐĂNG NHẬP GOOGLE SSO ADMIN	pick(vi,en)
+25	src/components/AdminZoneView.tsx	477	Admin Access Restricted	Truy cập Admin bị hạn chế	pick(vi,en)
+26	src/components/AdminZoneView.tsx	481	Signed in as	Đã đăng nhập là	pick(vi,en)
+27	src/components/AdminZoneView.tsx	483	role	quyền	pick(vi,en)
+28	src/components/AdminZoneView.tsx	492	Unauthenticated guests cannot access	Khách chưa đăng nhập không truy cập được	pick(vi,en)
+29	src/components/AdminZoneView.tsx	506	Switch Google Account	Chuyển tài khoản Google	pick(vi,en)
+30	src/components/AdminZoneView.tsx	506	Sign in with Google	Đăng nhập Google	pick(vi,en); glossary: Sign in → Đăng nhập
+31	src/components/AdminZoneView.tsx	513	Back to Workspace	Về workspace	pick(vi,en); glossary: Back → Quay lại
+32	src/components/AdminZoneView.tsx	543	Content & Branding	Nội dung & Thương hiệu	pick(vi,en)
+33	src/components/AdminZoneView.tsx	544	Content	Nội dung	pick(vi,en)
+34	src/components/AdminZoneView.tsx	551	Analytics & API	Thống kê & API	pick(vi,en)
+35	src/components/AdminZoneView.tsx	552	Stats	Thống kê	pick(vi,en)
+36	src/components/AdminZoneView.tsx	559	Users & Plans	Người dùng & Gói	pick(vi,en)
+37	src/components/AdminZoneView.tsx	560	Users	Người dùng	pick(vi,en)
+38	src/components/AdminZoneView.tsx	563	pending	chờ duyệt	pick(vi,en)
+39	src/components/AdminZoneView.tsx	567	Ads & Ops	Quảng cáo & Vận hành	pick(vi,en)
+40	src/components/AdminZoneView.tsx	568	Ads	Quảng cáo	pick(vi,en)
+41	src/components/AdminZoneView.tsx	577	Demographics & Ad Spot Report (D1)	Báo cáo nhân khẩu học & Ad Spot (D1)	pick(vi,en)
+42	src/components/AdminZoneView.tsx	578	Traffic Analytics (/developers)	Thống kê truy cập (/developers)	pick(vi,en)
+43	src/components/AdminZoneView.tsx	579	User Directory	Hồ sơ người dùng	pick(vi,en)
+44	src/components/AdminZoneView.tsx	580	Activation Approvals	Duyệt kích hoạt thanh toán	pick(vi,en)
+45	src/components/AdminZoneView.tsx	581	Analytics & SEO	Phân tích & SEO	pick(vi,en)
+46	src/components/AdminZoneView.tsx	582	Per-URL Route Tracking	Thống kê Tracking Link theo URL	pick(vi,en)
+47	src/components/AdminZoneView.tsx	583	SEO Insights	Thông tin SEO	pick(vi,en)
+48	src/components/AdminZoneView.tsx	584	Architecture Sitemap (Local + Global)	Sitemap kiến trúc (Local + Global)	pick(vi,en)
+49	src/components/AdminZoneView.tsx	585	Audit Log	Nhật ký kiểm toán (Audit Log)	pick(vi,en)
+50	src/components/AdminZoneView.tsx	586	API Keys, Quotas & Guide Downloads	API Keys, Quota & Tải hướng dẫn	pick(vi,en)
+51	src/components/AdminZoneView.tsx	587	Direct Brand Ads	Chiến dịch quảng cáo trực tiếp	pick(vi,en)
+52	src/components/AdminZoneView.tsx	588	Ad Spot Management	Quản lý vị trí quảng cáo (Ad Spot)	pick(vi,en)
+53	src/components/AdminZoneView.tsx	589	System Flags & Ops	Cờ hệ thống & Vận hành	pick(vi,en)
+54	src/components/AdminZoneView.tsx	590	Promo Codes	Mã khuyến mãi (Promo)	pick(vi,en)
+55	src/components/AdminZoneView.tsx	591	Notices & Press Studio	Thông báo & Thông cáo Studio	pick(vi,en)
+56	src/components/AdminZoneView.tsx	592	Branding Kit	Bộ nhận diện thương hiệu (Branding Kit)	pick(vi,en)
+57	src/components/AdminZoneView.tsx	593	Changelog	Nhật ký thay đổi (Changelog)	pick(vi,en)
+58	src/components/AdminZoneView.tsx	594	Tech Blog — compose & publish	Tech Blog — soạn & duyệt bài	pick(vi,en)
+59	src/components/AdminZoneView.tsx	595	Internal Techblog	Nhật kí lập trình nội bộ	pick(vi,en)
+60	src/components/AdminZoneView.tsx	596	Sitemap	Sơ đồ trang (Sitemap)	pick(vi,en)
+61	src/components/AdminZoneView.tsx	617	Admin Zone	Khu vực quản trị	pick(vi,en)
+62	src/components/AdminZoneView.tsx	664	New Notice	Thông báo mới	pick(vi,en)
+63	src/components/AdminZoneView.tsx	672	New Press Release	Thông cáo báo chí mới	pick(vi,en)
+64	src/components/AdminZoneView.tsx	680	Edit Branding Kit	Sửa bộ nhận diện	pick(vi,en); glossary: Edit → Sửa
+65	src/components/AdminZoneView.tsx	706	Find an admin area… (e.g. demographics, payments, tracking)	Tìm mục quản trị… (ví dụ: nhân khẩu học, thanh toán, tracking)	pick(vi,en)
+66	src/components/AdminZoneView.tsx	707	Find an admin area	Tìm mục quản trị	pick(vi,en)
+67	src/components/AdminZoneView.tsx	718	Search results	Kết quả tìm kiếm	pick(vi,en); glossary: Search → Tìm kiếm
+68	src/components/AdminZoneView.tsx	735	No matches — try another keyword (demographics, tracking, payments…).	Không thấy mục nào khớp — thử từ khóa khác (nhân khẩu, tracking, thanh toán…).	pick(vi,en)
+69	src/components/AdminZoneView.tsx	748	Demographics & Ad Spot Report	Báo cáo nhân khẩu học & Ad Spot	pick(vi,en)
+70	src/components/AdminZoneView.tsx	757	Traffic Analytics (/developers)	Thống kê truy cập (/developers)	pick(vi,en)
+71	src/components/AdminZoneView.tsx	766	Per-URL tracking codes	Mã tracking từng URL	pick(vi,en)
+72	src/components/AdminZoneView.tsx	776	Admin operational areas	Các khu vực vận hành admin	hard-code aria-label
+73	src/components/AdminZoneView.tsx	830	Notices, Press & Branding Studio	Studio thông báo, thông cáo & nhận diện	pick(vi,en)
+74	src/components/AdminZoneView.tsx	859	Internal Changelog	Nhật ký kỹ thuật nội bộ	ternary isVi/locale
+75	src/components/AdminZoneView.tsx	861	Internal Changelog · rollback	Nhật ký kỹ thuật nội bộ · rollback	ternary isVi/locale; NGUỒN ĐẢO NHÁNH: code gốc nhánh vi/en bị ngược ở dòng này, TSV đã hoán lại đúng EN/VI
+76	src/components/AdminZoneView.tsx	876	Tech Blog	Blog kỹ thuật	pick(vi,en)
+77	src/components/AdminZoneView.tsx	889	Internal Techblog	Nhật kí lập trình nội bộ	ternary isVi/locale
+78	src/components/AdminZoneView.tsx	923	Promo codes	Mã khuyến mãi	pick(vi,en)
+79	src/components/AdminZoneView.tsx	954	Analytics & SEO	Phân tích & SEO	pick(vi,en)
+80	src/components/AdminZoneView.tsx	980	SEO insights	Thông tin SEO	pick(vi,en)
+81	src/components/AdminZoneView.tsx	993	Route Tracking Analytics	Thống kê Tracking Link theo tuyến	pick(vi,en)
+82	src/components/AdminZoneView.tsx	1006	Architecture Sitemap	Sitemap kiến trúc	pick(vi,en)
+83	src/components/AdminZoneView.tsx	1024	User Directory (${adminState.users.length})	Hồ sơ người dùng (${adminState.users.length})	pick(vi,en)
+84	src/components/AdminZoneView.tsx	1047	Demographics & Brand Report (D1)	Nhân khẩu học & Brand Report (D1)	pick(vi,en)
+85	src/components/AdminZoneView.tsx	1094	System Flags & Ops	Cờ hệ thống & vận hành	pick(vi,en)
+86	src/components/AdminZoneView.tsx	1239	Filter audit log by action, email, or details…	Lọc nhật ký kiểm toán theo thao tác, email hoặc chi tiết…	hard-code placeholder; glossary: Filter → Bộ lọc
+87	src/components/AdminZoneView.tsx	1275	No matching audit entries.	Không có nhật ký kiểm toán khớp.	pick(vi,en)
+88	src/components/admin/AdminAnalyticsPanel.tsx	82	Invalid GA4 ID. Expected format: G-XXXXXXXXXX (or leave empty).	GA4 ID không hợp lệ. Định dạng: G-XXXXXXXXXX (hoặc để trống).	pick({vi,en})
+89	src/components/admin/AdminAnalyticsPanel.tsx	86	Invalid GSC verification token. Paste the meta tag or alphanumeric token.	Token xác thực GSC không hợp lệ. Dán meta tag hoặc token chữ-số.	pick({vi,en})
+90	src/components/admin/AdminAnalyticsPanel.tsx	90	Invalid GSC Property URL. Use https://... or sc-domain:...	URL thuộc tính GSC không hợp lệ. Dùng https://... hoặc sc-domain:...	pick({vi,en})
+91	src/components/admin/AdminAnalyticsPanel.tsx	113	Gross Revenue	Doanh thu gộp	pick({vi,en})
+92	src/components/admin/AdminAnalyticsPanel.tsx	115	+$${insights.pendingRevenue.toFixed(0)} pending	+$${insights.pendingRevenue.toFixed(0)} đang chờ	pick({vi,en})
+93	src/components/admin/AdminAnalyticsPanel.tsx	119	Net Cashflow	Dòng tiền ròng	pick({vi,en})
+94	src/components/admin/AdminAnalyticsPanel.tsx	121	After ~3.4% fees	Sau phí ~3,4%	pick({vi,en})
+95	src/components/admin/AdminAnalyticsPanel.tsx	125	Monthly Recurring (MRR)	Doanh thu định kỳ tháng (MRR)	pick({vi,en})
+96	src/components/admin/AdminAnalyticsPanel.tsx	127	Active Pro subs	Thuê bao Pro đang mở	pick({vi,en})
+97	src/components/admin/AdminAnalyticsPanel.tsx	131	Lifetime Revenue	Doanh thu trọn đời	pick({vi,en})
+98	src/components/admin/AdminAnalyticsPanel.tsx	133	One-time unlocks	Mở khoá một lần	pick({vi,en})
+99	src/components/admin/AdminAnalyticsPanel.tsx	137	Free → Paid Conv.	Chuyển đổi Miễn phí → Trả phí	pick({vi,en})
+100	src/components/admin/AdminAnalyticsPanel.tsx	139	Top:	Đỉnh:	pick({vi,en})
+101	src/components/admin/AdminAnalyticsPanel.tsx	139	No orders yet	Chưa có đơn	pick({vi,en})
+102	src/components/admin/AdminAnalyticsPanel.tsx	143	Avg Retention / User	Lưu giữ TB / người dùng	pick({vi,en})
+103	src/components/admin/AdminAnalyticsPanel.tsx	145	${insights.retentionMultiplier}x upgrade lift	${insights.retentionMultiplier}x tăng nâng cấp	pick({vi,en})
+104	src/components/admin/AdminAnalyticsPanel.tsx	145	No data	Chưa đủ dữ liệu	pick({vi,en}); glossary: No data → Không có dữ liệu
+105	src/components/admin/AdminAnalyticsPanel.tsx	170	Mathematical Smart Insights Engine	Bộ máy Phân tích Thông minh	pick({vi,en})
+106	src/components/admin/AdminAnalyticsPanel.tsx	173	MoM	so cùng kỳ trước	pick({vi,en})
+107	src/components/admin/AdminAnalyticsPanel.tsx	173	NO DATA	CHƯA CÓ DỮ LIỆU	pick({vi,en})
+108	src/components/admin/AdminAnalyticsPanel.tsx	183	6-Month Revenue (USD)	Doanh thu 6 tháng (USD)	pick({vi,en})
+109	src/components/admin/AdminAnalyticsPanel.tsx	221	30-Day Cashflow Projection	Dự phóng dòng tiền 30 ngày	pick({vi,en})
+110	src/components/admin/AdminAnalyticsPanel.tsx	229	Revenue trend sparkline	Đường xu hướng doanh thu	pick({vi,en})
+111	src/components/admin/AdminAnalyticsPanel.tsx	239	Computed from active MRR	Tính từ MRR đang mở	pick({vi,en})
+112	src/components/admin/AdminAnalyticsPanel.tsx	239	weighted pending pipeline	pipeline đang chờ có trọng số	pick({vi,en})
+113	src/components/admin/AdminAnalyticsPanel.tsx	249	RETENTION CORRELATION	TƯƠNG QUAN LƯU GIỮ	pick({vi,en})
+114	src/components/admin/AdminAnalyticsPanel.tsx	252	Users reaching 2.0+ hours convert	Người dùng đạt 2,0+ giờ chuyển đổi cao gấp	pick({vi,en})
+115	src/components/admin/AdminAnalyticsPanel.tsx	252	higher than sub-2h accounts.	so với tài khoản dưới 2 giờ.	pick({vi,en})
+116	src/components/admin/AdminAnalyticsPanel.tsx	257	HIGHEST-CONVERTING TIER	GÓI CHUYỂN ĐỔI CAO NHẤT	pick({vi,en})
+117	src/components/admin/AdminAnalyticsPanel.tsx	260	leads paid upgrades; consider pinning it as the default badge on Pro Upgrade.	dẫn đầu nâng cấp trả phí; cân nhắc ghim làm huy hiệu mặc định ở trang Nâng cấp Pro.	pick({vi,en})
+118	src/components/admin/AdminAnalyticsPanel.tsx	265	MOM GROWTH & PIPELINE	TĂNG TRƯỞNG & PIPELINE	pick({vi,en})
+119	src/components/admin/AdminAnalyticsPanel.tsx	268	MoM with	so cùng kỳ trước với	pick({vi,en})
+120	src/components/admin/AdminAnalyticsPanel.tsx	269	awaiting review in Payments.	đang chờ duyệt ở mục Thanh toán.	pick({vi,en})
+121	src/components/admin/AdminAnalyticsPanel.tsx	275	No real users or orders yet — metrics appear automatically once data arrives.	Chưa có người dùng hoặc đơn hàng thật — các chỉ số sẽ tự xuất hiện khi có dữ liệu.	pick({vi,en})
+122	src/components/admin/AdminAnalyticsPanel.tsx	288	GA4 & Google Search Console Integration	Tích hợp GA4 & Google Search Console	pick({vi,en})
+123	src/components/admin/AdminAnalyticsPanel.tsx	299	INJECTED	ĐÃ GẮN	pick({vi,en})
+124	src/components/admin/AdminAnalyticsPanel.tsx	299	STANDBY	CHỜ KẾT NỐI	pick({vi,en})
+125	src/components/admin/AdminAnalyticsPanel.tsx	309	META ACTIVE	META ĐANG MỞ	pick({vi,en})
+126	src/components/admin/AdminAnalyticsPanel.tsx	309	STANDBY	CHỜ KẾT NỐI	pick({vi,en})
+127	src/components/admin/AdminAnalyticsPanel.tsx	315	Optional 3rd-party hook: leave blank to stay 100% offline, or enter your IDs later to safely inject	Hook bên thứ ba tuỳ chọn: để trống để giữ 100% ngoại tuyến, hoặc nhập ID sau để gắn an toàn	pick({vi,en}); glossary: Optional → Không bắt buộc
+128	src/components/admin/AdminAnalyticsPanel.tsx	315	and	và	pick({vi,en})
+129	src/components/admin/AdminAnalyticsPanel.tsx	316	into	vào	pick({vi,en})
+130	src/components/admin/AdminAnalyticsPanel.tsx	323	GA4 Measurement ID	ID đo lường GA4	pick({vi,en})
+131	src/components/admin/AdminAnalyticsPanel.tsx	329	G-XXXXXXXXXX (optional)	G-XXXXXXXXXX (tuỳ chọn)	pick({vi,en})
+132	src/components/admin/AdminAnalyticsPanel.tsx	335	GSC Property URL	URL thuộc tính GSC	pick({vi,en})
+133	src/components/admin/AdminAnalyticsPanel.tsx	349	GSC Verification Meta Tag or Content Token	Meta tag xác thực GSC hoặc content token	pick({vi,en})
+134	src/components/admin/AdminAnalyticsPanel.tsx	355	Paste token or <meta name="google-site-verification" content="..." />	Dán token hoặc meta tag xác thực	pick({vi,en})
+135	src/components/admin/AdminAnalyticsPanel.tsx	363	Last saved: ${new Date(adminState.analyticsConfig.lastSavedAt).toLocaleString()}	Lưu gần nhất: ${new Date(adminState.analyticsConfig.lastSavedAt).toLocaleString()}	pick({vi,en})
+136	src/components/admin/AdminAnalyticsPanel.tsx	364	Not connected yet — ready whenever you decide	Chưa kết nối — sẵn sàng khi bạn quyết định	pick({vi,en})
+137	src/components/admin/AdminAnalyticsPanel.tsx	371	Save & Sync head Tags	Lưu & Đồng bộ thẻ head	pick({vi,en}); glossary: Save → Lưu
+138	src/components/admin/AdminAnalyticsPanel.tsx	381	Organic Search & Traffic Telemetry	Đo lường tìm kiếm tự nhiên & lưu lượng	pick({vi,en})
+139	src/components/admin/AdminAnalyticsPanel.tsx	385	ACTIVE NOW	ĐANG HOẠT ĐỘNG	pick({vi,en})
+140	src/components/admin/AdminAnalyticsPanel.tsx	394	ACTIVE USERS	NGƯỜI DÙNG ĐANG MỞ	pick({vi,en})
+141	src/components/admin/AdminAnalyticsPanel.tsx	400	PAGEVIEWS (24H)	LƯỢT XEM (24H)	pick({vi,en})
+142	src/components/admin/AdminAnalyticsPanel.tsx	406	PWA INSTALLS	CÀI ĐẶT PWA	pick({vi,en})
+143	src/components/admin/AdminAnalyticsPanel.tsx	412	Top Organic Query (Telex-Safe)	Truy vấn tự nhiên hàng đầu (An toàn Telex)	pick({vi,en})
+144	src/components/admin/AdminAnalyticsPanel.tsx	413	Impr.	Hiển thị	pick({vi,en})
+145	src/components/admin/AdminAnalyticsPanel.tsx	414	Clicks	Nhấp	pick({vi,en})
+146	src/components/admin/AdminAnalyticsPanel.tsx	419	No real query data yet — connect Google Search Console to populate.	Chưa có dữ liệu truy vấn thật — kết nối Google Search Console để xem.	pick({vi,en})
+147	src/components/admin/AdminAnalyticsPanel.tsx	429	Telex-Safe	An toàn Telex	pick({vi,en})
+148	src/components/admin/AdminAnalyticsPanel.tsx	429	Standard	Thường	pick({vi,en})
+149	src/components/admin/AdminAnalyticsPanel.tsx	450	Demographic analytics grouped by Google sub (deduplicated)	Thống kê nhân khẩu học theo Google `sub`	pick({vi,en})
+150	src/components/admin/AdminAnalyticsPanel.tsx	453	users	người dùng	pick({vi,en})
+151	src/components/admin/AdminAnalyticsPanel.tsx	459	Name coverage:	Độ phủ tên:	pick({vi,en})
+152	src/components/admin/AdminAnalyticsPanel.tsx	467	Age:	Tuổi:	pick({vi,en})
+153	src/components/admin/AdminAnalyticsPanel.tsx	471	Gender:	Giới tính:	pick({vi,en})
+154	src/components/admin/AdminAnalyticsPanel.tsx	475	Location:	Nơi ở:	pick({vi,en})
+155	src/components/admin/AdminAnalyticsPanel.tsx	480	Google sign-in provides only name/email/`sub` — age, gender and location come from voluntary self-declaration; missing values show as “Unspecified”, never guessed.	Google đăng nhập chỉ cung cấp tên/email/`sub` — tuổi, giới tính và nơi ở là dữ liệu tự nguyện do người dùng khai báo; thiếu sẽ hiện “Chưa cập nhật”, không suy đoán.	pick({vi,en})
+156	src/components/admin/AdminAnalyticsPanel.tsx	485	Age groups	Nhóm tuổi	pick({vi,en})
+157	src/components/admin/AdminAnalyticsPanel.tsx	491	Gender	Giới tính	pick({vi,en})
+158	src/components/admin/AdminAnalyticsPanel.tsx	497	Top locations	Nơi ở nổi bật	pick({vi,en})
+159	src/components/admin/AdminApiOpsTab.tsx	132	Admin quota/rate override	Quản trị ghi đè hạn mức/tốc độ	pick({vi,en})
+160	src/components/admin/AdminApiOpsTab.tsx	135	Saved API limits override for ${user.email}	Đã lưu ghi đè giới hạn API cho ${user.email}	pick({vi,en})
+161	src/components/admin/AdminApiOpsTab.tsx	147	Removed add-on ${packId}	Đã gỡ gói mở rộng ${packId}	pick({vi,en})
+162	src/components/admin/AdminApiOpsTab.tsx	147	Granted add-on ${packId}	Đã cấp gói mở rộng ${packId}	pick({vi,en})
+163	src/components/admin/AdminApiOpsTab.tsx	149	${exists ? 'Removed' : 'Granted'} ${packId} for ${user.email}	${exists ? 'Đã gỡ' : 'Đã cấp'} ${packId} cho ${user.email}	pick({vi,en})
+164	src/components/admin/AdminApiOpsTab.tsx	157	Active API Keys	API Key đang mở	pick({vi,en})
+165	src/components/admin/AdminApiOpsTab.tsx	162	total issued	tổng đã phát hành	pick({vi,en})
+166	src/components/admin/AdminApiOpsTab.tsx	167	API Reqs (Month)	Lượt gọi API (tháng)	pick({vi,en})
+167	src/components/admin/AdminApiOpsTab.tsx	172	active webhooks	webhook đang mở	pick({vi,en})
+168	src/components/admin/AdminApiOpsTab.tsx	177	Bonus Credits	Tín dụng thưởng	pick({vi,en})
+169	src/components/admin/AdminApiOpsTab.tsx	181	Rollover credit balance	Số dư tín dụng lũy tiến	pick({vi,en})
+170	src/components/admin/AdminApiOpsTab.tsx	185	Guide Downloads	Lượt tải hướng dẫn	pick({vi,en})
+171	src/components/admin/AdminApiOpsTab.tsx	190	real accounts	tài khoản thật	pick({vi,en})
+172	src/components/admin/AdminApiOpsTab.tsx	201	User Guide Download Telemetry (8-Char API Tracking Codes)	Thống kê tải User Guide (Mã tracking API 8 ký tự)	pick({vi,en})
+173	src/components/admin/AdminApiOpsTab.tsx	213	Refresh Telemetry	Làm mới thống kê	pick({vi,en}); glossary: Refresh → Làm mới
+174	src/components/admin/AdminApiOpsTab.tsx	221	Admin Guide	Hướng dẫn Admin	pick({vi,en})
+175	src/components/admin/AdminApiOpsTab.tsx	222	Paid Plans Guide	Hướng dẫn gói trả phí	pick({vi,en})
+176	src/components/admin/AdminApiOpsTab.tsx	223	Free SSO Guide	Hướng dẫn SSO Miễn phí	pick({vi,en})
+177	src/components/admin/AdminApiOpsTab.tsx	224	Guest Guide	Hướng dẫn Khách	pick({vi,en})
+178	src/components/admin/AdminApiOpsTab.tsx	251	Filtered · click to reset	Đang lọc · bấm để đặt lại	pick({vi,en})
+179	src/components/admin/AdminApiOpsTab.tsx	251	Click to filter	Bấm để lọc	pick({vi,en})
+180	src/components/admin/AdminApiOpsTab.tsx	266	Filter by 8-char code (e.g. A7K92M4X), user email, or Google sub…	Lọc theo mã 8 ký tự (ví dụ A7K92M4X), email người dùng hoặc Google sub…	pick({vi,en}); glossary: Filter → Bộ lọc
+181	src/components/admin/AdminApiOpsTab.tsx	291	Showing ${Math.min(50, filteredGuideLogs.length)} of ${filteredGuideLogs.length} matching rows · ${guideDownloads.totalDownloads} real downloads recorded	Hiển thị ${Math.min(50, filteredGuideLogs.length)} / ${filteredGuideLogs.length} dòng khớp · ${guideDownloads.totalDownloads} lượt tải thật đã ghi	pick({vi,en})
+182	src/components/admin/AdminApiOpsTab.tsx	296	No User Guide download logs match the current filter.	Không có nhật ký tải User Guide nào khớp bộ lọc hiện tại.	pick({vi,en})
+183	src/components/admin/AdminApiOpsTab.tsx	303	8-Char Code	Mã 8 ký tự	pick({vi,en})
+184	src/components/admin/AdminApiOpsTab.tsx	304	Guide Role	Vai trò hướng dẫn	pick({vi,en})
+185	src/components/admin/AdminApiOpsTab.tsx	305	User Email / Sub	Email / Sub người dùng	pick({vi,en})
+186	src/components/admin/AdminApiOpsTab.tsx	306	Format	Định dạng	pick({vi,en})
+187	src/components/admin/AdminApiOpsTab.tsx	307	Timestamp (UTC)	Mốc thời gian (UTC)	pick({vi,en})
+188	src/components/admin/AdminApiOpsTab.tsx	345	LOCAL	CỤC BỘ	pick({vi,en})
+189	src/components/admin/AdminApiOpsTab.tsx	367	Search user by email, name, or Google sub ID…	Tìm người dùng theo email, tên hoặc Google sub ID…	pick({vi,en}); glossary: Search → Tìm kiếm
+190	src/components/admin/AdminApiOpsTab.tsx	371	accounts	tài khoản	pick({vi,en})
+191	src/components/admin/AdminApiOpsTab.tsx	419	Rate:	Tốc độ:	pick({vi,en})
+192	src/components/admin/AdminApiOpsTab.tsx	420	Quota:	Hạn mức:	pick({vi,en})
+193	src/components/admin/AdminApiOpsTab.tsx	422	(+${entitlement.bonusCredits.toLocaleString()} credits)	(+${entitlement.bonusCredits.toLocaleString()} tín dụng)	pick({vi,en})
+194	src/components/admin/AdminApiOpsTab.tsx	434	Admin granted +100K rollover API credits	Quản trị đã cấp +100K tín dụng API lũy tiến	pick({vi,en})
+195	src/components/admin/AdminApiOpsTab.tsx	436	Granted +100,000 API credits to ${user.email}	Đã cấp +100.000 tín dụng API cho ${user.email}	pick({vi,en})
+196	src/components/admin/AdminApiOpsTab.tsx	440	Credits	tín dụng	pick({vi,en})
+197	src/components/admin/AdminApiOpsTab.tsx	450	Limits	Giới hạn	pick({vi,en})
+198	src/components/admin/AdminApiOpsTab.tsx	461	API suspended by Admin	API bị Quản trị tạm khoá	pick({vi,en})
+199	src/components/admin/AdminApiOpsTab.tsx	462	API re-enabled by Admin	API được Quản trị mở lại	pick({vi,en})
+200	src/components/admin/AdminApiOpsTab.tsx	465	${nextSuspended ? 'Suspended' : 'Re-enabled'} API access for ${user.email}	${nextSuspended ? 'Đã tạm khoá' : 'Đã mở lại'} quyền API cho ${user.email}	pick({vi,en})
+201	src/components/admin/AdminApiOpsTab.tsx	476	Resume API	Mở lại API	pick({vi,en})
+202	src/components/admin/AdminApiOpsTab.tsx	480	Suspend API	Khoá API	pick({vi,en})
+203	src/components/admin/AdminApiOpsTab.tsx	498	Add-Ons:	Gói mở rộng:	pick({vi,en})
+204	src/components/admin/AdminApiOpsTab.tsx	524	Custom Monthly Quota	Hạn mức tháng tuỳ chỉnh	pick({vi,en})
+205	src/components/admin/AdminApiOpsTab.tsx	531	Default by plan	Mặc định theo gói	pick({vi,en})
+206	src/components/admin/AdminApiOpsTab.tsx	537	Custom Rate (req/min)	Tốc độ tuỳ chỉnh (req/phút)	pick({vi,en})
+207	src/components/admin/AdminApiOpsTab.tsx	544	Default by plan	Mặc định theo gói	pick({vi,en})
+208	src/components/admin/AdminApiOpsTab.tsx	550	Admin Audit Note	Ghi chú kiểm toán của Quản trị	pick({vi,en})
+209	src/components/admin/AdminApiOpsTab.tsx	556	Reason for override	Lý do ghi đè	pick({vi,en})
+210	src/components/admin/AdminApiOpsTab.tsx	566	Save	Lưu	pick({vi,en}); glossary: Save → Lưu
+211	src/components/admin/AdminApiOpsTab.tsx	573	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+212	src/components/admin/AdminApiOpsTab.tsx	599	Force-revoked key ${k.keyPrefix}	Đã ép thu hồi khoá ${k.keyPrefix}	pick({vi,en})
+213	src/components/admin/AdminApiOpsTab.tsx	603	Force Revoke	Ép thu hồi	pick({vi,en})
+214	src/components/admin/AdminApiOpsTab.tsx	619	API Request & Audit Log	Nhật ký yêu cầu API & Kiểm toán	pick({vi,en})
+215	src/components/admin/AdminApiOpsTab.tsx	622	Latest ${Math.min(25, apiOpsState.logs.length)} events	${Math.min(25, apiOpsState.logs.length)} sự kiện mới nhất	pick({vi,en})
+216	src/components/admin/AdminApiOpsTab.tsx	627	No API traffic recorded yet.	Chưa ghi nhận lượt gọi API nào.	pick({vi,en})
+217	src/components/admin/AdminApiOpsTab.tsx	633	Status	Trạng thái	pick({vi,en}); glossary: Status → Trạng thái
+218	src/components/admin/AdminApiOpsTab.tsx	635	User / Key	Người dùng / Khoá	pick({vi,en})
+219	src/components/admin/AdminApiOpsTab.tsx	637	Latency	Độ trễ	pick({vi,en})
+220	src/components/admin/AdminChangelogTechOps.tsx	95	Changelog Approval Gate	Cổng duyệt Changelog	pick({vi,en})
+221	src/components/admin/AdminChangelogTechOps.tsx	98	${draftCount} DRAFTS PENDING · ${publishedCount} LIVE ON /changelog	${draftCount} BẢN NHÁP CHỜ DUYỆT · ${publishedCount} ĐANG HIỂN THỊ TRÊN /changelog	pick({vi,en})
+222	src/components/admin/AdminChangelogTechOps.tsx	101	Auto: every successful deploy generates a new public /changelog entry (features only) plus the full internal log at /admin/internal-changelog (for rollback). Manual entries here are extra/override releases.	Tự động: mỗi lần deploy thành công sẽ sinh mục public mới ở /changelog (chỉ tính năng) và nhật ký kỹ thuật nội bộ ở /admin/internal-changelog (đầy đủ để rollback). Mục soạn tay ở đây là bản duyệt thêm/ghi đè.	pick({vi,en})
+223	src/components/admin/AdminChangelogTechOps.tsx	111	Generate Draft from Recent Changes	Sinh bản nháp từ thay đổi gần đây	pick({vi,en})
+224	src/components/admin/AdminChangelogTechOps.tsx	119	View /changelog	Xem /changelog	pick({vi,en})
+225	src/components/admin/AdminChangelogTechOps.tsx	128	Internal changelog	Nhật ký nội bộ	pick({vi,en})
+226	src/components/admin/AdminChangelogTechOps.tsx	154	Version	Phiên bản	pick({vi,en})
+227	src/components/admin/AdminChangelogTechOps.tsx	165	Release Date	Ngày phát hành	pick({vi,en})
+228	src/components/admin/AdminChangelogTechOps.tsx	177	Release Headline	Tiêu đề phát hành	pick({vi,en})
+229	src/components/admin/AdminChangelogTechOps.tsx	188	Recent Changes (1 bullet per line)	Thay đổi gần đây (mỗi dấu đầu dòng một dòng)	pick({vi,en})
+230	src/components/admin/AdminChangelogTechOps.tsx	203	Save Changes	Lưu thay đổi	pick({vi,en}); glossary: Save → Lưu
+231	src/components/admin/AdminChangelogTechOps.tsx	210	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+232	src/components/admin/AdminChangelogTechOps.tsx	228	PUBLISHED	ĐÃ ĐĂNG	pick({vi,en})
+233	src/components/admin/AdminChangelogTechOps.tsx	228	DRAFT · NOT PUBLIC	BẢN NHÁP · CHƯA CÔNG KHAI	pick({vi,en})
+234	src/components/admin/AdminChangelogTechOps.tsx	251	Approve & Publish	Duyệt & đăng	pick({vi,en})
+235	src/components/admin/AdminChangelogTechOps.tsx	259	Unpublish to Draft	Gỡ xuống nháp	pick({vi,en})
+236	src/components/admin/AdminChangelogTechOps.tsx	268	Edit	Sửa	pick({vi,en}); glossary: Edit → Sửa
+237	src/components/admin/AdminChangelogTechOps.tsx	274	Delete changelog ${entry.version}	Xóa changelog ${entry.version}	pick({vi,en}); glossary: Delete → Xoá
+238	src/components/admin/AdminChangelogTechOps.tsx	278	Delete	Xóa	pick({vi,en}); glossary: Delete → Xoá
+239	src/components/admin/AdminChangelogTechOps.tsx	333	Copied rollback command: git revert ${sha.slice(0, 7)}	Đã copy lệnh rollback: git revert ${sha.slice(0, 7)}	pick({vi,en})
+240	src/components/admin/AdminChangelogTechOps.tsx	335	Rollback cmd: ${cmd}	Lệnh rollback: ${cmd}	pick({vi,en})
+241	src/components/admin/AdminChangelogTechOps.tsx	343	Enter a valid hex GitHub commit SHA (7 to 40 hex chars).	Hãy nhập SHA commit GitHub hex hợp lệ (7 đến 40 ký tự hex).	pick({vi,en})
+242	src/components/admin/AdminChangelogTechOps.tsx	347	Please enter a technical change summary.	Hãy nhập tóm tắt thay đổi kỹ thuật.	pick({vi,en})
+243	src/components/admin/AdminChangelogTechOps.tsx	388	Filter by commit hash (e.g. 9f4c2a8) or version...	Lọc theo hash commit (ví dụ 9f4c2a8) hoặc phiên bản…	pick({vi,en}); glossary: Filter → Bộ lọc
+244	src/components/admin/AdminChangelogTechOps.tsx	389	Filter technical deployment notes	Lọc ghi chú deploy kỹ thuật	pick({vi,en}); glossary: Filter → Bộ lọc
+245	src/components/admin/AdminChangelogTechOps.tsx	399	Hide Form	Ẩn form	pick({vi,en})
+246	src/components/admin/AdminChangelogTechOps.tsx	399	Log Deployment	Ghi phiên deploy	pick({vi,en})
+247	src/components/admin/AdminChangelogTechOps.tsx	411	Log New GitHub Deployment & Rollback Point	Ghi phiên deploy GitHub mới & điểm rollback	pick({vi,en})
+248	src/components/admin/AdminChangelogTechOps.tsx	416	Release Tag	Nhãn phát hành	pick({vi,en})
+249	src/components/admin/AdminChangelogTechOps.tsx	426	Environment	Môi trường	pick({vi,en})
+250	src/components/admin/AdminChangelogTechOps.tsx	432	Production	Production	pick({vi,en}); vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+251	src/components/admin/AdminChangelogTechOps.tsx	433	Staging	Staging	pick({vi,en}); vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+252	src/components/admin/AdminChangelogTechOps.tsx	434	Chrome Web Store	Chrome Web Store	pick({vi,en}); vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+253	src/components/admin/AdminChangelogTechOps.tsx	438	Rollback Risk	Rủi ro rollback	pick({vi,en})
+254	src/components/admin/AdminChangelogTechOps.tsx	444	Safe to Revert	An toàn để hoàn tác	pick({vi,en})
+255	src/components/admin/AdminChangelogTechOps.tsx	445	Requires Storage Migration	Cần migration lưu trữ	pick({vi,en})
+256	src/components/admin/AdminChangelogTechOps.tsx	452	GitHub Commit SHA (40-char or 7-char hex)	SHA commit GitHub (hex 40 hoặc 7 ký tự)	pick({vi,en})
+257	src/components/admin/AdminChangelogTechOps.tsx	465	Summary of Major Technical Changes	Tóm tắt thay đổi kỹ thuật chính	pick({vi,en})
+258	src/components/admin/AdminChangelogTechOps.tsx	471	Describe architecture changes, schema diffs, or migration impact...	Mô tả thay đổi kiến trúc, diff schema hoặc ảnh hưởng migration…	pick({vi,en})
+259	src/components/admin/AdminChangelogTechOps.tsx	480	Save Deployment Entry	Lưu mục deploy	pick({vi,en}); glossary: Save → Lưu
+260	src/components/admin/AdminChangelogTechOps.tsx	544	Copy git revert ${shortSha}	Sao chép git revert ${shortSha}	pick({vi,en}); glossary: Copy → Sao chép
+261	src/components/admin/AdminChangelogTechOps.tsx	591	Wordscapes / Word Break Mini-Game	Trò chơi nhỏ Wordscapes / Word Break	label-object {vi,en}
+262	src/components/admin/AdminChangelogTechOps.tsx	592	Controls Header Game button, Bottom Nav Game tab, and Pane 2 Game access.	Điều khiển nút Game ở Header, tab Game ở Bottom Nav và quyền truy cập Game ở Pane 2.	label-object {vi,en}
+263	src/components/admin/AdminChangelogTechOps.tsx	596	Labubu Pet Cuddle & Retention Rewards	Âu yếm Labubu & phần thưởng giữ chân	label-object {vi,en}
+264	src/components/admin/AdminChangelogTechOps.tsx	597	Enables Labubu unlock counter and cuddle reward notifications.	Bật bộ đếm mở khoá Labubu và thông báo phần thưởng âu yếm.	label-object {vi,en}
+265	src/components/admin/AdminChangelogTechOps.tsx	601	Lifetime Blind Box Golden Windows	Cửa sổ giờ vàng Blind Box trọn đời	label-object {vi,en}
+266	src/components/admin/AdminChangelogTechOps.tsx	602	Activates scheduled daily drop windows for Lifetime members.	Kích hoạt các khung rơi Blind Box hằng ngày theo lịch cho thành viên trọn đời.	label-object {vi,en}
+267	src/components/admin/AdminChangelogTechOps.tsx	606	Public License & Sign-Up Flow	Đăng ký & luồng cấp phép công khai	label-object {vi,en}
+268	src/components/admin/AdminChangelogTechOps.tsx	607	Allows new visitors to register accounts and submit Pro upgrade orders.	Cho phép khách mới đăng ký tài khoản và gửi đơn nâng cấp Pro.	label-object {vi,en}
+269	src/components/admin/AdminChangelogTechOps.tsx	611	Maintenance Mode Kill-Switch	Công tắc dừng bảo trì	label-object {vi,en}
+270	src/components/admin/AdminChangelogTechOps.tsx	612	Displays a high-contrast maintenance banner to all non-admin visitors.	Hiển thị banner bảo trì tương phản cao cho mọi khách không phải admin.	label-object {vi,en}
+271	src/components/admin/AdminChangelogTechOps.tsx	642	Invalid Admin JSON backup file.	File sao lưu JSON admin không hợp lệ.	pick({vi,en})
+272	src/components/admin/AdminChangelogTechOps.tsx	646	Restored full Admin database state from JSON backup.	Đã khôi phục toàn bộ trạng thái Admin từ file sao lưu JSON.	pick({vi,en})
+273	src/components/admin/AdminChangelogTechOps.tsx	648	Could not read backup JSON file.	Không đọc được file sao lưu JSON.	pick({vi,en})
+274	src/components/admin/AdminChangelogTechOps.tsx	661	Feature Flags & Maintenance Kill-Switch	Feature Flags & công tắc dừng bảo trì	pick({vi,en})
+275	src/components/admin/AdminChangelogTechOps.tsx	663	LIVE RUNTIME	ĐANG CHẠY TRỰC TIẾP	pick({vi,en})
+276	src/components/admin/AdminChangelogTechOps.tsx	714	Game Economy & Golden-Hour Tuning	Điều chỉnh kinh tế game & giờ vàng	pick({vi,en})
+277	src/components/admin/AdminChangelogTechOps.tsx	717	RETENTION ENGINE	ĐỘNG CƠ GIỮ CHÂN	pick({vi,en})
+278	src/components/admin/AdminChangelogTechOps.tsx	724	Retention Threshold (Minutes per Labubu Unlock)	Ngưỡng giữ chân (số phút mỗi lần mở khoá Labubu)	pick({vi,en})
+279	src/components/admin/AdminChangelogTechOps.tsx	737	Minutes per Labubu unlock	Số phút mỗi lần mở khoá Labubu	pick({vi,en})
+280	src/components/admin/AdminChangelogTechOps.tsx	741	5m (Fast)	5 phút (Nhanh)	pick({vi,en})
+281	src/components/admin/AdminChangelogTechOps.tsx	742	30m (Balanced)	30 phút (Cân bằng)	pick({vi,en})
+282	src/components/admin/AdminChangelogTechOps.tsx	743	120m (Strict)	120 phút (Chặt)	pick({vi,en})
+283	src/components/admin/AdminChangelogTechOps.tsx	750	Daily Lifetime Blind Box Golden Windows (Local Time)	Cửa sổ giờ vàng Blind Box hằng ngày cho gói trọn đời (giờ địa phương)	pick({vi,en})
+284	src/components/admin/AdminChangelogTechOps.tsx	761	Golden window label	Nhãn cửa sổ giờ vàng	pick({vi,en})
+285	src/components/admin/AdminChangelogTechOps.tsx	768	Golden window start time	Giờ bắt đầu cửa sổ giờ vàng	pick({vi,en})
+286	src/components/admin/AdminChangelogTechOps.tsx	778	Golden window end time	Giờ kết thúc cửa sổ giờ vàng	pick({vi,en})
+287	src/components/admin/AdminChangelogTechOps.tsx	789	Apply Economy & Golden Windows	Áp dụng kinh tế & cửa sổ giờ vàng	pick({vi,en})
+288	src/components/admin/AdminChangelogTechOps.tsx	798	System Audit Log & Full JSON State Backup	Nhật ký kiểm toán hệ thống & sao lưu JSON đầy đủ	pick({vi,en})
+289	src/components/admin/AdminChangelogTechOps.tsx	805	Exported full Admin JSON database backup.	Đã xuất file sao lưu JSON Admin đầy đủ.	pick({vi,en})
+290	src/components/admin/AdminChangelogTechOps.tsx	810	Export JSON	Xuất JSON	pick({vi,en}); glossary: Export → Xuất dữ liệu
+291	src/components/admin/AdminChangelogTechOps.tsx	818	Restore JSON	Khôi phục JSON	pick({vi,en})
+292	src/components/admin/AdminContentStudioTab.tsx	83	DRAFT · ADMIN ONLY	BẢN NHÁP · CHỈ QUẢN TRỊ	pick({vi,en})
+293	src/components/admin/AdminContentStudioTab.tsx	96	LIVE NOW	ĐANG TRỰC TIẾP	pick({vi,en})
+294	src/components/admin/AdminContentStudioTab.tsx	103	DELETE	XÓA	pick({vi,en})
+295	src/components/admin/AdminContentStudioTab.tsx	113	Confirm	Xác nhận	pick({vi,en}); glossary: Confirm → Xác nhận
+296	src/components/admin/AdminContentStudioTab.tsx	120	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+297	src/components/admin/AdminContentStudioTab.tsx	132	Delete	Xóa	pick({vi,en}); glossary: Delete → Xoá
+298	src/components/admin/AdminContentStudioTab.tsx	265	Enter both a notice headline and message body.	Nhập cả tiêu đề và nội dung thông báo.	pick({vi,en})
+299	src/components/admin/AdminContentStudioTab.tsx	304	Enter a Press Release headline and Markdown content.	Nhập tiêu đề thông cáo báo chí và nội dung Markdown.	pick({vi,en})
+300	src/components/admin/AdminContentStudioTab.tsx	338	Hero title and tagline cannot be empty.	Tiêu đề chính và khẩu hiệu không được để trống.	pick({vi,en})
+301	src/components/admin/AdminContentStudioTab.tsx	368	Enter a post title and Markdown content.	Nhập tiêu đề bài viết và nội dung Markdown.	pick({vi,en})
+302	src/components/admin/AdminContentStudioTab.tsx	419	Notices & Header	Thông báo & Đầu trang	pick({vi,en})
+303	src/components/admin/AdminContentStudioTab.tsx	422	pinned	đã ghim	pick({vi,en})
+304	src/components/admin/AdminContentStudioTab.tsx	427	ACTIVE	ĐANG CHỌN	pick({vi,en})
+305	src/components/admin/AdminContentStudioTab.tsx	428	OPEN	MỞ	pick({vi,en})
+306	src/components/admin/AdminContentStudioTab.tsx	445	Press	Báo chí	pick({vi,en})
+307	src/components/admin/AdminContentStudioTab.tsx	453	ACTIVE	ĐANG CHỌN	pick({vi,en})
+308	src/components/admin/AdminContentStudioTab.tsx	454	OPEN	MỞ	pick({vi,en})
+309	src/components/admin/AdminContentStudioTab.tsx	471	Brand Kit	Bộ nhận diện thương hiệu	pick({vi,en})
+310	src/components/admin/AdminContentStudioTab.tsx	474	posts	bài viết	pick({vi,en})
+311	src/components/admin/AdminContentStudioTab.tsx	479	ACTIVE	ĐANG CHỌN	pick({vi,en})
+312	src/components/admin/AdminContentStudioTab.tsx	480	OPEN	MỞ	pick({vi,en})
+313	src/components/admin/AdminContentStudioTab.tsx	494	System Notices & Header Broadcast Ticker	Thông báo hệ thống & Thanh phát đầu trang	pick({vi,en})
+314	src/components/admin/AdminContentStudioTab.tsx	518	Close Composer	Đóng trình soạn	pick({vi,en}); glossary: Close → Đóng
+315	src/components/admin/AdminContentStudioTab.tsx	518	+ New Notice	+ Thông báo mới	pick({vi,en})
+316	src/components/admin/AdminContentStudioTab.tsx	526	View Live	Xem trực tiếp	pick({vi,en})
+317	src/components/admin/AdminContentStudioTab.tsx	540	Edit System Notice	Sửa thông báo hệ thống	pick({vi,en}); glossary: Edit → Sửa
+318	src/components/admin/AdminContentStudioTab.tsx	541	New System Notice / Header Broadcast	Thông báo hệ thống mới / Phát đầu trang	pick({vi,en})
+319	src/components/admin/AdminContentStudioTab.tsx	551	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+320	src/components/admin/AdminContentStudioTab.tsx	557	Severity	Mức độ	pick({vi,en})
+321	src/components/admin/AdminContentStudioTab.tsx	563	Admin Notice (Blue)	Thông báo quản trị (Xanh dương)	pick({vi,en})
+322	src/components/admin/AdminContentStudioTab.tsx	564	System Alert (Red)	Cảnh báo hệ thống (Đỏ)	pick({vi,en})
+323	src/components/admin/AdminContentStudioTab.tsx	569	Status	Trạng thái	pick({vi,en}); glossary: Status → Trạng thái
+324	src/components/admin/AdminContentStudioTab.tsx	575	Published (Live)	Đã xuất bản (Trực tiếp)	pick({vi,en})
+325	src/components/admin/AdminContentStudioTab.tsx	576	Scheduled	Đã lên lịch	pick({vi,en})
+326	src/components/admin/AdminContentStudioTab.tsx	577	Draft	Bản nháp	pick({vi,en})
+327	src/components/admin/AdminContentStudioTab.tsx	582	Publish Date	Ngày xuất bản	pick({vi,en})
+328	src/components/admin/AdminContentStudioTab.tsx	593	Schedule Time (Optional)	Thời gian lên lịch (Tùy chọn)	pick({vi,en})
+329	src/components/admin/AdminContentStudioTab.tsx	615	Enter concise broadcast headline...	Nhập tiêu đề phát sóng ngắn gọn...	pick({vi,en})
+330	src/components/admin/AdminContentStudioTab.tsx	621	Notice Body	Nội dung thông báo	pick({vi,en})
+331	src/components/admin/AdminContentStudioTab.tsx	626	Write the full announcement details...	Viết chi tiết đầy đủ của thông báo...	pick({vi,en})
+332	src/components/admin/AdminContentStudioTab.tsx	639	Pin to top Header Broadcast Ticker	Ghim lên thanh thông báo đầu trang	pick({vi,en})
+333	src/components/admin/AdminContentStudioTab.tsx	647	Save Changes	Lưu thay đổi	pick({vi,en}); glossary: Save → Lưu
+334	src/components/admin/AdminContentStudioTab.tsx	647	Publish Notice	Xuất bản thông báo	pick({vi,en})
+335	src/components/admin/AdminContentStudioTab.tsx	656	No system notices yet. Click	Chưa có thông báo hệ thống nào. Nhấn	pick({vi,en})
+336	src/components/admin/AdminContentStudioTab.tsx	656	+ New Notice	+ Thông báo mới	pick({vi,en})
+337	src/components/admin/AdminContentStudioTab.tsx	656	above to create one.	ở trên để tạo.	pick({vi,en})
+338	src/components/admin/AdminContentStudioTab.tsx	673	SYSTEM ALERT	CẢNH BÁO HỆ THỐNG	pick({vi,en})
+339	src/components/admin/AdminContentStudioTab.tsx	674	ADMIN NOTICE	THÔNG BÁO QUẢN TRỊ	pick({vi,en})
+340	src/components/admin/AdminContentStudioTab.tsx	686	PINNED IN HEADER	ĐÃ GHIM Ở ĐẦU TRANG	pick({vi,en})
+341	src/components/admin/AdminContentStudioTab.tsx	713	Unpin Header	Bỏ ghim đầu trang	pick({vi,en})
+342	src/components/admin/AdminContentStudioTab.tsx	718	Pin Header	Ghim đầu trang	pick({vi,en})
+343	src/components/admin/AdminContentStudioTab.tsx	729	Edit	Sửa	pick({vi,en}); glossary: Edit → Sửa
+344	src/components/admin/AdminContentStudioTab.tsx	738	Preview	Xem trước	pick({vi,en})
+345	src/components/admin/AdminContentStudioTab.tsx	741	NOTICE	THÔNG BÁO	pick({vi,en})
+346	src/components/admin/AdminContentStudioTab.tsx	759	Press Releases Studio	Xưởng thông cáo báo chí	pick({vi,en})
+347	src/components/admin/AdminContentStudioTab.tsx	785	Close Editor	Đóng trình soạn	pick({vi,en}); glossary: Close → Đóng
+348	src/components/admin/AdminContentStudioTab.tsx	786	+ New Press Release	+ Thông cáo mới	pick({vi,en})
+349	src/components/admin/AdminContentStudioTab.tsx	795	View Press Room	Xem phòng báo chí	pick({vi,en})
+350	src/components/admin/AdminContentStudioTab.tsx	809	Edit Press Release (Markdown)	Sửa thông cáo báo chí (Markdown)	pick({vi,en}); glossary: Edit → Sửa
+351	src/components/admin/AdminContentStudioTab.tsx	810	New Press Release	Thông cáo báo chí mới	pick({vi,en})
+352	src/components/admin/AdminContentStudioTab.tsx	832	Release Date	Ngày phát hành	pick({vi,en})
+353	src/components/admin/AdminContentStudioTab.tsx	842	Status	Trạng thái	pick({vi,en}); glossary: Status → Trạng thái
+354	src/components/admin/AdminContentStudioTab.tsx	848	Published (Live)	Đã xuất bản (Trực tiếp)	pick({vi,en})
+355	src/components/admin/AdminContentStudioTab.tsx	849	Draft	Bản nháp	pick({vi,en})
+356	src/components/admin/AdminContentStudioTab.tsx	850	Scheduled	Đã lên lịch	pick({vi,en})
+357	src/components/admin/AdminContentStudioTab.tsx	861	Feature in Header Ticker	Nổi bật ở thanh đầu trang	pick({vi,en})
+358	src/components/admin/AdminContentStudioTab.tsx	867	Press Release Headline	Tiêu đề thông cáo báo chí	pick({vi,en})
+359	src/components/admin/AdminContentStudioTab.tsx	883	Sub-headline / Dateline (Optional)	Tiêu đề phụ / Niêm yết (Tùy chọn)	pick({vi,en})
+360	src/components/admin/AdminContentStudioTab.tsx	889	Ho Chi Minh City · Official Press Release	TP. Hồ Chí Minh · Thông cáo báo chí chính thức	pick({vi,en})
+361	src/components/admin/AdminContentStudioTab.tsx	913	Write your Press Release in Markdown...	Viết thông cáo báo chí bằng Markdown...	pick({vi,en})
+362	src/components/admin/AdminContentStudioTab.tsx	922	Live Rendered Preview	Xem trước trực tiếp	pick({vi,en})
+363	src/components/admin/AdminContentStudioTab.tsx	926	Press Release Headline Preview	Xem trước tiêu đề thông cáo báo chí	pick({vi,en})
+364	src/components/admin/AdminContentStudioTab.tsx	933	_Start typing Markdown..._	_Bắt đầu nhập Markdown..._	pick({vi,en})
+365	src/components/admin/AdminContentStudioTab.tsx	948	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+366	src/components/admin/AdminContentStudioTab.tsx	955	Save Press Release	Lưu thông cáo báo chí	pick({vi,en}); glossary: Save → Lưu
+367	src/components/admin/AdminContentStudioTab.tsx	955	Publish Press Release	Xuất bản thông cáo báo chí	pick({vi,en})
+368	src/components/admin/AdminContentStudioTab.tsx	964	No press releases yet. Click	Chưa có thông cáo báo chí nào. Nhấn	pick({vi,en})
+369	src/components/admin/AdminContentStudioTab.tsx	964	+ New Press Release	+ Thông cáo mới	pick({vi,en})
+370	src/components/admin/AdminContentStudioTab.tsx	964	to draft one.	để soạn nháp.	pick({vi,en})
+371	src/components/admin/AdminContentStudioTab.tsx	974	PRESS RELEASE	THÔNG CÁO BÁO CHÍ	pick({vi,en})
+372	src/components/admin/AdminContentStudioTab.tsx	982	PINNED IN HEADER	ĐÃ GHIM Ở ĐẦU TRANG	pick({vi,en})
+373	src/components/admin/AdminContentStudioTab.tsx	1004	Edit Release	Sửa thông cáo	pick({vi,en}); glossary: Edit → Sửa
+374	src/components/admin/AdminContentStudioTab.tsx	1012	Unpin	Bỏ ghim	pick({vi,en})
+375	src/components/admin/AdminContentStudioTab.tsx	1012	Pin Header	Ghim đầu trang	pick({vi,en})
+376	src/components/admin/AdminContentStudioTab.tsx	1020	Live Preview	Xem trước trực tiếp	pick({vi,en})
+377	src/components/admin/AdminContentStudioTab.tsx	1022	RELEASE	THÔNG CÁO	pick({vi,en})
+378	src/components/admin/AdminContentStudioTab.tsx	1063	Open /branding-identity	Mở trang /branding-identity	pick({vi,en})
+379	src/components/admin/AdminContentStudioTab.tsx	1070	Save Brand Identity	Lưu bộ nhận diện thương hiệu	pick({vi,en}); glossary: Save → Lưu
+380	src/components/admin/AdminContentStudioTab.tsx	1078	Hero Title	Tiêu đề chính	pick({vi,en})
+381	src/components/admin/AdminContentStudioTab.tsx	1087	Version Label	Nhãn phiên bản	pick({vi,en})
+382	src/components/admin/AdminContentStudioTab.tsx	1098	Primary Brand Tagline	Khẩu hiệu thương hiệu chính	pick({vi,en})
+383	src/components/admin/AdminContentStudioTab.tsx	1108	Brand Book Description	Mô tả sổ tay thương hiệu	pick({vi,en})
+384	src/components/admin/AdminContentStudioTab.tsx	1119	Telex Section Heading	Tiêu đề mục Telex	pick({vi,en})
+385	src/components/admin/AdminContentStudioTab.tsx	1128	Telex-Safe Rationale Copy	Nội dung giải thích Telex an toàn	pick({vi,en})
+386	src/components/admin/AdminContentStudioTab.tsx	1140	V1 Palette Story Summary	Tóm tắt câu chuyện bảng màu V1	pick({vi,en})
+387	src/components/admin/AdminContentStudioTab.tsx	1149	V2 Palette Story Summary	Tóm tắt câu chuyện bảng màu V2	pick({vi,en})
+388	src/components/admin/AdminContentStudioTab.tsx	1167	Save Brand Identity	Lưu bộ nhận diện thương hiệu	pick({vi,en}); glossary: Save → Lưu
+389	src/components/admin/AdminContentStudioTab.tsx	1177	Branding Kit Posts & Visual Guidelines	Bài viết bộ thương hiệu & Hướng dẫn hình ảnh	pick({vi,en})
+390	src/components/admin/AdminContentStudioTab.tsx	1199	Close Composer	Đóng trình soạn	pick({vi,en}); glossary: Close → Đóng
+391	src/components/admin/AdminContentStudioTab.tsx	1199	+ New Branding Post	+ Bài viết thương hiệu mới	pick({vi,en})
+392	src/components/admin/AdminContentStudioTab.tsx	1212	Edit Branding Kit Post	Sửa bài viết bộ thương hiệu	pick({vi,en}); glossary: Edit → Sửa
+393	src/components/admin/AdminContentStudioTab.tsx	1213	New Branding Kit Post	Bài viết bộ thương hiệu mới	pick({vi,en})
+394	src/components/admin/AdminContentStudioTab.tsx	1235	Category	Danh mục	pick({vi,en})
+395	src/components/admin/AdminContentStudioTab.tsx	1243	Brand Story	Câu chuyện thương hiệu	pick({vi,en})
+396	src/components/admin/AdminContentStudioTab.tsx	1244	Visual Guidelines	Hướng dẫn hình ảnh	pick({vi,en})
+397	src/components/admin/AdminContentStudioTab.tsx	1245	Typography & Color	Kiểu chữ & Màu sắc	pick({vi,en})
+398	src/components/admin/AdminContentStudioTab.tsx	1246	Press Asset	Tài liệu báo chí	pick({vi,en})
+399	src/components/admin/AdminContentStudioTab.tsx	1251	Status	Trạng thái	pick({vi,en}); glossary: Status → Trạng thái
+400	src/components/admin/AdminContentStudioTab.tsx	1257	Published on /branding-identity	Đã xuất bản trên /branding-identity	pick({vi,en})
+401	src/components/admin/AdminContentStudioTab.tsx	1258	Draft (Admin Only)	Bản nháp (Chỉ quản trị)	pick({vi,en})
+402	src/components/admin/AdminContentStudioTab.tsx	1264	Post Title	Tiêu đề bài viết	pick({vi,en})
+403	src/components/admin/AdminContentStudioTab.tsx	1269	e.g. Logo Clearspace & 0px Component Rules	vd: Quy tắc khoảng trống logo & thành phần 0px	pick({vi,en})
+404	src/components/admin/AdminContentStudioTab.tsx	1275	Short Summary	Tóm tắt ngắn	pick({vi,en})
+405	src/components/admin/AdminContentStudioTab.tsx	1280	1-sentence overview shown under the post heading...	Tổng quan một câu hiển thị dưới tiêu đề bài viết...	pick({vi,en})
+406	src/components/admin/AdminContentStudioTab.tsx	1288	Markdown Content	Nội dung Markdown	pick({vi,en})
+407	src/components/admin/AdminContentStudioTab.tsx	1299	_Empty preview_	_Xem trước trống_	pick({vi,en})
+408	src/components/admin/AdminContentStudioTab.tsx	1312	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+409	src/components/admin/AdminContentStudioTab.tsx	1319	Update Post	Cập nhật bài viết	pick({vi,en}); glossary: Update → Cập nhật
+410	src/components/admin/AdminContentStudioTab.tsx	1319	Publish Post	Xuất bản bài viết	pick({vi,en})
+411	src/components/admin/AdminContentStudioTab.tsx	1337	Updated	Cập nhật	pick({vi,en})
+412	src/components/admin/AdminContentStudioTab.tsx	1348	Edit Post	Sửa bài viết	pick({vi,en}); glossary: Edit → Sửa
+413	src/components/admin/AdminContentStudioTab.tsx	1360	Move to Draft	Chuyển thành nháp	pick({vi,en})
+414	src/components/admin/AdminContentStudioTab.tsx	1361	Publish	Xuất bản	pick({vi,en})
+415	src/components/admin/AdminContentStudioTab.tsx	1363	POST	BÀI VIẾT	pick({vi,en})
+416	src/components/admin/AdminDirectAdsTab.tsx	188	Copied shareable Brand Performance Report URL for ${campaign.orderCode}.	Đã sao chép URL Báo cáo hiệu quả thương hiệu có thể chia sẻ cho ${campaign.orderCode}.	hard-code toast
+417	src/components/admin/AdminDirectAdsTab.tsx	196	Enter an advertiser brand name.	Hãy nhập tên thương hiệu của nhà quảng cáo.	hard-code toast
+418	src/components/admin/AdminDirectAdsTab.tsx	200	Website URL must start with https:// or http://.	URL website phải bắt đầu bằng https:// hoặc http://.	hard-code toast
+419	src/components/admin/AdminDirectAdsTab.tsx	238	Brand partner "${created.name}" added.	Đã thêm đối tác thương hiệu "${created.name}".	hard-code toast
+420	src/components/admin/AdminDirectAdsTab.tsx	262	Select an advertiser and enter a campaign name.	Hãy chọn nhà quảng cáo và nhập tên chiến dịch.	hard-code toast
+421	src/components/admin/AdminDirectAdsTab.tsx	266	Assign at least one AdSense-guided ad slot.	Hãy gán ít nhất một vị trí quảng cáo theo hướng dẫn AdSense.	hard-code toast
+422	src/components/admin/AdminDirectAdsTab.tsx	270	Campaign end date must be on or after the start date.	Ngày kết thúc chiến dịch phải từ ngày bắt đầu trở đi.	hard-code toast
+423	src/components/admin/AdminDirectAdsTab.tsx	307	Campaign ${created.orderCode} booked (${status}).	Đã đặt chiến dịch ${created.orderCode} (${status}).	hard-code toast
+424	src/components/admin/AdminDirectAdsTab.tsx	331	Create a campaign first.	Hãy tạo chiến dịch trước.	hard-code toast; glossary: Create → Tạo mới
+425	src/components/admin/AdminDirectAdsTab.tsx	335	Enter a clear creative headline.	Hãy nhập tiêu đề sáng tạo rõ ràng.	hard-code toast
+426	src/components/admin/AdminDirectAdsTab.tsx	339	Destination URL must start with https:// or http://.	URL đích phải bắt đầu bằng https:// hoặc http://.	hard-code toast
+427	src/components/admin/AdminDirectAdsTab.tsx	375	Direct ad creative saved & ready to serve.	Quảng cáo trực tiếp đã lưu và sẵn sàng hiển thị.	hard-code toast
+428	src/components/admin/AdminDirectAdsTab.tsx	452	Set ad spot "${target.name}" (${spotId}) to ${nextStatus}.	Đặt vị trí quảng cáo "${target.name}" (${spotId}) thành ${nextStatus === 'active' ? 'đang bật' : 'tạm dừng'}.	ternary isVi/locale
+429	src/components/admin/AdminDirectAdsTab.tsx	457	Ad spot ${target.name} ${nextStatus === 'active' ? 'enabled' : 'paused'}.	Đã ${nextStatus === 'active' ? 'bật' : 'tạm dừng'} vị trí ${target.name}.	ternary isVi/locale
+430	src/components/admin/AdminDirectAdsTab.tsx	473	Reordered ad spot "${moved.name}".	Đổi thứ tự vị trí quảng cáo "${moved.name}" lên/xuống.	ternary isVi/locale
+431	src/components/admin/AdminDirectAdsTab.tsx	482	Cannot delete: campaigns still reference this spot. Unlink them first.	Không xoá được: vị trí đang được chiến dịch dùng. Hãy gỡ liên kết chiến dịch trước.	ternary isVi/locale
+432	src/components/admin/AdminDirectAdsTab.tsx	491	Deleted ad spot "${target.name}" (${spotId}).	Đã xoá vị trí quảng cáo "${target.name}" (${spotId}).	ternary isVi/locale
+433	src/components/admin/AdminDirectAdsTab.tsx	493	Ad spot ${target.name} deleted.	Đã xoá vị trí ${target.name}.	ternary isVi/locale
+434	src/components/admin/AdminDirectAdsTab.tsx	522	Invalid spot key: start with a lowercase letter, letters/digits/underscores only, 3–48 chars.	Mã vị trí không hợp lệ: bắt đầu bằng chữ thường, chỉ gồm chữ số/gạch dưới, dài 3–48 ký tự.	ternary isVi/locale
+435	src/components/admin/AdminDirectAdsTab.tsx	529	Enter a spot name (at least 3 characters).	Hãy nhập tên vị trí (ít nhất 3 ký tự).	ternary isVi/locale
+436	src/components/admin/AdminDirectAdsTab.tsx	565	${existing ? 'Updated' : 'Created'} ad spot "${name}" (${id}, ${spot.surface.toUpperCase()}, ${lockedHeightPx}px locked, ${spot.status}).	${existing ? 'Đã cập nhật' : 'Đã tạo'} vị trí quảng cáo "${name}" (${id}, ${spot.surface.toUpperCase()}, khoá ${lockedHeightPx}px, ${spot.status}).	ternary isVi/locale
+437	src/components/admin/AdminDirectAdsTab.tsx	570	Ad spot ${name} ${existing ? 'updated' : 'created'}.	${existing ? 'Đã cập nhật' : 'Đã tạo'} vị trí ${name}.	ternary isVi/locale
+438	src/components/admin/AdminDirectAdsTab.tsx	613	Active Flights	Đợt chạy đang hoạt động	pick({vi,en})
+439	src/components/admin/AdminDirectAdsTab.tsx	622	Total Impressions	Tổng lượt hiển thị	pick({vi,en})
+440	src/components/admin/AdminDirectAdsTab.tsx	628	Clicks · Blended CTR	Lượt nhấp · CTR tổng hợp	pick({vi,en})
+441	src/components/admin/AdminDirectAdsTab.tsx	635	Booked Direct Value	Giá trị trực tiếp đã đặt trước	pick({vi,en})
+442	src/components/admin/AdminDirectAdsTab.tsx	686	Open Partner Reports	Mở báo cáo đối tác	pick({vi,en})
+443	src/components/admin/AdminDirectAdsTab.tsx	713	New Direct Sponsorship Insertion Order	Đơn đặt tài trợ trực tiếp mới	pick({vi,en})
+444	src/components/admin/AdminDirectAdsTab.tsx	716	Brand Partner	Đối tác thương hiệu	pick({vi,en})
+445	src/components/admin/AdminDirectAdsTab.tsx	730	Campaign Name	Tên chiến dịch	pick({vi,en})
+446	src/components/admin/AdminDirectAdsTab.tsx	735	e.g. Q1 Productivity Desk Launch	Ví dụ: Ra mắt bàn làm việc Q1	hard-code placeholder
+447	src/components/admin/AdminDirectAdsTab.tsx	740	Flight Start	Ngày bắt đầu đợt chạy	pick({vi,en})
+448	src/components/admin/AdminDirectAdsTab.tsx	749	Flight End	Ngày kết thúc đợt chạy	pick({vi,en})
+449	src/components/admin/AdminDirectAdsTab.tsx	758	Pricing Model	Mô hình giá	pick({vi,en})
+450	src/components/admin/AdminDirectAdsTab.tsx	764	Flat Sponsorship	Tài trợ cố định	pick({vi,en})
+451	src/components/admin/AdminDirectAdsTab.tsx	765	CPM (Cost per 1K Impr.)	CPM (Chi phí mỗi 1.000 lượt hiển thị)	pick({vi,en})
+452	src/components/admin/AdminDirectAdsTab.tsx	766	CPC (Cost per Click)	CPC (Chi phí mỗi lượt nhấp)	pick({vi,en})
+453	src/components/admin/AdminDirectAdsTab.tsx	770	Budget (USD)	Ngân sách (USD)	pick({vi,en})
+454	src/components/admin/AdminDirectAdsTab.tsx	780	Impression Goal	Mục tiêu hiển thị	pick({vi,en})
+455	src/components/admin/AdminDirectAdsTab.tsx	791	Daily Cap	Giới hạn mỗi ngày	pick({vi,en})
+456	src/components/admin/AdminDirectAdsTab.tsx	818	P1 Std	P1 Tiêu chuẩn	pick({vi,en})
+457	src/components/admin/AdminDirectAdsTab.tsx	819	P2 Pref	P2 Ưu tiên	pick({vi,en})
+458	src/components/admin/AdminDirectAdsTab.tsx	820	P3 Excl	P3 Độc quyền	pick({vi,en})
+459	src/components/admin/AdminDirectAdsTab.tsx	828	Assigned Slots	Vị trí đã gán	pick({vi,en})
+460	src/components/admin/AdminDirectAdsTab.tsx	944	Copy read-only shareable Brand Partner Report URL	Sao chép URL Báo cáo đối tác thương hiệu chỉ đọc có thể chia sẻ	hard-code title; glossary: Copy → Sao chép
+461	src/components/admin/AdminDirectAdsTab.tsx	990	Direct Brand Partners	Đối tác thương hiệu trực tiếp	pick({vi,en})
+462	src/components/admin/AdminDirectAdsTab.tsx	1011	Brand name (e.g. Kodo Minimal Desk)	Tên thương hiệu (ví dụ: Kodo Minimal Desk)	hard-code placeholder
+463	src/components/admin/AdminDirectAdsTab.tsx	1018	Industry (e.g. Workspace Hardware)	Ngành hàng (ví dụ: Phần cứng văn phòng)	hard-code placeholder
+464	src/components/admin/AdminDirectAdsTab.tsx	1025	Partner contact name	Tên người liên hệ đối tác	hard-code placeholder
+465	src/components/admin/AdminDirectAdsTab.tsx	1047	Monogram (2-3)	Ký hiệu chữ (2-3)	hard-code placeholder
+466	src/components/admin/AdminDirectAdsTab.tsx	1055	Brand color	Màu thương hiệu	hard-code aria-label
+467	src/components/admin/AdminDirectAdsTab.tsx	1111	Creative Assets & UTM Links	Tài nguyên sáng tạo & liên kết UTM	pick({vi,en})
+468	src/components/admin/AdminDirectAdsTab.tsx	1154	Headline (max 64 chars)	Tiêu đề (tối đa 64 ký tự)	hard-code placeholder
+469	src/components/admin/AdminDirectAdsTab.tsx	1162	Supporting copy (for native discovery slot)	Nội dung hỗ trợ (cho vị trí khám phá gốc)	hard-code placeholder
+470	src/components/admin/AdminDirectAdsTab.tsx	1177	utm_campaign slug (optional)	slug utm_campaign (không bắt buộc)	hard-code placeholder
+471	src/components/admin/AdminDirectAdsTab.tsx	1188	DIRECT AD	QUẢNG CÁO TRỰC TIẾP	pick({vi,en})
+472	src/components/admin/AdminDirectAdsTab.tsx	1194	CTA label	Nhãn CTA	hard-code placeholder
+473	src/components/admin/AdminDirectAdsTab.tsx	1202	CTA accent color	Màu nhấn CTA	hard-code aria-label
+474	src/components/admin/AdminDirectAdsTab.tsx	1284	Delete creative ${crv.headline}	Xoá quảng cáo ${crv.headline}	hard-code aria-label; glossary: Delete → Xoá
+475	src/components/admin/AdminDirectAdsTab.tsx	1321	New ad spot	Tạo vị trí mới	ternary isVi/locale
+476	src/components/admin/AdminDirectAdsTab.tsx	1325	System placements (footer/discovery/extension) already have a mounted surface and cannot be deleted. New spots are manageable in Admin immediately but only serve when active AND mounted via `SponsorBanner` on a real route — locked-height edits apply to mounted surfaces (CLS = 0).	Vị trí hệ thống (footer/discovery/extension) đã có vùng hiển thị thật và không xoá được. Vị trí mới quản lý được ngay trong Admin nhưng chỉ phát quảng cáo khi đang bật VÀ đã gắn vùng hiển thị `SponsorBanner` vào route thật — chiều cao khoá đổi sẽ áp dụng cho vùng hiển thị đã gắn (CLS = 0).	ternary isVi/locale
+477	src/components/admin/AdminDirectAdsTab.tsx	1337	Edit spot · ${editingSpotId}	Sửa vị trí · ${editingSpotId}	ternary isVi/locale; glossary: Edit → Sửa
+478	src/components/admin/AdminDirectAdsTab.tsx	1340	Create a new ad spot	Tạo vị trí quảng cáo mới	ternary isVi/locale; glossary: Create → Tạo mới
+479	src/components/admin/AdminDirectAdsTab.tsx	1347	Slot ID	Mã vị trí (slot id)	ternary isVi/locale
+480	src/components/admin/AdminDirectAdsTab.tsx	1360	Spot name	Tên vị trí	ternary isVi/locale
+481	src/components/admin/AdminDirectAdsTab.tsx	1366	Workspace header sponsor strip	Dải tài trợ đầu workspace	ternary isVi/locale
+482	src/components/admin/AdminDirectAdsTab.tsx	1372	Surface	Bề mặt	ternary isVi/locale
+483	src/components/admin/AdminDirectAdsTab.tsx	1384	Locked height (px, 40–240)	Chiều cao khoá (px, 40–240)	ternary isVi/locale
+484	src/components/admin/AdminDirectAdsTab.tsx	1397	Dimensions label	Kích thước hiển thị	ternary isVi/locale
+485	src/components/admin/AdminDirectAdsTab.tsx	1410	Allowed routes (comma-separated)	Route đích (cách nhau dấu phẩy)	ternary isVi/locale
+486	src/components/admin/AdminDirectAdsTab.tsx	1416	/, /templates	giữ nguyên: placeholder ví dụ đường dẫn	hard-code placeholder
+487	src/components/admin/AdminDirectAdsTab.tsx	1422	AdSense guidance note	Quy tắc AdSense guidance	ternary isVi/locale
+488	src/components/admin/AdminDirectAdsTab.tsx	1434	Priority	Thứ tự	ternary isVi/locale
+489	src/components/admin/AdminDirectAdsTab.tsx	1456	Status	Trạng thái	ternary isVi/locale; glossary: Status → Trạng thái
+490	src/components/admin/AdminDirectAdsTab.tsx	1462	Active	Đang bật	ternary isVi/locale
+491	src/components/admin/AdminDirectAdsTab.tsx	1463	Paused	Tạm dừng	ternary isVi/locale
+492	src/components/admin/AdminDirectAdsTab.tsx	1469	Placement summary	Mô tả vị trí	ternary isVi/locale
+493	src/components/admin/AdminDirectAdsTab.tsx	1485	Save changes	Lưu thay đổi	ternary isVi/locale; glossary: Save → Lưu
+494	src/components/admin/AdminDirectAdsTab.tsx	1485	Create spot	Tạo vị trí	ternary isVi/locale; glossary: Create → Tạo mới
+495	src/components/admin/AdminDirectAdsTab.tsx	1496	Cancel	Huỷ	ternary isVi/locale; glossary: Cancel → Huỷ
+496	src/components/admin/AdminDirectAdsTab.tsx	1514	SYSTEM	HỆ THỐNG	ternary isVi/locale
+497	src/components/admin/AdminDirectAdsTab.tsx	1523	ACTIVE	ĐANG BẬT	ternary isVi/locale
+498	src/components/admin/AdminDirectAdsTab.tsx	1523	PAUSED	TẠM DỪNG	ternary isVi/locale
+499	src/components/admin/AdminDirectAdsTab.tsx	1535	Campaigns	Chiến dịch	ternary isVi/locale
+500	src/components/admin/AdminDirectAdsTab.tsx	1538	Creatives	Mẫu quảng cáo	ternary isVi/locale
+501	src/components/admin/AdminDirectAdsTab.tsx	1541	Impressions	Hiển thị	ternary isVi/locale
+502	src/components/admin/AdminDirectAdsTab.tsx	1544	Clicks	Nhấp	ternary isVi/locale
+503	src/components/admin/AdminDirectAdsTab.tsx	1551	Mounted surface present (SponsorBanner).	Đã gắn vùng hiển thị thật (SponsorBanner).	ternary isVi/locale
+504	src/components/admin/AdminDirectAdsTab.tsx	1554	No mounted surface yet — will not serve even when active.	Chưa gắn vùng hiển thị — chưa phát quảng cáo dù đang bật.	ternary isVi/locale
+505	src/components/admin/AdminDirectAdsTab.tsx	1570	Pause	Tạm dừng	ternary isVi/locale
+506	src/components/admin/AdminDirectAdsTab.tsx	1570	Enable	Bật lại	ternary isVi/locale
+507	src/components/admin/AdminDirectAdsTab.tsx	1579	Edit	Sửa	ternary isVi/locale; glossary: Edit → Sửa
+508	src/components/admin/AdminDirectAdsTab.tsx	1585	Move up	Đưa lên	ternary isVi/locale
+509	src/components/admin/AdminDirectAdsTab.tsx	1594	Move down	Đưa xuống	ternary isVi/locale
+510	src/components/admin/AdminDirectAdsTab.tsx	1603	Delete	Xoá	ternary isVi/locale; glossary: Delete → Xoá
+511	src/components/admin/AdminDirectAdsTab.tsx	1625	AdSense-Guided Placement Governance (CLS = 0)	Quản trị bố trí theo hướng dẫn AdSense (CLS = 0)	pick({vi,en})
+512	src/components/admin/AdminDirectAdsTab.tsx	1631	Direct Brand Ads Master Switch	Công tắc chính quảng cáo thương hiệu trực tiếp	pick({vi,en})
+513	src/components/admin/AdminDirectAdsTab.tsx	1650	Collapse Empty Slots Cleanly	Thu gọn vị trí trống gọn gàng	pick({vi,en})
+514	src/components/admin/AdminDirectAdsTab.tsx	1674	House Pro Upgrade Fallback	Dự phòng nâng cấp Pro nội bộ	pick({vi,en})
+515	src/components/admin/AdminDirectAdsTab.tsx	1698	MRC Viewability Dwell	Thời gian hiển thị đạt chuẩn MRC	pick({vi,en})
+516	src/components/admin/AdminDirectAdsTab.tsx	1724	Managed ad spot inventory (hard-capped at 1 slot / viewport) — edit in the AD Spot Manage tab	Kho vị trí quảng cáo đã quản lý (tối đa 1 vị trí/khung nhìn) — sửa tại tab AD Spot Manage	ternary isVi/locale
+517	src/components/admin/AdminDirectAdsTab.tsx	1752	Ad Experience	Trải nghiệm quảng cáo	pick({vi,en})
+518	src/components/admin/AdminDirectAdsTab.tsx	1753	Max Slots	Số vị trí tối đa	pick({vi,en})
+519	src/components/admin/AdminInternalChangelogTab.tsx	80	Internal Technical Changelog	Nhật ký kỹ thuật nội bộ	ternary isVi/locale
+520	src/components/admin/AdminInternalChangelogTab.tsx	84	${INTERNAL_CHANGELOG_ENTRIES.length} DEPLOYS · ${totalCommits} COMMITS · ${totalFiles} FILE ROWS	${INTERNAL_CHANGELOG_ENTRIES.length} PHIÊN DEPLOY · ${totalCommits} COMMIT · ${totalFiles} DÒNG FILE	ternary isVi/locale
+521	src/components/admin/AdminInternalChangelogTab.tsx	87	LATEST	MỚI NHẤT	ternary isVi/locale
+522	src/components/admin/AdminInternalChangelogTab.tsx	91	ADMIN ONLY · AUTO	CHỈ ADMIN · TỰ ĐỘNG	ternary isVi/locale
+523	src/components/admin/AdminInternalChangelogTab.tsx	95	Every technical change per deploy session (SHA, commits, file +/−, CI run) for rollback and operations. Auto-generated from changelog.md after each successful deploy — never hand-edited. The public digest at /changelog only carries user-visible features.	Toàn bộ thay đổi kỹ thuật theo từng phiên deploy (SHA, commit, file +/−, phiên CI) để rollback và điều hành. Tự sinh từ changelog.md sau mỗi deploy thành công — không sửa tay. Bản công khai rút gọn ở /changelog chỉ gồm tính năng người dùng thấy.	ternary isVi/locale
+524	src/components/admin/AdminInternalChangelogTab.tsx	105	Search version, SHA, file, commit, author…	Tìm theo version, SHA, file, commit, tác giả…	ternary isVi/locale; glossary: Search → Tìm kiếm
+525	src/components/admin/AdminInternalChangelogTab.tsx	106	Search internal changelog	Tìm nhật ký kỹ thuật nội bộ	ternary isVi/locale; glossary: Search → Tìm kiếm
+526	src/components/admin/AdminInternalChangelogTab.tsx	127	SESSIONS	PHIÊN	ternary isVi/locale
+527	src/components/admin/AdminInternalChangelogTab.tsx	136	No deploy session matches the filters.	Không có phiên nào khớp bộ lọc.	ternary isVi/locale
+528	src/components/admin/AdminInternalChangelogTab.tsx	197	commits	commit	ternary isVi/locale
+529	src/components/admin/AdminInternalChangelogTab.tsx	198	files	tệp	ternary isVi/locale
+530	src/components/admin/AdminInternalChangelogTab.tsx	200	binary	nhị phân	ternary isVi/locale
+531	src/components/admin/AdminInternalChangelogTab.tsx	201	ordinal	thứ tự	ternary isVi/locale
+532	src/components/admin/AdminInternalChangelogTab.tsx	202	trigger:	kích hoạt:	ternary isVi/locale
+533	src/components/admin/AdminInternalChangelogTab.tsx	203	by	bởi	ternary isVi/locale
+534	src/components/admin/AdminInternalChangelogTab.tsx	227	Copy session rollback	Copy rollback phiên	ternary isVi/locale; glossary: Copy → Sao chép
+535	src/components/admin/AdminInternalChangelogTab.tsx	235	Copy full SHA	Copy SHA đầy đủ	ternary isVi/locale; glossary: Copy → Sao chép
+536	src/components/admin/AdminInternalChangelogTab.tsx	244	Changed files (${e.files.length} data rows)	File thay đổi (${e.files.length} dòng dữ liệu)	ternary isVi/locale
+537	src/components/admin/AdminInternalChangelogTab.tsx	245	with commit bodies	kèm chi tiết body commit	ternary isVi/locale
+538	src/components/admin/AdminInternalChangelogTab.tsx	280	Show more (${filtered.length - visibleCount} more sessions)	Xem thêm (${filtered.length - visibleCount} phiên nữa)	ternary isVi/locale
+539	src/components/admin/AdminInternalChangelogTab.tsx	287	MANUAL ROLLBACK NOTES	GHI CHÚ TAY / MANUAL ROLLBACK NOTES	ternary isVi/locale
+540	src/components/admin/AdminInternalTechblogTab.tsx	128	Could not load the engineering journal from D1.	Không tải được nhật kí lập trình từ D1.	ternary isVi/locale
+541	src/components/admin/AdminInternalTechblogTab.tsx	161	Could not open this post.	Không mở được bài viết này.	ternary isVi/locale
+542	src/components/admin/AdminInternalTechblogTab.tsx	190	Internal Techblog	Nhật kí lập trình nội bộ	ternary isVi/locale
+543	src/components/admin/AdminInternalTechblogTab.tsx	195	POSTS	BÀI VIẾT	ternary isVi/locale
+544	src/components/admin/AdminInternalTechblogTab.tsx	196	POSTS	BÀI VIẾT	ternary isVi/locale
+545	src/components/admin/AdminInternalTechblogTab.tsx	197	LATEST	MỚI NHẤT	ternary isVi/locale
+546	src/components/admin/AdminInternalTechblogTab.tsx	203	ADMIN ONLY	CHỈ ADMIN	ternary isVi/locale
+547	src/components/admin/AdminInternalTechblogTab.tsx	207	Deep engineering diary per coding task: terminal log, debug trace, root cause and code changes — Admin only. Fully separated from the public /blog (no RSS, no sitemap, noindex).	Nhật kí lập trình sâu theo từng task: terminal log, truy vết debug, nguyên nhân gốc và thay đổi code — chỉ Admin. Tách biệt hoàn toàn với /blog công khai (không RSS, không sitemap, noindex).	ternary isVi/locale
+548	src/components/admin/AdminInternalTechblogTab.tsx	219	Search title, summary, slug, PRM-XXX…	Tìm theo tiêu đề, tóm tắt, slug, PRM-XXX…	ternary isVi/locale; glossary: Search → Tìm kiếm
+549	src/components/admin/AdminInternalTechblogTab.tsx	220	Search internal techblog	Tìm nhật kí lập trình nội bộ	ternary isVi/locale; glossary: Search → Tìm kiếm
+550	src/components/admin/AdminInternalTechblogTab.tsx	241	POSTS	BÀI	ternary isVi/locale
+551	src/components/admin/AdminInternalTechblogTab.tsx	256	Copy	Copy	ternary isVi/locale; glossary: Copy → Sao chép; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+552	src/components/admin/AdminInternalTechblogTab.tsx	269	lines	dòng	ternary isVi/locale
+553	src/components/admin/AdminInternalTechblogTab.tsx	284	Raw terminal log	Terminal log thô	ternary isVi/locale
+554	src/components/admin/AdminInternalTechblogTab.tsx	284	lines	dòng	ternary isVi/locale
+555	src/components/admin/AdminInternalTechblogTab.tsx	299	No access to the Internal Techblog.	Không có quyền truy cập Internal Techblog.	ternary isVi/locale
+556	src/components/admin/AdminInternalTechblogTab.tsx	302	Only Google SSO Admin accounts on the allowlist can view this journal. The API returns 401/403 for every other session.	Chỉ tài khoản Admin đã đăng nhập Google SSO (nằm trong allowlist) mới xem được nhật kí này. API trả 401/403 cho mọi phiên khác.	ternary isVi/locale
+557	src/components/admin/AdminInternalTechblogTab.tsx	324	Back to posts	Về danh sách bài	ternary isVi/locale; glossary: Back → Quay lại
+558	src/components/admin/AdminInternalTechblogTab.tsx	332	Copy Markdown	Copy Markdown	ternary isVi/locale; glossary: Copy → Sao chép; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+559	src/components/admin/AdminInternalTechblogTab.tsx	354	by	bởi	ternary isVi/locale
+560	src/components/admin/AdminInternalTechblogTab.tsx	386	Session terminal log excerpt	Trích đoạn terminal log phiên làm việc	ternary isVi/locale
+561	src/components/admin/AdminInternalTechblogTab.tsx	413	Loading engineering journal from D1…	Đang tải nhật kí lập trình từ D1…	ternary isVi/locale
+562	src/components/admin/AdminInternalTechblogTab.tsx	421	No journal post matches the filters yet. After each coding task the agent synthesizes the terminal log into a post and publishes it here.	Chưa có bài nhật kí nào khớp bộ lọc. Sau mỗi task code, agent tổng hợp terminal log thành bài viết và publish vào đây.	ternary isVi/locale
+563	src/components/admin/AdminInternalTechblogTab.tsx	463	Read journal	Đọc nhật kí	ternary isVi/locale
+564	src/components/admin/AdminInternalTechblogTab.tsx	496	Source: D1 pinnotedb · internal_techblog_posts table · reading ${posts.length} posts	Nguồn: D1 pinnotedb · bảng internal_techblog_posts · đọc ${posts.length} bài	ternary isVi/locale
+565	src/components/admin/AdminPromoCodesTab.tsx	108	Enter a code or click Randomize first.	Hãy nhập mã hoặc bấm ngẫu nhiên trước.	pick({vi,en})
+566	src/components/admin/AdminPromoCodesTab.tsx	112	Code “${finalCode}” already exists.	Mã “${finalCode}” đã tồn tại.	pick({vi,en})
+567	src/components/admin/AdminPromoCodesTab.tsx	116	Discount value must be greater than 0.	Giá trị giảm phải lớn hơn 0.	pick({vi,en})
+568	src/components/admin/AdminPromoCodesTab.tsx	133	Created code ${finalCode} for Daily Limit.	Đã tạo mã ${finalCode} — ${discountLabel({ discountType, discountValue } as PromoCodeEntry)} (áp dụng cho gói Flash $1).	pick({vi,en})
+569	src/components/admin/AdminPromoCodesTab.tsx	151	Promo Code Generator	Bộ sinh mã Promo	pick({vi,en})
+570	src/components/admin/AdminPromoCodesTab.tsx	152	Daily Limit only	Chỉ cho gói Flash $1	pick({vi,en})
+571	src/components/admin/AdminPromoCodesTab.tsx	156	LOCKED: Daily Limit	GÓI KHOÁ: Flash $1	pick({vi,en})
+572	src/components/admin/AdminPromoCodesTab.tsx	177	Randomize	Ngẫu nhiên	pick({vi,en})
+573	src/components/admin/AdminPromoCodesTab.tsx	196	Discount mode	Kiểu giảm giá	pick({vi,en})
+574	src/components/admin/AdminPromoCodesTab.tsx	203	Percent %	Phần trăm %	pick({vi,en})
+575	src/components/admin/AdminPromoCodesTab.tsx	211	Fixed amount $	Tiền cố định $	pick({vi,en})
+576	src/components/admin/AdminPromoCodesTab.tsx	258	Custom days	Tuỳ chỉnh ngày	pick({vi,en})
+577	src/components/admin/AdminPromoCodesTab.tsx	292	CLAMPED TO WINDOW	KẸP THEO CỬA SỔ	pick({vi,en})
+578	src/components/admin/AdminPromoCodesTab.tsx	296	Daily Limit window:	Cửa sổ Flash $1:	pick({vi,en})
+579	src/components/admin/AdminPromoCodesTab.tsx	305	Global redemption cap	Giới hạn tổng lượt toàn cục	pick({vi,en})
+580	src/components/admin/AdminPromoCodesTab.tsx	318	e.g. December Daily Limit launch	Ví dụ: đợt ra mắt Flash $1 tháng 12	pick({vi,en})
+581	src/components/admin/AdminPromoCodesTab.tsx	329	Generate Promo Code	Tạo mã Promo	pick({vi,en})
+582	src/components/admin/AdminPromoCodesTab.tsx	330	Daily Limit ·	Flash $1 ·	pick({vi,en})
+583	src/components/admin/AdminPromoCodesTab.tsx	337	Promo statistics list	Danh sách thống kê mã promo	pick({vi,en})
+584	src/components/admin/AdminPromoCodesTab.tsx	340	Promo statistics & management	Danh sách thống kê mã promo	pick({vi,en})
+585	src/components/admin/AdminPromoCodesTab.tsx	341	codes	mã	pick({vi,en})
+586	src/components/admin/AdminPromoCodesTab.tsx	341	active	đang hoạt động	pick({vi,en})
+587	src/components/admin/AdminPromoCodesTab.tsx	341	redemptions	lượt đổi	pick({vi,en})
+588	src/components/admin/AdminPromoCodesTab.tsx	348	No promo codes yet — generate the first Daily Limit code with the form above.	Chưa có mã promo nào — hãy tạo mã Flash $1 đầu tiên bằng form phía trên.	pick({vi,en})
+589	src/components/admin/AdminPromoCodesTab.tsx	358	ACTIVE	ĐANG MỞ	pick({vi,en})
+590	src/components/admin/AdminPromoCodesTab.tsx	360	REVOKED	ĐÃ THU HỒI	pick({vi,en})
+591	src/components/admin/AdminPromoCodesTab.tsx	362	EXPIRED	HẾT HẠN	pick({vi,en})
+592	src/components/admin/AdminPromoCodesTab.tsx	363	UPCOMING	CHƯA BẮT ĐẦU	pick({vi,en})
+593	src/components/admin/AdminPromoCodesTab.tsx	376	Target:	Đối tượng:	pick({vi,en})
+594	src/components/admin/AdminPromoCodesTab.tsx	379	Expires	Hết hạn	pick({vi,en})
+595	src/components/admin/AdminPromoCodesTab.tsx	382	Redeemed	Đã đổi	pick({vi,en})
+596	src/components/admin/AdminPromoCodesTab.tsx	383	(uncapped)	(không giới hạn)	pick({vi,en})
+597	src/components/admin/AdminPromoCodesTab.tsx	383	per-user max	mỗi người tối đa	pick({vi,en})
+598	src/components/admin/AdminPromoCodesTab.tsx	385	Note:	Ghi chú:	pick({vi,en})
+599	src/components/admin/AdminPromoCodesTab.tsx	395	Extend:	Gia hạn:	pick({vi,en})
+600	src/components/admin/AdminPromoCodesTab.tsx	411	REVOKE THIS CODE?	THU HỒI MÃ NÀY?	pick({vi,en})
+601	src/components/admin/AdminPromoCodesTab.tsx	420	Confirm revoke	Xác nhận thu hồi	pick({vi,en}); glossary: Confirm → Xác nhận
+602	src/components/admin/AdminPromoCodesTab.tsx	427	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+603	src/components/admin/AdminPromoCodesTab.tsx	436	Revoke	Thu hồi	pick({vi,en})
+604	src/components/admin/AdminRouteTrackingTab.tsx	77	${what.en} copied	${what.vi} đã được sao chép	pick({vi,en})
+605	src/components/admin/AdminRouteTrackingTab.tsx	88	All link-tracking metrics cleared.	Đã xóa toàn bộ số liệu tracking link.	pick({vi,en})
+606	src/components/admin/AdminRouteTrackingTab.tsx	99	Route Tracking Analytics (API Hub)	Thống kê Tracking Link (API Hub)	pick({vi,en})
+607	src/components/admin/AdminRouteTrackingTab.tsx	102	Every route/menu carries a deterministic `trk_api_…` code; visits are recorded on in-app navigation and merged by event ID.	Mỗi route/menu có một mã `trk_api_…` xác định; lượt thăm được ghi khi chuyển trang trong app và hợp nhất theo ID sự kiện.	pick({vi,en})
+608	src/components/admin/AdminRouteTrackingTab.tsx	115	Reload	Tải lại	pick({vi,en})
+609	src/components/admin/AdminRouteTrackingTab.tsx	119	RESET ALL?	XÓA HẾT SỐ LIỆU?	pick({vi,en})
+610	src/components/admin/AdminRouteTrackingTab.tsx	125	Confirm reset	Xác nhận xóa	pick({vi,en}); glossary: Confirm → Xác nhận
+611	src/components/admin/AdminRouteTrackingTab.tsx	132	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+612	src/components/admin/AdminRouteTrackingTab.tsx	142	Reset metrics	Đặt lại số liệu	pick({vi,en})
+613	src/components/admin/AdminRouteTrackingTab.tsx	151	Tracking codes	Mã tracking	pick({vi,en})
+614	src/components/admin/AdminRouteTrackingTab.tsx	155	Total visits	Tổng lượt thăm	pick({vi,en})
+615	src/components/admin/AdminRouteTrackingTab.tsx	160	users	người dùng	pick({vi,en})
+616	src/components/admin/AdminRouteTrackingTab.tsx	162	Sessions	Phiên	pick({vi,en})
+617	src/components/admin/AdminRouteTrackingTab.tsx	169	Top link	Link mạnh nhất	pick({vi,en})
+618	src/components/admin/AdminRouteTrackingTab.tsx	176	Data source:	Nguồn dữ liệu:	pick({vi,en})
+619	src/components/admin/AdminRouteTrackingTab.tsx	178	Server + this device	Máy chủ + thiết bị này	pick({vi,en})
+620	src/components/admin/AdminRouteTrackingTab.tsx	178	This device (static host)	Thiết bị này (host tĩnh)	pick({vi,en})
+621	src/components/admin/AdminRouteTrackingTab.tsx	182	events (deduped by ID)	sự kiện (khử trùng theo ID)	pick({vi,en})
+622	src/components/admin/AdminRouteTrackingTab.tsx	192	Filter by trk_api… code, path, or label…	Tìm theo mã trk_api…, đường dẫn hoặc nhãn…	pick({vi,en}); glossary: Filter → Bộ lọc
+623	src/components/admin/AdminRouteTrackingTab.tsx	193	Filter tracking codes	Tìm mã tracking	pick({vi,en}); glossary: Filter → Bộ lọc
+624	src/components/admin/AdminRouteTrackingTab.tsx	202	Clear	Xóa	pick({vi,en})
+625	src/components/admin/AdminRouteTrackingTab.tsx	214	Tracking code	Mã tracking	pick({vi,en})
+626	src/components/admin/AdminRouteTrackingTab.tsx	215	Route	Đường dẫn	pick({vi,en})
+627	src/components/admin/AdminRouteTrackingTab.tsx	216	Visits	Lượt thăm	pick({vi,en})
+628	src/components/admin/AdminRouteTrackingTab.tsx	217	Sessions / Users	Phiên / Người dùng	pick({vi,en})
+629	src/components/admin/AdminRouteTrackingTab.tsx	218	Last visited (GMT+7)	Thăm gần nhất (GMT+7)	pick({vi,en})
+630	src/components/admin/AdminRouteTrackingTab.tsx	219	Actions	Thao tác	pick({vi,en}); glossary: Actions → Thao tác
+631	src/components/admin/AdminRouteTrackingTab.tsx	250	Not recorded	Chưa ghi nhận	pick({vi,en})
+632	src/components/admin/AdminRouteTrackingTab.tsx	256	Tracking code	Mã tracking	label-object {vi,en}
+633	src/components/admin/AdminRouteTrackingTab.tsx	257	Copy tracking code ${row.code}	Sao chép mã ${row.code}	pick({vi,en}); glossary: Copy → Sao chép
+634	src/components/admin/AdminRouteTrackingTab.tsx	261	Code	Mã	pick({vi,en})
+635	src/components/admin/AdminRouteTrackingTab.tsx	265	Link	Link	label-object {vi,en}; vi=en hiện tại — giữ nguyên nếu tên riêng/thuật ngữ kỹ thuật
+636	src/components/admin/AdminRouteTrackingTab.tsx	266	Copy link ${row.path}	Sao chép link ${row.path}	pick({vi,en}); glossary: Copy → Sao chép
+637	src/components/admin/AdminRouteTrackingTab.tsx	281	No tracking codes match your filter.	Không mã tracking nào khớp bộ lọc.	pick({vi,en})
+638	src/components/admin/AdminRouteTrackingTab.tsx	287	Codes are deterministic from the canonical path, so they are stable across devices; visits are recorded on in-app navigation and forwarded to the server when a backend exists. On static hosting this table aggregates the admin browser/device itself.	Mã được sinh xác định từ đường dẫn chuẩn nên ổn định trên mọi thiết bị; lượt thăm được ghi ngay khi điều hướng trong app và gửi kèm máy chủ khi có backend. Trên host tĩnh, bảng này tổng hợp dữ liệu của chính trình duyệt/thiết bị admin đang mở.	pick({vi,en})
+639	src/components/admin/AdminSeoInsightsTab.tsx	29	OK	ĐẠT	ternary isVi/locale
+640	src/components/admin/AdminSeoInsightsTab.tsx	29	MISS	THIẾU	ternary isVi/locale
+641	src/components/admin/AdminSeoInsightsTab.tsx	122	Target-keyword coverage	Bao phủ từ khóa đích	pick({vi,en})
+642	src/components/admin/AdminSeoInsightsTab.tsx	128	Avg blog SEO score	Điểm SEO blog TB	pick({vi,en})
+643	src/components/admin/AdminSeoInsightsTab.tsx	134	Indexable routes	Route được lập chỉ mục	pick({vi,en})
+644	src/components/admin/AdminSeoInsightsTab.tsx	142	This-device load · Zero layout shift by design	Tải trang thiết bị này · CLS 0	pick({vi,en})
+645	src/components/admin/AdminSeoInsightsTab.tsx	148	Menu visits and blog reads are measured from real in-app navigation on this device (the static host has no central analytics server); route SEO figures come from the app’s live metadata.	Lượt thăm menu và lượt đọc blog được đo thật từ điều hướng trong máy này (host tĩnh không có máy chủ phân tích tập trung); số liệu SEO route lấy từ metadata đang chạy của app.	pick({vi,en})
+646	src/components/admin/AdminSeoInsightsTab.tsx	160	occurrences	lần xuất hiện	pick({vi,en})
+647	src/components/admin/AdminSeoInsightsTab.tsx	168	Posts containing:	Bài blog chứa:	pick({vi,en})
+648	src/components/admin/AdminSeoInsightsTab.tsx	172	in titles:	trong tiêu đề:	pick({vi,en})
+649	src/components/admin/AdminSeoInsightsTab.tsx	187	Path	Đường dẫn	pick({vi,en})
+650	src/components/admin/AdminSeoInsightsTab.tsx	189	Desc	Mô tả	pick({vi,en})
+651	src/components/admin/AdminSeoInsightsTab.tsx	191	In-deg	Liên kết vào	pick({vi,en})
+652	src/components/admin/AdminSeoInsightsTab.tsx	192	Index	Chỉ mục	pick({vi,en})
+653	src/components/admin/AdminSeoInsightsTab.tsx	222	No published posts yet. Publish the first one from the Tech Blog tab!	Chưa có bài nào được đăng. Hãy xuất bản bài đầu tiên trong tab Tech Blog!	pick({vi,en})
+654	src/components/admin/AdminSeoInsightsTab.tsx	237	${a.wordsEn} EN words	${a.wordsVi} từ VI	ternary isVi/locale
+655	src/components/admin/AdminSeoInsightsTab.tsx	238	headings	đề mục	pick({vi,en})
+656	src/components/admin/AdminSeoInsightsTab.tsx	239	internal CTAs	CTA nội bộ	pick({vi,en})
+657	src/components/admin/AdminSeoInsightsTab.tsx	240	min read	phút đọc	pick({vi,en})
+658	src/components/admin/AdminSeoInsightsTab.tsx	242	Reads:	Lượt đọc:	pick({vi,en})
+659	src/components/admin/AdminSeoInsightsTab.tsx	245	EN body missing	Chưa có thân bài EN	pick({vi,en})
+660	src/components/admin/AdminSeoInsightsTab.tsx	267	No visits recorded yet — navigate a few pages and come back.	Chưa có lượt thăm nào được ghi — hãy điều hướng vài trang rồi quay lại đây.	pick({vi,en})
+661	src/components/admin/AdminSeoInsightsTab.tsx	286	visits	lượt	pick({vi,en})
+662	src/components/admin/AdminSeoInsightsTab.tsx	286	Avg	TB	pick({vi,en})
+663	src/components/admin/AdminSitemapTab.tsx	116	sitemap.xml (live)	sitemap.xml (trực tiếp)	pick({vi,en})
+664	src/components/admin/AdminSitemapTab.tsx	116	static fallback manifest	manifest dự phòng	pick({vi,en})
+665	src/components/admin/AdminSitemapTab.tsx	120	ASCII tree copied (${entries.length} routes)	Đã sao chép cây ASCII (${entries.length} đường dẫn)	pick({vi,en})
+666	src/components/admin/AdminSitemapTab.tsx	122	Clipboard blocked by the browser.	Không sao chép được — trình duyệt chặn clipboard.	pick({vi,en})
+667	src/components/admin/AdminSitemapTab.tsx	143	INTERNAL	NỘI BỘ	pick({vi,en})
+668	src/components/admin/AdminSitemapTab.tsx	158	Live sitemap	Sơ đồ trang trực tiếp	pick({vi,en})
+669	src/components/admin/AdminSitemapTab.tsx	161	Read live from the deployed `sitemap.xml`; offline it falls back to the in-code route manifest.	Đọc trực tiếp từ `sitemap.xml` đang triển khai; mất mạng sẽ dùng manifest dự phòng trong code.	pick({vi,en})
+670	src/components/admin/AdminSitemapTab.tsx	171	Reload	Tải lại	pick({vi,en})
+671	src/components/admin/AdminSitemapTab.tsx	179	Copy ASCII Sitemap	Sao chép cây ASCII	pick({vi,en}); glossary: Copy → Sao chép
+672	src/components/admin/AdminSitemapTab.tsx	186	Routes:	Tổng đường dẫn:	pick({vi,en})
+673	src/components/admin/AdminSitemapTab.tsx	190	Groups:	Nhóm:	pick({vi,en})
+674	src/components/admin/AdminSitemapTab.tsx	194	Latest:	Mới nhất:	pick({vi,en})
+675	src/components/admin/AdminSitemapTab.tsx	200	SOURCE: LIVE SITEMAP.XML	NGUỒN: SITEMAP.XML TRỰC TIẾP	pick({vi,en})
+676	src/components/admin/AdminSitemapTab.tsx	200	SOURCE: STATIC FALLBACK	NGUỒN: MANIFEST DỰ PHÒNG	pick({vi,en})
+677	src/components/admin/AdminSitemapTab.tsx	210	Filter routes (e.g. blog, user-guide)	Tìm đường dẫn… (ví dụ blog, user-guide)	pick({vi,en}); glossary: Filter → Bộ lọc
+678	src/components/admin/AdminSitemapTab.tsx	211	Filter routes	Tìm đường dẫn	pick({vi,en}); glossary: Filter → Bộ lọc
+679	src/components/admin/AdminSitemapTab.tsx	220	Clear	Xóa	pick({vi,en})
+680	src/components/admin/AdminSitemapTab.tsx	228	ASCII sitemap tree	Cây sơ đồ trang ASCII	pick({vi,en})
+681	src/components/admin/AdminSitemapTab.tsx	231	routes	đường dẫn	pick({vi,en})
+682	src/components/admin/AdminSitemapTab.tsx	233	Loading sitemap.xml…	Đang tải sitemap.xml…	pick({vi,en})
+683	src/components/admin/AdminSitemapTab.tsx	245	${isCollapsed ? 'Expand' : 'Collapse'} ${group.def.labelEn} branch	${isCollapsed ? 'Mở rộng' : 'Thu gọn'} nhóm ${group.def.labelVi}	pick({vi,en})
+684	src/components/admin/AdminSitemapTab.tsx	268	${entry.loc} · Open in new tab	${entry.loc} · Mở trong tab mới	pick({vi,en})
+685	src/components/admin/AdminSitemapTab.tsx	281	No routes match your filter.	Không có đường dẫn nào khớp bộ lọc.	pick({vi,en})
+686	src/components/admin/AdminSitemapTab.tsx	287	The tree elastically adapts to container width: narrow screens drop date/frequency badges and middle-truncate long paths — click a route to open it. Red INTERNAL routes never appear in the public sitemap.	Cây tự co giãn theo bề rộng màn hình: màn hẹp sẽ ẩn bớt cột ngày/thay đổi và rút gọn đường dẫn dài ở giữa — bấm vào đường dẫn để mở trang thật. Các đường dẫn Nội bộ (đỏ) không nằm trong sitemap công khai.	pick({vi,en})
+687	src/components/admin/AdminTechBlogTab.tsx	64	DRAFT · ADMIN ONLY	BẢN NHÁP · CHỈ ADMIN	ternary isVi/locale
+688	src/components/admin/AdminTechBlogTab.tsx	65	LIVE NOW	ĐANG HIỂN THỊ	ternary isVi/locale
+689	src/components/admin/AdminTechBlogTab.tsx	70	SCHEDULED · LIVE FROM ${when}	ĐÃ HẸN · HIỂN THỊ TỪ ${when}	ternary isVi/locale
+690	src/components/admin/AdminTechBlogTab.tsx	264	Please enter a Vietnamese title — the slug is generated from it.	Vui lòng nhập tiêu đề tiếng Việt — slug sẽ tự sinh từ tiêu đề.	pick({vi,en})
+691	src/components/admin/AdminTechBlogTab.tsx	269	Slug “${finalSlug}” is already taken.	Slug “${finalSlug}” đã được dùng.	pick({vi,en})
+692	src/components/admin/AdminTechBlogTab.tsx	328	Tech Blog posts (${posts.length})	Bài viết Tech Blog (${posts.length})	pick({vi,en})
+693	src/components/admin/AdminTechBlogTab.tsx	331	Author in Vietnamese first — add the English version in the same form. Published posts appear publicly at /blog.	Soạn bằng tiếng Việt trước — bản English dịch ngay trong form. Bài đã xuất bản hiện công khai tại /blog.	pick({vi,en})
+694	src/components/admin/AdminTechBlogTab.tsx	347	Close composer	Đóng trình soạn	pick({vi,en}); glossary: Close → Đóng
+695	src/components/admin/AdminTechBlogTab.tsx	347	New post	Bài mới	pick({vi,en})
+696	src/components/admin/AdminTechBlogTab.tsx	356	Edit tech blog post (Markdown)	Sửa bài viết (Markdown)	pick({vi,en}); glossary: Edit → Sửa
+697	src/components/admin/AdminTechBlogTab.tsx	356	New tech blog post (Markdown)	Bài viết mới (Markdown)	pick({vi,en})
+698	src/components/admin/AdminTechBlogTab.tsx	358	Body view mode	Chế độ xem thân bài	pick({vi,en})
+699	src/components/admin/AdminTechBlogTab.tsx	367	Write	Soạn	pick({vi,en})
+700	src/components/admin/AdminTechBlogTab.tsx	367	Split	Chia đôi	pick({vi,en})
+701	src/components/admin/AdminTechBlogTab.tsx	367	Preview	Xem trước	pick({vi,en})
+702	src/components/admin/AdminTechBlogTab.tsx	376	Autosaved draft restored.	Đã khôi phục bản nháp tự lưu.	pick({vi,en})
+703	src/components/admin/AdminTechBlogTab.tsx	376	Draft autosaved.	Bản nháp đã tự lưu.	pick({vi,en})
+704	src/components/admin/AdminTechBlogTab.tsx	377	en-US	vi-VN	ternary isVi/locale
+705	src/components/admin/AdminTechBlogTab.tsx	378	Reloading this tab will not lose your writing.	Tải lại tab này sẽ không mất phần đã soạn.	pick({vi,en})
+706	src/components/admin/AdminTechBlogTab.tsx	385	Discard draft	Xóa nháp	pick({vi,en})
+707	src/components/admin/AdminTechBlogTab.tsx	398	Published (Live)	Đã đăng (trực tiếp)	pick({vi,en})
+708	src/components/admin/AdminTechBlogTab.tsx	399	Draft	Bản nháp	pick({vi,en})
+709	src/components/admin/AdminTechBlogTab.tsx	400	Scheduled	Hẹn giờ đăng	pick({vi,en})
+710	src/components/admin/AdminTechBlogTab.tsx	406	Featured on /blog	Ghim nổi bật đầu trang	pick({vi,en})
+711	src/components/admin/AdminTechBlogTab.tsx	442	e.g. When Google Sign-In Rejects Its Own Production Domain	giữ nguyên: placeholder ví dụ cho ô nhập tiêu đề EN	hard-code placeholder
+712	src/components/admin/AdminTechBlogTab.tsx	459	Firebase Auth, PWA, TypeScript	giữ nguyên: tên công nghệ ví dụ cho ô tags	hard-code placeholder
+713	src/components/admin/AdminTechBlogTab.tsx	472	Pipeline: run npm run og:generate for posts under src/content.	Pipeline sinh ảnh: chạy npm run og:generate cho các bài trong src/content.	pick({vi,en})
+714	src/components/admin/AdminTechBlogTab.tsx	486	Vietnamese body editor	Thân bài tiếng Việt	pick({vi,en})
+715	src/components/admin/AdminTechBlogTab.tsx	493	${viCounts.words} words VI · ${viCounts.chars} chars	${viCounts.words} từ VI · ${viCounts.chars} ký tự	pick({vi,en})
+716	src/components/admin/AdminTechBlogTab.tsx	500	/ COMMANDS	/ Lệnh	pick({vi,en})
+717	src/components/admin/AdminTechBlogTab.tsx	507	Live preview	Xem trước trực tiếp	pick({vi,en})
+718	src/components/admin/AdminTechBlogTab.tsx	508	_Start writing in Vietnamese…_	_Bắt đầu soạn bằng tiếng Việt…_	pick({vi,en})
+719	src/components/admin/AdminTechBlogTab.tsx	521	English translation of the article…	Bản dịch tiếng Anh của bài viết…	hard-code placeholder
+720	src/components/admin/AdminTechBlogTab.tsx	553	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+721	src/components/admin/AdminTechBlogTab.tsx	561	Save changes	Lưu thay đổi	pick({vi,en}); glossary: Save → Lưu
+722	src/components/admin/AdminTechBlogTab.tsx	561	Create post	Tạo bài viết	pick({vi,en}); glossary: Create → Tạo mới
+723	src/components/admin/AdminTechBlogTab.tsx	569	Search	Tìm	pick({vi,en}); glossary: Search → Tìm kiếm
+724	src/components/admin/AdminTechBlogTab.tsx	574	Search by VI/EN title, slug, tags…	Tìm theo tiêu đề VI/EN, slug, thẻ…	pick({vi,en}); glossary: Search → Tìm kiếm
+725	src/components/admin/AdminTechBlogTab.tsx	575	Search posts	Tìm bài viết	pick({vi,en}); glossary: Search → Tìm kiếm
+726	src/components/admin/AdminTechBlogTab.tsx	583	No posts match your search. Create the first one!	Chưa có bài viết nào khớp tìm kiếm. Hãy tạo bài đầu tiên!	pick({vi,en})
+727	src/components/admin/AdminTechBlogTab.tsx	594	Featured	Ghim nổi bật	pick({vi,en})
+728	src/components/admin/AdminTechBlogTab.tsx	609	EN pending	Chưa có bản EN	pick({vi,en})
+729	src/components/admin/AdminTechBlogTab.tsx	619	Edit	Sửa	pick({vi,en}); glossary: Edit → Sửa
+730	src/components/admin/AdminTechBlogTab.tsx	628	Live preview	Xem trực tiếp	pick({vi,en})
+731	src/components/admin/AdminTechBlogTab.tsx	637	Publish	Đăng	pick({vi,en})
+732	src/components/admin/AdminTechBlogTab.tsx	646	Unpublish	Gỡ xuống nháp	pick({vi,en})
+733	src/components/admin/AdminTechBlogTab.tsx	651	DELETE THIS POST?	XÓA BÀI NÀY?	pick({vi,en})
+734	src/components/admin/AdminTechBlogTab.tsx	661	Confirm	Xác nhận	pick({vi,en}); glossary: Confirm → Xác nhận
+735	src/components/admin/AdminTechBlogTab.tsx	668	Cancel	Hủy	pick({vi,en}); glossary: Cancel → Huỷ
+736	src/components/admin/AdminTechBlogTab.tsx	678	Delete	Xóa	pick({vi,en}); glossary: Delete → Xoá
+737	src/components/admin/AdminUsersPayments.tsx	78	Enter a valid email address for license grant.	Nhập địa chỉ email hợp lệ để cấp bản quyền.	pick({vi,en})
+738	src/components/admin/AdminUsersPayments.tsx	100	Quick-Grant License by Email / Google ID (sub)	Cấp bản quyền nhanh theo Email / Google ID (sub)	pick({vi,en})
+739	src/components/admin/AdminUsersPayments.tsx	102	INSTANT SYNC	ĐỒNG BỘ TỨC THÌ	pick({vi,en})
+740	src/components/admin/AdminUsersPayments.tsx	111	User email for quick license grant	Email người dùng để cấp bản quyền nhanh	pick({vi,en})
+741	src/components/admin/AdminUsersPayments.tsx	118	Google sub ID (optional)	Google sub ID (tuỳ chọn)	pick({vi,en})
+742	src/components/admin/AdminUsersPayments.tsx	119	Google sub ID for quick license grant	Google sub ID để cấp bản quyền nhanh	pick({vi,en})
+743	src/components/admin/AdminUsersPayments.tsx	125	Plan tier to grant	Gói sẽ cấp	pick({vi,en})
+744	src/components/admin/AdminUsersPayments.tsx	138	Grant	Cấp	pick({vi,en})
+745	src/components/admin/AdminUsersPayments.tsx	151	Search email, Google sub ID, name, tier…	Tìm email, Google sub ID, tên, gói…	pick({vi,en}); glossary: Search → Tìm kiếm
+746	src/components/admin/AdminUsersPayments.tsx	152	Search users by email or Google ID	Tìm người dùng theo email hoặc Google ID	pick({vi,en}); glossary: Search → Tìm kiếm
+747	src/components/admin/AdminUsersPayments.tsx	160	Filter by plan tier	Lọc theo gói	pick({vi,en}); glossary: Filter → Bộ lọc
+748	src/components/admin/AdminUsersPayments.tsx	163	All Tiers	Mọi gói	pick({vi,en})
+749	src/components/admin/AdminUsersPayments.tsx	175	Filter by activation status	Lọc theo trạng thái kích hoạt	pick({vi,en}); glossary: Filter → Bộ lọc
+750	src/components/admin/AdminUsersPayments.tsx	178	All Activations	Mọi trạng thái kích hoạt	pick({vi,en})
+751	src/components/admin/AdminUsersPayments.tsx	179	Active	Đang mở	pick({vi,en})
+752	src/components/admin/AdminUsersPayments.tsx	180	Pending	Chờ duyệt	pick({vi,en})
+753	src/components/admin/AdminUsersPayments.tsx	181	Rejected	Bị từ chối	pick({vi,en})
+754	src/components/admin/AdminUsersPayments.tsx	182	Revoked	Đã thu hồi	pick({vi,en})
+755	src/components/admin/AdminUsersPayments.tsx	183	Expired	Hết hạn	pick({vi,en})
+756	src/components/admin/AdminUsersPayments.tsx	188	Filter by account status	Lọc theo trạng thái tài khoản	pick({vi,en}); glossary: Filter → Bộ lọc
+757	src/components/admin/AdminUsersPayments.tsx	191	All Status	Mọi trạng thái	pick({vi,en})
+758	src/components/admin/AdminUsersPayments.tsx	192	Active	Đang mở	pick({vi,en})
+759	src/components/admin/AdminUsersPayments.tsx	193	Locked	Bị khoá	pick({vi,en})
+760	src/components/admin/AdminUsersPayments.tsx	201	SHOWING ${filtered.length} OF ${users.length} GOOGLE ACCOUNTS	HIỂN THỊ ${filtered.length} / ${users.length} TÀI KHOẢN GOOGLE	pick({vi,en})
+761	src/components/admin/AdminUsersPayments.tsx	202	RBAC & SYNC DIRECTORY	THƯ MỤC RBAC & ĐỒNG BỘ	pick({vi,en})
+762	src/components/admin/AdminUsersPayments.tsx	216	PENDING	CHỜ DUYỆT	pick({vi,en})
+763	src/components/admin/AdminUsersPayments.tsx	218	REVOKED	ĐÃ THU HỒI	pick({vi,en})
+764	src/components/admin/AdminUsersPayments.tsx	220	REJECTED	BỊ TỪ CHỐI	pick({vi,en})
+765	src/components/admin/AdminUsersPayments.tsx	222	EXPIRED	HẾT HẠN	pick({vi,en})
+766	src/components/admin/AdminUsersPayments.tsx	282	SURFACES:	BỀ MẶT:	pick({vi,en})
+767	src/components/admin/AdminUsersPayments.tsx	284	ACTIVE:	HOẠT ĐỘNG:	pick({vi,en})
+768	src/components/admin/AdminUsersPayments.tsx	288	Note:	Ghi chú:	pick({vi,en})
+769	src/components/admin/AdminUsersPayments.tsx	294	Joined	Tham gia	pick({vi,en})
+770	src/components/admin/AdminUsersPayments.tsx	304	Retention	Lưu giữ	pick({vi,en})
+771	src/components/admin/AdminUsersPayments.tsx	325	Change plan tier for ${user.name}	Đổi gói cho ${user.name}	pick({vi,en})
+772	src/components/admin/AdminUsersPayments.tsx	330	Tier:	Gói:	pick({vi,en})
+773	src/components/admin/AdminUsersPayments.tsx	350	+1 Ticket	+1 Vé	pick({vi,en})
+774	src/components/admin/AdminUsersPayments.tsx	360	Revoke Plan	Thu hồi gói	pick({vi,en})
+775	src/components/admin/AdminUsersPayments.tsx	379	Lock	Khoá	pick({vi,en})
+776	src/components/admin/AdminUsersPayments.tsx	384	Unlock	Mở khoá	pick({vi,en})
+777	src/components/admin/AdminUsersPayments.tsx	450	Filter activation requests by email, Google sub ID, order code…	Lọc yêu cầu kích hoạt theo email, Google sub ID, mã đơn…	pick({vi,en}); glossary: Filter → Bộ lọc
+778	src/components/admin/AdminUsersPayments.tsx	451	Search activation requests	Tìm yêu cầu kích hoạt	pick({vi,en}); glossary: Search → Tìm kiếm
+779	src/components/admin/AdminUsersPayments.tsx	461	All (${orders.length})	Tất cả (${orders.length})	pick({vi,en})
+780	src/components/admin/AdminUsersPayments.tsx	462	Pending (${pendingCount})	Chờ duyệt (${pendingCount})	pick({vi,en})
+781	src/components/admin/AdminUsersPayments.tsx	463	Paid (${approvedCount})	Đã trả (${approvedCount})	pick({vi,en})
+782	src/components/admin/AdminUsersPayments.tsx	464	Rejected (${rejectedCount})	Bị từ chối (${rejectedCount})	pick({vi,en})
+783	src/components/admin/AdminUsersPayments.tsx	465	Revoked (${revokedCount})	Đã thu hồi (${revokedCount})	pick({vi,en})
+784	src/components/admin/AdminUsersPayments.tsx	565	Proof / Note:	Chứng từ / Ghi chú:	pick({vi,en})
+785	src/components/admin/AdminUsersPayments.tsx	571	Audit Note:	Ghi chú kiểm toán:	pick({vi,en})
+786	src/components/admin/AdminUsersPayments.tsx	578	Perk Triggered:	Đặc quyền đã kích hoạt:	pick({vi,en})
+787	src/components/admin/AdminUsersPayments.tsx	592	Optional audit note for approval / rejection…	Ghi chú kiểm toán tuỳ chọn cho duyệt/từ chối…	pick({vi,en}); glossary: Optional → Không bắt buộc
+788	src/components/admin/AdminUsersPayments.tsx	593	Optional audit reason if revoking this activation…	Lý do kiểm toán tuỳ chọn nếu thu hồi kích hoạt này…	pick({vi,en}); glossary: Optional → Không bắt buộc
+789	src/components/admin/AdminUsersPayments.tsx	595	Audit note for order ${order.orderCode}	Ghi chú kiểm toán cho đơn ${order.orderCode}	pick({vi,en})
+790	src/components/admin/AdminUsersPayments.tsx	612	Approve & Sync	Duyệt & Đồng bộ	pick({vi,en})
+791	src/components/admin/AdminUsersPayments.tsx	623	Reject	Từ chối	pick({vi,en})
+792	src/components/admin/AdminUsersPayments.tsx	634	Print A4 Receipt (${order.receiptNumber})	In biên lai A4 (${order.receiptNumber})	pick({vi,en})
+793	src/components/admin/AdminUsersPayments.tsx	645	Revoke Activation	Thu hồi kích hoạt	pick({vi,en})
+794	src/components/admin/AdminUsersPayments.tsx	652	Order rejected · No license granted	Đơn bị từ chối · Không cấp bản quyền	pick({vi,en})

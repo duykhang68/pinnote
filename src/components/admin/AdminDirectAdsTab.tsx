@@ -185,7 +185,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
   const handleCopyPartnerLink = (campaign: AdCampaign) => {
     const url = `${window.location.origin}/partner-report/${encodeURIComponent(campaign.shareToken)}`;
     navigator.clipboard?.writeText(url).catch(() => {});
-    onToast(`Copied shareable Brand Performance Report URL for ${campaign.orderCode}.`);
+    onToast(`Đã sao chép URL Báo cáo hiệu quả thương hiệu có thể chia sẻ cho ${campaign.orderCode}.`);
   };
 
   const handleCreateAdvertiser = (e: React.FormEvent) => {
@@ -193,11 +193,11 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     const cleanName = advName.trim();
     const safeUrl = sanitizeAdUrl(advUrl);
     if (cleanName.length < 2) {
-      onToast('Enter an advertiser brand name.');
+      onToast('Hãy nhập tên thương hiệu của nhà quảng cáo.');
       return;
     }
     if (!safeUrl) {
-      onToast('Website URL must start with https:// or http://.');
+      onToast('URL website phải bắt đầu bằng https:// hoặc http://.');
       return;
     }
     const mono =
@@ -235,7 +235,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     setAdvMonogram('');
     setCmpAdvId(created.id);
     setShowNewAdvertiser(false);
-    onToast(`Brand partner "${created.name}" added.`);
+    onToast(`Đã thêm đối tác thương hiệu "${created.name}".`);
   };
 
   const handleToggleAdvertiserStatus = (advId: string) => {
@@ -259,15 +259,15 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     const targetAdvId = cmpAdvId || adsState.advertisers[0]?.id;
     const cleanName = cmpName.trim();
     if (!targetAdvId || cleanName.length < 3) {
-      onToast('Select an advertiser and enter a campaign name.');
+      onToast('Hãy chọn nhà quảng cáo và nhập tên chiến dịch.');
       return;
     }
     if (cmpSlots.length === 0) {
-      onToast('Assign at least one AdSense-guided ad slot.');
+      onToast('Hãy gán ít nhất một vị trí quảng cáo theo hướng dẫn AdSense.');
       return;
     }
     if (cmpEnd < cmpStart) {
-      onToast('Campaign end date must be on or after the start date.');
+      onToast('Ngày kết thúc chiến dịch phải từ ngày bắt đầu trở đi.');
       return;
     }
 
@@ -304,7 +304,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     setCmpName('');
     setCrvCampaignId(created.id);
     setShowNewCampaign(false);
-    onToast(`Campaign ${created.orderCode} booked (${status}).`);
+    onToast(`Đã đặt chiến dịch ${created.orderCode} (${status}).`);
   };
 
   const handleSetCampaignStatus = (campaignId: string, nextStatus: CampaignStatus) => {
@@ -328,15 +328,15 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
       adsState.campaigns.find((c) => c.id === crvCampaignId) ?? adsState.campaigns[0];
     const safeUrl = sanitizeAdUrl(crvUrl);
     if (!targetCmp) {
-      onToast('Create a campaign first.');
+      onToast('Hãy tạo chiến dịch trước.');
       return;
     }
     if (crvHeadline.trim().length < 4) {
-      onToast('Enter a clear creative headline.');
+      onToast('Hãy nhập tiêu đề sáng tạo rõ ràng.');
       return;
     }
     if (!safeUrl) {
-      onToast('Destination URL must start with https:// or http://.');
+      onToast('URL đích phải bắt đầu bằng https:// hoặc http://.');
       return;
     }
     const nowIso = new Date().toISOString();
@@ -372,7 +372,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
     setCrvUrl('https://');
     setPreviewCreativeId(created.id);
     setShowNewCreative(false);
-    onToast('Direct ad creative saved & ready to serve.');
+    onToast('Quảng cáo trực tiếp đã lưu và sẵn sàng hiển thị.');
   };
 
   const handleToggleCreative = (creativeId: string) => {
@@ -408,7 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
 
   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
   const isVi = locale === 'vi';
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [showNewSpot, setShowNewSpot] = useState(false);
   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
   const [spotForm, setSpotForm] = useState({
@@ -732,7 +732,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     type="text"
                     value={cmpName}
                     onChange={(e) => setCmpName(e.target.value)}
-                    placeholder="e.g. Q1 Productivity Desk Launch"
+                    placeholder="Ví dụ: Ra mắt bàn làm việc Q1"
                     className="w-full h-[34px] px-2 bg-white border border-[#DADCE0] text-xs"
                   />
                 </label>
@@ -941,7 +941,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyPartnerLink(campaign)}
-                        title="Copy read-only shareable Brand Partner Report URL"
+                        title="Sao chép URL Báo cáo đối tác thương hiệu chỉ đọc có thể chia sẻ"
                         className="h-[28px] px-2 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" /> Share
@@ -1008,21 +1008,21 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   type="text"
                   value={advName}
                   onChange={(e) => setAdvName(e.target.value)}
-                  placeholder="Brand name (e.g. Kodo Minimal Desk)"
+                  placeholder="Tên thương hiệu (ví dụ: Kodo Minimal Desk)"
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                 />
                 <input
                   type="text"
                   value={advIndustry}
                   onChange={(e) => setAdvIndustry(e.target.value)}
-                  placeholder="Industry (e.g. Workspace Hardware)"
+                  placeholder="Ngành hàng (ví dụ: Phần cứng văn phòng)"
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                 />
                 <input
                   type="text"
                   value={advContact}
                   onChange={(e) => setAdvContact(e.target.value)}
-                  placeholder="Partner contact name"
+                  placeholder="Tên người liên hệ đối tác"
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                 />
                 <input
@@ -1044,7 +1044,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     type="text"
                     value={advMonogram}
                     onChange={(e) => setAdvMonogram(e.target.value)}
-                    placeholder="Monogram (2-3)"
+                    placeholder="Ký hiệu chữ (2-3)"
                     maxLength={3}
                     className="flex-1 h-[34px] px-2.5 bg-white border border-[#DADCE0] font-mono-num uppercase text-xs"
                   />
@@ -1052,7 +1052,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     type="color"
                     value={advColor}
                     onChange={(e) => setAdvColor(e.target.value)}
-                    aria-label="Brand color"
+                    aria-label="Màu thương hiệu"
                     className="w-[42px] h-[34px] bg-white border border-[#DADCE0] cursor-pointer"
                   />
                 </div>
@@ -1151,7 +1151,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   type="text"
                   value={crvHeadline}
                   onChange={(e) => setCrvHeadline(e.target.value)}
-                  placeholder="Headline (max 64 chars)"
+                  placeholder="Tiêu đề (tối đa 64 ký tự)"
                   maxLength={64}
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                 />
@@ -1159,7 +1159,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   type="text"
                   value={crvSubcopy}
                   onChange={(e) => setCrvSubcopy(e.target.value)}
-                  placeholder="Supporting copy (for native discovery slot)"
+                  placeholder="Nội dung hỗ trợ (cho vị trí khám phá gốc)"
                   maxLength={110}
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                 />
@@ -1174,7 +1174,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                   type="text"
                   value={crvUtmCampaign}
                   onChange={(e) => setCrvUtmCampaign(e.target.value)}
-                  placeholder="utm_campaign slug (optional)"
+                  placeholder="slug utm_campaign (không bắt buộc)"
                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] font-mono-num text-xs"
                 />
                 <div className="grid grid-cols-3 gap-1.5 sm:col-span-2">
@@ -1191,7 +1191,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     type="text"
                     value={crvCta}
                     onChange={(e) => setCrvCta(e.target.value)}
-                    placeholder="CTA label"
+                    placeholder="Nhãn CTA"
                     maxLength={20}
                     className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
                   />
@@ -1199,7 +1199,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     type="color"
                     value={crvAccent}
                     onChange={(e) => setCrvAccent(e.target.value)}
-                    aria-label="CTA accent color"
+                    aria-label="Màu nhấn CTA"
                     className="w-full h-[34px] bg-white border border-[#DADCE0] cursor-pointer"
                   />
                 </div>
@@ -1281,7 +1281,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => handleDeleteCreative(crv.id)}
-                      aria-label={`Delete creative ${crv.headline}`}
+                      aria-label={`Xoá quảng cáo ${crv.headline}`}
                       className="h-[26px] w-[26px] flex items-center justify-center border border-[#DADCE0] text-[#EA4335] hover:bg-[#FCE8E6] cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />

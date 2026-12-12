@@ -46,7 +46,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
  * menu visit-frequency ranking measured on this device.
  */
 export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
 
   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);

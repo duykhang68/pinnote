@@ -61,7 +61,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
   onToast,
   locale = 'vi',
 }) => {
-  const pick = (text: { vi: string; en: string }) => (text.en);
+  const pick = (text: { vi: string; en: string }) => (text.vi);
   const [codeText, setCodeText] = useState('');
   const [prefix, setPrefix] = useState('DAILY');
   const [discountType, setDiscountType] = useState<DiscountType>('percent');

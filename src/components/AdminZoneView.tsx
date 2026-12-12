@@ -232,6 +232,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   onUpdateDirectAdsState,
   onOpenPartnerReport,
 }) => {
+  // Admin Zone: hiển thị tiếng Việt bất kể locale toàn cục (Phương án A đã duyệt).
+  locale = 'vi';
   const [activePillar, setActivePillar] = useState<AdminPillarId>(() =>
     initialSection === 'api-dashboard' ? 'api-dashboard' : 'content-studio'
   );
@@ -273,7 +275,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
   const [adminSearch, setAdminSearch] = useState('');
   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
-  const pick = useCallback((vi: string, en: string) => en, [locale]);
+  const pick = useCallback((vi: string, en: string) => vi, [locale]);
   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
@@ -412,9 +414,9 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
       'internal-techblog': { vi: 'Nhật kí lập trình nội bộ', en: 'Internal Techblog' },
       'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
-      'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
+      'tech-blog': { vi: 'Blog kỹ thuật', en: 'Tech Blog' },
       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
-      'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
+      'promo-codes': { vi: 'Mã khuyến mãi', en: 'Promo codes' },
       'api-ops': { vi: 'Vận hành API', en: 'API Ops' },
       analytics: { vi: 'Phân tích', en: 'Analytics' },
       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
@@ -519,7 +521,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
             onClick={onBackToWorkspace}
             className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
           >
-            {pick('Về workspace', 'Back to Workspace')}
+            {pick('Quay lại workspace', 'Back to Workspace')}
           </button>
         </div>
       </div>
@@ -569,7 +571,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       shortLabel: pick('Người dùng', 'Users'),
       icon: Users,
       accent: '#B06000',
-      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} ${pick('chờ duyệt', 'pending')}` : `${adminState.users.length}`,
+      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} ${pick('Chờ duyệt', 'pending')}` : `${adminState.users.length}`,
     },
     {
       id: 'ads-ops',
@@ -591,18 +593,18 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
     { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
-    { id: 'audit', label: pick('Nhật ký kiểm toán (Audit Log)', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
-    { id: 'api-keys', label: pick('API Keys, Quota & Tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
+    { id: 'audit', label: pick('Nhật ký kiểm toán', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
+    { id: 'api-keys', label: pick('API key, quota & lượt tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
-    { id: 'ad-spots', label: pick('Quản lý vị trí quảng cáo (Ad Spot)', 'Ad Spot Management'), keywords: 'vi tri quang cao ad spot manage slots', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
+    { id: 'ad-spots', label: pick('Quản lý vị trí quảng cáo', 'Ad Spot Management'), keywords: 'vi tri quang cao ad spot manage slots', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
     { id: 'ops', label: pick('Cờ hệ thống & Vận hành', 'System Flags & Ops'), keywords: 'he thong flags ops van hanh cai dat', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ops'); pushAdminSlug('ops'); } },
-    { id: 'promo', label: pick('Mã khuyến mãi (Promo)', 'Promo Codes'), keywords: 'ma khuyen mai promo codes daily limit giam gia', action: () => { setActivePillar('content-studio'); setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
+    { id: 'promo', label: pick('Mã khuyến mãi', 'Promo Codes'), keywords: 'ma khuyen mai promo codes daily limit giam gia', action: () => { setActivePillar('content-studio'); setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
     { id: 'notices', label: pick('Thông báo & Thông cáo Studio', 'Notices & Press Studio'), keywords: 'thong bao notices press thong cao studio viet bai', action: () => launchStudioAction('notices', false) },
-    { id: 'branding', label: pick('Bộ nhận diện thương hiệu (Branding Kit)', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
-    { id: 'changelog', label: pick('Nhật ký thay đổi (Changelog)', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
+    { id: 'branding', label: pick('Bộ nhận diện thương hiệu', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
+    { id: 'changelog', label: pick('Nhật ký thay đổi', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
     { id: 'techblog', label: pick('Tech Blog — soạn & duyệt bài', 'Tech Blog — compose & publish'), keywords: 'blog bai viet techblog dang bai', action: () => { setActivePillar('content-studio'); setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
     { id: 'internal-techblog', label: pick('Nhật kí lập trình nội bộ', 'Internal Techblog'), keywords: 'nhat ki lap trinh engineering journal techblog noi bo diary', action: () => { setActivePillar('content-studio'); setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); } },
-    { id: 'sitemap', label: pick('Sơ đồ trang (Sitemap)', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
+    { id: 'sitemap', label: pick('Sơ đồ trang', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
   ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
 
   const handleApproveAndShowReceipt = (orderId: string, adminNote?: string) => {
@@ -791,7 +793,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
       {/* 4-Pillar Primary Navigation — Clean on 390px Single Phone, 780px Duo & Desktop */}
       <div
         role="tablist"
-        aria-label="Admin operational areas"
+        aria-label="Các khu vực vận hành admin"
         className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 divide-x divide-[#DADCE0]"
       >
         {pillars.map((pillar) => {
@@ -876,7 +878,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               <span>
                 {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
                 <span className="block text-[9px] font-medium opacity-80">
-                  {locale === 'vi' ? 'Internal Changelog · rollback' : 'Nhật ký kỹ thuật nội bộ · rollback'}
+                  {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ · rollback' : 'Internal Changelog · rollback'}
                 </span>
               </span>
             </button>
@@ -956,7 +958,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
               }`}
             >
               <KeyRound className="w-3.5 h-3.5" />
-              <span>API Keys, Quotas &amp; Guide Downloads ({guideDownloads.totalDownloads})</span>
+              <span>API key, quota &amp; lượt tải hướng dẫn ({guideDownloads.totalDownloads})</span>
             </button>
             <button
               type="button"
@@ -1271,7 +1273,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
                   type="text"
                   value={auditSearch}
                   onChange={(e) => setAuditSearch(e.target.value)}
-                  placeholder="Filter audit log by action, email, or details…"
+                  placeholder="Lọc nhật ký kiểm toán theo thao tác, email hoặc chi tiết…"
                   className="w-full text-xs text-[#202124] focus:outline-none"
                 />
               </div>

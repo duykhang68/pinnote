@@ -51,6 +51,18 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [admin-zone-viet-hoa-locale-tsv-prm207] Việt hoá toàn bộ Admin Zone qua LOCALE.tsv + đồng bộ Google Sheet Locale_Admin Zone
+<!-- coding-task id=admin-zone-viet-hoa-locale-tsv-prm207 -->
+
+- **Thời điểm ghi nhận:** 2026-12-12 07:15:30 GMT+7 (2026-12-12T00:15:30.788Z)
+- **HEAD lúc ghi:** `87073352d44abf8213e7111d51945e4a33241882` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 13 file · +58 / −56 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Vietnamese localisation of the entire Admin Zone via LOCALE.tsv + sync to the Locale_Admin Zone Google Sheet
+- **VI:** Ép Admin Zone hiển thị tiếng Việt (pick trả bản vi, locale truyền xuống các tab con là vi), áp 28 bản dịch hard-code EN sang VI và sửa 11 chỗ lệch glossary trong AdminZoneView; trích 794 chuỗi user-facing ra LOCALE.tsv, đồng bộ ghi đè lên Sheet1 của Google Sheet Locale_Admin Zone (795 dòng khớp 100%, 0 ô lỗi). Không đụng AdminMonetizationFunnelTab hay file của cửa sổ khác.
+- **EN:** Forced the Admin Zone to render Vietnamese (pick returns the vi branch, vi locale passed to sub-tabs), applied 28 hard-coded EN strings translated to VI and fixed 11 glossary deviations in AdminZoneView; extracted 794 user-facing strings to LOCALE.tsv and overwrote Sheet1 of the Locale_Admin Zone Google Sheet (795 rows, 100% match, 0 error cells). AdminMonetizationFunnelTab and other-window files untouched.
 ## [prm206-blog-song-doi-vi-en] Sửa /blog hiển thị song ngữ sóng đôi VI→EN trong từng bài (áp dụng đồng loạt mọi bài)
 <!-- coding-task id=prm206-blog-song-doi-vi-en -->
 
@@ -68,7 +80,521 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 
 | Trạng thái | File | + | − |
 |---|---|---:|---:|
+| M | `src/components/AdminZoneView.tsx` | 18 | 16 |
+| M | `src/components/admin/AdminAnalyticsPanel.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminApiOpsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminChangelogTechOps.tsx` | 3 | 3 |
+| M | `src/components/admin/AdminContentStudioTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminDirectAdsTab.tsx` | 26 | 26 |
+| M | `src/components/admin/AdminPromoCodesTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminRouteTrackingTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSeoInsightsTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminSitemapTab.tsx` | 1 | 1 |
+| M | `src/components/admin/AdminTechBlogTab.tsx` | 2 | 2 |
+| M | `src/components/admin/AdminUsersPayments.tsx` | 2 | 2 |
+| A? | `LOCALE.tsv` | binary | binary |
 | M | `src/components/BlogView.tsx` | 104 | 24 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/AdminZoneView.tsx b/src/components/AdminZoneView.tsx
+index 8ffb459..1752caf 100644
+--- a/src/components/AdminZoneView.tsx
++++ b/src/components/AdminZoneView.tsx
+@@ -232,6 +232,8 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   onUpdateDirectAdsState,
+   onOpenPartnerReport,
+ }) => {
++  // Admin Zone: hiển thị tiếng Việt bất kể locale toàn cục (Phương án A đã duyệt).
++  locale = 'vi';
+   const [activePillar, setActivePillar] = useState<AdminPillarId>(() =>
+     initialSection === 'api-dashboard' ? 'api-dashboard' : 'content-studio'
+   );
+@@ -273,7 +275,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+   const [internalTechblogPostSlug, setInternalTechblogPostSlug] = useState<string | null>(null);
+   const [adminSearch, setAdminSearch] = useState('');
+   // Single-locale rendering (Vietnamese default) — never stacked VI+EN.
+-  const pick = useCallback((vi: string, en: string) => en, [locale]);
++  const pick = useCallback((vi: string, en: string) => vi, [locale]);
+   const stripDiacritics = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+ 
+   // Deep links: /admin/<slug> -> pillar + sub-view (also honours back/forward).
+@@ -412,9 +414,9 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       'internal-changelog': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+       'internal-techblog': { vi: 'Nhật kí lập trình nội bộ', en: 'Internal Techblog' },
+       'tech-notes': { vi: 'Nhật ký kỹ thuật nội bộ', en: 'Internal Changelog' },
+-      'tech-blog': { vi: 'Tech Blog', en: 'Tech Blog' },
++      'tech-blog': { vi: 'Blog kỹ thuật', en: 'Tech Blog' },
+       sitemap: { vi: 'Sơ đồ trang', en: 'Sitemap' },
+-      'promo-codes': { vi: 'Mã Promo', en: 'Promo codes' },
++      'promo-codes': { vi: 'Mã khuyến mãi', en: 'Promo codes' },
+       'api-ops': { vi: 'Vận hành API', en: 'API Ops' },
+       analytics: { vi: 'Phân tích', en: 'Analytics' },
+       audit: { vi: 'Nhật ký kiểm tra', en: 'Audit Log' },
+@@ -519,7 +521,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+             onClick={onBackToWorkspace}
+             className="min-h-[44px] px-4 bg-[#202124] hover:bg-[#3C4043] text-white text-xs font-bold cursor-pointer"
+           >
+-            {pick('Về workspace', 'Back to Workspace')}
++            {pick('Quay lại workspace', 'Back to Workspace')}
+           </button>
+         </div>
+       </div>
+@@ -569,7 +571,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       shortLabel: pick('Người dùng', 'Users'),
+       icon: Users,
+       accent: '#B06000',
+-      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} ${pick('chờ duyệt', 'pending')}` : `${adminState.users.length}`,
++      countLabel: pendingOrdersCount > 0 ? `${pendingOrdersCount} ${pick('Chờ duyệt', 'pending')}` : `${adminState.users.length}`,
+     },
+     {
+       id: 'ads-ops',
+@@ -591,18 +593,18 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+     { id: 'route-tracking', label: pick('Thống kê Tracking Link theo URL', 'Per-URL Route Tracking'), keywords: 'tracking ma code url link route trk_api', action: () => { setActivePillar('api-dashboard'); setApiView('route-tracking'); pushAdminSlug('api/route-tracking'); } },
+     { id: 'seo-insights', label: pick('Thông tin SEO', 'SEO Insights'), keywords: 'seo insights tim kiem search', action: () => { setActivePillar('api-dashboard'); setApiView('seo-insights'); pushAdminSlug('api/seo-insights'); } },
+     { id: 'architecture', label: pick('Sitemap kiến trúc (Local + Global)', 'Architecture Sitemap (Local + Global)'), keywords: 'architecture sitemap kien truc living ascii sync manual d1', action: () => { setActivePillar('api-dashboard'); setApiView('architecture'); pushAdminSlug('api/architecture'); } },
+-    { id: 'audit', label: pick('Nhật ký kiểm toán (Audit Log)', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
+-    { id: 'api-keys', label: pick('API Keys, Quota & Tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
++    { id: 'audit', label: pick('Nhật ký kiểm toán', 'Audit Log'), keywords: 'audit nhat ky kiem toan log', action: () => { setActivePillar('api-dashboard'); setApiView('audit'); pushAdminSlug('api/audit'); } },
++    { id: 'api-keys', label: pick('API key, quota & lượt tải hướng dẫn', 'API Keys, Quotas & Guide Downloads'), keywords: 'api keys quota tai huong dan guide downloads', action: () => { setActivePillar('api-dashboard'); setApiView('api-ops'); pushAdminSlug('api'); } },
+     { id: 'ads', label: pick('Chiến dịch quảng cáo trực tiếp', 'Direct Brand Ads'), keywords: 'chien dich quang cao ads campaigns brand', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ads'); pushAdminSlug('ads'); } },
+-    { id: 'ad-spots', label: pick('Quản lý vị trí quảng cáo (Ad Spot)', 'Ad Spot Management'), keywords: 'vi tri quang cao ad spot manage slots', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
++    { id: 'ad-spots', label: pick('Quản lý vị trí quảng cáo', 'Ad Spot Management'), keywords: 'vi tri quang cao ad spot manage slots', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ad-spots'); pushAdminSlug('ad-spots'); } },
+     { id: 'ops', label: pick('Cờ hệ thống & Vận hành', 'System Flags & Ops'), keywords: 'he thong flags ops van hanh cai dat', action: () => { setActivePillar('ads-ops'); setAdsOpsView('ops'); pushAdminSlug('ops'); } },
+-    { id: 'promo', label: pick('Mã khuyến mãi (Promo)', 'Promo Codes'), keywords: 'ma khuyen mai promo codes daily limit giam gia', action: () => { setActivePillar('content-studio'); setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
++    { id: 'promo', label: pick('Mã khuyến mãi', 'Promo Codes'), keywords: 'ma khuyen mai promo codes daily limit giam gia', action: () => { setActivePillar('content-studio'); setContentView('promo-codes'); pushAdminSlug('promo-codes'); } },
+     { id: 'notices', label: pick('Thông báo & Thông cáo Studio', 'Notices & Press Studio'), keywords: 'thong bao notices press thong cao studio viet bai', action: () => launchStudioAction('notices', false) },
+-    { id: 'branding', label: pick('Bộ nhận diện thương hiệu (Branding Kit)', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
+-    { id: 'changelog', label: pick('Nhật ký thay đổi (Changelog)', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
++    { id: 'branding', label: pick('Bộ nhận diện thương hiệu', 'Branding Kit'), keywords: 'thuong hieu branding kit mau sac', action: () => launchStudioAction('branding', false) },
++    { id: 'changelog', label: pick('Nhật ký thay đổi', 'Changelog'), keywords: 'nhat ky thay doi changelog cap nhat', action: () => { setActivePillar('content-studio'); setContentView('changelog'); pushAdminSlug('changelog'); } },
+     { id: 'techblog', label: pick('Tech Blog — soạn & duyệt bài', 'Tech Blog — compose & publish'), keywords: 'blog bai viet techblog dang bai', action: () => { setActivePillar('content-studio'); setContentView('tech-blog'); pushAdminSlug('tech-blog'); } },
+     { id: 'internal-techblog', label: pick('Nhật kí lập trình nội bộ', 'Internal Techblog'), keywords: 'nhat ki lap trinh engineering journal techblog noi bo diary', action: () => { setActivePillar('content-studio'); setContentView('internal-techblog'); setInternalTechblogPostSlug(null); pushAdminSlug('internal-techblog'); } },
+-    { id: 'sitemap', label: pick('Sơ đồ trang (Sitemap)', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
++    { id: 'sitemap', label: pick('Sơ đồ trang', 'Sitemap'), keywords: 'so do trang sitemap route urls', action: () => { setActivePillar('content-studio'); setContentView('sitemap'); pushAdminSlug('sitemap'); } },
+   ] as Array<{ id: string; label: string; keywords: string; action: () => void }>;
+ 
+   const handleApproveAndShowReceipt = (orderId: string, adminNote?: string) => {
+@@ -791,7 +793,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+       {/* 4-Pillar Primary Navigation — Clean on 390px Single Phone, 780px Duo & Desktop */}
+       <div
+         role="tablist"
+-        aria-label="Admin operational areas"
++        aria-label="Các khu vực vận hành admin"
+         className="grid grid-cols-2 sm:grid-cols-4 border border-[#DADCE0] bg-white divide-y sm:divide-y-0 divide-x divide-[#DADCE0]"
+       >
+         {pillars.map((pillar) => {
+@@ -876,7 +878,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               <span>
+                 {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ' : 'Internal Changelog'}
+                 <span className="block text-[9px] font-medium opacity-80">
+-                  {locale === 'vi' ? 'Internal Changelog · rollback' : 'Nhật ký kỹ thuật nội bộ · rollback'}
++                  {locale === 'vi' ? 'Nhật ký kỹ thuật nội bộ · rollback' : 'Internal Changelog · rollback'}
+                 </span>
+               </span>
+             </button>
+@@ -956,7 +958,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+               }`}
+             >
+               <KeyRound className="w-3.5 h-3.5" />
+-              <span>API Keys, Quotas &amp; Guide Downloads ({guideDownloads.totalDownloads})</span>
++              <span>API key, quota &amp; lượt tải hướng dẫn ({guideDownloads.totalDownloads})</span>
+             </button>
+             <button
+               type="button"
+@@ -1271,7 +1273,7 @@ export const AdminZoneView: React.FC<AdminZoneViewProps> = ({
+                   type="text"
+                   value={auditSearch}
+                   onChange={(e) => setAuditSearch(e.target.value)}
+-                  placeholder="Filter audit log by action, email, or details…"
++                  placeholder="Lọc nhật ký kiểm toán theo thao tác, email hoặc chi tiết…"
+                   className="w-full text-xs text-[#202124] focus:outline-none"
+                 />
+               </div>
+diff --git a/src/components/admin/AdminAnalyticsPanel.tsx b/src/components/admin/AdminAnalyticsPanel.tsx
+index 334182c..0497259 100644
+--- a/src/components/admin/AdminAnalyticsPanel.tsx
++++ b/src/components/admin/AdminAnalyticsPanel.tsx
+@@ -50,7 +50,7 @@ export const AdminAnalyticsPanel: React.FC<AdminAnalyticsPanelProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const insights = computeSmartInsights(adminState);
+   const demographicSummary = aggregateDemographics(
+     buildDemographicRecords(adminState.users, loadMyDemographicsRecord())
+diff --git a/src/components/admin/AdminApiOpsTab.tsx b/src/components/admin/AdminApiOpsTab.tsx
+index 356151e..723942a 100644
+--- a/src/components/admin/AdminApiOpsTab.tsx
++++ b/src/components/admin/AdminApiOpsTab.tsx
+@@ -59,7 +59,7 @@ export const AdminApiOpsTab: React.FC<AdminApiOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [query, setQuery] = useState('');
+   const [guideSearch, setGuideSearch] = useState('');
+   const [guideRoleFilter, setGuideRoleFilter] = useState<'all' | UserGuideRoleId>('all');
+diff --git a/src/components/admin/AdminChangelogTechOps.tsx b/src/components/admin/AdminChangelogTechOps.tsx
+index 141b3b3..5a29a28 100644
+--- a/src/components/admin/AdminChangelogTechOps.tsx
++++ b/src/components/admin/AdminChangelogTechOps.tsx
+@@ -54,7 +54,7 @@ export const AdminChangelogTab: React.FC<AdminChangelogTabProps> = ({
+   onOpenInternalChangelog,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [editingId, setEditingId] = useState<string | null>(null);
+   const [editVersion, setEditVersion] = useState('');
+   const [editDate, setEditDate] = useState('');
+@@ -305,7 +305,7 @@ export const AdminTechNotesTab: React.FC<AdminTechNotesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [filterText, setFilterText] = useState('');
+   const [showAddForm, setShowAddForm] = useState(false);
+   const [versionTag, setVersionTag] = useState('v2.4.1');
+@@ -573,7 +573,7 @@ export const AdminOpsTab: React.FC<AdminOpsTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const fileInputRef = useRef<HTMLInputElement | null>(null);
+   const [minutesPerLabubu, setMinutesPerLabubu] = useState(
+     adminState.gameEconomy.minutesPerLabubu
+diff --git a/src/components/admin/AdminContentStudioTab.tsx b/src/components/admin/AdminContentStudioTab.tsx
+index 714b76e..34feea7 100644
+--- a/src/components/admin/AdminContentStudioTab.tsx
++++ b/src/components/admin/AdminContentStudioTab.tsx
+@@ -65,7 +65,7 @@ export const AdminContentStudioTab: React.FC<AdminContentStudioTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   // Separate system notices (notice/urgent) vs Press Releases (press)
+   const systemNotices = notices.filter((n) => n.category !== 'press');
+   const pressReleases = notices.filter((n) => n.category === 'press');
+diff --git a/src/components/admin/AdminDirectAdsTab.tsx b/src/components/admin/AdminDirectAdsTab.tsx
+index 1405efe..02a634e 100644
+--- a/src/components/admin/AdminDirectAdsTab.tsx
++++ b/src/components/admin/AdminDirectAdsTab.tsx
+@@ -185,7 +185,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+   const handleCopyPartnerLink = (campaign: AdCampaign) => {
+     const url = `${window.location.origin}/partner-report/${encodeURIComponent(campaign.shareToken)}`;
+     navigator.clipboard?.writeText(url).catch(() => {});
+-    onToast(`Copied shareable Brand Performance Report URL for ${campaign.orderCode}.`);
++    onToast(`Đã sao chép URL Báo cáo hiệu quả thương hiệu có thể chia sẻ cho ${campaign.orderCode}.`);
+   };
+ 
+   const handleCreateAdvertiser = (e: React.FormEvent) => {
+@@ -193,11 +193,11 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     const cleanName = advName.trim();
+     const safeUrl = sanitizeAdUrl(advUrl);
+     if (cleanName.length < 2) {
+-      onToast('Enter an advertiser brand name.');
++      onToast('Hãy nhập tên thương hiệu của nhà quảng cáo.');
+       return;
+     }
+     if (!safeUrl) {
+-      onToast('Website URL must start with https:// or http://.');
++      onToast('URL website phải bắt đầu bằng https:// hoặc http://.');
+       return;
+     }
+     const mono =
+@@ -235,7 +235,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     setAdvMonogram('');
+     setCmpAdvId(created.id);
+     setShowNewAdvertiser(false);
+-    onToast(`Brand partner "${created.name}" added.`);
++    onToast(`Đã thêm đối tác thương hiệu "${created.name}".`);
+   };
+ 
+   const handleToggleAdvertiserStatus = (advId: string) => {
+@@ -259,15 +259,15 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     const targetAdvId = cmpAdvId || adsState.advertisers[0]?.id;
+     const cleanName = cmpName.trim();
+     if (!targetAdvId || cleanName.length < 3) {
+-      onToast('Select an advertiser and enter a campaign name.');
++      onToast('Hãy chọn nhà quảng cáo và nhập tên chiến dịch.');
+       return;
+     }
+     if (cmpSlots.length === 0) {
+-      onToast('Assign at least one AdSense-guided ad slot.');
++      onToast('Hãy gán ít nhất một vị trí quảng cáo theo hướng dẫn AdSense.');
+       return;
+     }
+     if (cmpEnd < cmpStart) {
+-      onToast('Campaign end date must be on or after the start date.');
++      onToast('Ngày kết thúc chiến dịch phải từ ngày bắt đầu trở đi.');
+       return;
+     }
+ 
+@@ -304,7 +304,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     setCmpName('');
+     setCrvCampaignId(created.id);
+     setShowNewCampaign(false);
+-    onToast(`Campaign ${created.orderCode} booked (${status}).`);
++    onToast(`Đã đặt chiến dịch ${created.orderCode} (${status}).`);
+   };
+ 
+   const handleSetCampaignStatus = (campaignId: string, nextStatus: CampaignStatus) => {
+@@ -328,15 +328,15 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+       adsState.campaigns.find((c) => c.id === crvCampaignId) ?? adsState.campaigns[0];
+     const safeUrl = sanitizeAdUrl(crvUrl);
+     if (!targetCmp) {
+-      onToast('Create a campaign first.');
++      onToast('Hãy tạo chiến dịch trước.');
+       return;
+     }
+     if (crvHeadline.trim().length < 4) {
+-      onToast('Enter a clear creative headline.');
++      onToast('Hãy nhập tiêu đề sáng tạo rõ ràng.');
+       return;
+     }
+     if (!safeUrl) {
+-      onToast('Destination URL must start with https:// or http://.');
++      onToast('URL đích phải bắt đầu bằng https:// hoặc http://.');
+       return;
+     }
+     const nowIso = new Date().toISOString();
+@@ -372,7 +372,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+     setCrvUrl('https://');
+     setPreviewCreativeId(created.id);
+     setShowNewCreative(false);
+-    onToast('Direct ad creative saved & ready to serve.');
++    onToast('Quảng cáo trực tiếp đã lưu và sẵn sàng hiển thị.');
+   };
+ 
+   const handleToggleCreative = (creativeId: string) => {
+@@ -408,7 +408,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+ 
+   // --- AD Spot Manage (managed registry; system spots editable, never deletable) ---
+   const isVi = locale === 'vi';
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [showNewSpot, setShowNewSpot] = useState(false);
+   const [editingSpotId, setEditingSpotId] = useState<string | null>(null);
+   const [spotForm, setSpotForm] = useState({
+@@ -732,7 +732,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     type="text"
+                     value={cmpName}
+                     onChange={(e) => setCmpName(e.target.value)}
+-                    placeholder="e.g. Q1 Productivity Desk Launch"
++                    placeholder="Ví dụ: Ra mắt bàn làm việc Q1"
+                     className="w-full h-[34px] px-2 bg-white border border-[#DADCE0] text-xs"
+                   />
+                 </label>
+@@ -941,7 +941,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                       <button
+                         type="button"
+                         onClick={() => handleCopyPartnerLink(campaign)}
+-                        title="Copy read-only shareable Brand Partner Report URL"
++                        title="Sao chép URL Báo cáo đối tác thương hiệu chỉ đọc có thể chia sẻ"
+                         className="h-[28px] px-2 border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#202124] text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                       >
+                         <Copy className="w-3 h-3" /> Share
+@@ -1008,21 +1008,21 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   type="text"
+                   value={advName}
+                   onChange={(e) => setAdvName(e.target.value)}
+-                  placeholder="Brand name (e.g. Kodo Minimal Desk)"
++                  placeholder="Tên thương hiệu (ví dụ: Kodo Minimal Desk)"
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                 />
+                 <input
+                   type="text"
+                   value={advIndustry}
+                   onChange={(e) => setAdvIndustry(e.target.value)}
+-                  placeholder="Industry (e.g. Workspace Hardware)"
++                  placeholder="Ngành hàng (ví dụ: Phần cứng văn phòng)"
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                 />
+                 <input
+                   type="text"
+                   value={advContact}
+                   onChange={(e) => setAdvContact(e.target.value)}
+-                  placeholder="Partner contact name"
++                  placeholder="Tên người liên hệ đối tác"
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                 />
+                 <input
+@@ -1044,7 +1044,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     type="text"
+                     value={advMonogram}
+                     onChange={(e) => setAdvMonogram(e.target.value)}
+-                    placeholder="Monogram (2-3)"
++                    placeholder="Ký hiệu chữ (2-3)"
+                     maxLength={3}
+                     className="flex-1 h-[34px] px-2.5 bg-white border border-[#DADCE0] font-mono-num uppercase text-xs"
+                   />
+@@ -1052,7 +1052,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     type="color"
+                     value={advColor}
+                     onChange={(e) => setAdvColor(e.target.value)}
+-                    aria-label="Brand color"
++                    aria-label="Màu thương hiệu"
+                     className="w-[42px] h-[34px] bg-white border border-[#DADCE0] cursor-pointer"
+                   />
+                 </div>
+@@ -1151,7 +1151,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   type="text"
+                   value={crvHeadline}
+                   onChange={(e) => setCrvHeadline(e.target.value)}
+-                  placeholder="Headline (max 64 chars)"
++                  placeholder="Tiêu đề (tối đa 64 ký tự)"
+                   maxLength={64}
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                 />
+@@ -1159,7 +1159,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   type="text"
+                   value={crvSubcopy}
+                   onChange={(e) => setCrvSubcopy(e.target.value)}
+-                  placeholder="Supporting copy (for native discovery slot)"
++                  placeholder="Nội dung hỗ trợ (cho vị trí khám phá gốc)"
+                   maxLength={110}
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                 />
+@@ -1174,7 +1174,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                   type="text"
+                   value={crvUtmCampaign}
+                   onChange={(e) => setCrvUtmCampaign(e.target.value)}
+-                  placeholder="utm_campaign slug (optional)"
++                  placeholder="slug utm_campaign (không bắt buộc)"
+                   className="h-[34px] px-2.5 bg-white border border-[#DADCE0] font-mono-num text-xs"
+                 />
+                 <div className="grid grid-cols-3 gap-1.5 sm:col-span-2">
+@@ -1191,7 +1191,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     type="text"
+                     value={crvCta}
+                     onChange={(e) => setCrvCta(e.target.value)}
+-                    placeholder="CTA label"
++                    placeholder="Nhãn CTA"
+                     maxLength={20}
+                     className="h-[34px] px-2.5 bg-white border border-[#DADCE0] text-xs"
+                   />
+@@ -1199,7 +1199,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     type="color"
+                     value={crvAccent}
+                     onChange={(e) => setCrvAccent(e.target.value)}
+-                    aria-label="CTA accent color"
++                    aria-label="Màu nhấn CTA"
+                     className="w-full h-[34px] bg-white border border-[#DADCE0] cursor-pointer"
+                   />
+                 </div>
+@@ -1281,7 +1281,7 @@ export const AdminDirectAdsTab: React.FC<AdminDirectAdsTabProps> = ({
+                     <button
+                       type="button"
+                       onClick={() => handleDeleteCreative(crv.id)}
+-                      aria-label={`Delete creative ${crv.headline}`}
++                      aria-label={`Xoá quảng cáo ${crv.headline}`}
+                       className="h-[26px] w-[26px] flex items-center justify-center border border-[#DADCE0] text-[#EA4335] hover:bg-[#FCE8E6] cursor-pointer"
+                     >
+                       <Trash2 className="w-3 h-3" />
+diff --git a/src/components/admin/AdminPromoCodesTab.tsx b/src/components/admin/AdminPromoCodesTab.tsx
+index c551aa3..cd78399 100644
+--- a/src/components/admin/AdminPromoCodesTab.tsx
++++ b/src/components/admin/AdminPromoCodesTab.tsx
+@@ -61,7 +61,7 @@ export const AdminPromoCodesTab: React.FC<AdminPromoCodesTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [codeText, setCodeText] = useState('');
+   const [prefix, setPrefix] = useState('DAILY');
+   const [discountType, setDiscountType] = useState<DiscountType>('percent');
+diff --git a/src/components/admin/AdminRouteTrackingTab.tsx b/src/components/admin/AdminRouteTrackingTab.tsx
+index acd1b41..bf60c69 100644
+--- a/src/components/admin/AdminRouteTrackingTab.tsx
++++ b/src/components/admin/AdminRouteTrackingTab.tsx
+@@ -27,7 +27,7 @@ interface AdminRouteTrackingTabProps {
+  * are aggregated here per code with sessions, users, and last-visit times.
+  */
+ export const AdminRouteTrackingTab: React.FC<AdminRouteTrackingTabProps> = ({ posts, onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [serverEvents, setServerEvents] = useState<RouteVisitEvent[] | null>(null);
+   const [localTick, setLocalTick] = useState(0);
+   const [query, setQuery] = useState('');
+diff --git a/src/components/admin/AdminSeoInsightsTab.tsx b/src/components/admin/AdminSeoInsightsTab.tsx
+index 5b58416..0e658e6 100644
+--- a/src/components/admin/AdminSeoInsightsTab.tsx
++++ b/src/components/admin/AdminSeoInsightsTab.tsx
+@@ -46,7 +46,7 @@ function SectionTitle({ vi, en, icon, locale = 'vi' }: { vi: string; en: string;
+  * menu visit-frequency ranking measured on this device.
+  */
+ export const AdminSeoInsightsTab: React.FC<AdminSeoInsightsTabProps> = ({ posts, menuVisits, blogVisits, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const publishedPosts = useMemo(() => posts.filter((p) => isTechBlogPubliclyVisible(p)), [posts]);
+ 
+   const homeMeta = useMemo(() => resolveRouteSeoMeta('notes', null, '/', ORIGIN), []);
+diff --git a/src/components/admin/AdminSitemapTab.tsx b/src/components/admin/AdminSitemapTab.tsx
+index 9b35148..64038c4 100644
+--- a/src/components/admin/AdminSitemapTab.tsx
++++ b/src/components/admin/AdminSitemapTab.tsx
+@@ -40,7 +40,7 @@ function truncateMiddle(path: string, budget: number): string {
+  * middle, so box-drawing alignment never wraps (CLS = 0, fixed row height).
+  */
+ export const AdminSitemapTab: React.FC<AdminSitemapTabProps> = ({ onToast, locale = 'vi' }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [entries, setEntries] = useState<SitemapEntry[]>([]);
+   const [source, setSource] = useState<'live' | 'fallback'>('fallback');
+   const [loading, setLoading] = useState(true);
+diff --git a/src/components/admin/AdminTechBlogTab.tsx b/src/components/admin/AdminTechBlogTab.tsx
+index eef9c88..4184397 100644
+--- a/src/components/admin/AdminTechBlogTab.tsx
++++ b/src/components/admin/AdminTechBlogTab.tsx
+@@ -90,7 +90,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [search, setSearch] = useState('');
+   const [formOpen, setFormOpen] = useState(false);
+   const [editingId, setEditingId] = useState<string | null>(null);
+@@ -518,7 +518,7 @@ export const AdminTechBlogTab: React.FC<AdminTechBlogTabProps> = ({
+               <MarkdownSlashEditor
+                 value={bodyEn}
+                 onChange={setBodyEn}
+-                placeholder="English translation of the article…"
++                placeholder="Bản dịch tiếng Anh của bài viết…"
+                 ariaLabel="English body editor"
+                 editorRef={(handle) => {
+                   bodyEnEditorRef.current = handle;
+diff --git a/src/components/admin/AdminUsersPayments.tsx b/src/components/admin/AdminUsersPayments.tsx
+index e1980fe..e0f7ff5 100644
+--- a/src/components/admin/AdminUsersPayments.tsx
++++ b/src/components/admin/AdminUsersPayments.tsx
+@@ -45,7 +45,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+   onToast,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [query, setQuery] = useState('');
+   const [tierFilter, setTierFilter] = useState<'ALL' | PlanTier>('ALL');
+   const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Locked'>('ALL');
+@@ -412,7 +412,7 @@ export const AdminPaymentsTab: React.FC<AdminPaymentsTabProps> = ({
+   onViewReceipt,
+   locale = 'vi',
+ }) => {
+-  const pick = (text: { vi: string; en: string }) => (text.en);
++  const pick = (text: { vi: string; en: string }) => (text.vi);
+   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
+   const [searchQuery, setSearchQuery] = useState('');
+   const [noteByOrderId, setNoteByOrderId] = useState<Record<string, string>>({});
+```
 
 ### Nội dung code nguyên văn của task
 
