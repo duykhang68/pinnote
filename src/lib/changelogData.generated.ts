@@ -6,9 +6,195 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T18:55:14.395Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-12T20:49:14.961Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-46db7ac",
+  "version": "v2026.12.13.4+505.46db7ac",
+  "publicVersion": "v2026.12.13.4",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 03:49:14 GMT+7",
+  "recordedAtIso": "2026-12-12T20:49:14.922Z",
+  "sha": "46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7",
+  "shortSha": "46db7ac",
+  "ordinal": 505,
+  "runId": "49024497140",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49024497140",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 6,
+  "fileCount": 19,
+  "additions": 1964,
+  "deletions": 98,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "95eda00",
+    "type": "feat",
+    "scope": "pet-club",
+    "label": "guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]",
+    "body": "- Guests (no Google session) get 3 cuddles shared by the stage tap and the\n\"pet\" care button; the 4th attempt opens an in-stage sign-in offer.\n- Guests cannot use \"Bring to camp\": the card swaps to \"Sign in to choose\"\nand the stage always shows the default starter (labubu-macaron).\n- Counter persists in localStorage (pinnote_pet_club_guest_cuddles_v1) and\nfalls back to the in-memory count when storage is unavailable.\n- Chip + offer are absolutely positioned inside the fixed 232px stage (CLS 0);\nall new strings VI-first with EN pairs via t().\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.…"
+   },
+   {
+    "shortSha": "8519c2d",
+    "type": "fix",
+    "scope": "shell",
+    "label": "header/footer/bottom nav on every route + breadcrumb always matches the current route [PRM-250]",
+    "body": "- \"Home\" (PN monogram, breadcrumb root) and unknown paths now resolve to the\nPinNote workspace (/pinnote). The retired 'home' landing tab had no URL of\nits own since `/` 301s to /pinnote: it rendered without the shell header and\nbreadcrumb while the address bar already said /pinnote.\n- URL sync canonicalises `/` and unknown paths to /pinnote only when the view\nis the workspace, so URL, view and breadcrumb always agree.\n- Bottom nav keeps the same 5 cells (Notes · Game · Focus · Backup · Pro) on\nevery route; /word-break no longer swaps to game-only cells.\n- Mini-game mode follows the URL on br…"
+   },
+   {
+    "shortSha": "46db7ac",
+    "type": "fix",
+    "scope": "pinnote",
+    "label": "/pinnote never falls back to the Hub landing — Notes renders without a reload [PRM-251]",
+    "body": "Root cause: the breadcrumb Back (<) button, the \"Trang chủ\" root and the PN\nmonogram called navigateToTab('home'). That pushed `/`, rendered the Hub\n(HomeLandingView, \"Ba cách dùng PinNote ngay hôm nay\"), and the URL-sync\neffect then rewrote `/` to /pinnote while activeTab stayed 'home' — so the\naddress bar said /pinnote but the Hub was on screen until a hard reload\n(reload parses /pinnote → notes). Service worker is not involved\n(network-first HTML, hashed assets).\n- 'home' is mapped to the workspace (previous commit); this commit removes the\nHub render branch so the shell is the only top-le…"
+   },
+   {
+    "shortSha": "be995f8",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy c23a806 [PRM-248] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "e870c6a",
+    "type": "docs",
+    "scope": "techblog",
+    "label": "publish 0081 admin academic test window [PRM-248] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "fcb2beb",
+    "type": "docs",
+    "scope": "agents",
+    "label": "/tmp worktree flow, PRM status sync + status.md, shared .agents/skills, ship-when-green rule",
+    "body": "- AGENTS.md: one /tmp/pinnote-wt-<slug> worktree per task, removed right\nafter push; end-of-task PRM webhook status (token via stdin, env only) +\nstatus.md log row; shared skills index; admin order 2026-12-13 — tests\ngreen = push live without asking (self-assign PRM ids).\n- status.md: execution status report 2026-12-08 → 12-13 generated from git /\ngh evidence, with the newest-first STATUS-LOG block.\n- .agents/skills: design-system-guard, smart-coding, auto-fix-debug,\nproject-workflow-sync; .claude/skills symlinks for Claude Code discovery.\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.co…"
+   }
+  ],
+  "files": [
+   {
+    "status": "A",
+    "path": ".agents/skills/auto-fix-debug/SKILL.md",
+    "additions": 65,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/design-system-guard/SKILL.md",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/project-workflow-sync/SKILL.md",
+    "additions": 96,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".agents/skills/smart-coding/SKILL.md",
+    "additions": 63,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".claude/skills/auto-fix-debug",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".claude/skills/design-system-guard",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".claude/skills/project-workflow-sync",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": ".claude/skills/smart-coding",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "AGENTS.md",
+    "additions": 186,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 49,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 685,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0081-admin-academic-test-window-prm248.md",
+    "additions": 41,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 40,
+    "deletions": 65
+   },
+   {
+    "status": "M",
+    "path": "src/components/PetClubView.tsx",
+    "additions": 147,
+    "deletions": 12
+   },
+   {
+    "status": "M",
+    "path": "src/components/SmartBreadcrumb.tsx",
+    "additions": 28,
+    "deletions": 17
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 109,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/petClub/storage.ts",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/seoEngine.ts",
+    "additions": 7,
+    "deletions": 3
+   },
+   {
+    "status": "A",
+    "path": "status.md",
+    "additions": 328,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "c23a8063f9057d7671416f1a8633286cb0a78934"
+ },
  {
   "id": "deploy-c23a806",
   "version": "v2026.12.13.3+499.c23a806",
@@ -20611,6 +20797,25 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-46db7ac",
+  "version": "v2026.12.13.4",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Pet-club — guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]",
+  "titleEn": "Pet-club — guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]",
+  "changesVi": [
+   "Pet-club — guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]",
+   "Shell — header/footer/bottom nav on every route + breadcrumb always matches the current route [PRM-250]",
+   "Pinnote — /pinnote never falls back to the Hub landing — Notes renders without a reload [PRM-251]"
+  ],
+  "changesEn": [
+   "Pet-club — guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]",
+   "Shell — header/footer/bottom nav on every route + breadcrumb always matches the current route [PRM-250]",
+   "Pinnote — /pinnote never falls back to the Hub landing — Notes renders without a reload [PRM-251]"
+  ],
+  "sourceSha": "46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7",
+  "sourceShortSha": "46db7ac"
+ },
  {
   "id": "auto-c23a806",
   "version": "v2026.12.13.3",

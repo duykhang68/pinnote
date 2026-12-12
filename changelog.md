@@ -99,6 +99,119 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.4+505.46db7ac] — 6 commits lên production
+<!-- deploy-entry sha=46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7 version=v2026.12.13.4+505.46db7ac run=49024497140 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 03:49:14 GMT+7 (2026-12-12T20:49:14.922Z)
+- **Commit deploy:** `46db7aca7cf5609e5ec6883f349e6d9fca5a1ae7` (ordinal 505)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49024497140 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 6 commit · 19 file thay đổi · +1964 / −98 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `95eda00` (pet-club) guest limits — 3 shared cuddles, sign-in offer, camp pet locked to default [PRM-249]
+
+**fix**
+
+- `8519c2d` (shell) header/footer/bottom nav on every route + breadcrumb always matches the current route [PRM-250]
+- `46db7ac` (pinnote) /pinnote never falls back to the Hub landing — Notes renders without a reload [PRM-251]
+
+**docs**
+
+- `be995f8` (changelog) record successful Cloudflare deploy c23a806 [PRM-248] [skip ci]
+- `e870c6a` (techblog) publish 0081 admin academic test window [PRM-248] [skip ci]
+- `fcb2beb` (agents) /tmp worktree flow, PRM status sync + status.md, shared .agents/skills, ship-when-green rule
+
+Chi tiết từ body commit `e870c6a`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `fcb2beb`:
+
+- - AGENTS.md: one /tmp/pinnote-wt-<slug> worktree per task, removed right
+- after push; end-of-task PRM webhook status (token via stdin, env only) +
+- status.md log row; shared skills index; admin order 2026-12-13 — tests
+- green = push live without asking (self-assign PRM ids).
+- - status.md: execution status report 2026-12-08 → 12-13 generated from git /
+- gh evidence, with the newest-first STATUS-LOG block.
+- - .agents/skills: design-system-guard, smart-coding, auto-fix-debug,
+- project-workflow-sync; .claude/skills symlinks for Claude Code discovery.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `95eda00`:
+
+- - Guests (no Google session) get 3 cuddles shared by the stage tap and the
+- "pet" care button; the 4th attempt opens an in-stage sign-in offer.
+- - Guests cannot use "Bring to camp": the card swaps to "Sign in to choose"
+- and the stage always shows the default starter (labubu-macaron).
+- - Counter persists in localStorage (pinnote_pet_club_guest_cuddles_v1) and
+- falls back to the in-memory count when storage is unavailable.
+- - Chip + offer are absolutely positioned inside the fixed 232px stage (CLS 0);
+- all new strings VI-first with EN pairs via t().
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `8519c2d`:
+
+- - "Home" (PN monogram, breadcrumb root) and unknown paths now resolve to the
+- PinNote workspace (/pinnote). The retired 'home' landing tab had no URL of
+- its own since `/` 301s to /pinnote: it rendered without the shell header and
+- breadcrumb while the address bar already said /pinnote.
+- - URL sync canonicalises `/` and unknown paths to /pinnote only when the view
+- is the workspace, so URL, view and breadcrumb always agree.
+- - Bottom nav keeps the same 5 cells (Notes · Game · Focus · Backup · Pro) on
+- every route; /word-break no longer swaps to game-only cells.
+- - Mini-game mode follows the URL on browser Back (/word-break/labubu →
+- /word-break no longer leaves Animal Rescue on screen/breadcrumb).
+- - Breadcrumb labels match the footer/bottom nav names (Tính năng, Tiện ích
+- Chrome, Nhật ký kỹ thuật, API lập trình viên, Nhật ký cập nhật, Trò chơi,
+- Giải cứu thú); Back (<) targets the nearest clickable ancestor; blog posts
+- without a loaded title show a humanised slug.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `46db7ac`:
+
+- Root cause: the breadcrumb Back (<) button, the "Trang chủ" root and the PN
+- monogram called navigateToTab('home'). That pushed `/`, rendered the Hub
+- (HomeLandingView, "Ba cách dùng PinNote ngay hôm nay"), and the URL-sync
+- effect then rewrote `/` to /pinnote while activeTab stayed 'home' — so the
+- address bar said /pinnote but the Hub was on screen until a hard reload
+- (reload parses /pinnote → notes). Service worker is not involved
+- (network-first HTML, hashed assets).
+- - 'home' is mapped to the workspace (previous commit); this commit removes the
+- Hub render branch so the shell is the only top-level view (HomeLandingView
+- file kept, no longer bundled).
+- - Safety net effect snaps any stray activeTab 'home' back to /pinnote notes.
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| A | `.agents/skills/auto-fix-debug/SKILL.md` | 65 | 0 |
+| A | `.agents/skills/design-system-guard/SKILL.md` | 81 | 0 |
+| A | `.agents/skills/project-workflow-sync/SKILL.md` | 96 | 0 |
+| A | `.agents/skills/smart-coding/SKILL.md` | 63 | 0 |
+| A | `.claude/skills/auto-fix-debug` | 1 | 0 |
+| A | `.claude/skills/design-system-guard` | 1 | 0 |
+| A | `.claude/skills/project-workflow-sync` | 1 | 0 |
+| A | `.claude/skills/smart-coding` | 1 | 0 |
+| M | `AGENTS.md` | 186 | 0 |
+| M | `changelog.md` | 49 | 0 |
+| M | `coding.md` | 685 | 0 |
+| A | `content/internal-techblog/0081-admin-academic-test-window-prm248.md` | 41 | 0 |
+| M | `src/App.tsx` | 40 | 65 |
+| M | `src/components/PetClubView.tsx` | 147 | 12 |
+| M | `src/components/SmartBreadcrumb.tsx` | 28 | 17 |
+| M | `src/lib/changelogData.generated.ts` | 109 | 1 |
+| M | `src/lib/petClub/storage.ts` | 35 | 0 |
+| M | `src/lib/seoEngine.ts` | 7 | 3 |
+| A | `status.md` | 328 | 0 |
+
 ## [v2026.12.13.3+499.c23a806] — 3 commits lên production
 <!-- deploy-entry sha=c23a8063f9057d7671416f1a8633286cb0a78934 version=v2026.12.13.3+499.c23a806 run=49012852931 -->
 
