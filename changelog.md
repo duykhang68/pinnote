@@ -99,6 +99,49 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.13.6+513.b6b3027] — 3 commits lên production
+<!-- deploy-entry sha=b6b3027cbd4e1a0b0442f071215196018e179423 version=v2026.12.13.6+513.b6b3027 run=49097140508 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-13 17:15:30 GMT+7 (2026-12-13T10:15:30.081Z)
+- **Commit deploy:** `b6b3027cbd4e1a0b0442f071215196018e179423` (ordinal 513)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49097140508 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 12 file thay đổi · +659 / −1 dòng · 1 binary
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `b6b3027` (blog) publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]
+
+**docs**
+
+- `91e1760` (changelog) record successful Cloudflare deploy 55f203c [PRM-253] [skip ci]
+- `5db82c9` (status) PRM-253 live + techblog 0085 [PRM-253] [skip ci]
+
+Chi tiết từ body commit `5db82c9`:
+
+- Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 76 | 0 |
+| M | `coding.md` | 110 | 0 |
+| A | `content/internal-techblog/0085-branding-monetization-blueprint-prm253.md` | 77 | 0 |
+| A | `public/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png` | binary | binary |
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| A | `src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.en.md` | 99 | 0 |
+| A | `src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.md` | 99 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 159 | 1 |
+| M | `status.md` | 1 | 0 |
+
 ## [v2026.12.13.5+510.55f203c] — 5 commits lên production
 <!-- deploy-entry sha=55f203c348ca58c85e56626582fd5df83dd41063 version=v2026.12.13.5+510.55f203c run=49027779774 -->
 

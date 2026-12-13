@@ -6,9 +6,132 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-12T21:21:43.733Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-13T10:15:30.141Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-b6b3027",
+  "version": "v2026.12.13.6+513.b6b3027",
+  "publicVersion": "v2026.12.13.6",
+  "releaseDate": "2026-12-13",
+  "recordedAtLabel": "2026-12-13 17:15:30 GMT+7",
+  "recordedAtIso": "2026-12-13T10:15:30.081Z",
+  "sha": "b6b3027cbd4e1a0b0442f071215196018e179423",
+  "shortSha": "b6b3027",
+  "ordinal": 513,
+  "runId": "49097140508",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49097140508",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 12,
+  "additions": 659,
+  "deletions": 1,
+  "binaryCount": 1,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "b6b3027",
+    "type": "feat",
+    "scope": "blog",
+    "label": "publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]",
+    "body": ""
+   },
+   {
+    "shortSha": "91e1760",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 55f203c [PRM-253] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "5db82c9",
+    "type": "docs",
+    "scope": "status",
+    "label": "PRM-253 live + techblog 0085 [PRM-253] [skip ci]",
+    "body": "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 76,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 110,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0085-branding-monetization-blueprint-prm253.md",
+    "additions": 77,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "public/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png",
+    "additions": null,
+    "deletions": null
+   },
+   {
+    "status": "M",
+    "path": "public/sitemap.xml",
+    "additions": 6,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/og-routes.json",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/assets/og-manifest.ts",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.en.md",
+    "additions": 99,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.md",
+    "additions": 99,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/adminStore.ts",
+    "additions": 21,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 159,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 1,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "55f203c348ca58c85e56626582fd5df83dd41063"
+ },
  {
   "id": "deploy-55f203c",
   "version": "v2026.12.13.5+510.55f203c",
@@ -20940,6 +21063,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-b6b3027",
+  "version": "v2026.12.13.6",
+  "releaseDate": "2026-12-13",
+  "titleVi": "Blog — publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]",
+  "titleEn": "Blog — publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]",
+  "changesVi": [
+   "Blog — publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]"
+  ],
+  "changesEn": [
+   "Blog — publish Little Snitch network-loss lesson post (VI+EN) [PRM-254]"
+  ],
+  "sourceSha": "b6b3027cbd4e1a0b0442f071215196018e179423",
+  "sourceShortSha": "b6b3027"
+ },
  {
   "id": "auto-55f203c",
   "version": "v2026.12.13.5",
