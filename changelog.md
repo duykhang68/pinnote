@@ -99,6 +99,51 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.14.1+516.912b75e] — 3 commits lên production
+<!-- deploy-entry sha=912b75ec400a00484ed9c2ebbf793822b320b970 version=v2026.12.14.1+516.912b75e run=49171919154 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-14 05:22:18 GMT+7 (2026-12-13T22:22:18.103Z)
+- **Commit deploy:** `912b75ec400a00484ed9c2ebbf793822b320b970` (ordinal 516)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49171919154 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 12 file thay đổi · +549 / −22 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `912b75e` (gateway) root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]
+
+**docs**
+
+- `0ffe8d2` (changelog) record successful Cloudflare deploy b6b3027 [PRM-254] [skip ci]
+- `f789d7a` (status) PRM-254 live + techblog 0086 [PRM-254] [skip ci]
+
+Chi tiết từ body commit `912b75e`:
+
+- PinNote giữ các trang và API của mình; đường dẫn khác chuyển sang Worker
+- stillhere qua service binding SHDAY. Bỏ redirect / -> /pinnote.
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 3 | 6 |
+| M | `changelog.md` | 43 | 0 |
+| M | `coding.md` | 191 | 0 |
+| A | `content/internal-techblog/0086-blog-little-snitch-mat-mang-prm254.md` | 50 | 0 |
+| M | `public/_redirects` | 2 | 6 |
+| M | `scripts/build-cloudflare-pages.mjs` | 23 | 5 |
+| M | `src/App.tsx` | 5 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 139 | 1 |
+| M | `status.md` | 1 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| A | `worker/gateway.ts` | 86 | 0 |
+| M | `wrangler.jsonc` | 2 | 0 |
+
 ## [v2026.12.13.6+513.b6b3027] — 3 commits lên production
 <!-- deploy-entry sha=b6b3027cbd4e1a0b0442f071215196018e179423 version=v2026.12.13.6+513.b6b3027 run=49097140508 -->
 

@@ -6,9 +6,132 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-13T10:15:30.141Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-13T22:22:18.136Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-912b75e",
+  "version": "v2026.12.14.1+516.912b75e",
+  "publicVersion": "v2026.12.14.1",
+  "releaseDate": "2026-12-14",
+  "recordedAtLabel": "2026-12-14 05:22:18 GMT+7",
+  "recordedAtIso": "2026-12-13T22:22:18.103Z",
+  "sha": "912b75ec400a00484ed9c2ebbf793822b320b970",
+  "shortSha": "912b75e",
+  "ordinal": 516,
+  "runId": "49171919154",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49171919154",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 12,
+  "additions": 549,
+  "deletions": 22,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "912b75e",
+    "type": "feat",
+    "scope": "gateway",
+    "label": "root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]",
+    "body": "PinNote giữ các trang và API của mình; đường dẫn khác chuyển sang Worker\nstillhere qua service binding SHDAY. Bỏ redirect / -> /pinnote.\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0ffe8d2",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy b6b3027 [PRM-254] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "f789d7a",
+    "type": "docs",
+    "scope": "status",
+    "label": "PRM-254 live + techblog 0086 [PRM-254] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 3,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 43,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 191,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0086-blog-little-snitch-mat-mang-prm254.md",
+    "additions": 50,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "public/_redirects",
+    "additions": 2,
+    "deletions": 6
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 23,
+    "deletions": 5
+   },
+   {
+    "status": "M",
+    "path": "src/App.tsx",
+    "additions": 5,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 139,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "A",
+    "path": "worker/gateway.ts",
+    "additions": 86,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 2,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "b6b3027cbd4e1a0b0442f071215196018e179423"
+ },
  {
   "id": "deploy-b6b3027",
   "version": "v2026.12.13.6+513.b6b3027",
@@ -21063,6 +21186,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-912b75e",
+  "version": "v2026.12.14.1",
+  "releaseDate": "2026-12-14",
+  "titleVi": "Gateway — root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]",
+  "titleEn": "Gateway — root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]",
+  "changesVi": [
+   "Gateway — root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]"
+  ],
+  "changesEn": [
+   "Gateway — root shday.app là Marketplace, /inner-peace của ShDay [PRM-255]"
+  ],
+  "sourceSha": "912b75ec400a00484ed9c2ebbf793822b320b970",
+  "sourceShortSha": "912b75e"
+ },
  {
   "id": "auto-b6b3027",
   "version": "v2026.12.13.6",
