@@ -1662,6 +1662,11 @@ export default function App() {
     if (window.location.protocol === 'chrome-extension:') return;
     const effTab: NavTab = state.activeTab;
     const effSlug = routeSlug;
+    // shday.app/inner-peace là app Inner Peace của ShDay (worker/gateway.ts), nên cần tải trang thật.
+    if (effTab === 'inner-peace' && window.location.hostname === 'shday.app') {
+      window.location.assign('/inner-peace');
+      return;
+    }
     const loc = parseLocationRoute(window.location.pathname, window.location.search);
     const strippedPath = stripBasePath(window.location.pathname).replace(/\/+$/, '') || '/';
     // Root and unknown paths are never a landing/lost screen: both resolve to

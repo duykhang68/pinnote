@@ -53,9 +53,10 @@ if (existsSync(path.join(dist, 'CNAME'))) {
   process.exit(1);
 }
 
-// Backend: bundle worker/index.ts into dist/_worker.js (Pages advanced mode) and
-// route ONLY /api/* through it, so static pages never invoke the Worker.
-// Backend: đóng gói worker/index.ts thành dist/_worker.js, chỉ /api/* chạy qua Worker.
+// Backend: bundle worker/gateway.ts (gọi worker/index.ts) into dist/_worker.js
+// (Pages advanced mode). PinNote pages are excluded and stay static; every other
+// path reaches the gateway, which forwards the ShDay ecosystem to `stillhere`.
+// Trang PinNote được loại trừ nên vẫn là file tĩnh; đường dẫn còn lại qua gateway.
 const esbuildBin = path.join(root, 'node_modules', '.bin', 'esbuild');
 if (!existsSync(esbuildBin)) {
   console.error('[cloudflare-pages] thiếu esbuild — chạy cài dependencies trước');
@@ -64,7 +65,7 @@ if (!existsSync(esbuildBin)) {
 execFileSync(
   esbuildBin,
   [
-    path.join(root, 'worker', 'index.ts'),
+    path.join(root, 'worker', 'gateway.ts'),
     '--bundle',
     '--format=esm',
     '--target=es2022',
@@ -73,9 +74,26 @@ execFileSync(
   ],
   { cwd: root, stdio: 'inherit' }
 );
+// Trang (client route) của PinNote. TREES = PinNote sở hữu cả đường dẫn con.
+const PINNOTE_TREES = ['admin', 'blog', 'features', 'game', 'guides', 'mini-game', 'net-log-v2',
+  'notes', 'partner-report', 'templates', 'user-guide', 'word-break'];
+const PINNOTE_EXACT = ['app', 'auth', 'backup', 'branding-identity', 'changelog', 'checkout',
+  'chrome-extension', 'developers', 'extension-welcome', 'finpocket', 'focus', 'hsbc-sao-ke',
+  'labubu-pikachu', 'pet-club', 'pinnote', 'pricing', 'products', 'settings', 'shday-branding', 'themes'];
+const PINNOTE_PAGES = [
+  ...PINNOTE_TREES.flatMap((p) => [`/${p}`, `/${p}/*`]),
+  ...PINNOTE_EXACT.flatMap((p) => [`/${p}`, `/${p}/`]),
+  '/api',
+  '/changelog.md',
+  '/index.html',
+];
+if (PINNOTE_PAGES.length + 1 > 100) {
+  console.error('[cloudflare-pages] _routes.json vượt giới hạn 100 rule');
+  process.exit(1);
+}
 writeFileSync(
   path.join(dist, '_routes.json'),
-  JSON.stringify({ version: 1, include: ['/api/*', '/orangev2/api/*'], exclude: [] }, null, 2) + '\n'
+  JSON.stringify({ version: 1, include: ['/*'], exclude: PINNOTE_PAGES }, null, 2) + '\n'
 );
 if (!existsSync(path.join(dist, '_worker.js'))) {
   console.error('[cloudflare-pages] build không sinh dist/_worker.js');

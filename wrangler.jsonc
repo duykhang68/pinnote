@@ -32,6 +32,8 @@
     "VIETQR_ACCOUNT_NO": "",
     "VIETQR_ACCOUNT_NAME": ""
   },
+  // Hệ sinh thái ShDay (repo duykhang68/shday): worker/gateway.ts chuyển tiếp sang đây.
+  "services": [{ "binding": "SHDAY", "service": "stillhere" }],
   "d1_databases": [
     {
       "binding": "PINNOTE_DB",
