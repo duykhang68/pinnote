@@ -51,6 +51,116 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [prm254-blog-go-little-snitch] Đăng bài blog macOS: gỡ Little Snitch sai cách gây mất mạng
+<!-- coding-task id=prm254-blog-go-little-snitch -->
+
+- **Thời điểm ghi nhận:** 2026-12-13 17:14:12 GMT+7 (2026-12-13T10:14:12.763Z)
+- **HEAD lúc ghi:** `5db82c9dce3d85eb26653aa7b2dc81da55a9301b` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +38 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Publish macOS blog post: uninstalling Little Snitch the wrong way kills the network
+- **VI:** Thêm bài blog công khai /blog/go-little-snitch-sai-cach-mat-mat-wi-fi (VI+EN): triệu chứng Wi-Fi đầy vạch nhưng mất Internet sau khi kéo Little Snitch.app vào Thùng rác, giải phẫu Network Extension + LaunchDaemons at.obdev.littlesnitch.*, quy trình cứu mạng 4 bước (tắt Network Extension, systemextensionsctl list, sfltool dumpbtm, rm daemon/agent + sfltool resetbtm, restart) và bài học dùng Uninstaller chính chủ. Kèm seed entry adminStore, sitemap.xml, OG image 1200x630 sinh bằng generate_og_images.py.
+- **EN:** Added the public blog post /blog/go-little-snitch-sai-cach-mat-mat-wi-fi (VI+EN): full Wi-Fi bars but no internet after dragging Little Snitch.app to the Trash, anatomy of the Network Extension + at.obdev.littlesnitch.* LaunchDaemons, the 4-step rescue (disable extension, systemextensionsctl list, sfltool dumpbtm, rm daemons + sfltool resetbtm, restart) and the official-uninstaller takeaway. Includes the adminStore seed, sitemap.xml entry, and a 1200x630 OG image from generate_og_images.py.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `public/sitemap.xml` | 6 | 0 |
+| M | `scripts/og-routes.json` | 10 | 0 |
+| M | `src/assets/og-manifest.ts` | 1 | 0 |
+| M | `src/lib/adminStore.ts` | 21 | 0 |
+| A? | `public/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png` | binary | binary |
+| A? | `src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.en.md` | binary | binary |
+| A? | `src/content/blog-go-little-snitch-sai-cach-mat-mat-wi-fi.md` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/public/sitemap.xml b/public/sitemap.xml
+index b728505..fa06049 100644
+--- a/public/sitemap.xml
++++ b/public/sitemap.xml
+@@ -222,4 +222,10 @@
+     <changefreq>monthly</changefreq>
+     <priority>0.8</priority>
+   </url>
++  <url>
++    <loc>https://shday.app/blog/go-little-snitch-sai-cach-mat-mat-wi-fi</loc>
++    <lastmod>2026-12-13</lastmod>
++    <changefreq>monthly</changefreq>
++    <priority>0.8</priority>
++  </url>
+ </urlset>
+diff --git a/scripts/og-routes.json b/scripts/og-routes.json
+index 8370d1c..011cd64 100644
+--- a/scripts/og-routes.json
++++ b/scripts/og-routes.json
+@@ -329,6 +329,16 @@
+     "ogType": "article",
+     "indexable": true
+   },
++  {
++    "path": "/blog/go-little-snitch-sai-cach-mat-mat-wi-fi",
++    "key": "go-little-snitch-sai-cach-mat-mat-wi-fi",
++    "image": "https://shday.app/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png?v=2",
++    "title": "Bài Học Xương Máu Trên macOS: Gỡ Little Snitch Bằng Cách Kéo Vào Thùng Rác Và Cái Kết Mất Sạch Wi-Fi | PinNote Tech Blog",
++    "description": "Câu chuyện rất ngắn: mình gỡ Little Snitch bằng cách kéo Little Snitch.app vào Thùng rác như mọi app khác. Năm phút sau, Wi-Fi vẫn hiện đầy vạch, nhưng mở…",
++    "alt": "Bài Học Xương Máu Trên macOS: Gỡ Little Snitch Bằng Cách Kéo Vào Thùng Rác Và Cái Kết Mất Sạch Wi-Fi",
++    "ogType": "article",
++    "indexable": true
++  },
+   {
+     "path": "/blog/nang-cap-og-image-1200x630-cho-pinnote",
+     "key": "nang-cap-og-image-1200x630-cho-pinnote",
+diff --git a/src/assets/og-manifest.ts b/src/assets/og-manifest.ts
+index 168b4c4..aeb69fc 100644
+--- a/src/assets/og-manifest.ts
++++ b/src/assets/og-manifest.ts
+@@ -12,6 +12,7 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
+   "dang-ky-polar-sh-o-viet-nam": "/og/dang-ky-polar-sh-o-viet-nam.png",
+   "developers": "/og/developers.png",
+   "features": "/og/features.png",
++  "go-little-snitch-sai-cach-mat-mat-wi-fi": "/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png",
+   "google-sign-in-unauthorized-domain-production": "/og/google-sign-in-unauthorized-domain-production.png",
+   "guides": "/og/guides.png",
+   "guides/chrome-extension-quick-capture-workflow": "/og/guides-chrome-extension-quick-capture-workflow.png",
+diff --git a/src/lib/adminStore.ts b/src/lib/adminStore.ts
+index 4dbf98b..f0394e4 100644
+--- a/src/lib/adminStore.ts
++++ b/src/lib/adminStore.ts
+@@ -519,6 +519,27 @@ export function createInitialAdminState(): AdminStoreState {
+         createdAt: '2026-12-12T00:00:00.000Z',
+         updatedAt: '2026-12-12T00:00:00.000Z',
+       },
++      {
++        id: 'blog-go-little-snitch-mat-mang',
++        slug: 'go-little-snitch-sai-cach-mat-mat-wi-fi',
++        titleVi:
++          'Bài Học Xương Máu Trên macOS: Gỡ Little Snitch Bằng Cách Kéo Vào Thùng Rác Và Cái Kết Mất Sạch Wi-Fi',
++        titleEn:
++          'A Painful macOS Lesson: Deleting Little Snitch by Dragging It to the Trash and Losing All Wi-Fi',
++        excerptVi:
++          'Kéo Little Snitch.app vào Thùng rác chỉ xóa giao diện — Network Extension và daemon at.obdev.littlesnitch.* vẫn chặn toàn bộ lưu lượng. Triệu chứng Wi-Fi đầy vạch nhưng mất Internet, cách truy vết bằng systemextensionsctl và sfltool, quy trình dọn sạch 4 bước.',
++        excerptEn:
++          'Dragging Little Snitch.app to the Trash removes only the UI — the Network Extension and at.obdev.littlesnitch.* daemons keep blocking all traffic. Full Wi-Fi bars with no internet, how to trace it with systemextensionsctl and sfltool, and a 4-step full cleanup.',
++        bodyVi: '', bodyFileVi: 'blog-go-little-snitch-sai-cach-mat-mat-wi-fi.md',
++        bodyEn: '', bodyFileEn: 'blog-go-little-snitch-sai-cach-mat-mat-wi-fi.en.md',
++        tags: ['macOS', 'Little Snitch', 'Network Extension', 'LaunchDaemons', 'firewall', 'mạng', 'uninstall'],
++        status: 'published',
++        featured: false,
++        publishDate: '2026-12-13',
++        author: 'PinNote Team',
++        createdAt: '2026-12-13T00:00:00.000Z',
++        updatedAt: '2026-12-13T00:00:00.000Z',
++      },
+     ],
+     promoCodes: [],
+     promoRedemptions: [],
+```
+
 ## [prm-253] Branding: section Bản thiết kế Kiếm tiền (#monetization-blueprint) từ money.md
 <!-- coding-task id=prm-253 -->
 

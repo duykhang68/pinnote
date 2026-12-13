@@ -12,6 +12,7 @@ export const OG_IMAGE_BY_SLUG: Record<string, string> = {
   "dang-ky-polar-sh-o-viet-nam": "/og/dang-ky-polar-sh-o-viet-nam.png",
   "developers": "/og/developers.png",
   "features": "/og/features.png",
+  "go-little-snitch-sai-cach-mat-mat-wi-fi": "/og/go-little-snitch-sai-cach-mat-mat-wi-fi.png",
   "google-sign-in-unauthorized-domain-production": "/og/google-sign-in-unauthorized-domain-production.png",
   "guides": "/og/guides.png",
   "guides/chrome-extension-quick-capture-workflow": "/og/guides-chrome-extension-quick-capture-workflow.png",

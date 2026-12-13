@@ -519,6 +519,27 @@ export function createInitialAdminState(): AdminStoreState {
         createdAt: '2026-12-12T00:00:00.000Z',
         updatedAt: '2026-12-12T00:00:00.000Z',
       },
+      {
+        id: 'blog-go-little-snitch-mat-mang',
+        slug: 'go-little-snitch-sai-cach-mat-mat-wi-fi',
+        titleVi:
+          'Bài Học Xương Máu Trên macOS: Gỡ Little Snitch Bằng Cách Kéo Vào Thùng Rác Và Cái Kết Mất Sạch Wi-Fi',
+        titleEn:
+          'A Painful macOS Lesson: Deleting Little Snitch by Dragging It to the Trash and Losing All Wi-Fi',
+        excerptVi:
+          'Kéo Little Snitch.app vào Thùng rác chỉ xóa giao diện — Network Extension và daemon at.obdev.littlesnitch.* vẫn chặn toàn bộ lưu lượng. Triệu chứng Wi-Fi đầy vạch nhưng mất Internet, cách truy vết bằng systemextensionsctl và sfltool, quy trình dọn sạch 4 bước.',
+        excerptEn:
+          'Dragging Little Snitch.app to the Trash removes only the UI — the Network Extension and at.obdev.littlesnitch.* daemons keep blocking all traffic. Full Wi-Fi bars with no internet, how to trace it with systemextensionsctl and sfltool, and a 4-step full cleanup.',
+        bodyVi: '', bodyFileVi: 'blog-go-little-snitch-sai-cach-mat-mat-wi-fi.md',
+        bodyEn: '', bodyFileEn: 'blog-go-little-snitch-sai-cach-mat-mat-wi-fi.en.md',
+        tags: ['macOS', 'Little Snitch', 'Network Extension', 'LaunchDaemons', 'firewall', 'mạng', 'uninstall'],
+        status: 'published',
+        featured: false,
+        publishDate: '2026-12-13',
+        author: 'PinNote Team',
+        createdAt: '2026-12-13T00:00:00.000Z',
+        updatedAt: '2026-12-13T00:00:00.000Z',
+      },
     ],
     promoCodes: [],
     promoRedemptions: [],
