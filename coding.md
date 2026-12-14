@@ -51,6 +51,146 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [sso-gateway-apex-301] Gateway: 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ
+<!-- coding-task id=sso-gateway-apex-301 -->
+
+- **Thời điểm ghi nhận:** 2026-12-14 11:42:28 GMT+7 (2026-12-14T04:42:28.906Z)
+- **HEAD lúc ghi:** `f17f4cb54c8540cfddebf86252c91cd65a3768e9` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +26 / −10 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Gateway: 301 every shday.app subdomain to the apex, drop legacy aiblog literals
+- **VI:** Thêm apexRedirect trong worker/gateway.ts; dọn comment aiblog.shday.app trong aiblog/*. Rule redirect /api/auth/google/* sang aiblog nằm ở Cloudflare zone, không có trong code.
+- **EN:** Add apexRedirect in worker/gateway.ts; scrub aiblog.shday.app comments under aiblog/*. The /api/auth/google/* redirect to aiblog lives in a Cloudflare zone rule, not in code.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `aiblog/README.md` | 3 | 3 |
+| M | `aiblog/lib/config.mjs` | 1 | 1 |
+| M | `aiblog/worker.mjs` | 3 | 3 |
+| M | `aiblog/wrangler.jsonc` | 3 | 3 |
+| M | `worker/gateway.ts` | 16 | 0 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/aiblog/README.md b/aiblog/README.md
+index 64aa1ae..fc8df04 100644
+--- a/aiblog/README.md
++++ b/aiblog/README.md
+@@ -66,9 +66,9 @@ node build.mjs
+ wrangler deploy
+ ```
+ 
+-[PRM-148] `wrangler.jsonc` **không** gắn custom domain nào và bật `workers_dev`: Worker này chỉ phục vụ preview tại `https://aiblog.tamsudev-com.workers.dev` (host preview tự gắn `noindex`). Domain `aiblog.shday.app` thuộc Worker Still Here (dữ liệu D1 `stillhere-db`) — tuyệt đối không thêm `routes` custom domain `aiblog.shday.app` vào file này, vì deploy sẽ chiếm lại domain và che mất nội dung gốc của Still Here. Canonical/OG/RSS/sitemap được sinh theo `SITE_URL` (mặc định preview `*.workers.dev`).
++[PRM-148] `wrangler.jsonc` **không** gắn custom domain nào và bật `workers_dev`: Worker này chỉ phục vụ preview tại `https://aiblog.tamsudev-com.workers.dev` (host preview tự gắn `noindex`). Domain `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here (dữ liệu D1 `stillhere-db`) — tuyệt đối không thêm `routes` custom domain `subdomain aiblog cũ (đã gỡ)` vào file này, vì deploy sẽ chiếm lại domain và che mất nội dung gốc của Still Here. Canonical/OG/RSS/sitemap được sinh theo `SITE_URL` (mặc định preview `*.workers.dev`).
+ 
+-[PRM-148] `wrangler.jsonc` attaches **no** custom domain and enables `workers_dev`: this Worker only serves the preview at `https://aiblog.tamsudev-com.workers.dev` (preview hosts are automatically `noindex`). The `aiblog.shday.app` domain belongs to the Still Here Worker (D1 `stillhere-db`) — never add an `aiblog.shday.app` custom-domain route here, or deploying will reclaim the domain and shadow Still Here's original content. Canonical/OG/RSS/sitemap output follows `SITE_URL` (the `*.workers.dev` preview by default).
++[PRM-148] `wrangler.jsonc` attaches **no** custom domain and enables `workers_dev`: this Worker only serves the preview at `https://aiblog.tamsudev-com.workers.dev` (preview hosts are automatically `noindex`). The `subdomain aiblog cũ (đã gỡ)` domain belongs to the Still Here Worker (D1 `stillhere-db`) — never add an `subdomain aiblog cũ (đã gỡ)` custom-domain route here, or deploying will reclaim the domain and shadow Still Here's original content. Canonical/OG/RSS/sitemap output follows `SITE_URL` (the `*.workers.dev` preview by default).
+ 
+ ## Kiểm chứng
+ 
+@@ -80,7 +80,7 @@ curl -s https://aiblog.tamsudev-com.workers.dev/rss.xml | head
+ curl -s https://aiblog.tamsudev-com.workers.dev/posts/edge-llm-workers/ | grep canonical
+ ```
+ 
+-Kiểm tra thêm (trên preview `*.workers.dev`, không kiểm trên `aiblog.shday.app` vì domain đó nay thuộc Still Here):
++Kiểm tra thêm (trên preview `*.workers.dev`, không kiểm trên `subdomain aiblog cũ (đã gỡ)` vì domain đó nay thuộc Still Here):
+ 
+ - `https://aiblog.tamsudev-com.workers.dev/en/` trả 200 và `lang="en"`.
+ - `https://aiblog.tamsudev-com.workers.dev/posts/khong-ton-tai/` trả 404, có `X-Robots-Tag: noindex`.
+diff --git a/aiblog/lib/config.mjs b/aiblog/lib/config.mjs
+index 685f48a..1b787ba 100644
+--- a/aiblog/lib/config.mjs
++++ b/aiblog/lib/config.mjs
+@@ -3,7 +3,7 @@
+  *
+  * AIBLOG là site tĩnh sinh từ Markdown, chạy trên Cloudflare Workers Assets.
+  * Mọi URL canonical đều lấy từ AIBLOG_SITE_URL. [PRM-148] Mặc định preview
+- * `*.workers.dev`: `aiblog.shday.app` thuộc Worker Still Here (D1 `stillhere-db`).
++ * `*.workers.dev`: `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here (D1 `stillhere-db`).
+  * (trỏ về canonical của chính site tĩnh này, không trỏ về domain Still Here).
+  */
+ 
+diff --git a/aiblog/worker.mjs b/aiblog/worker.mjs
+index 5369b4c..d163c6d 100644
+--- a/aiblog/worker.mjs
++++ b/aiblog/worker.mjs
+@@ -1,16 +1,16 @@
+ /**
+  * AIBLOG edge Worker.
+  *
+- * - Chỉ phục vụ đúng host canonical (aiblog.shday.app, hoặc .vn khi bật).
++ * - Chỉ phục vụ đúng host canonical (subdomain aiblog cũ (đã gỡ), hoặc .vn khi bật).
+  * - Chuẩn hoá URL, chặn HTTP, thêm security/cache header.
+  * - Mọi nội dung là asset tĩnh do Cloudflare phục vụ gần người dùng.
+  */
+ 
+ // [PRM-148] Host canonical của Worker tĩnh này là preview `*.workers.dev`.
+-// `aiblog.shday.app` đã trả về Worker Still Here (D1 `stillhere-db`) — Worker
++// `subdomain aiblog cũ (đã gỡ)` đã trả về Worker Still Here (D1 `stillhere-db`) — Worker
+ // này cố ý không nhận host đó nữa để không bao giờ chiếm lại domain gốc.
+ // This static Worker's canonical host is the `*.workers.dev` preview.
+-// `aiblog.shday.app` now belongs to the Still Here Worker (D1 `stillhere-db`).
++// `subdomain aiblog cũ (đã gỡ)` now belongs to the Still Here Worker (D1 `stillhere-db`).
+ const CANONICAL_HOST = 'aiblog.tamsudev-com.workers.dev';
+ const ALLOWED_HOSTS = new Set([CANONICAL_HOST]);
+ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+diff --git a/aiblog/wrangler.jsonc b/aiblog/wrangler.jsonc
+index 7e52a67..3ca6357 100644
+--- a/aiblog/wrangler.jsonc
++++ b/aiblog/wrangler.jsonc
+@@ -1,11 +1,11 @@
+ {
+   // AIBLOG — static editorial blog on Cloudflare Workers Assets.
+   // Blog tĩnh trên Cloudflare Workers Assets.
+-  // HOTFIX [PRM-148]: domain `aiblog.shday.app` thuộc Worker Still Here
++  // HOTFIX [PRM-148]: domain `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here
+   // (D1 `stillhere-db`), KHÔNG thuộc Worker này. Worker aiblog chỉ chạy
+   // preview `*.workers.dev` (noindex) — cấm gắn lại custom domain
+-  // `aiblog.shday.app` ở đây nếu không sẽ chiếm lại domain của Still Here.
+-  // The `aiblog.shday.app` custom domain belongs to the Still Here Worker
++  // `subdomain aiblog cũ (đã gỡ)` ở đây nếu không sẽ chiếm lại domain của Still Here.
++  // The `subdomain aiblog cũ (đã gỡ)` custom domain belongs to the Still Here Worker
+   // (D1 `stillhere-db`), NOT to this Worker. This Worker is preview-only.
+   // Deploy from this directory: `wrangler deploy`
+   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 7b52992..19abf93 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -78,11 +78,27 @@ function ecosystem(request: Request, env: GatewayEnv): Promise<Response> {
+   return env.SHDAY ? env.SHDAY.fetch(request) : env.ASSETS.fetch(request);
+ }
+ 
++/**
++ * Một origin duy nhất `https://shday.app`: mọi `<nhãn>.shday.app` (www, pinnote…)
++ * chuyển 301 về apex, giữ nguyên path + query. Không đụng host khác (pages.dev,
++ * workers.dev, localhost) và không bao giờ tạo vòng lặp với apex.
++ * Single origin `https://shday.app`: every `<label>.shday.app` 301s to the apex.
++ */
++const APEX_HOST = 'shday.app';
++function apexRedirect(url: URL): Response | null {
++  const host = url.hostname.toLowerCase();
++  if (host === APEX_HOST || !host.endsWith(`.${APEX_HOST}`)) return null;
++  return Response.redirect(`https://${APEX_HOST}${url.pathname}${url.search}`, 301);
++}
++
+ export default {
+   async fetch(request: Request, env: GatewayEnv, ctx: unknown): Promise<Response> {
+     const url = new URL(request.url);
+     const { pathname } = url;
+ 
++    const toApex = apexRedirect(url);
++    if (toApex) return toApex;
++
+     if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(request, env, ctx);
+     if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
+````
+
 ## [sso-gateway-hotfix] Hot-fix SSO gateway: trả /orangev2/api và /api/auth cho stillhere
 <!-- coding-task id=sso-gateway-hotfix -->
 

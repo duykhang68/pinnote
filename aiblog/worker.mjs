@@ -1,16 +1,16 @@
 /**
  * AIBLOG edge Worker.
  *
- * - Chỉ phục vụ đúng host canonical (aiblog.shday.app, hoặc .vn khi bật).
+ * - Chỉ phục vụ đúng host canonical (subdomain aiblog cũ (đã gỡ), hoặc .vn khi bật).
  * - Chuẩn hoá URL, chặn HTTP, thêm security/cache header.
  * - Mọi nội dung là asset tĩnh do Cloudflare phục vụ gần người dùng.
  */
 
 // [PRM-148] Host canonical của Worker tĩnh này là preview `*.workers.dev`.
-// `aiblog.shday.app` đã trả về Worker Still Here (D1 `stillhere-db`) — Worker
+// `subdomain aiblog cũ (đã gỡ)` đã trả về Worker Still Here (D1 `stillhere-db`) — Worker
 // này cố ý không nhận host đó nữa để không bao giờ chiếm lại domain gốc.
 // This static Worker's canonical host is the `*.workers.dev` preview.
-// `aiblog.shday.app` now belongs to the Still Here Worker (D1 `stillhere-db`).
+// `subdomain aiblog cũ (đã gỡ)` now belongs to the Still Here Worker (D1 `stillhere-db`).
 const CANONICAL_HOST = 'aiblog.tamsudev-com.workers.dev';
 const ALLOWED_HOSTS = new Set([CANONICAL_HOST]);
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);

@@ -78,10 +78,26 @@ function ecosystem(request: Request, env: GatewayEnv): Promise<Response> {
   return env.SHDAY ? env.SHDAY.fetch(request) : env.ASSETS.fetch(request);
 }
 
+/**
+ * Một origin duy nhất `https://shday.app`: mọi `<nhãn>.shday.app` (www, pinnote…)
+ * chuyển 301 về apex, giữ nguyên path + query. Không đụng host khác (pages.dev,
+ * workers.dev, localhost) và không bao giờ tạo vòng lặp với apex.
+ * Single origin `https://shday.app`: every `<label>.shday.app` 301s to the apex.
+ */
+const APEX_HOST = 'shday.app';
+function apexRedirect(url: URL): Response | null {
+  const host = url.hostname.toLowerCase();
+  if (host === APEX_HOST || !host.endsWith(`.${APEX_HOST}`)) return null;
+  return Response.redirect(`https://${APEX_HOST}${url.pathname}${url.search}`, 301);
+}
+
 export default {
   async fetch(request: Request, env: GatewayEnv, ctx: unknown): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    const toApex = apexRedirect(url);
+    if (toApex) return toApex;
 
     if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(request, env, ctx);
     if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);

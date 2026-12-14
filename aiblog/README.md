@@ -66,9 +66,9 @@ node build.mjs
 wrangler deploy
 ```
 
-[PRM-148] `wrangler.jsonc` **không** gắn custom domain nào và bật `workers_dev`: Worker này chỉ phục vụ preview tại `https://aiblog.tamsudev-com.workers.dev` (host preview tự gắn `noindex`). Domain `aiblog.shday.app` thuộc Worker Still Here (dữ liệu D1 `stillhere-db`) — tuyệt đối không thêm `routes` custom domain `aiblog.shday.app` vào file này, vì deploy sẽ chiếm lại domain và che mất nội dung gốc của Still Here. Canonical/OG/RSS/sitemap được sinh theo `SITE_URL` (mặc định preview `*.workers.dev`).
+[PRM-148] `wrangler.jsonc` **không** gắn custom domain nào và bật `workers_dev`: Worker này chỉ phục vụ preview tại `https://aiblog.tamsudev-com.workers.dev` (host preview tự gắn `noindex`). Domain `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here (dữ liệu D1 `stillhere-db`) — tuyệt đối không thêm `routes` custom domain `subdomain aiblog cũ (đã gỡ)` vào file này, vì deploy sẽ chiếm lại domain và che mất nội dung gốc của Still Here. Canonical/OG/RSS/sitemap được sinh theo `SITE_URL` (mặc định preview `*.workers.dev`).
 
-[PRM-148] `wrangler.jsonc` attaches **no** custom domain and enables `workers_dev`: this Worker only serves the preview at `https://aiblog.tamsudev-com.workers.dev` (preview hosts are automatically `noindex`). The `aiblog.shday.app` domain belongs to the Still Here Worker (D1 `stillhere-db`) — never add an `aiblog.shday.app` custom-domain route here, or deploying will reclaim the domain and shadow Still Here's original content. Canonical/OG/RSS/sitemap output follows `SITE_URL` (the `*.workers.dev` preview by default).
+[PRM-148] `wrangler.jsonc` attaches **no** custom domain and enables `workers_dev`: this Worker only serves the preview at `https://aiblog.tamsudev-com.workers.dev` (preview hosts are automatically `noindex`). The `subdomain aiblog cũ (đã gỡ)` domain belongs to the Still Here Worker (D1 `stillhere-db`) — never add an `subdomain aiblog cũ (đã gỡ)` custom-domain route here, or deploying will reclaim the domain and shadow Still Here's original content. Canonical/OG/RSS/sitemap output follows `SITE_URL` (the `*.workers.dev` preview by default).
 
 ## Kiểm chứng
 
@@ -80,7 +80,7 @@ curl -s https://aiblog.tamsudev-com.workers.dev/rss.xml | head
 curl -s https://aiblog.tamsudev-com.workers.dev/posts/edge-llm-workers/ | grep canonical
 ```
 
-Kiểm tra thêm (trên preview `*.workers.dev`, không kiểm trên `aiblog.shday.app` vì domain đó nay thuộc Still Here):
+Kiểm tra thêm (trên preview `*.workers.dev`, không kiểm trên `subdomain aiblog cũ (đã gỡ)` vì domain đó nay thuộc Still Here):
 
 - `https://aiblog.tamsudev-com.workers.dev/en/` trả 200 và `lang="en"`.
 - `https://aiblog.tamsudev-com.workers.dev/posts/khong-ton-tai/` trả 404, có `X-Robots-Tag: noindex`.

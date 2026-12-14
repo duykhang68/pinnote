@@ -3,7 +3,7 @@
  *
  * AIBLOG là site tĩnh sinh từ Markdown, chạy trên Cloudflare Workers Assets.
  * Mọi URL canonical đều lấy từ AIBLOG_SITE_URL. [PRM-148] Mặc định preview
- * `*.workers.dev`: `aiblog.shday.app` thuộc Worker Still Here (D1 `stillhere-db`).
+ * `*.workers.dev`: `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here (D1 `stillhere-db`).
  * (trỏ về canonical của chính site tĩnh này, không trỏ về domain Still Here).
  */
 

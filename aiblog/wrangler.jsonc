@@ -1,11 +1,11 @@
 {
   // AIBLOG — static editorial blog on Cloudflare Workers Assets.
   // Blog tĩnh trên Cloudflare Workers Assets.
-  // HOTFIX [PRM-148]: domain `aiblog.shday.app` thuộc Worker Still Here
+  // HOTFIX [PRM-148]: domain `subdomain aiblog cũ (đã gỡ)` thuộc Worker Still Here
   // (D1 `stillhere-db`), KHÔNG thuộc Worker này. Worker aiblog chỉ chạy
   // preview `*.workers.dev` (noindex) — cấm gắn lại custom domain
-  // `aiblog.shday.app` ở đây nếu không sẽ chiếm lại domain của Still Here.
-  // The `aiblog.shday.app` custom domain belongs to the Still Here Worker
+  // `subdomain aiblog cũ (đã gỡ)` ở đây nếu không sẽ chiếm lại domain của Still Here.
+  // The `subdomain aiblog cũ (đã gỡ)` custom domain belongs to the Still Here Worker
   // (D1 `stillhere-db`), NOT to this Worker. This Worker is preview-only.
   // Deploy from this directory: `wrangler deploy`
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
