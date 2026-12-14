@@ -99,6 +99,75 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.14.2+522.3d14595] — 6 commits lên production
+<!-- deploy-entry sha=3d14595a4ab6db10dd0066b31d8116481a65d87e version=v2026.12.14.2+522.3d14595 run=49215739188 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-14 11:56:41 GMT+7 (2026-12-14T04:56:41.146Z)
+- **Commit deploy:** `3d14595a4ab6db10dd0066b31d8116481a65d87e` (ordinal 522)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49215739188 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 6 commit · 12 file thay đổi · +798 / −15 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab, Claude
+
+### Commit trong phiên
+
+**feat**
+
+- `4607f16` (gateway) 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ
+- `95f9ef5` (auth) thu gọn khối Demographics sau khi lưu đủ 3 trường, nút Edit
+- `3d14595` (auth) đổi Firebase ID token lấy phiên stillhere sau đăng nhập PinNote
+
+**fix**
+
+- `f17f4cb` (gateway) trả /orangev2/api và /api/auth (cookie ShDay) cho stillhere, hot-fix SSO Orange
+
+**docs**
+
+- `096544a` (changelog) record successful Cloudflare deploy 912b75e [PRM-255] [skip ci]
+- `6744e2e` (status) PRM-255 gateway live, chờ tắt rule Cloudflare [PRM-255] [skip ci]
+
+Chi tiết từ body commit `6744e2e`:
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+
+Chi tiết từ body commit `f17f4cb`:
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Claude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e
+
+Chi tiết từ body commit `4607f16`:
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Claude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e
+
+Chi tiết từ body commit `95f9ef5`:
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Claude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e
+
+Chi tiết từ body commit `3d14595`:
+
+- Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+- Claude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `aiblog/README.md` | 3 | 3 |
+| M | `aiblog/lib/config.mjs` | 1 | 1 |
+| M | `aiblog/worker.mjs` | 3 | 3 |
+| M | `aiblog/wrangler.jsonc` | 3 | 3 |
+| M | `changelog.md` | 45 | 0 |
+| M | `coding.md` | 442 | 0 |
+| A | `content/internal-techblog/0087-marketplace-gateway-prm255.md` | 33 | 0 |
+| M | `src/components/AuthView.tsx` | 42 | 3 |
+| M | `src/lib/changelogData.generated.ts` | 139 | 1 |
+| M | `src/lib/googleAuth.ts` | 43 | 0 |
+| M | `status.md` | 1 | 0 |
+| M | `worker/gateway.ts` | 43 | 1 |
+
 ## [v2026.12.14.1+516.912b75e] — 3 commits lên production
 <!-- deploy-entry sha=912b75ec400a00484ed9c2ebbf793822b320b970 version=v2026.12.14.1+516.912b75e run=49171919154 -->
 

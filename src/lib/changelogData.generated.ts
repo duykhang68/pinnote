@@ -6,9 +6,154 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-13T22:22:18.136Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-14T04:56:41.179Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-3d14595",
+  "version": "v2026.12.14.2+522.3d14595",
+  "publicVersion": "v2026.12.14.2",
+  "releaseDate": "2026-12-14",
+  "recordedAtLabel": "2026-12-14 11:56:41 GMT+7",
+  "recordedAtIso": "2026-12-14T04:56:41.146Z",
+  "sha": "3d14595a4ab6db10dd0066b31d8116481a65d87e",
+  "shortSha": "3d14595",
+  "ordinal": 522,
+  "runId": "49215739188",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49215739188",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 6,
+  "fileCount": 12,
+  "additions": 798,
+  "deletions": 15,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab",
+   "Claude"
+  ],
+  "commits": [
+   {
+    "shortSha": "4607f16",
+    "type": "feat",
+    "scope": "gateway",
+    "label": "301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ",
+    "body": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e"
+   },
+   {
+    "shortSha": "95f9ef5",
+    "type": "feat",
+    "scope": "auth",
+    "label": "thu gọn khối Demographics sau khi lưu đủ 3 trường, nút Edit",
+    "body": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e"
+   },
+   {
+    "shortSha": "3d14595",
+    "type": "feat",
+    "scope": "auth",
+    "label": "đổi Firebase ID token lấy phiên stillhere sau đăng nhập PinNote",
+    "body": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e"
+   },
+   {
+    "shortSha": "f17f4cb",
+    "type": "fix",
+    "scope": "gateway",
+    "label": "trả /orangev2/api và /api/auth (cookie ShDay) cho stillhere, hot-fix SSO Orange",
+    "body": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_0182hL5KkJFsR9PJjTdAb38e"
+   },
+   {
+    "shortSha": "096544a",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 912b75e [PRM-255] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "6744e2e",
+    "type": "docs",
+    "scope": "status",
+    "label": "PRM-255 gateway live, chờ tắt rule Cloudflare [PRM-255] [skip ci]",
+    "body": "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "aiblog/README.md",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "aiblog/lib/config.mjs",
+    "additions": 1,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "aiblog/worker.mjs",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "aiblog/wrangler.jsonc",
+    "additions": 3,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 45,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 442,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "content/internal-techblog/0087-marketplace-gateway-prm255.md",
+    "additions": 33,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/components/AuthView.tsx",
+    "additions": 42,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 139,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/googleAuth.ts",
+    "additions": 43,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/gateway.ts",
+    "additions": 43,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "912b75ec400a00484ed9c2ebbf793822b320b970"
+ },
  {
   "id": "deploy-912b75e",
   "version": "v2026.12.14.1+516.912b75e",
@@ -21186,6 +21331,27 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-3d14595",
+  "version": "v2026.12.14.2",
+  "releaseDate": "2026-12-14",
+  "titleVi": "Gateway — 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ",
+  "titleEn": "Gateway — 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ",
+  "changesVi": [
+   "Gateway — 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ",
+   "Đăng nhập — thu gọn khối Demographics sau khi lưu đủ 3 trường, nút Edit",
+   "Đăng nhập — đổi Firebase ID token lấy phiên stillhere sau đăng nhập PinNote",
+   "Gateway — trả /orangev2/api và /api/auth (cookie ShDay) cho stillhere, hot-fix SSO Orange"
+  ],
+  "changesEn": [
+   "Gateway — 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ",
+   "Auth — thu gọn khối Demographics sau khi lưu đủ 3 trường, nút Edit",
+   "Auth — đổi Firebase ID token lấy phiên stillhere sau đăng nhập PinNote",
+   "Gateway — trả /orangev2/api và /api/auth (cookie ShDay) cho stillhere, hot-fix SSO Orange"
+  ],
+  "sourceSha": "3d14595a4ab6db10dd0066b31d8116481a65d87e",
+  "sourceShortSha": "3d14595"
+ },
  {
   "id": "auto-912b75e",
   "version": "v2026.12.14.1",
