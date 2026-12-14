@@ -51,6 +51,132 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [demographics-collapse] Demographics: tự thu gọn sau khi lưu đủ 3 trường, nút Chỉnh sửa
+<!-- coding-task id=demographics-collapse -->
+
+- **Thời điểm ghi nhận:** 2026-12-14 11:43:27 GMT+7 (2026-12-14T04:43:27.770Z)
+- **HEAD lúc ghi:** `4607f16cd48585c24a142c745742ed12cb9b359d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +42 / −3 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Demographics: auto-collapse once all 3 fields are saved, Edit button
+- **VI:** AuthView: state demoCollapsed; thu gọn sau Save thành công (complete) và khi tải lại nếu đủ 3 trường; thanh tóm tắt + badge + nút Edit. Không đổi logic D1/+10 hint.
+- **EN:** AuthView: demoCollapsed state; collapses after a complete save and on reload when all 3 fields exist; summary bar + badge + Edit button. D1/+10 hints logic untouched.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/components/AuthView.tsx` | 42 | 3 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/components/AuthView.tsx b/src/components/AuthView.tsx
+index ce48d89..63f7fd0 100644
+--- a/src/components/AuthView.tsx
++++ b/src/components/AuthView.tsx
+@@ -66,6 +66,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
+   const [demoSaving, setDemoSaving] = useState(false);
+   const [demoSaveError, setDemoSaveError] = useState<string | null>(null);
+   const [demoSavedAt, setDemoSavedAt] = useState<string | null>(null);
++  // Collapsed summary bar once all 3 fields are saved; open while incomplete.
++  const [demoCollapsed, setDemoCollapsed] = useState(false);
+ 
+   const hydrateDemographics = React.useCallback(async (sub: string) => {
+     setDemoHydration('loading');
+@@ -77,6 +79,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
+         mine && mine.sub === sub && server.updatedAt
+           ? new Date(mine.updatedAt).getTime() > new Date(server.updatedAt).getTime()
+           : false;
++      const applied = localNewer && mine ? mine : server;
++      setDemoCollapsed(isDemographicsComplete({ ageGroup: applied.ageGroup, gender: applied.gender, location: applied.location }));
+       if (!localNewer) {
+         setDemoAgeGroup(server.ageGroup ?? '');
+         setDemoGender(server.gender ?? '');
+@@ -101,6 +105,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
+       setDemoLoadError(null);
+       setDemoSaveError(null);
+       setDemoSavedAt(null);
++      setDemoCollapsed(false);
+       return;
+     }
+     // Instant local fill (offline cache), then D1 becomes the source of truth.
+@@ -109,10 +114,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
+       setDemoAgeGroup(mine.ageGroup ?? '');
+       setDemoGender(mine.gender ?? '');
+       setDemoLocation(mine.location ?? '');
++      setDemoCollapsed(isDemographicsComplete({ ageGroup: mine.ageGroup, gender: mine.gender, location: mine.location }));
+     } else {
+       setDemoAgeGroup('');
+       setDemoGender('');
+       setDemoLocation('');
++      setDemoCollapsed(false);
+     }
+     void hydrateDemographics(googleProfile.sub);
+   }, [googleProfile?.sub, hydrateDemographics]);
+@@ -136,6 +143,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
+         location: res.location ?? payload.location,
+       });
+       setDemoSavedAt(res.updatedAt ?? new Date().toISOString());
++      if (res.complete) setDemoCollapsed(true);
+       onToast?.(
+         res.complete
+           ? pick({ vi: 'Đã lưu nhân khẩu học vào tài khoản (D1) — được cộng +10 lượt Hint Word-Break/ngày (60 lượt)', en: 'Demographics saved to your account (D1) — +10 Word-Break hints/day unlocked (60/day)' })
+@@ -324,10 +332,40 @@ export const AuthView: React.FC<AuthViewProps> = ({
+         {/* Voluntary demographics — saved per Google sub only with consent (Google profile itself carries none of these fields) */}
+         {googleProfile && (
+           <div className="mx-4 mb-4 sm:mx-5 sm:mb-5 border border-[#DADCE0] bg-[#F8F9FA] p-3 space-y-2">
+-            <div className="text-[11px] font-bold text-[#202124]">
+-              {pick({ vi: 'Thông tin nhân khẩu học (tùy chọn)', en: 'Demographics (optional)' })}
+-              <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Hỗ trợ báo cáo brand ở dạng tổng hợp', en: 'Helps brand reports in aggregate' })}</span>
++            <div className="flex items-start justify-between gap-2">
++              <div className="min-w-0 text-[11px] font-bold text-[#202124]">
++                {demoCollapsed
++                  ? pick({ vi: 'Nhân khẩu học', en: 'Demographics' })
++                  : pick({ vi: 'Thông tin nhân khẩu học (tùy chọn)', en: 'Demographics (optional)' })}
++                {demoCollapsed ? (
++                  <>
++                    <span className="ml-2 inline-block border border-[#137333] bg-white px-1.5 text-[9px] font-bold text-[#137333]">
++                      {pick({ vi: 'Đã lưu · +10 Hint/ngày (60/ngày)', en: 'Saved · +10 hints/day (60/day)' })}
++                    </span>
++                    <span className="block truncate text-[10px] font-medium text-[#5F6368]" role="status">
++                      {[
++                        AGE_GROUPS.find((g) => g.key === demoAgeGroup)?.en ?? demoAgeGroup,
++                        GENDER_OPTIONS.find((g) => g.value === demoGender)?.en ?? demoGender,
++                        demoLocation.trim(),
++                      ].join(' · ')}
++                    </span>
++                  </>
++                ) : (
++                  <span className="block text-[9px] font-medium text-[#5F6368]">{pick({ vi: 'Hỗ trợ báo cáo brand ở dạng tổng hợp', en: 'Helps brand reports in aggregate' })}</span>
++                )}
++              </div>
++              {demoCollapsed && (
++                <button
++                  type="button"
++                  onClick={() => setDemoCollapsed(false)}
++                  aria-expanded={false}
++                  className="min-h-[32px] shrink-0 px-3 bg-white border border-[#DADCE0] text-[11px] font-bold text-[#202124] cursor-pointer"
++                >
++                  {pick({ vi: 'Chỉnh sửa', en: 'Edit' })}
++                </button>
++              )}
+             </div>
++            {!demoCollapsed && (<>
+             <p className="m-0 text-[10px] leading-relaxed text-[#5F6368]">
+               {pick({ vi: 'Google không cung cấp tuổi/giới tính/nơi ở qua đăng nhập — bạn tự nguyện chia sẻ để thống kê theo tài khoản (khóa theo Google `sub`, đồng bộ vào báo cáo nhân khẩu học D1 dạng tổng hợp ẩn danh).', en: 'Google sign-in does not provide age/gender/location — share voluntarily for per-account aggregate statistics (keyed by Google `sub`, synced into the anonymous D1 demographics report).' })}
+               <span className="block text-[9px] font-semibold text-[#137333]">
+@@ -430,6 +468,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
+                 </span>
+               )}
+             </p>
++            </>)}
+           </div>
+         )}
+```
+
 ## [sso-gateway-apex-301] Gateway: 301 mọi subdomain shday.app về apex, gỡ literal aiblog cũ
 <!-- coding-task id=sso-gateway-apex-301 -->
 
