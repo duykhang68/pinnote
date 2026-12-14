@@ -49,6 +49,31 @@ const ROOT_SOURCES: Record<string, string> = {
   extension_install: '/extension-welcome',
 };
 
+/**
+ * `/orangev2/api/*` là của stillhere (Admin Zone Orange); PinNote chỉ giữ hai
+ * alias kiến trúc. Trước đây cả nhánh bị gửi cho PinNote nên API Orange trả 404.
+ * `/orangev2/api/*` belongs to stillhere (Orange Admin Zone); PinNote keeps only
+ * the two architecture aliases (previously the whole branch hit PinNote → 404).
+ */
+const PINNOTE_ORANGE_ALIASES = new Set(['/orangev2/api/architecture', '/orangev2/api/architecture/sync']);
+
+/** Cookie phiên SSO của stillhere (Orange / unified / account). */
+const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
+
+/**
+ * Namespace `/api/auth` dùng chung hai hệ SSO: PinNote xác thực bằng Bearer
+ * Firebase, stillhere bằng cookie phiên. Quy tắc: OAuth/password/logout luôn của
+ * stillhere; `/api/auth/me` thuộc stillhere khi request mang cookie ShDay mà
+ * không có Bearer (nếu không PinNote trả 401 và Orange tưởng chưa đăng nhập).
+ */
+function isShdayAuthRequest(request: Request, pathname: string): boolean {
+  if (!pathname.startsWith('/api/auth/')) return false;
+  if (/^\/api\/auth\/(?:google|password)\//.test(pathname) || pathname === '/api/auth/logout') return true;
+  if (pathname !== '/api/auth/me' || request.headers.has('authorization')) return false;
+  const cookie = request.headers.get('cookie') ?? '';
+  return SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`));
+}
+
 function ecosystem(request: Request, env: GatewayEnv): Promise<Response> {
   return env.SHDAY ? env.SHDAY.fetch(request) : env.ASSETS.fetch(request);
 }
@@ -58,7 +83,8 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
 
-    if (pathname.startsWith('/orangev2/api/')) return app.fetch(request, env, ctx);
+    if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(request, env, ctx);
+    if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
 
     if (pathname.startsWith('/api/')) {
       if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);

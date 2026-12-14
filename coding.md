@@ -51,6 +51,76 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [sso-gateway-hotfix] Hot-fix SSO gateway: trả /orangev2/api và /api/auth cho stillhere
+<!-- coding-task id=sso-gateway-hotfix -->
+
+- **Thời điểm ghi nhận:** 2026-12-14 11:36:14 GMT+7 (2026-12-14T04:36:14.310Z)
+- **HEAD lúc ghi:** `6744e2ef171413f96ef5f5ba781393f21da8271f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +27 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** SSO gateway hot-fix: route /orangev2/api and /api/auth to stillhere
+- **VI:** Gateway PRM-255 gửi toàn bộ /orangev2/api/* cho PinNote (404) và để /api/auth/me của PinNote (401) che stillhere. Chỉ giữ 2 alias architecture; auth cookie ShDay đi thẳng stillhere.
+- **EN:** PRM-255 gateway sent all /orangev2/api/* to PinNote (404) and let PinNote's /api/auth/me (401) shadow stillhere. Keep only the 2 architecture aliases; ShDay-cookie auth goes straight to stillhere.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `worker/gateway.ts` | 27 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index e46a5e7..7b52992 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -49,6 +49,31 @@ const ROOT_SOURCES: Record<string, string> = {
+   extension_install: '/extension-welcome',
+ };
+ 
++/**
++ * `/orangev2/api/*` là của stillhere (Admin Zone Orange); PinNote chỉ giữ hai
++ * alias kiến trúc. Trước đây cả nhánh bị gửi cho PinNote nên API Orange trả 404.
++ * `/orangev2/api/*` belongs to stillhere (Orange Admin Zone); PinNote keeps only
++ * the two architecture aliases (previously the whole branch hit PinNote → 404).
++ */
++const PINNOTE_ORANGE_ALIASES = new Set(['/orangev2/api/architecture', '/orangev2/api/architecture/sync']);
++
++/** Cookie phiên SSO của stillhere (Orange / unified / account). */
++const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
++
++/**
++ * Namespace `/api/auth` dùng chung hai hệ SSO: PinNote xác thực bằng Bearer
++ * Firebase, stillhere bằng cookie phiên. Quy tắc: OAuth/password/logout luôn của
++ * stillhere; `/api/auth/me` thuộc stillhere khi request mang cookie ShDay mà
++ * không có Bearer (nếu không PinNote trả 401 và Orange tưởng chưa đăng nhập).
++ */
++function isShdayAuthRequest(request: Request, pathname: string): boolean {
++  if (!pathname.startsWith('/api/auth/')) return false;
++  if (/^\/api\/auth\/(?:google|password)\//.test(pathname) || pathname === '/api/auth/logout') return true;
++  if (pathname !== '/api/auth/me' || request.headers.has('authorization')) return false;
++  const cookie = request.headers.get('cookie') ?? '';
++  return SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`));
++}
++
+ function ecosystem(request: Request, env: GatewayEnv): Promise<Response> {
+   return env.SHDAY ? env.SHDAY.fetch(request) : env.ASSETS.fetch(request);
+ }
+@@ -58,7 +83,8 @@ export default {
+     const url = new URL(request.url);
+     const { pathname } = url;
+ 
+-    if (pathname.startsWith('/orangev2/api/')) return app.fetch(request, env, ctx);
++    if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(request, env, ctx);
++    if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
+ 
+     if (pathname.startsWith('/api/')) {
+       if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);
+```
+
 ## [trang-chu-shday-app-la-marketplace-pinnote-la-ap-20261214-052114-f789d7a] Trang chủ shday.app là Marketplace, PinNote là app chủ lực [PRM-255]
 <!-- coding-task id=trang-chu-shday-app-la-marketplace-pinnote-la-ap-20261214-052114-f789d7a -->
 
