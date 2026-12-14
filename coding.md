@@ -51,6 +51,112 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [firebase-session-exchange] SSO Phương án A: đổi Firebase ID token lấy phiên stillhere sau đăng nhập PinNote
+<!-- coding-task id=firebase-session-exchange -->
+
+- **Thời điểm ghi nhận:** 2026-12-14 11:55:55 GMT+7 (2026-12-14T04:55:55.943Z)
+- **HEAD lúc ghi:** `95f9ef56c8f51d04f350bc6d4bd59501e275a679` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 2 file · +44 / −1 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** SSO Option A: exchange the Firebase ID token for the stillhere session after PinNote sign-in
+- **VI:** googleAuth.ts gọi POST /api/auth/firebase/exchange sau đăng nhập (một lần mỗi uid/tab) và /api/auth/logout khi đăng xuất; gateway chuyển /api/auth/firebase/* sang stillhere.
+- **EN:** googleAuth.ts calls POST /api/auth/firebase/exchange after sign-in (once per uid/tab) and /api/auth/logout on sign-out; gateway routes /api/auth/firebase/* to stillhere.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `src/lib/googleAuth.ts` | 43 | 0 |
+| M | `worker/gateway.ts` | 1 | 1 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/src/lib/googleAuth.ts b/src/lib/googleAuth.ts
+index 8217410..07f73ac 100644
+--- a/src/lib/googleAuth.ts
++++ b/src/lib/googleAuth.ts
+@@ -395,6 +395,47 @@ function settleRedirectResult(
+   return redirectSettlement;
+ }
+ 
++// Phương án A: Firebase là SSO chuẩn của shday.app. Sau khi đăng nhập, đổi Firebase
++// ID token lấy cookie phiên của Worker `stillhere` (/orange, /orangev2, /orangev3,
++// mini-app) để không phải đăng nhập OAuth lần hai. Im lặng, không chặn UI, mỗi
++// uid chỉ đổi một lần trong một tab (sessionStorage); chỉ chạy trên https://shday.app.
++// Option A: Firebase is the shared SSO. Mint the stillhere session cookie from the ID token.
++const SHDAY_SESSION_SYNC_KEY = 'pinnote_shday_session_synced';
++
++function syncShdaySession(user: User): void {
++  try {
++    if (typeof window === 'undefined' || window.location.hostname !== 'shday.app') return;
++    if (window.sessionStorage.getItem(SHDAY_SESSION_SYNC_KEY) === user.uid) return;
++    void user
++      .getIdToken()
++      .then((idToken) =>
++        fetch('/api/auth/firebase/exchange', {
++          method: 'POST',
++          cache: 'no-store',
++          credentials: 'same-origin',
++          headers: { Authorization: `Bearer ${idToken}` },
++        })
++      )
++      .then((res) => {
++        if (res.ok) window.sessionStorage.setItem(SHDAY_SESSION_SYNC_KEY, user.uid);
++      })
++      .catch(() => {});
++  } catch {
++    // Best-effort: login must never depend on the ecosystem session sync.
++  }
++}
++
++/** Đăng xuất PinNote → xoá luôn phiên stillhere đã đổi (chỉ khi tab này từng đổi). */
++function clearShdaySession(): void {
++  try {
++    if (typeof window === 'undefined' || !window.sessionStorage.getItem(SHDAY_SESSION_SYNC_KEY)) return;
++    window.sessionStorage.removeItem(SHDAY_SESSION_SYNC_KEY);
++    void fetch('/api/auth/logout', { method: 'POST', cache: 'no-store', credentials: 'same-origin' }).catch(() => {});
++  } catch {
++    // Best-effort.
++  }
++}
++
+ export function subscribeGoogleAuth(
+   onProfileChange: (profile: GoogleUserProfile | null) => void,
+   onAuthError?: (error: unknown) => void
+@@ -404,6 +445,7 @@ export function subscribeGoogleAuth(
+     if (user) {
+       const profile = extractGoogleProfile(user);
+       syncExtensionPublicProfile(profile);
++      syncShdaySession(user);
+       onProfileChange(profile);
+       return;
+     }
+@@ -424,6 +466,7 @@ export function subscribeGoogleAuth(
+       return;
+     }
+     syncExtensionPublicProfile(null);
++    clearShdaySession();
+     onProfileChange(null);
+   });
+ }
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 19abf93..d0ef101 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -68,7 +68,7 @@ const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_a
+  */
+ function isShdayAuthRequest(request: Request, pathname: string): boolean {
+   if (!pathname.startsWith('/api/auth/')) return false;
+-  if (/^\/api\/auth\/(?:google|password)\//.test(pathname) || pathname === '/api/auth/logout') return true;
++  if (/^\/api\/auth\/(?:google|password|firebase)\//.test(pathname) || pathname === '/api/auth/logout') return true;
+   if (pathname !== '/api/auth/me' || request.headers.has('authorization')) return false;
+   const cookie = request.headers.get('cookie') ?? '';
+   return SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`));
+```
+
 ## [demographics-collapse] Demographics: tự thu gọn sau khi lưu đủ 3 trường, nút Chỉnh sửa
 <!-- coding-task id=demographics-collapse -->
 

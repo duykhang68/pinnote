@@ -68,7 +68,7 @@ const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_a
  */
 function isShdayAuthRequest(request: Request, pathname: string): boolean {
   if (!pathname.startsWith('/api/auth/')) return false;
-  if (/^\/api\/auth\/(?:google|password)\//.test(pathname) || pathname === '/api/auth/logout') return true;
+  if (/^\/api\/auth\/(?:google|password|firebase)\//.test(pathname) || pathname === '/api/auth/logout') return true;
   if (pathname !== '/api/auth/me' || request.headers.has('authorization')) return false;
   const cookie = request.headers.get('cookie') ?? '';
   return SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`));

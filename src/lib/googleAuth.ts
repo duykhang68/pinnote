@@ -395,6 +395,47 @@ function settleRedirectResult(
   return redirectSettlement;
 }
 
+// Phương án A: Firebase là SSO chuẩn của shday.app. Sau khi đăng nhập, đổi Firebase
+// ID token lấy cookie phiên của Worker `stillhere` (/orange, /orangev2, /orangev3,
+// mini-app) để không phải đăng nhập OAuth lần hai. Im lặng, không chặn UI, mỗi
+// uid chỉ đổi một lần trong một tab (sessionStorage); chỉ chạy trên https://shday.app.
+// Option A: Firebase is the shared SSO. Mint the stillhere session cookie from the ID token.
+const SHDAY_SESSION_SYNC_KEY = 'pinnote_shday_session_synced';
+
+function syncShdaySession(user: User): void {
+  try {
+    if (typeof window === 'undefined' || window.location.hostname !== 'shday.app') return;
+    if (window.sessionStorage.getItem(SHDAY_SESSION_SYNC_KEY) === user.uid) return;
+    void user
+      .getIdToken()
+      .then((idToken) =>
+        fetch('/api/auth/firebase/exchange', {
+          method: 'POST',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: { Authorization: `Bearer ${idToken}` },
+        })
+      )
+      .then((res) => {
+        if (res.ok) window.sessionStorage.setItem(SHDAY_SESSION_SYNC_KEY, user.uid);
+      })
+      .catch(() => {});
+  } catch {
+    // Best-effort: login must never depend on the ecosystem session sync.
+  }
+}
+
+/** Đăng xuất PinNote → xoá luôn phiên stillhere đã đổi (chỉ khi tab này từng đổi). */
+function clearShdaySession(): void {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage.getItem(SHDAY_SESSION_SYNC_KEY)) return;
+    window.sessionStorage.removeItem(SHDAY_SESSION_SYNC_KEY);
+    void fetch('/api/auth/logout', { method: 'POST', cache: 'no-store', credentials: 'same-origin' }).catch(() => {});
+  } catch {
+    // Best-effort.
+  }
+}
+
 export function subscribeGoogleAuth(
   onProfileChange: (profile: GoogleUserProfile | null) => void,
   onAuthError?: (error: unknown) => void
@@ -404,6 +445,7 @@ export function subscribeGoogleAuth(
     if (user) {
       const profile = extractGoogleProfile(user);
       syncExtensionPublicProfile(profile);
+      syncShdaySession(user);
       onProfileChange(profile);
       return;
     }
@@ -424,6 +466,7 @@ export function subscribeGoogleAuth(
       return;
     }
     syncExtensionPublicProfile(null);
+    clearShdaySession();
     onProfileChange(null);
   });
 }
