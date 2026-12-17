@@ -18,6 +18,7 @@
  *   GET    /api/v1/media/:id           → stream from R2 (id is an unguessable UUID)
  *   DELETE /api/v1/media/:id           → delete (owner or admin) (auth)
  *   POST   /api/v1/vkey/license              → VKey trial/paid Ed25519 token (device-bound)
+ *   GET    /api/admin/vkey-download-report   → VKey DMG download analytics (admin, CORS for /cta)
  *   GET    /api/v1/payments/polar/status   → Polar readiness (env-gated, no auth)
  *   POST   /api/v1/payments/polar/checkout → Polar hosted checkout (auth, binds Google sub/email)
  *   POST   /api/v1/payments/polar/webhook  → Polar webhook (Standard Webhooks HMAC, D1 grant)
@@ -36,6 +37,7 @@ import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEM
 // bootstrap and Manual Sync persist into D1.
 import { ARCHITECTURE_MARKDOWN, ARCHITECTURE_META } from './architecture.generated';
 import { handleVKeyLicense } from './vkeyLicense';
+import { handleVKeyDownloadReport, vkeyPreflight, withVKeyCors } from './vkeyReport';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -3967,6 +3969,15 @@ export default {
         return json({ ok: db, d1: db, r2: Boolean(env.PINNOTE_MEDIA), service: 'pinnote-edge' });
       }
       if (url.pathname === '/api/v1/vkey/license' && request.method === 'POST') return await handleVKeyLicense(request, env);
+      if (request.method === 'OPTIONS'
+        && (url.pathname === '/api/auth/me' || url.pathname === '/api/admin/vkey-download-report')) {
+        return vkeyPreflight(request);
+      }
+      if (url.pathname === '/api/admin/vkey-download-report' && request.method === 'GET') {
+        const denied = await requireAdmin(request, env);
+        if (denied) return withVKeyCors(denied, request);
+        return withVKeyCors(await handleVKeyDownloadReport(request, env, url), request);
+      }
       if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if (url.pathname === '/api/v1/academic/verify' && request.method === 'POST') return await handleAcademicVerify(request, env);
@@ -3984,7 +3995,7 @@ export default {
       if (url.pathname === '/api/admin/i18n/override' && request.method === 'POST') return await handleAdminI18nOverride(request, env);
       if (url.pathname === '/api/admin/i18n/settings' && request.method === 'POST') return await handleAdminI18nSettings(request, env);
       if (url.pathname === '/api/admin/i18n/clear-cache' && request.method === 'POST') return await handleAdminI18nClearCache(request, env);
-      if (url.pathname === '/api/auth/me' && request.method === 'GET') return await handleAuthMe(request, env);
+      if (url.pathname === '/api/auth/me' && request.method === 'GET') return withVKeyCors(await handleAuthMe(request, env), request);
       if (url.pathname === '/api/netlog/transactions' && request.method === 'GET') return await handleNetlogTransactions(request, env, url);
       if (url.pathname === '/api/netlog/transactions/category' && request.method === 'POST') return await handleNetlogCategory(request, env);
       if (url.pathname === '/api/netlog/stats-reset' && request.method === 'POST') return await handleStatsReset(request, env, 'netlog');
