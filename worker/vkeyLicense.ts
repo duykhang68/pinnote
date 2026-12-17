@@ -132,23 +132,28 @@ interface PolarValidation {
 }
 
 async function validatePolarLicenseKey(key: string, env: VKeyLicenseEnv): Promise<PolarValidation> {
-  const token = env.POLAR_ACCESS_TOKEN?.trim() ?? '';
   const organizationId = env.POLAR_ORGANIZATION_ID?.trim() ?? '';
-  if (!token || !organizationId) return { ok: false, code: 'POLAR_NOT_CONFIGURED' };
+  if (!organizationId) return { ok: false, code: 'POLAR_NOT_CONFIGURED' };
   const apiBase = (env.POLAR_API_BASE_URL?.trim()
     || (env.POLAR_ENV?.trim().toLowerCase() === 'production' ? 'https://api.polar.sh' : 'https://sandbox-api.polar.sh')
   ).replace(/\/+$/, '');
   const body: Record<string, string> = { key, organization_id: organizationId };
   if (env.VKEY_LICENSE_BENEFIT_ID?.trim()) body.benefit_id = env.VKEY_LICENSE_BENEFIT_ID.trim();
   try {
-    const upstream = await fetch(`${apiBase}/v1/license-keys/validate`, {
+    // Customer-portal endpoint: thiết kế cho desktop app, không cần access token
+    // (token không bao giờ được nhúng vào app/DMG). Worker chỉ thêm rate limit
+    // và phát token Ed25519.
+    const upstream = await fetch(`${apiBase}/v1/customer-portal/license-keys/validate`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(8000),
     });
     if (upstream.status === 404) return { ok: false, code: 'INVALID_LICENSE_KEY' };
-    if (!upstream.ok) return { ok: false, code: 'POLAR_UNAVAILABLE' };
+    if (!upstream.ok) {
+      console.error('VKey: Polar license validate thất bại', upstream.status);
+      return { ok: false, code: 'POLAR_UNAVAILABLE' };
+    }
     const data = (await upstream.json().catch(() => null)) as { expires_at?: string | null; customer_id?: string | null } | null;
     if (!data) return { ok: false, code: 'POLAR_UNAVAILABLE' };
     return { ok: true, expiresAt: data.expires_at ?? null, customerId: data.customer_id ?? null };
