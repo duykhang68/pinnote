@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.17.3+529.99fe8f5] — 3 commits lên production
+<!-- deploy-entry sha=99fe8f57d1d756a0741a8281cbfe003b9636e145 version=v2026.12.17.3+529.99fe8f5 run=49970352498 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-17 10:46:57 GMT+7 (2026-12-17T03:46:57.556Z)
+- **Commit deploy:** `99fe8f57d1d756a0741a8281cbfe003b9636e145` (ordinal 529)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49970352498 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 3 commit · 9 file thay đổi · +426 / −9 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `99fe8f5` (worker) VKey download report endpoint + CORS for admin /cta [PRM-361]
+
+**docs**
+
+- `24d4ea0` (changelog) record successful Cloudflare deploy 9391f3d [PRM-359] [skip ci]
+- `fc11a2e` (status) VKey licensing shipped [PRM-359] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 6 | 3 |
+| M | `changelog.md` | 29 | 0 |
+| M | `coding.md` | 121 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 78 | 1 |
+| M | `status.md` | 1 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 12 | 1 |
+| A | `worker/vkeyReport.ts` | 171 | 0 |
+| A | `worker/vkeyReportTypes.ts` | 4 | 0 |
+
 ## [v2026.12.17.2+526.9391f3d] — 2 commits lên production
 <!-- deploy-entry sha=9391f3d3f4428344d71f46ff96e3b2db971eaae2 version=v2026.12.17.2+526.9391f3d run=49961078417 -->
 

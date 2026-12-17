@@ -6,9 +6,114 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-17T02:39:40.097Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-17T03:46:57.591Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-99fe8f5",
+  "version": "v2026.12.17.3+529.99fe8f5",
+  "publicVersion": "v2026.12.17.3",
+  "releaseDate": "2026-12-17",
+  "recordedAtLabel": "2026-12-17 10:46:57 GMT+7",
+  "recordedAtIso": "2026-12-17T03:46:57.556Z",
+  "sha": "99fe8f57d1d756a0741a8281cbfe003b9636e145",
+  "shortSha": "99fe8f5",
+  "ordinal": 529,
+  "runId": "49970352498",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49970352498",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 9,
+  "additions": 426,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "99fe8f5",
+    "type": "feat",
+    "scope": "worker",
+    "label": "VKey download report endpoint + CORS for admin /cta [PRM-361]",
+    "body": ""
+   },
+   {
+    "shortSha": "24d4ea0",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 9391f3d [PRM-359] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "fc11a2e",
+    "type": "docs",
+    "scope": "status",
+    "label": "VKey licensing shipped [PRM-359] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 6,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 29,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 121,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 78,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 12,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "worker/vkeyReport.ts",
+    "additions": 171,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "worker/vkeyReportTypes.ts",
+    "additions": 4,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "9391f3d3f4428344d71f46ff96e3b2db971eaae2"
+ },
  {
   "id": "deploy-9391f3d",
   "version": "v2026.12.17.2+526.9391f3d",
@@ -21491,6 +21596,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-99fe8f5",
+  "version": "v2026.12.17.3",
+  "releaseDate": "2026-12-17",
+  "titleVi": "Worker — VKey download report endpoint + CORS for admin /cta [PRM-361]",
+  "titleEn": "Worker — VKey download report endpoint + CORS for admin /cta [PRM-361]",
+  "changesVi": [
+   "Worker — VKey download report endpoint + CORS for admin /cta [PRM-361]"
+  ],
+  "changesEn": [
+   "Worker — VKey download report endpoint + CORS for admin /cta [PRM-361]"
+  ],
+  "sourceSha": "99fe8f57d1d756a0741a8281cbfe003b9636e145",
+  "sourceShortSha": "99fe8f5"
+ },
  {
   "id": "auto-9391f3d",
   "version": "v2026.12.17.2",
