@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.17.1+524.5ca0984] — 2 commits lên production
+<!-- deploy-entry sha=5ca098481d5323b233899a103fd6e97489840aa3 version=v2026.12.17.1+524.5ca0984 run=49959389608 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-17 09:27:48 GMT+7 (2026-12-17T02:27:48.310Z)
+- **Commit deploy:** `5ca098481d5323b233899a103fd6e97489840aa3` (ordinal 524)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49959389608 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 9 file thay đổi · +744 / −9 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `5ca0984` (worker) VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]
+
+**docs**
+
+- `4844d69` (changelog) record successful Cloudflare deploy 3d14595 [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 7 | 4 |
+| M | `changelog.md` | 69 | 0 |
+| M | `coding.md` | 146 | 0 |
+| A | `migrations/0016_vkey_licensing.sql` | 26 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 167 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/index.ts` | 8 | 0 |
+| A | `worker/vkeyLicense.ts` | 313 | 0 |
+| M | `wrangler.jsonc` | 4 | 0 |
+
 ## [v2026.12.14.2+522.3d14595] — 6 commits lên production
 <!-- deploy-entry sha=3d14595a4ab6db10dd0066b31d8116481a65d87e version=v2026.12.14.2+522.3d14595 run=49215739188 -->
 

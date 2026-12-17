@@ -6,9 +6,107 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-14T04:56:41.179Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-17T02:27:48.343Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5ca0984",
+  "version": "v2026.12.17.1+524.5ca0984",
+  "publicVersion": "v2026.12.17.1",
+  "releaseDate": "2026-12-17",
+  "recordedAtLabel": "2026-12-17 09:27:48 GMT+7",
+  "recordedAtIso": "2026-12-17T02:27:48.310Z",
+  "sha": "5ca098481d5323b233899a103fd6e97489840aa3",
+  "shortSha": "5ca0984",
+  "ordinal": 524,
+  "runId": "49959389608",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49959389608",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 9,
+  "additions": 744,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "5ca0984",
+    "type": "feat",
+    "scope": "worker",
+    "label": "VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]",
+    "body": ""
+   },
+   {
+    "shortSha": "4844d69",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 3d14595 [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 7,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 69,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 146,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0016_vkey_licensing.sql",
+    "additions": 26,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 167,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/index.ts",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "worker/vkeyLicense.ts",
+    "additions": 313,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "wrangler.jsonc",
+    "additions": 4,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "3d14595a4ab6db10dd0066b31d8116481a65d87e"
+ },
  {
   "id": "deploy-3d14595",
   "version": "v2026.12.14.2+522.3d14595",
@@ -21331,6 +21429,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5ca0984",
+  "version": "v2026.12.17.1",
+  "releaseDate": "2026-12-17",
+  "titleVi": "Worker — VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]",
+  "titleEn": "Worker — VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]",
+  "changesVi": [
+   "Worker — VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]"
+  ],
+  "changesEn": [
+   "Worker — VKey Ed25519 licensing endpoint + 14-day trial (D1) [PRM-359]"
+  ],
+  "sourceSha": "5ca098481d5323b233899a103fd6e97489840aa3",
+  "sourceShortSha": "5ca0984"
+ },
  {
   "id": "auto-3d14595",
   "version": "v2026.12.14.2",
