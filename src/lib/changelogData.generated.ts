@@ -6,9 +6,71 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-17T02:27:48.343Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-17T02:39:40.097Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-9391f3d",
+  "version": "v2026.12.17.2+526.9391f3d",
+  "publicVersion": "v2026.12.17.2",
+  "releaseDate": "2026-12-17",
+  "recordedAtLabel": "2026-12-17 09:39:40 GMT+7",
+  "recordedAtIso": "2026-12-17T02:39:40.067Z",
+  "sha": "9391f3d3f4428344d71f46ff96e3b2db971eaae2",
+  "shortSha": "9391f3d",
+  "ordinal": 526,
+  "runId": "49961078417",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49961078417",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 3,
+  "additions": 159,
+  "deletions": 6,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "9391f3d",
+    "type": "fix",
+    "scope": "worker",
+    "label": "validate VKey license via Polar customer-portal endpoint [PRM-359]",
+    "body": ""
+   },
+   {
+    "shortSha": "853aebd",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5ca0984 [PRM-359] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 114,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/vkeyLicense.ts",
+    "additions": 10,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "5ca098481d5323b233899a103fd6e97489840aa3"
+ },
  {
   "id": "deploy-5ca0984",
   "version": "v2026.12.17.1+524.5ca0984",
@@ -21429,6 +21491,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-9391f3d",
+  "version": "v2026.12.17.2",
+  "releaseDate": "2026-12-17",
+  "titleVi": "Worker — validate VKey license via Polar customer-portal endpoint [PRM-359]",
+  "titleEn": "Worker — validate VKey license via Polar customer-portal endpoint [PRM-359]",
+  "changesVi": [
+   "Worker — validate VKey license via Polar customer-portal endpoint [PRM-359]"
+  ],
+  "changesEn": [
+   "Worker — validate VKey license via Polar customer-portal endpoint [PRM-359]"
+  ],
+  "sourceSha": "9391f3d3f4428344d71f46ff96e3b2db971eaae2",
+  "sourceShortSha": "9391f3d"
+ },
  {
   "id": "auto-5ca0984",
   "version": "v2026.12.17.1",

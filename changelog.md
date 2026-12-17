@@ -99,6 +99,35 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.17.2+526.9391f3d] — 2 commits lên production
+<!-- deploy-entry sha=9391f3d3f4428344d71f46ff96e3b2db971eaae2 version=v2026.12.17.2+526.9391f3d run=49961078417 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-17 09:39:40 GMT+7 (2026-12-17T02:39:40.067Z)
+- **Commit deploy:** `9391f3d3f4428344d71f46ff96e3b2db971eaae2` (ordinal 526)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49961078417 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 3 file thay đổi · +159 / −6 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `9391f3d` (worker) validate VKey license via Polar customer-portal endpoint [PRM-359]
+
+**docs**
+
+- `853aebd` (changelog) record successful Cloudflare deploy 5ca0984 [PRM-359] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 114 | 1 |
+| M | `worker/vkeyLicense.ts` | 10 | 5 |
+
 ## [v2026.12.17.1+524.5ca0984] — 2 commits lên production
 <!-- deploy-entry sha=5ca098481d5323b233899a103fd6e97489840aa3 version=v2026.12.17.1+524.5ca0984 run=49959389608 -->
 
