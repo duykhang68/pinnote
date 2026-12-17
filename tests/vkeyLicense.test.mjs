@@ -8,10 +8,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test, { after } from 'node:test';
-import { handleVKeyLicense } from '../worker/vkeyLicense.ts';
+import { addMonthsIso, handleVKeyLicense, VKEY_TRIAL_MONTHS } from '../worker/vkeyLicense.ts';
 
 const MIGRATION_0016 = readFileSync(new URL('../migrations/0016_vkey_licensing.sql', import.meta.url), 'utf8');
 const MIGRATION_0017 = readFileSync(new URL('../migrations/0017_vkey_license_key_binding.sql', import.meta.url), 'utf8');
+const MIGRATION_0018 = readFileSync(new URL('../migrations/0018_vkey_trial_six_months.sql', import.meta.url), 'utf8');
 
 const DEVICE_A = 'a'.repeat(64);
 const DEVICE_B = 'b'.repeat(64);
@@ -310,4 +311,57 @@ test('migration 0017 backfill owner sớm nhất và hạ duplicate legacy, ch�
        VALUES (?, 'paid_polar', ?, ?, NULL, 'hash-single', NULL, ?, '1.3.0', ?, ?)`
     ).run(DEVICE_D, trialEnd, trialEnd, BINARY_HASH, trialEnd, trialEnd);
   }, /UNIQUE constraint failed/);
+});
+
+test('dùng thử 6 tháng theo lịch: 17/12/2026 → 17/06/2027, kẹp ngày cuối tháng', () => {
+  assert.equal(VKEY_TRIAL_MONTHS, 6);
+  assert.equal(addMonthsIso(Date.UTC(2026, 11, 17, 6, 12, 0), 6), '2027-06-17T06:12:00.000Z');
+  // 31/08 + 6 tháng = 28/02 (2027 không nhuận) thay vì tràn sang 03/03.
+  assert.equal(addMonthsIso(Date.UTC(2026, 7, 31, 0, 0, 0), 6), '2027-02-28T00:00:00.000Z');
+  // 29/02 năm nhuận + 12 tháng = 28/02 năm thường.
+  assert.equal(addMonthsIso(Date.UTC(2028, 1, 29, 10, 0, 0), 12), '2029-02-28T10:00:00.000Z');
+});
+
+test('thiết bị mới nhận trial hết hạn sau 6 tháng lịch (hiển thị 17/06/2027 hôm nay)', async () => {
+  const db = createDb();
+  const before = Date.now();
+  const result = await redeem(db, DEVICE_C, undefined);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.plan, 'free_trial');
+  const row = licenseRow(db, DEVICE_C);
+  const expires = Date.parse(row.trial_expires_at);
+  assert.ok(expires >= Date.parse(addMonthsIso(before, 6)) - 1000, row.trial_expires_at);
+  assert.ok(expires <= Date.parse(addMonthsIso(Date.now() + 1000, 6)) + 1000, row.trial_expires_at);
+  // 17/06/2027 theo giờ Việt Nam (GMT+7).
+  assert.equal(new Date(expires + 7 * 3600 * 1000).toISOString().slice(0, 10), '2027-06-17');
+});
+
+test('migration 0018 kéo trial cũ lên 6 tháng, không đụng paid, idempotent', () => {
+  const db = createDb();
+  const insert = db.sqlite.prepare(
+    `INSERT INTO vkey_licenses
+       (device_fingerprint, plan, trial_started_at, trial_expires_at, paid_expires_at,
+        license_key_hash, polar_customer_id, binary_hash, app_version, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, '1.3.0', ?, ?)`
+  );
+  const started = '2026-12-01T03:00:00.000Z';
+  insert.run(DEVICE_A, 'free_trial', started, '2026-12-15T03:00:00.000Z', null, null, null,
+    BINARY_HASH, started, started);
+  insert.run(DEVICE_B, 'free_trial', started, '2027-12-01T03:00:00.000Z', null, null, null,
+    BINARY_HASH, started, started);
+  insert.run(DEVICE_C, 'paid_polar', started, '2026-12-15T03:00:00.000Z',
+    '2030-01-01T00:00:00.000Z', 'hash-paid', 'cust', BINARY_HASH, started, started);
+
+  db.sqlite.exec(MIGRATION_0018);
+  db.sqlite.exec(MIGRATION_0018);
+
+  const expected = Date.parse(addMonthsIso(Date.now(), 6));
+  const shortTrial = Date.parse(licenseRow(db, DEVICE_A).trial_expires_at);
+  assert.ok(Math.abs(shortTrial - expected) < 60_000, licenseRow(db, DEVICE_A).trial_expires_at);
+  assert.equal(new Date(shortTrial + 7 * 3600 * 1000).toISOString().slice(0, 10), '2027-06-17');
+  // Trial đã dài hơn mốc mới thì giữ nguyên.
+  assert.equal(licenseRow(db, DEVICE_B).trial_expires_at, '2027-12-01T03:00:00.000Z');
+  // Paid không bị chạm.
+  assert.equal(licenseRow(db, DEVICE_C).trial_expires_at, '2026-12-15T03:00:00.000Z');
+  assert.equal(licenseRow(db, DEVICE_C).plan, 'paid_polar');
 });

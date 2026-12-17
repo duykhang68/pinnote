@@ -1,5 +1,6 @@
 /**
- * VKey (macOS) licensing: 14-day free trial + Polar-validated paid license.
+ * VKey (macOS) licensing: 6-month free trial (17/12/2026 → 17/06/2027) +
+ * Polar-validated paid license.
  *
  * The desktop app calls POST /api/v1/vkey/license with an anonymous device
  * fingerprint (SHA-256, no personal data), its binary hash and optionally a
@@ -32,8 +33,18 @@ export interface VKeyLicenseEnv {
   POLAR_CHECKOUT_LINK_VKEY?: string;
 }
 
-export const VKEY_TRIAL_DAYS = 14;
-const TRIAL_MS = VKEY_TRIAL_DAYS * 24 * 60 * 60 * 1000;
+export const VKEY_TRIAL_MONTHS = 6;
+
+/** Cộng theo lịch tháng (giữ ngày/giờ, kẹp ngày cuối tháng) thay vì 6×30 ngày. */
+export function addMonthsIso(startMs: number, months: number): string {
+  const date = new Date(startMs);
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  const daysInMonth = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(day, daysInMonth));
+  return date.toISOString();
+}
 const PAID_TOKEN_MS = 30 * 24 * 60 * 60 * 1000;
 const RATE_LIMIT_PER_MINUTE = 60;
 const MAX_BODY_BYTES = 4096;
@@ -262,10 +273,10 @@ export async function handleVKeyLicense(request: Request, env: VKeyLicenseEnv): 
 
   const now = new Date();
   const nowIso = now.toISOString();
-  const trialExpiresAt = new Date(now.getTime() + TRIAL_MS).toISOString();
+  const trialExpiresAt = addMonthsIso(now.getTime(), VKEY_TRIAL_MONTHS);
 
   // Trial is created exactly once per device: a reinstall or a relaunch can
-  // never reset the 14 days because the row already exists.
+  // never reset the 6 months because the row already exists.
   await db.prepare(
     `INSERT INTO vkey_licenses
        (device_fingerprint, plan, trial_started_at, trial_expires_at, paid_expires_at,
