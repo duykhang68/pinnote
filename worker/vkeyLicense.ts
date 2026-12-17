@@ -52,6 +52,16 @@ interface VKeyLicenseRow {
   updated_at: string;
 }
 
+interface VKeyLicenseBindingRow {
+  license_key_hash: string;
+  device_fingerprint: string;
+  bound_at: string;
+}
+
+const LICENSE_BOUND_CODE = 'LICENSE_KEY_BOUND_TO_ANOTHER_DEVICE';
+const LICENSE_BOUND_MESSAGE =
+  'Mã bản quyền đã được kích hoạt trên thiết bị khác. Mỗi mã chỉ dùng cho một thiết bị.';
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -192,6 +202,21 @@ async function findLicense(db: D1Database, fingerprint: string): Promise<VKeyLic
     .first<VKeyLicenseRow>();
 }
 
+async function findBinding(db: D1Database, keyHash: string): Promise<VKeyLicenseBindingRow | null> {
+  return db.prepare(
+    'SELECT license_key_hash, device_fingerprint, bound_at FROM vkey_license_bindings WHERE license_key_hash = ?'
+  ).bind(keyHash).first<VKeyLicenseBindingRow>();
+}
+
+/** Key hash đã nằm trên một dòng thiết bị KHÁC (dữ liệu legacy chưa backfill). */
+async function findOtherKeyOwner(db: D1Database, keyHash: string, fingerprint: string): Promise<string | null> {
+  const row = await db.prepare(
+    `SELECT device_fingerprint FROM vkey_licenses
+      WHERE license_key_hash = ? AND device_fingerprint <> ? LIMIT 1`
+  ).bind(keyHash, fingerprint).first<{ device_fingerprint: string }>();
+  return row?.device_fingerprint ?? null;
+}
+
 export async function handleVKeyLicense(request: Request, env: VKeyLicenseEnv): Promise<Response> {
   if (request.method !== 'POST') {
     return apiError(405, 'METHOD_NOT_ALLOWED', 'Chỉ hỗ trợ POST.');
@@ -259,6 +284,27 @@ export async function handleVKeyLicense(request: Request, env: VKeyLicenseEnv): 
     const validation = await validatePolarLicenseKey(licenseKey, env);
     if (validation.ok) {
       const keyHash = await sha256Hex(`vkey-key-v1:${licenseKey}`);
+
+      // 1 key = 1 thiết bị: kiểm tra chủ sở hữu cũ (nếu có) trước khi xí chỗ.
+      if (await findOtherKeyOwner(db, keyHash, fingerprint)) {
+        return apiError(409, LICENSE_BOUND_CODE, LICENSE_BOUND_MESSAGE);
+      }
+      // Xí chỗ nguyên tử bằng PRIMARY KEY: thiết bị đầu tiên thắng, thiết bị
+      // khác gọi đồng thời sẽ không ghi đè được binding.
+      await db.prepare(
+        `INSERT INTO vkey_license_bindings (license_key_hash, device_fingerprint, bound_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(license_key_hash) DO NOTHING`
+      ).bind(keyHash, fingerprint, nowIso).run();
+      const binding = await findBinding(db, keyHash);
+      if (!binding) {
+        return apiError(500, 'LICENSE_STORE_FAILED', 'Không lưu được liên kết bản quyền.');
+      }
+      if (binding.device_fingerprint !== fingerprint) {
+        // Thiết bị khác đã thắng xí chỗ: không đụng dòng của chủ sở hữu.
+        return apiError(409, LICENSE_BOUND_CODE, LICENSE_BOUND_MESSAGE);
+      }
+
       await db.prepare(
         `UPDATE vkey_licenses
            SET plan = 'paid_polar', paid_expires_at = ?, license_key_hash = ?,
@@ -275,7 +321,15 @@ export async function handleVKeyLicense(request: Request, env: VKeyLicenseEnv): 
     }
   }
 
+  // Chỉ coi là paid khi dòng thiết bị thực sự là chủ sở hữu binding của key.
+  let bindingOwner: string | null = null;
+  if (row.license_key_hash) {
+    const binding = await findBinding(db, row.license_key_hash);
+    bindingOwner = binding?.device_fingerprint ?? null;
+  }
   const paidActive = row.plan === 'paid_polar'
+    && row.license_key_hash !== null
+    && bindingOwner === fingerprint
     && (row.paid_expires_at === null || new Date(row.paid_expires_at).getTime() > now.getTime());
   const trialActive = new Date(row.trial_expires_at).getTime() > now.getTime();
   const plan = paidActive ? 'paid_polar' : 'free_trial';
