@@ -99,6 +99,37 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.17.5+534.4b0a17d] — 2 commits lên production
+<!-- deploy-entry sha=4b0a17d7a3028c800c3665a797e5406191a69279 version=v2026.12.17.5+534.4b0a17d run=49996929261 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-17 14:01:57 GMT+7 (2026-12-17T07:01:57.295Z)
+- **Commit deploy:** `4b0a17d7a3028c800c3665a797e5406191a69279` (ordinal 534)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/49996929261 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +238 / −7 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `4b0a17d` (license) 6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]
+
+**docs**
+
+- `e03003c` (changelog) record successful Cloudflare deploy 6857cfe [PRM-365] [skip ci]
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 36 | 0 |
+| A | `migrations/0018_vkey_trial_six_months.sql` | 10 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 121 | 1 |
+| M | `tests/vkeyLicense.test.mjs` | 55 | 1 |
+| M | `worker/vkeyLicense.ts` | 16 | 5 |
+
 ## [v2026.12.17.4+532.6857cfe] — 3 commits lên production
 <!-- deploy-entry sha=6857cfe31153cfcd122a60bc5d9adc12fd485f06 version=v2026.12.17.4+532.6857cfe run=49990326498 -->
 

@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-17T06:15:36.415Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-17T07:01:57.329Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-4b0a17d",
+  "version": "v2026.12.17.5+534.4b0a17d",
+  "publicVersion": "v2026.12.17.5",
+  "releaseDate": "2026-12-17",
+  "recordedAtLabel": "2026-12-17 14:01:57 GMT+7",
+  "recordedAtIso": "2026-12-17T07:01:57.295Z",
+  "sha": "4b0a17d7a3028c800c3665a797e5406191a69279",
+  "shortSha": "4b0a17d",
+  "ordinal": 534,
+  "runId": "49996929261",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49996929261",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 238,
+  "deletions": 7,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "4b0a17d",
+    "type": "feat",
+    "scope": "license",
+    "label": "6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]",
+    "body": ""
+   },
+   {
+    "shortSha": "e03003c",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 6857cfe [PRM-365] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0018_vkey_trial_six_months.sql",
+    "additions": 10,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 121,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "tests/vkeyLicense.test.mjs",
+    "additions": 55,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/vkeyLicense.ts",
+    "additions": 16,
+    "deletions": 5
+   }
+  ],
+  "previousSha": "6857cfe31153cfcd122a60bc5d9adc12fd485f06"
+ },
  {
   "id": "deploy-6857cfe",
   "version": "v2026.12.17.4+532.6857cfe",
@@ -21701,6 +21775,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-4b0a17d",
+  "version": "v2026.12.17.5",
+  "releaseDate": "2026-12-17",
+  "titleVi": "License — 6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]",
+  "titleEn": "License — 6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]",
+  "changesVi": [
+   "License — 6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]"
+  ],
+  "changesEn": [
+   "License — 6-month VKey trial (17/12/2026 → 17/06/2027) with calendar-month math [PRM-366]"
+  ],
+  "sourceSha": "4b0a17d7a3028c800c3665a797e5406191a69279",
+  "sourceShortSha": "4b0a17d"
+ },
  {
   "id": "auto-6857cfe",
   "version": "v2026.12.17.4",
