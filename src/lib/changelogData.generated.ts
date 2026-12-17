@@ -6,9 +6,114 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-17T03:46:57.591Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-17T06:15:36.415Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-6857cfe",
+  "version": "v2026.12.17.4+532.6857cfe",
+  "publicVersion": "v2026.12.17.4",
+  "releaseDate": "2026-12-17",
+  "recordedAtLabel": "2026-12-17 13:15:36 GMT+7",
+  "recordedAtIso": "2026-12-17T06:15:36.380Z",
+  "sha": "6857cfe31153cfcd122a60bc5d9adc12fd485f06",
+  "shortSha": "6857cfe",
+  "ordinal": 532,
+  "runId": "49990326498",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/49990326498",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 3,
+  "fileCount": 9,
+  "additions": 579,
+  "deletions": 9,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "6857cfe",
+    "type": "fix",
+    "scope": "worker",
+    "label": "enforce 1 VKey license key = 1 device binding [PRM-365]",
+    "body": ""
+   },
+   {
+    "shortSha": "efcc6bd",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 99fe8f5 [PRM-361] [skip ci]",
+    "body": ""
+   },
+   {
+    "shortSha": "e1e22a3",
+    "type": "docs",
+    "scope": "status",
+    "label": "VKey download analytics + admin /cta [PRM-361] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 5,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "migrations/0017_vkey_license_key_binding.sql",
+    "additions": 43,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 121,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "status.md",
+    "additions": 1,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "tests/vkeyLicense.test.mjs",
+    "additions": 313,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/vkeyLicense.ts",
+    "additions": 54,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "99fe8f57d1d756a0741a8281cbfe003b9636e145"
+ },
  {
   "id": "deploy-99fe8f5",
   "version": "v2026.12.17.3+529.99fe8f5",
@@ -21596,6 +21701,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-6857cfe",
+  "version": "v2026.12.17.4",
+  "releaseDate": "2026-12-17",
+  "titleVi": "Worker — enforce 1 VKey license key = 1 device binding [PRM-365]",
+  "titleEn": "Worker — enforce 1 VKey license key = 1 device binding [PRM-365]",
+  "changesVi": [
+   "Worker — enforce 1 VKey license key = 1 device binding [PRM-365]"
+  ],
+  "changesEn": [
+   "Worker — enforce 1 VKey license key = 1 device binding [PRM-365]"
+  ],
+  "sourceSha": "6857cfe31153cfcd122a60bc5d9adc12fd485f06",
+  "sourceShortSha": "6857cfe"
+ },
  {
   "id": "auto-99fe8f5",
   "version": "v2026.12.17.3",
