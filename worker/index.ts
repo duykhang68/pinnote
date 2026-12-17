@@ -17,6 +17,7 @@
  *   POST   /api/v1/media               → upload to R2 (raw body, ?filename=) (auth)
  *   GET    /api/v1/media/:id           → stream from R2 (id is an unguessable UUID)
  *   DELETE /api/v1/media/:id           → delete (owner or admin) (auth)
+ *   POST   /api/v1/vkey/license              → VKey trial/paid Ed25519 token (device-bound)
  *   GET    /api/v1/payments/polar/status   → Polar readiness (env-gated, no auth)
  *   POST   /api/v1/payments/polar/checkout → Polar hosted checkout (auth, binds Google sub/email)
  *   POST   /api/v1/payments/polar/webhook  → Polar webhook (Standard Webhooks HMAC, D1 grant)
@@ -34,6 +35,7 @@ import { FINPOCKET_CATEGORIES, FINPOCKET_CATEGORY_KEYS, FINPOCKET_CHECKLIST_ITEM
 // the repo filesystem, so this embedded copy is what the one-time INIT_AUTO
 // bootstrap and Manual Sync persist into D1.
 import { ARCHITECTURE_MARKDOWN, ARCHITECTURE_META } from './architecture.generated';
+import { handleVKeyLicense } from './vkeyLicense';
 
 interface D1Result<T = unknown> { results?: T[] }
 interface D1PreparedStatement {
@@ -92,6 +94,11 @@ export interface Env {
   POLAR_CHECKOUT_LINK_STUDENT?: string;
   POLAR_CHECKOUT_LINK_LIFETIME?: string;
   POLAR_CHECKOUT_LINK_DAILY_LIMIT?: string;
+  // VKey (macOS) licensing: public Polar identifiers + Ed25519 signing seed.
+  POLAR_ORGANIZATION_ID?: string;
+  VKEY_LICENSE_BENEFIT_ID?: string;
+  POLAR_CHECKOUT_LINK_VKEY?: string;
+  VKEY_ED25519_PRIVATE_KEY?: string;
   // VietQR receiver (public display values, served via the status endpoint)
   VIETQR_BANK_BIN?: string;
   VIETQR_ACCOUNT_NO?: string;
@@ -3959,6 +3966,7 @@ export default {
         }
         return json({ ok: db, d1: db, r2: Boolean(env.PINNOTE_MEDIA), service: 'pinnote-edge' });
       }
+      if (url.pathname === '/api/v1/vkey/license' && request.method === 'POST') return await handleVKeyLicense(request, env);
       if (url.pathname === '/api/v1/payments/polar/status' && request.method === 'GET') return handlePolarStatus(env);
       if (url.pathname === '/api/v1/payments/polar/checkout' && request.method === 'POST') return await handlePolarCheckout(request, env);
       if (url.pathname === '/api/v1/academic/verify' && request.method === 'POST') return await handleAcademicVerify(request, env);

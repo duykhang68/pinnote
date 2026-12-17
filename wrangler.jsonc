@@ -27,6 +27,10 @@
     "POLAR_CHECKOUT_LINK_STUDENT": "https://buy.polar.sh/polar_cl_iHrMFnuIK4GD5AQ41ZhcKjQXhJGG5J6y75DHv3gwOnA",
     "POLAR_CHECKOUT_LINK_LIFETIME": "https://buy.polar.sh/polar_cl_oK1xfAh7dcUvnStv3AqqQBQNYPiP7oF14kvhM2QF7Wl",
     "POLAR_CHECKOUT_LINK_DAILY_LIMIT": "https://buy.polar.sh/polar_cl_NbPkokeFRztUeEupSlbDMqy4QLYevirY492bV0epd67",
+    // VKey Pro (macOS, one-time) — Polar product + license-key benefit + checkout link.
+    "POLAR_ORGANIZATION_ID": "e771dffa-7d13-4486-a584-7d5a43e509f3",
+    "VKEY_LICENSE_BENEFIT_ID": "1f1ebd43-1ad9-4d59-9016-97cf27ff08c7",
+    "POLAR_CHECKOUT_LINK_VKEY": "https://buy.polar.sh/polar_cl_y7GSSyQrXRgFTcTeoNk1tnQF383hp7Kb21prb2iyuZk",
     // VietQR receiver for /checkout (public display values; fill BIN/account before enabling QR)
     "VIETQR_BANK_BIN": "",
     "VIETQR_ACCOUNT_NO": "",
