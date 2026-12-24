@@ -27,7 +27,9 @@ const dist = path.join(root, 'dist');
 // PinNote nằm trong khu riêng /admin-only; gốc shday.app là nội dung mới ở site/.
 // PinNote lives in the private /admin-only area; the root serves site/.
 const ADMIN_BASE = '/admin-only/';
-const rawBase = process.env.VITE_BASE ?? ADMIN_BASE;
+// CI đặt VITE_BASE='/' từ trước; gốc không còn là chỗ của PinNote nên coi như mặc định.
+// CI still sets VITE_BASE='/', which now means the default private base.
+const rawBase = !process.env.VITE_BASE || process.env.VITE_BASE === '/' ? ADMIN_BASE : process.env.VITE_BASE;
 const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const viteBin = path.join(root, 'node_modules', '.bin', 'vite');
@@ -244,5 +246,9 @@ if (BASE === ADMIN_BASE) {
     path.join(dist, '_routes.json'),
     JSON.stringify({ version: 1, include: ['/*'], exclude: [`${ADMIN_BASE}assets/*`] }, null, 2) + '\n'
   );
+  if (readFileSync(path.join(dist, 'site', 'index.html'), 'utf8').includes('/assets/index-') || existsSync(path.join(dist, 'index.html'))) {
+    console.error('[cloudflare-pages] trang PinNote lọt ra gốc — dừng để không lộ dự án cũ');
+    process.exit(1);
+  }
   console.log('[cloudflare-pages] bố cục: site/ ở gốc, PinNote ở /admin-only/.');
 }

@@ -46,3 +46,10 @@ test('đăng nhập chỉ quay về trong /admin-only', () => {
   assert.match(loginUrl('//evil.com'), /returnTo=%2Fadmin-only$/);
   assert.match(loginUrl(`/admin-only/${'a'.repeat(300)}`), /returnTo=%2Fadmin-only$/);
 });
+
+test('developer.shday.app chỉ mở API và lượt kiểm tra deploy', async () => {
+  const { isAllowed } = await import('../subdomain-gate/index.js');
+  const ok = (path) => isAllowed(new URL(path, 'https://developer.shday.app'));
+  for (const p of ['/api/health', '/api/v1/me', '/wallet?cb=1766600000']) assert.equal(ok(p), true, p);
+  for (const p of ['/', '/wallet', '/wallet?cb=x', '/orangev2', '/scifi-log/about', '/apix']) assert.equal(ok(p), false, p);
+});

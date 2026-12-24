@@ -1,0 +1,8 @@
+{
+  "name": "shday-subdomain-gate",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "developer.shday.app/*", "zone_name": "shday.app" }]
+}
