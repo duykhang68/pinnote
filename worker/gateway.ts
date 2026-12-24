@@ -12,7 +12,7 @@
  * project lives under `/admin-only/<old path>` behind the stillhere admin
  * session; APIs, legal pages, short links and static files stay at the root.
  */
-import pinnote from './index';
+import pinnote, { googleSheetsAccessToken } from './index';
 import {
   ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, OLD_ADMIN_BASE, SHDAY_SESSION_COOKIES, adminUrlFor, collapseAdminBase,
   isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
@@ -193,7 +193,7 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
   if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
   const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
   if (isSuperPromptAdminApi(pathname)) {
-    if (signedIn) return superPromptAdminApi(request, env, url);
+    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url);
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });

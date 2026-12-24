@@ -155,29 +155,44 @@
     void load();
   }
 
-  const ERRORS = { RULES_EMPTY: 'syncRules', SANITIZE_FAILED: 'syncMasking', SCRIPT_NOT_READY: 'syncScript' };
+  const reason = (source) => (source.error ? t(`err_${source.error}`) : t('syncPartial', { n: source.pending }));
+  const broken = () => (state.info?.sources || []).filter((source) => source.status === 'error' || source.status === 'partial');
   function renderSync() {
     const { info } = state;
     const sheets = (info?.sources || []).filter((source) => source.syncedAt);
     const add = (name) => (info?.sources || []).filter((source) => source.kind === 'prompts').reduce((total, source) => total + source[name], 0);
     $('syncText').textContent = !info ? '' : !sheets.length ? t('syncNever')
       : t('syncLine', { t: clock(Math.max(...sheets.map((source) => source.syncedAt))), i: add('inserted'), u: add('updated'), s: add('skipped') });
-    const error = info?.sources.find((source) => source.error)?.error;
-    const alert = state.syncNote ? t(state.syncNote) : error ? t(ERRORS[error] || 'syncFail', { n: add('failed') })
-      : info && add('pending') > 0 && !state.syncing ? t('syncPartial', { n: add('pending') }) : info && !info.syncReady ? t('syncOff') : '';
+    const alert = state.syncing ? '' : state.syncNote ? t(state.syncNote) : broken().map((source) => `${t(`source_${source.key}`)}: ${reason(source)}`).join(' · ')
+      || (info && !info.syncReady ? t('err_missing_secret') : '');
     $('syncAlert').textContent = alert;
     $('syncAlert').title = alert;
     $('syncAlert').hidden = !alert;
     $('syncNow').textContent = t(state.syncing ? 'syncing' : 'syncNow');
     $('syncNow').disabled = state.syncing || !info?.syncReady;
+    $('syncRetry').hidden = state.syncing || !broken().length;
   }
-  async function syncNow() {
+  /** Tự đồng bộ khi trang đang mở và lần trước đã quá 5 phút. */
+  function autoSync() {
+    const newest = Math.max(0, ...(state.info?.sources || []).map((source) => source.syncedAt || 0));
+    if (state.info?.syncReady && !document.hidden && !state.busy && !state.open && !broken().length && Date.now() / 1000 - newest > 300) void syncNow();
+  }
+  /** sources bỏ trống là cả ba nguồn. Lỗi của từng nguồn lấy từ trạng thái server vừa ghi. */
+  async function syncNow(sources) {
     if (state.syncing) return;
     state.syncing = true;
     state.syncNote = null;
     renderSync();
-    try { await admin('/sync', {}); } catch (error) { state.syncNote = error.message === 'SYNC_BUSY' ? 'syncBusy' : error.message === 'SYNC_FAILED' ? null : 'syncFail'; }
+    try {
+      const { results } = await admin('/sync', sources ? { sources } : {});
+      if (results.every((result) => result.status === 'busy')) state.syncNote = 'syncBusy';
+    } catch { state.syncNote = 'syncFail'; }
     state.syncing = false;
+    await refresh();
+  }
+  async function resetSync(source) {
+    state.syncNote = null;
+    try { await admin('/sync/reset', { sources: [source] }); } catch { state.syncNote = 'saveFail'; }
     await refresh();
   }
 
@@ -234,8 +249,12 @@
       el('div', { class: 'figures' }, figure(t('sheetTotal'), metric('summary', 'total') ?? '–', t('source_all_code')), figure(t('sheetApplied'), metric('summary', 'applied_percent') ?? '–', t('source_all_code'))),
       table([t('fTopic'), t('total'), t('colShare'), t('colApplied'), t('colReady')], groups.map(({ key, value }) => [topicName(key), value, `${metric('share_percent', key) ?? 0}%`, metric('applied', key) ?? 0, metric('ready', key) ?? 0])),
       el('h2', {}, t('dashSync')),
-      table([t('source'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), t('colWaiting')], info.sources.map((source) => [t(`source_${source.key}`), source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
-        source.inserted, source.updated, source.skipped, source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–'])),
+      table([t('source'), t('colStatus'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), t('colWaiting'), t('colAction')], info.sources.map((source) => [t(`source_${source.key}`),
+        el('span', { class: 'tag', title: broken().includes(source) && reason(source) }, el('i', { class: `dot${{ ok: ' on', error: ' bad', partial: ' warn' }[source.status] || ''}` }), t(`state_${source.status}`)),
+        source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
+        source.inserted, source.updated, source.skipped, source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–',
+        el('span', { class: 'acts' }, el('button', { type: 'button', class: 'link', disabled: state.syncing || !info.syncReady, onclick: () => syncNow([source.key]) }, t('syncOne')),
+          broken().includes(source) ? el('button', { type: 'button', class: 'link', onclick: () => resetSync(source.key) }, t('syncReset')) : null)])),
       el('h2', {}, t('dashTrend')),
       table([t('colTime'), t('total'), t('colChange')], info.trend.map((row, index) => { const change = index + 1 < info.trend.length ? row.total - info.trend[index + 1].total : 0; return [clock(row.at), row.total, change > 0 ? `+${change}` : String(change)]; })),
     ];
@@ -327,7 +346,8 @@
   $('editor').addEventListener('submit', (event) => event.preventDefault());
   $('search').addEventListener('input', () => { state.query = $('search').value; state.shown = PAGE; $('list').scrollTop = 0; renderList(); });
   $('topicPick').onchange = () => { [state.source, state.topic] = $('topicPick').value.split('|').map((value) => value || null); go(state.view); };
-  $('syncNow').onclick = syncNow;
+  $('syncNow').onclick = () => syncNow();
+  $('syncRetry').onclick = () => syncNow(broken().map((source) => source.key));
   $('compose').onclick = () => { if (state.view === 'stats') go('review'); state.open = null; showNote(); $('fTitle').focus(); };
   $('back').onclick = () => { $('app').dataset.view = 'list'; };
   $('signOut').onclick = async () => {
@@ -338,5 +358,6 @@
   $('search').placeholder = t('search');
   render();
   void load();
-  void refresh();
+  void refresh().then(autoSync);
+  setInterval(autoSync, 60_000);
 })();

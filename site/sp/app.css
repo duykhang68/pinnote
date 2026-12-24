@@ -89,6 +89,8 @@ div.item:hover { background: var(--bg); }
 .sync p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
 .sync .alert { padding: 4px 8px; background: var(--warn-bg); color: var(--warn-text); }
 .sync .btn { width: 128px; height: 36px; }
+.sync #syncRetry[hidden] + .btn { margin-left: auto; }
+.acts { display: inline-flex; gap: 12px; }
 .filter { flex: none; height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
 .filter input, .filter select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cfcfcf; background: var(--bg); }
 .filter select { display: none; }
@@ -167,6 +169,8 @@ details .nav button { padding-left: 34px; }
   .with-sync #topics { display: none; }
   .sync p { max-height: 32px; font-size: 12px; line-height: 16px; white-space: normal; }
   .sync .alert { max-height: 40px; }
+  .sync #syncRetry { display: none; }
+  .sync #syncNow { margin-left: auto; }
   .sync p:has(+ .alert:not([hidden])) { display: none; }
   .filter { display: flex; gap: 8px; }
   .filter input, .filter select { flex: 1 1 0; min-width: 0; display: block; }

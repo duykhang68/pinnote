@@ -65,28 +65,38 @@ Sau khi đặt/đổi secret, cần một lượt deploy mới để secret có 
 Sheet của NetLog VCB trước đây **không còn được hệ thống đọc hay ghi**. Giữ lại làm lưu trữ tùy ý;
 mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader này.
 
-## Super Prompt: đồng bộ 3 tab prompt gần thời gian thực (`super-prompt-sync.gs`)
+## Super Prompt: đồng bộ 3 tab prompt (`super-prompt-sync.gs`)
 
-Dùng lại hai project Apps Script đang có. Mỗi project giữ chức năng ghi cũ và có thêm phần gửi thay đổi sang Worker:
-gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có. Worker khử dữ liệu trong bộ nhớ trước khi ghi.
+Nút **Sync ngay** không cần Apps Script: Worker tự đọc Sheet bằng service account (`GOOGLE_SHEETS_SA_JSON`, đã được chia sẻ
+cả hai Sheet), vị trí tab nằm trong secret `SUPER_PROMPT_SHEETS`. Trang quản trị cũng tự sync khi đang mở.
 
-| Project | Secret và địa chỉ trên Pages `pinnote` | Nguồn trong `SP_SOURCES` |
+Apps Script là phần **tùy chọn**, để Sheet tự đẩy thay đổi khi không ai mở trang. Script gửi mã băm của mọi dòng, rồi chỉ
+gửi dòng D1 chưa có; Worker khử dữ liệu trong bộ nhớ trước khi ghi.
+
+| Project | `SP_SYNC_SECRET` trùng secret nào trên Pages | Nguồn trong `SP_SOURCES` |
 |---|---|---|
-| Tab iOS | `SHIPKIT_SECRET_TOKEN`, `SHIPKIT_WEBHOOK_URL` | `ios` |
-| Tab code chung và thống kê | `PRM_SECRET_TOKEN`, `PRM_WEBHOOK_URL` | `all_code`, `smart_dashboard` |
+| Tab iOS | `SHIPKIT_SECRET_TOKEN` | `ios` |
+| Tab code chung và thống kê | `PRM_SECRET_TOKEN` | `all_code`, `smart_dashboard` |
 
-Làm trên **cả hai** project:
-
-1. Thêm file mới `super-prompt-sync`, dán nội dung `super-prompt-sync.gs`.
-2. Trong `doPost(e)` sẵn có, thêm dòng đầu tiên: `const sp = spHandle(e); if (sp) return sp;`
-3. **Script Properties**: `SP_SYNC_SECRET` (trùng secret trong bảng) và `SP_SOURCES`, ví dụ
-   `{"ios":{"spreadsheetId":"...","gid":0}}`.
-4. Chạy `spSetup()` một lần và cấp quyền. Hàm này cài trigger khi Sheet thay đổi và trigger 5 phút
+1. Thêm file mới vào project, dán `super-prompt-sync.gs`. Không sửa `doPost`, không deploy lại.
+2. Thêm Script Properties `SP_SYNC_SECRET` và `SP_SOURCES`, ví dụ `{"ios":{"spreadsheetId":"...","gid":0}}`.
+3. Chạy `spSetup()` một lần và cấp quyền. Hàm này cài trigger khi Sheet thay đổi và trigger 5 phút
    (dòng do API ghi không kích hoạt trigger thay đổi, nên cần cả hai).
-5. **Deploy → Manage deployments → Edit → New version → Deploy** để giữ nguyên địa chỉ `/exec`.
 
 Secret không được dùng chéo: Worker từ chối (401) nếu một project gửi nguồn của project kia.
 
-**English:** add `super-prompt-sync.gs` to both existing Apps Script projects, call `spHandle(e)` first in the current
-`doPost`, set the two script properties, run `spSetup()`, and publish a new version of the existing deployment.
-Each project signs with its own secret and may only send its own sources.
+### Contract giữa Apps Script và Worker
+
+| Mục | Giá trị |
+|---|---|
+| Địa chỉ | `POST https://shday.app/api/super-prompt/sync`, body JSON, tối đa 1 MB |
+| `x-sp-timestamp` | Giờ gửi, mili giây (13 chữ số), lệch tối đa 5 phút và phải tăng dần theo từng nguồn |
+| `x-sp-signature` | HMAC-SHA256 dạng hex của `sync.<timestamp>.<body>`, khóa là secret của nguồn. Không gửi secret |
+| Bước 1 | `{"source","action":"manifest","hashes":[...]}` → `{"ok":true,"missing":[...]}` |
+| Bước 2 | `{"source","action":"rows","rows":[[...]]}`, tối đa 10 dòng → `{"ok":true,"inserted","updated","skipped","failed"}` |
+| `smart_dashboard` | Chỉ có bước 2, tối đa 200 dòng |
+| Mã băm một dòng | SHA-256 của các cột nội dung đã trim, nối bằng `\u001f`. `ios`: cột A đến G; `all_code`: A, B, C, D, F, H |
+| Lỗi | `401` sai chữ ký hoặc sai nguồn, `409` yêu cầu cũ, `400` sai dạng, `503` thiếu cấu hình |
+
+**English:** Sync now reads the Sheets directly with the service account. The Apps Script is optional and pushes changes
+while nobody has the admin page open: paste the file, set the two script properties, and run `spSetup()`.

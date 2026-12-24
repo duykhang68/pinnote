@@ -1,15 +1,14 @@
 /**
  * Super Prompt: gửi thay đổi từ Google Sheets sang shday.app (delta, có chữ ký HMAC).
  *
- * Thêm file này vào CẢ HAI project Apps Script đang có (xem gas/README.md):
- *   1. Thêm một dòng đầu tiên trong hàm doPost(e) sẵn có, phần còn lại giữ nguyên:
- *        const sp = spHandle(e); if (sp) return sp;
+ * Không bắt buộc: nút "Sync ngay" chạy được mà không cần file này. Cài thêm để Sheet tự đẩy thay đổi
+ * khi không ai mở trang quản trị. Thêm vào cả hai project Apps Script đang có (xem gas/README.md):
+ *   1. Tạo file mới trong project, dán nội dung này. Không cần sửa doPost, không cần deploy lại.
  *   2. Project Settings > Script Properties, thêm:
  *        SP_SYNC_SECRET  trùng SHIPKIT_SECRET_TOKEN (project tab iOS) hoặc PRM_SECRET_TOKEN (project còn lại)
  *        SP_SOURCES      {"ios":{"spreadsheetId":"...","gid":0}}
  *                        hoặc {"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}
  *   3. Chạy hàm spSetup() và cấp quyền.
- *   4. Deploy > Manage deployments > Edit > New version, để giữ nguyên địa chỉ /exec.
  *
  * Không ghi secret hay Sheet ID vào file này: repo công khai.
  * Sends only changed rows; never logs row content.
@@ -35,30 +34,10 @@ function spSetup() {
 
 /** Trigger gọi hàm này: chỉ đọc Sheet khi file có thay đổi từ lần gửi trước. */
 function spSyncChanged() {
-  spSync_(false);
+  spSync_();
 }
 
-/** Nút "Sync ngay" trên trang quản trị. Trả null khi yêu cầu không phải của Super Prompt, để doPost cũ xử lý tiếp. */
-function spHandle(event) {
-  let request = null;
-  try { request = JSON.parse(event.postData.contents); } catch (error) { return null; }
-  if (!request || request.action !== 'super-prompt-sync') return null;
-  let ok = false;
-  try {
-    const { ts, sig } = request;
-    const store = PropertiesService.getScriptProperties();
-    const fresh = /^\d{13}$/.test(ts) && Math.abs(Date.now() - Number(ts)) < 300000 && Number(ts) > Number(store.getProperty('SP_LAST_TRIGGER') || 0);
-    if (fresh && sig === spHmac_('trigger.' + ts)) {
-      store.setProperty('SP_LAST_TRIGGER', ts);
-      ok = spSync_(true);
-    }
-  } catch (error) {
-    console.error('Super Prompt sync: ' + spCode_(error));
-  }
-  return ContentService.createTextOutput(JSON.stringify({ superPrompt: true, ok })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function spSync_(force) {
+function spSync_() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return false;
   try {
@@ -68,7 +47,7 @@ function spSync_(force) {
       try {
         // Ghi nhớ giờ sửa TRƯỚC khi đọc, để thay đổi xảy ra giữa chừng vẫn được lấy ở lần sau.
         const changedAt = String(DriveApp.getFileById(source.spreadsheetId).getLastUpdated().getTime());
-        if (!force && store.getProperty('SP_SEEN_' + key) === changedAt) return;
+        if (store.getProperty('SP_SEEN_' + key) === changedAt) return;
         spSyncSource_(key, source);
         store.setProperty('SP_SEEN_' + key, changedAt);
       } catch (error) {

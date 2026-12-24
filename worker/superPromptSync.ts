@@ -5,6 +5,7 @@
  * `sync.<ms>.<body>`, khóa là secret của đúng nguồn đó (xem GROUPS). Hai bước cho mỗi nguồn:
  *   1. manifest: gửi SHA-256 của mọi dòng, nhận lại các mã mà D1 chưa có;
  *   2. rows: chỉ gửi những dòng đó, khử trong bộ nhớ rồi mới ghi.
+ * Nút "Sync ngay" (triggerSync) làm cùng hai bước đó nhưng Worker tự đọc Sheet bằng service account.
  * Bản gốc không được ghi vào D1, log hay phản hồi. Mọi bản mới hoặc đổi nội dung
  * đều chờ duyệt; đồng bộ không bao giờ tự đăng.
  *
@@ -23,18 +24,21 @@ export type SourceId = (typeof SOURCE_IDS)[keyof typeof SOURCE_IDS];
 
 export interface SyncEnv {
   PINNOTE_DB?: Database;
-  /** Secret (tối thiểu 32 ký tự) và địa chỉ web app Apps Script của tab iOS. */
+  /** Secret (tối thiểu 32 ký tự) mà Apps Script của tab iOS dùng để ký. */
   SHIPKIT_SECRET_TOKEN?: string;
-  SHIPKIT_WEBHOOK_URL?: string;
-  /** Secret và địa chỉ web app Apps Script của tab code chung và tab thống kê. */
+  /** Secret mà Apps Script của tab code chung và tab thống kê dùng để ký. */
   PRM_SECRET_TOKEN?: string;
-  PRM_WEBHOOK_URL?: string;
+  /** Vị trí 3 tab: `{"ios":{"spreadsheetId":"...","gid":0},"general":{...},"dashboard":{...}}`. */
+  SUPER_PROMPT_SHEETS?: string;
+  /** Service account đọc Sheet; cổng truyền vào qua sheetsToken. */
+  GOOGLE_SHEETS_SA_JSON?: string;
+  sheetsToken?: () => Promise<string | null>;
 }
 
 /** Mỗi Apps Script có secret riêng và chỉ được gửi các nguồn của mình. */
 const GROUPS = [
-  { secret: 'SHIPKIT_SECRET_TOKEN', url: 'SHIPKIT_WEBHOOK_URL', ids: ['ios'] },
-  { secret: 'PRM_SECRET_TOKEN', url: 'PRM_WEBHOOK_URL', ids: ['general', 'dashboard'] },
+  { secret: 'SHIPKIT_SECRET_TOKEN', ids: ['ios'] },
+  { secret: 'PRM_SECRET_TOKEN', ids: ['general', 'dashboard'] },
 ] as const;
 type Group = (typeof GROUPS)[number];
 
@@ -189,21 +193,12 @@ function secretOf(env: SyncEnv, group: Group): string | null {
   const secret = env[group.secret]?.trim() ?? '';
   return secret.length >= 32 ? secret : null;
 }
-const triggerUrl = (env: SyncEnv, group: Group): string | null => {
-  const url = env[group.url]?.trim() ?? '';
-  return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ? url : null;
-};
-/** Đủ cấu hình cho cả hai Apps Script thì mới bật nút "Sync ngay". */
-export const syncReady = (env: SyncEnv): boolean => GROUPS.every((group) => secretOf(env, group) !== null && triggerUrl(env, group) !== null);
-
-const hmacKey = (secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> =>
-  crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
-
 /** `crypto.subtle.verify` so sánh trong thời gian cố định. */
 async function verified(secret: string, message: string, signature: string): Promise<boolean> {
   if (!HASH.test(signature)) return false;
   const bytes = Uint8Array.from(signature.match(/../g)!, (pair) => parseInt(pair, 16));
-  return crypto.subtle.verify('HMAC', await hmacKey(secret, 'verify'), bytes, new TextEncoder().encode(message));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('HMAC', key, bytes, new TextEncoder().encode(message));
 }
 
 // --- Ghi D1 ---
@@ -211,27 +206,35 @@ async function verified(secret: string, message: string, signature: string): Pro
 const loadRules = async (db: Database): Promise<LiteralRule[]> =>
   (await db.prepare("SELECT pattern, match_mode, placeholder FROM sanitize_rules WHERE kind = 'literal' AND enabled = 1").all<LiteralRule>()).results;
 
+interface Tally { inserted: number; updated: number; skipped: number; failed: number }
+/** Lỗi có mã an toàn để ghi vào D1 và trả ra ngoài. */
+class SyncError extends Error {
+  readonly status: number;
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+  }
+}
+
 const noteError = (db: Database, id: SourceId, code: string): Promise<unknown> => db.prepare('UPDATE prompt_sources SET last_error = ? WHERE id = ?').bind(code, id).run();
 
 /** Bước 1: so mã băm, trả về những dòng D1 chưa có. */
-async function manifest(db: Database, id: SourceId, input: unknown): Promise<Response> {
-  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_HASHES || !input.every((hash) => typeof hash === 'string' && HASH.test(hash))) return fail(400, 'BAD_MANIFEST');
+async function manifest(db: Database, id: SourceId, input: readonly string[]): Promise<string[]> {
   const known = new Set((await db.prepare('SELECT source_hash AS h FROM prompts WHERE source_id = ?').bind(id).all<{ h: string }>()).results.map((row) => row.h));
-  const missing = [...new Set(input as string[])].filter((hash) => !known.has(hash));
+  const missing = [...new Set(input)].filter((hash) => !known.has(hash));
   await db.prepare(
     `UPDATE prompt_sources SET last_total = ?1, last_skipped = ?1 - ?2, sync_pending = ?2, last_inserted = 0, last_updated = 0, last_failed = 0, last_error = NULL,
        last_synced_at = CASE WHEN ?2 = 0 THEN ?3 ELSE last_synced_at END WHERE id = ?4`
   ).bind(input.length, missing.length, nowSec(), id).run();
-  return json({ ok: true, missing });
+  return missing;
 }
 
 /** Bước 2: khử rồi ghi các dòng thay đổi. */
-async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Response> {
+async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tally> {
   const rules = await loadRules(db);
   if (rules.length === 0) {
     // Không có danh sách tên riêng thì không thể khử đủ: dừng, không ghi.
-    await noteError(db, id, 'RULES_EMPTY');
-    return fail(503, 'RULES_EMPTY');
+    throw new SyncError(503, 'RULES_EMPTY');
   }
   const now = nowSec();
   const tally = { inserted: 0, updated: 0, skipped: 0, failed: 0 };
@@ -251,16 +254,13 @@ async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Res
        last_error = CASE WHEN ?4 > 0 THEN 'SANITIZE_FAILED' ELSE last_error END, sync_pending = MAX(0, sync_pending - ?5),
        last_synced_at = CASE WHEN sync_pending <= ?5 THEN ?6 ELSE last_synced_at END WHERE id = ?7`
   ).bind(tally.inserted, tally.updated, tally.skipped, tally.failed, input.length, now, id).run();
-  return json({ ok: true, ...tally });
+  return tally;
 }
 
 /** Tab thống kê: chỉ thêm ảnh chụp mới khi có số thay đổi. */
-async function dashboard(db: Database, input: unknown[][]): Promise<Response> {
+async function dashboard(db: Database, input: unknown[][]): Promise<Tally> {
   const metrics = dashboardMetrics(input);
-  if (metrics.length === 0) {
-    await noteError(db, 'dashboard', 'DASHBOARD_EMPTY');
-    return fail(422, 'DASHBOARD_EMPTY');
-  }
+  if (metrics.length === 0) throw new SyncError(422, 'DASHBOARD_EMPTY');
   const now = nowSec();
   const latest = new Map((await db.prepare(
     `SELECT metric_group || '|' || metric_key AS k, metric_value AS v FROM prompt_dashboard_snapshots
@@ -278,7 +278,7 @@ async function dashboard(db: Database, input: unknown[][]): Promise<Response> {
   await db.prepare(
     `UPDATE prompt_sources SET last_total = ?, last_inserted = ?, last_updated = ?, last_skipped = ?, last_failed = 0, sync_pending = 0, last_error = NULL, last_synced_at = ? WHERE id = 'dashboard'`
   ).bind(metrics.length, inserted, updated, skipped, now).run();
-  return json({ ok: true, inserted, updated, skipped, failed: 0 });
+  return { inserted, updated, skipped, failed: 0 };
 }
 
 function parse(text: string): { source?: unknown; action?: unknown; hashes?: unknown; rows?: unknown } | null {
@@ -288,6 +288,14 @@ function parse(text: string): { source?: unknown; action?: unknown; hashes?: unk
   } catch {
     return null;
   }
+}
+
+/** Ghi mã lỗi của nguồn. Không ghi nội dung lỗi lạ: có thể chứa chữ của bản gốc. */
+async function record(db: Database, id: SourceId, error: unknown): Promise<string> {
+  const code = error instanceof SyncError ? error.message : 'sanitizer_or_d1_error';
+  console.error('[super-prompt-sync]', id, code);
+  await noteError(db, id, code).catch(() => undefined);
+  return code;
 }
 
 /** Cửa nhận từ Apps Script. Tên nguồn chỉ dùng để chọn secret; chưa đúng chữ ký thì không đọc gì thêm và không chạm D1. */
@@ -312,50 +320,123 @@ export async function superPromptSync(request: Request, env: SyncEnv): Promise<R
     // Mốc phải tăng dần: gửi lại một yêu cầu cũ (kể cả đúng chữ ký) thì bị từ chối.
     const claimed = await db.prepare('UPDATE prompt_sources SET sync_cursor = ?1 WHERE id = ?2 AND sync_cursor < ?1 RETURNING id').bind(Number(stamp), id).first();
     if (!claimed) return fail(409, 'STALE_REQUEST');
-    if (input.action === 'manifest' && id !== 'dashboard') return await manifest(db, id, input.hashes);
+    if (input.action === 'manifest' && id !== 'dashboard') {
+      const { hashes } = input;
+      if (!Array.isArray(hashes) || hashes.length === 0 || hashes.length > MAX_HASHES || !hashes.every((hash) => typeof hash === 'string' && HASH.test(hash))) return fail(400, 'BAD_MANIFEST');
+      return json({ ok: true, missing: await manifest(db, id, hashes as string[]) });
+    }
     const batch = input.rows;
     const limit = id === 'dashboard' ? 200 : MAX_ROWS;
     if (input.action !== 'rows' || !Array.isArray(batch) || batch.length === 0 || batch.length > limit || !batch.every(Array.isArray)) return fail(400, 'BAD_ROWS');
-    return id === 'dashboard' ? await dashboard(db, batch as unknown[][]) : await rows(db, id, batch as unknown[][]);
-  } catch {
-    // Không ghi nội dung lỗi: có thể chứa chữ của bản gốc.
-    console.error('[super-prompt-sync] SERVER_ERROR', id);
-    await noteError(db, id, 'SERVER_ERROR').catch(() => undefined);
-    return fail(500, 'SERVER_ERROR');
+    return json({ ok: true, ...(id === 'dashboard' ? await dashboard(db, batch as unknown[][]) : await rows(db, id, batch as unknown[][])) });
+  } catch (error) {
+    const code = await record(db, id, error);
+    return fail(error instanceof SyncError ? error.status : 500, code);
   }
+}
+
+// --- Nút "Sync ngay": Worker tự đọc Sheet ---
+
+interface Place { spreadsheetId: string; gid: number }
+type Places = Record<SourceId, Place>;
+/** Số dòng thay đổi tối đa mỗi lần bấm; phần còn lại hiện là "chưa nhận được" và lần sau làm tiếp. */
+const MAX_CHANGES = 150;
+
+function placesOf(env: SyncEnv): Places | null {
+  try {
+    const places = JSON.parse(env.SUPER_PROMPT_SHEETS ?? '') as Places;
+    const valid = Object.values(SOURCE_IDS).every((id) => /^[\w-]{20,100}$/.test(places[id]?.spreadsheetId) && Number.isInteger(places[id].gid));
+    return valid ? places : null;
+  } catch {
+    return null;
+  }
+}
+export const syncReady = (env: SyncEnv): boolean => placesOf(env) !== null && Boolean(env.GOOGLE_SHEETS_SA_JSON?.trim()) && env.sheetsToken !== undefined;
+
+async function sheetsGet<T>(path: string, token: string): Promise<T> {
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(25_000) });
+    text = await res.text();
+  } catch (error) {
+    throw new SyncError(424, error instanceof Error && /^(?:Timeout|Abort)Error$/.test(error.name) ? 'timeout' : 'sheet_http_error');
+  }
+  if (!res.ok) throw new SyncError(424, [401, 403, 404].includes(res.status) ? 'auth_401_403' : 'sheet_http_error');
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // Trang đăng nhập HTML hoặc JSON hỏng.
+    throw new SyncError(424, 'invalid_json_or_html');
+  }
+}
+async function readTab({ spreadsheetId, gid }: Place, token: string): Promise<unknown[][]> {
+  const book = await sheetsGet<{ sheets?: Array<{ properties: { sheetId?: number; title: string } }> }>(`${spreadsheetId}?fields=sheets.properties(sheetId,title)`, token);
+  const tab = book.sheets?.find(({ properties }) => (properties.sheetId ?? 0) === gid);
+  if (!tab) throw new SyncError(424, 'tab_missing');
+  const range = encodeURIComponent(`'${tab.properties.title.replace(/'/g, "''")}'!A1:H${MAX_HASHES}`);
+  return (await sheetsGet<{ values?: unknown[][] }>(`${spreadsheetId}/values/${range}`, token)).values ?? [];
+}
+
+async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Tally> {
+  const values = await readTab(place, token);
+  if (id === 'dashboard') return dashboard(db, values.slice(0, 200));
+  const byHash = new Map<string, unknown[]>();
+  for (const row of values.slice(1)) {
+    const item = readRow(id, row);
+    if (item) byHash.set(await sha(item.fingerprint), row);
+  }
+  // Sheet trống bất thường thì báo lỗi, không coi là đã đồng bộ.
+  if (byHash.size === 0) throw new SyncError(424, 'sheet_empty');
+  const missing = await manifest(db, id, [...byHash.keys()]);
+  const unchanged = byHash.size - missing.length;
+  if (missing.length === 0) return { inserted: 0, updated: 0, skipped: unchanged, failed: 0 };
+  const tally = await rows(db, id, missing.slice(0, MAX_CHANGES).map((hash) => byHash.get(hash)!));
+  return { ...tally, skipped: tally.skipped + unchanged };
+}
+
+type SourceKey = keyof typeof SOURCE_IDS;
+/** Danh sách nguồn trong yêu cầu; bỏ trống là cả ba, có tên lạ thì null. */
+function sourcesOf(input: unknown): SourceKey[] | null {
+  const all = Object.keys(SOURCE_IDS) as SourceKey[];
+  if (input === undefined) return all;
+  return Array.isArray(input) && input.length > 0 && input.every((key) => all.includes(key as SourceKey)) ? [...new Set(input as SourceKey[])] : null;
 }
 
 /**
- * Gọi một Apps Script. Yêu cầu chỉ mang chữ ký, không mang secret: script chưa cài phần
- * đồng bộ sẽ trả "Unauthorized" và không ghi gì vào Sheet.
+ * Đồng bộ các nguồn được chọn. Mỗi nguồn có kết quả và mã lỗi riêng, nguồn lỗi không chặn nguồn khác.
+ * Nguồn vừa chạy xong phải nghỉ 30 giây; nguồn đang lỗi thì được thử lại ngay.
+ * Luôn trả 200 kèm kết quả từng nguồn. Chỉ gọi sau khi đã xác nhận phiên admin.
  */
-async function callScript(env: SyncEnv, group: Group): Promise<string | null> {
-  const ts = String(Date.now());
-  const sig = hex(await crypto.subtle.sign('HMAC', await hmacKey(secretOf(env, group)!, 'sign'), new TextEncoder().encode(`trigger.${ts}`)));
-  try {
-    const res = await fetch(triggerUrl(env, group)!, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'super-prompt-sync', ts, sig }), signal: AbortSignal.timeout(90_000),
-    });
-    const data = (await res.json()) as { ok?: unknown; superPrompt?: unknown };
-    if (data?.superPrompt !== true) return 'SCRIPT_NOT_READY';
-    return data.ok === true ? null : 'TRIGGER_FAILED';
-  } catch {
-    return 'TRIGGER_FAILED';
+export async function triggerSync(env: SyncEnv, db: Database, input: unknown): Promise<Response> {
+  const keys = sourcesOf(input);
+  if (!keys) return fail(400, 'UNKNOWN_SOURCE');
+  const places = placesOf(env);
+  const ready = places !== null && syncReady(env);
+  const now = nowSec();
+  const token = ready ? await env.sheetsToken!().catch(() => null) : null;
+  const results = [];
+  for (const key of keys) {
+    const id = SOURCE_IDS[key];
+    const claimed = await db.prepare('UPDATE prompt_sources SET triggered_at = ?1 WHERE id = ?2 AND (triggered_at <= ?1 - ?3 OR last_error IS NOT NULL) RETURNING id')
+      .bind(now, id, TRIGGER_COOLDOWN).first();
+    if (!claimed) { results.push({ source: key, status: 'busy' }); continue; }
+    try {
+      if (!ready) throw new SyncError(503, 'missing_secret');
+      if (!token) throw new SyncError(424, 'google_login_failed');
+      results.push({ source: key, status: 'ok', ...(await syncSource(db, id, places[id], token)) });
+    } catch (error) {
+      results.push({ source: key, status: 'error', error: await record(db, id, error) });
+    }
   }
+  return json({ ok: true, results });
 }
 
-/** Nút "Sync ngay": gọi cả hai Apps Script, chúng đọc Sheet rồi gửi về SYNC_PATH. Chỉ gọi sau khi đã xác nhận phiên admin. */
-export async function triggerSync(env: SyncEnv, db: Database): Promise<Response> {
-  if (!syncReady(env)) return fail(503, 'SYNC_NOT_CONFIGURED');
-  const now = nowSec();
-  const claimed = await db.prepare("UPDATE prompt_sources SET triggered_at = ?1 WHERE id = 'ios' AND triggered_at <= ?1 - ?2 RETURNING id").bind(now, TRIGGER_COOLDOWN).first();
-  if (!claimed) return fail(429, 'SYNC_BUSY');
-  const errors = await Promise.all(GROUPS.map((group) => callScript(env, group)));
-  for (const [index, group] of GROUPS.entries()) {
-    const error = errors[index];
-    // Lỗi cụ thể do bước nhận ghi lại (ví dụ RULES_EMPTY) được giữ nguyên.
-    if (error) await db.prepare(`UPDATE prompt_sources SET last_error = CASE WHEN last_error IS NULL OR last_error IN ('SCRIPT_NOT_READY', 'TRIGGER_FAILED') THEN ? ELSE last_error END
-      WHERE id IN (SELECT value FROM json_each(?))`).bind(error, JSON.stringify(group.ids)).run();
-  }
-  return errors.some(Boolean) ? fail(502, 'SYNC_FAILED') : json({ ok: true });
+/** Xóa trạng thái lỗi hoặc dở dang của một nguồn. Không đụng tới prompt đã lưu. */
+export async function resetSync(db: Database, input: unknown): Promise<Response> {
+  const keys = sourcesOf(input);
+  if (!keys) return fail(400, 'UNKNOWN_SOURCE');
+  await db.prepare('UPDATE prompt_sources SET last_error = NULL, sync_pending = 0, triggered_at = 0 WHERE id IN (SELECT value FROM json_each(?))')
+    .bind(JSON.stringify(keys.map((key) => SOURCE_IDS[key]))).run();
+  return json({ ok: true });
 }

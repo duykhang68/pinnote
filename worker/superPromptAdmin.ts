@@ -8,7 +8,7 @@
  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
-import { type SyncEnv, syncReady, triggerSync } from './superPromptSync.ts';
+import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
 import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
 
 const PREFIX = '/super-prompt-admin/api';
@@ -40,7 +40,8 @@ async function overview(db: Database, env: SyncEnv): Promise<Response> {
   const now = nowSec();
   const [sources, topics, metrics, rentals, masked, trend] = await Promise.all([
     db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
-      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
+      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error,
+      CASE WHEN last_error IS NOT NULL THEN 'error' WHEN sync_pending > 0 THEN 'partial' WHEN last_synced_at IS NULL THEN 'never' ELSE 'ok' END AS status FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
     db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
@@ -175,7 +176,8 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
-    if (route === '/sync') return await triggerSync(env, db);
+    if (route === '/sync') return await triggerSync(env, db, body.sources);
+    if (route === '/sync/reset') return await resetSync(db, body.sources);
     if (route === '/rules') return await saveRule(db, body);
     if (route === '/prompts/approve-low') return await approveLow(db, body.ids);
     const one = /^\/prompts\/([a-z0-9-]+)\/review$/.exec(route);

@@ -2024,7 +2024,7 @@ async function googleAccessTokenFor(email: string, pem: string, scope: string): 
   }
 }
 
-async function googleSheetsAccessToken(env: Env): Promise<string | null> {
+export async function googleSheetsAccessToken(env: Env): Promise<string | null> {
   const result = await googleSheetsAccessTokenDetailed(env);
   return result.ok ? result.token : null;
 }
