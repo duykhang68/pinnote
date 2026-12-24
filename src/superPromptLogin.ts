@@ -21,6 +21,8 @@ const auth = initializeAuth(initializeApp(firebaseConfig, 'super-prompt-admin'),
   popupRedirectResolver: browserPopupRedirectResolver,
 });
 const provider = new GoogleAuthProvider();
+// Mặc định Firebase chỉ xin `openid profile`; server cần email đã xác minh để đối chiếu danh sách admin.
+provider.addScope('email');
 provider.setCustomParameters({ prompt: 'select_account' });
 
 let note = 'loginLead';
