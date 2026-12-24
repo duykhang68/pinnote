@@ -1,13 +1,15 @@
 /**
  * Super Prompt: gửi thay đổi từ Google Sheets sang shday.app (delta, có chữ ký HMAC).
  *
- * Cài đặt (làm một lần, xem gas/README.md):
- *   1. Tạo project Apps Script riêng, dán file này.
+ * Thêm file này vào CẢ HAI project Apps Script đang có (xem gas/README.md):
+ *   1. Thêm một dòng đầu tiên trong hàm doPost(e) sẵn có, phần còn lại giữ nguyên:
+ *        const sp = spHandle(e); if (sp) return sp;
  *   2. Project Settings > Script Properties, thêm:
- *        SP_SYNC_SECRET  chuỗi ngẫu nhiên từ 32 ký tự, trùng với secret SUPER_PROMPT_SYNC_SECRET của Pages
- *        SP_SOURCES      {"ios":{"spreadsheetId":"...","gid":0},"all_code":{...},"smart_dashboard":{...}}
- *   3. Chạy hàm setup() và cấp quyền.
- *   4. Deploy > New deployment > Web app (Execute as: Me, Access: Anyone); địa chỉ /exec là SUPER_PROMPT_SYNC_TRIGGER_URL.
+ *        SP_SYNC_SECRET  trùng SHIPKIT_SECRET_TOKEN (project tab iOS) hoặc PRM_SECRET_TOKEN (project còn lại)
+ *        SP_SOURCES      {"ios":{"spreadsheetId":"...","gid":0}}
+ *                        hoặc {"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}
+ *   3. Chạy hàm spSetup() và cấp quyền.
+ *   4. Deploy > Manage deployments > Edit > New version, để giữ nguyên địa chỉ /exec.
  *
  * Không ghi secret hay Sheet ID vào file này: repo công khai.
  * Sends only changed rows; never logs row content.
@@ -20,8 +22,7 @@ const SP_COLUMNS = { ios: [0, 1, 2, 3, 4, 5, 6], all_code: [0, 1, 2, 3, 5, 7] };
 const SP_REQUIRED = { ios: [3, 4], all_code: [3, 7] };
 
 /** Cài trigger: chạy ngay khi có người sửa Sheet, và mỗi 5 phút để bắt các dòng do API hoặc script ghi. */
-function setup() {
-  spSources_();
+function spSetup() {
   spProperty_('SP_SYNC_SECRET');
   ScriptApp.getProjectTriggers().forEach((trigger) => {
     if (trigger.getHandlerFunction() === 'spSyncChanged') ScriptApp.deleteTrigger(trigger);
@@ -37,11 +38,14 @@ function spSyncChanged() {
   spSync_(false);
 }
 
-/** Nút "Sync ngay" trên trang quản trị gọi vào đây. */
-function doPost(event) {
+/** Nút "Sync ngay" trên trang quản trị. Trả null khi yêu cầu không phải của Super Prompt, để doPost cũ xử lý tiếp. */
+function spHandle(event) {
+  let request = null;
+  try { request = JSON.parse(event.postData.contents); } catch (error) { return null; }
+  if (!request || request.action !== 'super-prompt-sync') return null;
   let ok = false;
   try {
-    const { ts, sig } = JSON.parse(event.postData.contents);
+    const { ts, sig } = request;
     const store = PropertiesService.getScriptProperties();
     const fresh = /^\d{13}$/.test(ts) && Math.abs(Date.now() - Number(ts)) < 300000 && Number(ts) > Number(store.getProperty('SP_LAST_TRIGGER') || 0);
     if (fresh && sig === spHmac_('trigger.' + ts)) {
@@ -51,7 +55,7 @@ function doPost(event) {
   } catch (error) {
     console.error('Super Prompt sync: ' + spCode_(error));
   }
-  return ContentService.createTextOutput(JSON.stringify({ ok })).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ superPrompt: true, ok })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function spSync_(force) {
@@ -119,7 +123,9 @@ function spProperty_(name) {
 }
 function spSources_() {
   const sources = JSON.parse(spProperty_('SP_SOURCES'));
-  if (['ios', 'all_code', 'smart_dashboard'].some((key) => !sources[key] || !sources[key].spreadsheetId || typeof sources[key].gid !== 'number')) throw new Error('SP_BAD_SOURCES');
+  const entries = Object.entries(sources);
+  const valid = ([key, source]) => ['ios', 'all_code', 'smart_dashboard'].includes(key) && source.spreadsheetId && typeof source.gid === 'number';
+  if (!entries.length || !entries.every(valid)) throw new Error('SP_BAD_SOURCES');
   return sources;
 }
 /** Chỉ ghi mã lỗi của chính script; lỗi khác có thể chứa Sheet ID. */

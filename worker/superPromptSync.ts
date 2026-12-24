@@ -2,7 +2,7 @@
  * Đồng bộ delta Google Sheets → D1 cho Super Prompt.
  *
  * `POST /api/super-prompt/sync`: Apps Script gửi, xác thực bằng HMAC-SHA256 trên
- * `sync.<ms>.<body>`. Hai bước cho mỗi nguồn:
+ * `sync.<ms>.<body>`, khóa là secret của đúng nguồn đó (xem GROUPS). Hai bước cho mỗi nguồn:
  *   1. manifest: gửi SHA-256 của mọi dòng, nhận lại các mã mà D1 chưa có;
  *   2. rows: chỉ gửi những dòng đó, khử trong bộ nhớ rồi mới ghi.
  * Bản gốc không được ghi vào D1, log hay phản hồi. Mọi bản mới hoặc đổi nội dung
@@ -23,11 +23,20 @@ export type SourceId = (typeof SOURCE_IDS)[keyof typeof SOURCE_IDS];
 
 export interface SyncEnv {
   PINNOTE_DB?: Database;
-  /** Secret dùng chung với Apps Script, tối thiểu 32 ký tự. */
-  SUPER_PROMPT_SYNC_SECRET?: string;
-  /** Địa chỉ web app Apps Script (`https://script.google.com/macros/s/.../exec`). */
-  SUPER_PROMPT_SYNC_TRIGGER_URL?: string;
+  /** Secret (tối thiểu 32 ký tự) và địa chỉ web app Apps Script của tab iOS. */
+  SHIPKIT_SECRET_TOKEN?: string;
+  SHIPKIT_WEBHOOK_URL?: string;
+  /** Secret và địa chỉ web app Apps Script của tab code chung và tab thống kê. */
+  PRM_SECRET_TOKEN?: string;
+  PRM_WEBHOOK_URL?: string;
 }
+
+/** Mỗi Apps Script có secret riêng và chỉ được gửi các nguồn của mình. */
+const GROUPS = [
+  { secret: 'SHIPKIT_SECRET_TOKEN', url: 'SHIPKIT_WEBHOOK_URL', ids: ['ios'] },
+  { secret: 'PRM_SECRET_TOKEN', url: 'PRM_WEBHOOK_URL', ids: ['general', 'dashboard'] },
+] as const;
+type Group = (typeof GROUPS)[number];
 
 const MAX_BODY = 1_000_000;
 const MAX_ROWS = 10;
@@ -176,15 +185,16 @@ export function dashboardMetrics(rows: ReadonlyArray<readonly unknown[]>): Metri
 
 // --- Chữ ký ---
 
-function secretOf(env: SyncEnv): string | null {
-  const secret = env.SUPER_PROMPT_SYNC_SECRET?.trim() ?? '';
+function secretOf(env: SyncEnv, group: Group): string | null {
+  const secret = env[group.secret]?.trim() ?? '';
   return secret.length >= 32 ? secret : null;
 }
-const triggerUrl = (env: SyncEnv): string | null => {
-  const url = env.SUPER_PROMPT_SYNC_TRIGGER_URL?.trim() ?? '';
+const triggerUrl = (env: SyncEnv, group: Group): string | null => {
+  const url = env[group.url]?.trim() ?? '';
   return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ? url : null;
 };
-export const syncState = (env: SyncEnv): { receive: boolean; trigger: boolean } => ({ receive: secretOf(env) !== null, trigger: secretOf(env) !== null && triggerUrl(env) !== null });
+/** Đủ cấu hình cho cả hai Apps Script thì mới bật nút "Sync ngay". */
+export const syncReady = (env: SyncEnv): boolean => GROUPS.every((group) => secretOf(env, group) !== null && triggerUrl(env, group) !== null);
 
 const hmacKey = (secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> =>
   crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
@@ -280,24 +290,24 @@ function parse(text: string): { source?: unknown; action?: unknown; hashes?: unk
   }
 }
 
-/** Cửa nhận từ Apps Script. Thiếu cấu hình, thiếu hoặc sai chữ ký đều bị từ chối trước khi đọc nội dung. */
+/** Cửa nhận từ Apps Script. Tên nguồn chỉ dùng để chọn secret; chưa đúng chữ ký thì không đọc gì thêm và không chạm D1. */
 export async function superPromptSync(request: Request, env: SyncEnv): Promise<Response> {
   if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
-  const secret = secretOf(env);
   const db = env.PINNOTE_DB;
-  if (!secret || !db) return fail(503, 'SYNC_NOT_CONFIGURED');
+  if (!db) return fail(503, 'NO_DATABASE');
   const stamp = request.headers.get('x-sp-timestamp') ?? '';
   const signature = request.headers.get('x-sp-signature') ?? '';
   if (!/^\d{13}$/.test(stamp) || !HASH.test(signature) || Math.abs(Date.now() - Number(stamp)) > CLOCK_SKEW_MS) return fail(401, 'BAD_SIGNATURE');
   if (Number(request.headers.get('content-length') ?? '0') > MAX_BODY) return fail(413, 'TOO_LARGE');
   const text = await request.text();
   if (text.length > MAX_BODY) return fail(413, 'TOO_LARGE');
-  if (!(await verified(secret, `sync.${stamp}.${text}`, signature))) return fail(401, 'BAD_SIGNATURE');
-
   const input = parse(text);
-  if (!input) return fail(400, 'BAD_JSON');
-  const id = typeof input.source === 'string' && Object.hasOwn(SOURCE_IDS, input.source) ? SOURCE_IDS[input.source as keyof typeof SOURCE_IDS] : null;
-  if (!id) return fail(400, 'UNKNOWN_SOURCE');
+  const id = typeof input?.source === 'string' && Object.hasOwn(SOURCE_IDS, input.source) ? SOURCE_IDS[input.source as keyof typeof SOURCE_IDS] : null;
+  const group = GROUPS.find(({ ids }) => (ids as readonly string[]).includes(id ?? ''));
+  if (!input || !id || !group) return fail(401, 'BAD_SIGNATURE');
+  const secret = secretOf(env, group);
+  if (!secret) return fail(503, 'SYNC_NOT_CONFIGURED');
+  if (!(await verified(secret, `sync.${stamp}.${text}`, signature))) return fail(401, 'BAD_SIGNATURE');
   try {
     // Mốc phải tăng dần: gửi lại một yêu cầu cũ (kể cả đúng chữ ký) thì bị từ chối.
     const claimed = await db.prepare('UPDATE prompt_sources SET sync_cursor = ?1 WHERE id = ?2 AND sync_cursor < ?1 RETURNING id').bind(Number(stamp), id).first();
@@ -315,21 +325,37 @@ export async function superPromptSync(request: Request, env: SyncEnv): Promise<R
   }
 }
 
-/** Nút "Sync ngay": gọi Apps Script, nó đọc Sheet rồi gửi về SYNC_PATH. Chỉ gọi sau khi đã xác nhận phiên admin. */
+/**
+ * Gọi một Apps Script. Yêu cầu chỉ mang chữ ký, không mang secret: script chưa cài phần
+ * đồng bộ sẽ trả "Unauthorized" và không ghi gì vào Sheet.
+ */
+async function callScript(env: SyncEnv, group: Group): Promise<string | null> {
+  const ts = String(Date.now());
+  const sig = hex(await crypto.subtle.sign('HMAC', await hmacKey(secretOf(env, group)!, 'sign'), new TextEncoder().encode(`trigger.${ts}`)));
+  try {
+    const res = await fetch(triggerUrl(env, group)!, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'super-prompt-sync', ts, sig }), signal: AbortSignal.timeout(90_000),
+    });
+    const data = (await res.json()) as { ok?: unknown; superPrompt?: unknown };
+    if (data?.superPrompt !== true) return 'SCRIPT_NOT_READY';
+    return data.ok === true ? null : 'TRIGGER_FAILED';
+  } catch {
+    return 'TRIGGER_FAILED';
+  }
+}
+
+/** Nút "Sync ngay": gọi cả hai Apps Script, chúng đọc Sheet rồi gửi về SYNC_PATH. Chỉ gọi sau khi đã xác nhận phiên admin. */
 export async function triggerSync(env: SyncEnv, db: Database): Promise<Response> {
-  const secret = secretOf(env);
-  const url = triggerUrl(env);
-  if (!secret || !url) return fail(503, 'SYNC_NOT_CONFIGURED');
+  if (!syncReady(env)) return fail(503, 'SYNC_NOT_CONFIGURED');
   const now = nowSec();
   const claimed = await db.prepare("UPDATE prompt_sources SET triggered_at = ?1 WHERE id = 'ios' AND triggered_at <= ?1 - ?2 RETURNING id").bind(now, TRIGGER_COOLDOWN).first();
   if (!claimed) return fail(429, 'SYNC_BUSY');
-  const ts = String(Date.now());
-  const sig = hex(await crypto.subtle.sign('HMAC', await hmacKey(secret, 'sign'), new TextEncoder().encode(`trigger.${ts}`)));
-  try {
-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ts, sig }), signal: AbortSignal.timeout(90_000) });
-    const data = (await res.json()) as { ok?: unknown };
-    if (res.ok && data?.ok === true) return json({ ok: true });
-  } catch { /* cùng một kết quả với phản hồi hỏng */ }
-  await db.prepare("UPDATE prompt_sources SET last_error = COALESCE(last_error, 'TRIGGER_FAILED')").bind().run();
-  return fail(502, 'SYNC_FAILED');
+  const errors = await Promise.all(GROUPS.map((group) => callScript(env, group)));
+  for (const [index, group] of GROUPS.entries()) {
+    const error = errors[index];
+    // Lỗi cụ thể do bước nhận ghi lại (ví dụ RULES_EMPTY) được giữ nguyên.
+    if (error) await db.prepare(`UPDATE prompt_sources SET last_error = CASE WHEN last_error IS NULL OR last_error IN ('SCRIPT_NOT_READY', 'TRIGGER_FAILED') THEN ? ELSE last_error END
+      WHERE id IN (SELECT value FROM json_each(?))`).bind(error, JSON.stringify(group.ids)).run();
+  }
+  return errors.some(Boolean) ? fail(502, 'SYNC_FAILED') : json({ ok: true });
 }

@@ -8,7 +8,9 @@ import { superPromptAdminApi } from '../worker/superPromptAdmin.ts';
 import { SYNC_PATH, superPromptSync, topicOf, topicSlugOf } from '../worker/superPromptSync.ts';
 
 // Mọi tên và khóa đều bịa ra cho test. Apps Script thật (gas/super-prompt-sync.gs) chạy trong vm.
-const SECRET = randomBytes(24).toString('hex');
+const IOS_SECRET = randomBytes(16).toString('hex');
+const SECRET = randomBytes(16).toString('hex');
+const IOS_TRIGGER = 'https://script.google.com/macros/s/iOS-123/exec';
 const TRIGGER = 'https://script.google.com/macros/s/AbC-123/exec';
 const LONG = 'Viết lại phần kiểm tra dữ liệu đầu vào cho rõ ràng và có test đi kèm. '.repeat(8);
 const GAS = readFileSync(new URL('../gas/super-prompt-sync.gs', import.meta.url), 'utf8');
@@ -29,7 +31,7 @@ function setup(t, env = {}) {
     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
     run: async () => sqlite.prepare(sql).run(...values),
   });
-  const full = { PINNOTE_DB: { prepare: (sql) => statement(sql) }, SUPER_PROMPT_SYNC_SECRET: SECRET, SUPER_PROMPT_SYNC_TRIGGER_URL: TRIGGER, ...env };
+  const full = { PINNOTE_DB: { prepare: (sql) => statement(sql) }, SHIPKIT_SECRET_TOKEN: IOS_SECRET, SHIPKIT_WEBHOOK_URL: IOS_TRIGGER, PRM_SECRET_TOKEN: SECRET, PRM_WEBHOOK_URL: TRIGGER, ...env };
   const post = async (payload, { ts = String(++clock), secret = SECRET, sign = (text) => createHmac('sha256', secret).update(text).digest('hex'), body = JSON.stringify(payload), headers } = {}) => {
     const res = await superPromptSync(new Request(`https://shday.app${SYNC_PATH}`, { method: 'POST', body, headers: headers ?? { 'x-sp-timestamp': ts, 'x-sp-signature': sign(`sync.${ts}.${body}`) } }), full);
     const text = await res.text();
@@ -50,9 +52,14 @@ function setup(t, env = {}) {
  * Chạy Apps Script thật với dịch vụ Google giả. UrlFetchApp đồng bộ, Worker bất đồng bộ,
  * nên các yêu cầu được gom lại rồi phát lại: chạy script tới khi mọi phản hồi đã có.
  */
-async function runScript(world, sheets, call = (gas) => gas.spSync_(true)) {
+async function runScript(world, sheets, call) {
+  const ios = await runProject(world, sheets, call, IOS_SECRET, { ios: { spreadsheetId: 'A', gid: 7 } });
+  const main = await runProject(world, sheets, call, SECRET, { all_code: { spreadsheetId: 'B', gid: 0 }, smart_dashboard: { spreadsheetId: 'B', gid: 9 } });
+  return { result: ios.result && main.result, requests: [...ios.requests, ...main.requests] };
+}
+async function runProject(world, sheets, call = (gas) => gas.spSync_(true), secret, sources) {
   const answers = [];
-  const store = { SP_SYNC_SECRET: SECRET, SP_SOURCES: JSON.stringify({ ios: { spreadsheetId: 'A', gid: 7 }, all_code: { spreadsheetId: 'B', gid: 0 }, smart_dashboard: { spreadsheetId: 'B', gid: 9 } }) };
+  const store = { SP_SYNC_SECRET: secret, SP_SOURCES: JSON.stringify(sources) };
   const requests = [];
   for (;;) {
     let at = 0;
@@ -114,7 +121,7 @@ test('từ chối khi thiếu cấu hình, thiếu hoặc sai chữ ký, quá gi
   assert.equal((await world.post(good, { sign: () => createHmac('sha256', SECRET).update('khác').digest('hex') })).status, 401);
   assert.equal((await world.post(good, { sign: () => 'zz' })).status, 401);
   assert.equal(world.source().sync_cursor, 0);
-  for (const bad of [undefined, '', 'ngan']) assert.equal((await setup(t, { SUPER_PROMPT_SYNC_SECRET: bad }).post(good)).status, 503);
+  for (const bad of [undefined, '', 'ngan']) assert.equal((await setup(t, { PRM_SECRET_TOKEN: bad }).post(good)).status, 503);
 });
 
 test('gửi lại yêu cầu cũ đúng chữ ký vẫn bị từ chối; nguồn và nội dung lạ bị từ chối', async (t) => {
@@ -123,11 +130,11 @@ test('gửi lại yêu cầu cũ đúng chữ ký vẫn bị từ chối; nguồ
   const ts = '1800000000001';
   assert.equal((await post(good, { ts })).status, 200);
   assert.equal((await post(good, { ts })).status, 409);
-  assert.equal((await post({ ...good, source: 'general' })).status, 400);
-  assert.equal((await post({ ...good, source: 'constructor' })).status, 400);
+  assert.equal((await post({ ...good, source: 'general' })).status, 401);
+  assert.equal((await post({ ...good, source: 'constructor' })).status, 401);
   assert.equal((await post({ ...good, hashes: [] })).status, 400);
   assert.equal((await post({ source: 'all_code', action: 'rows', rows: Array(11).fill([]) })).status, 400);
-  assert.equal((await post(null, { body: 'không phải json' })).status, 400);
+  assert.equal((await post(null, { body: 'không phải json' })).status, 401);
 });
 
 test('Apps Script thật → Worker: khử trước khi ghi, lần sau chỉ gửi dòng đổi', async (t) => {
@@ -184,29 +191,68 @@ test('không có luật che thì dừng và báo lỗi; lần đồng bộ dở 
   assert.ok(!/locator|cursor|spreadsheet/i.test(text));
 });
 
-test('nút Sync ngay: gọi Apps Script bằng chữ ký riêng, có giờ nghỉ, báo lỗi, đóng khi chưa cấu hình', async (t) => {
+test('mỗi nguồn chỉ nhận secret của mình', async (t) => {
+  const { post, source } = setup(t);
+  const ask = (name) => ({ source: name, action: 'manifest', hashes: ['a'.repeat(64)] });
+  assert.equal((await post(ask('ios'), { secret: SECRET })).status, 401);
+  assert.equal((await post(ask('all_code'), { secret: IOS_SECRET })).status, 401);
+  assert.equal((await post({ source: 'smart_dashboard', action: 'rows', rows: DASH }, { secret: IOS_SECRET })).status, 401);
+  assert.deepEqual(['ios', 'general', 'dashboard'].map((id) => source(id).sync_cursor), [0, 0, 0]);
+  assert.equal((await post(ask('ios'), { secret: IOS_SECRET })).status, 200);
+  assert.equal((await post(ask('all_code'))).status, 200);
+});
+
+test('nút Sync ngay: gọi cả hai Apps Script bằng chữ ký riêng, không gửi secret, có giờ nghỉ, báo đúng nguồn lỗi', async (t) => {
   const world = setup(t);
   const calls = [];
-  let reply = { ok: true };
-  t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, JSON.parse(init.body)]); return Response.json(reply); });
+  let replies = {};
+  t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, init.body]); return Response.json(replies[url] ?? { superPrompt: true, ok: true }); });
   assert.equal((await world.admin('/sync', {})).status, 200);
-  const [url, { ts, sig }] = calls[0];
-  assert.equal(url, TRIGGER);
-  assert.equal(sig, createHmac('sha256', SECRET).update(`trigger.${ts}`).digest('hex'));
+  assert.deepEqual(calls.map(([url]) => url), [IOS_TRIGGER, TRIGGER]);
+  for (const [index, secret] of [IOS_SECRET, SECRET].entries()) {
+    const { action, ts, sig } = JSON.parse(calls[index][1]);
+    assert.equal(action, 'super-prompt-sync');
+    assert.equal(sig, createHmac('sha256', secret).update(`trigger.${ts}`).digest('hex'));
+    assert.ok(!calls[index][1].includes(secret));
+  }
   assert.equal((await world.admin('/sync', {})).status, 429);
   world.tick(31_000);
-  reply = { ok: false };
+  // Script cũ chưa có phần đồng bộ trả lời như thế này.
+  replies = { [IOS_TRIGGER]: { ok: false, error: 'Unauthorized' }, [TRIGGER]: { superPrompt: true, ok: false } };
   assert.equal((await world.admin('/sync', {})).status, 502);
-  assert.equal(world.source().last_error, 'TRIGGER_FAILED');
-  assert.equal((await setup(t, { SUPER_PROMPT_SYNC_TRIGGER_URL: 'https://evil.example/exec' }).admin('/sync', {})).status, 503);
+  assert.deepEqual(['ios', 'general', 'dashboard'].map((id) => world.source(id).last_error), ['SCRIPT_NOT_READY', 'TRIGGER_FAILED', 'TRIGGER_FAILED']);
+  for (const env of [{ PRM_WEBHOOK_URL: 'https://evil.example/exec' }, { SHIPKIT_SECRET_TOKEN: '' }]) {
+    const closed = setup(t, env);
+    assert.equal((await closed.admin('/sync', {})).status, 503);
+    assert.equal((await closed.admin('/overview')).data.syncReady, false);
+  }
+});
 
-  // Phía Apps Script: đúng chữ ký thì chạy, sai chữ ký thì không gửi gì.
-  const event = (body) => (gas) => JSON.parse(gas.doPost({ postData: { contents: JSON.stringify(body) } }).text).ok;
-  const live = setup(t);
-  const stamp = String(Date.now());
-  const signed = { ts: stamp, sig: createHmac('sha256', SECRET).update(`trigger.${stamp}`).digest('hex') };
-  assert.equal((await runScript(live, rows(prompt(1, 'UI & UX', 'Một', LONG)), event(signed))).result, true);
-  const denied = await runScript(live, rows(), event({ ...signed, sig: 'sai' }));
-  assert.equal(denied.result, false);
-  assert.equal(denied.requests.length, 0);
+test('phía Apps Script: đúng chữ ký thì chạy, sai thì không gửi gì, yêu cầu khác trả về cho doPost cũ', async (t) => {
+  const world = setup(t);
+  const event = (body) => (gas) => { const out = gas.spHandle({ postData: { contents: JSON.stringify(body) } }); return out && JSON.parse(out.text); };
+  const main = { all_code: { spreadsheetId: 'B', gid: 0 } };
+  const ts = String(Date.now());
+  const signed = { action: 'super-prompt-sync', ts, sig: createHmac('sha256', SECRET).update(`trigger.${ts}`).digest('hex') };
+  const sheets = rows(prompt(1, 'UI & UX', 'Một', LONG));
+  assert.deepEqual((await runProject(world, sheets, event(signed), SECRET, main)).result, { superPrompt: true, ok: true });
+  assert.equal(world.count(), 1);
+  const denied = await runProject(world, sheets, event({ ...signed, sig: 'sai' }), SECRET, main);
+  assert.deepEqual([denied.result, denied.requests.length], [{ superPrompt: true, ok: false }, 0]);
+  assert.equal((await runProject(world, sheets, event({ token: 'x', rows: [] }), SECRET, main)).result, null);
+});
+
+test('số liệu Smart Dashboard: tỷ lệ che, xu hướng, không lộ vị trí Sheet hay tên riêng', async (t) => {
+  const world = setup(t);
+  const list = [prompt(1, 'UI & UX', 'Sửa Acme Notes', `${LONG} Acme Notes`), prompt(2, 'UI & UX', 'Sạch', LONG.replaceAll('test', 'bài'))];
+  const board = (total) => ({ ...rows(...list), dash: [['', 'Tổng số prompt', 'Skill & Governance', 'UI & UX'], ['', String(total), '9', '57'], ...DASH] });
+  await runScript(world, board(700));
+  world.tick(60_000);
+  await runScript(world, board(703));
+  const { data, text } = await world.admin('/overview');
+  assert.equal(data.syncReady, true);
+  assert.equal(data.masked, 1);
+  assert.deepEqual(data.trend.map((row) => row.total), [703, 700]);
+  assert.ok(!/acme|spreadsheet|locator|script\.google|gid/i.test(text));
+  for (const secret of [SECRET, IOS_SECRET]) assert.ok(!text.includes(secret));
 });

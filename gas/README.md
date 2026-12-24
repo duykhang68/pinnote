@@ -67,18 +67,26 @@ mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader nà
 
 ## Super Prompt: đồng bộ 3 tab prompt gần thời gian thực (`super-prompt-sync.gs`)
 
-Project Apps Script riêng, không gộp với `Code.gs`. Script gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có;
-Worker khử dữ liệu trong bộ nhớ trước khi ghi. Mọi bản mới đều chờ duyệt.
+Dùng lại hai project Apps Script đang có. Mỗi project giữ chức năng ghi cũ và có thêm phần gửi thay đổi sang Worker:
+gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có. Worker khử dữ liệu trong bộ nhớ trước khi ghi.
 
-1. Tạo project mới tại script.google.com, dán `super-prompt-sync.gs`.
-2. **Script Properties**: `SP_SYNC_SECRET` (chuỗi ngẫu nhiên từ 32 ký tự) và `SP_SOURCES`:
-   `{"ios":{"spreadsheetId":"...","gid":0},"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}`
-3. Chạy `setup()` một lần. Script tự cài trigger khi Sheet thay đổi và trigger 5 phút
+| Project | Secret và địa chỉ trên Pages `pinnote` | Nguồn trong `SP_SOURCES` |
+|---|---|---|
+| Tab iOS | `SHIPKIT_SECRET_TOKEN`, `SHIPKIT_WEBHOOK_URL` | `ios` |
+| Tab code chung và thống kê | `PRM_SECRET_TOKEN`, `PRM_WEBHOOK_URL` | `all_code`, `smart_dashboard` |
+
+Làm trên **cả hai** project:
+
+1. Thêm file mới `super-prompt-sync`, dán nội dung `super-prompt-sync.gs`.
+2. Trong `doPost(e)` sẵn có, thêm dòng đầu tiên: `const sp = spHandle(e); if (sp) return sp;`
+3. **Script Properties**: `SP_SYNC_SECRET` (trùng secret trong bảng) và `SP_SOURCES`, ví dụ
+   `{"ios":{"spreadsheetId":"...","gid":0}}`.
+4. Chạy `spSetup()` một lần và cấp quyền. Hàm này cài trigger khi Sheet thay đổi và trigger 5 phút
    (dòng do API ghi không kích hoạt trigger thay đổi, nên cần cả hai).
-4. **Deploy → New deployment → Web app**, Execute as **Me**, Access **Anyone**. Người lạ gọi được địa chỉ này nhưng
-   thiếu chữ ký thì script không làm gì.
-5. Trên Pages `pinnote`: đặt secret `SUPER_PROMPT_SYNC_SECRET` (trùng `SP_SYNC_SECRET`) và
-   `SUPER_PROMPT_SYNC_TRIGGER_URL` (địa chỉ `/exec`), rồi deploy lại. Thiếu secret thì endpoint trả 503.
+5. **Deploy → Manage deployments → Edit → New version → Deploy** để giữ nguyên địa chỉ `/exec`.
 
-**English:** a separate Apps Script project that sends only changed rows, signed with HMAC-SHA256. Set the two script
-properties, run `setup()`, deploy as a web app, then set the two Pages secrets above and redeploy.
+Secret không được dùng chéo: Worker từ chối (401) nếu một project gửi nguồn của project kia.
+
+**English:** add `super-prompt-sync.gs` to both existing Apps Script projects, call `spHandle(e)` first in the current
+`doPost`, set the two script properties, run `spSetup()`, and publish a new version of the existing deployment.
+Each project signs with its own secret and may only send its own sources.

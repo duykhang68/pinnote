@@ -47,7 +47,7 @@
       let rows = [];
       if (view === 'plans') rows = (await api('/catalog')).plans;
       else if (view === 'rules') rows = (await admin('/rules')).rules;
-      else if (view === 'stats') { await loadInfo(); rows = [state.info]; }
+      else if (view === 'stats') { await loadInfo(); rows = [state.info]; if (mine === turn && !state.open) renderNote(); }
       if (mine !== turn) return;
       state.rows = rows;
     } catch {
@@ -78,8 +78,7 @@
     if (view === 'stats') {
       const [data] = rows;
       return [item(t('rentals'), String(data.activeRentals)),
-        ...data.sources.map((source) => item(t(`source_${source.key}`), source.syncedAt ? t('syncLine', { t: clock(source.syncedAt), i: source.inserted, u: source.updated, s: source.skipped }) : t('syncNever'))),
-        ...data.metrics.filter((metric) => metric.grp === 'summary').map((metric) => item(metric.key === 'total' ? t('sheetTotal') : metric.key === 'applied_percent' ? t('sheetApplied') : topicName(metric.key), String(metric.value)))];
+        ...data.sources.map((source) => item(t(`source_${source.key}`), source.syncedAt ? t('syncLine', { t: clock(source.syncedAt), i: source.inserted, u: source.updated, s: source.skipped }) : t('syncNever')))];
     }
     if (view === 'rules') {
       return [el('button', { type: 'button', class: 'more', onclick: () => openRule(null) }, t('newRule')),
@@ -98,7 +97,7 @@
     prompt.tag ? el('span', { class: 'from' }, prompt.tag) : null);
   function renderList() {
     $('listTitle').textContent = t(state.view);
-    $('filter').hidden = !VIEWS[state.view];
+    $('filter').classList.toggle('off', !VIEWS[state.view]);
     $('list').replaceChildren(...listRows());
   }
   /** Đếm theo nguồn và chủ đề trong trạng thái đang mở: Map nguồn → Map chủ đề → số bản. */
@@ -149,14 +148,14 @@
     state.open = null;
     state.message = null;
     state.shown = PAGE;
-    $('app').dataset.view = 'list';
+    $('app').dataset.view = view === 'stats' ? 'note' : 'list';
     $('list').scrollTop = 0;
     renderNav();
     renderNote();
     void load();
   }
 
-  const ERRORS = { RULES_EMPTY: 'syncRules', SANITIZE_FAILED: 'syncMasking' };
+  const ERRORS = { RULES_EMPTY: 'syncRules', SANITIZE_FAILED: 'syncMasking', SCRIPT_NOT_READY: 'syncScript' };
   function renderSync() {
     const { info } = state;
     const sheets = (info?.sources || []).filter((source) => source.syncedAt);
@@ -165,19 +164,19 @@
       : t('syncLine', { t: clock(Math.max(...sheets.map((source) => source.syncedAt))), i: add('inserted'), u: add('updated'), s: add('skipped') });
     const error = info?.sources.find((source) => source.error)?.error;
     const alert = state.syncNote ? t(state.syncNote) : error ? t(ERRORS[error] || 'syncFail', { n: add('failed') })
-      : info && add('pending') > 0 && !state.syncing ? t('syncPartial', { n: add('pending') }) : info && !info.sync.trigger ? t('syncOff') : '';
+      : info && add('pending') > 0 && !state.syncing ? t('syncPartial', { n: add('pending') }) : info && !info.syncReady ? t('syncOff') : '';
     $('syncAlert').textContent = alert;
     $('syncAlert').title = alert;
     $('syncAlert').hidden = !alert;
     $('syncNow').textContent = t(state.syncing ? 'syncing' : 'syncNow');
-    $('syncNow').disabled = state.syncing || !info?.sync.trigger;
+    $('syncNow').disabled = state.syncing || !info?.syncReady;
   }
   async function syncNow() {
     if (state.syncing) return;
     state.syncing = true;
     state.syncNote = null;
     renderSync();
-    try { await admin('/sync', {}); } catch (error) { state.syncNote = error.message === 'SYNC_BUSY' ? 'syncBusy' : 'syncFail'; }
+    try { await admin('/sync', {}); } catch (error) { state.syncNote = error.message === 'SYNC_BUSY' ? 'syncBusy' : error.message === 'SYNC_FAILED' ? null : 'syncFail'; }
     state.syncing = false;
     await refresh();
   }
@@ -203,14 +202,62 @@
   const facts = (prompt) => [['publicTopic', topicName(prompt.publicTopic)], ['topics', topicName(prompt.topic)], ['source', t(`source_${prompt.source}`)],
     ['sheetTag', prompt.tag || t('none')], ['riskLevel', t(`risk_${prompt.risk}`)]].flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)]);
 
+  /** Smart Dashboard: số tổng hợp từ D1 và tab thống kê. Không có tên dự án, địa chỉ hay mã Sheet. */
+  function dashboard() {
+    const { info, prompts } = state;
+    if (state.failed) return [el('p', { class: 'lead' }, t('loadFail'))];
+    if (!info || !prompts) return [el('p', { class: 'lead' }, t('loading'))];
+    const all = prompts.length;
+    const by = (test) => prompts.filter(test).length;
+    const percent = (n, total) => (total ? new Intl.NumberFormat(document.documentElement.lang, { style: 'percent', maximumFractionDigits: 1 }).format(n / total) : '0%');
+    const waiting = (prompt) => prompt.status === 'draft' || prompt.status === 'review_required';
+    const figure = (label, value, note) => el('div', { class: 'figure' }, el('span', {}, label), el('b', {}, String(value)), el('small', {}, note));
+    const table = (head, rows) => el('div', { class: 'table' }, el('table', {}, el('thead', {}, el('tr', {}, ...head.map((name) => el('th', {}, name)))),
+      el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((value) => el('td', {}, typeof value === 'number' ? new Intl.NumberFormat(document.documentElement.lang).format(value) : value)))))));
+    const bar = (n, total) => el('span', { class: 'share' }, el('meter', { min: 0, max: total || 1, value: n, 'aria-hidden': 'true' }), percent(n, total));
+    const metric = (group, key) => info.metrics.find((row) => row.grp === group && row.key === key)?.value;
+    const sheets = info.sources.filter((source) => source.kind === 'prompts');
+    const [read, failed] = ['total', 'failed'].map((name) => sheets.reduce((total, source) => total + source[name], 0));
+    const groups = info.metrics.filter((row) => row.grp === 'count' && row.key !== 'total');
+    return [
+      el('h2', {}, t('dashSources')),
+      el('div', { class: 'figures' }, figure(t('total'), all, '100%'), ...SOURCES.map((source) => { const n = by((prompt) => prompt.source === source); return figure(t(`source_${source}`), n, percent(n, all)); })),
+      el('h2', {}, t('dashStatus')),
+      el('div', { class: 'figures' }, ...['draft', 'review', 'approved', 'blocked'].map((view) => { const n = by((prompt) => prompt.status === VIEWS[view]); return figure(t(view), n, percent(n, all)); })),
+      el('h2', {}, t('dashMasking')),
+      el('div', { class: 'figures' }, figure(t('dashPassed'), percent(read - failed, read), `${read - failed} / ${read}`), figure(t('dashMasked'), percent(info.masked, all), `${info.masked} / ${all}`)),
+      el('h2', {}, t('dashTopics')),
+      table([t('fTopic'), t('total'), t('colShare'), t('approved'), t('colWaiting'), t('blocked')], state.topics.map((topic) => [topic, prompts.filter((prompt) => prompt.topic === topic.id)])
+        .filter(([, rows]) => rows.length).sort((a, b) => b[1].length - a[1].length)
+        .map(([topic, rows]) => [topicName(topic.id), rows.length, bar(rows.length, all), rows.filter((prompt) => prompt.status === 'approved').length, rows.filter(waiting).length, rows.filter((prompt) => prompt.status === 'blocked').length])),
+      el('h2', {}, t('dashSheet')),
+      el('div', { class: 'figures' }, figure(t('sheetTotal'), metric('summary', 'total') ?? '–', t('source_all_code')), figure(t('sheetApplied'), metric('summary', 'applied_percent') ?? '–', t('source_all_code'))),
+      table([t('fTopic'), t('total'), t('colShare'), t('colApplied'), t('colReady')], groups.map(({ key, value }) => [topicName(key), value, `${metric('share_percent', key) ?? 0}%`, metric('applied', key) ?? 0, metric('ready', key) ?? 0])),
+      el('h2', {}, t('dashSync')),
+      table([t('source'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), t('colWaiting')], info.sources.map((source) => [t(`source_${source.key}`), source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
+        source.inserted, source.updated, source.skipped, source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–'])),
+      el('h2', {}, t('dashTrend')),
+      table([t('colTime'), t('total'), t('colChange')], info.trend.map((row, index) => { const change = index + 1 < info.trend.length ? row.total - info.trend[index + 1].total : 0; return [clock(row.at), row.total, change > 0 ? `+${change}` : String(change)]; })),
+    ];
+  }
+
   function button(node, label, onclick) {
     node.hidden = !label;
     if (label) { node.textContent = t(label); node.onclick = onclick; node.disabled = state.busy; }
   }
   function renderNote() {
     const { prompt, rule } = state.open || {};
-    $('draft').hidden = Boolean(state.open);
-    $('detail').hidden = !state.open;
+    const board = !state.open && state.view === 'stats';
+    $('draft').hidden = Boolean(state.open) || board;
+    $('detail').hidden = !state.open && !board;
+    $('detail').classList.toggle('board', board);
+    if (board) {
+      button($('first'), null);
+      button($('second'), null);
+      $('barTitle').textContent = t('stats');
+      $('detail').replaceChildren(...dashboard());
+      return;
+    }
     $('barTitle').textContent = prompt ? t(`risk_${prompt.risk}`) : t(rule ? 'rules' : 'newPrompt');
     const note = state.message && el('p', { class: `notice${state.message.ok ? '' : ' warn'}`, role: 'status' }, state.message.text || t(state.message));
     if (prompt) {
@@ -281,7 +328,7 @@
   $('search').addEventListener('input', () => { state.query = $('search').value; state.shown = PAGE; $('list').scrollTop = 0; renderList(); });
   $('topicPick').onchange = () => { [state.source, state.topic] = $('topicPick').value.split('|').map((value) => value || null); go(state.view); };
   $('syncNow').onclick = syncNow;
-  $('compose').onclick = () => { state.open = null; showNote(); $('fTitle').focus(); };
+  $('compose').onclick = () => { if (state.view === 'stats') go('review'); state.open = null; showNote(); $('fTitle').focus(); };
   $('back').onclick = () => { $('app').dataset.view = 'list'; };
   $('signOut').onclick = async () => {
     try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }

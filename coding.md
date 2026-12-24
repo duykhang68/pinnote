@@ -51,6 +51,757 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-admin-smart-dashboard-va-sync-ngay--20261225-025527-a3c9030] Super Prompt Admin: Smart Dashboard và Sync ngay qua hai Apps Script
+<!-- coding-task id=super-prompt-admin-smart-dashboard-va-sync-ngay--20261225-025527-a3c9030 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 02:55:27 GMT+7 (2026-12-24T19:55:27.585Z)
+- **HEAD lúc ghi:** `a3c9030fa49a43027a889c648779b6c7ffe5fb49` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +282 / −108 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt Admin: Smart Dashboard and Sync now through two Apps Scripts
+- **VI:** Mỗi nguồn Sheet dùng secret riêng, không dùng chéo. Smart Dashboard tổng hợp nguồn, chủ đề, trạng thái duyệt, tỷ lệ che và xu hướng.
+- **EN:** Each Sheet source has its own secret with no crossover. Smart Dashboard sums up sources, topics, review status, masking and trend.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 4 |
+| M | `gas/README.md` | 20 | 12 |
+| M | `gas/super-prompt-sync.gs` | 19 | 13 |
+| M | `site/sp/admin.js` | 59 | 12 |
+| M | `site/sp/app.css` | 18 | 0 |
+| M | `site/sp/common.js` | 22 | 2 |
+| M | `tests/superPromptSync.test.mjs` | 73 | 27 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/superPromptAdmin.ts` | 6 | 3 |
+| M | `worker/superPromptSync.ts` | 57 | 31 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index ab17af0..7821826 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T19:32:31.592Z
++Last Synced At: 2026-12-24T19:55:11.884Z
+ Sync Mode: MANUAL
+-Commit SHA: e972f199c20c
++Commit SHA: a3c9030fa49a
+ Scope: LOCAL + GLOBAL
+-Content Hash: e21ca8c9a7ad249d
++Content Hash: ccf9001d1ea4fd27
+ 
+ ## ASCII Sitemap
+ 
+@@ -193,7 +193,7 @@ External pipelines
+   Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_
+   changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor
+   check-duplicate-txids.gs: checkDuplicateTxIds_
+-  super-prompt-sync.gs: doPost, setup, spCode_, spPost_, spProperty_, spSources_, spSync_, spSyncChanged, spSyncSource_
++  super-prompt-sync.gs: spCode_, spHandle, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_
+   GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)
+ 
+ Repository scripts
+diff --git a/gas/README.md b/gas/README.md
+index 99cba2d..cb97567 100644
+--- a/gas/README.md
++++ b/gas/README.md
+@@ -67,18 +67,26 @@ mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader nà
+ 
+ ## Super Prompt: đồng bộ 3 tab prompt gần thời gian thực (`super-prompt-sync.gs`)
+ 
+-Project Apps Script riêng, không gộp với `Code.gs`. Script gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có;
+-Worker khử dữ liệu trong bộ nhớ trước khi ghi. Mọi bản mới đều chờ duyệt.
++Dùng lại hai project Apps Script đang có. Mỗi project giữ chức năng ghi cũ và có thêm phần gửi thay đổi sang Worker:
++gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có. Worker khử dữ liệu trong bộ nhớ trước khi ghi.
+ 
+-1. Tạo project mới tại script.google.com, dán `super-prompt-sync.gs`.
+-2. **Script Properties**: `SP_SYNC_SECRET` (chuỗi ngẫu nhiên từ 32 ký tự) và `SP_SOURCES`:
+-   `{"ios":{"spreadsheetId":"...","gid":0},"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}`
+-3. Chạy `setup()` một lần. Script tự cài trigger khi Sheet thay đổi và trigger 5 phút
++| Project | Secret và địa chỉ trên Pages `pinnote` | Nguồn trong `SP_SOURCES` |
++|---|---|---|
++| Tab iOS | `SHIPKIT_SECRET_TOKEN`, `SHIPKIT_WEBHOOK_URL` | `ios` |
++| Tab code chung và thống kê | `PRM_SECRET_TOKEN`, `PRM_WEBHOOK_URL` | `all_code`, `smart_dashboard` |
++
++Làm trên **cả hai** project:
++
++1. Thêm file mới `super-prompt-sync`, dán nội dung `super-prompt-sync.gs`.
++2. Trong `doPost(e)` sẵn có, thêm dòng đầu tiên: `const sp = spHandle(e); if (sp) return sp;`
++3. **Script Properties**: `SP_SYNC_SECRET` (trùng secret trong bảng) và `SP_SOURCES`, ví dụ
++   `{"ios":{"spreadsheetId":"...","gid":0}}`.
++4. Chạy `spSetup()` một lần và cấp quyền. Hàm này cài trigger khi Sheet thay đổi và trigger 5 phút
+    (dòng do API ghi không kích hoạt trigger thay đổi, nên cần cả hai).
+-4. **Deploy → New deployment → Web app**, Execute as **Me**, Access **Anyone**. Người lạ gọi được địa chỉ này nhưng
+-   thiếu chữ ký thì script không làm gì.
+-5. Trên Pages `pinnote`: đặt secret `SUPER_PROMPT_SYNC_SECRET` (trùng `SP_SYNC_SECRET`) và
+-   `SUPER_PROMPT_SYNC_TRIGGER_URL` (địa chỉ `/exec`), rồi deploy lại. Thiếu secret thì endpoint trả 503.
++5. **Deploy → Manage deployments → Edit → New version → Deploy** để giữ nguyên địa chỉ `/exec`.
++
++Secret không được dùng chéo: Worker từ chối (401) nếu một project gửi nguồn của project kia.
+ 
+-**English:** a separate Apps Script project that sends only changed rows, signed with HMAC-SHA256. Set the two script
+-properties, run `setup()`, deploy as a web app, then set the two Pages secrets above and redeploy.
++**English:** add `super-prompt-sync.gs` to both existing Apps Script projects, call `spHandle(e)` first in the current
++`doPost`, set the two script properties, run `spSetup()`, and publish a new version of the existing deployment.
++Each project signs with its own secret and may only send its own sources.
+diff --git a/gas/super-prompt-sync.gs b/gas/super-prompt-sync.gs
+index 9b84103..3d66569 100644
+--- a/gas/super-prompt-sync.gs
++++ b/gas/super-prompt-sync.gs
+@@ -1,13 +1,15 @@
+ /**
+  * Super Prompt: gửi thay đổi từ Google Sheets sang shday.app (delta, có chữ ký HMAC).
+  *
+- * Cài đặt (làm một lần, xem gas/README.md):
+- *   1. Tạo project Apps Script riêng, dán file này.
++ * Thêm file này vào CẢ HAI project Apps Script đang có (xem gas/README.md):
++ *   1. Thêm một dòng đầu tiên trong hàm doPost(e) sẵn có, phần còn lại giữ nguyên:
++ *        const sp = spHandle(e); if (sp) return sp;
+  *   2. Project Settings > Script Properties, thêm:
+- *        SP_SYNC_SECRET  chuỗi ngẫu nhiên từ 32 ký tự, trùng với secret SUPER_PROMPT_SYNC_SECRET của Pages
+- *        SP_SOURCES      {"ios":{"spreadsheetId":"...","gid":0},"all_code":{...},"smart_dashboard":{...}}
+- *   3. Chạy hàm setup() và cấp quyền.
+- *   4. Deploy > New deployment > Web app (Execute as: Me, Access: Anyone); địa chỉ /exec là SUPER_PROMPT_SYNC_TRIGGER_URL.
++ *        SP_SYNC_SECRET  trùng SHIPKIT_SECRET_TOKEN (project tab iOS) hoặc PRM_SECRET_TOKEN (project còn lại)
++ *        SP_SOURCES      {"ios":{"spreadsheetId":"...","gid":0}}
++ *                        hoặc {"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}
++ *   3. Chạy hàm spSetup() và cấp quyền.
++ *   4. Deploy > Manage deployments > Edit > New version, để giữ nguyên địa chỉ /exec.
+  *
+  * Không ghi secret hay Sheet ID vào file này: repo công khai.
+  * Sends only changed rows; never logs row content.
+@@ -20,8 +22,7 @@ const SP_COLUMNS = { ios: [0, 1, 2, 3, 4, 5, 6], all_code: [0, 1, 2, 3, 5, 7] };
+ const SP_REQUIRED = { ios: [3, 4], all_code: [3, 7] };
+ 
+ /** Cài trigger: chạy ngay khi có người sửa Sheet, và mỗi 5 phút để bắt các dòng do API hoặc script ghi. */
+-function setup() {
+-  spSources_();
++function spSetup() {
+   spProperty_('SP_SYNC_SECRET');
+   ScriptApp.getProjectTriggers().forEach((trigger) => {
+     if (trigger.getHandlerFunction() === 'spSyncChanged') ScriptApp.deleteTrigger(trigger);
+@@ -37,11 +38,14 @@ function spSyncChanged() {
+   spSync_(false);
+ }
+ 
+-/** Nút "Sync ngay" trên trang quản trị gọi vào đây. */
+-function doPost(event) {
++/** Nút "Sync ngay" trên trang quản trị. Trả null khi yêu cầu không phải của Super Prompt, để doPost cũ xử lý tiếp. */
++function spHandle(event) {
++  let request = null;
++  try { request = JSON.parse(event.postData.contents); } catch (error) { return null; }
++  if (!request || request.action !== 'super-prompt-sync') return null;
+   let ok = false;
+   try {
+-    const { ts, sig } = JSON.parse(event.postData.contents);
++    const { ts, sig } = request;
+     const store = PropertiesService.getScriptProperties();
+     const fresh = /^\d{13}$/.test(ts) && Math.abs(Date.now() - Number(ts)) < 300000 && Number(ts) > Number(store.getProperty('SP_LAST_TRIGGER') || 0);
+     if (fresh && sig === spHmac_('trigger.' + ts)) {
+@@ -51,7 +55,7 @@ function doPost(event) {
+   } catch (error) {
+     console.error('Super Prompt sync: ' + spCode_(error));
+   }
+-  return ContentService.createTextOutput(JSON.stringify({ ok })).setMimeType(ContentService.MimeType.JSON);
++  return ContentService.createTextOutput(JSON.stringify({ superPrompt: true, ok })).setMimeType(ContentService.MimeType.JSON);
+ }
+ 
+ function spSync_(force) {
+@@ -119,7 +123,9 @@ function spProperty_(name) {
+ }
+ function spSources_() {
+   const sources = JSON.parse(spProperty_('SP_SOURCES'));
+-  if (['ios', 'all_code', 'smart_dashboard'].some((key) => !sources[key] || !sources[key].spreadsheetId || typeof sources[key].gid !== 'number')) throw new Error('SP_BAD_SOURCES');
++  const entries = Object.entries(sources);
++  const valid = ([key, source]) => ['ios', 'all_code', 'smart_dashboard'].includes(key) && source.spreadsheetId && typeof source.gid === 'number';
++  if (!entries.length || !entries.every(valid)) throw new Error('SP_BAD_SOURCES');
+   return sources;
+ }
+ /** Chỉ ghi mã lỗi của chính script; lỗi khác có thể chứa Sheet ID. */
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index 9f22cbe..c0d98f8 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -47,7 +47,7 @@
+       let rows = [];
+       if (view === 'plans') rows = (await api('/catalog')).plans;
+       else if (view === 'rules') rows = (await admin('/rules')).rules;
+-      else if (view === 'stats') { await loadInfo(); rows = [state.info]; }
++      else if (view === 'stats') { await loadInfo(); rows = [state.info]; if (mine === turn && !state.open) renderNote(); }
+       if (mine !== turn) return;
+       state.rows = rows;
+     } catch {
+@@ -78,8 +78,7 @@
+     if (view === 'stats') {
+       const [data] = rows;
+       return [item(t('rentals'), String(data.activeRentals)),
+-        ...data.sources.map((source) => item(t(`source_${source.key}`), source.syncedAt ? t('syncLine', { t: clock(source.syncedAt), i: source.inserted, u: source.updated, s: source.skipped }) : t('syncNever'))),
+-        ...data.metrics.filter((metric) => metric.grp === 'summary').map((metric) => item(metric.key === 'total' ? t('sheetTotal') : metric.key === 'applied_percent' ? t('sheetApplied') : topicName(metric.key), String(metric.value)))];
++        ...data.sources.map((source) => item(t(`source_${source.key}`), source.syncedAt ? t('syncLine', { t: clock(source.syncedAt), i: source.inserted, u: source.updated, s: source.skipped }) : t('syncNever')))];
+     }
+     if (view === 'rules') {
+       return [el('button', { type: 'button', class: 'more', onclick: () => openRule(null) }, t('newRule')),
+@@ -98,7 +97,7 @@
+     prompt.tag ? el('span', { class: 'from' }, prompt.tag) : null);
+   function renderList() {
+     $('listTitle').textContent = t(state.view);
+-    $('filter').hidden = !VIEWS[state.view];
++    $('filter').classList.toggle('off', !VIEWS[state.view]);
+     $('list').replaceChildren(...listRows());
+   }
+   /** Đếm theo nguồn và chủ đề trong trạng thái đang mở: Map nguồn → Map chủ đề → số bản. */
+@@ -149,14 +148,14 @@
+     state.open = null;
+     state.message = null;
+     state.shown = PAGE;
+-    $('app').dataset.view = 'list';
++    $('app').dataset.view = view === 'stats' ? 'note' : 'list';
+     $('list').scrollTop = 0;
+     renderNav();
+     renderNote();
+     void load();
+   }
+ 
+-  const ERRORS = { RULES_EMPTY: 'syncRules', SANITIZE_FAILED: 'syncMasking' };
++  const ERRORS = { RULES_EMPTY: 'syncRules', SANITIZE_FAILED: 'syncMasking', SCRIPT_NOT_READY: 'syncScript' };
+   function renderSync() {
+     const { info } = state;
+     const sheets = (info?.sources || []).filter((source) => source.syncedAt);
+@@ -165,19 +164,19 @@
+       : t('syncLine', { t: clock(Math.max(...sheets.map((source) => source.syncedAt))), i: add('inserted'), u: add('updated'), s: add('skipped') });
+     const error = info?.sources.find((source) => source.error)?.error;
+     const alert = state.syncNote ? t(state.syncNote) : error ? t(ERRORS[error] || 'syncFail', { n: add('failed') })
+-      : info && add('pending') > 0 && !state.syncing ? t('syncPartial', { n: add('pending') }) : info && !info.sync.trigger ? t('syncOff') : '';
++      : info && add('pending') > 0 && !state.syncing ? t('syncPartial', { n: add('pending') }) : info && !info.syncReady ? t('syncOff') : '';
+     $('syncAlert').textContent = alert;
+     $('syncAlert').title = alert;
+     $('syncAlert').hidden = !alert;
+     $('syncNow').textContent = t(state.syncing ? 'syncing' : 'syncNow');
+-    $('syncNow').disabled = state.syncing || !info?.sync.trigger;
++    $('syncNow').disabled = state.syncing || !info?.syncReady;
+   }
+   async function syncNow() {
+     if (state.syncing) return;
+     state.syncing = true;
+     state.syncNote = null;
+     renderSync();
+-    try { await admin('/sync', {}); } catch (error) { state.syncNote = error.message === 'SYNC_BUSY' ? 'syncBusy' : 'syncFail'; }
++    try { await admin('/sync', {}); } catch (error) { state.syncNote = error.message === 'SYNC_BUSY' ? 'syncBusy' : error.message === 'SYNC_FAILED' ? null : 'syncFail'; }
+     state.syncing = false;
+     await refresh();
+   }
+@@ -203,14 +202,62 @@
+   const facts = (prompt) => [['publicTopic', topicName(prompt.publicTopic)], ['topics', topicName(prompt.topic)], ['source', t(`source_${prompt.source}`)],
+     ['sheetTag', prompt.tag || t('none')], ['riskLevel', t(`risk_${prompt.risk}`)]].flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)]);
+ 
++  /** Smart Dashboard: số tổng hợp từ D1 và tab thống kê. Không có tên dự án, địa chỉ hay mã Sheet. */
++  function dashboard() {
++    const { info, prompts } = state;
++    if (state.failed) return [el('p', { class: 'lead' }, t('loadFail'))];
++    if (!info || !prompts) return [el('p', { class: 'lead' }, t('loading'))];
++    const all = prompts.length;
++    const by = (test) => prompts.filter(test).length;
++    const percent = (n, total) => (total ? new Intl.NumberFormat(document.documentElement.lang, { style: 'percent', maximumFractionDigits: 1 }).format(n / total) : '0%');
++    const waiting = (prompt) => prompt.status === 'draft' || prompt.status === 'review_required';
++    const figure = (label, value, note) => el('div', { class: 'figure' }, el('span', {}, label), el('b', {}, String(value)), el('small', {}, note));
++    const table = (head, rows) => el('div', { class: 'table' }, el('table', {}, el('thead', {}, el('tr', {}, ...head.map((name) => el('th', {}, name)))),
++      el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((value) => el('td', {}, typeof value === 'number' ? new Intl.NumberFormat(document.documentElement.lang).format(value) : value)))))));
++    const bar = (n, total) => el('span', { class: 'share' }, el('meter', { min: 0, max: total || 1, value: n, 'aria-hidden': 'true' }), percent(n, total));
++    const metric = (group, key) => info.metrics.find((row) => row.grp === group && row.key === key)?.value;
++    const sheets = info.sources.filter((source) => source.kind === 'prompts');
++    const [read, failed] = ['total', 'failed'].map((name) => sheets.reduce((total, source) => total + source[name], 0));
++    const groups = info.metrics.filter((row) => row.grp === 'count' && row.key !== 'total');
++    return [
++      el('h2', {}, t('dashSources')),
++      el('div', { class: 'figures' }, figure(t('total'), all, '100%'), ...SOURCES.map((source) => { const n = by((prompt) => prompt.source === source); return figure(t(`source_${source}`), n, percent(n, all)); })),
++      el('h2', {}, t('dashStatus')),
++      el('div', { class: 'figures' }, ...['draft', 'review', 'approved', 'blocked'].map((view) => { const n = by((prompt) => prompt.status === VIEWS[view]); return figure(t(view), n, percent(n, all)); })),
++      el('h2', {}, t('dashMasking')),
++      el('div', { class: 'figures' }, figure(t('dashPassed'), percent(read - failed, read), `${read - failed} / ${read}`), figure(t('dashMasked'), percent(info.masked, all), `${info.masked} / ${all}`)),
++      el('h2', {}, t('dashTopics')),
++      table([t('fTopic'), t('total'), t('colShare'), t('approved'), t('colWaiting'), t('blocked')], state.topics.map((topic) => [topic, prompts.filter((prompt) => prompt.topic === topic.id)])
++        .filter(([, rows]) => rows.length).sort((a, b) => b[1].length - a[1].length)
++        .map(([topic, rows]) => [topicName(topic.id), rows.length, bar(rows.length, all), rows.filter((prompt) => prompt.status === 'approved').length, rows.filter(waiting).length, rows.filter((prompt) => prompt.status === 'blocked').length])),
++      el('h2', {}, t('dashSheet')),
++      el('div', { class: 'figures' }, figure(t('sheetTotal'), metric('summary', 'total') ?? '–', t('source_all_code')), figure(t('sheetApplied'), metric('summary', 'applied_percent') ?? '–', t('source_all_code'))),
++      table([t('fTopic'), t('total'), t('colShare'), t('colApplied'), t('colReady')], groups.map(({ key, value }) => [topicName(key), value, `${metric('share_percent', key) ?? 0}%`, metric('applied', key) ?? 0, metric('ready', key) ?? 0])),
++      el('h2', {}, t('dashSync')),
++      table([t('source'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), t('colWaiting')], info.sources.map((source) => [t(`source_${source.key}`), source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
++        source.inserted, source.updated, source.skipped, source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–'])),
++      el('h2', {}, t('dashTrend')),
++      table([t('colTime'), t('total'), t('colChange')], info.trend.map((row, index) => { const change = index + 1 < info.trend.length ? row.total - info.trend[index + 1].total : 0; return [clock(row.at), row.total, change > 0 ? `+${change}` : String(change)]; })),
++    ];
++  }
++
+   function button(node, label, onclick) {
+     node.hidden = !label;
+     if (label) { node.textContent = t(label); node.onclick = onclick; node.disabled = state.busy; }
+   }
+   function renderNote() {
+     const { prompt, rule } = state.open || {};
+-    $('draft').hidden = Boolean(state.open);
+-    $('detail').hidden = !state.open;
++    const board = !state.open && state.view === 'stats';
++    $('draft').hidden = Boolean(state.open) || board;
++    $('detail').hidden = !state.open && !board;
++    $('detail').classList.toggle('board', board);
++    if (board) {
++      button($('first'), null);
++      button($('second'), null);
++      $('barTitle').textContent = t('stats');
++      $('detail').replaceChildren(...dashboard());
++      return;
++    }
+     $('barTitle').textContent = prompt ? t(`risk_${prompt.risk}`) : t(rule ? 'rules' : 'newPrompt');
+     const note = state.message && el('p', { class: `notice${state.message.ok ? '' : ' warn'}`, role: 'status' }, state.message.text || t(state.message));
+     if (prompt) {
+@@ -281,7 +328,7 @@
+   $('search').addEventListener('input', () => { state.query = $('search').value; state.shown = PAGE; $('list').scrollTop = 0; renderList(); });
+   $('topicPick').onchange = () => { [state.source, state.topic] = $('topicPick').value.split('|').map((value) => value || null); go(state.view); };
+   $('syncNow').onclick = syncNow;
+-  $('compose').onclick = () => { state.open = null; showNote(); $('fTitle').focus(); };
++  $('compose').onclick = () => { if (state.view === 'stats') go('review'); state.open = null; showNote(); $('fTitle').focus(); };
+   $('back').onclick = () => { $('app').dataset.view = 'list'; };
+   $('signOut').onclick = async () => {
+     try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
+diff --git a/site/sp/app.css b/site/sp/app.css
+index 8f4f253..992b6f7 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -92,6 +92,8 @@ div.item:hover { background: var(--bg); }
+ .filter { flex: none; height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+ .filter input, .filter select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cfcfcf; background: var(--bg); }
+ .filter select { display: none; }
++/* Giữ chỗ để danh sách không xê dịch khi đổi mục. */
++.filter.off { visibility: hidden; }
+ details summary { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; cursor: pointer; font-weight: 600; list-style: none; }
+ details summary::-webkit-details-marker { display: none; }
+ details summary::before { content: "›"; flex: none; width: 10px; color: var(--muted); }
+@@ -103,6 +105,22 @@ details .nav button { padding-left: 34px; }
+ .tags .tag { flex: none; }
+ .badge { flex: none; padding: 0 6px; background: var(--select); color: #00661b; line-height: 18px; }
+ .from { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
++.page.board { max-width: 960px; }
++.board h2:first-child { margin-top: 0; }
++.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 12px; border: solid var(--line); border-width: 1px 0 0 1px; }
++.figure { min-width: 0; padding: 14px 16px; border: solid var(--line); border-width: 0 1px 1px 0; }
++.figure span, .figure small { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
++.figure b { display: block; font-size: 28px; line-height: 1.3; font-variant-numeric: tabular-nums; }
++.table { margin-top: 12px; overflow-x: auto; border-top: 1px solid var(--line); }
++.table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
++.table th, .table td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
++.table th { background: var(--side); color: var(--muted); font-size: 13px; font-weight: 600; }
++.table th:first-child, .table td:first-child { text-align: left; }
++.share { display: grid; grid-template-columns: 90px 52px; align-items: center; justify-content: end; }
++.share meter { width: 90px; height: 8px; border: 0; background: #ececec; }
++.share meter::-webkit-meter-bar { height: 8px; border: 0; background: #ececec; }
++.share meter::-webkit-meter-optimum-value { background: var(--accent); }
++.share meter::-moz-meter-bar { background: var(--accent); }
+ .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 24px 0 0; }
+ .facts dt { color: var(--muted); }
+ .facts dd { margin: 0; overflow-wrap: anywhere; }
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 80a2791..d242b33 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -46,7 +46,7 @@ window.SP = (() => {
+     // Trang quản trị
+     manage: ['Manage', 'Quản lý'],
+     plans: ['Polar hour plans', 'Gói giờ Polar'],
+-    stats: ['Sources and rentals', 'Nguồn và lượt thuê'],
++    stats: ['Smart Dashboard', 'Smart Dashboard'],
+     draft: ['Low-risk drafts', 'Bản nháp sạch'],
+     review: ['Waiting for review', 'Chờ duyệt'],
+     source_ios: ['iOS prompts', 'Prompt iOS'],
+@@ -67,7 +67,27 @@ window.SP = (() => {
+     syncing: ['Syncing…', 'Đang đồng bộ…'],
+     syncLine: ['Last sync {t}: {i} new, {u} updated, {s} skipped', 'Đồng bộ lúc {t}: {i} mới, {u} cập nhật, {s} bỏ qua'],
+     syncNever: ['Not synced yet', 'Chưa đồng bộ lần nào'],
+-    syncOff: ['Sync now is not set up. Add the sync secret and Apps Script address in Cloudflare.', 'Chưa cài Sync ngay. Hãy thêm secret đồng bộ và địa chỉ Apps Script trong Cloudflare.'],
++    syncOff: ['Cloudflare is missing a sync secret or Apps Script address.', 'Cloudflare còn thiếu secret đồng bộ hoặc địa chỉ Apps Script.'],
++    syncScript: ['Apps Script does not have the sync code yet. Follow gas/README.md.', 'Apps Script chưa có mã đồng bộ. Hãy làm theo gas/README.md.'],
++    dashSources: ['Prompts by source', 'Prompt theo nguồn'],
++    dashStatus: ['Review status', 'Trạng thái kiểm duyệt'],
++    dashTopics: ['Topics', 'Phân bố theo chủ đề'],
++    dashSheet: ['Groups in the Sheet', 'Nhóm phân loại trong Sheet'],
++    dashSync: ['Latest sync', 'Lần đồng bộ gần nhất'],
++    dashTrend: ['Sheet total over time', 'Tổng prompt trong Sheet theo thời gian'],
++    dashMasking: ['Masking', 'Che dữ liệu'],
++    dashPassed: ['Passed the masking filter', 'Đã qua bộ che dữ liệu'],
++    dashMasked: ['Had private values, now masked', 'Có dữ liệu riêng, đã che'],
++    total: ['Total', 'Tổng'],
++    colShare: ['Share', 'Tỷ trọng'],
++    colWaiting: ['Waiting', 'Chờ duyệt'],
++    colApplied: ['Applied', 'Đã áp dụng'],
++    colReady: ['Ready to run', 'Sẵn sàng chạy'],
++    colNew: ['New', 'Mới'],
++    colUpdated: ['Updated', 'Cập nhật'],
++    colSkipped: ['Skipped', 'Bỏ qua'],
++    colTime: ['Time', 'Thời điểm'],
++    colChange: ['Change', 'Thay đổi'],
+     syncFail: ['The last sync failed. Try again.', 'Lần đồng bộ gần nhất bị lỗi. Hãy thử lại.'],
+     syncRules: ['Sync stopped: there are no masking rules.', 'Đã dừng đồng bộ: chưa có luật che dữ liệu.'],
+     syncMasking: ['{n} rows could not be masked, so they were not saved.', '{n} dòng không che được nên chưa lưu.'],
+diff --git a/tests/superPromptSync.test.mjs b/tests/superPromptSync.test.mjs
+index 28694d0..fd44466 100644
+--- a/tests/superPromptSync.test.mjs
++++ b/tests/superPromptSync.test.mjs
+@@ -8,7 +8,9 @@ import { superPromptAdminApi } from '../worker/superPromptAdmin.ts';
+ import { SYNC_PATH, superPromptSync, topicOf, topicSlugOf } from '../worker/superPromptSync.ts';
+ 
+ // Mọi tên và khóa đều bịa ra cho test. Apps Script thật (gas/super-prompt-sync.gs) chạy trong vm.
+-const SECRET = randomBytes(24).toString('hex');
++const IOS_SECRET = randomBytes(16).toString('hex');
++const SECRET = randomBytes(16).toString('hex');
++const IOS_TRIGGER = 'https://script.google.com/macros/s/iOS-123/exec';
+ const TRIGGER = 'https://script.google.com/macros/s/AbC-123/exec';
+ const LONG = 'Viết lại phần kiểm tra dữ liệu đầu vào cho rõ ràng và có test đi kèm. '.repeat(8);
+ const GAS = readFileSync(new URL('../gas/super-prompt-sync.gs', import.meta.url), 'utf8');
+@@ -29,7 +31,7 @@ function setup(t, env = {}) {
+     all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
+     run: async () => sqlite.prepare(sql).run(...values),
+   });
+-  const full = { PINNOTE_DB: { prepare: (sql) => statement(sql) }, SUPER_PROMPT_SYNC_SECRET: SECRET, SUPER_PROMPT_SYNC_TRIGGER_URL: TRIGGER, ...env };
++  const full = { PINNOTE_DB: { prepare: (sql) => statement(sql) }, SHIPKIT_SECRET_TOKEN: IOS_SECRET, SHIPKIT_WEBHOOK_URL: IOS_TRIGGER, PRM_SECRET_TOKEN: SECRET, PRM_WEBHOOK_URL: TRIGGER, ...env };
+   const post = async (payload, { ts = String(++clock), secret = SECRET, sign = (text) => createHmac('sha256', secret).update(text).digest('hex'), body = JSON.stringify(payload), headers } = {}) => {
+     const res = await superPromptSync(new Request(`https://shday.app${SYNC_PATH}`, { method: 'POST', body, headers: headers ?? { 'x-sp-timestamp': ts, 'x-sp-signature': sign(`sync.${ts}.${body}`) } }), full);
+     const text = await res.text();
+@@ -50,9 +52,14 @@ function setup(t, env = {}) {
+  * Chạy Apps Script thật với dịch vụ Google giả. UrlFetchApp đồng bộ, Worker bất đồng bộ,
+  * nên các yêu cầu được gom lại rồi phát lại: chạy script tới khi mọi phản hồi đã có.
+  */
+-async function runScript(world, sheets, call = (gas) => gas.spSync_(true)) {
++async function runScript(world, sheets, call) {
++  const ios = await runProject(world, sheets, call, IOS_SECRET, { ios: { spreadsheetId: 'A', gid: 7 } });
++  const main = await runProject(world, sheets, call, SECRET, { all_code: { spreadsheetId: 'B', gid: 0 }, smart_dashboard: { spreadsheetId: 'B', gid: 9 } });
++  return { result: ios.result && main.result, requests: [...ios.requests, ...main.requests] };
++}
++async function runProject(world, sheets, call = (gas) => gas.spSync_(true), secret, sources) {
+   const answers = [];
+-  const store = { SP_SYNC_SECRET: SECRET, SP_SOURCES: JSON.stringify({ ios: { spreadsheetId: 'A', gid: 7 }, all_code: { spreadsheetId: 'B', gid: 0 }, smart_dashboard: { spreadsheetId: 'B', gid: 9 } }) };
++  const store = { SP_SYNC_SECRET: secret, SP_SOURCES: JSON.stringify(sources) };
+   const requests = [];
+   for (;;) {
+     let at = 0;
+@@ -114,7 +121,7 @@ test('từ chối khi thiếu cấu hình, thiếu hoặc sai chữ ký, quá gi
+   assert.equal((await world.post(good, { sign: () => createHmac('sha256', SECRET).update('khác').digest('hex') })).status, 401);
+   assert.equal((await world.post(good, { sign: () => 'zz' })).status, 401);
+   assert.equal(world.source().sync_cursor, 0);
+-  for (const bad of [undefined, '', 'ngan']) assert.equal((await setup(t, { SUPER_PROMPT_SYNC_SECRET: bad }).post(good)).status, 503);
++  for (const bad of [undefined, '', 'ngan']) assert.equal((await setup(t, { PRM_SECRET_TOKEN: bad }).post(good)).status, 503);
+ });
+ 
+ test('gửi lại yêu cầu cũ đúng chữ ký vẫn bị từ chối; nguồn và nội dung lạ bị từ chối', async (t) => {
+@@ -123,11 +130,11 @@ test('gửi lại yêu cầu cũ đúng chữ ký vẫn bị từ chối; nguồ
+   const ts = '1800000000001';
+   assert.equal((await post(good, { ts })).status, 200);
+   assert.equal((await post(good, { ts })).status, 409);
+-  assert.equal((await post({ ...good, source: 'general' })).status, 400);
+-  assert.equal((await post({ ...good, source: 'constructor' })).status, 400);
++  assert.equal((await post({ ...good, source: 'general' })).status, 401);
++  assert.equal((await post({ ...good, source: 'constructor' })).status, 401);
+   assert.equal((await post({ ...good, hashes: [] })).status, 400);
+   assert.equal((await post({ source: 'all_code', action: 'rows', rows: Array(11).fill([]) })).status, 400);
+-  assert.equal((await post(null, { body: 'không phải json' })).status, 400);
++  assert.equal((await post(null, { body: 'không phải json' })).status, 401);
+ });
+ 
+ test('Apps Script thật → Worker: khử trước khi ghi, lần sau chỉ gửi dòng đổi', async (t) => {
+@@ -184,29 +191,68 @@ test('không có luật che thì dừng và báo lỗi; lần đồng bộ dở
+   assert.ok(!/locator|cursor|spreadsheet/i.test(text));
+ });
+ 
+-test('nút Sync ngay: gọi Apps Script bằng chữ ký riêng, có giờ nghỉ, báo lỗi, đóng khi chưa cấu hình', async (t) => {
++test('mỗi nguồn chỉ nhận secret của mình', async (t) => {
++  const { post, source } = setup(t);
++  const ask = (name) => ({ source: name, action: 'manifest', hashes: ['a'.repeat(64)] });
++  assert.equal((await post(ask('ios'), { secret: SECRET })).status, 401);
++  assert.equal((await post(ask('all_code'), { secret: IOS_SECRET })).status, 401);
++  assert.equal((await post({ source: 'smart_dashboard', action: 'rows', rows: DASH }, { secret: IOS_SECRET })).status, 401);
++  assert.deepEqual(['ios', 'general', 'dashboard'].map((id) => source(id).sync_cursor), [0, 0, 0]);
++  assert.equal((await post(ask('ios'), { secret: IOS_SECRET })).status, 200);
++  assert.equal((await post(ask('all_code'))).status, 200);
++});
++
++test('nút Sync ngay: gọi cả hai Apps Script bằng chữ ký riêng, không gửi secret, có giờ nghỉ, báo đúng nguồn lỗi', async (t) => {
+   const world = setup(t);
+   const calls = [];
+-  let reply = { ok: true };
+-  t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, JSON.parse(init.body)]); return Response.json(reply); });
++  let replies = {};
++  t.mock.method(globalThis, 'fetch', async (url, init) => { calls.push([url, init.body]); return Response.json(replies[url] ?? { superPrompt: true, ok: true }); });
+   assert.equal((await world.admin('/sync', {})).status, 200);
+-  const [url, { ts, sig }] = calls[0];
+-  assert.equal(url, TRIGGER);
+-  assert.equal(sig, createHmac('sha256', SECRET).update(`trigger.${ts}`).digest('hex'));
++  assert.deepEqual(calls.map(([url]) => url), [IOS_TRIGGER, TRIGGER]);
++  for (const [index, secret] of [IOS_SECRET, SECRET].entries()) {
++    const { action, ts, sig } = JSON.parse(calls[index][1]);
++    assert.equal(action, 'super-prompt-sync');
++    assert.equal(sig, createHmac('sha256', secret).update(`trigger.${ts}`).digest('hex'));
++    assert.ok(!calls[index][1].includes(secret));
++  }
+   assert.equal((await world.admin('/sync', {})).status, 429);
+   world.tick(31_000);
+-  reply = { ok: false };
++  // Script cũ chưa có phần đồng bộ trả lời như thế này.
++  replies = { [IOS_TRIGGER]: { ok: false, error: 'Unauthorized' }, [TRIGGER]: { superPrompt: true, ok: false } };
+   assert.equal((await world.admin('/sync', {})).status, 502);
+-  assert.equal(world.source().last_error, 'TRIGGER_FAILED');
+-  assert.equal((await setup(t, { SUPER_PROMPT_SYNC_TRIGGER_URL: 'https://evil.example/exec' }).admin('/sync', {})).status, 503);
+-
+-  // Phía Apps Script: đúng chữ ký thì chạy, sai chữ ký thì không gửi gì.
+-  const event = (body) => (gas) => JSON.parse(gas.doPost({ postData: { contents: JSON.stringify(body) } }).text).ok;
+-  const live = setup(t);
+-  const stamp = String(Date.now());
+-  const signed = { ts: stamp, sig: createHmac('sha256', SECRET).update(`trigger.${stamp}`).digest('hex') };
+-  assert.equal((await runScript(live, rows(prompt(1, 'UI & UX', 'Một', LONG)), event(signed))).result, true);
+-  const denied = await runScript(live, rows(), event({ ...signed, sig: 'sai' }));
+-  assert.equal(denied.result, false);
+-  assert.equal(denied.requests.length, 0);
++  assert.deepEqual(['ios', 'general', 'dashboard'].map((id) => world.source(id).last_error), ['SCRIPT_NOT_READY', 'TRIGGER_FAILED', 'TRIGGER_FAILED']);
++  for (const env of [{ PRM_WEBHOOK_URL: 'https://evil.example/exec' }, { SHIPKIT_SECRET_TOKEN: '' }]) {
++    const closed = setup(t, env);
++    assert.equal((await closed.admin('/sync', {})).status, 503);
++    assert.equal((await closed.admin('/overview')).data.syncReady, false);
++  }
++});
++
++test('phía Apps Script: đúng chữ ký thì chạy, sai thì không gửi gì, yêu cầu khác trả về cho doPost cũ', async (t) => {
++  const world = setup(t);
++  const event = (body) => (gas) => { const out = gas.spHandle({ postData: { contents: JSON.stringify(body) } }); return out && JSON.parse(out.text); };
++  const main = { all_code: { spreadsheetId: 'B', gid: 0 } };
++  const ts = String(Date.now());
++  const signed = { action: 'super-prompt-sync', ts, sig: createHmac('sha256', SECRET).update(`trigger.${ts}`).digest('hex') };
++  const sheets = rows(prompt(1, 'UI & UX', 'Một', LONG));
++  assert.deepEqual((await runProject(world, sheets, event(signed), SECRET, main)).result, { superPrompt: true, ok: true });
++  assert.equal(world.count(), 1);
++  const denied = await runProject(world, sheets, event({ ...signed, sig: 'sai' }), SECRET, main);
++  assert.deepEqual([denied.result, denied.requests.length], [{ superPrompt: true, ok: false }, 0]);
++  assert.equal((await runProject(world, sheets, event({ token: 'x', rows: [] }), SECRET, main)).result, null);
++});
++
++test('số liệu Smart Dashboard: tỷ lệ che, xu hướng, không lộ vị trí Sheet hay tên riêng', async (t) => {
++  const world = setup(t);
++  const list = [prompt(1, 'UI & UX', 'Sửa Acme Notes', `${LONG} Acme Notes`), prompt(2, 'UI & UX', 'Sạch', LONG.replaceAll('test', 'bài'))];
++  const board = (total) => ({ ...rows(...list), dash: [['', 'Tổng số prompt', 'Skill & Governance', 'UI & UX'], ['', String(total), '9', '57'], ...DASH] });
++  await runScript(world, board(700));
++  world.tick(60_000);
++  await runScript(world, board(703));
++  const { data, text } = await world.admin('/overview');
++  assert.equal(data.syncReady, true);
++  assert.equal(data.masked, 1);
++  assert.deepEqual(data.trend.map((row) => row.total), [703, 700]);
++  assert.ok(!/acme|spreadsheet|locator|script\.google|gid/i.test(text));
++  for (const secret of [SECRET, IOS_SECRET]) assert.ok(!text.includes(secret));
+ });
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 99b0846..6be29a3 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T19:32:31.592Z",
++  "generatedAt": "2026-12-24T19:55:11.884Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "e972f199c20c",
+-  "contentHash": "e21ca8c9a7ad249d"
++  "commitSha": "a3c9030fa49a",
++  "contentHash": "ccf9001d1ea4fd27"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T19:32:31.592Z\nSync Mode: MANUAL\nCommit SHA: e972f199c20c\nScope: LOCAL + GLOBAL\nContent Hash: e21ca8c9a7ad249d\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: doPost, setup, spCode_, spPost_, spProperty_, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T19:55:11.884Z\nSync Mode: MANUAL\nCommit SHA: a3c9030fa49a\nScope: LOCAL + GLOBAL\nContent Hash: ccf9001d1ea4fd27\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spHandle, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs\n```\n";
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 305f53e..c7d5fa8 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -8,7 +8,7 @@
+  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
+  */
+ import { type Database, fail, json, nowSec } from './superPrompt.ts';
+-import { type SyncEnv, syncState, triggerSync } from './superPromptSync.ts';
++import { type SyncEnv, syncReady, triggerSync } from './superPromptSync.ts';
+ import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
+ 
+ const PREFIX = '/super-prompt-admin/api';
+@@ -38,15 +38,18 @@ const STATUS = `CASE WHEN p.publish_status = 'review_required' AND p.risk_level
+ 
+ async function overview(db: Database, env: SyncEnv): Promise<Response> {
+   const now = nowSec();
+-  const [sources, topics, metrics, rentals] = await Promise.all([
++  const [sources, topics, metrics, rentals, masked, trend] = await Promise.all([
+     db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
+       last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
+     db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
+     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
+       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
+     db.prepare("SELECT COUNT(DISTINCT session_hash) AS n FROM rental_sessions WHERE status = 'paid' AND expires_at > ?").bind(now).first<{ n: number }>(),
++    db.prepare("SELECT COUNT(*) AS n FROM prompts WHERE placeholders_json <> '[]'").bind().first<{ n: number }>(),
++    db.prepare(`SELECT at, total FROM (SELECT captured_at AS at, metric_value AS total, LAG(metric_value) OVER (ORDER BY captured_at) AS before
++      FROM prompt_dashboard_snapshots WHERE metric_group = 'summary' AND metric_key = 'total') WHERE before IS NOT total ORDER BY at DESC LIMIT 12`).all(),
+   ]);
+-  return json({ ok: true, sync: syncState(env), sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
++  return json({ ok: true, syncReady: syncReady(env), masked: masked?.n ?? 0, trend: trend.results, sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
+ }
+ 
+ /** Danh mục đầy đủ (không có nội dung prompt). Trang quản trị tự lọc và đếm để số luôn khớp danh sách. */
+diff --git a/worker/superPromptSync.ts b/worker/superPromptSync.ts
+index 52e0c6a..886372d 100644
+--- a/worker/superPromptSync.ts
++++ b/worker/superPromptSync.ts
+@@ -2,7 +2,7 @@
+  * Đồng bộ delta Google Sheets → D1 cho Super Prompt.
+  *
+  * `POST /api/super-prompt/sync`: Apps Script gửi, xác thực bằng HMAC-SHA256 trên
+- * `sync.<ms>.<body>`. Hai bước cho mỗi nguồn:
++ * `sync.<ms>.<body>`, khóa là secret của đúng nguồn đó (xem GROUPS). Hai bước cho mỗi nguồn:
+  *   1. manifest: gửi SHA-256 của mọi dòng, nhận lại các mã mà D1 chưa có;
+  *   2. rows: chỉ gửi những dòng đó, khử trong bộ nhớ rồi mới ghi.
+  * Bản gốc không được ghi vào D1, log hay phản hồi. Mọi bản mới hoặc đổi nội dung
+@@ -23,12 +23,21 @@ export type SourceId = (typeof SOURCE_IDS)[keyof typeof SOURCE_IDS];
+ 
+ export interface SyncEnv {
+   PINNOTE_DB?: Database;
+-  /** Secret dùng chung với Apps Script, tối thiểu 32 ký tự. */
+-  SUPER_PROMPT_SYNC_SECRET?: string;
+-  /** Địa chỉ web app Apps Script (`https://script.google.com/macros/s/.../exec`). */
+-  SUPER_PROMPT_SYNC_TRIGGER_URL?: string;
++  /** Secret (tối thiểu 32 ký tự) và địa chỉ web app Apps Script của tab iOS. */
++  SHIPKIT_SECRET_TOKEN?: string;
++  SHIPKIT_WEBHOOK_URL?: string;
++  /** Secret và địa chỉ web app Apps Script của tab code chung và tab thống kê. */
++  PRM_SECRET_TOKEN?: string;
++  PRM_WEBHOOK_URL?: string;
+ }
+ 
++/** Mỗi Apps Script có secret riêng và chỉ được gửi các nguồn của mình. */
++const GROUPS = [
++  { secret: 'SHIPKIT_SECRET_TOKEN', url: 'SHIPKIT_WEBHOOK_URL', ids: ['ios'] },
++  { secret: 'PRM_SECRET_TOKEN', url: 'PRM_WEBHOOK_URL', ids: ['general', 'dashboard'] },
++] as const;
++type Group = (typeof GROUPS)[number];
++
+ const MAX_BODY = 1_000_000;
+ const MAX_ROWS = 10;
+ const MAX_HASHES = 5000;
+@@ -176,15 +185,16 @@ export function dashboardMetrics(rows: ReadonlyArray<readonly unknown[]>): Metri
+ 
+ // --- Chữ ký ---
+ 
+-function secretOf(env: SyncEnv): string | null {
+-  const secret = env.SUPER_PROMPT_SYNC_SECRET?.trim() ?? '';
++function secretOf(env: SyncEnv, group: Group): string | null {
++  const secret = env[group.secret]?.trim() ?? '';
+   return secret.length >= 32 ? secret : null;
+ }
+-const triggerUrl = (env: SyncEnv): string | null => {
+-  const url = env.SUPER_PROMPT_SYNC_TRIGGER_URL?.trim() ?? '';
++const triggerUrl = (env: SyncEnv, group: Group): string | null => {
++  const url = env[group.url]?.trim() ?? '';
+   return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) ? url : null;
+ };
+-export const syncState = (env: SyncEnv): { receive: boolean; trigger: boolean } => ({ receive: secretOf(env) !== null, trigger: secretOf(env) !== null && triggerUrl(env) !== null });
++/** Đủ cấu hình cho cả hai Apps Script thì mới bật nút "Sync ngay". */
++export const syncReady = (env: SyncEnv): boolean => GROUPS.every((group) => secretOf(env, group) !== null && triggerUrl(env, group) !== null);
+ 
+ const hmacKey = (secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> =>
+   crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [usage]);
+@@ -280,24 +290,24 @@ function parse(text: string): { source?: unknown; action?: unknown; hashes?: unk
+   }
+ }
+ 
+-/** Cửa nhận từ Apps Script. Thiếu cấu hình, thiếu hoặc sai chữ ký đều bị từ chối trước khi đọc nội dung. */
++/** Cửa nhận từ Apps Script. Tên nguồn chỉ dùng để chọn secret; chưa đúng chữ ký thì không đọc gì thêm và không chạm D1. */
+ export async function superPromptSync(request: Request, env: SyncEnv): Promise<Response> {
+   if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
+-  const secret = secretOf(env);
+   const db = env.PINNOTE_DB;
+-  if (!secret || !db) return fail(503, 'SYNC_NOT_CONFIGURED');
++  if (!db) return fail(503, 'NO_DATABASE');
+   const stamp = request.headers.get('x-sp-timestamp') ?? '';
+   const signature = request.headers.get('x-sp-signature') ?? '';
+   if (!/^\d{13}$/.test(stamp) || !HASH.test(signature) || Math.abs(Date.now() - Number(stamp)) > CLOCK_SKEW_MS) return fail(401, 'BAD_SIGNATURE');
+   if (Number(request.headers.get('content-length') ?? '0') > MAX_BODY) return fail(413, 'TOO_LARGE');
+   const text = await request.text();
+   if (text.length > MAX_BODY) return fail(413, 'TOO_LARGE');
+-  if (!(await verified(secret, `sync.${stamp}.${text}`, signature))) return fail(401, 'BAD_SIGNATURE');
+-
+   const input = parse(text);
+-  if (!input) return fail(400, 'BAD_JSON');
+-  const id = typeof input.source === 'string' && Object.hasOwn(SOURCE_IDS, input.source) ? SOURCE_IDS[input.source as keyof typeof SOURCE_IDS] : null;
+-  if (!id) return fail(400, 'UNKNOWN_SOURCE');
++  const id = typeof input?.source === 'string' && Object.hasOwn(SOURCE_IDS, input.source) ? SOURCE_IDS[input.source as keyof typeof SOURCE_IDS] : null;
++  const group = GROUPS.find(({ ids }) => (ids as readonly string[]).includes(id ?? ''));
++  if (!input || !id || !group) return fail(401, 'BAD_SIGNATURE');
++  const secret = secretOf(env, group);
++  if (!secret) return fail(503, 'SYNC_NOT_CONFIGURED');
++  if (!(await verified(secret, `sync.${stamp}.${text}`, signature))) return fail(401, 'BAD_SIGNATURE');
+   try {
+     // Mốc phải tăng dần: gửi lại một yêu cầu cũ (kể cả đúng chữ ký) thì bị từ chối.
+     const claimed = await db.prepare('UPDATE prompt_sources SET sync_cursor = ?1 WHERE id = ?2 AND sync_cursor < ?1 RETURNING id').bind(Number(stamp), id).first();
+@@ -315,21 +325,37 @@ export async function superPromptSync(request: Request, env: SyncEnv): Promise<R
+   }
+ }
+ 
+-/** Nút "Sync ngay": gọi Apps Script, nó đọc Sheet rồi gửi về SYNC_PATH. Chỉ gọi sau khi đã xác nhận phiên admin. */
++/**
++ * Gọi một Apps Script. Yêu cầu chỉ mang chữ ký, không mang secret: script chưa cài phần
++ * đồng bộ sẽ trả "Unauthorized" và không ghi gì vào Sheet.
++ */
++async function callScript(env: SyncEnv, group: Group): Promise<string | null> {
++  const ts = String(Date.now());
++  const sig = hex(await crypto.subtle.sign('HMAC', await hmacKey(secretOf(env, group)!, 'sign'), new TextEncoder().encode(`trigger.${ts}`)));
++  try {
++    const res = await fetch(triggerUrl(env, group)!, {
++      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'super-prompt-sync', ts, sig }), signal: AbortSignal.timeout(90_000),
++    });
++    const data = (await res.json()) as { ok?: unknown; superPrompt?: unknown };
++    if (data?.superPrompt !== true) return 'SCRIPT_NOT_READY';
++    return data.ok === true ? null : 'TRIGGER_FAILED';
++  } catch {
++    return 'TRIGGER_FAILED';
++  }
++}
++
++/** Nút "Sync ngay": gọi cả hai Apps Script, chúng đọc Sheet rồi gửi về SYNC_PATH. Chỉ gọi sau khi đã xác nhận phiên admin. */
+ export async function triggerSync(env: SyncEnv, db: Database): Promise<Response> {
+-  const secret = secretOf(env);
+-  const url = triggerUrl(env);
+-  if (!secret || !url) return fail(503, 'SYNC_NOT_CONFIGURED');
++  if (!syncReady(env)) return fail(503, 'SYNC_NOT_CONFIGURED');
+   const now = nowSec();
+   const claimed = await db.prepare("UPDATE prompt_sources SET triggered_at = ?1 WHERE id = 'ios' AND triggered_at <= ?1 - ?2 RETURNING id").bind(now, TRIGGER_COOLDOWN).first();
+   if (!claimed) return fail(429, 'SYNC_BUSY');
+-  const ts = String(Date.now());
+-  const sig = hex(await crypto.subtle.sign('HMAC', await hmacKey(secret, 'sign'), new TextEncoder().encode(`trigger.${ts}`)));
+-  try {
+-    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ts, sig }), signal: AbortSignal.timeout(90_000) });
+-    const data = (await res.json()) as { ok?: unknown };
+-    if (res.ok && data?.ok === true) return json({ ok: true });
+-  } catch { /* cùng một kết quả với phản hồi hỏng */ }
+-  await db.prepare("UPDATE prompt_sources SET last_error = COALESCE(last_error, 'TRIGGER_FAILED')").bind().run();
+-  return fail(502, 'SYNC_FAILED');
++  const errors = await Promise.all(GROUPS.map((group) => callScript(env, group)));
++  for (const [index, group] of GROUPS.entries()) {
++    const error = errors[index];
++    // Lỗi cụ thể do bước nhận ghi lại (ví dụ RULES_EMPTY) được giữ nguyên.
++    if (error) await db.prepare(`UPDATE prompt_sources SET last_error = CASE WHEN last_error IS NULL OR last_error IN ('SCRIPT_NOT_READY', 'TRIGGER_FAILED') THEN ? ELSE last_error END
++      WHERE id IN (SELECT value FROM json_each(?))`).bind(error, JSON.stringify(group.ids)).run();
++  }
++  return errors.some(Boolean) ? fail(502, 'SYNC_FAILED') : json({ ok: true });
+ }
+````
+
 ## [super-prompt-admin-pha-n-loa-i-theo-sheet-va-o-n-20261225-023230-e972f19] Super Prompt Admin: phân loại theo Sheet và đồng bộ delta
 <!-- coding-task id=super-prompt-admin-pha-n-loa-i-theo-sheet-va-o-n-20261225-023230-e972f19 -->
 

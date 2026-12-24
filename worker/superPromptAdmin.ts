@@ -8,7 +8,7 @@
  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
-import { type SyncEnv, syncState, triggerSync } from './superPromptSync.ts';
+import { type SyncEnv, syncReady, triggerSync } from './superPromptSync.ts';
 import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
 
 const PREFIX = '/super-prompt-admin/api';
@@ -38,15 +38,18 @@ const STATUS = `CASE WHEN p.publish_status = 'review_required' AND p.risk_level 
 
 async function overview(db: Database, env: SyncEnv): Promise<Response> {
   const now = nowSec();
-  const [sources, topics, metrics, rentals] = await Promise.all([
+  const [sources, topics, metrics, rentals, masked, trend] = await Promise.all([
     db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
       last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
     db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
     db.prepare("SELECT COUNT(DISTINCT session_hash) AS n FROM rental_sessions WHERE status = 'paid' AND expires_at > ?").bind(now).first<{ n: number }>(),
+    db.prepare("SELECT COUNT(*) AS n FROM prompts WHERE placeholders_json <> '[]'").bind().first<{ n: number }>(),
+    db.prepare(`SELECT at, total FROM (SELECT captured_at AS at, metric_value AS total, LAG(metric_value) OVER (ORDER BY captured_at) AS before
+      FROM prompt_dashboard_snapshots WHERE metric_group = 'summary' AND metric_key = 'total') WHERE before IS NOT total ORDER BY at DESC LIMIT 12`).all(),
   ]);
-  return json({ ok: true, sync: syncState(env), sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
+  return json({ ok: true, syncReady: syncReady(env), masked: masked?.n ?? 0, trend: trend.results, sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
 }
 
 /** Danh mục đầy đủ (không có nội dung prompt). Trang quản trị tự lọc và đếm để số luôn khớp danh sách. */
