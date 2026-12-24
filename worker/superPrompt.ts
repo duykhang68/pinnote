@@ -4,7 +4,7 @@
  * - Quyền xem chỉ dựa vào `rental_sessions.expires_at` và giờ của server.
  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
- *   và `rental_hours = <số giờ>`. Không có gói thì không mở được thanh toán.
+ *   và `rental_hours = 1`. Không có gói thì không mở được thanh toán.
  * - Mỗi trình duyệt chỉ có một lượt thuê: đang thuê hoặc đang thanh toán thì không mở lượt mới,
  *   nên giờ không bao giờ cộng dồn. Hết giờ mới mua lại được.
  * - Phiên thuê gắn với cookie HttpOnly của trình duyệt đã bấm thanh toán, nên
@@ -16,7 +16,8 @@
 const PREFIX = '/api/super-prompt';
 const COOKIE = 'sp_rental';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 90;
-const MAX_HOURS = 24 * 31;
+/** Thời lượng thuê cố định. Sản phẩm Polar ghi số giờ khác đều bị bỏ qua. */
+const RENTAL_HOURS = 1;
 const PREVIEW_LIMIT = 400;
 /** Thanh toán bỏ dở quá 7 ngày thì thôi hỏi Polar. */
 const PENDING_TTL = 60 * 60 * 24 * 7;
@@ -111,7 +112,7 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
   const metadata = (product.metadata ?? {}) as Record<string, unknown>;
   if (metadata.app !== 'super-prompt' || product.is_archived === true || product.is_recurring === true) return null;
   const hours = Number(metadata.rental_hours);
-  if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS) return null;
+  if (hours !== RENTAL_HOURS) return null;
   const prices = (Array.isArray(product.prices) ? product.prices : []) as Array<Record<string, unknown>>;
   // Bán bằng VND khi sản phẩm có giá VND. Giá còn lại chỉ có vì Polar bắt buộc tiền mặc định của tổ chức.
   const fixed = prices.filter((item) => item.amount_type === 'fixed' && item.is_archived !== true);
@@ -215,13 +216,13 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
  * Mở lượt thuê đã trả tiền. Câu lệnh chỉ đổi được lượt chưa mở, nên gọi lại bao nhiêu lần
  * (webhook gửi lại, trang hỏi lại) cũng chỉ tính giờ một lần. Trả về true khi vừa mở.
  */
-async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null, hours: number | null = null): Promise<boolean> {
+async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null): Promise<boolean> {
   const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.status = 'paid'), 0)";
   const row = await db.prepare(
-    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = COALESCE(?2, hours),
-       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + CAST(COALESCE(?2, hours) * 3600 AS INTEGER)
+    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = ?2,
+       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + ?2 * 3600
      WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
-  ).bind(orderId, hours, nowSec(), checkoutId, productId).first();
+  ).bind(orderId, RENTAL_HOURS, nowSec(), checkoutId, productId).first();
   return row !== null;
 }
 
@@ -231,11 +232,10 @@ async function activate(db: Database, checkoutId: string, productId: string, ord
  */
 export async function superPromptOrderPaid(db: Database, order: Record<string, unknown>): Promise<boolean> {
   const metadata = ((order.product as Record<string, unknown> | null | undefined)?.metadata ?? {}) as Record<string, unknown>;
-  const hours = Number(metadata.rental_hours);
-  if (metadata.app !== 'super-prompt' || !(hours > 0 && hours <= MAX_HOURS)) return false;
+  if (metadata.app !== 'super-prompt' || Number(metadata.rental_hours) !== RENTAL_HOURS) return false;
   const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
   if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
-  if (await activate(db, checkoutId, productId, orderId, hours)) return true;
+  if (await activate(db, checkoutId, productId, orderId)) return true;
   // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
   await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
   return false;

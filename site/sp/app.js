@@ -3,7 +3,7 @@
   const { t, el, api, hours, money, clock, navButton } = window.SP;
   const $ = (id) => document.getElementById(id);
   const WARN = 600;
-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, plan: null, rental: null, notice: null, busy: false };
+  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false };
 
   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
   let mark = null;
@@ -38,8 +38,8 @@
     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
     $('clock').textContent = hms(left);
     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
-    $('clockDo').textContent = open ? '' : t(phase === 'expired' ? 'rentAgain' : 'pickTime');
-    $('timer').disabled = open;
+    $('clockDo').textContent = open ? '' : t('rent');
+    $('timer').disabled = open || state.busy || !state.loaded;
   }
 
   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
@@ -91,8 +91,8 @@
     if (id) await loadDetail();
   }
 
-  /** Mở phần chọn giờ. Ở đó có giá, nên không bao giờ sang trang thanh toán khi khách chưa thấy giá. */
-  async function openPlans() {
+  /** Phần giá và lý do chưa thuê được (chưa mở bán, Polar không trả lời). */
+  async function openPlan() {
     if (state.id) await select(null);
     $('app').dataset.view = 'note';
     $('plans')?.scrollIntoView({ block: 'start' });
@@ -100,12 +100,14 @@
   }
 
   async function rent() {
-    if (!canRent()) return;
+    if (state.busy) return;
+    if (!canRent()) { await openPlan(); return; }
     state.busy = true;
     state.notice = null;
+    tick();
     renderNote();
     try {
-      const { url } = await api('/checkout', { planId: state.plan });
+      const { url } = await api('/checkout', { planId: state.plans[0].id });
       location.assign(url);
     } catch (error) {
       state.busy = false;
@@ -191,8 +193,8 @@
     const button = $('main');
     const reading = Boolean(state.detail?.prompt.body) && isOpen();
     button.textContent = t(reading ? 'copy' : 'rent');
-    button.disabled = !reading && !state.loaded;
-    button.onclick = reading ? copy : openPlans;
+    button.disabled = !reading && (!state.loaded || state.busy);
+    button.onclick = reading ? copy : rent;
   }
 
   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
@@ -201,21 +203,20 @@
     return el('span', { class: 'price' }, money(plan.amount, plan.currency), about);
   }
   function rateNote() {
-    if (!state.rate || !state.plans.some((plan) => plan.currency === 'VND')) return null;
+    if (!state.rate || state.plans[0].currency !== 'VND') return null;
     const day = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short' }).format(state.rate.at * 1000);
     return el('p', { class: 'fine' }, `${t('rateNote', { r: money(Math.round(state.rate.vndPerUsd), 'VND'), d: day })} `, el('a', { href: 'https://www.exchangerate-api.com', rel: 'noopener', target: '_blank' }, 'Exchange Rate API'));
   }
 
   function planPanel() {
-    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'choose'));
+    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'oneHour'));
     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
+    const [plan] = state.plans;
     return [title,
-      el('div', { class: 'plans', role: 'radiogroup', 'aria-label': t('choose') }, ...state.plans.map((plan) => el('label', {},
-        state.plans.length > 1 ? el('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === state.plan, onchange: () => { state.plan = plan.id; } }) : null,
-        el('b', {}, hours(plan.hours)), price(plan)))), rateNote(),
+      el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
       el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule')))].filter(Boolean);
   }
 
@@ -238,7 +239,7 @@
   function render() { tick(); renderSide(); renderList(); renderNote(); }
 
   $('back').onclick = () => select(null);
-  $('timer').onclick = openPlans;
+  $('timer').onclick = rent;
   $('lang').onclick = () => { window.SP.toggle(); render(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
@@ -261,7 +262,6 @@
       state.prompts = catalog.prompts;
       state.plans = catalog.plans;
       state.rate = catalog.rate;
-      state.plan = catalog.plans?.[0]?.id || null;
       setRental(rental);
       state.loaded = true;
     } catch { state.failed = true; state.loaded = true; }

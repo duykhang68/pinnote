@@ -3,9 +3,9 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-24T23:34:46.591Z
+Last Synced At: 2026-12-24T23:43:44.643Z
 Sync Mode: MANUAL
-Commit SHA: 4b8a92398450
+Commit SHA: 1525aa2e9574
 Scope: LOCAL + GLOBAL
 Content Hash: 3ad2aebff406861b
 

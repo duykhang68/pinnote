@@ -76,7 +76,7 @@ test('gói giờ chỉ nhận sản phẩm trả một lần có đủ metadata'
   assert.deepEqual(planFromProduct(product()), { id: PLAN, name: '1 hour', hours: 1, amount: 50000, currency: 'VND' });
   assert.equal(planFromProduct(product({ prices: [{ amount_type: 'fixed', price_amount: 192, price_currency: 'usd' }] })).currency, 'USD');
   for (const over of [{ metadata: {} }, { metadata: { app: 'super-prompt' } }, { metadata: { app: 'super-prompt', rental_hours: -1 } },
-    { metadata: { app: 'super-prompt', rental_hours: 9999 } }, { is_archived: true }, { is_recurring: true }, { prices: [] }]) assert.equal(planFromProduct(product(over)), null);
+    { metadata: { app: 'super-prompt', rental_hours: 3 } }, { metadata: { app: 'super-prompt', rental_hours: '24' } }, { is_archived: true }, { is_recurring: true }, { prices: [] }]) assert.equal(planFromProduct(product(over)), null);
 });
 
 test('khách chưa thuê không nhận được nội dung trả phí ở bất kỳ API nào', async (t) => {
@@ -181,7 +181,7 @@ test('webhook order.paid qua cổng thật: mở đúng giờ, gửi lại khôn
 
   const forged = await hook(paid(), { key: 'whsec_sai' });
   assert.deepEqual([forged.status, forged.data.error.code], [403, 'INVALID_SIGNATURE']);
-  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
+  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: { metadata: { app: 'super-prompt', rental_hours: '3' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
     assert.equal((await hook(paid(bad))).data.data.granted, false);
   }
   assert.equal((await hook(paid(), { type: 'order.created' })).data.data.granted, false);
@@ -232,4 +232,12 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m�
   const css = readFileSync(new URL('../site/sp/app.css', import.meta.url), 'utf8');
   assert.match(css, /--accent: #00a82d/);
   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
+});
+
+test('trang công khai không còn chọn giờ; nút thuê và đồng hồ cùng mở thẳng thanh toán', () => {
+  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+  const text = read('index.html') + read('sp/app.js') + read('sp/common.js');
+  assert.doesNotMatch(text, /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
+  assert.match(read('index.html'), /id="clockDo" data-t="rent">Rent 1h</);
+  assert.match(read('sp/app.js'), /\$\('timer'\)\.onclick = rent;/);
 });

@@ -51,6 +51,325 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-bo-cho-n-gio-thue-tha-ng-1-gio-20261225-064343-1525aa2] Super Prompt: bỏ chọn giờ, thuê thẳng 1 giờ
+<!-- coding-task id=super-prompt-bo-cho-n-gio-thue-tha-ng-1-gio-20261225-064343-1525aa2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 06:43:43 GMT+7 (2026-12-24T23:43:43.944Z)
+- **HEAD lúc ghi:** `1525aa2e9574ab145afd9673835129ffadffe4b7` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +44 / −39 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: no time picker, direct one-hour rental
+- **VI:** Đồng hồ và nút thuê mở thẳng thanh toán Polar; server chỉ nhận gói 1 giờ.
+- **EN:** The timer and the rent button open Polar checkout directly; the server accepts only the one-hour plan.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/index.html` | 2 | 2 |
+| M | `site/sp/app.css` | 2 | 3 |
+| M | `site/sp/app.js` | 16 | 16 |
+| M | `site/sp/common.js` | 4 | 6 |
+| M | `tests/superPrompt.test.mjs` | 10 | 2 |
+| M | `worker/superPrompt.ts` | 10 | 10 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/index.html b/site/index.html
+index eb7a57c..a086b5f 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -28,8 +28,8 @@
+   <main class="note">
+     <div class="bar">
+       <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
+-      <button type="button" class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span><span class="do" id="clockDo" data-t="pickTime">Choose time</span></button>
+-      <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent by the hour</button>
++      <button type="button" class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span><span class="do" id="clockDo" data-t="rent">Rent 1h</span></button>
++      <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent 1h</button>
+     </div>
+     <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
+     <p class="sr" id="live" aria-live="polite"></p>
+diff --git a/site/sp/app.css b/site/sp/app.css
+index cfbc493..cd13df6 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -61,7 +61,7 @@ button { cursor: pointer; }
+ div.item:hover { background: var(--bg); }
+ .empty { padding: 24px 16px; color: var(--muted); }
+ 
+-/* Đồng hồ là nút mở phần chọn giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
++/* Đồng hồ là nút thuê 1 giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+ .timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
+ .timer:hover { border-color: #b8b8b8; }
+ .timer:disabled { color: inherit; cursor: default; }
+@@ -101,8 +101,7 @@ div.item:hover { background: var(--bg); }
+ .page > .notice:first-child { margin-top: 0; }
+ .notice.warn { border-color: #e8c874; background: var(--warn-bg); color: var(--warn-text); }
+ .plans { margin-top: 12px; border-top: 1px solid var(--line); }
+-.plans label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+-.plans input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
++.plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+ .plans b { font-weight: 600; }
+ .plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+ .plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 57d6037..86d7e17 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -3,7 +3,7 @@
+   const { t, el, api, hours, money, clock, navButton } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
+-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, plan: null, rental: null, notice: null, busy: false };
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+@@ -38,8 +38,8 @@
+     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
+     $('clock').textContent = hms(left);
+     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
+-    $('clockDo').textContent = open ? '' : t(phase === 'expired' ? 'rentAgain' : 'pickTime');
+-    $('timer').disabled = open;
++    $('clockDo').textContent = open ? '' : t('rent');
++    $('timer').disabled = open || state.busy || !state.loaded;
+   }
+ 
+   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+@@ -91,8 +91,8 @@
+     if (id) await loadDetail();
+   }
+ 
+-  /** Mở phần chọn giờ. Ở đó có giá, nên không bao giờ sang trang thanh toán khi khách chưa thấy giá. */
+-  async function openPlans() {
++  /** Phần giá và lý do chưa thuê được (chưa mở bán, Polar không trả lời). */
++  async function openPlan() {
+     if (state.id) await select(null);
+     $('app').dataset.view = 'note';
+     $('plans')?.scrollIntoView({ block: 'start' });
+@@ -100,12 +100,14 @@
+   }
+ 
+   async function rent() {
+-    if (!canRent()) return;
++    if (state.busy) return;
++    if (!canRent()) { await openPlan(); return; }
+     state.busy = true;
+     state.notice = null;
++    tick();
+     renderNote();
+     try {
+-      const { url } = await api('/checkout', { planId: state.plan });
++      const { url } = await api('/checkout', { planId: state.plans[0].id });
+       location.assign(url);
+     } catch (error) {
+       state.busy = false;
+@@ -191,8 +193,8 @@
+     const button = $('main');
+     const reading = Boolean(state.detail?.prompt.body) && isOpen();
+     button.textContent = t(reading ? 'copy' : 'rent');
+-    button.disabled = !reading && !state.loaded;
+-    button.onclick = reading ? copy : openPlans;
++    button.disabled = !reading && (!state.loaded || state.busy);
++    button.onclick = reading ? copy : rent;
+   }
+ 
+   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
+@@ -201,21 +203,20 @@
+     return el('span', { class: 'price' }, money(plan.amount, plan.currency), about);
+   }
+   function rateNote() {
+-    if (!state.rate || !state.plans.some((plan) => plan.currency === 'VND')) return null;
++    if (!state.rate || state.plans[0].currency !== 'VND') return null;
+     const day = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short' }).format(state.rate.at * 1000);
+     return el('p', { class: 'fine' }, `${t('rateNote', { r: money(Math.round(state.rate.vndPerUsd), 'VND'), d: day })} `, el('a', { href: 'https://www.exchangerate-api.com', rel: 'noopener', target: '_blank' }, 'Exchange Rate API'));
+   }
+ 
+   function planPanel() {
+-    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'choose'));
++    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'oneHour'));
+     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
+     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
++    const [plan] = state.plans;
+     return [title,
+-      el('div', { class: 'plans', role: 'radiogroup', 'aria-label': t('choose') }, ...state.plans.map((plan) => el('label', {},
+-        state.plans.length > 1 ? el('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === state.plan, onchange: () => { state.plan = plan.id; } }) : null,
+-        el('b', {}, hours(plan.hours)), price(plan)))), rateNote(),
++      el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
+       el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule')))].filter(Boolean);
+   }
+ 
+@@ -238,7 +239,7 @@
+   function render() { tick(); renderSide(); renderList(); renderNote(); }
+ 
+   $('back').onclick = () => select(null);
+-  $('timer').onclick = openPlans;
++  $('timer').onclick = rent;
+   $('lang').onclick = () => { window.SP.toggle(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+@@ -261,7 +262,6 @@
+       state.prompts = catalog.prompts;
+       state.plans = catalog.plans;
+       state.rate = catalog.rate;
+-      state.plan = catalog.plans?.[0]?.id || null;
+       setRental(rental);
+       state.loaded = true;
+     } catch { state.failed = true; state.loaded = true; }
+diff --git a/site/sp/common.js b/site/sp/common.js
+index f85f905..aed143b 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -10,7 +10,8 @@ window.SP = (() => {
+     inactive: ['No active rental', 'Chưa thuê'],
+     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
+     browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
+-    rent: ['Rent by the hour', 'Thuê theo giờ'],
++    rent: ['Rent 1h', 'Thuê 1 giờ'],
++    oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
+     copy: ['Copy Prompt', 'Copy Prompt'],
+     copied: ['Copied', 'Đã copy'],
+     copyFail: ['Could not copy. Select the text and copy it by hand.', 'Chưa copy được. Hãy bôi đen nội dung rồi copy.'],
+@@ -18,8 +19,6 @@ window.SP = (() => {
+     locked: ['Locked', 'Đang khóa'],
+     open: ['Open', 'Đang mở'],
+     ended: ['Time is up', 'Đã hết giờ'],
+-    pickTime: ['Choose time', 'Chọn giờ'],
+-    rentAgain: ['Rent again', 'Thuê lại'],
+     back: ['Back to the list', 'Về danh sách'],
+     loading: ['Loading…', 'Đang tải…'],
+     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
+@@ -27,14 +26,13 @@ window.SP = (() => {
+     welcome: ['Prompts you can rent by the hour', 'Prompt chuẩn, thuê theo giờ'],
+     welcomeLead: ['Pay once, open every prompt, and copy what you need before the time runs out.', 'Trả một lần, mở mọi prompt và copy phần bạn cần trong thời gian thuê.'],
+     how: ['How it works', 'Cách thuê'],
+-    how1: ['Choose how many hours you need and pay with Polar.', 'Chọn số giờ rồi thanh toán qua Polar.'],
++    how1: ['Press Rent 1h and pay with Polar.', 'Bấm Thuê 1 giờ rồi thanh toán qua Polar.'],
+     how2: ['The countdown starts when your payment is confirmed.', 'Đồng hồ bắt đầu chạy khi thanh toán được xác nhận.'],
+     how3: ['When it reaches 00:00:00, the prompts lock again. You can rent again after that.', 'Về 00:00:00 thì prompt khóa lại. Lúc đó mới thuê tiếp được.'],
+     renting: ['Your rental is running', 'Bạn đang thuê'],
+     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
+     planRule: ['One rental at a time, in this browser only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này.'],
+     rateNote: ['You pay in VND. 1 USD = {r} on {d}, from', 'Thanh toán bằng VND. 1 USD = {r} ngày {d}, theo'],
+-    choose: ['Choose your time', 'Chọn thời gian thuê'],
+     noPlans: ['Rentals are not on sale yet.', 'Chưa mở bán gói thuê.'],
+     plansDown: ['Prices could not be loaded. Reload the page to try again.', 'Chưa tải được giá. Hãy tải lại trang.'],
+     preview: ['Preview', 'Xem trước'],
+@@ -211,7 +209,7 @@ window.SP = (() => {
+     fPreview: ['Free preview', 'Phần xem trước miễn phí'],
+     buyerView: ['Before renting, visitors see', 'Khách chưa thuê sẽ thấy'],
+     untitled: ['Untitled prompt', 'Prompt chưa đặt tên'],
+-    planHelp: ['Plans come from Polar. Add the metadata app = super-prompt and rental_hours to a one-time product to list it here.', 'Gói lấy từ Polar. Thêm metadata app = super-prompt và rental_hours vào sản phẩm trả một lần để gói hiện ở đây.'],
++    planHelp: ['Plans come from Polar. Add the metadata app = super-prompt and rental_hours = 1 to a one-time product to list it here.', 'Gói lấy từ Polar. Thêm metadata app = super-prompt và rental_hours = 1 vào sản phẩm trả một lần để gói hiện ở đây.'],
+   };
+   const store = { get: () => { try { return localStorage.getItem('sp_lang'); } catch { return null; } }, set: (v) => { try { localStorage.setItem('sp_lang', v); } catch { /* bị chặn thì chỉ đổi trong trang này */ } } };
+   let lang = store.get() || (/^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 069ad12..b06bcdb 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -76,7 +76,7 @@ test('gói giờ chỉ nhận sản phẩm trả một lần có đủ metadata'
+   assert.deepEqual(planFromProduct(product()), { id: PLAN, name: '1 hour', hours: 1, amount: 50000, currency: 'VND' });
+   assert.equal(planFromProduct(product({ prices: [{ amount_type: 'fixed', price_amount: 192, price_currency: 'usd' }] })).currency, 'USD');
+   for (const over of [{ metadata: {} }, { metadata: { app: 'super-prompt' } }, { metadata: { app: 'super-prompt', rental_hours: -1 } },
+-    { metadata: { app: 'super-prompt', rental_hours: 9999 } }, { is_archived: true }, { is_recurring: true }, { prices: [] }]) assert.equal(planFromProduct(product(over)), null);
++    { metadata: { app: 'super-prompt', rental_hours: 3 } }, { metadata: { app: 'super-prompt', rental_hours: '24' } }, { is_archived: true }, { is_recurring: true }, { prices: [] }]) assert.equal(planFromProduct(product(over)), null);
+ });
+ 
+ test('khách chưa thuê không nhận được nội dung trả phí ở bất kỳ API nào', async (t) => {
+@@ -181,7 +181,7 @@ test('webhook order.paid qua cổng thật: mở đúng giờ, gửi lại khôn
+ 
+   const forged = await hook(paid(), { key: 'whsec_sai' });
+   assert.deepEqual([forged.status, forged.data.error.code], [403, 'INVALID_SIGNATURE']);
+-  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
++  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: { metadata: { app: 'super-prompt', rental_hours: '3' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
+     assert.equal((await hook(paid(bad))).data.data.granted, false);
+   }
+   assert.equal((await hook(paid(), { type: 'order.created' })).data.data.granted, false);
+@@ -233,3 +233,11 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m
+   assert.match(css, /--accent: #00a82d/);
+   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
+ });
++
++test('trang công khai không còn chọn giờ; nút thuê và đồng hồ cùng mở thẳng thanh toán', () => {
++  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
++  const text = read('index.html') + read('sp/app.js') + read('sp/common.js');
++  assert.doesNotMatch(text, /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
++  assert.match(read('index.html'), /id="clockDo" data-t="rent">Rent 1h</);
++  assert.match(read('sp/app.js'), /\$\('timer'\)\.onclick = rent;/);
++});
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index bb06094..f1398f9 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -4,7 +4,7 @@
+  * - Quyền xem chỉ dựa vào `rental_sessions.expires_at` và giờ của server.
+  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
+  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
+- *   và `rental_hours = <số giờ>`. Không có gói thì không mở được thanh toán.
++ *   và `rental_hours = 1`. Không có gói thì không mở được thanh toán.
+  * - Mỗi trình duyệt chỉ có một lượt thuê: đang thuê hoặc đang thanh toán thì không mở lượt mới,
+  *   nên giờ không bao giờ cộng dồn. Hết giờ mới mua lại được.
+  * - Phiên thuê gắn với cookie HttpOnly của trình duyệt đã bấm thanh toán, nên
+@@ -16,7 +16,8 @@
+ const PREFIX = '/api/super-prompt';
+ const COOKIE = 'sp_rental';
+ const COOKIE_MAX_AGE = 60 * 60 * 24 * 90;
+-const MAX_HOURS = 24 * 31;
++/** Thời lượng thuê cố định. Sản phẩm Polar ghi số giờ khác đều bị bỏ qua. */
++const RENTAL_HOURS = 1;
+ const PREVIEW_LIMIT = 400;
+ /** Thanh toán bỏ dở quá 7 ngày thì thôi hỏi Polar. */
+ const PENDING_TTL = 60 * 60 * 24 * 7;
+@@ -111,7 +112,7 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
+   const metadata = (product.metadata ?? {}) as Record<string, unknown>;
+   if (metadata.app !== 'super-prompt' || product.is_archived === true || product.is_recurring === true) return null;
+   const hours = Number(metadata.rental_hours);
+-  if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS) return null;
++  if (hours !== RENTAL_HOURS) return null;
+   const prices = (Array.isArray(product.prices) ? product.prices : []) as Array<Record<string, unknown>>;
+   // Bán bằng VND khi sản phẩm có giá VND. Giá còn lại chỉ có vì Polar bắt buộc tiền mặc định của tổ chức.
+   const fixed = prices.filter((item) => item.amount_type === 'fixed' && item.is_archived !== true);
+@@ -215,13 +216,13 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
+  * Mở lượt thuê đã trả tiền. Câu lệnh chỉ đổi được lượt chưa mở, nên gọi lại bao nhiêu lần
+  * (webhook gửi lại, trang hỏi lại) cũng chỉ tính giờ một lần. Trả về true khi vừa mở.
+  */
+-async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null, hours: number | null = null): Promise<boolean> {
++async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null): Promise<boolean> {
+   const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.status = 'paid'), 0)";
+   const row = await db.prepare(
+-    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = COALESCE(?2, hours),
+-       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + CAST(COALESCE(?2, hours) * 3600 AS INTEGER)
++    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = ?2,
++       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + ?2 * 3600
+      WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
+-  ).bind(orderId, hours, nowSec(), checkoutId, productId).first();
++  ).bind(orderId, RENTAL_HOURS, nowSec(), checkoutId, productId).first();
+   return row !== null;
+ }
+ 
+@@ -231,11 +232,10 @@ async function activate(db: Database, checkoutId: string, productId: string, ord
+  */
+ export async function superPromptOrderPaid(db: Database, order: Record<string, unknown>): Promise<boolean> {
+   const metadata = ((order.product as Record<string, unknown> | null | undefined)?.metadata ?? {}) as Record<string, unknown>;
+-  const hours = Number(metadata.rental_hours);
+-  if (metadata.app !== 'super-prompt' || !(hours > 0 && hours <= MAX_HOURS)) return false;
++  if (metadata.app !== 'super-prompt' || Number(metadata.rental_hours) !== RENTAL_HOURS) return false;
+   const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
+   if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
+-  if (await activate(db, checkoutId, productId, orderId, hours)) return true;
++  if (await activate(db, checkoutId, productId, orderId)) return true;
+   // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
+   await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
+   return false;
+```
+
 ## [super-prompt-webhook-order-paid-mo-lu-o-t-thue-20261225-063445-4b8a923] Super Prompt: webhook order.paid mở lượt thuê
 <!-- coding-task id=super-prompt-webhook-order-paid-mo-lu-o-t-thue-20261225-063445-4b8a923 -->
 

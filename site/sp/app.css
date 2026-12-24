@@ -61,7 +61,7 @@ button { cursor: pointer; }
 div.item:hover { background: var(--bg); }
 .empty { padding: 24px 16px; color: var(--muted); }
 
-/* Đồng hồ là nút mở phần chọn giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+/* Đồng hồ là nút thuê 1 giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
 .timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
 .timer:hover { border-color: #b8b8b8; }
 .timer:disabled { color: inherit; cursor: default; }
@@ -101,8 +101,7 @@ div.item:hover { background: var(--bg); }
 .page > .notice:first-child { margin-top: 0; }
 .notice.warn { border-color: #e8c874; background: var(--warn-bg); color: var(--warn-text); }
 .plans { margin-top: 12px; border-top: 1px solid var(--line); }
-.plans label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.plans input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
 .plans b { font-weight: 600; }
 .plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
