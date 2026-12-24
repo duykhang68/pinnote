@@ -4,6 +4,7 @@
  * - Gốc `/` và `/*` dành cho nội dung mới trong thư mục `site/`.
  * - Toàn bộ dự án cũ (PinNote + hệ sinh thái ShDay ở Worker `stillhere`) nằm
  *   dưới `/admin-only/<đường dẫn cũ>`, chỉ mở cho phiên admin của stillhere.
+ *   UI quản trị cũ gom tiếp vào `/admin-only/old-admin/<đường dẫn cũ>`.
  * - `/api/*`, trang pháp lý, link ngắn `/q` và file tĩnh giữ nguyên ở gốc vì
  *   webhook, SSO và các app khác đang gọi (xem isSharedPath).
  *
@@ -13,11 +14,11 @@
  */
 import pinnote from './index';
 import {
-  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, SHDAY_SESSION_COOKIES, collapseAdminBase,
-  isAdminPath, isFromAdminArea, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
+  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, OLD_ADMIN_BASE, SHDAY_SESSION_COOKIES, adminUrlFor, collapseAdminBase,
+  isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
-import { deniedPage, hubPage, logoutFailedPage, signInPage } from './adminOnlyPages';
+import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
 
 /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
 interface RewriterElement {
@@ -234,7 +235,15 @@ function underAdminBase(res: Response, host: string): Response {
 /** Phục vụ một đường dẫn `/admin-only/...` cho admin đã xác thực. */
 async function adminArea(request: Request, env: GatewayEnv, ctx: unknown, url: URL): Promise<Response> {
   if (url.pathname === ADMIN_BASE || url.pathname === `${ADMIN_BASE}/`) return hubPage();
+  if (url.pathname === OLD_ADMIN_BASE || url.pathname === `${OLD_ADMIN_BASE}/`) return oldAdminPage();
   const pathname = stripAdminBase(url.pathname);
+  // UI quản trị cũ chỉ có một địa chỉ, dưới old-admin (307 giữ method + body).
+  if (url.pathname.startsWith(`${OLD_ADMIN_BASE}/`) !== isOldAdminPage(pathname)) {
+    return new Response(null, {
+      status: 307,
+      headers: { location: `${adminUrlFor(pathname)}${url.search}`, 'cache-control': 'private, no-store' },
+    });
+  }
   const renamed = renamedPath(pathname);
   if (renamed) return Response.redirect(`${url.origin}${ADMIN_BASE}${renamed}${url.search}`, 302);
 
@@ -262,7 +271,10 @@ async function adminArea(request: Request, env: GatewayEnv, ctx: unknown, url: U
       if (file.ok || file.status === 304) return file;
     }
   }
-  return underAdminBase(await ecosystem(forwarded, env), url.host);
+  const res = await ecosystem(forwarded, env);
+  // Trang 404 của stillhere tự dựng breadcrumb từ URL sai; khi mở trang thì dùng 404 chung.
+  if (res.status === 404 && request.headers.get('sec-fetch-mode') === 'navigate') return notFound(env, url);
+  return underAdminBase(res, url.host);
 }
 
 export default {
@@ -304,7 +316,7 @@ export default {
     if (isFromAdminArea(url, request.headers) && (await adminState(request, env)) === 'admin') {
       return new Response(null, {
         status: 307,
-        headers: { location: `${ADMIN_BASE}${pathname}${url.search}`, 'cache-control': 'private, no-store' },
+        headers: { location: `${adminUrlFor(pathname)}${url.search}`, 'cache-control': 'private, no-store' },
       });
     }
     return notFound(env, url);

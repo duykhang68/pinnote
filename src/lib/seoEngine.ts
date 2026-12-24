@@ -50,16 +50,24 @@ const BASE_PATH =
     ? import.meta.env.BASE_URL.replace(/\/$/, '')
     : '';
 
+// Admin Zone cũ nằm ở `/admin-only/old-admin/admin` (xem worker/adminOnly.ts).
+// The old Admin Zone lives at `/admin-only/old-admin/admin`.
+const OLD_ADMIN = '/old-admin';
+const isAdminZonePath = (path: string): boolean => /^\/admin(?:[/?#]|$)/.test(path);
+
 export function stripBasePath(pathname: string): string {
   if (!BASE_PATH) return pathname;
   if (pathname === BASE_PATH) return '/';
-  if (pathname.startsWith(`${BASE_PATH}/`)) return pathname.slice(BASE_PATH.length) || '/';
+  if (pathname.startsWith(`${BASE_PATH}/`)) {
+    const path = pathname.slice(BASE_PATH.length);
+    return path.startsWith(`${OLD_ADMIN}/`) && isAdminZonePath(path.slice(OLD_ADMIN.length)) ? path.slice(OLD_ADMIN.length) : path;
+  }
   return pathname;
 }
 
 export function withBasePath(path: string): string {
   if (!BASE_PATH || !path.startsWith('/')) return path;
-  return `${BASE_PATH}${path}`;
+  return `${BASE_PATH}${isAdminZonePath(path) ? OLD_ADMIN : ''}${path}`;
 }
 
 export function parseLocationRoute(

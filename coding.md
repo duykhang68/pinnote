@@ -51,6 +51,427 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [khung-super-prompt-va-gom-ui-admin-cu-20261225-011240-0046337] Khung Super Prompt và gom UI admin cũ
+<!-- coding-task id=khung-super-prompt-va-gom-ui-admin-cu-20261225-011240-0046337 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 01:12:40 GMT+7 (2026-12-24T18:12:40.943Z)
+- **HEAD lúc ghi:** `004633727479c25e8132077ae3f7c34457bd73e2` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 10 file · +143 / −35 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt shell and grouped old admin UIs
+- **VI:** Gốc shday.app là trang Super Prompt, /super-prompt-admin là khung chưa gắn SSO, UI admin cũ có một địa chỉ dưới /admin-only/old-admin.
+- **EN:** The shday.app root is the Super Prompt page, /super-prompt-admin is a placeholder without SSO, and the old admin UIs have one address under /admin-only/old-admin.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/index.html` | 16 | 5 |
+| M | `src/lib/seoEngine.ts` | 10 | 2 |
+| M | `tests/adminOnly.test.mjs` | 49 | 4 |
+| M | `worker/adminOnly.ts` | 19 | 4 |
+| M | `worker/adminOnlyPages.ts` | 26 | 9 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+| M | `worker/gateway.ts` | 17 | 5 |
+| A? | `site/super-prompt-admin.html` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 52eae9d..ee3ce4a 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,9 +3,9 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T17:41:49.815Z
++Last Synced At: 2026-12-24T18:10:22.304Z
+ Sync Mode: MANUAL
+-Commit SHA: 44d4416c566a
++Commit SHA: 004633727479
+ Scope: LOCAL + GLOBAL
+ Content Hash: e5972d0fd1c24477
+ 
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index c9ab24c..e64e859 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -224,7 +224,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/index.html b/site/index.html
+index 96fbee1..c1d051d 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -3,16 +3,27 @@
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+-<title>shday.app</title>
+-<meta name="description" content="shday.app is getting new content.">
++<title>Super Prompt</title>
++<meta name="description" content="Super Prompt is a public prompt collection on shday.app.">
+ <link rel="canonical" href="https://shday.app/">
+ <style>
+-body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#fff;color:#1a1a1a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
++*{box-sizing:border-box}
++body{margin:0;background:#fff;color:#202124;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
++header,main{max-width:1040px;margin:0 auto;padding:0 20px}
++header{height:64px;display:flex;align-items:center;font-weight:600}
++main{padding-top:48px;padding-bottom:64px}
+ h1{margin:0 0 8px;font-size:32px;line-height:1.2}
+-p{margin:0;color:#555}
++p{margin:0;color:#5f6368}
++.box{margin-top:32px;min-height:240px;padding:20px;border:1px solid #dadce0;background:#f8f9fa}
++h2{margin:0 0 4px;font-size:18px}
+ </style>
+ </head>
+ <body>
+-<main><h1>shday.app</h1><p>New content is on the way.</p></main>
++<header>Super Prompt</header>
++<main>
++<h1>Super Prompt</h1>
++<p>A public prompt collection.</p>
++<section class="box"><h2>Collection</h2><p>No prompts have been published yet.</p></section>
++</main>
+ </body>
+ </html>
+diff --git a/src/lib/seoEngine.ts b/src/lib/seoEngine.ts
+index 8a3dc20..38ad28d 100644
+--- a/src/lib/seoEngine.ts
++++ b/src/lib/seoEngine.ts
+@@ -50,16 +50,24 @@ const BASE_PATH =
+     ? import.meta.env.BASE_URL.replace(/\/$/, '')
+     : '';
+ 
++// Admin Zone cũ nằm ở `/admin-only/old-admin/admin` (xem worker/adminOnly.ts).
++// The old Admin Zone lives at `/admin-only/old-admin/admin`.
++const OLD_ADMIN = '/old-admin';
++const isAdminZonePath = (path: string): boolean => /^\/admin(?:[/?#]|$)/.test(path);
++
+ export function stripBasePath(pathname: string): string {
+   if (!BASE_PATH) return pathname;
+   if (pathname === BASE_PATH) return '/';
+-  if (pathname.startsWith(`${BASE_PATH}/`)) return pathname.slice(BASE_PATH.length) || '/';
++  if (pathname.startsWith(`${BASE_PATH}/`)) {
++    const path = pathname.slice(BASE_PATH.length);
++    return path.startsWith(`${OLD_ADMIN}/`) && isAdminZonePath(path.slice(OLD_ADMIN.length)) ? path.slice(OLD_ADMIN.length) : path;
++  }
+   return pathname;
+ }
+ 
+ export function withBasePath(path: string): string {
+   if (!BASE_PATH || !path.startsWith('/')) return path;
+-  return `${BASE_PATH}${path}`;
++  return `${BASE_PATH}${isAdminZonePath(path) ? OLD_ADMIN : ''}${path}`;
+ }
+ 
+ export function parseLocationRoute(
+diff --git a/tests/adminOnly.test.mjs b/tests/adminOnly.test.mjs
+index f46f260..f1fd7d2 100644
+--- a/tests/adminOnly.test.mjs
++++ b/tests/adminOnly.test.mjs
+@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import { build } from 'esbuild';
+ import {
+-  collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, sessionLoginAt, signInErrorUrl, stripAdminBase,
++  collapseAdminBase, isAdminPath, isOldAdminPage, isPinnotePage, isSharedPath, loginUrl, renamedPath, sessionLoginAt, signInErrorUrl, stripAdminBase,
+   toAdminCookie, toAdminUrl,
+ } from '../worker/adminOnly.ts';
+ 
+@@ -29,7 +29,8 @@ test('trang PinNote', () => {
+ });
+ 
+ test('link nội bộ được gắn tiền tố, link khác giữ nguyên', () => {
+-  assert.equal(toAdminUrl('/orange?x=1#a'), '/admin-only/orange?x=1#a');
++  assert.equal(toAdminUrl('/chill?x=1#a'), '/admin-only/chill?x=1#a');
++  assert.equal(toAdminUrl('/orange?x=1#a'), '/admin-only/old-admin/orange?x=1#a');
+   assert.equal(toAdminUrl('/'), '/admin-only');
+   assert.equal(toAdminUrl('https://shday.app/blog/'), '/admin-only/blog/');
+   assert.equal(toAdminUrl('https://shday.app'), '/admin-only');
+@@ -38,7 +39,7 @@ test('link nội bộ được gắn tiền tố, link khác giữ nguyên', ()
+ });
+ 
+ test('cookie có Path riêng đi theo đường dẫn mới', () => {
+-  assert.equal(toAdminCookie('a=1; Path=/orange; HttpOnly'), 'a=1; Path=/admin-only/orange; HttpOnly');
++  assert.equal(toAdminCookie('a=1; Path=/orange; HttpOnly'), 'a=1; Path=/admin-only/old-admin/orange; HttpOnly');
+   assert.equal(toAdminCookie('a=1; Path=/; HttpOnly'), 'a=1; Path=/; HttpOnly');
+   assert.equal(toAdminCookie('a=1; Path=/api/x'), 'a=1; Path=/api/x');
+ });
+@@ -83,6 +84,7 @@ async function gateway({ isAdmin = true, logoutStatus = 200, callbackTo = '/admi
+       calls.push(`${request.method} ${pathname}`);
+       if (pathname === '/api/admin/source-backup/status') return Response.json({ ok: isAdmin }, { status: isAdmin ? 200 : 401 });
+       if (pathname === '/api/auth/google/callback') return new Response(null, { status: 303, headers: { location: callbackTo } });
++      if (pathname === '/khong-co') return new Response('breadcrumb', { status: 404 });
+       if (pathname !== '/api/auth/logout') return new Response('stillhere');
+       const headers = new Headers();
+       headers.append('set-cookie', 'sh_unified_auth=; Path=/; Max-Age=0');
+@@ -142,7 +144,7 @@ test('trang cũ trong /admin-only vẫn gọi được đường dẫn gốc', a
+   const call = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' };
+   const res = await send('/orangev2/api/x?a=1', { ...call, cookie: session(5) }, 'POST');
+   assert.equal(res.status, 307);
+-  assert.equal(res.headers.get('location'), '/admin-only/orangev2/api/x?a=1');
++  assert.equal(res.headers.get('location'), '/admin-only/old-admin/orangev2/api/x?a=1');
+   assert.equal((await send('/orange', { ...inside, referer: `${ORIGIN}/admin-only/chill`, cookie: session(5) })).status, 307);
+   assert.equal((await send('/orange', { ...fromGoogle, referer: 'https://evil.com/admin-only/', cookie: session(5) })).status, 404);
+   assert.equal((await send('/orangev2/api/x', call)).status, 404);
+@@ -174,3 +176,46 @@ test('hủy hoặc lỗi đăng nhập Google quay về trang đăng nhập, kh
+   const ok = await gateway();
+   assert.equal((await ok.send('/api/auth/google/callback?code=x')).headers.get('location'), '/admin-only/');
+ });
++
++test('UI quản trị cũ chỉ có một địa chỉ dưới /admin-only/old-admin', async () => {
++  assert.equal(stripAdminBase('/admin-only/old-admin/orange/m13'), '/orange/m13');
++  assert.equal(stripAdminBase('/admin-only/old-adminx'), '/old-adminx');
++  for (const p of ['/admin', '/admin/ads', '/orange/m13', '/orangev2']) assert.equal(isOldAdminPage(p), true, p);
++  for (const p of ['/', '/chill', '/admin-x', '/orangex', '/adminx']) assert.equal(isOldAdminPage(p), false, p);
++
++  const { send, calls } = await gateway();
++  const auth = { ...inside, cookie: session(5) };
++  const moved = {
++    '/admin-only/orange/m13?a=1': '/admin-only/old-admin/orange/m13?a=1',
++    '/admin-only/admin': '/admin-only/old-admin/admin',
++    '/admin-only/old-admin/chill': '/admin-only/chill',
++  };
++  for (const [from, to] of Object.entries(moved)) {
++    const res = await send(from, auth);
++    assert.equal(res.status, 307, from);
++    assert.equal(res.headers.get('location'), to, from);
++  }
++  assert.equal((await send('/admin-only/old-admin/orange/m13', auth)).status, 200);
++  assert.ok(calls.includes('GET /orange/m13'));
++  const hub = await send('/admin-only/old-admin', auth);
++  assert.equal(hub.status, 200);
++  assert.match(await hub.text(), /href="\/admin-only\/old-admin\/orange\/m13"/);
++  assert.match(await (await send('/admin-only/', auth)).text(), /href="\/admin-only\/old-admin"/);
++});
++
++test('old-admin đóng với khách và tài khoản thường', async () => {
++  const { send } = await gateway();
++  const user = await gateway({ isAdmin: false });
++  for (const path of ['/admin-only/old-admin', '/admin-only/old-admin/orange', '/admin-only/old-admin/admin']) {
++    assert.equal((await send(path, typed)).status, 401, path);
++    assert.equal((await send(path, { ...inside, cookie: session(13 * 3600) })).status, 401, path);
++    assert.equal((await user.send(path, { ...inside, cookie: session(5) })).status, 401, path);
++  }
++});
++
++test('trang cũ không tồn tại dùng 404 chung, không có breadcrumb của stillhere', async () => {
++  const { send } = await gateway();
++  const res = await send('/admin-only/khong-co', { ...inside, cookie: session(5) });
++  assert.equal(res.status, 404);
++  assert.doesNotMatch(await res.text(), /breadcrumb/);
++});
+diff --git a/worker/adminOnly.ts b/worker/adminOnly.ts
+index 91e7518..40d720d 100644
+--- a/worker/adminOnly.ts
++++ b/worker/adminOnly.ts
+@@ -6,6 +6,7 @@
+  * APIs so it can be unit-tested with node --test.
+  */
+ export const ADMIN_BASE = '/admin-only';
++export const OLD_ADMIN_BASE = `${ADMIN_BASE}/old-admin`;
+ export const LOGOUT_PATH = `${ADMIN_BASE}/logout`;
+ export const APEX_HOST = 'shday.app';
+ 
+@@ -35,9 +36,23 @@ export function collapseAdminBase(pathname: string): string | null {
+   return next === pathname ? null : next;
+ }
+ 
+-/** `/admin-only/blog/x` → `/blog/x`; `/admin-only/home` là trang chủ cũ. */
++/** Giao diện quản trị cũ, gom dưới `/admin-only/old-admin/<đường dẫn cũ>`. */
++const OLD_ADMIN_TREES = new Set(['orange', 'orangev2', 'orangev3', 'admin', 'seo-dashboard', 'analytics-pulse']);
++
++export function isOldAdminPage(pathname: string): boolean {
++  return OLD_ADMIN_TREES.has(pathname.split('/')[1] ?? '');
++}
++
++/** Đường dẫn cũ → URL đúng trong khu riêng. Old path → its canonical private URL. */
++export function adminUrlFor(pathname: string): string {
++  if (pathname === '/') return ADMIN_BASE;
++  return `${isOldAdminPage(pathname) ? OLD_ADMIN_BASE : ADMIN_BASE}${pathname}`;
++}
++
++/** `/admin-only[/old-admin]/x` → `/x`; `/admin-only/home` là trang chủ cũ. */
+ export function stripAdminBase(pathname: string): string {
+-  const rest = pathname.slice(ADMIN_BASE.length) || '/';
++  const base = pathname === OLD_ADMIN_BASE || pathname.startsWith(`${OLD_ADMIN_BASE}/`) ? OLD_ADMIN_BASE : ADMIN_BASE;
++  const rest = pathname.slice(base.length) || '/';
+   return rest === '/home' || rest === '/home/' ? '/' : rest;
+ }
+ 
+@@ -84,13 +99,13 @@ export function toAdminUrl(value: string, host: string = APEX_HOST): string {
+   const pathname = cut < 0 ? path : path.slice(0, cut);
+   const suffix = cut < 0 ? '' : path.slice(cut);
+   if (isSharedPath(pathname) || isAdminPath(pathname)) return value;
+-  return pathname === '/' ? `${ADMIN_BASE}${suffix}` : `${ADMIN_BASE}${pathname}${suffix}`;
++  return `${adminUrlFor(pathname)}${suffix}`;
+ }
+ 
+ /** Cookie có Path riêng (vd `Path=/orange`) phải theo trang sang đường dẫn mới. */
+ export function toAdminCookie(cookie: string): string {
+   return cookie.replace(/(;\s*Path=)(\/[^;]*)/i, (whole, key: string, path: string) =>
+-    path === '/' || isSharedPath(path) || isAdminPath(path) ? whole : `${key}${ADMIN_BASE}${path}`);
++    path === '/' || isSharedPath(path) || isAdminPath(path) ? whole : `${key}${adminUrlFor(path)}`);
+ }
+ 
+ /** Đích quay về sau đăng nhập; stillhere chỉ nhận tối đa 200 ký tự. */
+diff --git a/worker/adminOnlyPages.ts b/worker/adminOnlyPages.ts
+index 71596f6..eebcee2 100644
+--- a/worker/adminOnlyPages.ts
++++ b/worker/adminOnlyPages.ts
+@@ -2,7 +2,7 @@
+  * Các trang HTML của `/admin-only`: đăng nhập, không có quyền, lỗi đăng xuất, danh mục dự án.
+  * The HTML pages of `/admin-only`: sign-in, no access, failed sign-out, project index.
+  */
+-import { ADMIN_BASE, LOGOUT_PATH, loginUrl } from './adminOnly';
++import { ADMIN_BASE, LOGOUT_PATH, OLD_ADMIN_BASE, adminUrlFor, loginUrl } from './adminOnly';
+ 
+ const HEADERS: Record<string, string> = {
+   'content-type': 'text/html; charset=utf-8',
+@@ -63,12 +63,22 @@ export function logoutFailedPage(): Response {
+   return page(502, 'Chưa đăng xuất được', `<h1>Chưa đăng xuất được</h1><p>Phiên quản trị vẫn còn trên trình duyệt này. Hãy thử lại.</p>${LOGOUT_FORM}`);
+ }
+ 
++type Projects = ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]>;
++
++/** UI quản trị cũ, liệt kê ở `/admin-only/old-admin`. */
++export const OLD_ADMIN: Projects = [
++  ['Giao diện quản trị', [
++    ['Orange V2', '/orangev2'], ['Orange V3', '/orangev3'], ['Orange V1', '/orangev2/orangev1'], ['Orange', '/orange'],
++    ['Orange M13', '/orange/m13'], ['Admin Zone PinNote', '/admin'], ['SEO Dashboard', '/seo-dashboard'],
++    ['Traffic & SEO Pulse', '/analytics-pulse'],
++  ]],
++];
++
+ /** Danh mục: [tên, đường dẫn cũ]. `/home` là trang chủ cũ. */
+-export const PROJECTS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
++export const PROJECTS: Projects = [
+   ['Quản trị', [
+-    ['Orange V2', '/orangev2'], ['Orange V3', '/orangev3'], ['Orange', '/orangev2/orangev1'],
+-    ['Admin Zone PinNote', '/admin'], ['Partner Report', '/partner-report'], ['Traffic & SEO Pulse', '/analytics-pulse'],
+-    ['SEO Dashboard', '/seo-dashboard'], ['AI Quota Report', '/ai-quota-report'], ['AI Quota Tracker', '/ai-quota-tracker'],
++    ['Giao diện quản trị cũ', '/old-admin'], ['Partner Report', '/partner-report'],
++    ['AI Quota Report', '/ai-quota-report'], ['AI Quota Tracker', '/ai-quota-tracker'],
+     ['Bug Report Code Number', '/bug-report-code-number'], ['Developer Portal', '/developer-portal'], ['API PinNote', '/developers'], ['Changelog', '/changelog'],
+   ]],
+   ['Tài chính', [
+@@ -95,9 +105,16 @@ export const PROJECTS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [s
+   ]],
+ ];
+ 
+-export function hubPage(): Response {
+-  const groups = PROJECTS.map(([title, items]) =>
++function projectList(projects: Projects): string {
++  return projects.map(([title, items]) =>
+     `<h2>${esc(title)}</h2><ul>${items.map(([name, path]) =>
+-      `<li><a href="${ADMIN_BASE}${esc(path)}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
+-  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
++      `<li><a href="${esc(adminUrlFor(path))}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
++}
++
++export function oldAdminPage(): Response {
++  return page(200, 'Old admin', `<div class="top"><h1>Giao diện quản trị cũ</h1>${LOGOUT_FORM}</div><p><a href="${ADMIN_BASE}/">Về danh sách dự án</a></p><p>Các trang này sẽ được dọn hoặc sáp nhập sau. Đường dẫn cũ mở được bằng cách thêm ${OLD_ADMIN_BASE} ở đầu.</p>${projectList(OLD_ADMIN)}`);
++}
++
++export function hubPage(): Response {
++  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${projectList(PROJECTS)}`);
+ }
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 2e3a1eb..a0dc296 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T17:41:49.815Z",
++  "generatedAt": "2026-12-24T18:10:22.304Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "44d4416c566a",
++  "commitSha": "004633727479",
+   "contentHash": "e5972d0fd1c24477"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T17:41:49.815Z\nSync Mode: MANUAL\nCommit SHA: 44d4416c566a\nScope: LOCAL + GLOBAL\nContent Hash: e5972d0fd1c24477\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T18:10:22.304Z\nSync Mode: MANUAL\nCommit SHA: 004633727479\nScope: LOCAL + GLOBAL\nContent Hash: e5972d0fd1c24477\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 899834a..146f43d 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -4,6 +4,7 @@
+  * - Gốc `/` và `/*` dành cho nội dung mới trong thư mục `site/`.
+  * - Toàn bộ dự án cũ (PinNote + hệ sinh thái ShDay ở Worker `stillhere`) nằm
+  *   dưới `/admin-only/<đường dẫn cũ>`, chỉ mở cho phiên admin của stillhere.
++ *   UI quản trị cũ gom tiếp vào `/admin-only/old-admin/<đường dẫn cũ>`.
+  * - `/api/*`, trang pháp lý, link ngắn `/q` và file tĩnh giữ nguyên ở gốc vì
+  *   webhook, SSO và các app khác đang gọi (xem isSharedPath).
+  *
+@@ -13,11 +14,11 @@
+  */
+ import pinnote from './index';
+ import {
+-  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, SHDAY_SESSION_COOKIES, collapseAdminBase,
+-  isAdminPath, isFromAdminArea, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
++  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, OLD_ADMIN_BASE, SHDAY_SESSION_COOKIES, adminUrlFor, collapseAdminBase,
++  isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
+   stripAdminBase, toAdminCookie, toAdminUrl,
+ } from './adminOnly';
+-import { deniedPage, hubPage, logoutFailedPage, signInPage } from './adminOnlyPages';
++import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
+ 
+ /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
+ interface RewriterElement {
+@@ -234,7 +235,15 @@ function underAdminBase(res: Response, host: string): Response {
+ /** Phục vụ một đường dẫn `/admin-only/...` cho admin đã xác thực. */
+ async function adminArea(request: Request, env: GatewayEnv, ctx: unknown, url: URL): Promise<Response> {
+   if (url.pathname === ADMIN_BASE || url.pathname === `${ADMIN_BASE}/`) return hubPage();
++  if (url.pathname === OLD_ADMIN_BASE || url.pathname === `${OLD_ADMIN_BASE}/`) return oldAdminPage();
+   const pathname = stripAdminBase(url.pathname);
++  // UI quản trị cũ chỉ có một địa chỉ, dưới old-admin (307 giữ method + body).
++  if (url.pathname.startsWith(`${OLD_ADMIN_BASE}/`) !== isOldAdminPage(pathname)) {
++    return new Response(null, {
++      status: 307,
++      headers: { location: `${adminUrlFor(pathname)}${url.search}`, 'cache-control': 'private, no-store' },
++    });
++  }
+   const renamed = renamedPath(pathname);
+   if (renamed) return Response.redirect(`${url.origin}${ADMIN_BASE}${renamed}${url.search}`, 302);
+ 
+@@ -262,7 +271,10 @@ async function adminArea(request: Request, env: GatewayEnv, ctx: unknown, url: U
+       if (file.ok || file.status === 304) return file;
+     }
+   }
+-  return underAdminBase(await ecosystem(forwarded, env), url.host);
++  const res = await ecosystem(forwarded, env);
++  // Trang 404 của stillhere tự dựng breadcrumb từ URL sai; khi mở trang thì dùng 404 chung.
++  if (res.status === 404 && request.headers.get('sec-fetch-mode') === 'navigate') return notFound(env, url);
++  return underAdminBase(res, url.host);
+ }
+ 
+ export default {
+@@ -304,7 +316,7 @@ export default {
+     if (isFromAdminArea(url, request.headers) && (await adminState(request, env)) === 'admin') {
+       return new Response(null, {
+         status: 307,
+-        headers: { location: `${ADMIN_BASE}${pathname}${url.search}`, 'cache-control': 'private, no-store' },
++        headers: { location: `${adminUrlFor(pathname)}${url.search}`, 'cache-control': 'private, no-store' },
+       });
+     }
+     return notFound(env, url);
+````
+
 ## [a-ng-xua-t-va-ba-t-sso-khi-mo-admin-only-ngu-ng--20261225-010610-0e828db] Đăng xuất và bắt SSO khi mở /admin-only/, ngưng chuyển hướng URL sai [PRM-613]
 <!-- coding-task id=a-ng-xua-t-va-ba-t-sso-khi-mo-admin-only-ngu-ng--20261225-010610-0e828db -->
 

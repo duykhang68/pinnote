@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import {
-  collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, sessionLoginAt, signInErrorUrl, stripAdminBase,
+  collapseAdminBase, isAdminPath, isOldAdminPage, isPinnotePage, isSharedPath, loginUrl, renamedPath, sessionLoginAt, signInErrorUrl, stripAdminBase,
   toAdminCookie, toAdminUrl,
 } from '../worker/adminOnly.ts';
 
@@ -29,7 +29,8 @@ test('trang PinNote', () => {
 });
 
 test('link nội bộ được gắn tiền tố, link khác giữ nguyên', () => {
-  assert.equal(toAdminUrl('/orange?x=1#a'), '/admin-only/orange?x=1#a');
+  assert.equal(toAdminUrl('/chill?x=1#a'), '/admin-only/chill?x=1#a');
+  assert.equal(toAdminUrl('/orange?x=1#a'), '/admin-only/old-admin/orange?x=1#a');
   assert.equal(toAdminUrl('/'), '/admin-only');
   assert.equal(toAdminUrl('https://shday.app/blog/'), '/admin-only/blog/');
   assert.equal(toAdminUrl('https://shday.app'), '/admin-only');
@@ -38,7 +39,7 @@ test('link nội bộ được gắn tiền tố, link khác giữ nguyên', () 
 });
 
 test('cookie có Path riêng đi theo đường dẫn mới', () => {
-  assert.equal(toAdminCookie('a=1; Path=/orange; HttpOnly'), 'a=1; Path=/admin-only/orange; HttpOnly');
+  assert.equal(toAdminCookie('a=1; Path=/orange; HttpOnly'), 'a=1; Path=/admin-only/old-admin/orange; HttpOnly');
   assert.equal(toAdminCookie('a=1; Path=/; HttpOnly'), 'a=1; Path=/; HttpOnly');
   assert.equal(toAdminCookie('a=1; Path=/api/x'), 'a=1; Path=/api/x');
 });
@@ -83,6 +84,7 @@ async function gateway({ isAdmin = true, logoutStatus = 200, callbackTo = '/admi
       calls.push(`${request.method} ${pathname}`);
       if (pathname === '/api/admin/source-backup/status') return Response.json({ ok: isAdmin }, { status: isAdmin ? 200 : 401 });
       if (pathname === '/api/auth/google/callback') return new Response(null, { status: 303, headers: { location: callbackTo } });
+      if (pathname === '/khong-co') return new Response('breadcrumb', { status: 404 });
       if (pathname !== '/api/auth/logout') return new Response('stillhere');
       const headers = new Headers();
       headers.append('set-cookie', 'sh_unified_auth=; Path=/; Max-Age=0');
@@ -142,7 +144,7 @@ test('trang cũ trong /admin-only vẫn gọi được đường dẫn gốc', a
   const call = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' };
   const res = await send('/orangev2/api/x?a=1', { ...call, cookie: session(5) }, 'POST');
   assert.equal(res.status, 307);
-  assert.equal(res.headers.get('location'), '/admin-only/orangev2/api/x?a=1');
+  assert.equal(res.headers.get('location'), '/admin-only/old-admin/orangev2/api/x?a=1');
   assert.equal((await send('/orange', { ...inside, referer: `${ORIGIN}/admin-only/chill`, cookie: session(5) })).status, 307);
   assert.equal((await send('/orange', { ...fromGoogle, referer: 'https://evil.com/admin-only/', cookie: session(5) })).status, 404);
   assert.equal((await send('/orangev2/api/x', call)).status, 404);
@@ -173,4 +175,47 @@ test('hủy hoặc lỗi đăng nhập Google quay về trang đăng nhập, kh�
   assert.doesNotMatch(await strange.text(), /<b>/);
   const ok = await gateway();
   assert.equal((await ok.send('/api/auth/google/callback?code=x')).headers.get('location'), '/admin-only/');
+});
+
+test('UI quản trị cũ chỉ có một địa chỉ dưới /admin-only/old-admin', async () => {
+  assert.equal(stripAdminBase('/admin-only/old-admin/orange/m13'), '/orange/m13');
+  assert.equal(stripAdminBase('/admin-only/old-adminx'), '/old-adminx');
+  for (const p of ['/admin', '/admin/ads', '/orange/m13', '/orangev2']) assert.equal(isOldAdminPage(p), true, p);
+  for (const p of ['/', '/chill', '/admin-x', '/orangex', '/adminx']) assert.equal(isOldAdminPage(p), false, p);
+
+  const { send, calls } = await gateway();
+  const auth = { ...inside, cookie: session(5) };
+  const moved = {
+    '/admin-only/orange/m13?a=1': '/admin-only/old-admin/orange/m13?a=1',
+    '/admin-only/admin': '/admin-only/old-admin/admin',
+    '/admin-only/old-admin/chill': '/admin-only/chill',
+  };
+  for (const [from, to] of Object.entries(moved)) {
+    const res = await send(from, auth);
+    assert.equal(res.status, 307, from);
+    assert.equal(res.headers.get('location'), to, from);
+  }
+  assert.equal((await send('/admin-only/old-admin/orange/m13', auth)).status, 200);
+  assert.ok(calls.includes('GET /orange/m13'));
+  const hub = await send('/admin-only/old-admin', auth);
+  assert.equal(hub.status, 200);
+  assert.match(await hub.text(), /href="\/admin-only\/old-admin\/orange\/m13"/);
+  assert.match(await (await send('/admin-only/', auth)).text(), /href="\/admin-only\/old-admin"/);
+});
+
+test('old-admin đóng với khách và tài khoản thường', async () => {
+  const { send } = await gateway();
+  const user = await gateway({ isAdmin: false });
+  for (const path of ['/admin-only/old-admin', '/admin-only/old-admin/orange', '/admin-only/old-admin/admin']) {
+    assert.equal((await send(path, typed)).status, 401, path);
+    assert.equal((await send(path, { ...inside, cookie: session(13 * 3600) })).status, 401, path);
+    assert.equal((await user.send(path, { ...inside, cookie: session(5) })).status, 401, path);
+  }
+});
+
+test('trang cũ không tồn tại dùng 404 chung, không có breadcrumb của stillhere', async () => {
+  const { send } = await gateway();
+  const res = await send('/admin-only/khong-co', { ...inside, cookie: session(5) });
+  assert.equal(res.status, 404);
+  assert.doesNotMatch(await res.text(), /breadcrumb/);
 });

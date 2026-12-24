@@ -2,7 +2,7 @@
  * Các trang HTML của `/admin-only`: đăng nhập, không có quyền, lỗi đăng xuất, danh mục dự án.
  * The HTML pages of `/admin-only`: sign-in, no access, failed sign-out, project index.
  */
-import { ADMIN_BASE, LOGOUT_PATH, loginUrl } from './adminOnly';
+import { ADMIN_BASE, LOGOUT_PATH, OLD_ADMIN_BASE, adminUrlFor, loginUrl } from './adminOnly';
 
 const HEADERS: Record<string, string> = {
   'content-type': 'text/html; charset=utf-8',
@@ -63,12 +63,22 @@ export function logoutFailedPage(): Response {
   return page(502, 'Chưa đăng xuất được', `<h1>Chưa đăng xuất được</h1><p>Phiên quản trị vẫn còn trên trình duyệt này. Hãy thử lại.</p>${LOGOUT_FORM}`);
 }
 
+type Projects = ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]>;
+
+/** UI quản trị cũ, liệt kê ở `/admin-only/old-admin`. */
+export const OLD_ADMIN: Projects = [
+  ['Giao diện quản trị', [
+    ['Orange V2', '/orangev2'], ['Orange V3', '/orangev3'], ['Orange V1', '/orangev2/orangev1'], ['Orange', '/orange'],
+    ['Orange M13', '/orange/m13'], ['Admin Zone PinNote', '/admin'], ['SEO Dashboard', '/seo-dashboard'],
+    ['Traffic & SEO Pulse', '/analytics-pulse'],
+  ]],
+];
+
 /** Danh mục: [tên, đường dẫn cũ]. `/home` là trang chủ cũ. */
-export const PROJECTS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+export const PROJECTS: Projects = [
   ['Quản trị', [
-    ['Orange V2', '/orangev2'], ['Orange V3', '/orangev3'], ['Orange', '/orangev2/orangev1'],
-    ['Admin Zone PinNote', '/admin'], ['Partner Report', '/partner-report'], ['Traffic & SEO Pulse', '/analytics-pulse'],
-    ['SEO Dashboard', '/seo-dashboard'], ['AI Quota Report', '/ai-quota-report'], ['AI Quota Tracker', '/ai-quota-tracker'],
+    ['Giao diện quản trị cũ', '/old-admin'], ['Partner Report', '/partner-report'],
+    ['AI Quota Report', '/ai-quota-report'], ['AI Quota Tracker', '/ai-quota-tracker'],
     ['Bug Report Code Number', '/bug-report-code-number'], ['Developer Portal', '/developer-portal'], ['API PinNote', '/developers'], ['Changelog', '/changelog'],
   ]],
   ['Tài chính', [
@@ -95,9 +105,16 @@ export const PROJECTS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [s
   ]],
 ];
 
-export function hubPage(): Response {
-  const groups = PROJECTS.map(([title, items]) =>
+function projectList(projects: Projects): string {
+  return projects.map(([title, items]) =>
     `<h2>${esc(title)}</h2><ul>${items.map(([name, path]) =>
-      `<li><a href="${ADMIN_BASE}${esc(path)}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
-  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
+      `<li><a href="${esc(adminUrlFor(path))}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
+}
+
+export function oldAdminPage(): Response {
+  return page(200, 'Old admin', `<div class="top"><h1>Giao diện quản trị cũ</h1>${LOGOUT_FORM}</div><p><a href="${ADMIN_BASE}/">Về danh sách dự án</a></p><p>Các trang này sẽ được dọn hoặc sáp nhập sau. Đường dẫn cũ mở được bằng cách thêm ${OLD_ADMIN_BASE} ở đầu.</p>${projectList(OLD_ADMIN)}`);
+}
+
+export function hubPage(): Response {
+  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${projectList(PROJECTS)}`);
 }

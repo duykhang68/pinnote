@@ -224,7 +224,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
 // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
 if (BASE === ADMIN_BASE) {
   const site = path.join(root, 'site');
-  for (const name of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
+  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
     if (!existsSync(path.join(site, name))) {
       console.error(`[cloudflare-pages] thiếu site/${name}`);
       process.exit(1);

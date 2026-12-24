@@ -6,6 +6,7 @@
  * APIs so it can be unit-tested with node --test.
  */
 export const ADMIN_BASE = '/admin-only';
+export const OLD_ADMIN_BASE = `${ADMIN_BASE}/old-admin`;
 export const LOGOUT_PATH = `${ADMIN_BASE}/logout`;
 export const APEX_HOST = 'shday.app';
 
@@ -35,9 +36,23 @@ export function collapseAdminBase(pathname: string): string | null {
   return next === pathname ? null : next;
 }
 
-/** `/admin-only/blog/x` → `/blog/x`; `/admin-only/home` là trang chủ cũ. */
+/** Giao diện quản trị cũ, gom dưới `/admin-only/old-admin/<đường dẫn cũ>`. */
+const OLD_ADMIN_TREES = new Set(['orange', 'orangev2', 'orangev3', 'admin', 'seo-dashboard', 'analytics-pulse']);
+
+export function isOldAdminPage(pathname: string): boolean {
+  return OLD_ADMIN_TREES.has(pathname.split('/')[1] ?? '');
+}
+
+/** Đường dẫn cũ → URL đúng trong khu riêng. Old path → its canonical private URL. */
+export function adminUrlFor(pathname: string): string {
+  if (pathname === '/') return ADMIN_BASE;
+  return `${isOldAdminPage(pathname) ? OLD_ADMIN_BASE : ADMIN_BASE}${pathname}`;
+}
+
+/** `/admin-only[/old-admin]/x` → `/x`; `/admin-only/home` là trang chủ cũ. */
 export function stripAdminBase(pathname: string): string {
-  const rest = pathname.slice(ADMIN_BASE.length) || '/';
+  const base = pathname === OLD_ADMIN_BASE || pathname.startsWith(`${OLD_ADMIN_BASE}/`) ? OLD_ADMIN_BASE : ADMIN_BASE;
+  const rest = pathname.slice(base.length) || '/';
   return rest === '/home' || rest === '/home/' ? '/' : rest;
 }
 
@@ -84,13 +99,13 @@ export function toAdminUrl(value: string, host: string = APEX_HOST): string {
   const pathname = cut < 0 ? path : path.slice(0, cut);
   const suffix = cut < 0 ? '' : path.slice(cut);
   if (isSharedPath(pathname) || isAdminPath(pathname)) return value;
-  return pathname === '/' ? `${ADMIN_BASE}${suffix}` : `${ADMIN_BASE}${pathname}${suffix}`;
+  return `${adminUrlFor(pathname)}${suffix}`;
 }
 
 /** Cookie có Path riêng (vd `Path=/orange`) phải theo trang sang đường dẫn mới. */
 export function toAdminCookie(cookie: string): string {
   return cookie.replace(/(;\s*Path=)(\/[^;]*)/i, (whole, key: string, path: string) =>
-    path === '/' || isSharedPath(path) || isAdminPath(path) ? whole : `${key}${ADMIN_BASE}${path}`);
+    path === '/' || isSharedPath(path) || isAdminPath(path) ? whole : `${key}${adminUrlFor(path)}`);
 }
 
 /** Đích quay về sau đăng nhập; stillhere chỉ nhận tối đa 200 ký tự. */
