@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-17T06:13:19.162Z
+Last Synced At: 2026-12-24T17:41:49.815Z
 Sync Mode: MANUAL
-Commit SHA: e1e22a38f093
+Commit SHA: 44d4416c566a
 Scope: LOCAL + GLOBAL
-Content Hash: 0c41852adfa8b815
+Content Hash: e5972d0fd1c24477
 
 ## ASCII Sitemap
 
@@ -206,5 +206,6 @@ Repository scripts
   og:generate = python3 scripts/generate_og_images.py
   preview = vite preview
   start = node server.ts
+  test:admin-only = node --test tests/adminOnly.test.mjs
   test:license = node --test tests/vkeyLicense.test.mjs
 ```

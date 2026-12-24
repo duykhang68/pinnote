@@ -17,14 +17,17 @@
  *   still re-prefix manifest.json.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 
-const rawBase = process.env.VITE_BASE ?? '/';
+// PinNote nằm trong khu riêng /admin-only; gốc shday.app là nội dung mới ở site/.
+// PinNote lives in the private /admin-only area; the root serves site/.
+const ADMIN_BASE = '/admin-only/';
+const rawBase = process.env.VITE_BASE ?? ADMIN_BASE;
 const BASE = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const viteBin = path.join(root, 'node_modules', '.bin', 'vite');
@@ -73,27 +76,6 @@ execFileSync(
     `--outfile=${path.join(dist, '_worker.js')}`,
   ],
   { cwd: root, stdio: 'inherit' }
-);
-// Trang (client route) của PinNote. TREES = PinNote sở hữu cả đường dẫn con.
-const PINNOTE_TREES = ['admin', 'blog', 'features', 'game', 'guides', 'mini-game', 'net-log-v2',
-  'notes', 'partner-report', 'templates', 'user-guide', 'word-break'];
-const PINNOTE_EXACT = ['app', 'auth', 'backup', 'branding-identity', 'changelog', 'checkout',
-  'chrome-extension', 'developers', 'extension-welcome', 'finpocket', 'focus', 'hsbc-sao-ke',
-  'labubu-pikachu', 'pet-club', 'pinnote', 'pricing', 'products', 'settings', 'shday-branding', 'themes'];
-const PINNOTE_PAGES = [
-  ...PINNOTE_TREES.flatMap((p) => [`/${p}`, `/${p}/*`]),
-  ...PINNOTE_EXACT.flatMap((p) => [`/${p}`, `/${p}/`]),
-  '/api',
-  '/changelog.md',
-  '/index.html',
-];
-if (PINNOTE_PAGES.length + 1 > 100) {
-  console.error('[cloudflare-pages] _routes.json vượt giới hạn 100 rule');
-  process.exit(1);
-}
-writeFileSync(
-  path.join(dist, '_routes.json'),
-  JSON.stringify({ version: 1, include: ['/*'], exclude: PINNOTE_PAGES }, null, 2) + '\n'
 );
 if (!existsSync(path.join(dist, '_worker.js'))) {
   console.error('[cloudflare-pages] build không sinh dist/_worker.js');
@@ -235,3 +217,32 @@ if (BASE === '/') {
 }
 
 console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA fallback, không CNAME).`);
+
+// --- Bố cục cuối: dist/ (site mới) + dist/admin-only/ (PinNote) -----------
+// Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+if (BASE === ADMIN_BASE) {
+  const site = path.join(root, 'site');
+  for (const name of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
+    if (!existsSync(path.join(site, name))) {
+      console.error(`[cloudflare-pages] thiếu site/${name}`);
+      process.exit(1);
+    }
+  }
+  const staged = path.join(root, '.dist-admin');
+  rmSync(staged, { recursive: true, force: true });
+  renameSync(dist, staged);
+  mkdirSync(dist);
+  renameSync(path.join(staged, '_worker.js'), path.join(dist, '_worker.js'));
+  for (const name of ['_redirects', '_headers', 'robots.txt', 'sitemap.xml']) rmSync(path.join(staged, name), { force: true });
+  renameSync(staged, path.join(dist, 'admin-only'));
+  cpSync(site, path.join(dist, 'site'), { recursive: true });
+  cpSync(path.join(site, '404.html'), path.join(dist, '404.html'));
+  cpSync(path.join(site, '_headers'), path.join(dist, '_headers'));
+  rmSync(path.join(dist, 'site', '_headers'), { force: true });
+  // Chỉ bundle có hash của PinNote là file tĩnh thuần; mọi URL khác qua gateway.
+  writeFileSync(
+    path.join(dist, '_routes.json'),
+    JSON.stringify({ version: 1, include: ['/*'], exclude: [`${ADMIN_BASE}assets/*`] }, null, 2) + '\n'
+  );
+  console.log('[cloudflare-pages] bố cục: site/ ở gốc, PinNote ở /admin-only/.');
+}

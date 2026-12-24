@@ -1,14 +1,33 @@
 /**
- * Cổng của shday.app: PinNote giữ các trang, file và API của nó; mọi đường dẫn
- * khác thuộc hệ sinh thái ShDay và được chuyển sang Worker `stillhere` qua
- * service binding `SHDAY`. Trang PinNote không đi qua đây (xem `_routes.json`
- * trong scripts/build-cloudflare-pages.mjs).
+ * Cổng của shday.app.
  *
- * shday.app gateway: PinNote keeps its own pages, files and APIs; every other
- * path belongs to the ShDay ecosystem and is forwarded to the `stillhere`
- * Worker through the `SHDAY` service binding.
+ * - Gốc `/` và `/*` dành cho nội dung mới trong thư mục `site/`.
+ * - Toàn bộ dự án cũ (PinNote + hệ sinh thái ShDay ở Worker `stillhere`) nằm
+ *   dưới `/admin-only/<đường dẫn cũ>`, chỉ mở cho phiên admin của stillhere.
+ * - `/api/*`, trang pháp lý, link ngắn `/q` và file tĩnh giữ nguyên ở gốc vì
+ *   webhook, SSO và các app khác đang gọi (xem isSharedPath).
+ *
+ * shday.app gateway: the root serves new content from `site/`; every legacy
+ * project lives under `/admin-only/<old path>` behind the stillhere admin
+ * session; APIs, legal pages, short links and static files stay at the root.
  */
 import pinnote from './index';
+import {
+  ADMIN_BASE, APEX_HOST, DEVELOPER_PORTAL, isAdminPath, isPinnotePage, isSharedPath, renamedPath,
+  stripAdminBase, toAdminCookie, toAdminUrl,
+} from './adminOnly';
+import { deniedPage, hubPage, signInPage } from './adminOnlyPages';
+
+/** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
+interface RewriterElement {
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+}
+interface Rewriter {
+  on(selector: string, handler: { element(el: RewriterElement): void }): Rewriter;
+  transform(response: Response): Response;
+}
+declare const HTMLRewriter: new () => Rewriter;
 
 interface Binding {
   fetch(request: Request): Promise<Response>;
@@ -43,12 +62,6 @@ const PINNOTE_API = new Set([
   'word-break',
 ]);
 
-/** `?source=` ở trang gốc mà PinNote (PWA, extension) vẫn dùng. */
-const ROOT_SOURCES: Record<string, string> = {
-  pwa: '/pinnote',
-  extension_install: '/extension-welcome',
-};
-
 /**
  * `/orangev2/api/*` là của stillhere (Admin Zone Orange); PinNote chỉ giữ hai
  * alias kiến trúc. Trước đây cả nhánh bị gửi cho PinNote nên API Orange trả 404.
@@ -79,16 +92,143 @@ function ecosystem(request: Request, env: GatewayEnv): Promise<Response> {
 }
 
 /**
- * Một origin duy nhất `https://shday.app`: mọi `<nhãn>.shday.app` (www, pinnote…)
- * chuyển 301 về apex, giữ nguyên path + query. Không đụng host khác (pages.dev,
- * workers.dev, localhost) và không bao giờ tạo vòng lặp với apex.
- * Single origin `https://shday.app`: every `<label>.shday.app` 301s to the apex.
+ * Mọi `<nhãn>.shday.app` (www, pinnote…) chuyển 301 về apex, giữ path + query.
+ * Every `<label>.shday.app` 301s to the apex.
  */
-const APEX_HOST = 'shday.app';
 function apexRedirect(url: URL): Response | null {
   const host = url.hostname.toLowerCase();
   if (host === APEX_HOST || !host.endsWith(`.${APEX_HOST}`)) return null;
   return Response.redirect(`https://${APEX_HOST}${url.pathname}${url.search}`, 301);
+}
+
+type AdminState = 'admin' | 'guest' | 'denied';
+
+/**
+ * Hỏi stillhere xem cookie này có phải admin không: 200 + ok là admin, 401 là
+ * chưa đăng nhập, mọi trường hợp khác (404, 403, 5xx, lỗi mạng) là từ chối.
+ * Fail closed: only an explicit 200 `{ ok: true }` opens the private area.
+ */
+async function adminState(request: Request, env: GatewayEnv): Promise<AdminState> {
+  const cookie = request.headers.get('cookie') ?? '';
+  if (!SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`))) return 'guest';
+  if (!env.SHDAY) return 'denied';
+  try {
+    const res = await env.SHDAY.fetch(
+      new Request(`https://${APEX_HOST}/api/admin/source-backup/status`, {
+        headers: { cookie, accept: 'application/json' },
+        redirect: 'manual',
+      })
+    );
+    if (res.status === 401) return 'guest';
+    if (res.status !== 200) return 'denied';
+    const body = (await res.json()) as { ok?: unknown };
+    return body?.ok === true ? 'admin' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
+/** Nội dung mới: `site/<path>` trong bản build. Trả null khi không có file. */
+async function siteAsset(request: Request, env: GatewayEnv, url: URL): Promise<Response | null> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const target = new URL(url);
+  target.pathname = `/site${url.pathname}`;
+  const res = await env.ASSETS.fetch(new Request(target, request));
+  if (res.status >= 300 && res.status < 400 && res.status !== 304) {
+    const location = res.headers.get('location');
+    if (!location) return null;
+    const to = new URL(location, target);
+    if (!to.pathname.startsWith('/site/')) return null;
+    return new Response(null, { status: res.status, headers: { location: `${to.pathname.slice('/site'.length)}${to.search}` } });
+  }
+  return res.ok || res.status === 304 ? res : null;
+}
+
+async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
+  const page = await env.ASSETS.fetch(new Request(new URL('/404', url.origin)));
+  return new Response(page.ok ? page.body : 'Not found', {
+    status: 404,
+    headers: { 'content-type': page.ok ? 'text/html; charset=utf-8' : 'text/plain', 'cache-control': 'no-store' },
+  });
+}
+
+/** API dùng chung ở gốc, giữ nguyên cách chia giữa PinNote và stillhere. */
+async function api(request: Request, env: GatewayEnv, ctx: unknown, pathname: string): Promise<Response> {
+  if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
+  if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);
+  if (!env.SHDAY) return app.fetch(request, env, ctx);
+  // Namespace dùng chung: PinNote trả lời trước, 404 thì hỏi ShDay.
+  const own = await app.fetch(request.clone(), env, ctx);
+  return own.status === 404 ? env.SHDAY.fetch(request) : own;
+}
+
+const LINK_ATTRIBUTES: ReadonlyArray<readonly [string, string]> = [
+  ['a[href]', 'href'], ['area[href]', 'href'], ['link[href]', 'href'], ['script[src]', 'src'], ['img[src]', 'src'],
+  ['iframe[src]', 'src'], ['source[src]', 'src'], ['video[src]', 'src'], ['audio[src]', 'src'], ['video[poster]', 'poster'],
+  ['form[action]', 'action'], ['button[formaction]', 'formaction'], ['input[formaction]', 'formaction'],
+];
+
+/** Đưa phản hồi của trang cũ về dưới `/admin-only`: link, chuyển hướng, cookie. */
+function underAdminBase(res: Response, host: string): Response {
+  if (res.status === 101) return res;
+  const headers = new Headers(res.headers);
+  const location = headers.get('location');
+  if (location) headers.set('location', toAdminUrl(location, host));
+  const cookies = res.headers.getSetCookie();
+  if (cookies.length > 0) {
+    headers.delete('set-cookie');
+    for (const cookie of cookies) headers.append('set-cookie', toAdminCookie(cookie));
+  }
+  headers.set('cache-control', 'private, no-store');
+  headers.set('x-robots-tag', 'noindex, nofollow');
+  const out = new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  if (!headers.get('content-type')?.includes('text/html')) return out;
+  let rewriter = new HTMLRewriter();
+  for (const [selector, attribute] of LINK_ATTRIBUTES) {
+    rewriter = rewriter.on(selector, {
+      element(el) {
+        const value = el.getAttribute(attribute);
+        if (value === null) return;
+        const next = toAdminUrl(value, host);
+        if (next !== value) el.setAttribute(attribute, next);
+      },
+    });
+  }
+  return rewriter.transform(out);
+}
+
+/** Phục vụ một đường dẫn `/admin-only/...` cho admin đã xác thực. */
+async function adminArea(request: Request, env: GatewayEnv, ctx: unknown, url: URL): Promise<Response> {
+  if (url.pathname === ADMIN_BASE || url.pathname === `${ADMIN_BASE}/`) return hubPage();
+  const pathname = stripAdminBase(url.pathname);
+  const renamed = renamedPath(pathname);
+  if (renamed) return Response.redirect(`${url.origin}${ADMIN_BASE}${renamed}${url.search}`, 302);
+
+  const inner = new URL(url);
+  if (pathname === DEVELOPER_PORTAL) {
+    inner.pathname = '/developers';
+    return underAdminBase(await ecosystem(new Request(inner, request), env), url.host);
+  }
+  inner.pathname = pathname;
+  const forwarded = new Request(inner, request);
+  if (pathname.startsWith('/api/')) return api(forwarded, env, ctx, pathname);
+  if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(forwarded, env, ctx);
+
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    if (isPinnotePage(pathname)) {
+      // Bản build SPA có base `/admin-only/`, nên link trong SPA đã đúng sẵn.
+      const shell = await env.ASSETS.fetch(new Request(new URL(`${ADMIN_BASE}/`, url.origin)));
+      const headers = new Headers(shell.headers);
+      headers.set('cache-control', 'private, no-store');
+      headers.set('x-robots-tag', 'noindex, nofollow');
+      return new Response(shell.body, { status: shell.status, headers });
+    }
+    if (/\.[a-z0-9]+$/i.test(pathname)) {
+      const file = await env.ASSETS.fetch(request.clone());
+      if (file.ok || file.status === 304) return file;
+    }
+  }
+  return underAdminBase(await ecosystem(forwarded, env), url.host);
 }
 
 export default {
@@ -99,30 +239,29 @@ export default {
     const toApex = apexRedirect(url);
     if (toApex) return toApex;
 
-    if (PINNOTE_ORANGE_ALIASES.has(pathname)) return app.fetch(request, env, ctx);
-    if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
+    if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 
-    if (pathname.startsWith('/api/')) {
-      if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);
-      if (!env.SHDAY) return app.fetch(request, env, ctx);
-      // Namespace dùng chung: PinNote trả lời trước, 404 thì hỏi ShDay.
-      const own = await app.fetch(request.clone(), env, ctx);
-      return own.status === 404 ? env.SHDAY.fetch(request) : own;
+    if (isAdminPath(pathname)) {
+      const state = await adminState(request, env);
+      if (state === 'admin') return adminArea(request, env, ctx, url);
+      const returnTo = `${pathname}${url.search}`;
+      return state === 'guest' ? signInPage(returnTo) : deniedPage(returnTo);
     }
 
-    if (pathname === '/') {
-      const target = ROOT_SOURCES[url.searchParams.get('source') ?? ''];
-      if (target) return Response.redirect(`${url.origin}${target}${url.search}`, 302);
-      return ecosystem(request, env);
-    }
+    // Thư mục nội bộ của bản build, không phải URL công khai.
+    if (pathname === '/site' || pathname.startsWith('/site/')) return notFound(env, url);
 
-    // File tĩnh: bản của PinNote nếu có; SPA fallback trả HTML nghĩa là không có.
-    if (pathname.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(pathname)) {
-      const local = await env.ASSETS.fetch(request.clone());
-      const found = local.ok || local.status === 304;
-      if (found && !local.headers.get('content-type')?.includes('text/html')) return local;
-    }
+    const fresh = await siteAsset(request, env, url);
+    if (fresh) return fresh;
+    if (isSharedPath(pathname)) return ecosystem(request, env);
 
-    return ecosystem(request, env);
+    // Đường dẫn cũ: admin được đưa sang khu riêng (307 giữ method + body), khách nhận 404.
+    if ((await adminState(request, env)) === 'admin') {
+      return new Response(null, {
+        status: 307,
+        headers: { location: `${ADMIN_BASE}${pathname}${url.search}`, 'cache-control': 'private, no-store' },
+      });
+    }
+    return notFound(env, url);
   },
 };
