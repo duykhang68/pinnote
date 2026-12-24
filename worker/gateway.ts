@@ -18,6 +18,7 @@ import {
   isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
+import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
 
 /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
@@ -35,7 +36,7 @@ interface Binding {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface GatewayEnv {
+export interface GatewayEnv extends SuperPromptEnv {
   ASSETS: Binding;
   SHDAY?: Binding;
 }
@@ -285,6 +286,7 @@ export default {
     const toApex = apexRedirect(url);
     if (toApex) return toApex;
 
+    if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 
     const canonical = collapseAdminBase(pathname);

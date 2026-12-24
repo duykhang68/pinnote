@@ -51,6 +51,311 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-giao-die-n-3-co-t-va-thue-theo-gio-20261225-014538-ee810c7] Super Prompt: giao diện 3 cột và thuê theo giờ
+<!-- coding-task id=super-prompt-giao-die-n-3-co-t-va-thue-theo-gio-20261225-014538-ee810c7 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 01:45:38 GMT+7 (2026-12-24T18:45:38.774Z)
+- **HEAD lúc ghi:** `ee810c74a1d77d9597d65c0b4a05e13810277d7f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 13 file · +91 / −52 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: three-column UI and hourly rental
+- **VI:** Trang công khai và trang quản trị dùng bố cục 3 cột phẳng. Quyền xem prompt do server quyết định theo giờ server; hết giờ khóa cả API lẫn giao diện.
+- **EN:** The public and admin pages use a flat three-column layout. The server decides access from its own clock; when time runs out, both the API and the page lock.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 6 | 3 |
+| M | `package.json` | 2 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/404.html` | 3 | 6 |
+| M | `site/_headers` | 3 | 0 |
+| M | `site/index.html` | 30 | 18 |
+| M | `site/super-prompt-admin.html` | 39 | 18 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 3 | 1 |
+| A? | `migrations/0019_super_prompt_rentals.sql` | binary | binary |
+| A? | `site/sp/` | binary | binary |
+| A? | `tests/superPrompt.test.mjs` | binary | binary |
+| A? | `worker/superPrompt.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index ee3ce4a..31058ea 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T18:10:22.304Z
++Last Synced At: 2026-12-24T18:44:07.087Z
+ Sync Mode: MANUAL
+-Commit SHA: 004633727479
++Commit SHA: ee810c74a1d7
+ Scope: LOCAL + GLOBAL
+-Content Hash: e5972d0fd1c24477
++Content Hash: 0f63f5ae9bc183cd
+ 
+ ## ASCII Sitemap
+ 
+@@ -168,6 +168,8 @@ D1 tables (pinnotedb)
+   retention_redemptions
+   route_pageviews
+   route_tracking_events
++  sp_prompts
++  sp_rentals
+   stat_resets
+   system_architecture_sync
+   ui_settings
+@@ -208,4 +210,5 @@ Repository scripts
+   start = node server.ts
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs
+ ```
+diff --git a/package.json b/package.json
+index cbfa0f3..e61ec77 100644
+--- a/package.json
++++ b/package.json
+@@ -27,7 +27,8 @@
+     "aiblog:build": "node aiblog/build.mjs",
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+-    "test:admin-only": "node --test tests/adminOnly.test.mjs"
++    "test:admin-only": "node --test tests/adminOnly.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs"
+   },
+   "dependencies": {
+     "@google/genai": "^2.4.0",
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index e64e859..9ca0b97 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -224,7 +224,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/404.html b/site/404.html
+index 1263727..fa9a603 100644
+--- a/site/404.html
++++ b/site/404.html
+@@ -5,13 +5,10 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Page not found</title>
+ <meta name="robots" content="noindex">
+-<style>
+-body{margin:0;min-height:100vh;display:grid;place-content:center;padding:24px;background:#fff;color:#1a1a1a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+-h1{margin:0 0 8px;font-size:32px;line-height:1.2}
+-p{margin:0;color:#555}
+-</style>
++<link rel="stylesheet" href="/sp/app.css">
+ </head>
+ <body>
+-<main><h1>Page not found</h1><p><a href="/">Back to shday.app</a></p></main>
++<div class="bar"><a class="brand" href="/">Super Prompt</a></div>
++<main class="page"><h1>Page not found</h1><p class="lead">The address may be wrong, or the page was removed.</p><p class="lead"><a href="/">See all prompts</a></p></main>
+ </body>
+ </html>
+diff --git a/site/_headers b/site/_headers
+index 25dd318..4337b50 100644
+--- a/site/_headers
++++ b/site/_headers
+@@ -12,3 +12,6 @@
+ 
+ /admin-only/assets/*
+   Cache-Control: public, max-age=31536000, immutable
++
++/site/*
++  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+diff --git a/site/index.html b/site/index.html
+index c1d051d..18a3cef 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -4,26 +4,38 @@
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Super Prompt</title>
+-<meta name="description" content="Super Prompt is a public prompt collection on shday.app.">
++<meta name="description" content="Rent ready-to-use prompts by the hour. Pay once, open every prompt, and copy what you need.">
+ <link rel="canonical" href="https://shday.app/">
+-<style>
+-*{box-sizing:border-box}
+-body{margin:0;background:#fff;color:#202124;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+-header,main{max-width:1040px;margin:0 auto;padding:0 20px}
+-header{height:64px;display:flex;align-items:center;font-weight:600}
+-main{padding-top:48px;padding-bottom:64px}
+-h1{margin:0 0 8px;font-size:32px;line-height:1.2}
+-p{margin:0;color:#5f6368}
+-.box{margin-top:32px;min-height:240px;padding:20px;border:1px solid #dadce0;background:#f8f9fa}
+-h2{margin:0 0 4px;font-size:18px}
+-</style>
++<link rel="stylesheet" href="/sp/app.css">
+ </head>
+ <body>
+-<header>Super Prompt</header>
+-<main>
+-<h1>Super Prompt</h1>
+-<p>A public prompt collection.</p>
+-<section class="box"><h2>Collection</h2><p>No prompts have been published yet.</p></section>
+-</main>
++<noscript><p class="empty">Super Prompt needs JavaScript to open prompts and show the countdown.</p></noscript>
++<div class="app" id="app" data-view="list">
++  <nav class="side" data-label="topics" aria-label="Topics">
++    <div class="bar"><a class="brand" href="/">Super Prompt</a></div>
++    <div class="scroll">
++      <h2 class="group" data-t="topics">Topics</h2>
++      <ul class="nav" id="topics"></ul>
++    </div>
++    <div class="own"><h2 class="group" data-t="account">Your rental</h2><ul class="nav" id="account"></ul></div>
++    <div class="status"><strong id="rentState"><i class="dot"></i><span id="rentText" data-t="inactive">No active rental</span></strong><p id="rentEnd"></p></div>
++    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
++  </nav>
++  <section class="list" aria-labelledby="listTitle">
++    <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2></div>
++    <div class="scroll" id="list"></div>
++  </section>
++  <main class="note">
++    <div class="bar">
++      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
++      <div class="timer idle" id="timer" role="timer"><b id="clock">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
++      <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent by the hour</button>
++    </div>
++    <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
++    <p class="sr" id="live" aria-live="polite"></p>
++  </main>
++</div>
++<script src="/sp/common.js"></script>
++<script src="/sp/app.js"></script>
+ </body>
+ </html>
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index e7f014c..7c1b800 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -5,25 +5,46 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Super Prompt Admin</title>
+ <meta name="robots" content="noindex,nofollow">
+-<!-- SKIP: SSO login flow chờ chốt. Trang này công khai: không đặt dữ liệu hay thao tác quản trị ở đây trước khi có SSO. -->
+-<style>
+-*{box-sizing:border-box}
+-body{margin:0;background:#fff;color:#202124;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+-header,main{max-width:1040px;margin:0 auto;padding:0 20px}
+-header{height:64px;display:flex;align-items:center;font-weight:600}
+-main{padding-top:48px;padding-bottom:64px}
+-h1{margin:0 0 8px;font-size:32px;line-height:1.2}
+-p{margin:0;color:#5f6368}
+-.box{margin-top:32px;min-height:240px;padding:20px;border:1px solid #dadce0;background:#f8f9fa}
+-h2{margin:0 0 4px;font-size:18px}
+-</style>
++<!-- SKIP: SSO login flow chờ chốt. Trang này công khai: chỉ đọc dữ liệu công khai, không có thao tác ghi trước khi có SSO. -->
++<link rel="stylesheet" href="/sp/app.css">
+ </head>
+ <body>
+-<header>Super Prompt Admin</header>
+-<main>
+-<h1>Super Prompt Admin</h1>
+-<p>Sign-in is not set up yet, so there is nothing to manage here.</p>
+-<section class="box"><h2>Prompts</h2><p>Management tools will open after sign-in is ready.</p></section>
+-</main>
++<div class="app" id="app" data-view="list">
++  <nav class="side" data-label="manage" aria-label="Manage">
++    <div class="bar"><a class="brand" href="/super-prompt-admin">Super Prompt Admin</a></div>
++    <div class="scroll">
++      <h2 class="group" data-t="manage">Manage</h2>
++      <ul class="nav" id="nav"></ul>
++    </div>
++    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
++  </nav>
++  <section class="list" aria-labelledby="listTitle">
++    <div class="bar"><h2 id="listTitle" data-t="prompts">Prompts</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
++    <div class="scroll" id="list"></div>
++  </section>
++  <main class="note">
++    <div class="bar">
++      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
++      <strong data-t="newPrompt">New prompt</strong>
++      <button type="submit" form="editor" class="btn push" data-t="save" disabled>Save</button>
++    </div>
++    <div class="scroll"><div class="page">
++      <p class="notice" data-t="signIn">Sign-in is not set up yet, so nothing here can be saved. You can still write and check the preview.</p>
++      <form id="editor" autocomplete="off">
++        <div class="two">
++          <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
++          <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
++        </div>
++        <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
++        <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
++        <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
++      </form>
++      <h2 data-t="buyerView">Before renting, visitors see</h2>
++      <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
++    </div></div>
++  </main>
++</div>
++<script src="/sp/common.js"></script>
++<script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index a0dc296..1945a32 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T18:10:22.304Z",
++  "generatedAt": "2026-12-24T18:44:07.087Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "004633727479",
+-  "contentHash": "e5972d0fd1c24477"
++  "commitSha": "ee810c74a1d7",
++  "contentHash": "0f63f5ae9bc183cd"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T18:10:22.304Z\nSync Mode: MANUAL\nCommit SHA: 004633727479\nScope: LOCAL + GLOBAL\nContent Hash: e5972d0fd1c24477\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T18:44:07.087Z\nSync Mode: MANUAL\nCommit SHA: ee810c74a1d7\nScope: LOCAL + GLOBAL\nContent Hash: 0f63f5ae9bc183cd\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sp_prompts\n  sp_rentals\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 146f43d..a40579b 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -18,6 +18,7 @@ import {
+   isAdminPath, isFromAdminArea, isOldAdminPage, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
+   stripAdminBase, toAdminCookie, toAdminUrl,
+ } from './adminOnly';
++import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+ import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
+ 
+ /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
+@@ -35,7 +36,7 @@ interface Binding {
+   fetch(request: Request): Promise<Response>;
+ }
+ 
+-export interface GatewayEnv {
++export interface GatewayEnv extends SuperPromptEnv {
+   ASSETS: Binding;
+   SHDAY?: Binding;
+ }
+@@ -285,6 +286,7 @@ export default {
+     const toApex = apexRedirect(url);
+     if (toApex) return toApex;
+ 
++    if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
+     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+ 
+     const canonical = collapseAdminBase(pathname);
+````
+
 ## [khung-super-prompt-va-gom-ui-admin-cu-20261225-011240-0046337] Khung Super Prompt và gom UI admin cũ
 <!-- coding-task id=khung-super-prompt-va-gom-ui-admin-cu-20261225-011240-0046337 -->
 

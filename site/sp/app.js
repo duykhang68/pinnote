@@ -1,0 +1,243 @@
+/* Trang công khai: danh sách prompt, thuê theo giờ, đồng hồ đếm ngược. */
+(() => {
+  const { t, el, api, hours, money, clock, navButton } = window.SP;
+  const $ = (id) => document.getElementById(id);
+  const WARN = 600;
+  const state = { prompts: [], plans: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, plan: null, rental: null, notice: null, busy: false };
+
+  // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+  let mark = null;
+  function setRental(data) {
+    state.rental = data;
+    mark = { now: data.now, perf: performance.now(), wall: Date.now() };
+  }
+  function remaining() {
+    if (!state.rental?.active || !mark) return 0;
+    // Lấy khoảng lớn hơn: máy ngủ hoặc chỉnh lùi giờ cũng không kéo dài được lượt thuê.
+    const passed = Math.max(performance.now() - mark.perf, Date.now() - mark.wall) / 1000;
+    return Math.max(0, Math.ceil(state.rental.expiresAt - mark.now - passed));
+  }
+  const isOpen = () => remaining() > 0;
+  const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+  const canRent = () => Boolean(state.plans?.length && state.prompts.length) && !state.busy;
+
+  let wasOpen = false;
+  let warned = false;
+  function tick() {
+    const left = remaining();
+    const open = left > 0;
+    if (wasOpen && !open) { lock(); return; }
+    wasOpen = open;
+    const warn = open && left < WARN;
+    if (warn && !warned) $('live').textContent = t('soon');
+    warned = warn;
+    $('timer').className = `timer${warn ? ' warn' : ''}${open ? '' : ' idle'}`;
+    $('clock').textContent = hms(left);
+    $('clockText').textContent = open ? t('left') : t('locked');
+  }
+
+  /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+  function lock() {
+    wasOpen = false;
+    if (state.detail) { delete state.detail.prompt.body; state.detail.open = false; }
+    state.rental = { ...state.rental, active: false };
+    state.notice = 'expired';
+    render();
+    void sync();
+  }
+
+  let request = 0;
+  async function loadDetail() {
+    const mine = ++request;
+    if (!state.id) { state.detail = null; return; }
+    try {
+      const data = await api(`/prompts/${encodeURIComponent(state.id)}`);
+      if (mine !== request) return;
+      if (data.open && !isOpen()) { delete data.prompt.body; data.open = false; }
+      state.detail = data;
+    } catch {
+      if (mine !== request) return;
+      state.detail = null;
+      state.notice = 'loadFail';
+    }
+    renderNote();
+  }
+
+  async function sync() {
+    try {
+      const before = isOpen();
+      setRental(await api('/rental'));
+      if (before !== isOpen() || Boolean(state.detail?.open) !== isOpen()) await loadDetail();
+    } catch { /* giữ mốc cũ: đồng hồ vẫn chạy về 0 và khóa */ }
+    render();
+  }
+
+  async function select(id) {
+    state.id = id;
+    state.detail = null;
+    if (state.notice !== 'confirming') state.notice = null;
+    $('app').dataset.view = id ? 'note' : 'list';
+    const url = new URL(location.href);
+    if (id) url.searchParams.set('p', id); else url.searchParams.delete('p');
+    history.replaceState(null, '', url);
+    render();
+    $('noteScroll').scrollTop = 0;
+    if (id) await loadDetail();
+  }
+
+  async function rent() {
+    if (!canRent()) return;
+    state.busy = true;
+    state.notice = null;
+    renderNote();
+    try {
+      const { url } = await api('/checkout', { planId: state.plan });
+      location.assign(url);
+    } catch {
+      state.busy = false;
+      state.notice = 'checkoutFail';
+      renderNote();
+    }
+  }
+
+  let copyTimer = 0;
+  async function copy() {
+    const body = state.detail?.prompt.body;
+    if (!isOpen() || !body) return;
+    let ok = true;
+    try { await navigator.clipboard.writeText(body); } catch { ok = false; }
+    if (!ok) { state.notice = 'copyFail'; renderNote(); return; }
+    $('main').textContent = t('copied');
+    $('live').textContent = t('copied');
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(renderAction, 1800);
+  }
+
+  /** Vừa quay về từ Polar: hỏi server tới khi thanh toán được xác nhận. */
+  async function confirmPayment() {
+    const before = state.rental?.expiresAt || 0;
+    state.notice = 'confirming';
+    render();
+    for (let i = 0; i < 20; i += 1) {
+      try {
+        const data = await api('/rental/refresh', {});
+        setRental(data);
+        // Lượt bỏ dở cũ có thể vẫn "pending", nên xét theo giờ hết hạn mới.
+        const added = (data.expiresAt || 0) > before;
+        if (added || !data.pending) {
+          state.notice = added && data.active ? 'confirmed' : null;
+          await loadDetail();
+          render();
+          return;
+        }
+      } catch { /* Polar chưa trả lời, thử lại */ }
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    state.notice = 'slow';
+    render();
+  }
+
+  // --- Vẽ màn hình ---
+  function renderSide() {
+    const topics = new Map();
+    for (const prompt of state.prompts) topics.set(prompt.topic, (topics.get(prompt.topic) || 0) + 1);
+    const go = (view, topic) => () => { state.view = view; state.topic = topic; $('app').dataset.view = 'list'; render(); };
+    $('topics').replaceChildren(
+      navButton(t('all'), state.prompts.length, state.view === 'prompts' && !state.topic, go('prompts', null)),
+      ...[...topics].map(([name, count]) => navButton(name, count, state.view === 'prompts' && state.topic === name, go('prompts', name))));
+    $('account').replaceChildren(navButton(t('history'), state.rental?.history.length || 0, state.view === 'history', go('history', null)));
+    const open = isOpen();
+    $('rentState').className = open ? 'on' : '';
+    $('rentText').textContent = t(open ? 'active' : 'inactive');
+    $('rentEnd').textContent = open ? t('until', { t: clock(state.rental.expiresAt) }) : t('browser');
+  }
+
+  function renderList() {
+    const box = $('list');
+    $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic || t('all');
+    if (state.failed) { box.replaceChildren(el('p', { class: 'empty' }, t('loadFail'))); return; }
+    if (!state.loaded) { box.replaceChildren(el('p', { class: 'empty' }, t('loading'))); return; }
+    if (state.view === 'history') {
+      const rows = state.rental?.history || [];
+      box.replaceChildren(...(rows.length ? rows.map((row) => el('div', { class: 'item' }, el('b', {}, hours(row.hours)),
+        el('span', { class: 'sum' }, `${clock(row.startedAt)} – ${clock(row.expiresAt)}`))) : [el('p', { class: 'empty' }, t('noHistory'))]));
+      return;
+    }
+    const open = isOpen();
+    const rows = state.prompts.filter((prompt) => !state.topic || prompt.topic === state.topic);
+    box.replaceChildren(...(rows.length ? rows.map((prompt) => el('button', { type: 'button', class: 'item', 'aria-current': String(prompt.id === state.id), onclick: () => select(prompt.id) },
+      el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
+      el('span', { class: 'tag' }, el('i', { class: `dot${open ? ' on' : ''}` }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
+  }
+
+  function renderAction() {
+    const button = $('main');
+    const reading = Boolean(state.detail?.prompt.body) && isOpen();
+    button.textContent = t(reading ? 'copy' : 'rent');
+    button.disabled = !reading && !canRent();
+    button.onclick = reading ? copy : rent;
+  }
+
+  function planPanel() {
+    const title = el('h2', {}, t(isOpen() ? 'more' : 'choose'));
+    if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+    if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+    if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
+    return [title,
+      el('div', { class: 'plans', role: 'radiogroup', 'aria-label': t('choose') }, ...state.plans.map((plan) => el('label', {},
+        el('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === state.plan, onchange: () => { state.plan = plan.id; } }),
+        el('b', {}, hours(plan.hours)), el('span', { class: 'price' }, money(plan.amount, plan.currency))))),
+      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('browser')))];
+  }
+
+  function renderNote() {
+    const page = $('note');
+    const notice = state.notice && el('p', { class: `notice${['expired', 'slow', 'checkoutFail', 'loadFail', 'copyFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+    const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
+    if (!item) {
+      page.replaceChildren(...[el('h1', {}, t('welcome')), el('p', { class: 'lead' }, t('welcomeLead')), notice,
+        el('h2', {}, t('how')), el('ul', { class: 'steps' }, ...['how1', 'how2', 'how3'].map((key) => el('li', {}, t(key)))), ...planPanel()].filter(Boolean));
+    } else {
+      const head = [el('h1', {}, item.title), el('p', { class: 'lead' }, item.summary), notice];
+      if (item.body && isOpen()) page.replaceChildren(...[...head, el('pre', { class: 'body' }, item.body)].filter(Boolean));
+      else page.replaceChildren(...[...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
+        state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, ...(isOpen() ? [] : planPanel())].filter(Boolean));
+    }
+    renderAction();
+  }
+
+  function render() { tick(); renderSide(); renderList(); renderNote(); }
+
+  $('back').onclick = () => select(null);
+  $('lang').onclick = () => { window.SP.toggle(); render(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+  // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+  addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; tick(); void sync(); } });
+
+  async function start() {
+    window.SP.apply();
+    render();
+    setInterval(tick, 250);
+    const params = new URLSearchParams(location.search);
+    const paid = params.has('checkout_id');
+    if (paid) {
+      const url = new URL(location.href);
+      url.searchParams.delete('checkout_id');
+      url.searchParams.delete('customer_session_token');
+      history.replaceState(null, '', url);
+    }
+    try {
+      const [catalog, rental] = await Promise.all([api('/catalog'), api('/rental')]);
+      state.prompts = catalog.prompts;
+      state.plans = catalog.plans;
+      state.plan = catalog.plans?.[0]?.id || null;
+      setRental(rental);
+      state.loaded = true;
+    } catch { state.failed = true; state.loaded = true; }
+    const wanted = params.get('p');
+    if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted);
+    else render();
+    if (paid || state.rental?.pending) await (paid ? confirmPayment() : api('/rental/refresh', {}).then((data) => { setRental(data); return loadDetail(); }).then(render, () => {}));
+  }
+  void start();
+})();

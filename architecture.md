@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-24T18:10:22.304Z
+Last Synced At: 2026-12-24T18:44:07.087Z
 Sync Mode: MANUAL
-Commit SHA: 004633727479
+Commit SHA: ee810c74a1d7
 Scope: LOCAL + GLOBAL
-Content Hash: e5972d0fd1c24477
+Content Hash: 0f63f5ae9bc183cd
 
 ## ASCII Sitemap
 
@@ -168,6 +168,8 @@ D1 tables (pinnotedb)
   retention_redemptions
   route_pageviews
   route_tracking_events
+  sp_prompts
+  sp_rentals
   stat_resets
   system_architecture_sync
   ui_settings
@@ -208,4 +210,5 @@ Repository scripts
   start = node server.ts
   test:admin-only = node --test tests/adminOnly.test.mjs
   test:license = node --test tests/vkeyLicense.test.mjs
+  test:super-prompt = node --test tests/superPrompt.test.mjs
 ```

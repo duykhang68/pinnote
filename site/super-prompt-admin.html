@@ -5,25 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super Prompt Admin</title>
 <meta name="robots" content="noindex,nofollow">
-<!-- SKIP: SSO login flow chờ chốt. Trang này công khai: không đặt dữ liệu hay thao tác quản trị ở đây trước khi có SSO. -->
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:#202124;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-header,main{max-width:1040px;margin:0 auto;padding:0 20px}
-header{height:64px;display:flex;align-items:center;font-weight:600}
-main{padding-top:48px;padding-bottom:64px}
-h1{margin:0 0 8px;font-size:32px;line-height:1.2}
-p{margin:0;color:#5f6368}
-.box{margin-top:32px;min-height:240px;padding:20px;border:1px solid #dadce0;background:#f8f9fa}
-h2{margin:0 0 4px;font-size:18px}
-</style>
+<!-- SKIP: SSO login flow chờ chốt. Trang này công khai: chỉ đọc dữ liệu công khai, không có thao tác ghi trước khi có SSO. -->
+<link rel="stylesheet" href="/sp/app.css">
 </head>
 <body>
-<header>Super Prompt Admin</header>
-<main>
-<h1>Super Prompt Admin</h1>
-<p>Sign-in is not set up yet, so there is nothing to manage here.</p>
-<section class="box"><h2>Prompts</h2><p>Management tools will open after sign-in is ready.</p></section>
-</main>
+<div class="app" id="app" data-view="list">
+  <nav class="side" data-label="manage" aria-label="Manage">
+    <div class="bar"><a class="brand" href="/super-prompt-admin">Super Prompt Admin</a></div>
+    <div class="scroll">
+      <h2 class="group" data-t="manage">Manage</h2>
+      <ul class="nav" id="nav"></ul>
+    </div>
+    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
+  </nav>
+  <section class="list" aria-labelledby="listTitle">
+    <div class="bar"><h2 id="listTitle" data-t="prompts">Prompts</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
+    <div class="scroll" id="list"></div>
+  </section>
+  <main class="note">
+    <div class="bar">
+      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
+      <strong data-t="newPrompt">New prompt</strong>
+      <button type="submit" form="editor" class="btn push" data-t="save" disabled>Save</button>
+    </div>
+    <div class="scroll"><div class="page">
+      <p class="notice" data-t="signIn">Sign-in is not set up yet, so nothing here can be saved. You can still write and check the preview.</p>
+      <form id="editor" autocomplete="off">
+        <div class="two">
+          <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
+          <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
+        </div>
+        <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
+        <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
+        <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
+      </form>
+      <h2 data-t="buyerView">Before renting, visitors see</h2>
+      <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
+    </div></div>
+  </main>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/admin.js"></script>
 </body>
 </html>
