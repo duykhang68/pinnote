@@ -21,6 +21,19 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_BASE || pathname.startsWith(`${ADMIN_BASE}/`);
 }
 
+/**
+ * Tiền tố bị lặp (`/admin-only/admin-only/x`) → `/admin-only/x`; null khi URL đã đúng.
+ * Dấu câu dính ở cuối khi bấm/chép link (`/admin-only.`) cũng được bỏ.
+ * Collapses a repeated prefix and punctuation glued to a copied link; null when
+ * the path is already canonical.
+ */
+export function collapseAdminBase(pathname: string): string | null {
+  const next = pathname
+    .replace(/^((?:\/admin-only)+)[.,;:!?*)\]]+$/, '$1')
+    .replace(/^(?:\/admin-only)+(?=\/admin-only(?:\/|$))/, '');
+  return next === pathname ? null : next;
+}
+
 /** `/admin-only/blog/x` → `/blog/x`; `/admin-only/home` là trang chủ cũ. */
 export function stripAdminBase(pathname: string): string {
   const rest = pathname.slice(ADMIN_BASE.length) || '/';

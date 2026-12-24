@@ -13,7 +13,7 @@
  */
 import pinnote from './index';
 import {
-  ADMIN_BASE, APEX_HOST, DEVELOPER_PORTAL, isAdminPath, isPinnotePage, isSharedPath, renamedPath,
+  ADMIN_BASE, APEX_HOST, DEVELOPER_PORTAL, collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, renamedPath,
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
 import { deniedPage, hubPage, signInPage } from './adminOnlyPages';
@@ -240,6 +240,14 @@ export default {
     if (toApex) return toApex;
 
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+
+    const canonical = collapseAdminBase(pathname);
+    if (canonical) {
+      return new Response(null, {
+        status: 307,
+        headers: { location: `${canonical}${url.search}`, 'cache-control': 'private, no-store' },
+      });
+    }
 
     if (isAdminPath(pathname)) {
       const state = await adminState(request, env);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, stripAdminBase, toAdminCookie, toAdminUrl,
+  collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, stripAdminBase, toAdminCookie, toAdminUrl,
 } from '../worker/adminOnly.ts';
 
 test('đường dẫn dùng chung không bị nhầm với tên gần giống', () => {
@@ -52,4 +52,12 @@ test('developer.shday.app chỉ mở API và lượt kiểm tra deploy', async (
   const ok = (path) => isAllowed(new URL(path, 'https://developer.shday.app'));
   for (const p of ['/api/health', '/api/v1/me', '/wallet?cb=1766600000']) assert.equal(ok(p), true, p);
   for (const p of ['/', '/wallet', '/wallet?cb=x', '/orangev2', '/scifi-log/about', '/apix']) assert.equal(ok(p), false, p);
+});
+
+test('tiền tố bị lặp được gộp lại', () => {
+  assert.equal(collapseAdminBase('/admin-only/admin-only'), '/admin-only');
+  assert.equal(collapseAdminBase('/admin-only/admin-only/'), '/admin-only/');
+  assert.equal(collapseAdminBase('/admin-only/admin-only/admin-only/orange/x'), '/admin-only/orange/x');
+  for (const p of ['/admin-only.', '/admin-only**.', '/admin-only/admin-only.']) assert.equal(collapseAdminBase(p), '/admin-only', p);
+  for (const p of ['/admin-only', '/admin-only/orange', '/admin-only/file.js', '/blog.', '/admin-only/admin-onlyx', '/admin-only/a/admin-only']) assert.equal(collapseAdminBase(p), null, p);
 });
