@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 06:09 +07:00 | PRM-625, PRM-626 | /super-prompt-admin: lưới thẻ, ngăn kéo duyệt, trang con Sync report; trang công khai: khóa vàng, đồng hồ có nút | PARTIAL — live bằng wrangler (Pages 95618f8e), D1 migration 0023, 55/55 test; Polar chưa có gói theo giờ, chờ chủ dự án chốt giá | `347476e` | Claude Code |
 | 2026-12-25 05:54 +07:00 | PRM-623, PRM-624 | /super-prompt-admin: Sync ngay đọc thẳng Sheet, mã lỗi, sync lại và xóa trạng thái từng nguồn; contract Apps Script | PARTIAL — live bằng wrangler (Pages 4d3a64cb), 53/53 test; chờ chủ dự án bấm thử Sync now | `dbbefa7` | Claude Code |
 | 2026-12-25 02:58 +07:00 | PRM-622 | /super-prompt-admin: Smart Dashboard, Sync ngay qua hai Apps Script với secret riêng từng nguồn | PARTIAL — live bằng wrangler (Pages 48885d02), 52/52 test, endpoint nhận đủ 3 tab; chờ chủ dự án dán mã vào hai Apps Script | `05970ec` | Claude Code |
 | 2026-12-25 02:41 +07:00 | PRM-621 | /super-prompt-admin: phân loại theo Sheet, tìm kiếm, 4 trạng thái; endpoint đồng bộ delta HMAC, nút Sync ngay, mẫu Apps Script | SUCCESS — live bằng wrangler (Pages 09037d56), D1 migration 0022, 723 bản, 49/49 test; chờ chủ dự án cài secret và Apps Script | `8395711` | Claude Code |
