@@ -1,6 +1,11 @@
-/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên admin sẵn có. */
+/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên sp_admin_session. */
 (() => {
   const { t, el, api, hours, money, clock, navButton } = window.SP;
+  /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
+  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
+    if (error.status === 401) location.reload();
+    throw error;
+  });
   const $ = (id) => document.getElementById(id);
   const VIEWS = { review: 'review_required', approved: 'approved', blocked: 'blocked', rules: null, plans: null, stats: null };
   const state = { view: 'review', rows: null, next: null, error: null, counts: {}, open: null, message: null, busy: false };
@@ -25,26 +30,26 @@
       let rows;
       let next = null;
       if (view === 'plans') rows = (await api('/catalog')).plans;
-      else if (view === 'rules') rows = (await api('/admin/rules')).rules;
-      else if (view === 'stats') rows = [await api('/admin/overview')];
+      else if (view === 'rules') rows = (await admin('/rules')).rules;
+      else if (view === 'stats') rows = [await admin('/overview')];
       else {
-        const data = await api(`/admin/prompts?status=${VIEWS[view]}&offset=${more ? state.next : 0}`);
+        const data = await admin(`/prompts?status=${VIEWS[view]}&offset=${more ? state.next : 0}`);
         rows = more ? [...state.rows, ...data.prompts] : data.prompts;
         next = data.next;
       }
       if (mine !== turn) return;
       state.rows = rows;
       state.next = next;
-    } catch (error) {
+    } catch {
       if (mine !== turn) return;
-      state.error = error.status === 401 || error.status === 403 ? 'needSignIn' : 'loadFail';
+      state.error = 'loadFail';
     }
     renderList();
   }
 
   async function loadCounts() {
     try {
-      const { counts } = await api('/admin/overview');
+      const { counts } = await admin('/overview');
       state.counts = {};
       for (const row of counts) state.counts[row.status] = (state.counts[row.status] || 0) + row.n;
     } catch { state.counts = {}; }
@@ -91,7 +96,7 @@
 
   async function openPrompt(id) {
     state.message = null;
-    try { state.open = { prompt: (await api(`/admin/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
+    try { state.open = { prompt: (await admin(`/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
     showNote();
   }
   function openRule(rule) {
@@ -142,21 +147,21 @@
     state.busy = true;
     renderNote();
     try { await run(); } catch (error) {
-      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : error.status === 401 || error.status === 403 ? 'needSignIn' : 'saveFail';
+      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : 'saveFail';
     }
     state.busy = false;
     renderNote();
     renderList();
   }
   const review = (action) => act(async () => {
-    await api(`/admin/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
+    await admin(`/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
     state.open = null;
     state.message = null;
     $('app').dataset.view = 'list';
     await Promise.all([load(), loadCounts()]);
   });
   const approveLow = () => act(async () => {
-    const { approved } = await api('/admin/prompts/approve-low', {});
+    const { approved } = await admin('/prompts/approve-low', {});
     $('live').textContent = t('approvedLow', { n: approved });
     await Promise.all([load(), loadCounts()]);
   });
@@ -164,7 +169,7 @@
     const rule = { ...state.open.rule, pattern: $('rPattern').value, mode: $('rMode').value, placeholder: $('rPlaceholder').value.trim(), enabled: $('rEnabled').checked };
     state.open = { rule };
     return act(async () => {
-      const { id, held } = await api('/admin/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
+      const { id, held } = await admin('/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
       rule.id = id;
       state.message = { ok: true, text: t('ruleSaved', { n: held }) };
       await Promise.all([load(), loadCounts()]);
@@ -182,6 +187,9 @@
   $('editor').addEventListener('submit', (event) => event.preventDefault());
   $('compose').onclick = () => { state.open = null; showNote(); $('fTitle').focus(); };
   $('back').onclick = () => { $('app').dataset.view = 'list'; };
+  $('signOut').onclick = async () => {
+    try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
+  };
   $('lang').onclick = () => { window.SP.toggle(); render(); };
   window.SP.apply();
   render();

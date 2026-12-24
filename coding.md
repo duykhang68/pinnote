@@ -51,6 +51,440 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-admin-a-ng-nha-p-google-rie-ng-20261225-021939-4d1100e] Super Prompt Admin: đăng nhập Google riêng
+<!-- coding-task id=super-prompt-admin-a-ng-nha-p-google-rie-ng-20261225-021939-4d1100e -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 02:19:39 GMT+7 (2026-12-24T19:19:39.435Z)
+- **HEAD lúc ghi:** `4d1100e1a5f7059b70a838138db9df903a6caa1a` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 17 file · +101 / −49 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt Admin: its own Google sign-in
+- **VI:** Trang quản trị có màn đăng nhập, danh sách admin và cookie phiên riêng, tách khỏi /admin-only.
+- **EN:** The admin page has its own sign-in screen, admin list, and session cookie, separate from /admin-only.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 6 | 4 |
+| M | `package.json` | 1 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 4 | 1 |
+| M | `site/sp/admin.js` | 20 | 12 |
+| M | `site/sp/app.css` | 3 | 0 |
+| M | `site/sp/common.js` | 11 | 3 |
+| M | `site/super-prompt-admin.html` | 1 | 2 |
+| M | `tests/adminOnly.test.mjs` | 7 | 7 |
+| M | `tests/superPromptSanitizer.test.mjs` | 1 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 38 | 9 |
+| M | `worker/superPromptAdmin.ts` | 5 | 5 |
+| A? | `migrations/0021_super_prompt_admin_sso.sql` | binary | binary |
+| A? | `site/sp/login.html` | binary | binary |
+| A? | `src/superPromptLogin.ts` | binary | binary |
+| A? | `tests/superPromptAuth.test.mjs` | binary | binary |
+| A? | `worker/superPromptAuth.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index fef424c..6a9875e 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T19:01:52.659Z
++Last Synced At: 2026-12-24T19:17:19.999Z
+ Sync Mode: MANUAL
+-Commit SHA: f47813257bb2
++Commit SHA: 4d1100e1a5f7
+ Scope: LOCAL + GLOBAL
+-Content Hash: 4e4021c0fad3b6d2
++Content Hash: b38a7d3a5d6a5c47
+ 
+ ## ASCII Sitemap
+ 
+@@ -177,6 +177,8 @@ D1 tables (pinnotedb)
+   sp_prompts
+   sp_rentals
+   stat_resets
++  super_prompt_admin_sessions
++  super_prompt_admins
+   system_architecture_sync
+   ui_settings
+   ui_translations
+@@ -217,5 +219,5 @@ Repository scripts
+   super-prompt:sync = node scripts/super-prompt-sync.mjs
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
+-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptAuth.test.mjs
+ ```
+diff --git a/package.json b/package.json
+index e3ff94e..850b539 100644
+--- a/package.json
++++ b/package.json
+@@ -28,7 +28,7 @@
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+     "test:admin-only": "node --test tests/adminOnly.test.mjs",
+-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptAuth.test.mjs",
+     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
+   },
+   "dependencies": {
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 9ca0b97..b062c49 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -224,7 +224,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -241,6 +241,9 @@ if (BASE === ADMIN_BASE) {
+   cpSync(path.join(site, '404.html'), path.join(dist, '404.html'));
+   cpSync(path.join(site, '_headers'), path.join(dist, '_headers'));
+   rmSync(path.join(dist, 'site', '_headers'), { force: true });
++  // Trang đăng nhập của /super-prompt-admin cần Firebase Auth nên phải bundle.
++  execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptLogin.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
++    `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Chỉ bundle có hash của PinNote là file tĩnh thuần; mọi URL khác qua gateway.
+   writeFileSync(
+     path.join(dist, '_routes.json'),
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index d6b6eef..0909388 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -1,6 +1,11 @@
+-/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên admin sẵn có. */
++/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên sp_admin_session. */
+ (() => {
+   const { t, el, api, hours, money, clock, navButton } = window.SP;
++  /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
++  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
++    if (error.status === 401) location.reload();
++    throw error;
++  });
+   const $ = (id) => document.getElementById(id);
+   const VIEWS = { review: 'review_required', approved: 'approved', blocked: 'blocked', rules: null, plans: null, stats: null };
+   const state = { view: 'review', rows: null, next: null, error: null, counts: {}, open: null, message: null, busy: false };
+@@ -25,26 +30,26 @@
+       let rows;
+       let next = null;
+       if (view === 'plans') rows = (await api('/catalog')).plans;
+-      else if (view === 'rules') rows = (await api('/admin/rules')).rules;
+-      else if (view === 'stats') rows = [await api('/admin/overview')];
++      else if (view === 'rules') rows = (await admin('/rules')).rules;
++      else if (view === 'stats') rows = [await admin('/overview')];
+       else {
+-        const data = await api(`/admin/prompts?status=${VIEWS[view]}&offset=${more ? state.next : 0}`);
++        const data = await admin(`/prompts?status=${VIEWS[view]}&offset=${more ? state.next : 0}`);
+         rows = more ? [...state.rows, ...data.prompts] : data.prompts;
+         next = data.next;
+       }
+       if (mine !== turn) return;
+       state.rows = rows;
+       state.next = next;
+-    } catch (error) {
++    } catch {
+       if (mine !== turn) return;
+-      state.error = error.status === 401 || error.status === 403 ? 'needSignIn' : 'loadFail';
++      state.error = 'loadFail';
+     }
+     renderList();
+   }
+ 
+   async function loadCounts() {
+     try {
+-      const { counts } = await api('/admin/overview');
++      const { counts } = await admin('/overview');
+       state.counts = {};
+       for (const row of counts) state.counts[row.status] = (state.counts[row.status] || 0) + row.n;
+     } catch { state.counts = {}; }
+@@ -91,7 +96,7 @@
+ 
+   async function openPrompt(id) {
+     state.message = null;
+-    try { state.open = { prompt: (await api(`/admin/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
++    try { state.open = { prompt: (await admin(`/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
+     showNote();
+   }
+   function openRule(rule) {
+@@ -142,21 +147,21 @@
+     state.busy = true;
+     renderNote();
+     try { await run(); } catch (error) {
+-      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : error.status === 401 || error.status === 403 ? 'needSignIn' : 'saveFail';
++      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : 'saveFail';
+     }
+     state.busy = false;
+     renderNote();
+     renderList();
+   }
+   const review = (action) => act(async () => {
+-    await api(`/admin/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
++    await admin(`/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
+     state.open = null;
+     state.message = null;
+     $('app').dataset.view = 'list';
+     await Promise.all([load(), loadCounts()]);
+   });
+   const approveLow = () => act(async () => {
+-    const { approved } = await api('/admin/prompts/approve-low', {});
++    const { approved } = await admin('/prompts/approve-low', {});
+     $('live').textContent = t('approvedLow', { n: approved });
+     await Promise.all([load(), loadCounts()]);
+   });
+@@ -164,7 +169,7 @@
+     const rule = { ...state.open.rule, pattern: $('rPattern').value, mode: $('rMode').value, placeholder: $('rPlaceholder').value.trim(), enabled: $('rEnabled').checked };
+     state.open = { rule };
+     return act(async () => {
+-      const { id, held } = await api('/admin/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
++      const { id, held } = await admin('/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
+       rule.id = id;
+       state.message = { ok: true, text: t('ruleSaved', { n: held }) };
+       await Promise.all([load(), loadCounts()]);
+@@ -182,6 +187,9 @@
+   $('editor').addEventListener('submit', (event) => event.preventDefault());
+   $('compose').onclick = () => { state.open = null; showNote(); $('fTitle').focus(); };
+   $('back').onclick = () => { $('app').dataset.view = 'list'; };
++  $('signOut').onclick = async () => {
++    try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
++  };
+   $('lang').onclick = () => { window.SP.toggle(); render(); };
+   window.SP.apply();
+   render();
+diff --git a/site/sp/app.css b/site/sp/app.css
+index 0ace5cf..61cd2cb 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -78,6 +78,9 @@ div.item:hover { background: var(--bg); }
+ .dot.bad { background: #c5221f; }
+ .check { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+ .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
++.btn.wide { width: 240px; }
++.login:not([data-ready]) { visibility: hidden; }
++.foot { gap: 16px; }
+ .back { flex: none; display: none; width: 40px; height: 40px; border: 1px solid var(--line); background: var(--bg); font-size: 18px; line-height: 1; }
+ 
+ .page { max-width: 760px; margin: 0 auto; padding: 36px 32px 72px; }
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 089e46e..e0e54e6 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -89,7 +89,15 @@ window.SP = (() => {
+     rentals: ['Active rentals', 'Phiên thuê đang chạy'],
+     newPrompt: ['New prompt', 'Prompt mới'],
+     save: ['Save', 'Lưu'],
+-    needSignIn: ['This list opens only for a signed-in admin. Sign-in for this page is not set up yet.', 'Danh sách này chỉ mở cho quản trị viên đã đăng nhập. Trang này chưa có đăng nhập riêng.'],
++    signOut: ['Sign out', 'Đăng xuất'],
++    loginTitle: ['Sign in to Super Prompt Admin', 'Đăng nhập Super Prompt Admin'],
++    loginLead: ['Use the Google account that manages Super Prompt.', 'Dùng tài khoản Google quản lý Super Prompt.'],
++    loginButton: ['Sign in with Google', 'Đăng nhập bằng Google'],
++    loginBusy: ['Finish signing in in the Google window.', 'Hoàn tất đăng nhập ở cửa sổ Google.'],
++    loginDenied: ['This account does not manage Super Prompt. Try another account.', 'Tài khoản này không quản lý Super Prompt. Hãy dùng tài khoản khác.'],
++    loginCancelled: ['Sign-in was cancelled. You can try again.', 'Bạn đã hủy đăng nhập. Có thể thử lại.'],
++    loginBlocked: ['Your browser blocked the Google window. Allow pop-ups for this site, then try again.', 'Trình duyệt đã chặn cửa sổ Google. Hãy cho phép cửa sổ bật lên rồi thử lại.'],
++    loginFail: ['Could not sign in. Please try again.', 'Chưa đăng nhập được. Hãy thử lại.'],
+     signIn: ['Drafts written here are not saved. Use this form to check how a prompt will look.', 'Bản soạn ở đây không được lưu. Dùng khung này để xem trước cách hiển thị.'],
+     fTitle: ['Title', 'Tiêu đề'],
+     fTopic: ['Topic', 'Chủ đề'],
+@@ -126,8 +134,8 @@ window.SP = (() => {
+     return node;
+   }
+ 
+-  async function api(path, body) {
+-    const res = await fetch(`/api/super-prompt${path}`, body === undefined
++  async function api(path, body, base = '/api/super-prompt') {
++    const res = await fetch(`${base}${path}`, body === undefined
+       ? { cache: 'no-store' }
+       : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+     const data = await res.json().catch(() => null);
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index 184400a..0915db2 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -5,7 +5,6 @@
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Super Prompt Admin</title>
+ <meta name="robots" content="noindex,nofollow">
+-<!-- SKIP: SSO login flow chờ chốt. Trang chưa có nút đăng nhập. Mọi dữ liệu quản trị đi qua API chỉ mở cho phiên admin sẵn có; khách nhận 401. -->
+ <link rel="stylesheet" href="/sp/app.css">
+ </head>
+ <body>
+@@ -16,7 +15,7 @@
+       <h2 class="group" data-t="manage">Manage</h2>
+       <ul class="nav" id="nav"></ul>
+     </div>
+-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
++    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><button type="button" class="link push" id="signOut" data-t="signOut">Sign out</button></div>
+   </nav>
+   <section class="list" aria-labelledby="listTitle">
+     <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
+diff --git a/tests/adminOnly.test.mjs b/tests/adminOnly.test.mjs
+index 9b95842..749187c 100644
+--- a/tests/adminOnly.test.mjs
++++ b/tests/adminOnly.test.mjs
+@@ -220,13 +220,13 @@ test('trang cũ không tồn tại dùng 404 chung, không có breadcrumb của
+   assert.doesNotMatch(await res.text(), /breadcrumb/);
+ });
+ 
+-test('API quản trị Super Prompt chỉ mở cho phiên admin sẵn có', async () => {
+-  const { send } = await gateway();
+-  const user = await gateway({ isAdmin: false });
+-  for (const path of ['/api/super-prompt/admin/overview', '/api/super-prompt/admin/prompts', '/api/super-prompt/admin/rules']) {
++test('phiên /admin-only không mở được /super-prompt-admin, kể cả tài khoản admin', async () => {
++  const { send, calls } = await gateway();
++  for (const path of ['/super-prompt-admin/api/overview', '/super-prompt-admin/api/prompts', '/super-prompt-admin/api/rules']) {
+     assert.equal((await send(path)).status, 401, path);
+-    assert.equal((await send(path, { cookie: session(13 * 3600) })).status, 401, path);
+-    assert.equal((await user.send(path, { cookie: session(5) })).status, 401, path);
+-    assert.equal((await send(path, { cookie: session(5) })).status, 503, `${path}: admin đi qua cổng, dừng ở bước thiếu D1`);
++    assert.equal((await send(path, { ...inside, cookie: session(5) })).status, 401, path);
+   }
++  assert.deepEqual(calls, [], 'không hỏi stillhere về quyền của trang này');
++  assert.equal((await send('/api/super-prompt/admin/overview', { cookie: session(5) })).status, 503, 'đường dẫn cũ không còn là API quản trị');
++  assert.equal((await send('/super-prompt-admin/', typed)).headers.get('location'), '/super-prompt-admin');
+ });
+diff --git a/tests/superPromptSanitizer.test.mjs b/tests/superPromptSanitizer.test.mjs
+index ae9378b..65cdda6 100644
+--- a/tests/superPromptSanitizer.test.mjs
++++ b/tests/superPromptSanitizer.test.mjs
+@@ -123,7 +123,7 @@ function setup() {
+   });
+   const db = { prepare: (sql) => statement(sql) };
+   const call = async (path, body, origin = 'https://shday.app') => {
+-    const url = new URL(`https://shday.app/api/super-prompt/admin${path}`);
++    const url = new URL(`https://shday.app/super-prompt-admin/api${path}`);
+     const res = await superPromptAdminApi(new Request(url, body === undefined ? {} : { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), db, url);
+     const text = await res.text();
+     return { status: res.status, text, data: JSON.parse(text) };
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 86a39fb..e24c8c3 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T19:01:52.659Z",
++  "generatedAt": "2026-12-24T19:17:19.999Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "f47813257bb2",
+-  "contentHash": "4e4021c0fad3b6d2"
++  "commitSha": "4d1100e1a5f7",
++  "contentHash": "b38a7d3a5d6a5c47"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T19:01:52.659Z\nSync Mode: MANUAL\nCommit SHA: f47813257bb2\nScope: LOCAL + GLOBAL\nContent Hash: 4e4021c0fad3b6d2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T19:17:19.999Z\nSync Mode: MANUAL\nCommit SHA: 4d1100e1a5f7\nScope: LOCAL + GLOBAL\nContent Hash: b38a7d3a5d6a5c47\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptAuth.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index d41079f..06efa80 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -20,6 +20,8 @@ import {
+ } from './adminOnly';
+ import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+ import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
++import { ADMIN_PAGE, adminAuthApi, hasAdminSession, isAdminPagePath } from './superPromptAuth';
++import firebaseConfig from '../firebase-applet-config.json';
+ import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
+ 
+ /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
+@@ -174,6 +176,41 @@ async function siteAsset(request: Request, env: GatewayEnv, url: URL): Promise<R
+   return res.ok || res.status === 304 ? res : null;
+ }
+ 
++/** Cửa sổ Google của Firebase cần thêm vài nguồn so với các trang còn lại. */
++const LOGIN_CSP = [
++  "default-src 'none'", "script-src 'self' https://apis.google.com", "style-src 'self'", "img-src 'self' data:",
++  "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
++  `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
++].join('; ');
++
++/**
++ * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
++ * Chưa đăng nhập thì hiện màn đăng nhập ngay tại đây.
++ */
++async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
++  const { pathname } = url;
++  if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
++  const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
++  if (isSuperPromptAdminApi(pathname)) {
++    if (signedIn) return superPromptAdminApi(request, env.PINNOTE_DB, url);
++    return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
++  }
++  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
++  if (pathname !== ADMIN_PAGE) {
++    return pathname === `${ADMIN_PAGE}/` || pathname === `${ADMIN_PAGE}.html`
++      ? new Response(null, { status: 308, headers: { location: ADMIN_PAGE } })
++      : notFound(env, url);
++  }
++  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? '/site/super-prompt-admin' : '/site/sp/login', url.origin)));
++  if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
++  const headers = new Headers(page.headers);
++  headers.delete('etag');
++  headers.set('cache-control', 'private, no-store');
++  headers.set('x-robots-tag', 'noindex, nofollow');
++  if (!signedIn) headers.set('content-security-policy', LOGIN_CSP);
++  return new Response(request.method === 'HEAD' ? null : page.body, { status: signedIn ? 200 : 401, headers });
++}
++
+ async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
+   const page = await env.ASSETS.fetch(new Request(new URL('/404', url.origin)));
+   return new Response(page.ok ? page.body : 'Not found', {
+@@ -287,15 +324,7 @@ export default {
+     const toApex = apexRedirect(url);
+     if (toApex) return toApex;
+ 
+-    if (isSuperPromptAdminApi(pathname)) {
+-      // Chưa có đăng nhập riêng cho /super-prompt-admin: chỉ phiên admin sẵn có mới qua được.
+-      const state = await adminState(request, env);
+-      if (state !== 'admin') {
+-        return Response.json({ ok: false, error: state === 'guest' ? 'SIGN_IN_REQUIRED' : 'FORBIDDEN' },
+-          { status: state === 'guest' ? 401 : 403, headers: { 'cache-control': 'private, no-store' } });
+-      }
+-      return superPromptAdminApi(request, env.PINNOTE_DB, url);
+-    }
++    if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
+     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
+     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+ 
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 096efd4..700db5a 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -1,16 +1,16 @@
+ /**
+- * API quản trị Super Prompt (`/api/super-prompt/admin/*`): duyệt prompt và sửa luật khử.
++ * API quản trị Super Prompt (`/super-prompt-admin/api/*`): duyệt prompt và sửa luật khử.
+  *
+- * Cổng (gateway.ts) phải xác nhận phiên admin sẵn có TRƯỚC khi gọi hàm này. Trang
+- * /super-prompt-admin chưa có đăng nhập riêng, nên không có phiên admin là 401/403.
++ * Nằm dưới trang quản trị để cookie `sp_admin_session` (Path riêng) gửi kèm được.
++ * Cổng (gateway.ts) phải xác nhận phiên của superPromptAuth.ts TRƯỚC khi gọi hàm này.
+  * Không trả về vị trí Google Sheet; chỉ có tên nguồn và thời điểm đồng bộ.
+  *
+- * Admin API. The gateway must confirm the existing admin session before calling this.
++ * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
+  */
+ import { type Database, fail, json, nowSec } from './superPrompt.ts';
+ import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
+ 
+-const PREFIX = '/api/super-prompt/admin';
++const PREFIX = '/super-prompt-admin/api';
+ const PAGE = 50;
+ const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+ const STATUSES = new Set(['approved', 'review_required', 'blocked']);
+````
+
 ## [super-prompt-o-ng-bo-sheet-a-khu-du-lie-u-nha-y--20261225-020232-f478132] Super Prompt: đồng bộ Sheet đã khử dữ liệu nhạy cảm
 <!-- coding-task id=super-prompt-o-ng-bo-sheet-a-khu-du-lie-u-nha-y--20261225-020232-f478132 -->
 

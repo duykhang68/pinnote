@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super Prompt Admin</title>
 <meta name="robots" content="noindex,nofollow">
-<!-- SKIP: SSO login flow chờ chốt. Trang chưa có nút đăng nhập. Mọi dữ liệu quản trị đi qua API chỉ mở cho phiên admin sẵn có; khách nhận 401. -->
 <link rel="stylesheet" href="/sp/app.css">
 </head>
 <body>
@@ -16,7 +15,7 @@
       <h2 class="group" data-t="manage">Manage</h2>
       <ul class="nav" id="nav"></ul>
     </div>
-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
+    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><button type="button" class="link push" id="signOut" data-t="signOut">Sign out</button></div>
   </nav>
   <section class="list" aria-labelledby="listTitle">
     <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>

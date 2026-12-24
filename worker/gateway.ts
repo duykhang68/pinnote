@@ -20,6 +20,8 @@ import {
 } from './adminOnly';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
+import { ADMIN_PAGE, adminAuthApi, hasAdminSession, isAdminPagePath } from './superPromptAuth';
+import firebaseConfig from '../firebase-applet-config.json';
 import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
 
 /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
@@ -174,6 +176,41 @@ async function siteAsset(request: Request, env: GatewayEnv, url: URL): Promise<R
   return res.ok || res.status === 304 ? res : null;
 }
 
+/** Cửa sổ Google của Firebase cần thêm vài nguồn so với các trang còn lại. */
+const LOGIN_CSP = [
+  "default-src 'none'", "script-src 'self' https://apis.google.com", "style-src 'self'", "img-src 'self' data:",
+  "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+  `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+].join('; ');
+
+/**
+ * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
+ * Chưa đăng nhập thì hiện màn đăng nhập ngay tại đây.
+ */
+async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
+  const { pathname } = url;
+  if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
+  const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
+  if (isSuperPromptAdminApi(pathname)) {
+    if (signedIn) return superPromptAdminApi(request, env.PINNOTE_DB, url);
+    return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
+  }
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+  if (pathname !== ADMIN_PAGE) {
+    return pathname === `${ADMIN_PAGE}/` || pathname === `${ADMIN_PAGE}.html`
+      ? new Response(null, { status: 308, headers: { location: ADMIN_PAGE } })
+      : notFound(env, url);
+  }
+  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? '/site/super-prompt-admin' : '/site/sp/login', url.origin)));
+  if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  const headers = new Headers(page.headers);
+  headers.delete('etag');
+  headers.set('cache-control', 'private, no-store');
+  headers.set('x-robots-tag', 'noindex, nofollow');
+  if (!signedIn) headers.set('content-security-policy', LOGIN_CSP);
+  return new Response(request.method === 'HEAD' ? null : page.body, { status: signedIn ? 200 : 401, headers });
+}
+
 async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
   const page = await env.ASSETS.fetch(new Request(new URL('/404', url.origin)));
   return new Response(page.ok ? page.body : 'Not found', {
@@ -287,15 +324,7 @@ export default {
     const toApex = apexRedirect(url);
     if (toApex) return toApex;
 
-    if (isSuperPromptAdminApi(pathname)) {
-      // Chưa có đăng nhập riêng cho /super-prompt-admin: chỉ phiên admin sẵn có mới qua được.
-      const state = await adminState(request, env);
-      if (state !== 'admin') {
-        return Response.json({ ok: false, error: state === 'guest' ? 'SIGN_IN_REQUIRED' : 'FORBIDDEN' },
-          { status: state === 'guest' ? 401 : 403, headers: { 'cache-control': 'private, no-store' } });
-      }
-      return superPromptAdminApi(request, env.PINNOTE_DB, url);
-    }
+    if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 

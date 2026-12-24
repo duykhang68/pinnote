@@ -78,6 +78,9 @@ div.item:hover { background: var(--bg); }
 .dot.bad { background: #c5221f; }
 .check { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.btn.wide { width: 240px; }
+.login:not([data-ready]) { visibility: hidden; }
+.foot { gap: 16px; }
 .back { flex: none; display: none; width: 40px; height: 40px; border: 1px solid var(--line); background: var(--bg); font-size: 18px; line-height: 1; }
 
 .page { max-width: 760px; margin: 0 auto; padding: 36px 32px 72px; }

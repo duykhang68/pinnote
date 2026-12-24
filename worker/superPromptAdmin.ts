@@ -1,16 +1,16 @@
 /**
- * API quản trị Super Prompt (`/api/super-prompt/admin/*`): duyệt prompt và sửa luật khử.
+ * API quản trị Super Prompt (`/super-prompt-admin/api/*`): duyệt prompt và sửa luật khử.
  *
- * Cổng (gateway.ts) phải xác nhận phiên admin sẵn có TRƯỚC khi gọi hàm này. Trang
- * /super-prompt-admin chưa có đăng nhập riêng, nên không có phiên admin là 401/403.
+ * Nằm dưới trang quản trị để cookie `sp_admin_session` (Path riêng) gửi kèm được.
+ * Cổng (gateway.ts) phải xác nhận phiên của superPromptAuth.ts TRƯỚC khi gọi hàm này.
  * Không trả về vị trí Google Sheet; chỉ có tên nguồn và thời điểm đồng bộ.
  *
- * Admin API. The gateway must confirm the existing admin session before calling this.
+ * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
 import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
 
-const PREFIX = '/api/super-prompt/admin';
+const PREFIX = '/super-prompt-admin/api';
 const PAGE = 50;
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const STATUSES = new Set(['approved', 'review_required', 'blocked']);

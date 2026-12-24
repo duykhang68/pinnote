@@ -89,7 +89,15 @@ window.SP = (() => {
     rentals: ['Active rentals', 'Phiên thuê đang chạy'],
     newPrompt: ['New prompt', 'Prompt mới'],
     save: ['Save', 'Lưu'],
-    needSignIn: ['This list opens only for a signed-in admin. Sign-in for this page is not set up yet.', 'Danh sách này chỉ mở cho quản trị viên đã đăng nhập. Trang này chưa có đăng nhập riêng.'],
+    signOut: ['Sign out', 'Đăng xuất'],
+    loginTitle: ['Sign in to Super Prompt Admin', 'Đăng nhập Super Prompt Admin'],
+    loginLead: ['Use the Google account that manages Super Prompt.', 'Dùng tài khoản Google quản lý Super Prompt.'],
+    loginButton: ['Sign in with Google', 'Đăng nhập bằng Google'],
+    loginBusy: ['Finish signing in in the Google window.', 'Hoàn tất đăng nhập ở cửa sổ Google.'],
+    loginDenied: ['This account does not manage Super Prompt. Try another account.', 'Tài khoản này không quản lý Super Prompt. Hãy dùng tài khoản khác.'],
+    loginCancelled: ['Sign-in was cancelled. You can try again.', 'Bạn đã hủy đăng nhập. Có thể thử lại.'],
+    loginBlocked: ['Your browser blocked the Google window. Allow pop-ups for this site, then try again.', 'Trình duyệt đã chặn cửa sổ Google. Hãy cho phép cửa sổ bật lên rồi thử lại.'],
+    loginFail: ['Could not sign in. Please try again.', 'Chưa đăng nhập được. Hãy thử lại.'],
     signIn: ['Drafts written here are not saved. Use this form to check how a prompt will look.', 'Bản soạn ở đây không được lưu. Dùng khung này để xem trước cách hiển thị.'],
     fTitle: ['Title', 'Tiêu đề'],
     fTopic: ['Topic', 'Chủ đề'],
@@ -126,8 +134,8 @@ window.SP = (() => {
     return node;
   }
 
-  async function api(path, body) {
-    const res = await fetch(`/api/super-prompt${path}`, body === undefined
+  async function api(path, body, base = '/api/super-prompt') {
+    const res = await fetch(`${base}${path}`, body === undefined
       ? { cache: 'no-store' }
       : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json().catch(() => null);

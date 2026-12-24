@@ -224,7 +224,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
 // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
 if (BASE === ADMIN_BASE) {
   const site = path.join(root, 'site');
-  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js']) {
+  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js', 'sp/login.html']) {
     if (!existsSync(path.join(site, name))) {
       console.error(`[cloudflare-pages] thiếu site/${name}`);
       process.exit(1);
@@ -241,6 +241,9 @@ if (BASE === ADMIN_BASE) {
   cpSync(path.join(site, '404.html'), path.join(dist, '404.html'));
   cpSync(path.join(site, '_headers'), path.join(dist, '_headers'));
   rmSync(path.join(dist, 'site', '_headers'), { force: true });
+  // Trang đăng nhập của /super-prompt-admin cần Firebase Auth nên phải bundle.
+  execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptLogin.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
+    `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
   // Chỉ bundle có hash của PinNote là file tĩnh thuần; mọi URL khác qua gateway.
   writeFileSync(
     path.join(dist, '_routes.json'),

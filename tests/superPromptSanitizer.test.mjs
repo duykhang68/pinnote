@@ -123,7 +123,7 @@ function setup() {
   });
   const db = { prepare: (sql) => statement(sql) };
   const call = async (path, body, origin = 'https://shday.app') => {
-    const url = new URL(`https://shday.app/api/super-prompt/admin${path}`);
+    const url = new URL(`https://shday.app/super-prompt-admin/api${path}`);
     const res = await superPromptAdminApi(new Request(url, body === undefined ? {} : { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), db, url);
     const text = await res.text();
     return { status: res.status, text, data: JSON.parse(text) };
