@@ -64,3 +64,21 @@ Sau khi đặt/đổi secret, cần một lượt deploy mới để secret có 
 
 Sheet của NetLog VCB trước đây **không còn được hệ thống đọc hay ghi**. Giữ lại làm lưu trữ tùy ý;
 mọi dữ liệu cho `/hsbc-sao-ke` giờ đến từ Sheet HSBC qua reader này.
+
+## Super Prompt: đồng bộ 3 tab prompt gần thời gian thực (`super-prompt-sync.gs`)
+
+Project Apps Script riêng, không gộp với `Code.gs`. Script gửi mã băm của mọi dòng, rồi chỉ gửi dòng D1 chưa có;
+Worker khử dữ liệu trong bộ nhớ trước khi ghi. Mọi bản mới đều chờ duyệt.
+
+1. Tạo project mới tại script.google.com, dán `super-prompt-sync.gs`.
+2. **Script Properties**: `SP_SYNC_SECRET` (chuỗi ngẫu nhiên từ 32 ký tự) và `SP_SOURCES`:
+   `{"ios":{"spreadsheetId":"...","gid":0},"all_code":{"spreadsheetId":"...","gid":0},"smart_dashboard":{"spreadsheetId":"...","gid":0}}`
+3. Chạy `setup()` một lần. Script tự cài trigger khi Sheet thay đổi và trigger 5 phút
+   (dòng do API ghi không kích hoạt trigger thay đổi, nên cần cả hai).
+4. **Deploy → New deployment → Web app**, Execute as **Me**, Access **Anyone**. Người lạ gọi được địa chỉ này nhưng
+   thiếu chữ ký thì script không làm gì.
+5. Trên Pages `pinnote`: đặt secret `SUPER_PROMPT_SYNC_SECRET` (trùng `SP_SYNC_SECRET`) và
+   `SUPER_PROMPT_SYNC_TRIGGER_URL` (địa chỉ `/exec`), rồi deploy lại. Thiếu secret thì endpoint trả 503.
+
+**English:** a separate Apps Script project that sends only changed rows, signed with HMAC-SHA256. Set the two script
+properties, run `setup()`, deploy as a web app, then set the two Pages secrets above and redeploy.

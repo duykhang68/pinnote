@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { dashboardMetrics, promptSql, readRow, toRecord } from '../scripts/super-prompt-sync.mjs';
+import { promptSql } from '../scripts/super-prompt-sync.mjs';
 import { superPromptAdminApi } from '../worker/superPromptAdmin.ts';
+import { dashboardMetrics, readRow, toRecord } from '../worker/superPromptSync.ts';
 import { assess, findLeaks, previewOf, sanitize, structureOf } from '../worker/superPromptSanitizer.ts';
 
 // Mọi tên, mã và khóa trong file này đều bịa ra cho test.
@@ -68,7 +69,7 @@ test('(b) giữ nguyên khung: số dòng, tiêu đề, danh sách, khối code,
   assert.equal(new Set(box).size, 1, 'cạnh phải của khung phải thẳng');
 });
 
-test('(d) bản nghi lộ, có khóa, tên lạ hay quá ngắn đều phải chờ duyệt', () => {
+test('(d) bản nghi lộ, có khóa, tên lạ hay quá ngắn đều phải chờ duyệt', async () => {
   const long = 'Viết lại phần kiểm tra dữ liệu đầu vào cho rõ ràng và có test đi kèm. '.repeat(8);
   const rate = (body, secret = false) => assess({ title: 'Tiêu đề', summary: '', body, preview: '' }, secret, RULES);
   assert.deepEqual(rate(long), { risk: 'low', flags: [] });
@@ -80,14 +81,14 @@ test('(d) bản nghi lộ, có khóa, tên lạ hay quá ngắn đều phải ch
   assert.equal(rate(`${long} XYTrustSecurityCopy`).risk, 'medium');
   assert.equal(rate('Ngắn').risk, 'medium');
   for (const publishLow of [true, false]) {
-    const risky = toRecord('general', { key: 'k', category: 'UI', title: 'T', summary: '', body: `${long} BananaTracker` }, RULES, { publishLow });
+    const risky = await toRecord('general', readRow('general', ['PRM-1', '', 'UI', 'T', '', '', '', `${long} BananaTracker`]), RULES, { publishLow });
     assert.equal(risky.publish_status, 'review_required');
   }
-  assert.equal(toRecord('general', { key: 'k', category: 'UI', title: 'T', summary: '', body: long }, RULES).publish_status, 'review_required', 'mặc định vẫn chờ duyệt');
+  assert.equal((await toRecord('general', readRow('general', ['PRM-1', '', 'UI', 'T', '', '', '', long]), RULES)).publish_status, 'review_required', 'mặc định vẫn chờ duyệt');
 });
 
-test('(c) bản ghi không có trường bản gốc; xem trước ngắn và lấy từ bản đã khử', () => {
-  const record = toRecord('general', { key: 'k', category: 'UI', title: 'Sửa Acme Notes', summary: 'acme-notes.pages.dev', body: PROMPT }, RULES);
+test('(c) bản ghi không có trường bản gốc; xem trước ngắn và lấy từ bản đã khử', async () => {
+  const record = await toRecord('general', readRow('general', ['PRM-1', '', 'Acme Notes', 'Sửa Acme Notes', '', 'acme-notes.pages.dev', '', PROMPT]), RULES);
   assert.ok(!Object.keys(record).some((key) => /raw/i.test(key)));
   assert.match(record.source_hash, /^[0-9a-f]{64}$/);
   assert.ok(!/acme/i.test(JSON.stringify(record)));
@@ -112,8 +113,8 @@ test('bảng thống kê chỉ lấy số theo nhãn đã biết', () => {
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
-  sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'bi-mat-vi-tri')");
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  sqlite.exec("UPDATE prompt_sources SET locator_hash = 'bi-mat-vi-tri'");
   sqlite.exec("INSERT INTO sanitize_rules (id, kind, pattern, placeholder, updated_at) VALUES ('email', 'builtin', 'email', '<YOUR_EMAIL>', 1)");
   const statement = (sql, values = []) => ({
     bind: (...next) => statement(sql, next),
@@ -124,13 +125,13 @@ function setup() {
   const db = { prepare: (sql) => statement(sql) };
   const call = async (path, body, origin = 'https://shday.app') => {
     const url = new URL(`https://shday.app/super-prompt-admin/api${path}`);
-    const res = await superPromptAdminApi(new Request(url, body === undefined ? {} : { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), db, url);
+    const res = await superPromptAdminApi(new Request(url, body === undefined ? {} : { method: 'POST', headers: { origin }, body: JSON.stringify(body) }), { PINNOTE_DB: db }, url);
     const text = await res.text();
     return { status: res.status, text, data: JSON.parse(text) };
   };
   const long = 'Viết lại phần kiểm tra dữ liệu đầu vào cho rõ ràng và có test đi kèm. '.repeat(8);
-  const save = (key, body, options) => {
-    const record = toRecord('general', { key, category: 'UI', title: `Bài ${key}`, summary: '', body }, RULES, options);
+  const save = async (key, body, options) => {
+    const record = await toRecord('general', readRow('general', ['PRM-1', key, 'UI', `Bài ${key}`, '', '', '', body]), RULES, options);
     sqlite.exec(promptSql(record, 100));
     return record.id;
   };
@@ -138,23 +139,23 @@ function setup() {
   return { sqlite, call, save, status, long };
 }
 
-test('D1 từ chối đăng bản rủi ro khi chưa có người duyệt', () => {
+test('D1 từ chối đăng bản rủi ro khi chưa có người duyệt', async () => {
   const { sqlite, save, long } = setup();
-  const id = save('x', `${long} BananaTracker`);
+  const id = await save('x', `${long} BananaTracker`);
   assert.throws(() => sqlite.prepare("UPDATE prompts SET publish_status = 'approved' WHERE id = ?").run(id), /CHECK/);
 });
 
 test('duyệt, chặn; đồng bộ lại giữ quyết định, nội dung đổi thì chờ duyệt lại', async () => {
   const { call, save, status, long } = setup();
-  const a = save('a', `${long} BananaTracker`);
-  const b = save('b', `${long} thêm`);
-  assert.equal((await call('/prompts?status=review_required')).data.prompts.length, 2);
+  const a = await save('a', `${long} BananaTracker`);
+  const b = await save('b', `${long} thêm`);
+  assert.equal((await call('/prompts')).data.prompts.map((row) => row.status).sort().join(), 'draft,review_required');
   assert.equal((await call(`/prompts/${a}/review`, { action: 'approve' })).status, 200);
   assert.equal((await call(`/prompts/${b}/review`, { action: 'block' })).status, 200);
-  save('a', `${long} BananaTracker`); save('b', `${long} thêm`, { publishLow: true });
+  await save('a', `${long} BananaTracker`); await save('b', `${long} thêm`, { publishLow: true });
   assert.equal(status(a).s, 'approved');
   assert.equal(status(b).s, 'blocked');
-  save('a', `${long} BananaTracker đổi nội dung`);
+  await save('a', `${long} BananaTracker đổi nội dung`);
   assert.equal(status(a).s, 'review_required');
   assert.equal((await call(`/prompts/${a}/review`, { action: 'approve' }, 'https://evil.com')).status, 403);
   assert.equal((await call(`/prompts/${a}/review`, { action: 'xoa' })).status, 400);
@@ -162,14 +163,15 @@ test('duyệt, chặn; đồng bộ lại giữ quyết định, nội dung đ�
 
 test('thêm luật thì bài đã đăng có cụm đó bị gỡ ngay, duyệt lại sẽ được che', async () => {
   const { sqlite, call, save, status, long } = setup();
-  const id = save('a', `${long} dự án Chuối Vàng`);
-  const other = save('b', `${long} bài khác`);
-  assert.equal((await call('/prompts/approve-low', {})).data.approved, 2);
+  const id = await save('a', `${long} dự án Chuối Vàng`);
+  const other = await save('b', `${long} bài khác`);
+  assert.equal((await call('/prompts/approve-low', {})).status, 400);
+  assert.equal((await call('/prompts/approve-low', { ids: [id, other] })).data.approved, 2);
   const saved = await call('/rules', { pattern: 'Chuối Vàng', mode: 'loose', placeholder: '<YOUR_PROJECT>' });
   assert.equal(saved.data.held, 1);
   assert.deepEqual(status(id), { s: 'review_required', r: 'high' });
   assert.equal(status(other).s, 'approved');
-  assert.equal((await call('/prompts/approve-low', {})).data.approved, 0);
+  assert.equal((await call('/prompts/approve-low', { ids: [id, other] })).data.approved, 0);
   assert.equal((await call(`/prompts/${id}/review`, { action: 'approve' })).status, 200);
   assert.match(sqlite.prepare('SELECT sanitized_body AS b FROM prompts WHERE id = ?').get(id).b, /dự án <YOUR_PROJECT>$/);
   for (const bad of [{ pattern: 'ab', placeholder: '<YOUR_X>' }, { pattern: 'hop le', placeholder: 'x' }, { pattern: '<script>', placeholder: '<YOUR_PROJECT>' }]) assert.equal((await call('/rules', bad)).status, 400);
@@ -178,7 +180,7 @@ test('thêm luật thì bài đã đăng có cụm đó bị gỡ ngay, duyệt 
 
 test('bản còn dấu hiệu lộ thì người duyệt cũng không đăng được; API không trả vị trí Sheet', async () => {
   const { call, save, sqlite, long } = setup();
-  const id = save('a', long);
+  const id = await save('a', long);
   sqlite.prepare('UPDATE prompts SET sanitized_body = ? WHERE id = ?').run(`${long} Zk3mQ9xL2vB7nR4tY8wP1sD6`, id);
   const res = await call(`/prompts/${id}/review`, { action: 'approve' });
   assert.equal(res.status, 409);

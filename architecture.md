@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-24T19:17:19.999Z
+Last Synced At: 2026-12-24T19:32:31.592Z
 Sync Mode: MANUAL
-Commit SHA: 4d1100e1a5f7
+Commit SHA: e972f199c20c
 Scope: LOCAL + GLOBAL
-Content Hash: b38a7d3a5d6a5c47
+Content Hash: e21ca8c9a7ad249d
 
 ## ASCII Sitemap
 
@@ -193,6 +193,7 @@ External pipelines
   Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_
   changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor
   check-duplicate-txids.gs: checkDuplicateTxIds_
+  super-prompt-sync.gs: doPost, setup, spCode_, spPost_, spProperty_, spSources_, spSync_, spSyncChanged, spSyncSource_
   GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)
 
 Repository scripts
@@ -219,5 +220,5 @@ Repository scripts
   super-prompt:sync = node scripts/super-prompt-sync.mjs
   test:admin-only = node --test tests/adminOnly.test.mjs
   test:license = node --test tests/vkeyLicense.test.mjs
-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptAuth.test.mjs
+  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs
 ```

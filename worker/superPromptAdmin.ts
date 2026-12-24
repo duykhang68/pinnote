@@ -8,12 +8,12 @@
  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
+import { type SyncEnv, syncState, triggerSync } from './superPromptSync.ts';
 import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
 
 const PREFIX = '/super-prompt-admin/api';
-const PAGE = 50;
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
-const STATUSES = new Set(['approved', 'review_required', 'blocked']);
+const PROMPT_ID = /^p-[0-9a-f]{16}$/;
 
 export const isSuperPromptAdminApi = (pathname: string): boolean => pathname === PREFIX || pathname.startsWith(`${PREFIX}/`);
 
@@ -30,33 +30,41 @@ async function loadRules(db: Database): Promise<LiteralRule[]> {
   return (await db.prepare("SELECT pattern, match_mode, placeholder FROM sanitize_rules WHERE kind = 'literal' AND enabled = 1").all<LiteralRule>()).results;
 }
 
-async function overview(db: Database): Promise<Response> {
+/**
+ * Trạng thái hiện trên trang. `draft` là bản rủi ro thấp chưa ai xem, `review_required` là bản
+ * cần người quyết định; trong bảng cả hai đều là publish_status = 'review_required'.
+ */
+const STATUS = `CASE WHEN p.publish_status = 'review_required' AND p.risk_level = 'low' AND p.reviewed_at IS NULL THEN 'draft' ELSE p.publish_status END`;
+
+async function overview(db: Database, env: SyncEnv): Promise<Response> {
   const now = nowSec();
-  const [counts, sources, metrics, rentals] = await Promise.all([
-    db.prepare('SELECT publish_status AS status, risk_level AS risk, COUNT(*) AS n FROM prompts GROUP BY 1, 2').all(),
-    db.prepare('SELECT id, label, kind, last_synced_at AS syncedAt, last_total AS total, last_skipped AS skipped FROM prompt_sources ORDER BY id').all(),
+  const [sources, topics, metrics, rentals] = await Promise.all([
+    db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
+      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
+    db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
     db.prepare("SELECT COUNT(DISTINCT session_hash) AS n FROM rental_sessions WHERE status = 'paid' AND expires_at > ?").bind(now).first<{ n: number }>(),
   ]);
-  return json({ ok: true, counts: counts.results, sources: sources.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
+  return json({ ok: true, sync: syncState(env), sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
 }
 
-async function list(db: Database, url: URL): Promise<Response> {
-  const status = url.searchParams.get('status') ?? 'review_required';
-  const offset = Number(url.searchParams.get('offset') ?? '0');
-  if (!STATUSES.has(status) || !Number.isInteger(offset) || offset < 0) return fail(400, 'BAD_QUERY');
+/** Danh mục đầy đủ (không có nội dung prompt). Trang quản trị tự lọc và đếm để số luôn khớp danh sách. */
+async function list(db: Database): Promise<Response> {
   const rows = (await db.prepare(
-    `SELECT id, title, summary, topic_id AS topic, risk_level AS risk, risk_flags_json AS flags FROM prompts WHERE publish_status = ?
-     ORDER BY CASE risk_level WHEN 'low' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, position LIMIT ? OFFSET ?`
-  ).bind(status, PAGE + 1, offset).all<{ flags: string }>()).results;
-  return json({ ok: true, next: rows.length > PAGE ? offset + PAGE : null, prompts: rows.slice(0, PAGE).map((row) => ({ ...row, flags: JSON.parse(row.flags) as string[] })) });
+    `SELECT p.id, p.title, substr(p.summary, 1, 160) AS summary, s.source_key AS source, COALESCE(p.topic_slug, p.topic_id) AS topic, p.source_tag AS tag,
+       p.risk_level AS risk, p.risk_flags_json AS flags, ${STATUS} AS status
+     FROM prompts p JOIN prompt_sources s ON s.id = p.source_id
+     ORDER BY CASE p.risk_level WHEN 'low' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, p.position`
+  ).all<{ flags: string }>()).results;
+  return json({ ok: true, prompts: rows.map((row) => ({ ...row, flags: JSON.parse(row.flags) as string[] })) });
 }
 
 async function detail(db: Database, id: string): Promise<Response> {
   const row = await db.prepare(
-    `SELECT id, title, summary, topic_id AS topic, preview_text AS preview, sanitized_body AS body, placeholders_json AS placeholders,
-       risk_level AS risk, risk_flags_json AS flags, publish_status AS status, reviewed_at AS reviewedAt FROM prompts WHERE id = ?`
+    `SELECT p.id, p.title, p.summary, s.source_key AS source, COALESCE(p.topic_slug, p.topic_id) AS topic, p.topic_id AS publicTopic, p.source_tag AS tag,
+       p.preview_text AS preview, p.sanitized_body AS body, p.placeholders_json AS placeholders, p.risk_level AS risk, p.risk_flags_json AS flags,
+       ${STATUS} AS status, p.updated_at AS updatedAt FROM prompts p JOIN prompt_sources s ON s.id = p.source_id WHERE p.id = ?`
   ).bind(id).first<{ placeholders: string; flags: string }>();
   if (!row) return fail(404, 'NOT_FOUND');
   return json({ ok: true, prompt: { ...row, placeholders: JSON.parse(row.placeholders) as unknown, flags: JSON.parse(row.flags) as unknown } });
@@ -93,13 +101,15 @@ async function review(db: Database, id: string, action: unknown): Promise<Respon
   return json({ ok: true, status: 'approved' });
 }
 
-/** Duyệt một lượt mọi bản rủi ro thấp đang chờ mà chưa ai giữ lại. */
-async function approveLow(db: Database): Promise<Response> {
+/** Duyệt một lượt các bản nháp đang hiện trên màn hình; bản nào không còn là rủi ro thấp thì bị bỏ qua. */
+async function approveLow(db: Database, ids: unknown): Promise<Response> {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every((id) => typeof id === 'string' && PROMPT_ID.test(id))) return fail(400, 'BAD_IDS');
   const now = nowSec();
   const rows = (await db.prepare(
     `UPDATE prompts SET publish_status = 'approved', reviewed_at = ?1, updated_at = ?1
-     WHERE publish_status = 'review_required' AND risk_level = 'low' AND risk_flags_json = '[]' AND reviewed_at IS NULL RETURNING id`
-  ).bind(now).all<{ id: string }>()).results;
+     WHERE publish_status = 'review_required' AND risk_level = 'low' AND risk_flags_json = '[]' AND reviewed_at IS NULL
+       AND id IN (SELECT value FROM json_each(?2)) RETURNING id`
+  ).bind(now, JSON.stringify(ids)).all<{ id: string }>()).results;
   return json({ ok: true, approved: rows.length });
 }
 
@@ -146,13 +156,14 @@ async function saveRule(db: Database, input: Record<string, unknown>): Promise<R
 }
 
 /** Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
-export async function superPromptAdminApi(request: Request, db: Database | undefined, url: URL): Promise<Response> {
+export async function superPromptAdminApi(request: Request, env: SyncEnv, url: URL): Promise<Response> {
+  const db = env.PINNOTE_DB;
   if (!db) return fail(503, 'NO_DATABASE');
   const route = url.pathname.slice(PREFIX.length);
   try {
     if (request.method === 'GET') {
-      if (route === '/overview') return await overview(db);
-      if (route === '/prompts') return await list(db, url);
+      if (route === '/overview') return await overview(db, env);
+      if (route === '/prompts') return await list(db);
       if (route === '/rules') return await rules(db);
       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
@@ -161,8 +172,9 @@ export async function superPromptAdminApi(request: Request, db: Database | undef
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+    if (route === '/sync') return await triggerSync(env, db);
     if (route === '/rules') return await saveRule(db, body);
-    if (route === '/prompts/approve-low') return await approveLow(db);
+    if (route === '/prompts/approve-low') return await approveLow(db, body.ids);
     const one = /^\/prompts\/([a-z0-9-]+)\/review$/.exec(route);
     return one && ID.test(one[1]) ? await review(db, one[1], body.action) : fail(404, 'NOT_FOUND');
   } catch (error) {

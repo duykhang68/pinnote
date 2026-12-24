@@ -8,17 +8,28 @@
 <link rel="stylesheet" href="/sp/app.css">
 </head>
 <body>
-<div class="app" id="app" data-view="list">
+<div class="app with-sync" id="app" data-view="list">
+  <header class="sync" data-label="syncTitle" aria-label="Sheet sync">
+    <p id="syncText" role="status"></p>
+    <p id="syncAlert" class="alert" hidden></p>
+    <button type="button" class="btn push" id="syncNow" data-t="syncNow">Sync now</button>
+  </header>
   <nav class="side" data-label="manage" aria-label="Manage">
     <div class="bar"><a class="brand" href="/super-prompt-admin">Super Prompt Admin</a></div>
     <div class="scroll">
       <h2 class="group" data-t="manage">Manage</h2>
       <ul class="nav" id="nav"></ul>
+      <h2 class="group" data-t="topics">Topics</h2>
+      <div id="topics"></div>
     </div>
     <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><button type="button" class="link push" id="signOut" data-t="signOut">Sign out</button></div>
   </nav>
   <section class="list" aria-labelledby="listTitle">
     <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
+    <div class="filter" id="filter">
+      <input type="search" id="search" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
+      <select id="topicPick" data-label="topics" aria-label="Topics"></select>
+    </div>
     <div class="scroll" id="list"></div>
   </section>
   <main class="note">

@@ -20,6 +20,7 @@ import {
 } from './adminOnly';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
+import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
 import { ADMIN_PAGE, adminAuthApi, hasAdminSession, isAdminPagePath } from './superPromptAuth';
 import firebaseConfig from '../firebase-applet-config.json';
 import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
@@ -39,7 +40,7 @@ interface Binding {
   fetch(request: Request): Promise<Response>;
 }
 
-export interface GatewayEnv extends SuperPromptEnv {
+export interface GatewayEnv extends SuperPromptEnv, SyncEnv {
   ASSETS: Binding;
   SHDAY?: Binding;
 }
@@ -192,7 +193,7 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
   if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
   const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
   if (isSuperPromptAdminApi(pathname)) {
-    if (signedIn) return superPromptAdminApi(request, env.PINNOTE_DB, url);
+    if (signedIn) return superPromptAdminApi(request, env, url);
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
@@ -325,6 +326,7 @@ export default {
     if (toApex) return toApex;
 
     if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
+    if (pathname === SYNC_PATH) return superPromptSync(request, env);
     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 

@@ -23,7 +23,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
   t.mock.method(globalThis, 'fetch', async () => (jwksDown ? new Response('', { status: 500 }) : Response.json({ keys: [jwk] }, { headers: { 'cache-control': 'max-age=3600' } })));
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   for (const email of admins) sqlite.prepare('INSERT INTO super_prompt_admins VALUES (?, 1)').run(await sha(email));
   const statement = (sql, values = []) => ({
     bind: (...next) => statement(sql, next),
