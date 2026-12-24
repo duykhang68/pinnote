@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-24T18:44:07.087Z
+Last Synced At: 2026-12-24T19:01:52.659Z
 Sync Mode: MANUAL
-Commit SHA: ee810c74a1d7
+Commit SHA: f47813257bb2
 Scope: LOCAL + GLOBAL
-Content Hash: 0f63f5ae9bc183cd
+Content Hash: 4e4021c0fad3b6d2
 
 ## ASCII Sitemap
 
@@ -163,11 +163,17 @@ D1 tables (pinnotedb)
   polar_payments
   polar_payments_new
   processed_webhook_events
+  prompt_dashboard_snapshots
+  prompt_sources
+  prompt_topics
+  prompts
+  rental_sessions
   retention_balances
   retention_exchange_tiers
   retention_redemptions
   route_pageviews
   route_tracking_events
+  sanitize_rules
   sp_prompts
   sp_rentals
   stat_resets
@@ -208,7 +214,8 @@ Repository scripts
   og:generate = python3 scripts/generate_og_images.py
   preview = vite preview
   start = node server.ts
+  super-prompt:sync = node scripts/super-prompt-sync.mjs
   test:admin-only = node --test tests/adminOnly.test.mjs
   test:license = node --test tests/vkeyLicense.test.mjs
-  test:super-prompt = node --test tests/superPrompt.test.mjs
+  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs
 ```

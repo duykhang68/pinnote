@@ -138,13 +138,14 @@
   }
 
   // --- Vẽ màn hình ---
+  const topicName = (prompt) => (document.documentElement.lang === 'vi' ? prompt.topicVi : prompt.topicEn);
   function renderSide() {
     const topics = new Map();
-    for (const prompt of state.prompts) topics.set(prompt.topic, (topics.get(prompt.topic) || 0) + 1);
+    for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
     const go = (view, topic) => () => { state.view = view; state.topic = topic; $('app').dataset.view = 'list'; render(); };
     $('topics').replaceChildren(
       navButton(t('all'), state.prompts.length, state.view === 'prompts' && !state.topic, go('prompts', null)),
-      ...[...topics].map(([name, count]) => navButton(name, count, state.view === 'prompts' && state.topic === name, go('prompts', name))));
+      ...[...topics].map(([id, { name, count }]) => navButton(name, count, state.view === 'prompts' && state.topic === id, go('prompts', id))));
     $('account').replaceChildren(navButton(t('history'), state.rental?.history.length || 0, state.view === 'history', go('history', null)));
     const open = isOpen();
     $('rentState').className = open ? 'on' : '';
@@ -154,7 +155,7 @@
 
   function renderList() {
     const box = $('list');
-    $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic || t('all');
+    $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic ? topicName(state.prompts.find((prompt) => prompt.topic === state.topic)) : t('all');
     if (state.failed) { box.replaceChildren(el('p', { class: 'empty' }, t('loadFail'))); return; }
     if (!state.loaded) { box.replaceChildren(el('p', { class: 'empty' }, t('loading'))); return; }
     if (state.view === 'history') {

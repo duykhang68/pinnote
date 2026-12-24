@@ -1,7 +1,7 @@
 /**
  * Super Prompt: API cho thuê prompt theo giờ (`/api/super-prompt/*`).
  *
- * - Quyền xem chỉ dựa vào `sp_rentals.expires_at` và giờ của server.
+ * - Quyền xem chỉ dựa vào `rental_sessions.expires_at` và giờ của server.
  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
  *   và `rental_hours = <số giờ>`. Không có gói thì không mở được thanh toán.
@@ -9,7 +9,7 @@
  *   biết checkout_id thôi thì không nhận được quyền.
  *
  * Super Prompt hourly rental API. Access depends only on the server clock and
- * `sp_rentals`; paid text never leaves the server without a live rental.
+ * `rental_sessions`; paid text never leaves the server without a live rental.
  */
 const PREFIX = '/api/super-prompt';
 const COOKIE = 'sp_rental';
@@ -22,13 +22,13 @@ const PENDING_TTL = 60 * 60 * 24 * 7;
 const CHECKOUTS_PER_MINUTE = 30;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-interface Statement {
+export interface Statement {
   bind(...values: unknown[]): Statement;
   first<T>(): Promise<T | null>;
   all<T>(): Promise<{ results: T[] }>;
   run(): Promise<unknown>;
 }
-interface Database {
+export interface Database {
   prepare(sql: string): Statement;
 }
 
@@ -58,9 +58,9 @@ interface RentalRow {
   expires_at: number | null;
 }
 
-const nowSec = (): number => Math.floor(Date.now() / 1000);
+export const nowSec = (): number => Math.floor(Date.now() / 1000);
 
-function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+export function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -73,7 +73,7 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   });
 }
 
-const fail = (status: number, code: string): Response => json({ ok: false, error: code }, status);
+export const fail = (status: number, code: string): Response => json({ ok: false, error: code }, status);
 
 async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -134,8 +134,11 @@ async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
 
 async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
   const [prompts, plans] = await Promise.all([
-    db.prepare("SELECT id, topic, title, summary FROM sp_prompts WHERE status = 'published' ORDER BY position, title LIMIT 500")
-      .all<{ id: string; topic: string; title: string; summary: string }>(),
+    db.prepare(
+      `SELECT p.id, p.topic_id AS topic, t.name_en AS topicEn, t.name_vi AS topicVi, p.title, p.summary
+       FROM prompts p JOIN prompt_topics t ON t.id = p.topic_id
+       WHERE p.publish_status = 'approved' ORDER BY t.position, p.position LIMIT 1000`
+    ).all<{ id: string; topic: string; topicEn: string; topicVi: string; title: string; summary: string }>(),
     loadPlans(env).catch((error: unknown) => {
       console.error('[super-prompt] plans', error instanceof Error ? error.message : 'error');
       return null;
@@ -147,7 +150,7 @@ async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
 
 async function expiry(db: Database, hash: string | null): Promise<number> {
   if (!hash) return 0;
-  const row = await db.prepare("SELECT MAX(expires_at) AS until FROM sp_rentals WHERE session_hash = ? AND status = 'paid'")
+  const row = await db.prepare("SELECT MAX(expires_at) AS until FROM rental_sessions WHERE session_hash = ? AND status = 'paid'")
     .bind(hash).first<{ until: number | null }>();
   return row?.until ?? 0;
 }
@@ -156,9 +159,10 @@ async function promptDetail(db: Database, id: string, hash: string | null): Prom
   const until = await expiry(db, hash);
   const now = nowSec();
   const open = until > now;
-  // Khi khóa, câu SQL không đọc `body`, nên không có đường nào để lộ.
+  // Khi khóa, câu SQL không đọc `sanitized_body`, nên không có đường nào để lộ.
   const row = await db.prepare(
-    `SELECT id, topic, title, summary, preview${open ? ', body' : ''} FROM sp_prompts WHERE id = ? AND status = 'published'`
+    `SELECT id, topic_id AS topic, title, summary, preview_text AS preview${open ? ', sanitized_body AS body' : ''}
+     FROM prompts WHERE id = ? AND publish_status = 'approved'`
   ).bind(id).first<{ id: string; topic: string; title: string; summary: string; preview: string; body?: string }>();
   if (!row) return fail(404, 'NOT_FOUND');
   return json({ ok: true, open, now, expiresAt: open ? until : null, prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
@@ -168,7 +172,7 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
   const now = nowSec();
   const rows = hash
     ? (await db.prepare(
-        `SELECT checkout_id, product_id, hours, status, created_at, started_at, expires_at FROM sp_rentals
+        `SELECT checkout_id, product_id, hours, status, created_at, started_at, expires_at FROM rental_sessions
          WHERE session_hash = ? ORDER BY created_at DESC LIMIT 50`
       ).bind(hash).all<RentalRow>()).results
     : [];
@@ -192,7 +196,7 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
 async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): Promise<Response> {
   if (!hash) return rental(db, null);
   const pending = (await db.prepare(
-    `SELECT checkout_id, product_id, hours FROM sp_rentals WHERE session_hash = ? AND status = 'pending' AND created_at > ?
+    `SELECT checkout_id, product_id, hours FROM rental_sessions WHERE session_hash = ? AND status = 'pending' AND created_at > ?
      ORDER BY created_at DESC LIMIT 5`
   ).bind(hash, nowSec() - PENDING_TTL).all<RentalRow>()).results;
   let failed = false;
@@ -202,13 +206,13 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): 
       if (checkout.status === 'succeeded' && checkout.product_id === row.product_id) {
         const now = nowSec();
         await db.prepare(
-          `UPDATE sp_rentals SET status = 'paid',
-             started_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM sp_rentals r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)),
-             expires_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM sp_rentals r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)) + CAST(hours * 3600 AS INTEGER)
+          `UPDATE rental_sessions SET status = 'paid',
+             started_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)),
+             expires_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)) + CAST(hours * 3600 AS INTEGER)
            WHERE checkout_id = ?3 AND session_hash = ?2 AND status = 'pending'`
         ).bind(now, hash, row.checkout_id).run();
       } else if (checkout.status === 'expired' || checkout.status === 'failed') {
-        await db.prepare("UPDATE sp_rentals SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(row.checkout_id).run();
+        await db.prepare("UPDATE rental_sessions SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(row.checkout_id).run();
       }
     } catch (error) {
       failed = true;
@@ -229,7 +233,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   try {
     plan = (await loadPlans(env)).find((item) => item.id === planId);
     if (!plan) return fail(400, 'UNKNOWN_PLAN');
-    const recent = await db.prepare('SELECT COUNT(*) AS n FROM sp_rentals WHERE created_at > ?').bind(now - 60).first<{ n: number }>();
+    const recent = await db.prepare('SELECT COUNT(*) AS n FROM rental_sessions WHERE created_at > ?').bind(now - 60).first<{ n: number }>();
     if ((recent?.n ?? 0) >= CHECKOUTS_PER_MINUTE) return fail(429, 'BUSY');
     const created = await polar(env, '/v1/checkouts/', {
       method: 'POST',
@@ -248,7 +252,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   }
   if (!id || !url) return fail(502, 'POLAR_UNAVAILABLE');
   const token = sessionToken(request) ?? newToken();
-  await db.prepare('INSERT INTO sp_rentals (checkout_id, session_hash, product_id, hours, created_at) VALUES (?, ?, ?, ?, ?)')
+  await db.prepare('INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) VALUES (?, ?, ?, ?, ?)')
     .bind(id, await sha256(token), plan.id, plan.hours, now).run();
   return json({ ok: true, url }, 200, {
     'set-cookie': `${COOKIE}=${token}; Path=${PREFIX}; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,

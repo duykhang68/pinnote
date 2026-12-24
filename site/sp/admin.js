@@ -1,45 +1,190 @@
-/* Khung quản trị: xem dữ liệu công khai và soạn thử. Chưa có SSO nên không ghi gì lên server. */
+/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên admin sẵn có. */
 (() => {
-  const { t, el, api, hours, money, navButton } = window.SP;
+  const { t, el, api, hours, money, clock, navButton } = window.SP;
   const $ = (id) => document.getElementById(id);
-  const state = { view: 'prompts', prompts: null, plans: null, failed: false };
-  const VIEWS = ['topics', 'prompts', 'plans', 'sessions'];
+  const VIEWS = { review: 'review_required', approved: 'approved', blocked: 'blocked', rules: null, plans: null, stats: null };
+  const state = { view: 'review', rows: null, next: null, error: null, counts: {}, open: null, message: null, busy: false };
+  let turn = 0;
 
-  function rows() {
-    if (state.view === 'sessions') return [el('p', { class: 'empty' }, t('needSignIn'))];
-    if (state.failed) return [el('p', { class: 'empty' }, t('loadFail'))];
-    if (!state.prompts) return [el('p', { class: 'empty' }, t('loading'))];
-    const item = (title, sub) => el('div', { class: 'item' }, el('b', {}, title), el('span', { class: 'sum' }, sub));
-    if (state.view === 'plans') {
-      if (!state.plans) return [el('p', { class: 'empty' }, t('plansDown'))];
-      return [...state.plans.map((plan) => item(plan.name, `${hours(plan.hours)} · ${money(plan.amount, plan.currency)}`)), el('p', { class: 'empty' }, t('planHelp'))];
-    }
-    if (state.view === 'topics') {
-      const topics = Map.groupBy ? [...Map.groupBy(state.prompts, (p) => p.topic)].map(([name, list]) => [name, list.length])
-        : Object.entries(state.prompts.reduce((all, p) => ({ ...all, [p.topic]: (all[p.topic] || 0) + 1 }), {}));
-      return topics.length ? topics.map(([name, count]) => item(name, `${count} prompt`)) : [el('p', { class: 'empty' }, t('noTopics'))];
-    }
-    return state.prompts.length ? state.prompts.map((prompt) => item(prompt.title, prompt.summary)) : [el('p', { class: 'empty' }, t('noPrompts'))];
+  const empty = (text) => el('p', { class: 'empty' }, text);
+  const riskTag = (risk) => el('span', { class: 'tag' }, el('i', { class: `dot${{ low: ' on', medium: ' warn', high: ' bad' }[risk] || ''}` }), t(`risk_${risk}`));
+  const reasons = (flags) => flags.map((flag) => t(`flag_${flag}`)).join('; ');
+
+  function item(title, sub, tag, current, onclick) {
+    return el(onclick ? 'button' : 'div', { class: 'item', type: onclick && 'button', 'aria-current': onclick && String(current), onclick: onclick || undefined },
+      el('b', {}, title), el('span', { class: 'sum' }, sub), tag);
   }
+
+  async function load(more = false) {
+    const mine = ++turn;
+    const { view } = state;
+    if (!more) { state.rows = null; state.next = null; }
+    state.error = null;
+    renderList();
+    try {
+      let rows;
+      let next = null;
+      if (view === 'plans') rows = (await api('/catalog')).plans;
+      else if (view === 'rules') rows = (await api('/admin/rules')).rules;
+      else if (view === 'stats') rows = [await api('/admin/overview')];
+      else {
+        const data = await api(`/admin/prompts?status=${VIEWS[view]}&offset=${more ? state.next : 0}`);
+        rows = more ? [...state.rows, ...data.prompts] : data.prompts;
+        next = data.next;
+      }
+      if (mine !== turn) return;
+      state.rows = rows;
+      state.next = next;
+    } catch (error) {
+      if (mine !== turn) return;
+      state.error = error.status === 401 || error.status === 403 ? 'needSignIn' : 'loadFail';
+    }
+    renderList();
+  }
+
+  async function loadCounts() {
+    try {
+      const { counts } = await api('/admin/overview');
+      state.counts = {};
+      for (const row of counts) state.counts[row.status] = (state.counts[row.status] || 0) + row.n;
+    } catch { state.counts = {}; }
+    renderNav();
+  }
+
+  function listRows() {
+    if (state.error) return [empty(t(state.error))];
+    if (!state.rows) return [empty(t(state.view === 'plans' ? 'plansDown' : 'loading'))];
+    const { view, rows } = state;
+    if (view === 'plans') return [...rows.map((plan) => item(plan.name, `${hours(plan.hours)} · ${money(plan.amount, plan.currency)}`)), empty(t('planHelp'))];
+    if (view === 'stats') {
+      const [data] = rows;
+      return [item(t('rentals'), String(data.activeRentals)),
+        ...data.sources.map((source) => item(source.label, t('lastSync', { n: source.total, t: clock(source.syncedAt) }))),
+        ...data.metrics.filter((metric) => metric.grp === 'summary').map((metric) => item(metric.key, String(metric.value)))];
+    }
+    if (view === 'rules') {
+      return [el('button', { type: 'button', class: 'more', onclick: () => openRule(null) }, t('newRule')),
+        ...rows.map((rule) => (rule.kind === 'builtin' ? item(rule.note, rule.placeholder, el('span', { class: 'tag' }, t('builtin')))
+          : item(rule.pattern, rule.placeholder, rule.enabled ? null : el('span', { class: 'tag' }, t('off')), state.open?.rule?.id === rule.id, () => openRule(rule))))];
+    }
+    if (!rows.length) return [empty(t('noPrompts'))];
+    return [view === 'review' ? el('button', { type: 'button', class: 'more', disabled: state.busy, onclick: approveLow }, t('approveLow')) : null,
+      ...rows.map((prompt) => item(prompt.title, prompt.flags.length ? reasons(prompt.flags) : prompt.summary, riskTag(prompt.risk), state.open?.prompt?.id === prompt.id, () => openPrompt(prompt.id))),
+      state.next === null ? null : el('button', { type: 'button', class: 'more', onclick: () => load(true) }, t('loadMore'))].filter(Boolean);
+  }
+  function renderList() {
+    $('listTitle').textContent = t(state.view);
+    $('list').replaceChildren(...listRows());
+  }
+  function renderNav() {
+    $('nav').replaceChildren(...Object.entries(VIEWS).map(([view, status]) => navButton(t(view), status ? state.counts[status] ?? null : null, view === state.view, () => go(view))));
+  }
+  function go(view) {
+    state.view = view;
+    state.open = null;
+    state.message = null;
+    $('app').dataset.view = 'list';
+    renderNav();
+    renderNote();
+    void load();
+  }
+
+  async function openPrompt(id) {
+    state.message = null;
+    try { state.open = { prompt: (await api(`/admin/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
+    showNote();
+  }
+  function openRule(rule) {
+    state.message = null;
+    state.open = { rule: rule || { id: undefined, pattern: '', mode: 'loose', placeholder: '<YOUR_PROJECT>', enabled: 1 } };
+    showNote();
+  }
+  function showNote() {
+    $('app').dataset.view = 'note';
+    $('noteScroll').scrollTop = 0;
+    renderNote();
+    renderList();
+  }
+
+  function button(node, label, onclick) {
+    node.hidden = !label;
+    if (label) { node.textContent = t(label); node.onclick = onclick; node.disabled = state.busy; }
+  }
+  function renderNote() {
+    const { prompt, rule } = state.open || {};
+    $('draft').hidden = Boolean(state.open);
+    $('detail').hidden = !state.open;
+    $('barTitle').textContent = prompt ? t(`risk_${prompt.risk}`) : t(rule ? 'rules' : 'newPrompt');
+    const note = state.message && el('p', { class: `notice${state.message.ok ? '' : ' warn'}`, role: 'status' }, state.message.text || t(state.message));
+    if (prompt) {
+      button($('first'), prompt.status === 'approved' ? 'hold' : 'approve', () => review(prompt.status === 'approved' ? 'hold' : 'approve'));
+      button($('second'), prompt.status === 'blocked' ? null : 'block', () => review('block'));
+      $('detail').replaceChildren(...[note, el('h1', {}, prompt.title), el('p', { class: 'lead' }, prompt.summary),
+        prompt.flags.length ? el('p', { class: 'notice warn' }, reasons(prompt.flags)) : null,
+        el('h2', {}, t('masked')), el('p', { class: 'lead' }, prompt.placeholders.map(({ name, count }) => `${name} × ${count}`).join(', ') || '0'),
+        el('h2', {}, t('preview')), el('pre', { class: 'body' }, prompt.preview),
+        el('h2', {}, t('fullText')), el('pre', { class: 'body' }, prompt.body)].filter(Boolean));
+      return;
+    }
+    button($('second'), null);
+    button($('first'), rule ? 'save' : null, saveRule);
+    if (!rule) { preview(); return; }
+    const option = (value, label) => el('option', { value, selected: rule.mode === value }, t(label));
+    $('detail').replaceChildren(...[note,
+      el('label', { class: 'field' }, el('span', {}, t('rPattern')), el('input', { id: 'rPattern', maxlength: 80, value: rule.pattern })),
+      el('label', { class: 'field' }, el('span', {}, t('rMode')), el('select', { id: 'rMode' }, option('loose', 'rLoose'), option('word', 'rWord'))),
+      el('label', { class: 'field' }, el('span', {}, t('rPlaceholder')), el('input', { id: 'rPlaceholder', maxlength: 40, value: rule.placeholder })),
+      el('label', { class: 'check' }, el('input', { id: 'rEnabled', type: 'checkbox', checked: Boolean(rule.enabled) }), t('rEnabled'))].filter(Boolean));
+  }
+
+  async function act(run) {
+    if (state.busy) return;
+    state.busy = true;
+    renderNote();
+    try { await run(); } catch (error) {
+      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : error.status === 401 || error.status === 403 ? 'needSignIn' : 'saveFail';
+    }
+    state.busy = false;
+    renderNote();
+    renderList();
+  }
+  const review = (action) => act(async () => {
+    await api(`/admin/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
+    state.open = null;
+    state.message = null;
+    $('app').dataset.view = 'list';
+    await Promise.all([load(), loadCounts()]);
+  });
+  const approveLow = () => act(async () => {
+    const { approved } = await api('/admin/prompts/approve-low', {});
+    $('live').textContent = t('approvedLow', { n: approved });
+    await Promise.all([load(), loadCounts()]);
+  });
+  const saveRule = () => {
+    const rule = { ...state.open.rule, pattern: $('rPattern').value, mode: $('rMode').value, placeholder: $('rPlaceholder').value.trim(), enabled: $('rEnabled').checked };
+    state.open = { rule };
+    return act(async () => {
+      const { id, held } = await api('/admin/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
+      rule.id = id;
+      state.message = { ok: true, text: t('ruleSaved', { n: held }) };
+      await Promise.all([load(), loadCounts()]);
+    });
+  };
 
   function preview() {
     $('pvTitle').textContent = $('fTitle').value.trim() || t('untitled');
     $('pvSummary').textContent = $('fSummary').value.trim();
     $('pvBody').textContent = $('fPreview').value.trim() || t('lockedNote');
   }
-  function render() {
-    $('nav').replaceChildren(...VIEWS.map((view) => navButton(t(view), null, view === state.view, () => { state.view = view; $('app').dataset.view = 'list'; render(); })));
-    $('listTitle').textContent = t(state.view);
-    $('list').replaceChildren(...rows());
-    preview();
-  }
+  function render() { renderNav(); renderList(); renderNote(); }
 
   $('editor').addEventListener('input', preview);
   $('editor').addEventListener('submit', (event) => event.preventDefault());
-  $('compose').onclick = () => { $('app').dataset.view = 'note'; $('fTitle').focus(); };
+  $('compose').onclick = () => { state.open = null; showNote(); $('fTitle').focus(); };
   $('back').onclick = () => { $('app').dataset.view = 'list'; };
   $('lang').onclick = () => { window.SP.toggle(); render(); };
   window.SP.apply();
   render();
-  api('/catalog').then((data) => { state.prompts = data.prompts; state.plans = data.plans; }, () => { state.failed = true; }).then(render);
+  void load();
+  void loadCounts();
 })();

@@ -219,3 +219,14 @@ test('trang cũ không tồn tại dùng 404 chung, không có breadcrumb của 
   assert.equal(res.status, 404);
   assert.doesNotMatch(await res.text(), /breadcrumb/);
 });
+
+test('API quản trị Super Prompt chỉ mở cho phiên admin sẵn có', async () => {
+  const { send } = await gateway();
+  const user = await gateway({ isAdmin: false });
+  for (const path of ['/api/super-prompt/admin/overview', '/api/super-prompt/admin/prompts', '/api/super-prompt/admin/rules']) {
+    assert.equal((await send(path)).status, 401, path);
+    assert.equal((await send(path, { cookie: session(13 * 3600) })).status, 401, path);
+    assert.equal((await user.send(path, { cookie: session(5) })).status, 401, path);
+    assert.equal((await send(path, { cookie: session(5) })).status, 503, `${path}: admin đi qua cổng, dừng ở bước thiếu D1`);
+  }
+});

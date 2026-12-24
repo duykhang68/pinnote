@@ -15,9 +15,13 @@ const product = (over = {}) => ({
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync(new URL('../migrations/0019_super_prompt_rentals.sql', import.meta.url), 'utf8'));
-  sqlite.prepare("INSERT INTO sp_prompts VALUES ('a', 'Coding', 'Prompt A', 'Tóm tắt', 'Xem trước', ?, 'published', 0, 1, 1)").run(SECRET);
-  sqlite.prepare("INSERT INTO sp_prompts VALUES ('nhap', 'Coding', 'Bản nháp', '', '', ?, 'draft', 0, 1, 1)").run(SECRET);
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
+  const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
+    VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
+  add.run('a', 'Prompt A', SECRET, 'a'.repeat(64), 'low', 'approved');
+  add.run('nhap', 'Chờ duyệt', SECRET, 'b'.repeat(64), 'high', 'review_required');
+  add.run('chan', 'Đã chặn', SECRET, 'c'.repeat(64), 'low', 'blocked');
   const statement = (sql, values = []) => ({
     bind: (...next) => statement(sql, next),
     first: async () => sqlite.prepare(sql).get(...values) ?? null,
@@ -74,7 +78,7 @@ test('gói giờ chỉ nhận sản phẩm trả một lần có đủ metadata'
 test('khách chưa thuê không nhận được nội dung trả phí ở bất kỳ API nào', async (t) => {
   const { send } = setup(t);
   const catalog = await send('/catalog');
-  assert.deepEqual(catalog.data.prompts, [{ id: 'a', topic: 'Coding', title: 'Prompt A', summary: 'Tóm tắt' }]);
+  assert.deepEqual(catalog.data.prompts, [{ id: 'a', topic: 'ui', topicEn: 'UI and UX', topicVi: 'Giao diện và trải nghiệm', title: 'Prompt A', summary: 'Tóm tắt' }]);
   assert.deepEqual(catalog.data.plans.map((plan) => plan.id), [PLAN]);
   for (const cookie of ['', `sp_rental=${'a'.repeat(64)}`, 'sp_rental=x']) {
     const res = await send('/prompts/a', { cookie });
@@ -82,7 +86,7 @@ test('khách chưa thuê không nhận được nội dung trả phí ở bất 
     assert.equal('body' in res.data.prompt, false);
     assert.ok(!res.text.includes(SECRET) && !catalog.text.includes(SECRET));
   }
-  assert.equal((await send('/prompts/nhap')).status, 404);
+  for (const id of ['nhap', 'chan']) assert.equal((await send(`/prompts/${id}`)).status, 404, id);
 });
 
 test('trả tiền xong mới mở, đúng số giờ, hết giờ khóa cả API', async (t) => {
@@ -96,7 +100,10 @@ test('trả tiền xong mới mở, đúng số giờ, hết giờ khóa cả AP
   const paid = await send('/rental/refresh', { body: {}, cookie: order.cookie });
   assert.equal(paid.data.active, true);
   assert.equal(paid.data.expiresAt, now() + 3600);
-  assert.equal((await send('/prompts/a', { cookie: order.cookie })).data.prompt.body, SECRET);
+  const opened = await send('/prompts/a', { cookie: order.cookie });
+  assert.equal(opened.data.prompt.body, SECRET);
+  assert.deepEqual(Object.keys(opened.data.prompt).sort(), ['body', 'id', 'preview', 'summary', 'title', 'topic'], 'không có raw_body, source_hash hay cờ rủi ro');
+  assert.equal((await send('/prompts/nhap', { cookie: order.cookie })).status, 404, 'đã thuê cũng không mở được bản chờ duyệt');
 
   pass(1800);
   assert.equal((await send('/rental/refresh', { body: {}, cookie: order.cookie })).data.expiresAt, now() + 1800, 'gọi lại không cộng thêm giờ');
@@ -135,7 +142,7 @@ test('Polar lỗi hoặc sai sản phẩm thì không mở; lệnh ghi từ tran
   mode.down = false;
   assert.equal((await send('/checkout', { body: { planId: PLAN }, origin: 'https://evil.com' })).status, 403);
   assert.equal((await send('/checkout', { body: { planId: '22222222-2222-4222-8222-222222222222' } })).status, 400);
-  const row = db.sqlite.prepare('SELECT session_hash FROM sp_rentals').get();
+  const row = db.sqlite.prepare('SELECT session_hash FROM rental_sessions').get();
   assert.ok(!order.cookie.includes(row.session_hash), 'chỉ lưu bản băm của cookie');
 });
 

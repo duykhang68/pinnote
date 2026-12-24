@@ -19,6 +19,7 @@ import {
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
 import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
 
 /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
@@ -286,6 +287,15 @@ export default {
     const toApex = apexRedirect(url);
     if (toApex) return toApex;
 
+    if (isSuperPromptAdminApi(pathname)) {
+      // Chưa có đăng nhập riêng cho /super-prompt-admin: chỉ phiên admin sẵn có mới qua được.
+      const state = await adminState(request, env);
+      if (state !== 'admin') {
+        return Response.json({ ok: false, error: state === 'guest' ? 'SIGN_IN_REQUIRED' : 'FORBIDDEN' },
+          { status: state === 'guest' ? 401 : 403, headers: { 'cache-control': 'private, no-store' } });
+      }
+      return superPromptAdminApi(request, env.PINNOTE_DB, url);
+    }
     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super Prompt Admin</title>
 <meta name="robots" content="noindex,nofollow">
-<!-- SKIP: SSO login flow chờ chốt. Trang này công khai: chỉ đọc dữ liệu công khai, không có thao tác ghi trước khi có SSO. -->
+<!-- SKIP: SSO login flow chờ chốt. Trang chưa có nút đăng nhập. Mọi dữ liệu quản trị đi qua API chỉ mở cho phiên admin sẵn có; khách nhận 401. -->
 <link rel="stylesheet" href="/sp/app.css">
 </head>
 <body>
@@ -19,29 +19,34 @@
     <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
   </nav>
   <section class="list" aria-labelledby="listTitle">
-    <div class="bar"><h2 id="listTitle" data-t="prompts">Prompts</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
+    <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
     <div class="scroll" id="list"></div>
   </section>
   <main class="note">
     <div class="bar">
       <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
-      <strong data-t="newPrompt">New prompt</strong>
-      <button type="submit" form="editor" class="btn push" data-t="save" disabled>Save</button>
+      <strong class="crop" id="barTitle" data-t="newPrompt">New prompt</strong>
+      <button type="button" class="btn plain push" id="second" hidden>Block</button>
+      <button type="button" class="btn" id="first" hidden>Publish</button>
     </div>
-    <div class="scroll"><div class="page">
-      <p class="notice" data-t="signIn">Sign-in is not set up yet, so nothing here can be saved. You can still write and check the preview.</p>
-      <form id="editor" autocomplete="off">
-        <div class="two">
-          <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
-          <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
-        </div>
-        <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
-        <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
-        <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
-      </form>
-      <h2 data-t="buyerView">Before renting, visitors see</h2>
-      <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
-    </div></div>
+    <div class="scroll" id="noteScroll">
+      <div class="page" id="detail" hidden></div>
+      <div class="page" id="draft">
+        <p class="notice" data-t="signIn">Drafts written here are not saved. Use this form to check how a prompt will look.</p>
+        <form id="editor" autocomplete="off">
+          <div class="two">
+            <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
+            <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
+          </div>
+          <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
+          <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
+          <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
+        </form>
+        <h2 data-t="buyerView">Before renting, visitors see</h2>
+        <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
+      </div>
+    </div>
+    <p class="sr" id="live" aria-live="polite"></p>
   </main>
 </div>
 <script src="/sp/common.js"></script>
