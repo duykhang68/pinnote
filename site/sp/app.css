@@ -64,6 +64,7 @@ div.item:hover { background: var(--bg); }
 /* Đồng hồ là nút mở phần chọn giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
 .timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
 .timer:hover { border-color: #b8b8b8; }
+.timer:disabled { color: inherit; cursor: default; }
 .timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
 .timer .do { margin-left: auto; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -103,7 +104,10 @@ div.item:hover { background: var(--bg); }
 .plans label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .plans input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .plans b { font-weight: 600; }
-.plans .price { margin-left: auto; font-variant-numeric: tabular-nums; }
+.plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.fine { margin-top: 10px; color: var(--muted); font-size: 13px; }
+.fine a { color: inherit; }
 .act { display: flex; align-items: center; gap: 16px; min-height: 72px; margin-top: 8px; }
 .act p { color: var(--muted); font-size: 13px; }
 .steps li { margin-top: 8px; }

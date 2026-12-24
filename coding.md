@@ -51,6 +51,399 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-thue-1-gio-50-000-kho-ng-co-ng-do-n-20261225-063240-96e01b8] Super Prompt: thuê 1 giờ 50.000 đ, không cộng dồn
+<!-- coding-task id=super-prompt-thue-1-gio-50-000-kho-ng-co-ng-do-n-20261225-063240-96e01b8 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 06:32:40 GMT+7 (2026-12-24T23:32:40.220Z)
+- **HEAD lúc ghi:** `96e01b8407be8393b444c7c000a5521caa8c4030` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 5 file · +132 / −26 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: one-hour rental at 50,000 VND, no stacking
+- **VI:** Thu bằng VND, hiện số USD theo tỷ giá trong ngày; đang thuê hoặc đang thanh toán thì không mở lượt mới.
+- **EN:** Charges in VND and shows the day's USD equivalent; no new checkout while a rental or payment is open.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/sp/app.css` | 5 | 1 |
+| M | `site/sp/app.js` | 23 | 7 |
+| M | `site/sp/common.js` | 5 | 3 |
+| M | `tests/superPrompt.test.mjs` | 45 | 9 |
+| M | `worker/superPrompt.ts` | 54 | 6 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/sp/app.css b/site/sp/app.css
+index 5fc2745..cfbc493 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -64,6 +64,7 @@ div.item:hover { background: var(--bg); }
+ /* Đồng hồ là nút mở phần chọn giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+ .timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
+ .timer:hover { border-color: #b8b8b8; }
++.timer:disabled { color: inherit; cursor: default; }
+ .timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+ .timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+ .timer .do { margin-left: auto; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@@ -103,7 +104,10 @@ div.item:hover { background: var(--bg); }
+ .plans label { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+ .plans input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+ .plans b { font-weight: 600; }
+-.plans .price { margin-left: auto; font-variant-numeric: tabular-nums; }
++.plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
++.plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
++.fine { margin-top: 10px; color: var(--muted); font-size: 13px; }
++.fine a { color: inherit; }
+ .act { display: flex; align-items: center; gap: 16px; min-height: 72px; margin-top: 8px; }
+ .act p { color: var(--muted); font-size: 13px; }
+ .steps li { margin-top: 8px; }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index c5e18b3..57d6037 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -3,7 +3,7 @@
+   const { t, el, api, hours, money, clock, navButton } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
+-  const state = { prompts: [], plans: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, plan: null, rental: null, notice: null, busy: false };
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, plan: null, rental: null, notice: null, busy: false };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+@@ -38,7 +38,8 @@
+     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
+     $('clock').textContent = hms(left);
+     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
+-    $('clockDo').textContent = t({ active: 'addTime', expired: 'rentAgain', locked: 'pickTime' }[phase]);
++    $('clockDo').textContent = open ? '' : t(phase === 'expired' ? 'rentAgain' : 'pickTime');
++    $('timer').disabled = open;
+   }
+ 
+   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+@@ -106,8 +107,10 @@
+     try {
+       const { url } = await api('/checkout', { planId: state.plan });
+       location.assign(url);
+-    } catch {
++    } catch (error) {
+       state.busy = false;
++      if (error.message === 'PAYMENT_PENDING') { await confirmPayment(); return; }
++      if (error.message === 'RENTAL_ACTIVE') { await sync(); return; }
+       state.notice = 'checkoutFail';
+       renderNote();
+     }
+@@ -192,16 +195,28 @@
+     button.onclick = reading ? copy : openPlans;
+   }
+ 
++  /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
++  function price(plan) {
++    const about = plan.currency === 'VND' && state.rate ? el('small', {}, `≈ ${money(Math.round((plan.amount / state.rate.vndPerUsd) * 100), 'USD')}`) : null;
++    return el('span', { class: 'price' }, money(plan.amount, plan.currency), about);
++  }
++  function rateNote() {
++    if (!state.rate || !state.plans.some((plan) => plan.currency === 'VND')) return null;
++    const day = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short' }).format(state.rate.at * 1000);
++    return el('p', { class: 'fine' }, `${t('rateNote', { r: money(Math.round(state.rate.vndPerUsd), 'VND'), d: day })} `, el('a', { href: 'https://www.exchangerate-api.com', rel: 'noopener', target: '_blank' }, 'Exchange Rate API'));
++  }
++
+   function planPanel() {
+-    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'more' : 'choose'));
++    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'choose'));
++    if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
+     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
+     return [title,
+       el('div', { class: 'plans', role: 'radiogroup', 'aria-label': t('choose') }, ...state.plans.map((plan) => el('label', {},
+-        el('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === state.plan, onchange: () => { state.plan = plan.id; } }),
+-        el('b', {}, hours(plan.hours)), el('span', { class: 'price' }, money(plan.amount, plan.currency))))),
+-      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('browser')))];
++        state.plans.length > 1 ? el('input', { type: 'radio', name: 'plan', value: plan.id, checked: plan.id === state.plan, onchange: () => { state.plan = plan.id; } }) : null,
++        el('b', {}, hours(plan.hours)), price(plan)))), rateNote(),
++      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule')))].filter(Boolean);
+   }
+ 
+   function renderNote() {
+@@ -245,6 +260,7 @@
+       const [catalog, rental] = await Promise.all([api('/catalog'), api('/rental')]);
+       state.prompts = catalog.prompts;
+       state.plans = catalog.plans;
++      state.rate = catalog.rate;
+       state.plan = catalog.plans?.[0]?.id || null;
+       setRental(rental);
+       state.loaded = true;
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 6579908..f85f905 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -19,7 +19,6 @@ window.SP = (() => {
+     open: ['Open', 'Đang mở'],
+     ended: ['Time is up', 'Đã hết giờ'],
+     pickTime: ['Choose time', 'Chọn giờ'],
+-    addTime: ['Add time', 'Thêm giờ'],
+     rentAgain: ['Rent again', 'Thuê lại'],
+     back: ['Back to the list', 'Về danh sách'],
+     loading: ['Loading…', 'Đang tải…'],
+@@ -30,7 +29,11 @@ window.SP = (() => {
+     how: ['How it works', 'Cách thuê'],
+     how1: ['Choose how many hours you need and pay with Polar.', 'Chọn số giờ rồi thanh toán qua Polar.'],
+     how2: ['The countdown starts when your payment is confirmed.', 'Đồng hồ bắt đầu chạy khi thanh toán được xác nhận.'],
+-    how3: ['When it reaches 00:00:00, the prompts lock again.', 'Về 00:00:00 thì prompt khóa lại.'],
++    how3: ['When it reaches 00:00:00, the prompts lock again. You can rent again after that.', 'Về 00:00:00 thì prompt khóa lại. Lúc đó mới thuê tiếp được.'],
++    renting: ['Your rental is running', 'Bạn đang thuê'],
++    oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
++    planRule: ['One rental at a time, in this browser only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này.'],
++    rateNote: ['You pay in VND. 1 USD = {r} on {d}, from', 'Thanh toán bằng VND. 1 USD = {r} ngày {d}, theo'],
+     choose: ['Choose your time', 'Chọn thời gian thuê'],
+     noPlans: ['Rentals are not on sale yet.', 'Chưa mở bán gói thuê.'],
+     plansDown: ['Prices could not be loaded. Reload the page to try again.', 'Chưa tải được giá. Hãy tải lại trang.'],
+@@ -43,7 +46,6 @@ window.SP = (() => {
+     slow: ['Your payment is not confirmed yet. Reload this page in a minute.', 'Thanh toán chưa được xác nhận. Hãy tải lại trang sau một phút.'],
+     checkoutFail: ['Could not open the payment page. Please try again.', 'Chưa mở được trang thanh toán. Hãy thử lại.'],
+     loadFail: ['Could not load this page. Reload to try again.', 'Chưa tải được trang. Hãy tải lại.'],
+-    more: ['Add more time', 'Thuê thêm giờ'],
+     hour: ['{n} hour', '{n} giờ'],
+     hours: ['{n} hours', '{n} giờ'],
+     lang: ['Tiếng Việt', 'English'],
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 620a398..f514d20 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -10,7 +10,7 @@ const PLAN = '11111111-1111-4111-8111-111111111111';
+ const SECRET = 'NOI-DUNG-TRA-PHI';
+ const product = (over = {}) => ({
+   id: PLAN, name: '1 hour', organization_id: ORG, is_archived: false, is_recurring: false,
+-  metadata: { app: 'super-prompt', rental_hours: 1 }, prices: [{ amount_type: 'fixed', price_amount: 200, price_currency: 'usd' }], ...over,
++  metadata: { app: 'super-prompt', rental_hours: 1 }, prices: [{ amount_type: 'fixed', price_amount: 192, price_currency: 'usd' }, { amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }], ...over,
+ });
+ 
+ function database() {
+@@ -36,18 +36,19 @@ function setup(t) {
+   let clock = 1_800_000_000;
+   let number = 0;
+   const checkouts = new Map();
+-  const mode = { down: false };
++  const mode = { down: false, rateAge: 3600 };
+   t.mock.method(Date, 'now', () => clock * 1000);
+   t.mock.method(console, 'error', () => {});
+   t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+     if (mode.down) return new Response('{}', { status: 503 });
+-    const { pathname } = new URL(input);
++    const { pathname, hostname } = new URL(input);
++    if (hostname === 'open.er-api.com') return Response.json({ result: 'success', time_last_update_unix: clock - mode.rateAge, rates: { VND: 26045.3 } });
+     if (pathname === '/v1/products/') {
+       return Response.json({ items: [product(), product({ id: 'x', organization_id: 'khac' }), product({ id: 'vkey', metadata: {} })] });
+     }
+     if (pathname === '/v1/checkouts/' && init.method === 'POST') {
+       const id = `co-${number += 1}`;
+-      checkouts.set(id, { id, status: 'open', product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
++      checkouts.set(id, { id, status: 'open', currency: JSON.parse(init.body).currency, product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
+       return Response.json(checkouts.get(id), { status: 201 });
+     }
+     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {}, { status: 200 });
+@@ -70,7 +71,8 @@ function setup(t) {
+ }
+ 
+ test('gói giờ chỉ nhận sản phẩm trả một lần có đủ metadata', () => {
+-  assert.deepEqual(planFromProduct(product()), { id: PLAN, name: '1 hour', hours: 1, amount: 200, currency: 'USD' });
++  assert.deepEqual(planFromProduct(product()), { id: PLAN, name: '1 hour', hours: 1, amount: 50000, currency: 'VND' });
++  assert.equal(planFromProduct(product({ prices: [{ amount_type: 'fixed', price_amount: 192, price_currency: 'usd' }] })).currency, 'USD');
+   for (const over of [{ metadata: {} }, { metadata: { app: 'super-prompt' } }, { metadata: { app: 'super-prompt', rental_hours: -1 } },
+     { metadata: { app: 'super-prompt', rental_hours: 9999 } }, { is_archived: true }, { is_recurring: true }, { prices: [] }]) assert.equal(planFromProduct(product(over)), null);
+ });
+@@ -116,18 +118,52 @@ test('trả tiền xong mới mở, đúng số giờ, hết giờ khóa cả AP
+   assert.equal((await send('/rental', { cookie: order.cookie })).data.active, false);
+ });
+ 
+-test('thuê thêm nối vào giờ còn lại; trình duyệt khác không dùng ké được', async (t) => {
+-  const { send, buy, checkouts, now } = setup(t);
++test('đang thuê thì không mua thêm được; hết giờ mới mua lại; trình duyệt khác không dùng ké', async (t) => {
++  const { send, buy, checkouts, pass, now, db } = setup(t);
+   const first = await buy();
++  assert.equal(checkouts.get(first.id).currency, 'vnd');
+   checkouts.get(first.id).status = 'succeeded';
+-  await send('/rental/refresh', { body: {}, cookie: first.cookie });
++  const { data } = await send('/rental/refresh', { body: {}, cookie: first.cookie });
++  const again = await send('/checkout', { body: { planId: PLAN }, cookie: first.cookie });
++  assert.deepEqual([again.status, again.data.error, checkouts.size], [409, 'RENTAL_ACTIVE', 1]);
++  pass(3599);
++  assert.equal((await send('/checkout', { body: { planId: PLAN }, cookie: first.cookie })).status, 409);
++  pass(1);
++  assert.equal(data.expiresAt, now());
+   const second = await buy(first.cookie);
+   assert.equal(second.cookie, first.cookie);
+   checkouts.get(second.id).status = 'succeeded';
+-  assert.equal((await send('/rental/refresh', { body: {}, cookie: first.cookie })).data.expiresAt, now() + 7200);
++  assert.equal((await send('/rental/refresh', { body: {}, cookie: first.cookie })).data.expiresAt, now() + 3600, 'lượt sau đúng 1 giờ');
+   const other = await buy();
+   assert.notEqual(other.cookie, first.cookie);
+   assert.equal((await send('/rental/refresh', { body: {}, cookie: other.cookie })).data.active, false);
++  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM rental_sessions WHERE status = 'paid'").get().n, 2);
++});
++
++test('mỗi trình duyệt chỉ có một phiên thanh toán: mở lại trang cũ, đã trả thì chờ xác nhận, hỏng thì tạo mới', async (t) => {
++  const { send, buy, checkouts, mode } = setup(t);
++  const order = await buy();
++  const ask = () => send('/checkout', { body: { planId: PLAN }, cookie: order.cookie });
++  assert.deepEqual([(await ask()).data.url, checkouts.size], [`https://polar.sh/checkout/${order.id}`, 1]);
++  checkouts.get(order.id).status = 'confirmed';
++  assert.equal((await ask()).data.error, 'PAYMENT_PENDING');
++  mode.down = true;
++  assert.equal((await ask()).status, 502, 'Polar lỗi thì không mở lượt mới');
++  mode.down = false;
++  checkouts.get(order.id).status = 'expired';
++  assert.deepEqual([(await ask()).status, checkouts.size], [200, 2]);
++  // Hai tab bấm cùng lúc sau khi lượt cũ hỏng: chỉ một địa chỉ được trả ra.
++  checkouts.get('co-2').status = 'expired';
++  const both = await Promise.all([ask(), ask()]);
++  assert.equal(new Set(both.filter((res) => res.status === 200).map((res) => res.data.url)).size, 1);
++});
++
++test('tỷ giá chỉ để hiển thị; tỷ giá quá cũ thì bỏ', async (t) => {
++  const { send, mode, pass } = setup(t);
++  assert.equal((await send('/catalog')).data.rate.vndPerUsd, 26045.3);
++  pass(4 * 3600);
++  mode.rateAge = 4 * 86_400;
++  assert.equal((await send('/catalog')).data.rate, null);
+ });
+ 
+ test('Polar lỗi hoặc sai sản phẩm thì không mở; lệnh ghi từ trang khác bị chặn', async (t) => {
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index 0bdefb1..a5de82c 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -5,6 +5,8 @@
+  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
+  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
+  *   và `rental_hours = <số giờ>`. Không có gói thì không mở được thanh toán.
++ * - Mỗi trình duyệt chỉ có một lượt thuê: đang thuê hoặc đang thanh toán thì không mở lượt mới,
++ *   nên giờ không bao giờ cộng dồn. Hết giờ mới mua lại được.
+  * - Phiên thuê gắn với cookie HttpOnly của trình duyệt đã bấm thanh toán, nên
+  *   biết checkout_id thôi thì không nhận được quyền.
+  *
+@@ -111,7 +113,9 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
+   const hours = Number(metadata.rental_hours);
+   if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS) return null;
+   const prices = (Array.isArray(product.prices) ? product.prices : []) as Array<Record<string, unknown>>;
+-  const price = prices.find((item) => item.amount_type === 'fixed' && item.is_archived !== true);
++  // Bán bằng VND khi sản phẩm có giá VND. Giá còn lại chỉ có vì Polar bắt buộc tiền mặc định của tổ chức.
++  const fixed = prices.filter((item) => item.amount_type === 'fixed' && item.is_archived !== true);
++  const price = fixed.find((item) => String(item.price_currency).toLowerCase() === 'vnd') ?? fixed[0];
+   if (!price || typeof price.price_amount !== 'number' || typeof product.id !== 'string') return null;
+   return { id: product.id, name: String(product.name ?? ''), hours, amount: price.price_amount, currency: String(price.price_currency ?? 'usd').toUpperCase() };
+ }
+@@ -132,6 +136,24 @@ async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
+   return plans;
+ }
+ 
++export interface Rate { vndPerUsd: number; at: number }
++let rateCache: { at: number; rate: Rate } | null = null;
++
++/** Tỷ giá trong ngày, chỉ để hiện số tương đương; tiền thu luôn là giá VND của Polar. Không có tỷ giá mới thì trả null, không đoán. */
++async function loadRate(): Promise<Rate | null> {
++  if (rateCache && Date.now() - rateCache.at < 3 * 3_600_000) return rateCache.rate;
++  try {
++    const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 10_800, cacheEverything: true } } as RequestInit);
++    const data = (await res.json()) as { result?: unknown; time_last_update_unix?: unknown; rates?: { VND?: unknown } };
++    const rate = { vndPerUsd: Number(data.rates?.VND), at: Number(data.time_last_update_unix) };
++    if (!res.ok || data.result !== 'success' || !(rate.vndPerUsd > 1000) || !(nowSec() - rate.at < 3 * 86_400)) return null;
++    rateCache = { at: Date.now(), rate };
++    return rate;
++  } catch {
++    return null;
++  }
++}
++
+ async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
+   const [prompts, plans] = await Promise.all([
+     db.prepare(
+@@ -145,7 +167,8 @@ async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
+     }),
+   ]);
+   // plans = null: Polar không trả lời, khác với [] là chưa mở bán.
+-  return json({ ok: true, prompts: prompts.results, plans });
++  const rate = plans?.some((plan) => plan.currency === 'VND') ? await loadRate() : null;
++  return json({ ok: true, prompts: prompts.results, plans, rate });
+ }
+ 
+ async function expiry(db: Database, hash: string | null): Promise<number> {
+@@ -190,7 +213,8 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
+ 
+ /**
+  * Hỏi Polar về các lượt thanh toán còn chờ của trình duyệt này. Giờ thuê bắt
+- * đầu khi server xác nhận đã trả tiền; thuê thêm thì nối vào giờ đang còn.
++ * đầu khi server xác nhận đã trả tiền. Bình thường không có hai lượt cùng lúc; nếu khách vẫn trả
++ * được lượt thứ hai (phiên cũ trước khi có luật này) thì nối tiếp, không nuốt tiền của khách.
+  * Câu UPDATE chỉ chạy được một lần cho mỗi checkout.
+  */
+ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): Promise<Response> {
+@@ -223,22 +247,42 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null):
+   return failed && !((await current.clone().json()) as { active: boolean }).active ? fail(502, 'POLAR_UNAVAILABLE') : current;
+ }
+ 
++/** Lượt thanh toán đang dở của trình duyệt này: mở lại đúng trang cũ, báo đang xác nhận, hoặc đóng nếu đã hỏng. */
++async function openCheckout(env: SuperPromptEnv, db: Database, hash: string): Promise<Response | null> {
++  const rows = (await db.prepare("SELECT checkout_id FROM rental_sessions WHERE session_hash = ? AND status = 'pending' AND created_at > ? ORDER BY created_at DESC LIMIT 5")
++    .bind(hash, nowSec() - PENDING_TTL).all<{ checkout_id: string }>()).results;
++  for (const { checkout_id: id } of rows) {
++    const found = await polar(env, `/v1/checkouts/${encodeURIComponent(id)}`);
++    if (found.status === 'open' && typeof found.url === 'string' && found.url.startsWith('https://')) return json({ ok: true, url: found.url });
++    if (found.status === 'expired' || found.status === 'failed') {
++      await db.prepare("UPDATE rental_sessions SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(id).run();
++    } else return fail(409, 'PAYMENT_PENDING');
++  }
++  return null;
++}
++
+ async function checkout(request: Request, env: SuperPromptEnv, db: Database, origin: string): Promise<Response> {
+   const body = (await request.json().catch(() => null)) as { planId?: unknown } | null;
+   const planId = typeof body?.planId === 'string' && UUID.test(body.planId) ? body.planId : '';
+   const now = nowSec();
++  const known = sessionToken(request);
++  const knownHash = known ? await sha256(known) : null;
++  if ((await expiry(db, knownHash)) > now) return fail(409, 'RENTAL_ACTIVE');
+   let url = '';
+   let id = '';
+   let plan: Plan | undefined;
+   try {
+     plan = (await loadPlans(env)).find((item) => item.id === planId);
+     if (!plan) return fail(400, 'UNKNOWN_PLAN');
++    const unfinished = knownHash ? await openCheckout(env, db, knownHash) : null;
++    if (unfinished) return unfinished;
+     const recent = await db.prepare('SELECT COUNT(*) AS n FROM rental_sessions WHERE created_at > ?').bind(now - 60).first<{ n: number }>();
+     if ((recent?.n ?? 0) >= CHECKOUTS_PER_MINUTE) return fail(429, 'BUSY');
+     const created = await polar(env, '/v1/checkouts/', {
+       method: 'POST',
+       body: JSON.stringify({
+         products: [plan.id],
++        currency: plan.currency.toLowerCase(),
+         success_url: `${origin}/?checkout_id={CHECKOUT_ID}`,
+         return_url: `${origin}/`,
+         metadata: { app: 'super-prompt', rental_hours: plan.hours },
+@@ -251,9 +295,13 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
+     return fail(502, 'POLAR_UNAVAILABLE');
+   }
+   if (!id || !url) return fail(502, 'POLAR_UNAVAILABLE');
+-  const token = sessionToken(request) ?? newToken();
+-  await db.prepare('INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) VALUES (?, ?, ?, ?, ?)')
+-    .bind(id, await sha256(token), plan.id, plan.hours, now).run();
++  const token = known ?? newToken();
++  // Hai tab bấm cùng lúc: chỉ một lượt được ghi, lượt kia không bao giờ nhận được địa chỉ thanh toán.
++  const saved = await db.prepare(
++    `INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) SELECT ?1, ?2, ?3, ?4, ?5
++     WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
++  ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL).first();
++  if (!saved) return fail(409, 'PAYMENT_PENDING');
+   return json({ ok: true, url }, 200, {
+     'set-cookie': `${COOKIE}=${token}; Path=${PREFIX}; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+   });
+```
+
 ## [super-prompt-lu-o-i-the-qua-n-tri-sync-report-kh-20261225-060703-c762603] Super Prompt: lưới thẻ quản trị, Sync report, khóa vàng và đồng hồ có nút
 <!-- coding-task id=super-prompt-lu-o-i-the-qua-n-tri-sync-report-kh-20261225-060703-c762603 -->
 

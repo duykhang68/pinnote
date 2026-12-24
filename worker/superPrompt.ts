@@ -5,6 +5,8 @@
  * - Nội dung trả phí (`body`) chỉ rời server khi phiên thuê còn hạn.
  * - Gói bán lấy từ Polar: sản phẩm một lần có metadata `app = super-prompt`
  *   và `rental_hours = <số giờ>`. Không có gói thì không mở được thanh toán.
+ * - Mỗi trình duyệt chỉ có một lượt thuê: đang thuê hoặc đang thanh toán thì không mở lượt mới,
+ *   nên giờ không bao giờ cộng dồn. Hết giờ mới mua lại được.
  * - Phiên thuê gắn với cookie HttpOnly của trình duyệt đã bấm thanh toán, nên
  *   biết checkout_id thôi thì không nhận được quyền.
  *
@@ -111,7 +113,9 @@ export function planFromProduct(product: Record<string, unknown>): Plan | null {
   const hours = Number(metadata.rental_hours);
   if (!Number.isFinite(hours) || hours <= 0 || hours > MAX_HOURS) return null;
   const prices = (Array.isArray(product.prices) ? product.prices : []) as Array<Record<string, unknown>>;
-  const price = prices.find((item) => item.amount_type === 'fixed' && item.is_archived !== true);
+  // Bán bằng VND khi sản phẩm có giá VND. Giá còn lại chỉ có vì Polar bắt buộc tiền mặc định của tổ chức.
+  const fixed = prices.filter((item) => item.amount_type === 'fixed' && item.is_archived !== true);
+  const price = fixed.find((item) => String(item.price_currency).toLowerCase() === 'vnd') ?? fixed[0];
   if (!price || typeof price.price_amount !== 'number' || typeof product.id !== 'string') return null;
   return { id: product.id, name: String(product.name ?? ''), hours, amount: price.price_amount, currency: String(price.price_currency ?? 'usd').toUpperCase() };
 }
@@ -132,6 +136,24 @@ async function loadPlans(env: SuperPromptEnv): Promise<Plan[]> {
   return plans;
 }
 
+export interface Rate { vndPerUsd: number; at: number }
+let rateCache: { at: number; rate: Rate } | null = null;
+
+/** Tỷ giá trong ngày, chỉ để hiện số tương đương; tiền thu luôn là giá VND của Polar. Không có tỷ giá mới thì trả null, không đoán. */
+async function loadRate(): Promise<Rate | null> {
+  if (rateCache && Date.now() - rateCache.at < 3 * 3_600_000) return rateCache.rate;
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(4000), cf: { cacheTtl: 10_800, cacheEverything: true } } as RequestInit);
+    const data = (await res.json()) as { result?: unknown; time_last_update_unix?: unknown; rates?: { VND?: unknown } };
+    const rate = { vndPerUsd: Number(data.rates?.VND), at: Number(data.time_last_update_unix) };
+    if (!res.ok || data.result !== 'success' || !(rate.vndPerUsd > 1000) || !(nowSec() - rate.at < 3 * 86_400)) return null;
+    rateCache = { at: Date.now(), rate };
+    return rate;
+  } catch {
+    return null;
+  }
+}
+
 async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
   const [prompts, plans] = await Promise.all([
     db.prepare(
@@ -145,7 +167,8 @@ async function catalog(env: SuperPromptEnv, db: Database): Promise<Response> {
     }),
   ]);
   // plans = null: Polar không trả lời, khác với [] là chưa mở bán.
-  return json({ ok: true, prompts: prompts.results, plans });
+  const rate = plans?.some((plan) => plan.currency === 'VND') ? await loadRate() : null;
+  return json({ ok: true, prompts: prompts.results, plans, rate });
 }
 
 async function expiry(db: Database, hash: string | null): Promise<number> {
@@ -190,7 +213,8 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
 
 /**
  * Hỏi Polar về các lượt thanh toán còn chờ của trình duyệt này. Giờ thuê bắt
- * đầu khi server xác nhận đã trả tiền; thuê thêm thì nối vào giờ đang còn.
+ * đầu khi server xác nhận đã trả tiền. Bình thường không có hai lượt cùng lúc; nếu khách vẫn trả
+ * được lượt thứ hai (phiên cũ trước khi có luật này) thì nối tiếp, không nuốt tiền của khách.
  * Câu UPDATE chỉ chạy được một lần cho mỗi checkout.
  */
 async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): Promise<Response> {
@@ -223,22 +247,42 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): 
   return failed && !((await current.clone().json()) as { active: boolean }).active ? fail(502, 'POLAR_UNAVAILABLE') : current;
 }
 
+/** Lượt thanh toán đang dở của trình duyệt này: mở lại đúng trang cũ, báo đang xác nhận, hoặc đóng nếu đã hỏng. */
+async function openCheckout(env: SuperPromptEnv, db: Database, hash: string): Promise<Response | null> {
+  const rows = (await db.prepare("SELECT checkout_id FROM rental_sessions WHERE session_hash = ? AND status = 'pending' AND created_at > ? ORDER BY created_at DESC LIMIT 5")
+    .bind(hash, nowSec() - PENDING_TTL).all<{ checkout_id: string }>()).results;
+  for (const { checkout_id: id } of rows) {
+    const found = await polar(env, `/v1/checkouts/${encodeURIComponent(id)}`);
+    if (found.status === 'open' && typeof found.url === 'string' && found.url.startsWith('https://')) return json({ ok: true, url: found.url });
+    if (found.status === 'expired' || found.status === 'failed') {
+      await db.prepare("UPDATE rental_sessions SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(id).run();
+    } else return fail(409, 'PAYMENT_PENDING');
+  }
+  return null;
+}
+
 async function checkout(request: Request, env: SuperPromptEnv, db: Database, origin: string): Promise<Response> {
   const body = (await request.json().catch(() => null)) as { planId?: unknown } | null;
   const planId = typeof body?.planId === 'string' && UUID.test(body.planId) ? body.planId : '';
   const now = nowSec();
+  const known = sessionToken(request);
+  const knownHash = known ? await sha256(known) : null;
+  if ((await expiry(db, knownHash)) > now) return fail(409, 'RENTAL_ACTIVE');
   let url = '';
   let id = '';
   let plan: Plan | undefined;
   try {
     plan = (await loadPlans(env)).find((item) => item.id === planId);
     if (!plan) return fail(400, 'UNKNOWN_PLAN');
+    const unfinished = knownHash ? await openCheckout(env, db, knownHash) : null;
+    if (unfinished) return unfinished;
     const recent = await db.prepare('SELECT COUNT(*) AS n FROM rental_sessions WHERE created_at > ?').bind(now - 60).first<{ n: number }>();
     if ((recent?.n ?? 0) >= CHECKOUTS_PER_MINUTE) return fail(429, 'BUSY');
     const created = await polar(env, '/v1/checkouts/', {
       method: 'POST',
       body: JSON.stringify({
         products: [plan.id],
+        currency: plan.currency.toLowerCase(),
         success_url: `${origin}/?checkout_id={CHECKOUT_ID}`,
         return_url: `${origin}/`,
         metadata: { app: 'super-prompt', rental_hours: plan.hours },
@@ -251,9 +295,13 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
     return fail(502, 'POLAR_UNAVAILABLE');
   }
   if (!id || !url) return fail(502, 'POLAR_UNAVAILABLE');
-  const token = sessionToken(request) ?? newToken();
-  await db.prepare('INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, await sha256(token), plan.id, plan.hours, now).run();
+  const token = known ?? newToken();
+  // Hai tab bấm cùng lúc: chỉ một lượt được ghi, lượt kia không bao giờ nhận được địa chỉ thanh toán.
+  const saved = await db.prepare(
+    `INSERT INTO rental_sessions (checkout_id, session_hash, product_id, hours, created_at) SELECT ?1, ?2, ?3, ?4, ?5
+     WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
+  ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL).first();
+  if (!saved) return fail(409, 'PAYMENT_PENDING');
   return json({ ok: true, url }, 200, {
     'set-cookie': `${COOKIE}=${token}; Path=${PREFIX}; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
   });
