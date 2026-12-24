@@ -207,6 +207,9 @@ const loadRules = async (db: Database): Promise<LiteralRule[]> =>
   (await db.prepare("SELECT pattern, match_mode, placeholder FROM sanitize_rules WHERE kind = 'literal' AND enabled = 1").all<LiteralRule>()).results;
 
 interface Tally { inserted: number; updated: number; skipped: number; failed: number }
+/** Prompt vừa đổi, cho trang Sync report. Tiêu đề là bản đã khử. */
+interface Change { id: string; title: string; kind: 'new' | 'updated' }
+interface Written { tally: Tally; changes: Change[] }
 /** Lỗi có mã an toàn để ghi vào D1 và trả ra ngoài. */
 class SyncError extends Error {
   readonly status: number;
@@ -230,7 +233,7 @@ async function manifest(db: Database, id: SourceId, input: readonly string[]): P
 }
 
 /** Bước 2: khử rồi ghi các dòng thay đổi. */
-async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tally> {
+async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Written> {
   const rules = await loadRules(db);
   if (rules.length === 0) {
     // Không có danh sách tên riêng thì không thể khử đủ: dừng, không ghi.
@@ -238,6 +241,7 @@ async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tal
   }
   const now = nowSec();
   const tally = { inserted: 0, updated: 0, skipped: 0, failed: 0 };
+  const changes: Change[] = [];
   for (const row of input) {
     const item = readRow(id, row);
     if (!item) { tally.skipped += 1; continue; }
@@ -248,13 +252,14 @@ async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tal
     if (!exists && near.length > 0) { tally.skipped += 1; continue; }
     await db.prepare(UPSERT).bind(...upsertValues(record, now)).run();
     tally[exists ? 'updated' : 'inserted'] += 1;
+    changes.push({ id: String(record.id), title: String(record.title), kind: exists ? 'updated' : 'new' });
   }
   await db.prepare(
     `UPDATE prompt_sources SET last_inserted = last_inserted + ?1, last_updated = last_updated + ?2, last_skipped = last_skipped + ?3, last_failed = last_failed + ?4,
        last_error = CASE WHEN ?4 > 0 THEN 'SANITIZE_FAILED' ELSE last_error END, sync_pending = MAX(0, sync_pending - ?5),
        last_synced_at = CASE WHEN sync_pending <= ?5 THEN ?6 ELSE last_synced_at END WHERE id = ?7`
   ).bind(tally.inserted, tally.updated, tally.skipped, tally.failed, input.length, now, id).run();
-  return tally;
+  return { tally, changes };
 }
 
 /** Tab thống kê: chỉ thêm ảnh chụp mới khi có số thay đổi. */
@@ -287,6 +292,42 @@ function parse(text: string): { source?: unknown; action?: unknown; hashes?: unk
     return value && typeof value === 'object' ? value : null;
   } catch {
     return null;
+  }
+}
+
+// --- Lịch sử đồng bộ (trang Sync report) ---
+
+type Trigger = 'button' | 'auto' | 'apps_script';
+interface Run extends Partial<Tally> { status: 'ok' | 'partial' | 'error'; error?: string; total?: number; pending?: number; changes?: Change[]; startedAt?: number }
+const MAX_LISTED = 50;
+const KEEP_DAYS = 30;
+
+/** Ghi một lần chạy. Lịch sử hỏng không được làm hỏng việc đồng bộ. */
+async function logRun(db: Database, id: SourceId, trigger: Trigger, run: Run): Promise<void> {
+  const now = nowSec();
+  try {
+    await db.prepare(
+      `INSERT INTO prompt_sync_runs (source_id, trigger_kind, started_at, finished_at, status, error, total, inserted, updated, skipped, failed, pending, changes_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, trigger, run.startedAt ?? now, now, run.status, run.error ?? null, run.total ?? 0, run.inserted ?? 0, run.updated ?? 0, run.skipped ?? 0, run.failed ?? 0,
+      run.pending ?? 0, JSON.stringify((run.changes ?? []).slice(0, MAX_LISTED))).run();
+    await db.prepare('DELETE FROM prompt_sync_runs WHERE started_at < ?').bind(now - KEEP_DAYS * 86_400).run();
+  } catch {
+    console.error('[super-prompt-sync] RUN_LOG', id);
+  }
+}
+/** Apps Script gửi mỗi lần tối đa 10 dòng: cộng dồn vào lần chạy đang dở. */
+async function appendRun(db: Database, id: SourceId, count: number, tally: Tally, changes: Change[]): Promise<void> {
+  try {
+    const open = await db.prepare("SELECT id, changes_json AS changes FROM prompt_sync_runs WHERE source_id = ? AND trigger_kind = 'apps_script' ORDER BY id DESC LIMIT 1").bind(id).first<{ id: number; changes: string }>();
+    if (!open) return;
+    await db.prepare(
+      `UPDATE prompt_sync_runs SET inserted = inserted + ?, updated = updated + ?, skipped = skipped + ?, failed = failed + ?, finished_at = ?,
+         status = CASE WHEN pending <= ? THEN 'ok' ELSE 'partial' END, pending = MAX(0, pending - ?), changes_json = ? WHERE id = ?`
+    ).bind(tally.inserted, tally.updated, tally.skipped, tally.failed, nowSec(), count, count,
+      JSON.stringify([...(JSON.parse(open.changes) as Change[]), ...changes].slice(0, MAX_LISTED)), open.id).run();
+  } catch {
+    console.error('[super-prompt-sync] RUN_LOG', id);
   }
 }
 
@@ -323,14 +364,24 @@ export async function superPromptSync(request: Request, env: SyncEnv): Promise<R
     if (input.action === 'manifest' && id !== 'dashboard') {
       const { hashes } = input;
       if (!Array.isArray(hashes) || hashes.length === 0 || hashes.length > MAX_HASHES || !hashes.every((hash) => typeof hash === 'string' && HASH.test(hash))) return fail(400, 'BAD_MANIFEST');
-      return json({ ok: true, missing: await manifest(db, id, hashes as string[]) });
+      const missing = await manifest(db, id, hashes as string[]);
+      await logRun(db, id, 'apps_script', { status: missing.length ? 'partial' : 'ok', total: hashes.length, skipped: hashes.length - missing.length, pending: missing.length });
+      return json({ ok: true, missing });
     }
     const batch = input.rows;
     const limit = id === 'dashboard' ? 200 : MAX_ROWS;
     if (input.action !== 'rows' || !Array.isArray(batch) || batch.length === 0 || batch.length > limit || !batch.every(Array.isArray)) return fail(400, 'BAD_ROWS');
-    return json({ ok: true, ...(id === 'dashboard' ? await dashboard(db, batch as unknown[][]) : await rows(db, id, batch as unknown[][])) });
+    if (id === 'dashboard') {
+      const tally = await dashboard(db, batch as unknown[][]);
+      await logRun(db, id, 'apps_script', { status: 'ok', total: tally.inserted + tally.updated + tally.skipped, ...tally });
+      return json({ ok: true, ...tally });
+    }
+    const { tally, changes } = await rows(db, id, batch as unknown[][]);
+    await appendRun(db, id, batch.length, tally, changes);
+    return json({ ok: true, ...tally });
   } catch (error) {
     const code = await record(db, id, error);
+    await logRun(db, id, 'apps_script', { status: 'error', error: code });
     return fail(error instanceof SyncError ? error.status : 500, code);
   }
 }
@@ -378,9 +429,12 @@ async function readTab({ spreadsheetId, gid }: Place, token: string): Promise<un
   return (await sheetsGet<{ values?: unknown[][] }>(`${spreadsheetId}/values/${range}`, token)).values ?? [];
 }
 
-async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Tally> {
+async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Written & { total: number; pending: number }> {
   const values = await readTab(place, token);
-  if (id === 'dashboard') return dashboard(db, values.slice(0, 200));
+  if (id === 'dashboard') {
+    const tally = await dashboard(db, values.slice(0, 200));
+    return { tally, changes: [], total: tally.inserted + tally.updated + tally.skipped, pending: 0 };
+  }
   const byHash = new Map<string, unknown[]>();
   for (const row of values.slice(1)) {
     const item = readRow(id, row);
@@ -390,9 +444,9 @@ async function syncSource(db: Database, id: SourceId, place: Place, token: strin
   if (byHash.size === 0) throw new SyncError(424, 'sheet_empty');
   const missing = await manifest(db, id, [...byHash.keys()]);
   const unchanged = byHash.size - missing.length;
-  if (missing.length === 0) return { inserted: 0, updated: 0, skipped: unchanged, failed: 0 };
-  const tally = await rows(db, id, missing.slice(0, MAX_CHANGES).map((hash) => byHash.get(hash)!));
-  return { ...tally, skipped: tally.skipped + unchanged };
+  if (missing.length === 0) return { tally: { inserted: 0, updated: 0, skipped: unchanged, failed: 0 }, changes: [], total: byHash.size, pending: 0 };
+  const { tally, changes } = await rows(db, id, missing.slice(0, MAX_CHANGES).map((hash) => byHash.get(hash)!));
+  return { tally: { ...tally, skipped: tally.skipped + unchanged }, changes, total: byHash.size, pending: Math.max(0, missing.length - MAX_CHANGES) };
 }
 
 type SourceKey = keyof typeof SOURCE_IDS;
@@ -408,7 +462,7 @@ function sourcesOf(input: unknown): SourceKey[] | null {
  * Nguồn vừa chạy xong phải nghỉ 30 giây; nguồn đang lỗi thì được thử lại ngay.
  * Luôn trả 200 kèm kết quả từng nguồn. Chỉ gọi sau khi đã xác nhận phiên admin.
  */
-export async function triggerSync(env: SyncEnv, db: Database, input: unknown): Promise<Response> {
+export async function triggerSync(env: SyncEnv, db: Database, input: unknown, trigger: 'button' | 'auto'): Promise<Response> {
   const keys = sourcesOf(input);
   if (!keys) return fail(400, 'UNKNOWN_SOURCE');
   const places = placesOf(env);
@@ -421,12 +475,18 @@ export async function triggerSync(env: SyncEnv, db: Database, input: unknown): P
     const claimed = await db.prepare('UPDATE prompt_sources SET triggered_at = ?1 WHERE id = ?2 AND (triggered_at <= ?1 - ?3 OR last_error IS NOT NULL) RETURNING id')
       .bind(now, id, TRIGGER_COOLDOWN).first();
     if (!claimed) { results.push({ source: key, status: 'busy' }); continue; }
+    const startedAt = nowSec();
     try {
       if (!ready) throw new SyncError(503, 'missing_secret');
       if (!token) throw new SyncError(424, 'google_login_failed');
-      results.push({ source: key, status: 'ok', ...(await syncSource(db, id, places[id], token)) });
+      const { tally, changes, total, pending } = await syncSource(db, id, places[id], token);
+      const status = pending > 0 ? 'partial' : 'ok';
+      await logRun(db, id, trigger, { status, startedAt, total, pending, changes, ...tally });
+      results.push({ source: key, status, ...tally });
     } catch (error) {
-      results.push({ source: key, status: 'error', error: await record(db, id, error) });
+      const code = await record(db, id, error);
+      await logRun(db, id, trigger, { status: 'error', error: code, startedAt });
+      results.push({ source: key, status: 'error', error: code });
     }
   }
   return json({ ok: true, results });

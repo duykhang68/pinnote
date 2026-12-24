@@ -36,12 +36,15 @@ async function loadRules(db: Database): Promise<LiteralRule[]> {
  */
 const STATUS = `CASE WHEN p.publish_status = 'review_required' AND p.risk_level = 'low' AND p.reviewed_at IS NULL THEN 'draft' ELSE p.publish_status END`;
 
+/** Trạng thái đồng bộ hiện tại của từng nguồn. */
+const SOURCES = `SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
+      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error,
+      CASE WHEN last_error IS NOT NULL THEN 'error' WHEN sync_pending > 0 THEN 'partial' WHEN last_synced_at IS NULL THEN 'never' ELSE 'ok' END AS status FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`;
+
 async function overview(db: Database, env: SyncEnv): Promise<Response> {
   const now = nowSec();
   const [sources, topics, metrics, rentals, masked, trend] = await Promise.all([
-    db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
-      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error,
-      CASE WHEN last_error IS NOT NULL THEN 'error' WHEN sync_pending > 0 THEN 'partial' WHEN last_synced_at IS NULL THEN 'never' ELSE 'ok' END AS status FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
+    db.prepare(SOURCES).all(),
     db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
@@ -53,11 +56,25 @@ async function overview(db: Database, env: SyncEnv): Promise<Response> {
   return json({ ok: true, syncReady: syncReady(env), masked: masked?.n ?? 0, trend: trend.results, sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
 }
 
+/** Trang Sync report: trạng thái hiện tại, tổng 7 ngày và 200 lần chạy gần nhất. */
+async function syncReport(db: Database, env: SyncEnv): Promise<Response> {
+  const [sources, week, runs] = await Promise.all([
+    db.prepare(SOURCES).all(),
+    db.prepare(`SELECT COUNT(*) AS runs, COALESCE(SUM(status = 'ok'), 0) AS ok, COALESCE(SUM(inserted), 0) AS inserted, COALESCE(SUM(updated), 0) AS updated
+      FROM prompt_sync_runs WHERE started_at > ?`).bind(nowSec() - 7 * 86_400).first(),
+    db.prepare(`SELECT r.id, s.source_key AS source, r.trigger_kind AS trigger, r.started_at AS startedAt, r.finished_at AS finishedAt, r.status, r.error,
+      r.total, r.inserted, r.updated, r.skipped, r.failed, r.pending, r.changes_json AS changes
+      FROM prompt_sync_runs r JOIN prompt_sources s ON s.id = r.source_id ORDER BY r.id DESC LIMIT 200`).all<{ changes: string }>(),
+  ]);
+  return json({ ok: true, syncReady: syncReady(env), sources: sources.results, week, runs: runs.results.map((run) => ({ ...run, changes: JSON.parse(run.changes) as unknown })) });
+}
+
 /** Danh mục đầy đủ (không có nội dung prompt). Trang quản trị tự lọc và đếm để số luôn khớp danh sách. */
 async function list(db: Database): Promise<Response> {
   const rows = (await db.prepare(
     `SELECT p.id, p.title, substr(p.summary, 1, 160) AS summary, s.source_key AS source, COALESCE(p.topic_slug, p.topic_id) AS topic, p.source_tag AS tag,
-       p.risk_level AS risk, p.risk_flags_json AS flags, ${STATUS} AS status
+       p.risk_level AS risk, p.risk_flags_json AS flags, ${STATUS} AS status,
+       (SELECT COALESCE(SUM(json_extract(value, '$.count')), 0) FROM json_each(p.placeholders_json)) AS masked
      FROM prompts p JOIN prompt_sources s ON s.id = p.source_id
      ORDER BY CASE p.risk_level WHEN 'low' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, p.position`
   ).all<{ flags: string }>()).results;
@@ -169,6 +186,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
       if (route === '/overview') return await overview(db, env);
       if (route === '/prompts') return await list(db);
       if (route === '/rules') return await rules(db);
+      if (route === '/sync-report') return await syncReport(db, env);
       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
     }
@@ -176,7 +194,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
-    if (route === '/sync') return await triggerSync(env, db, body.sources);
+    if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
     if (route === '/sync/reset') return await resetSync(db, body.sources);
     if (route === '/rules') return await saveRule(db, body);
     if (route === '/prompts/approve-low') return await approveLow(db, body.ids);

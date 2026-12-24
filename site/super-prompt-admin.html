@@ -6,61 +6,62 @@
 <title>Super Prompt Admin</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/admin.css">
 </head>
 <body>
-<div class="app with-sync" id="app" data-view="list">
-  <header class="sync" data-label="syncTitle" aria-label="Sheet sync">
-    <p id="syncText" role="status"></p>
-    <p id="syncAlert" class="alert" hidden></p>
-    <button type="button" class="btn plain push" id="syncRetry" data-t="syncRetry" hidden>Retry failed</button>
-    <button type="button" class="btn" id="syncNow" data-t="syncNow">Sync now</button>
-  </header>
-  <nav class="side" data-label="manage" aria-label="Manage">
-    <div class="bar"><a class="brand" href="/super-prompt-admin">Super Prompt Admin</a></div>
-    <div class="scroll">
-      <h2 class="group" data-t="manage">Manage</h2>
-      <ul class="nav" id="nav"></ul>
-      <h2 class="group" data-t="topics">Topics</h2>
-      <div id="topics"></div>
-    </div>
-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><button type="button" class="link push" id="signOut" data-t="signOut">Sign out</button></div>
-  </nav>
-  <section class="list" aria-labelledby="listTitle">
-    <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
-    <div class="filter" id="filter">
-      <input type="search" id="search" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
-      <select id="topicPick" data-label="topics" aria-label="Topics"></select>
-    </div>
-    <div class="scroll" id="list"></div>
-  </section>
-  <main class="note">
-    <div class="bar">
-      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
-      <strong class="crop" id="barTitle" data-t="newPrompt">New prompt</strong>
-      <button type="button" class="btn plain push" id="second" hidden>Block</button>
-      <button type="button" class="btn" id="first" hidden>Publish</button>
-    </div>
-    <div class="scroll" id="noteScroll">
-      <div class="page" id="detail" hidden></div>
-      <div class="page" id="draft">
-        <p class="notice" data-t="signIn">Drafts written here are not saved. Use this form to check how a prompt will look.</p>
-        <form id="editor" autocomplete="off">
-          <div class="two">
-            <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
-            <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
-          </div>
-          <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
-          <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
-          <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
-        </form>
-        <h2 data-t="buyerView">Before renting, visitors see</h2>
-        <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
+<div class="admin" id="app">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/super-prompt-admin">Super Prompt Admin</a>
+      <div class="info">
+        <p id="syncText" role="status"></p>
+        <p id="syncAlert" class="alert" hidden></p>
       </div>
+      <button type="button" class="btn plain" id="syncRetry" data-t="syncRetry" hidden>Retry failed</button>
+      <button type="button" class="btn" id="syncNow" data-t="syncNow">Sync now</button>
     </div>
-    <p class="sr" id="live" aria-live="polite"></p>
-  </main>
+  </header>
+  <nav class="tabs" data-label="manage" aria-label="Manage">
+    <div class="wrap">
+      <a href="/super-prompt-admin" data-view="prompts" data-t="viewPrompts">Prompts</a>
+      <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
+      <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+      <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
+      <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
+      <span class="push"></span>
+      <button type="button" class="link" id="compose" data-t="newPrompt">New prompt</button>
+      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+      <button type="button" class="link" id="signOut" data-t="signOut">Sign out</button>
+    </div>
+  </nav>
+  <div class="strip" id="strip">
+    <div class="wrap">
+      <div class="tools">
+        <input type="search" id="search" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
+        <div class="segment" id="status" role="group" data-label="colStatus" aria-label="Status"></div>
+      </div>
+      <div class="chips" id="chips" role="group" data-label="topics" aria-label="Topics"></div>
+    </div>
+  </div>
+  <main class="main wrap" id="main"></main>
+  <dialog class="drawer" id="drawer" aria-labelledby="drawerTitle">
+    <header>
+      <strong id="drawerTitle"></strong>
+      <span id="drawerCount"></span>
+      <button type="button" class="icon" id="previous" data-label="previous" aria-label="Previous prompt">←</button>
+      <button type="button" class="icon" id="next" data-label="next" aria-label="Next prompt">→</button>
+      <button type="button" class="icon" id="close" data-label="close" aria-label="Close">×</button>
+    </header>
+    <div class="scroll" id="drawerBody"></div>
+    <footer id="drawerFoot">
+      <button type="button" class="btn plain" id="second"></button>
+      <button type="button" class="btn" id="first"></button>
+    </footer>
+  </dialog>
+  <p class="sr" id="live" aria-live="polite"></p>
 </div>
 <script src="/sp/common.js"></script>
+<script src="/sp/admin-common.js"></script>
 <script src="/sp/admin.js"></script>
 </body>
 </html>

@@ -21,6 +21,9 @@
   const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
   const canRent = () => Boolean(state.plans?.length && state.prompts.length) && !state.busy;
 
+  /** locked: chưa thuê; active: đang đếm ngược; expired: đã thuê và hết giờ. Chỉ để hiển thị, quyền xem do server giữ. */
+  const phaseOf = (open) => (open ? 'active' : state.rental?.history?.length ? 'expired' : 'locked');
+
   let wasOpen = false;
   let warned = false;
   function tick() {
@@ -31,9 +34,11 @@
     const warn = open && left < WARN;
     if (warn && !warned) $('live').textContent = t('soon');
     warned = warn;
-    $('timer').className = `timer${warn ? ' warn' : ''}${open ? '' : ' idle'}`;
+    const phase = phaseOf(open);
+    $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
     $('clock').textContent = hms(left);
-    $('clockText').textContent = open ? t('left') : t('locked');
+    $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
+    $('clockDo').textContent = t({ active: 'addTime', expired: 'rentAgain', locked: 'pickTime' }[phase]);
   }
 
   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
@@ -83,6 +88,14 @@
     render();
     $('noteScroll').scrollTop = 0;
     if (id) await loadDetail();
+  }
+
+  /** Mở phần chọn giờ. Ở đó có giá, nên không bao giờ sang trang thanh toán khi khách chưa thấy giá. */
+  async function openPlans() {
+    if (state.id) await select(null);
+    $('app').dataset.view = 'note';
+    $('plans')?.scrollIntoView({ block: 'start' });
+    $('plans')?.focus({ preventScroll: true });
   }
 
   async function rent() {
@@ -168,19 +181,19 @@
     const rows = state.prompts.filter((prompt) => !state.topic || prompt.topic === state.topic);
     box.replaceChildren(...(rows.length ? rows.map((prompt) => el('button', { type: 'button', class: 'item', 'aria-current': String(prompt.id === state.id), onclick: () => select(prompt.id) },
       el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
-      el('span', { class: 'tag' }, el('i', { class: `dot${open ? ' on' : ''}` }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
+      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
   }
 
   function renderAction() {
     const button = $('main');
     const reading = Boolean(state.detail?.prompt.body) && isOpen();
     button.textContent = t(reading ? 'copy' : 'rent');
-    button.disabled = !reading && !canRent();
-    button.onclick = reading ? copy : rent;
+    button.disabled = !reading && !state.loaded;
+    button.onclick = reading ? copy : openPlans;
   }
 
   function planPanel() {
-    const title = el('h2', {}, t(isOpen() ? 'more' : 'choose'));
+    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'more' : 'choose'));
     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
@@ -210,6 +223,7 @@
   function render() { tick(); renderSide(); renderList(); renderNote(); }
 
   $('back').onclick = () => select(null);
+  $('timer').onclick = openPlans;
   $('lang').onclick = () => { window.SP.toggle(); render(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.

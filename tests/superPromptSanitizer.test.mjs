@@ -113,7 +113,7 @@ test('bảng thống kê chỉ lấy số theo nhãn đã biết', () => {
 function setup() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   sqlite.exec("UPDATE prompt_sources SET locator_hash = 'bi-mat-vi-tri'");
   sqlite.exec("INSERT INTO sanitize_rules (id, kind, pattern, placeholder, updated_at) VALUES ('email', 'builtin', 'email', '<YOUR_EMAIL>', 1)");
   const statement = (sql, values = []) => ({

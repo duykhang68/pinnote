@@ -51,6 +51,1559 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-lu-o-i-the-qua-n-tri-sync-report-kh-20261225-060703-c762603] Super Prompt: lưới thẻ quản trị, Sync report, khóa vàng và đồng hồ có nút
+<!-- coding-task id=super-prompt-lu-o-i-the-qua-n-tri-sync-report-kh-20261225-060703-c762603 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 06:07:03 GMT+7 (2026-12-24T23:07:03.606Z)
+- **HEAD lúc ghi:** `c762603d8e5bee9dd043a1634ba0f3c42eaab64f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 22 file · +556 / −428 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: admin card grid, Sync report, gold lock and timer button
+- **VI:** Trang quản trị chuyển sang lưới thẻ với ngăn kéo duyệt; thêm trang con lịch sử đồng bộ; trang công khai có khóa vàng và đồng hồ 3 trạng thái.
+- **EN:** The admin page becomes a card grid with a review drawer; a new subpage lists sync history; the public page gets a gold lock and a three-state timer.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `scripts/build-cloudflare-pages.mjs` | 2 | 2 |
+| M | `scripts/super-prompt-sync.mjs` | 3 | 1 |
+| M | `site/index.html` | 1 | 1 |
+| M | `site/sp/admin.js` | 268 | 278 |
+| M | `site/sp/app.css` | 10 | 56 |
+| M | `site/sp/app.js` | 20 | 6 |
+| M | `site/sp/common.js` | 45 | 3 |
+| M | `site/super-prompt-admin.html` | 47 | 46 |
+| M | `src/superPromptLogin.ts` | 2 | 1 |
+| M | `tests/superPromptAuth.test.mjs` | 19 | 3 |
+| M | `tests/superPromptSanitizer.test.mjs` | 1 | 1 |
+| M | `tests/superPromptSync.test.mjs` | 28 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 7 | 5 |
+| M | `worker/superPromptAdmin.ts` | 23 | 5 |
+| M | `worker/superPromptSync.ts` | 72 | 12 |
+| A? | `migrations/0023_super_prompt_sync_runs.sql` | binary | binary |
+| A? | `site/sp/admin-common.js` | binary | binary |
+| A? | `site/sp/admin.css` | binary | binary |
+| A? | `site/sp/report.js` | binary | binary |
+| A? | `site/super-prompt-admin/` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index dee11fb..d5b3bc3 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T22:52:54.566Z
++Last Synced At: 2026-12-24T23:05:38.499Z
+ Sync Mode: MANUAL
+-Commit SHA: dbfb284a87fa
++Commit SHA: c762603d8e5b
+ Scope: LOCAL + GLOBAL
+-Content Hash: a1895fb20560fbc0
++Content Hash: 3ad2aebff406861b
+ 
+ ## ASCII Sitemap
+ 
+@@ -165,6 +165,7 @@ D1 tables (pinnotedb)
+   processed_webhook_events
+   prompt_dashboard_snapshots
+   prompt_sources
++  prompt_sync_runs
+   prompt_topics
+   prompts
+   rental_sessions
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 151f8e5..3995ecf 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -247,7 +247,7 @@ if (BASE === ADMIN_BASE) {
+     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+   // không bao giờ chạy với JS hoặc CSS cũ.
+-  for (const name of ['site/index.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/sp/login.html', '404.html']) {
++  for (const name of ['site/index.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
+     const file = path.join(dist, name);
+     const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+       const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+diff --git a/scripts/super-prompt-sync.mjs b/scripts/super-prompt-sync.mjs
+index b1f6cf9..91c26a9 100644
+--- a/scripts/super-prompt-sync.mjs
++++ b/scripts/super-prompt-sync.mjs
+@@ -75,7 +75,9 @@ async function main() {
+   const labels = { ios: ['Prompt iOS', 'prompts'], general: ['Prompt chung', 'prompts'], dashboard: ['Thống kê', 'dashboard'] };
+   const register = (source, { total, inserted = 0, updated = 0, failed = 0 }) => sql.push(`INSERT INTO prompt_sources (id, label, kind, locator_hash, last_synced_at, last_total, last_inserted, last_updated, last_skipped, last_failed, last_error)
+ VALUES (${[source, ...labels[source], sha(JSON.stringify(sources[source])), now, total, inserted, updated, total - inserted - updated - failed, failed].map(q).join(', ')}, ${failed ? "'SANITIZE_FAILED'" : 'NULL'})
+-ON CONFLICT (id) DO UPDATE SET sync_pending = 0, ${['locator_hash', 'last_synced_at', 'last_total', 'last_inserted', 'last_updated', 'last_skipped', 'last_failed', 'last_error'].map((name) => `${name} = excluded.${name}`).join(', ')};`);
++ON CONFLICT (id) DO UPDATE SET sync_pending = 0, ${['locator_hash', 'last_synced_at', 'last_total', 'last_inserted', 'last_updated', 'last_skipped', 'last_failed', 'last_error'].map((name) => `${name} = excluded.${name}`).join(', ')};`,
++    `INSERT INTO prompt_sync_runs (source_id, trigger_kind, started_at, finished_at, status, error, total, inserted, updated, skipped, failed)
++VALUES (${[source, 'script', now, now, failed ? 'error' : 'ok'].map(q).join(', ')}, ${failed ? "'SANITIZE_FAILED'" : 'NULL'}, ${[total, inserted, updated, total - inserted - updated - failed, failed].join(', ')});`);
+ 
+   for (const [id, placeholder, note] of BUILTIN_RULES) sql.push(`INSERT INTO sanitize_rules (id, kind, pattern, placeholder, note, updated_at) VALUES (${[id, 'builtin', id, placeholder, note, now].map(q).join(', ')}) ON CONFLICT (id) DO UPDATE SET placeholder = excluded.placeholder, note = excluded.note;`);
+   for (const rule of terms) sql.push(`INSERT INTO sanitize_rules (id, kind, pattern, match_mode, placeholder, updated_at) VALUES (${[`lit-${sha(rule.pattern.toLowerCase()).slice(0, 12)}`, 'literal', rule.pattern, rule.match_mode, rule.placeholder, now].map(q).join(', ')}) ON CONFLICT (id) DO NOTHING;`);
+diff --git a/site/index.html b/site/index.html
+index 18a3cef..eb7a57c 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -28,7 +28,7 @@
+   <main class="note">
+     <div class="bar">
+       <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
+-      <div class="timer idle" id="timer" role="timer"><b id="clock">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
++      <button type="button" class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span><span class="do" id="clockDo" data-t="pickTime">Choose time</span></button>
+       <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent by the hour</button>
+     </div>
+     <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index 79a2f17..8868ad0 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -1,363 +1,353 @@
+-/* Trang quản trị: duyệt prompt đã khử dữ liệu và sửa luật che. API chỉ mở cho phiên sp_admin_session. */
++/* Trang quản trị: lưới thẻ prompt, ngăn kéo duyệt, Smart Dashboard, luật che. API chỉ mở cho phiên sp_admin_session. */
+ (() => {
+-  const { t, el, api, hours, money, clock, navButton } = window.SP;
+-  /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
+-  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
+-    if (error.status === 401) location.reload();
+-    throw error;
+-  });
++  const { t, el, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+-  const VIEWS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked', rules: null, plans: null, stats: null };
++  const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
++  const VIEWS = ['prompts', 'stats', 'rules', 'plans'];
+   const SOURCES = ['ios', 'all_code'];
+-  const PAGE = 100;
++  /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
++  const PER_GROUP = 6;
++  const PAGE = 60;
++  const params = new URLSearchParams(location.search);
++  const pickOne = (name, allowed, fallback) => (allowed.includes(params.get(name)) ? params.get(name) : fallback);
+   const state = {
+-    view: 'review', source: null, topic: null, query: '', shown: PAGE, prompts: null, topics: [], info: null,
+-    rows: null, error: null, open: null, message: null, busy: false, syncing: false, syncNote: null,
++    view: pickOne('view', VIEWS, 'prompts'), status: pickOne('status', Object.keys(STATUS), 'review'), source: pickOne('source', SOURCES, null),
++    topic: params.get('topic'), query: params.get('q') || '', shown: PAGE, prompts: null, info: null, failed: false, rows: null, rowsFailed: false, busy: false,
++    // Ngăn kéo: { kind: 'prompt' | 'rule' | 'draft', ... }
++    open: null, message: null,
+   };
+   let turn = 0;
+ 
+-  const empty = (text) => el('p', { class: 'empty' }, text);
+-  const riskTag = (risk) => el('span', { class: 'tag' }, el('i', { class: `dot${{ low: ' on', medium: ' warn', high: ' bad' }[risk] || ''}` }), t(`risk_${risk}`));
+-  const reasons = (flags) => flags.map((flag) => t(`flag_${flag}`)).join('; ');
+-
+-  function item(title, sub, tag, current, onclick) {
+-    return el(onclick ? 'button' : 'div', { class: 'item', type: onclick && 'button', 'aria-current': onclick && String(current), onclick: onclick || undefined },
+-      el('b', {}, title), el('span', { class: 'sum' }, sub), tag);
+-  }
+-
+-  const topicName = (id) => state.topics.find((topic) => topic.id === id)?.[document.documentElement.lang === 'vi' ? 'vi' : 'en'] ?? id;
++  // --- Dữ liệu và lọc ---
++  const topics = () => state.info?.topics || [];
++  const topicName = (id) => topics().find((topic) => topic.id === id)?.[document.documentElement.lang === 'vi' ? 'vi' : 'en'] ?? id;
+   /** Bỏ dấu và chữ hoa để gõ "dong bo" vẫn ra "Đồng bộ". */
+   const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+-  /** Ở mục không phải prompt thì đếm danh sách cần xem, vì bấm chủ đề sẽ mở danh sách đó. */
+-  const inView = () => (state.prompts || []).filter((prompt) => prompt.status === (VIEWS[state.view] || VIEWS.review));
++  const inStatus = () => (state.prompts || []).filter((prompt) => prompt.status === STATUS[state.status]);
+   function matches() {
+     const words = plain(state.query).split(/\s+/).filter(Boolean);
+-    return inView().filter((prompt) => (!state.source || prompt.source === state.source) && (!state.topic || prompt.topic === state.topic)
++    return inStatus().filter((prompt) => (!state.source || prompt.source === state.source) && (!state.topic || prompt.topic === state.topic)
+       && words.every((word) => plain(`${prompt.title} ${prompt.tag} ${topicName(prompt.topic)} ${t(`source_${prompt.source}`)}`).includes(word)));
+   }
++  const waiting = (prompt) => prompt.status === 'draft' || prompt.status === 'review_required';
++  const percent = (n, total) => (total ? new Intl.NumberFormat(document.documentElement.lang, { style: 'percent', maximumFractionDigits: 1 }).format(n / total) : '0%');
++  const reasons = (flags) => flags.map((flag) => t(`flag_${flag}`)).join('; ');
+ 
+-  /** Nạp dữ liệu cho mục đang mở. Danh mục prompt nạp một lần, lọc và đếm ngay trên trang. */
+-  async function load() {
+-    const mine = ++turn;
+-    const { view } = state;
+-    state.rows = null;
+-    state.error = null;
+-    renderList();
+-    try {
+-      let rows = [];
+-      if (view === 'plans') rows = (await api('/catalog')).plans;
+-      else if (view === 'rules') rows = (await admin('/rules')).rules;
+-      else if (view === 'stats') { await loadInfo(); rows = [state.info]; if (mine === turn && !state.open) renderNote(); }
+-      if (mine !== turn) return;
+-      state.rows = rows;
+-    } catch {
+-      if (mine !== turn) return;
+-      state.error = 'loadFail';
+-    }
+-    renderList();
+-  }
+-  async function loadInfo() {
+-    state.info = await admin('/overview');
+-    state.topics = state.info.topics;
+-    renderSync();
++  /** Giữ bộ lọc trên địa chỉ trang, để tải lại hoặc quay về vẫn đúng chỗ. */
++  function remember() {
++    const next = new URLSearchParams();
++    if (state.view !== 'prompts') next.set('view', state.view);
++    else for (const [name, value, plainValue] of [['status', state.status, 'review'], ['source', state.source], ['topic', state.topic], ['q', state.query]]) if (value && value !== plainValue) next.set(name, value);
++    history.replaceState(null, '', `${location.pathname}${next.size ? `?${next}` : ''}`);
+   }
++
+   async function refresh() {
+     try {
+-      const [{ prompts }] = await Promise.all([admin('/prompts'), loadInfo()]);
+-      state.prompts = prompts;
+-      state.failed = false;
++      const [{ prompts }, info] = await Promise.all([admin('/prompts'), admin('/overview')]);
++      Object.assign(state, { prompts, info, failed: false });
++      bar.show(info);
+     } catch { state.failed = true; }
+     render();
+   }
+-
+-  function listRows() {
+-    if (state.error) return [empty(t(state.error))];
+-    if (!state.rows) return [empty(t(state.view === 'plans' ? 'plansDown' : 'loading'))];
+-    const { view, rows } = state;
+-    if (view === 'plans') return [...rows.map((plan) => item(plan.name, `${hours(plan.hours)} · ${money(plan.amount, plan.currency)}`)), empty(t('planHelp'))];
+-    if (view === 'stats') {
+-      const [data] = rows;
+-      return [item(t('rentals'), String(data.activeRentals)),
+-        ...data.sources.map((source) => item(t(`source_${source.key}`), source.syncedAt ? t('syncLine', { t: clock(source.syncedAt), i: source.inserted, u: source.updated, s: source.skipped }) : t('syncNever')))];
+-    }
+-    if (view === 'rules') {
+-      return [el('button', { type: 'button', class: 'more', onclick: () => openRule(null) }, t('newRule')),
+-        ...rows.map((rule) => (rule.kind === 'builtin' ? item(rule.note, rule.placeholder, el('span', { class: 'tag' }, t('builtin')))
+-          : item(rule.pattern, rule.placeholder, rule.enabled ? null : el('span', { class: 'tag' }, t('off')), state.open?.rule?.id === rule.id, () => openRule(rule))))];
+-    }
+-    if (state.failed) return [empty(t('loadFail'))];
+-    if (!state.prompts) return [empty(t('loading'))];
+-    const found = matches();
+-    if (!found.length) return [empty(t(inView().length ? 'noMatch' : 'noPrompts'))];
+-    return [view === 'draft' ? el('button', { type: 'button', class: 'more', disabled: state.busy, onclick: () => approveLow(found.map((prompt) => prompt.id)) }, t('approveLow', { n: found.length })) : null,
+-      ...found.slice(0, state.shown).map((prompt) => item(prompt.title, prompt.flags.length ? reasons(prompt.flags) : prompt.summary, badges(prompt), state.open?.prompt?.id === prompt.id, () => openPrompt(prompt.id))),
+-      found.length <= state.shown ? null : el('button', { type: 'button', class: 'more', onclick: () => { state.shown += PAGE; renderList(); } }, t('loadMore'))].filter(Boolean);
+-  }
+-  const badges = (prompt) => el('span', { class: 'tags' }, riskTag(prompt.risk), el('span', { class: 'badge' }, topicName(prompt.topic)),
+-    prompt.tag ? el('span', { class: 'from' }, prompt.tag) : null);
+-  function renderList() {
+-    $('listTitle').textContent = t(state.view);
+-    $('filter').classList.toggle('off', !VIEWS[state.view]);
+-    $('list').replaceChildren(...listRows());
+-  }
+-  /** Đếm theo nguồn và chủ đề trong trạng thái đang mở: Map nguồn → Map chủ đề → số bản. */
+-  function tally() {
+-    const groups = new Map(SOURCES.map((source) => [source, new Map()]));
+-    for (const { source, topic } of inView()) groups.get(source)?.set(topic, (groups.get(source).get(topic) || 0) + 1);
+-    return groups;
++  async function loadRows() {
++    const mine = ++turn;
++    const { view } = state;
++    if (view !== 'rules' && view !== 'plans') return;
++    Object.assign(state, { rows: null, rowsFailed: false });
++    let next = null;
++    try { next = view === 'rules' ? (await admin('/rules')).rules : (await window.SP.api('/catalog')).plans; } catch { /* báo lỗi bên dưới */ }
++    if (mine !== turn) return;
++    Object.assign(state, { rows: next, rowsFailed: next === null });
++    renderMain();
+   }
+-  const sum = (group) => [...group.values()].reduce((total, n) => total + n, 0);
+-  const topicsIn = (group) => state.topics.filter((topic) => group.has(topic.id) || topic.id === state.topic);
+ 
+-  function renderNav() {
+-    const counts = {};
+-    for (const { status } of state.prompts || []) counts[status] = (counts[status] || 0) + 1;
+-    $('nav').replaceChildren(...Object.entries(VIEWS).map(([view, status]) => navButton(t(view), status && state.prompts ? counts[status] || 0 : null, view === state.view, () => go(view))));
+-    renderTopics();
+-  }
+-  function renderTopics() {
+-    const closed = new Set([...$('topics').querySelectorAll('details:not([open])')].map((node) => node.dataset.source));
+-    const groups = tally();
+-    const fold = (source, count, rows) => el('details', { 'data-source': source, open: !closed.has(source) },
+-      el('summary', {}, el('span', {}, t(`source_${source}`)), el('span', { class: 'count' }, count)), el('ul', { class: 'nav' }, ...rows));
+-    const dashboard = (state.info?.metrics || []).filter((metric) => metric.grp === 'count' && metric.key !== 'total');
+-    $('topics').replaceChildren(...(state.prompts && state.topics.length ? [
+-      ...SOURCES.map((source) => {
+-        const group = groups.get(source);
+-        return fold(source, String(sum(group)), [navButton(t('everyTopic'), sum(group), state.source === source && !state.topic, () => pick(source, null)),
+-          ...topicsIn(group).filter((topic) => group.has(topic.id) || state.source === source)
+-            .map((topic) => navButton(topicName(topic.id), group.get(topic.id) || 0, state.source === source && state.topic === topic.id, () => pick(source, topic.id)))]);
+-      }),
+-      fold('smart_dashboard', String(dashboard.reduce((total, metric) => total + metric.value, 0)),
+-        dashboard.map((metric) => navButton(topicName(metric.key), metric.value, false, () => pick('all_code', metric.key)))),
+-    ] : []));
+-    const option = (value, label) => el('option', { value, selected: value === `${state.source || ''}|${state.topic || ''}` }, label);
+-    $('topicPick').replaceChildren(option('|', t('everyTopic')), ...SOURCES.map((source) => el('optgroup', { label: t(`source_${source}`) },
+-      option(`${source}|`, `${t(`source_${source}`)} (${sum(groups.get(source))})`),
+-      ...topicsIn(groups.get(source)).map((topic) => option(`${source}|${topic.id}`, `${topicName(topic.id)} (${groups.get(source).get(topic.id) || 0})`)))));
+-  }
+-  /** Bấm lại mục đang chọn thì bỏ lọc. Đang ở mục không phải prompt thì về danh sách cần xem. */
+-  function pick(source, topic) {
+-    const same = state.source === source && state.topic === topic;
+-    state.source = same ? null : source;
+-    state.topic = same ? null : topic;
+-    go(VIEWS[state.view] ? state.view : 'review');
++  // --- Thanh lọc ---
++  const pressed = (on) => ({ type: 'button', 'aria-pressed': String(on) });
++  const count = (n) => el('span', { class: 'count' }, state.prompts ? number(n) : '');
++  function filter(change) {
++    Object.assign(state, change, { shown: PAGE });
++    remember();
++    render();
++    // Đang cuộn sâu thì đưa kết quả mới về ngay dưới thanh lọc.
++    const top = $('main').offsetTop - $('strip').offsetHeight;
++    if (scrollY > top) scrollTo(0, top);
+   }
+-  function go(view) {
+-    state.view = view;
+-    state.open = null;
+-    state.message = null;
+-    state.shown = PAGE;
+-    $('app').dataset.view = view === 'stats' ? 'note' : 'list';
+-    $('list').scrollTop = 0;
+-    renderNav();
+-    renderNote();
+-    void load();
++  function renderStrip() {
++    $('strip').hidden = state.view !== 'prompts';
++    if (state.view !== 'prompts') return;
++    $('search').placeholder = t('search');
++    if ($('search').value !== state.query) $('search').value = state.query;
++    $('status').replaceChildren(...Object.entries(STATUS).map(([name, status]) => el('button', { ...pressed(name === state.status), onclick: () => filter({ status: name }) },
++      t(name), count((state.prompts || []).filter((prompt) => prompt.status === status).length))));
++    const list = inStatus();
++    const scoped = list.filter((prompt) => !state.source || prompt.source === state.source);
++    const chip = (label, n, on, change) => el('button', { ...pressed(on), onclick: () => filter(change) }, label, count(n));
++    const left = $('chips').scrollLeft;
++    $('chips').replaceChildren(chip(t('everything'), list.length, !state.source && !state.topic, { source: null, topic: null }),
++      ...SOURCES.map((source) => chip(t(`source_${source}`), list.filter((prompt) => prompt.source === source).length, state.source === source && !state.topic, { source, topic: null })),
++      el('button', { type: 'button', 'aria-pressed': 'false', onclick: () => go('stats') }, t('source_smart_dashboard')), el('i', { 'aria-hidden': 'true' }),
++      ...topics().map((topic) => [topic, scoped.filter((prompt) => prompt.topic === topic.id).length]).filter(([topic, n]) => n || topic.id === state.topic)
++        .map(([topic, n]) => chip(topicName(topic.id), n, state.topic === topic.id, { topic: state.topic === topic.id ? null : topic.id })));
++    $('chips').scrollLeft = left;
+   }
+ 
+-  const reason = (source) => (source.error ? t(`err_${source.error}`) : t('syncPartial', { n: source.pending }));
+-  const broken = () => (state.info?.sources || []).filter((source) => source.status === 'error' || source.status === 'partial');
+-  function renderSync() {
+-    const { info } = state;
+-    const sheets = (info?.sources || []).filter((source) => source.syncedAt);
+-    const add = (name) => (info?.sources || []).filter((source) => source.kind === 'prompts').reduce((total, source) => total + source[name], 0);
+-    $('syncText').textContent = !info ? '' : !sheets.length ? t('syncNever')
+-      : t('syncLine', { t: clock(Math.max(...sheets.map((source) => source.syncedAt))), i: add('inserted'), u: add('updated'), s: add('skipped') });
+-    const alert = state.syncing ? '' : state.syncNote ? t(state.syncNote) : broken().map((source) => `${t(`source_${source.key}`)}: ${reason(source)}`).join(' · ')
+-      || (info && !info.syncReady ? t('err_missing_secret') : '');
+-    $('syncAlert').textContent = alert;
+-    $('syncAlert').title = alert;
+-    $('syncAlert').hidden = !alert;
+-    $('syncNow').textContent = t(state.syncing ? 'syncing' : 'syncNow');
+-    $('syncNow').disabled = state.syncing || !info?.syncReady;
+-    $('syncRetry').hidden = state.syncing || !broken().length;
+-  }
+-  /** Tự đồng bộ khi trang đang mở và lần trước đã quá 5 phút. */
+-  function autoSync() {
+-    const newest = Math.max(0, ...(state.info?.sources || []).map((source) => source.syncedAt || 0));
+-    if (state.info?.syncReady && !document.hidden && !state.busy && !state.open && !broken().length && Date.now() / 1000 - newest > 300) void syncNow();
+-  }
+-  /** sources bỏ trống là cả ba nguồn. Lỗi của từng nguồn lấy từ trạng thái server vừa ghi. */
+-  async function syncNow(sources) {
+-    if (state.syncing) return;
+-    state.syncing = true;
+-    state.syncNote = null;
+-    renderSync();
+-    try {
+-      const { results } = await admin('/sync', sources ? { sources } : {});
+-      if (results.every((result) => result.status === 'busy')) state.syncNote = 'syncBusy';
+-    } catch { state.syncNote = 'syncFail'; }
+-    state.syncing = false;
+-    await refresh();
++  // --- Lưới ---
++  const blank = (key) => el('p', { class: 'blank' }, t(key));
++  const riskTag = (risk) => el('span', { class: 'tag' }, el('i', { class: `dot${{ low: ' on', medium: ' warn', high: ' bad' }[risk] || ''}` }), t(`risk_${risk}`));
++
++  function kpis() {
++    const { prompts, info } = state;
++    if (!prompts || !info) return el('div', { class: 'kpis' }, ...['total', 'kpiTopics', 'kpiWaiting', 'dashPassed'].map((key) => figure(t(key), '–', '')));
++    const sheets = info.sources.filter((source) => source.kind === 'prompts');
++    const [read, failed] = ['total', 'failed'].map((name) => sheets.reduce((total, source) => total + source[name], 0));
++    const sizes = new Map();
++    for (const { topic } of prompts) sizes.set(topic, (sizes.get(topic) || 0) + 1);
++    const [biggest] = [...sizes].sort((a, b) => b[1] - a[1]);
++    const wait = prompts.filter(waiting);
++    return el('div', { class: 'kpis' },
++      figure(t('total'), prompts.length, SOURCES.map((source) => `${t(`source_${source}`)} ${number(prompts.filter((prompt) => prompt.source === source).length)}`).join(' · ')),
++      figure(t('kpiTopics'), sizes.size, biggest ? t('kpiBiggest', { t: topicName(biggest[0]), n: number(biggest[1]) }) : ''),
++      figure(t('kpiWaiting'), wait.length, t('kpiLeaks', { n: number(wait.filter((prompt) => prompt.risk === 'high').length) })),
++      figure(t('dashPassed'), percent(read - failed, read), t('kpiMasked', { n: number(info.masked) })));
+   }
+-  async function resetSync(source) {
+-    state.syncNote = null;
+-    try { await admin('/sync/reset', { sources: [source] }); } catch { state.syncNote = 'saveFail'; }
+-    await refresh();
++
++  function card(prompt) {
++    const quick = (label, onclick, primary) => el('button', { type: 'button', class: primary && 'go', disabled: state.busy, 'aria-label': `${t(label)}: ${prompt.title}`, onclick }, t(label));
++    // Chỉ bản rủi ro thấp mới duyệt thẳng từ thẻ; bản khác phải mở ra đọc.
++    const direct = prompt.risk === 'low' && prompt.status !== 'approved';
++    return el('article', { class: 'card' },
++      el('div', { class: 'badges' }, el('span', { class: 'badge' }, topicName(prompt.topic)), el('span', { class: 'from' }, [t(`source_${prompt.source}`), prompt.tag].filter(Boolean).join(' · '))),
++      el('h3', {}, el('button', { type: 'button', class: 'open', title: prompt.title, onclick: () => openPrompt(prompt.id) }, prompt.title)),
++      el('p', { class: 'sum' }, prompt.flags.length ? reasons(prompt.flags) : prompt.summary),
++      el('div', { class: 'badges state' }, riskTag(prompt.risk), el('span', {}, t(statusName(prompt.status))), el('span', { class: 'push' }, t('maskedCount', { n: number(prompt.masked) }))),
++      el('div', { class: 'quick' }, quick('viewReview', () => openPrompt(prompt.id), !direct),
++        direct ? quick('approve', () => quickReview(prompt, 'approve'), true) : null,
++        prompt.status === 'approved' ? quick('hold', () => quickReview(prompt, 'hold')) : prompt.status === 'blocked' ? null : quick('block', () => quickReview(prompt, 'block'))));
+   }
++  const statusName = (status) => Object.keys(STATUS).find((name) => STATUS[name] === status);
+ 
+-  async function openPrompt(id) {
+-    state.message = null;
+-    try { state.open = { prompt: (await admin(`/prompts/${encodeURIComponent(id)}`)).prompt }; } catch { state.open = null; state.message = 'loadFail'; }
+-    showNote();
++  function promptGrid() {
++    if (state.failed) return [kpis(), blank('loadFail')];
++    if (!state.prompts || !state.info) return [kpis(), blank('loading')];
++    const found = matches();
++    const filtered = Boolean(state.source || state.topic || state.query);
++    const head = el('div', { class: 'result' }, el('p', {}, t('found', { n: number(found.length) })),
++      filtered ? el('button', { type: 'button', class: 'link', onclick: () => filter({ source: null, topic: null, query: '' }) }, t('clearFilter')) : null,
++      state.status === 'draft' && found.length ? el('button', { type: 'button', class: 'btn push', disabled: state.busy, onclick: () => approveLow(found.map((prompt) => prompt.id)) }, t('approveLow', { n: number(found.length) })) : null);
++    if (!found.length) return [kpis(), head, blank(inStatus().length ? 'noMatch' : 'noPrompts')];
++    if (state.topic) {
++      return [kpis(), head, el('div', { class: 'cards' }, ...found.slice(0, state.shown).map(card)),
++        found.length > state.shown ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += PAGE; renderMain(); } }, t('loadMore')) : null].filter(Boolean);
++    }
++    return [kpis(), head, ...topics().map((topic) => [topic, found.filter((prompt) => prompt.topic === topic.id)]).filter(([, list]) => list.length).map(([topic, list]) => el('section', {},
++      el('div', { class: 'group-head' }, el('h2', {}, topicName(topic.id)), el('span', { class: 'count' }, number(list.length)),
++        list.length > PER_GROUP ? el('button', { type: 'button', class: 'link push', onclick: () => filter({ topic: topic.id }) }, t('seeAll', { n: number(list.length) })) : null),
++      el('div', { class: 'cards' }, ...list.slice(0, PER_GROUP).map(card))))];
+   }
+-  function openRule(rule) {
+-    state.message = null;
+-    state.open = { rule: rule || { id: undefined, pattern: '', mode: 'loose', placeholder: '<YOUR_PROJECT>', enabled: 1 } };
+-    showNote();
++
++  function ruleGrid() {
++    const add = el('div', { class: 'result' }, el('p', {}, t('rulesLead')), el('button', { type: 'button', class: 'btn push', onclick: () => openRule(null) }, t('newRule')));
++    if (!state.rows) return [add, blank(state.rowsFailed ? 'loadFail' : 'loading')];
++    return [add, el('div', { class: 'cards small' }, ...state.rows.map((rule) => el('article', { class: 'card short' },
++      el('h3', {}, rule.kind === 'builtin' ? rule.note : el('button', { type: 'button', class: 'open', onclick: () => openRule(rule) }, rule.pattern)), el('p', { class: 'sum' }, rule.placeholder),
++      el('div', { class: 'badges' }, rule.kind === 'builtin' ? t('builtin') : t(rule.enabled ? 'on' : 'off')))))];
+   }
+-  function showNote() {
+-    $('app').dataset.view = 'note';
+-    $('noteScroll').scrollTop = 0;
+-    renderNote();
+-    renderList();
++  function planGrid() {
++    const help = el('div', { class: 'result tall' }, el('p', {}, t('planHelp')));
++    if (!state.rows) return [help, blank(state.rowsFailed ? 'plansDown' : 'loading')];
++    if (!state.rows.length) return [help, blank('noPlans')];
++    return [help, el('div', { class: 'cards small' }, ...state.rows.map((plan) => el('article', { class: 'card short' }, el('h3', {}, plan.name), el('p', { class: 'sum' }, `${hours(plan.hours)} · ${money(plan.amount, plan.currency)}`))))];
+   }
+ 
+-  /** Chủ đề, nguồn và rủi ro để người duyệt xem trước khi đăng. */
+-  const facts = (prompt) => [['publicTopic', topicName(prompt.publicTopic)], ['topics', topicName(prompt.topic)], ['source', t(`source_${prompt.source}`)],
+-    ['sheetTag', prompt.tag || t('none')], ['riskLevel', t(`risk_${prompt.risk}`)]].flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)]);
+-
+   /** Smart Dashboard: số tổng hợp từ D1 và tab thống kê. Không có tên dự án, địa chỉ hay mã Sheet. */
+   function dashboard() {
+     const { info, prompts } = state;
+-    if (state.failed) return [el('p', { class: 'lead' }, t('loadFail'))];
+-    if (!info || !prompts) return [el('p', { class: 'lead' }, t('loading'))];
++    if (state.failed) return [blank('loadFail')];
++    if (!info || !prompts) return [blank('loading')];
+     const all = prompts.length;
+     const by = (test) => prompts.filter(test).length;
+-    const percent = (n, total) => (total ? new Intl.NumberFormat(document.documentElement.lang, { style: 'percent', maximumFractionDigits: 1 }).format(n / total) : '0%');
+-    const waiting = (prompt) => prompt.status === 'draft' || prompt.status === 'review_required';
+-    const figure = (label, value, note) => el('div', { class: 'figure' }, el('span', {}, label), el('b', {}, String(value)), el('small', {}, note));
+-    const table = (head, rows) => el('div', { class: 'table' }, el('table', {}, el('thead', {}, el('tr', {}, ...head.map((name) => el('th', {}, name)))),
+-      el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((value) => el('td', {}, typeof value === 'number' ? new Intl.NumberFormat(document.documentElement.lang).format(value) : value)))))));
+-    const bar = (n, total) => el('span', { class: 'share' }, el('meter', { min: 0, max: total || 1, value: n, 'aria-hidden': 'true' }), percent(n, total));
++    const share = (n, total) => el('span', { class: 'share' }, el('meter', { min: 0, max: total || 1, value: n, 'aria-hidden': 'true' }), percent(n, total));
+     const metric = (group, key) => info.metrics.find((row) => row.grp === group && row.key === key)?.value;
+     const sheets = info.sources.filter((source) => source.kind === 'prompts');
+     const [read, failed] = ['total', 'failed'].map((name) => sheets.reduce((total, source) => total + source[name], 0));
+     const groups = info.metrics.filter((row) => row.grp === 'count' && row.key !== 'total');
+     return [
+       el('h2', {}, t('dashSources')),
+-      el('div', { class: 'figures' }, figure(t('total'), all, '100%'), ...SOURCES.map((source) => { const n = by((prompt) => prompt.source === source); return figure(t(`source_${source}`), n, percent(n, all)); })),
++      el('div', { class: 'figures' }, figure(t('total'), all, '100%'), ...SOURCES.map((source) => { const n = by((prompt) => prompt.source === source); return figure(t(`source_${source}`), n, percent(n, all)); }), figure(t('rentals'), info.activeRentals, '')),
+       el('h2', {}, t('dashStatus')),
+-      el('div', { class: 'figures' }, ...['draft', 'review', 'approved', 'blocked'].map((view) => { const n = by((prompt) => prompt.status === VIEWS[view]); return figure(t(view), n, percent(n, all)); })),
++      el('div', { class: 'figures' }, ...Object.entries(STATUS).map(([name, status]) => { const n = by((prompt) => prompt.status === status); return figure(t(name), n, percent(n, all)); })),
+       el('h2', {}, t('dashMasking')),
+       el('div', { class: 'figures' }, figure(t('dashPassed'), percent(read - failed, read), `${read - failed} / ${read}`), figure(t('dashMasked'), percent(info.masked, all), `${info.masked} / ${all}`)),
+       el('h2', {}, t('dashTopics')),
+-      table([t('fTopic'), t('total'), t('colShare'), t('approved'), t('colWaiting'), t('blocked')], state.topics.map((topic) => [topic, prompts.filter((prompt) => prompt.topic === topic.id)])
++      table([t('fTopic'), t('total'), t('colShare'), t('approved'), t('colWaiting'), t('blocked')], topics().map((topic) => [topic, prompts.filter((prompt) => prompt.topic === topic.id)])
+         .filter(([, rows]) => rows.length).sort((a, b) => b[1].length - a[1].length)
+-        .map(([topic, rows]) => [topicName(topic.id), rows.length, bar(rows.length, all), rows.filter((prompt) => prompt.status === 'approved').length, rows.filter(waiting).length, rows.filter((prompt) => prompt.status === 'blocked').length])),
++        .map(([topic, rows]) => [topicName(topic.id), rows.length, share(rows.length, all), rows.filter((prompt) => prompt.status === 'approved').length, rows.filter(waiting).length, rows.filter((prompt) => prompt.status === 'blocked').length])),
+       el('h2', {}, t('dashSheet')),
+       el('div', { class: 'figures' }, figure(t('sheetTotal'), metric('summary', 'total') ?? '–', t('source_all_code')), figure(t('sheetApplied'), metric('summary', 'applied_percent') ?? '–', t('source_all_code'))),
+       table([t('fTopic'), t('total'), t('colShare'), t('colApplied'), t('colReady')], groups.map(({ key, value }) => [topicName(key), value, `${metric('share_percent', key) ?? 0}%`, metric('applied', key) ?? 0, metric('ready', key) ?? 0])),
+       el('h2', {}, t('dashSync')),
+-      table([t('source'), t('colStatus'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), t('colWaiting'), t('colAction')], info.sources.map((source) => [t(`source_${source.key}`),
+-        el('span', { class: 'tag', title: broken().includes(source) && reason(source) }, el('i', { class: `dot${{ ok: ' on', error: ' bad', partial: ' warn' }[source.status] || ''}` }), t(`state_${source.status}`)),
+-        source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
+-        source.inserted, source.updated, source.skipped, source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–',
+-        el('span', { class: 'acts' }, el('button', { type: 'button', class: 'link', disabled: state.syncing || !info.syncReady, onclick: () => syncNow([source.key]) }, t('syncOne')),
+-          broken().includes(source) ? el('button', { type: 'button', class: 'link', onclick: () => resetSync(source.key) }, t('syncReset')) : null)])),
++      bar.table(info.sources, (source) => (source.kind === 'prompts' ? by((prompt) => prompt.source === source.key && waiting(prompt)) : '–')),
+       el('h2', {}, t('dashTrend')),
+       table([t('colTime'), t('total'), t('colChange')], info.trend.map((row, index) => { const change = index + 1 < info.trend.length ? row.total - info.trend[index + 1].total : 0; return [clock(row.at), row.total, change > 0 ? `+${change}` : String(change)]; })),
+     ];
+   }
+ 
+-  function button(node, label, onclick) {
++  function renderMain() {
++    $('main').classList.toggle('board', state.view === 'stats');
++    $('main').replaceChildren(...{ prompts: promptGrid, stats: dashboard, rules: ruleGrid, plans: planGrid }[state.view]());
++  }
++  function go(view) {
++    Object.assign(state, { view, rows: null, rowsFailed: false });
++    remember();
++    scrollTo(0, 0);
++    render();
++    void loadRows();
++  }
++  function render() {
++    for (const link of document.querySelectorAll('.tabs a')) {
++      if (link.dataset.view === state.view) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
++    }
++    renderStrip();
++    renderMain();
++    if ($('drawer').open) renderDrawer();
++  }
++
++  // --- Ngăn kéo ---
++  let queue = [];
++  function showDrawer(open) {
++    state.open = open;
++    renderDrawer();
++    if (!$('drawer').open) $('drawer').showModal();
++    $('drawerBody').scrollTop = 0;
++  }
++  async function openPrompt(id) {
++    if (!$('drawer').open) queue = shownIds();
++    state.message = null;
++    try { showDrawer({ kind: 'prompt', prompt: (await admin(`/prompts/${encodeURIComponent(id)}`)).prompt }); } catch { say('loadFail'); }
++  }
++  /** Thứ tự các thẻ đang hiện, để nút trước và sau đi đúng như trên lưới. */
++  const shownIds = () => (state.topic ? matches() : topics().flatMap((topic) => matches().filter((prompt) => prompt.topic === topic.id))).map((prompt) => prompt.id);
++  function openRule(rule) {
++    state.message = null;
++    showDrawer({ kind: 'rule', rule: rule || { id: undefined, pattern: '', mode: 'loose', placeholder: '<YOUR_PROJECT>', enabled: 1 } });
++  }
++  const facts = (prompt) => [['publicTopic', topicName(prompt.publicTopic)], ['topics', topicName(prompt.topic)], ['source', t(`source_${prompt.source}`)],
++    ['sheetTag', prompt.tag || t('none')], ['colStatus', t(statusName(prompt.status))], ['riskLevel', t(`risk_${prompt.risk}`)]].flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)]);
++  function action(node, label, onclick) {
+     node.hidden = !label;
+     if (label) { node.textContent = t(label); node.onclick = onclick; node.disabled = state.busy; }
+   }
+-  function renderNote() {
+-    const { prompt, rule } = state.open || {};
+-    const board = !state.open && state.view === 'stats';
+-    $('draft').hidden = Boolean(state.open) || board;
+-    $('detail').hidden = !state.open && !board;
+-    $('detail').classList.toggle('board', board);
+-    if (board) {
+-      button($('first'), null);
+-      button($('second'), null);
+-      $('barTitle').textContent = t('stats');
+-      $('detail').replaceChildren(...dashboard());
+-      return;
+-    }
+-    $('barTitle').textContent = prompt ? t(`risk_${prompt.risk}`) : t(rule ? 'rules' : 'newPrompt');
++  function renderDrawer() {
++    const { kind, prompt, rule } = state.open || {};
++    if (!kind) return;
++    const at = kind === 'prompt' ? queue.indexOf(prompt.id) : -1;
++    const step = (node, to) => { node.hidden = kind !== 'prompt'; node.disabled = state.busy || at < 0 || !queue[to]; node.onclick = () => openPrompt(queue[to]); };
++    step($('previous'), at - 1);
++    step($('next'), at + 1);
++    $('drawerCount').textContent = at < 0 ? '' : `${at + 1} / ${queue.length}`;
++    $('drawerTitle').textContent = kind === 'prompt' ? t('reviewPrompt') : t(kind === 'rule' ? 'editRule' : 'newPrompt');
++    $('drawerFoot').hidden = kind === 'draft';
+     const note = state.message && el('p', { class: `notice${state.message.ok ? '' : ' warn'}`, role: 'status' }, state.message.text || t(state.message));
+-    if (prompt) {
+-      button($('first'), prompt.status === 'approved' ? 'hold' : 'approve', () => review(prompt.status === 'approved' ? 'hold' : 'approve'));
+-      button($('second'), prompt.status === 'blocked' ? null : 'block', () => review('block'));
+-      $('detail').replaceChildren(...[note, el('h1', {}, prompt.title), el('p', { class: 'lead' }, prompt.summary),
+-        prompt.flags.length ? el('p', { class: 'notice warn' }, reasons(prompt.flags)) : null,
+-        el('dl', { class: 'facts' }, ...facts(prompt)),
+-        el('h2', {}, t('masked')), el('p', { class: 'lead' }, prompt.placeholders.map(({ name, count }) => `${name} × ${count}`).join(', ') || '0'),
+-        el('h2', {}, t('preview')), el('pre', { class: 'body' }, prompt.preview),
+-        el('h2', {}, t('fullText')), el('pre', { class: 'body' }, prompt.body)].filter(Boolean));
+-      return;
+-    }
+-    button($('second'), null);
+-    button($('first'), rule ? 'save' : null, saveRule);
+-    if (!rule) { preview(); return; }
+-    const option = (value, label) => el('option', { value, selected: rule.mode === value }, t(label));
+-    $('detail').replaceChildren(...[note,
+-      el('label', { class: 'field' }, el('span', {}, t('rPattern')), el('input', { id: 'rPattern', maxlength: 80, value: rule.pattern })),
+-      el('label', { class: 'field' }, el('span', {}, t('rMode')), el('select', { id: 'rMode' }, option('loose', 'rLoose'), option('word', 'rWord'))),
+-      el('label', { class: 'field' }, el('span', {}, t('rPlaceholder')), el('input', { id: 'rPlaceholder', maxlength: 40, value: rule.placeholder })),
+-      el('label', { class: 'check' }, el('input', { id: 'rEnabled', type: 'checkbox', checked: Boolean(rule.enabled) }), t('rEnabled'))].filter(Boolean));
++    if (kind === 'prompt') {
++      const approved = prompt.status === 'approved';
++      action($('first'), approved ? 'hold' : 'approve', () => review(approved ? 'hold' : 'approve'));
++      action($('second'), prompt.status === 'blocked' ? null : 'block', () => review('block'));
++      $('drawerBody').replaceChildren(...[note, el('h1', {}, prompt.title), el('p', { class: 'lead' }, prompt.summary),
++        prompt.flags.length ? el('p', { class: 'notice warn' }, reasons(prompt.flags)) : null, el('dl', { class: 'facts' }, ...facts(prompt)),
++        el('h2', {}, t('masked')), el('p', { class: 'lead' }, prompt.placeholders.map(({ name, count: n }) => `${name} × ${n}`).join(', ') || t('none')),
++        el('h2', {}, t('preview')), el('pre', { class: 'body' }, prompt.preview), el('h2', {}, t('fullText')), el('pre', { class: 'body' }, prompt.body)].filter(Boolean));
++    } else if (kind === 'rule') {
++      action($('second'), null);
++      action($('first'), 'save', saveRule);
++      const option = (value, label) => el('option', { value, selected: rule.mode === value }, t(label));
++      $('drawerBody').replaceChildren(...[note,
++        el('label', { class: 'field' }, el('span', {}, t('rPattern')), el('input', { id: 'rPattern', maxlength: 80, value: rule.pattern })),
++        el('label', { class: 'field' }, el('span', {}, t('rMode')), el('select', { id: 'rMode' }, option('loose', 'rLoose'), option('word', 'rWord'))),
++        el('label', { class: 'field' }, el('span', {}, t('rPlaceholder')), el('input', { id: 'rPlaceholder', maxlength: 40, value: rule.placeholder })),
++        el('label', { class: 'check' }, el('input', { id: 'rEnabled', type: 'checkbox', checked: Boolean(rule.enabled) }), t('rEnabled'))].filter(Boolean));
++    } else if (!$('fTitle')) draftForm();
++  }
++  /** Khung soạn thử: chỉ xem cách hiển thị, không lưu. */
++  function draftForm() {
++    const input = (id, label, props = {}, tag = 'input') => el('label', { class: 'field' }, el('span', {}, t(label)), el(tag, { id, ...props }));
++    const title = el('b', {});
++    const summary = el('p', { class: 'lead' });
++    const text = el('pre', { class: 'body' });
++    const preview = () => {
++      title.textContent = $('fTitle')?.value.trim() || t('untitled');
++      summary.textContent = $('fSummary')?.value.trim() || '';
++      text.textContent = $('fPreview')?.value.trim() || t('lockedNote');
++    };
++    const form = el('form', { autocomplete: 'off', oninput: preview, onsubmit: (event) => event.preventDefault() }, input('fTitle', 'fTitle', { maxlength: 120 }), input('fSummary', 'fSummary', { maxlength: 200 }), input('fPreview', 'fPreview', { maxlength: 400 }, 'textarea'));
++    $('drawerBody').replaceChildren(el('p', { class: 'notice' }, t('signIn')), form, el('h2', {}, t('buyerView')), el('div', { class: 'notice' }, title, summary, text));
++    preview();
+   }
+ 
++  // --- Thao tác ---
++  const say = (key, vars) => { $('live').textContent = t(key, vars); };
++  const post = (id, name) => admin(`/prompts/${encodeURIComponent(id)}/review`, { action: name });
+   async function act(run) {
+     if (state.busy) return;
+     state.busy = true;
+-    renderNote();
+-    try { await run(); } catch (error) {
+-      state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : 'saveFail';
+-    }
++    render();
++    try { await run(); } catch (error) { state.message = error.message === 'LEAK_FOUND' ? 'leakFound' : error.message === 'BAD_RULE' ? 'ruleBad' : 'saveFail'; }
+     state.busy = false;
+-    renderNote();
+-    renderList();
++    render();
+   }
+-  const review = (action) => act(async () => {
+-    await admin(`/prompts/${encodeURIComponent(state.open.prompt.id)}/review`, { action });
+-    state.open = null;
+-    state.message = null;
+-    $('app').dataset.view = 'list';
+-    await Promise.all([load(), refresh()]);
++  /** Duyệt trong ngăn kéo xong thì sang prompt kế tiếp; hết thì đóng. */
++  const review = (name) => act(async () => {
++    const { id } = state.open.prompt;
++    await post(id, name);
++    say('saved');
++    const at = queue.indexOf(id);
++    queue = queue.filter((other) => other !== id);
++    const next = queue[at] ?? queue[at - 1];
++    await refresh();
++    if (next) await openPrompt(next); else $('drawer').close();
++  });
++  const quickReview = (prompt, name) => act(async () => {
++    try { await post(prompt.id, name); } catch (error) {
++      // Còn dấu hiệu lộ dữ liệu hoặc lưu lỗi: mở ngăn kéo để thấy lý do.
++      await openPrompt(prompt.id);
++      throw error;
++    }
++    say('saved');
++    await refresh();
+   });
+   const approveLow = (ids) => act(async () => {
+     const { approved } = await admin('/prompts/approve-low', { ids });
+-    $('live').textContent = t('approvedLow', { n: approved });
+-    await Promise.all([load(), refresh()]);
++    say('approvedLow', { n: approved });
++    await refresh();
+   });
+   const saveRule = () => {
+     const rule = { ...state.open.rule, pattern: $('rPattern').value, mode: $('rMode').value, placeholder: $('rPlaceholder').value.trim(), enabled: $('rEnabled').checked };
+-    state.open = { rule };
++    state.open = { kind: 'rule', rule };
+     return act(async () => {
+       const { id, held } = await admin('/rules', { id: rule.id, pattern: rule.pattern, mode: rule.mode, placeholder: rule.placeholder, enabled: rule.enabled });
+       rule.id = id;
+       state.message = { ok: true, text: t('ruleSaved', { n: held }) };
+-      await Promise.all([load(), refresh()]);
++      await Promise.all([refresh(), loadRows()]);
+     });
+   };
+ 
+-  function preview() {
+-    $('pvTitle').textContent = $('fTitle').value.trim() || t('untitled');
+-    $('pvSummary').textContent = $('fSummary').value.trim();
+-    $('pvBody').textContent = $('fPreview').value.trim() || t('lockedNote');
++  // --- Khởi động ---
++  const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
++  for (const link of document.querySelectorAll('.tabs a')) {
++    if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {
++      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
++      event.preventDefault();
++      go(link.dataset.view);
++    });
+   }
+-  function render() { renderSync(); renderNav(); renderList(); renderNote(); }
+-
+-  $('editor').addEventListener('input', preview);
+-  $('editor').addEventListener('submit', (event) => event.preventDefault());
+-  $('search').addEventListener('input', () => { state.query = $('search').value; state.shown = PAGE; $('list').scrollTop = 0; renderList(); });
+-  $('topicPick').onchange = () => { [state.source, state.topic] = $('topicPick').value.split('|').map((value) => value || null); go(state.view); };
+-  $('syncNow').onclick = () => syncNow();
+-  $('syncRetry').onclick = () => syncNow(broken().map((source) => source.key));
+-  $('compose').onclick = () => { if (state.view === 'stats') go('review'); state.open = null; showNote(); $('fTitle').focus(); };
+-  $('back').onclick = () => { $('app').dataset.view = 'list'; };
+-  $('signOut').onclick = async () => {
+-    try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
+-  };
+-  $('lang').onclick = () => { window.SP.toggle(); $('search').placeholder = t('search'); render(); };
++  $('search').addEventListener('input', () => filter({ query: $('search').value }));
++  $('close').onclick = () => $('drawer').close();
++  $('drawer').addEventListener('close', () => { state.open = null; state.message = null; $('drawerBody').replaceChildren(); });
++  // Bấm ra ngoài ngăn kéo thì đóng.
++  $('drawer').addEventListener('click', (event) => { if (event.target === $('drawer') && event.clientX < $('drawer').getBoundingClientRect().left) $('drawer').close(); });
++  $('compose').onclick = () => { state.message = null; showDrawer({ kind: 'draft' }); };
++  $('lang').onclick = () => { window.SP.toggle(); bar.draw(); render(); };
+   window.SP.apply();
+-  $('search').placeholder = t('search');
+   render();
+-  void load();
+-  void refresh().then(autoSync);
+-  setInterval(autoSync, 60_000);
++  void loadRows();
++  void refresh().then(() => { bar.auto(); if (params.get('prompt')) void openPrompt(params.get('prompt')); });
+ })();
+diff --git a/site/sp/app.css b/site/sp/app.css
+index 666a1d8..5fc2745 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -18,6 +18,7 @@
+ html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+ h1, h2, h3, p, ul { margin: 0; padding: 0; }
++h2[tabindex] { outline: 0; }
+ ul { list-style: none; }
+ button, input, textarea, select { font: inherit; color: inherit; }
+ button { cursor: pointer; }
+@@ -60,11 +61,18 @@ button { cursor: pointer; }
+ div.item:hover { background: var(--bg); }
+ .empty { padding: 24px 16px; color: var(--muted); }
+ 
+-.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 208px; height: 36px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); white-space: nowrap; }
++/* Đồng hồ là nút mở phần chọn giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
++.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
++.timer:hover { border-color: #b8b8b8; }
+ .timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+ .timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
++.timer .do { margin-left: auto; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
++.timer.active { border-color: var(--accent); background: var(--select); }
++.timer.active .lock { background: var(--accent); }
+ .timer.warn { border-color: #e8c874; background: var(--warn-bg); }
+ .timer.warn b, .timer.warn span { color: var(--warn-text); }
++.lock { flex: none; width: 16px; height: 16px; background: #c88a00;
++  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 7h2V5a4 4 0 0 1 8 0v2h2v8H2zm4 0h4V5a2 2 0 0 0-4 0zm1 3v2h2v-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+ .push { margin-left: auto; }
+ .btn { flex: none; width: 160px; height: 40px; padding: 0 12px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; white-space: nowrap; }
+ .btn:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+@@ -83,50 +91,6 @@ div.item:hover { background: var(--bg); }
+ .foot { gap: 16px; }
+ .back { flex: none; display: none; width: 40px; height: 40px; border: 1px solid var(--line); background: var(--bg); font-size: 18px; line-height: 1; }
+ 
+-/* Trang quản trị: dải đồng bộ, bộ lọc, nhóm chủ đề. */
+-.app.with-sync { grid-template-rows: 52px minmax(0, 1fr); }
+-.sync { grid-column: 1 / -1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+-.sync p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
+-.sync .alert { padding: 4px 8px; background: var(--warn-bg); color: var(--warn-text); }
+-.sync .btn { width: 128px; height: 36px; }
+-.sync #syncRetry[hidden] + .btn { margin-left: auto; }
+-.acts { display: inline-flex; gap: 12px; }
+-.filter { flex: none; height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+-.filter input, .filter select { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cfcfcf; background: var(--bg); }
+-.filter select { display: none; }
+-/* Giữ chỗ để danh sách không xê dịch khi đổi mục. */
+-.filter.off { visibility: hidden; }
+-details summary { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; cursor: pointer; font-weight: 600; list-style: none; }
+-details summary::-webkit-details-marker { display: none; }
+-details summary::before { content: "›"; flex: none; width: 10px; color: var(--muted); }
+-details[open] summary::before { transform: rotate(90deg); }
+-details summary:hover { background: #efefef; }
+-details summary .count { margin-left: auto; }
+-details .nav button { padding-left: 34px; }
+-.tags { display: flex; align-items: center; gap: 8px; min-width: 0; height: 20px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+-.tags .tag { flex: none; }
+-.badge { flex: none; padding: 0 6px; background: var(--select); color: #00661b; line-height: 18px; }
+-.from { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+-.page.board { max-width: 960px; }
+-.board h2:first-child { margin-top: 0; }
+-.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 12px; border: solid var(--line); border-width: 1px 0 0 1px; }
+-.figure { min-width: 0; padding: 14px 16px; border: solid var(--line); border-width: 0 1px 1px 0; }
+-.figure span, .figure small { display: block; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+-.figure b { display: block; font-size: 28px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+-.table { margin-top: 12px; overflow-x: auto; border-top: 1px solid var(--line); }
+-.table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+-.table th, .table td { height: 40px; padding: 0 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+-.table th { background: var(--side); color: var(--muted); font-size: 13px; font-weight: 600; }
+-.table th:first-child, .table td:first-child { text-align: left; }
+-.share { display: grid; grid-template-columns: 90px 52px; align-items: center; justify-content: end; }
+-.share meter { width: 90px; height: 8px; border: 0; background: #ececec; }
+-.share meter::-webkit-meter-bar { height: 8px; border: 0; background: #ececec; }
+-.share meter::-webkit-meter-optimum-value { background: var(--accent); }
+-.share meter::-moz-meter-bar { background: var(--accent); }
+-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 24px 0 0; }
+-.facts dt { color: var(--muted); }
+-.facts dd { margin: 0; overflow-wrap: anywhere; }
+-
+ .page { max-width: 760px; margin: 0 auto; padding: 36px 32px 72px; }
+ .page h1 { font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
+ .page .lead { margin-top: 8px; color: var(--muted); }
+@@ -164,16 +128,6 @@ details .nav button { padding-left: 34px; }
+   .group, .status { display: none; }
+   .nav button { width: auto; height: 48px; padding: 0 14px; white-space: nowrap; }
+   .foot { position: absolute; top: 0; right: 0; height: var(--bar); border: 0; }
+-  .app.with-sync { grid-template-rows: auto 52px minmax(0, 1fr); }
+-  .with-sync .side { order: -1; }
+-  .with-sync #topics { display: none; }
+-  .sync p { max-height: 32px; font-size: 12px; line-height: 16px; white-space: normal; }
+-  .sync .alert { max-height: 40px; }
+-  .sync #syncRetry { display: none; }
+-  .sync #syncNow { margin-left: auto; }
+-  .sync p:has(+ .alert:not([hidden])) { display: none; }
+-  .filter { display: flex; gap: 8px; }
+-  .filter input, .filter select { flex: 1 1 0; min-width: 0; display: block; }
+   .list { border-right: 0; }
+   .back { display: block; }
+   .app[data-view="list"] .note, .app[data-view="note"] .list { display: none; }
+@@ -185,4 +139,4 @@ details .nav button { padding-left: 34px; }
+   .page h1 { font-size: 24px; }
+   .act { flex-wrap: wrap; }
+ }
+-@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer span, .timer.idle b { display: none; } .timer.idle span { display: block; } }
++@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } .note .bar .btn { width: 118px; font-size: 14px; } .timer { padding: 0 8px; gap: 6px; } }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 365aea2..c5e18b3 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -21,6 +21,9 @@
+   const hms = (sec) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+   const canRent = () => Boolean(state.plans?.length && state.prompts.length) && !state.busy;
+ 
++  /** locked: chưa thuê; active: đang đếm ngược; expired: đã thuê và hết giờ. Chỉ để hiển thị, quyền xem do server giữ. */
++  const phaseOf = (open) => (open ? 'active' : state.rental?.history?.length ? 'expired' : 'locked');
++
+   let wasOpen = false;
+   let warned = false;
+   function tick() {
+@@ -31,9 +34,11 @@
+     const warn = open && left < WARN;
+     if (warn && !warned) $('live').textContent = t('soon');
+     warned = warn;
+-    $('timer').className = `timer${warn ? ' warn' : ''}${open ? '' : ' idle'}`;
++    const phase = phaseOf(open);
++    $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
+     $('clock').textContent = hms(left);
+-    $('clockText').textContent = open ? t('left') : t('locked');
++    $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
++    $('clockDo').textContent = t({ active: 'addTime', expired: 'rentAgain', locked: 'pickTime' }[phase]);
+   }
+ 
+   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+@@ -85,6 +90,14 @@
+     if (id) await loadDetail();
+   }
+ 
++  /** Mở phần chọn giờ. Ở đó có giá, nên không bao giờ sang trang thanh toán khi khách chưa thấy giá. */
++  async function openPlans() {
++    if (state.id) await select(null);
++    $('app').dataset.view = 'note';
++    $('plans')?.scrollIntoView({ block: 'start' });
++    $('plans')?.focus({ preventScroll: true });
++  }
++
+   async function rent() {
+     if (!canRent()) return;
+     state.busy = true;
+@@ -168,19 +181,19 @@
+     const rows = state.prompts.filter((prompt) => !state.topic || prompt.topic === state.topic);
+     box.replaceChildren(...(rows.length ? rows.map((prompt) => el('button', { type: 'button', class: 'item', 'aria-current': String(prompt.id === state.id), onclick: () => select(prompt.id) },
+       el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
+-      el('span', { class: 'tag' }, el('i', { class: `dot${open ? ' on' : ''}` }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
++      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
+   }
+ 
+   function renderAction() {
+     const button = $('main');
+     const reading = Boolean(state.detail?.prompt.body) && isOpen();
+     button.textContent = t(reading ? 'copy' : 'rent');
+-    button.disabled = !reading && !canRent();
+-    button.onclick = reading ? copy : rent;
++    button.disabled = !reading && !state.loaded;
++    button.onclick = reading ? copy : openPlans;
+   }
+ 
+   function planPanel() {
+-    const title = el('h2', {}, t(isOpen() ? 'more' : 'choose'));
++    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'more' : 'choose'));
+     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
+@@ -210,6 +223,7 @@
+   function render() { tick(); renderSide(); renderList(); renderNote(); }
+ 
+   $('back').onclick = () => select(null);
++  $('timer').onclick = openPlans;
+   $('lang').onclick = () => { window.SP.toggle(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 59a7f99..6579908 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -17,6 +17,10 @@ window.SP = (() => {
+     left: ['left', 'còn lại'],
+     locked: ['Locked', 'Đang khóa'],
+     open: ['Open', 'Đang mở'],
++    ended: ['Time is up', 'Đã hết giờ'],
++    pickTime: ['Choose time', 'Chọn giờ'],
++    addTime: ['Add time', 'Thêm giờ'],
++    rentAgain: ['Rent again', 'Thuê lại'],
+     back: ['Back to the list', 'Về danh sách'],
+     loading: ['Loading…', 'Đang tải…'],
+     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
+@@ -44,6 +48,47 @@ window.SP = (() => {
+     hours: ['{n} hours', '{n} giờ'],
+     lang: ['Tiếng Việt', 'English'],
+     // Trang quản trị
++    viewPrompts: ['Prompts', 'Prompt'],
++    report: ['Sync report', 'Sync report'],
++    everything: ['All', 'Tất cả'],
++    kpiTopics: ['Topics', 'Chủ đề'],
++    kpiBiggest: ['Largest: {t} ({n})', 'Nhiều nhất: {t} ({n})'],
++    kpiWaiting: ['Waiting for a decision', 'Đang chờ quyết định'],
++    kpiLeaks: ['{n} possible leaks', '{n} bản nghi lộ dữ liệu'],
++    kpiMasked: ['{n} prompts had private values', '{n} bản có dữ liệu riêng, đã che'],
++    found: ['{n} prompts', '{n} prompt'],
++    seeAll: ['See all {n}', 'Xem tất cả {n}'],
++    clearFilter: ['Clear filters', 'Bỏ lọc'],
++    maskedCount: ['{n} masked', 'Đã che {n}'],
++    viewReview: ['View / Review', 'Xem / Duyệt'],
++    reviewPrompt: ['Review prompt', 'Duyệt prompt'],
++    editRule: ['Masking rule', 'Luật che'],
++    previous: ['Previous prompt', 'Prompt trước'],
++    next: ['Next prompt', 'Prompt sau'],
++    close: ['Close', 'Đóng'],
++    saved: ['Saved.', 'Đã lưu.'],
++    on: ['On', 'Đang bật'],
++    rulesLead: ['Words on this list are masked before a prompt is saved.', 'Các cụm từ ở đây được che trước khi lưu prompt.'],
++    last7: ['Last 7 days', '7 ngày qua'],
++    runsCount: ['Sync runs', 'Số lần đồng bộ'],
++    runsOk: ['Success rate', 'Tỷ lệ thành công'],
++    runsOkNote: ['{n} succeeded', '{n} lần thành công'],
++    runsTitle: ['Sync history', 'Lịch sử đồng bộ'],
++    runLine: ['{i} new · {u} updated · {s} skipped', '{i} mới · {u} cập nhật · {s} bỏ qua'],
++    onlyProblems: ['Problems only', 'Chỉ lần có lỗi'],
++    noRuns: ['No sync has been recorded yet. Press Sync now to create the first report.', 'Chưa ghi nhận lần đồng bộ nào. Bấm Sync ngay để có báo cáo đầu tiên.'],
++    noRunsMatch: ['No runs match this filter.', 'Không có lần nào khớp bộ lọc.'],
++    duration: ['Duration', 'Thời gian chạy'],
++    seconds: ['{n} s', '{n} giây'],
++    underSecond: ['Under 1 s', 'Dưới 1 giây'],
++    rowsRead: ['Rows read', 'Số dòng đã đọc'],
++    rowsFailed: ['Could not be masked', 'Không che được'],
++    rowsPending: ['Not received', 'Chưa nhận được'],
++    moreChanges: ['and {n} more', 'và {n} prompt khác'],
++    by_button: ['Sync button', 'Nút Sync'],
++    by_auto: ['Automatic', 'Tự động'],
++    by_apps_script: ['Apps Script', 'Apps Script'],
++    by_script: ['Computer script', 'Script trên máy'],
+     manage: ['Manage', 'Quản lý'],
+     plans: ['Polar hour plans', 'Gói giờ Polar'],
+     stats: ['Smart Dashboard', 'Smart Dashboard'],
+@@ -52,7 +97,6 @@ window.SP = (() => {
+     source_ios: ['iOS prompts', 'Prompt iOS'],
+     source_all_code: ['All code', 'Code chung'],
+     source_smart_dashboard: ['Smart dashboard', 'Smart dashboard'],
+-    everyTopic: ['All topics', 'Mọi chủ đề'],
+     search: ['Search title or topic', 'Tìm tiêu đề hoặc chủ đề'],
+     noMatch: ['No prompts match this filter.', 'Không có prompt nào khớp bộ lọc.'],
+     source: ['Source', 'Nguồn'],
+@@ -62,7 +106,6 @@ window.SP = (() => {
+     none: ['None', 'Không có'],
+     sheetTotal: ['Prompts in the Sheet', 'Tổng prompt trong Sheet'],
+     sheetApplied: ['Applied (%)', 'Đã áp dụng (%)'],
+-    syncTitle: ['Sheet sync', 'Đồng bộ Sheet'],
+     syncNow: ['Sync now', 'Sync ngay'],
+     syncing: ['Syncing…', 'Đang đồng bộ…'],
+     syncLine: ['Last sync {t}: {i} new, {u} updated, {s} skipped', 'Đồng bộ lúc {t}: {i} mới, {u} cập nhật, {s} bỏ qua'],
+@@ -164,7 +207,6 @@ window.SP = (() => {
+     fTopic: ['Topic', 'Chủ đề'],
+     fSummary: ['Short description', 'Mô tả ngắn'],
+     fPreview: ['Free preview', 'Phần xem trước miễn phí'],
+-    fBody: ['Full prompt (paid)', 'Toàn bộ prompt (trả phí)'],
+     buyerView: ['Before renting, visitors see', 'Khách chưa thuê sẽ thấy'],
+     untitled: ['Untitled prompt', 'Prompt chưa đặt tên'],
+     planHelp: ['Plans come from Polar. Add the metadata app = super-prompt and rental_hours to a one-time product to list it here.', 'Gói lấy từ Polar. Thêm metadata app = super-prompt và rental_hours vào sản phẩm trả một lần để gói hiện ở đây.'],
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index d18b7fd..0edd6c4 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -6,61 +6,62 @@
+ <title>Super Prompt Admin</title>
+ <meta name="robots" content="noindex,nofollow">
+ <link rel="stylesheet" href="/sp/app.css">
++<link rel="stylesheet" href="/sp/admin.css">
+ </head>
+ <body>
+-<div class="app with-sync" id="app" data-view="list">
+-  <header class="sync" data-label="syncTitle" aria-label="Sheet sync">
+-    <p id="syncText" role="status"></p>
+-    <p id="syncAlert" class="alert" hidden></p>
+-    <button type="button" class="btn plain push" id="syncRetry" data-t="syncRetry" hidden>Retry failed</button>
+-    <button type="button" class="btn" id="syncNow" data-t="syncNow">Sync now</button>
++<div class="admin" id="app">
++  <header class="top">
++    <div class="wrap">
++      <a class="brand" href="/super-prompt-admin">Super Prompt Admin</a>
++      <div class="info">
++        <p id="syncText" role="status"></p>
++        <p id="syncAlert" class="alert" hidden></p>
++      </div>
++      <button type="button" class="btn plain" id="syncRetry" data-t="syncRetry" hidden>Retry failed</button>
++      <button type="button" class="btn" id="syncNow" data-t="syncNow">Sync now</button>
++    </div>
+   </header>
+-  <nav class="side" data-label="manage" aria-label="Manage">
+-    <div class="bar"><a class="brand" href="/super-prompt-admin">Super Prompt Admin</a></div>
+-    <div class="scroll">
+-      <h2 class="group" data-t="manage">Manage</h2>
+-      <ul class="nav" id="nav"></ul>
+-      <h2 class="group" data-t="topics">Topics</h2>
+-      <div id="topics"></div>
++  <nav class="tabs" data-label="manage" aria-label="Manage">
++    <div class="wrap">
++      <a href="/super-prompt-admin" data-view="prompts" data-t="viewPrompts">Prompts</a>
++      <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
++      <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
++      <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
++      <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
++      <span class="push"></span>
++      <button type="button" class="link" id="compose" data-t="newPrompt">New prompt</button>
++      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
++      <button type="button" class="link" id="signOut" data-t="signOut">Sign out</button>
+     </div>
+-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><button type="button" class="link push" id="signOut" data-t="signOut">Sign out</button></div>
+   </nav>
+-  <section class="list" aria-labelledby="listTitle">
+-    <div class="bar"><h2 id="listTitle" data-t="review">Waiting for review</h2><button type="button" class="link push" id="compose" data-t="newPrompt">New prompt</button></div>
+-    <div class="filter" id="filter">
+-      <input type="search" id="search" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
+-      <select id="topicPick" data-label="topics" aria-label="Topics"></select>
+-    </div>
+-    <div class="scroll" id="list"></div>
+-  </section>
+-  <main class="note">
+-    <div class="bar">
+-      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
+-      <strong class="crop" id="barTitle" data-t="newPrompt">New prompt</strong>
+-      <button type="button" class="btn plain push" id="second" hidden>Block</button>
+-      <button type="button" class="btn" id="first" hidden>Publish</button>
+-    </div>
+-    <div class="scroll" id="noteScroll">
+-      <div class="page" id="detail" hidden></div>
+-      <div class="page" id="draft">
+-        <p class="notice" data-t="signIn">Drafts written here are not saved. Use this form to check how a prompt will look.</p>
+-        <form id="editor" autocomplete="off">
+-          <div class="two">
+-            <label class="field"><span data-t="fTitle">Title</span><input id="fTitle" maxlength="120"></label>
+-            <label class="field"><span data-t="fTopic">Topic</span><input id="fTopic" maxlength="60"></label>
+-          </div>
+-          <label class="field"><span data-t="fSummary">Short description</span><input id="fSummary" maxlength="200"></label>
+-          <label class="field"><span data-t="fPreview">Free preview</span><textarea id="fPreview" maxlength="400"></textarea></label>
+-          <label class="field"><span data-t="fBody">Full prompt (paid)</span><textarea id="fBody" class="tall"></textarea></label>
+-        </form>
+-        <h2 data-t="buyerView">Before renting, visitors see</h2>
+-        <div class="notice"><b id="pvTitle"></b><p id="pvSummary" class="lead"></p><pre class="body" id="pvBody"></pre></div>
++  <div class="strip" id="strip">
++    <div class="wrap">
++      <div class="tools">
++        <input type="search" id="search" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
++        <div class="segment" id="status" role="group" data-label="colStatus" aria-label="Status"></div>
+       </div>
++      <div class="chips" id="chips" role="group" data-label="topics" aria-label="Topics"></div>
+     </div>
+-    <p class="sr" id="live" aria-live="polite"></p>
+-  </main>
++  </div>
++  <main class="main wrap" id="main"></main>
++  <dialog class="drawer" id="drawer" aria-labelledby="drawerTitle">
++    <header>
++      <strong id="drawerTitle"></strong>
++      <span id="drawerCount"></span>
++      <button type="button" class="icon" id="previous" data-label="previous" aria-label="Previous prompt">←</button>
++      <button type="button" class="icon" id="next" data-label="next" aria-label="Next prompt">→</button>
++      <button type="button" class="icon" id="close" data-label="close" aria-label="Close">×</button>
++    </header>
++    <div class="scroll" id="drawerBody"></div>
++    <footer id="drawerFoot">
++      <button type="button" class="btn plain" id="second"></button>
++      <button type="button" class="btn" id="first"></button>
++    </footer>
++  </dialog>
++  <p class="sr" id="live" aria-live="polite"></p>
+ </div>
+ <script src="/sp/common.js"></script>
++<script src="/sp/admin-common.js"></script>
+ <script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/src/superPromptLogin.ts b/src/superPromptLogin.ts
+index af155e3..cf08121 100644
+--- a/src/superPromptLogin.ts
++++ b/src/superPromptLogin.ts
+@@ -55,7 +55,8 @@ async function start(): Promise<void> {
+       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }),
+     });
+     if (res.ok) {
+-      location.replace('/super-prompt-admin');
++      // Đăng nhập xong thì ở lại trang đang mở (trang quản trị hoặc Sync report).
++      location.reload();
+       return;
+     }
+     if (mine === turn) show(res.status === 403 ? 'loginDenied' : 'loginFail', true);
+diff --git a/tests/superPromptAuth.test.mjs b/tests/superPromptAuth.test.mjs
+index 47bdf67..b81b422 100644
+--- a/tests/superPromptAuth.test.mjs
++++ b/tests/superPromptAuth.test.mjs
+@@ -23,7 +23,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
+   t.mock.method(globalThis, 'fetch', async () => (jwksDown ? new Response('', { status: 500 }) : Response.json({ keys: [jwk] }, { headers: { 'cache-control': 'max-age=3600' } })));
+   const sqlite = new DatabaseSync(':memory:');
+   sqlite.exec('PRAGMA foreign_keys = ON');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   for (const email of admins) sqlite.prepare('INSERT INTO super_prompt_admins VALUES (?, 1)').run(await sha(email));
+   const statement = (sql, values = []) => ({
+     bind: (...next) => statement(sql, next),
+@@ -36,7 +36,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
+     PINNOTE_DB: { prepare: (sql) => statement(sql) },
+     SHDAY: { fetch: async (request) => { asked.push(new URL(request.url).pathname); return Response.json({ ok: true }); } },
+     ASSETS: { fetch: async (request) => {
+-      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
++      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
+       return new Response(name ?? 'none', { status: name ? 200 : 404, headers: { 'content-type': 'text/html' } });
+     } },
+   };
+@@ -75,6 +75,22 @@ test('trình duyệt sạch: hiện màn đăng nhập tại chỗ, đăng nhậ
+   assert.deepEqual(asked, [], 'không phụ thuộc /admin-only');
+ });
+ 
++test('trang con Sync report dùng chung phiên, khách chỉ thấy màn đăng nhập', async (t) => {
++  const { send, token, signIn } = await setup(t);
++  for (const cookie of ['', `sp_admin_session=${'0'.repeat(64)}`]) {
++    const guest = await send('/super-prompt-admin/sync-report', { cookie });
++    assert.deepEqual([guest.status, guest.text], [401, 'MAN-DANG-NHAP']);
++    assert.equal((await send('/super-prompt-admin/api/sync-report', { cookie })).status, 401);
++  }
++  const cookie = cookieOf(await signIn(await token()));
++  const inside = await send('/super-prompt-admin/sync-report', { cookie });
++  assert.deepEqual([inside.status, inside.text], [200, 'BAO-CAO']);
++  assert.match(inside.headers.get('cache-control'), /no-store/);
++  assert.equal((await send('/super-prompt-admin/api/sync-report', { cookie })).status, 200);
++  assert.equal((await send('/super-prompt-admin/sync-report/', { cookie })).headers.get('location'), '/super-prompt-admin/sync-report');
++  assert.equal((await send('/super-prompt-admin/khac', { cookie })).status, 404);
++});
++
+ test('token sai ở bất kỳ điểm nào đều bị từ chối', async (t) => {
+   const { token, signIn, sqlite } = await setup(t);
+   const now = 1_800_000_000;
+@@ -155,6 +171,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
+   assert.equal(window.SP.t('khong-co'), 'khong-co');
+   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
+   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
+-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
++  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
+ });
+diff --git a/tests/superPromptSanitizer.test.mjs b/tests/superPromptSanitizer.test.mjs
+index abda192..5202694 100644
+--- a/tests/superPromptSanitizer.test.mjs
++++ b/tests/superPromptSanitizer.test.mjs
+@@ -113,7 +113,7 @@ test('bảng thống kê chỉ lấy số theo nhãn đã biết', () => {
+ function setup() {
+   const sqlite = new DatabaseSync(':memory:');
+   sqlite.exec('PRAGMA foreign_keys = ON');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("UPDATE prompt_sources SET locator_hash = 'bi-mat-vi-tri'");
+   sqlite.exec("INSERT INTO sanitize_rules (id, kind, pattern, placeholder, updated_at) VALUES ('email', 'builtin', 'email', '<YOUR_EMAIL>', 1)");
+   const statement = (sql, values = []) => ({
+diff --git a/tests/superPromptSync.test.mjs b/tests/superPromptSync.test.mjs
+index b286d93..9bf9223 100644
+--- a/tests/superPromptSync.test.mjs
++++ b/tests/superPromptSync.test.mjs
+@@ -22,7 +22,7 @@ function setup(t, env = {}) {
+   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
+   const sqlite = new DatabaseSync(':memory:');
+   sqlite.exec('PRAGMA foreign_keys = ON');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("INSERT INTO sanitize_rules (id, kind, pattern, placeholder, updated_at) VALUES ('lit-1', 'literal', 'Acme Notes', '<YOUR_PROJECT>', 1)");
+   const statement = (sql, values = []) => ({
+     bind: (...next) => statement(sql, next),
+@@ -290,3 +290,30 @@ test('số liệu Smart Dashboard: tỷ lệ che, xu hướng, không lộ vị
+   assert.ok(!/acme|spreadsheet|locator|script\.google|gid/i.test(text));
+   for (const secret of [SECRET, IOS_SECRET]) assert.ok(!text.includes(secret));
+ });
++
++test('Sync report: ghi từng lần chạy của nút, tự động và Apps Script; tiêu đề đã khử; dọn sau 30 ngày', async (t) => {
++  const world = setup(t);
++  const broken = {};
++  const sheets = rows(prompt(1, 'UI & UX', 'Sửa Acme Notes', LONG));
++  google(t, sheets, broken);
++  await world.admin('/sync', { sources: ['all_code'] });
++  world.tick(31_000);
++  broken.all = () => new Response('', { status: 403 });
++  await world.admin('/sync', { sources: ['all_code'], auto: true });
++  const { data, text } = await world.admin('/sync-report');
++  assert.deepEqual(data.runs.map(({ source, trigger, status, error, inserted }) => [source, trigger, status, error, inserted]), [['all_code', 'auto', 'error', 'auth_401_403', 0], ['all_code', 'button', 'ok', null, 1]]);
++  assert.deepEqual(data.runs[1].changes.map(({ title, kind }) => [title, kind]), [['Sửa <YOUR_PROJECT>', 'new']]);
++  assert.deepEqual({ ...data.week }, { runs: 2, ok: 1, inserted: 1, updated: 0 });
++  assert.ok(!/acme|locator|spreadsheet|changes_json|source_hash/i.test(text));
++
++  // Apps Script gửi hai bước nhưng chỉ tính là một lần chạy.
++  world.tick(60_000);
++  await runScript(world, rows(sheets.all[1], prompt(2, 'UI & UX', 'Hai', `${LONG} hai`)));
++  const pushed = (await world.admin('/sync-report')).data.runs.filter((run) => run.trigger === 'apps_script' && run.source === 'all_code');
++  assert.deepEqual(pushed.map(({ status, total, inserted, skipped, pending, changes }) => [status, total, inserted, skipped, pending, changes.length]), [['ok', 2, 1, 1, 0, 1]]);
++
++  world.tick(31 * 86_400_000);
++  delete broken.all;
++  await world.admin('/sync', { sources: ['ios'] });
++  assert.equal((await world.admin('/sync-report')).data.runs.length, 1);
++});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index c581f25..d9bece9 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T22:52:54.566Z",
++  "generatedAt": "2026-12-24T23:05:38.499Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "dbfb284a87fa",
+-  "contentHash": "a1895fb20560fbc0"
++  "commitSha": "c762603d8e5b",
++  "contentHash": "3ad2aebff406861b"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T22:52:54.566Z\nSync Mode: MANUAL\nCommit SHA: dbfb284a87fa\nScope: LOCAL + GLOBAL\nContent Hash: a1895fb20560fbc0\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T23:05:38.499Z\nSync Mode: MANUAL\nCommit SHA: c762603d8e5b\nScope: LOCAL + GLOBAL\nContent Hash: 3ad2aebff406861b\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index b8f293a..fcf0526 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -184,6 +184,9 @@ const LOGIN_CSP = [
+   `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+ ].join('; ');
+ 
++/** Trang con báo cáo đồng bộ, cùng phiên đăng nhập với trang quản trị. */
++const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
++
+ /**
+  * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
+  * Chưa đăng nhập thì hiện màn đăng nhập ngay tại đây.
+@@ -197,12 +200,11 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
+     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
+   }
+   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+-  if (pathname !== ADMIN_PAGE) {
+-    return pathname === `${ADMIN_PAGE}/` || pathname === `${ADMIN_PAGE}.html`
+-      ? new Response(null, { status: 308, headers: { location: ADMIN_PAGE } })
+-      : notFound(env, url);
++  if (pathname !== ADMIN_PAGE && pathname !== SYNC_REPORT_PAGE) {
++    const clean = pathname.replace(/(?:\.html|\/)$/, '');
++    return clean === ADMIN_PAGE || clean === SYNC_REPORT_PAGE ? new Response(null, { status: 308, headers: { location: clean } }) : notFound(env, url);
+   }
+-  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? '/site/super-prompt-admin' : '/site/sp/login', url.origin)));
++  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? `/site${pathname}` : '/site/sp/login', url.origin)));
+   if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+   const headers = new Headers(page.headers);
+   headers.delete('etag');
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 0b14fc5..8220e72 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -36,12 +36,15 @@ async function loadRules(db: Database): Promise<LiteralRule[]> {
+  */
+ const STATUS = `CASE WHEN p.publish_status = 'review_required' AND p.risk_level = 'low' AND p.reviewed_at IS NULL THEN 'draft' ELSE p.publish_status END`;
+ 
++/** Trạng thái đồng bộ hiện tại của từng nguồn. */
++const SOURCES = `SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
++      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error,
++      CASE WHEN last_error IS NOT NULL THEN 'error' WHEN sync_pending > 0 THEN 'partial' WHEN last_synced_at IS NULL THEN 'never' ELSE 'ok' END AS status FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`;
++
+ async function overview(db: Database, env: SyncEnv): Promise<Response> {
+   const now = nowSec();
+   const [sources, topics, metrics, rentals, masked, trend] = await Promise.all([
+-    db.prepare(`SELECT source_key AS key, kind, last_synced_at AS syncedAt, last_total AS total, last_inserted AS inserted, last_updated AS updated,
+-      last_skipped AS skipped, last_failed AS failed, sync_pending AS pending, last_error AS error,
+-      CASE WHEN last_error IS NOT NULL THEN 'error' WHEN sync_pending > 0 THEN 'partial' WHEN last_synced_at IS NULL THEN 'never' ELSE 'ok' END AS status FROM prompt_sources WHERE source_key IS NOT NULL ORDER BY source_key DESC`).all(),
++    db.prepare(SOURCES).all(),
+     db.prepare('SELECT id, name_en AS en, name_vi AS vi FROM prompt_topics ORDER BY position').all(),
+     db.prepare(`SELECT metric_group AS grp, metric_key AS key, metric_value AS value FROM prompt_dashboard_snapshots
+       WHERE captured_at = (SELECT MAX(captured_at) FROM prompt_dashboard_snapshots) ORDER BY id`).all(),
+@@ -53,11 +56,25 @@ async function overview(db: Database, env: SyncEnv): Promise<Response> {
+   return json({ ok: true, syncReady: syncReady(env), masked: masked?.n ?? 0, trend: trend.results, sources: sources.results, topics: topics.results, metrics: metrics.results, activeRentals: rentals?.n ?? 0 });
+ }
+ 
++/** Trang Sync report: trạng thái hiện tại, tổng 7 ngày và 200 lần chạy gần nhất. */
++async function syncReport(db: Database, env: SyncEnv): Promise<Response> {
++  const [sources, week, runs] = await Promise.all([
++    db.prepare(SOURCES).all(),
++    db.prepare(`SELECT COUNT(*) AS runs, COALESCE(SUM(status = 'ok'), 0) AS ok, COALESCE(SUM(inserted), 0) AS inserted, COALESCE(SUM(updated), 0) AS updated
++      FROM prompt_sync_runs WHERE started_at > ?`).bind(nowSec() - 7 * 86_400).first(),
++    db.prepare(`SELECT r.id, s.source_key AS source, r.trigger_kind AS trigger, r.started_at AS startedAt, r.finished_at AS finishedAt, r.status, r.error,
++      r.total, r.inserted, r.updated, r.skipped, r.failed, r.pending, r.changes_json AS changes
++      FROM prompt_sync_runs r JOIN prompt_sources s ON s.id = r.source_id ORDER BY r.id DESC LIMIT 200`).all<{ changes: string }>(),
++  ]);
++  return json({ ok: true, syncReady: syncReady(env), sources: sources.results, week, runs: runs.results.map((run) => ({ ...run, changes: JSON.parse(run.changes) as unknown })) });
++}
++
+ /** Danh mục đầy đủ (không có nội dung prompt). Trang quản trị tự lọc và đếm để số luôn khớp danh sách. */
+ async function list(db: Database): Promise<Response> {
+   const rows = (await db.prepare(
+     `SELECT p.id, p.title, substr(p.summary, 1, 160) AS summary, s.source_key AS source, COALESCE(p.topic_slug, p.topic_id) AS topic, p.source_tag AS tag,
+-       p.risk_level AS risk, p.risk_flags_json AS flags, ${STATUS} AS status
++       p.risk_level AS risk, p.risk_flags_json AS flags, ${STATUS} AS status,
++       (SELECT COALESCE(SUM(json_extract(value, '$.count')), 0) FROM json_each(p.placeholders_json)) AS masked
+      FROM prompts p JOIN prompt_sources s ON s.id = p.source_id
+      ORDER BY CASE p.risk_level WHEN 'low' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, p.position`
+   ).all<{ flags: string }>()).results;
+@@ -169,6 +186,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+       if (route === '/overview') return await overview(db, env);
+       if (route === '/prompts') return await list(db);
+       if (route === '/rules') return await rules(db);
++      if (route === '/sync-report') return await syncReport(db, env);
+       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
+       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
+     }
+@@ -176,7 +194,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
+     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+-    if (route === '/sync') return await triggerSync(env, db, body.sources);
++    if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
+     if (route === '/sync/reset') return await resetSync(db, body.sources);
+     if (route === '/rules') return await saveRule(db, body);
+     if (route === '/prompts/approve-low') return await approveLow(db, body.ids);
+diff --git a/worker/superPromptSync.ts b/worker/superPromptSync.ts
+index d3d0852..8f81b40 100644
+--- a/worker/superPromptSync.ts
++++ b/worker/superPromptSync.ts
+@@ -207,6 +207,9 @@ const loadRules = async (db: Database): Promise<LiteralRule[]> =>
+   (await db.prepare("SELECT pattern, match_mode, placeholder FROM sanitize_rules WHERE kind = 'literal' AND enabled = 1").all<LiteralRule>()).results;
+ 
+ interface Tally { inserted: number; updated: number; skipped: number; failed: number }
++/** Prompt vừa đổi, cho trang Sync report. Tiêu đề là bản đã khử. */
++interface Change { id: string; title: string; kind: 'new' | 'updated' }
++interface Written { tally: Tally; changes: Change[] }
+ /** Lỗi có mã an toàn để ghi vào D1 và trả ra ngoài. */
+ class SyncError extends Error {
+   readonly status: number;
+@@ -230,7 +233,7 @@ async function manifest(db: Database, id: SourceId, input: readonly string[]): P
+ }
+ 
+ /** Bước 2: khử rồi ghi các dòng thay đổi. */
+-async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tally> {
++async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Written> {
+   const rules = await loadRules(db);
+   if (rules.length === 0) {
+     // Không có danh sách tên riêng thì không thể khử đủ: dừng, không ghi.
+@@ -238,6 +241,7 @@ async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tal
+   }
+   const now = nowSec();
+   const tally = { inserted: 0, updated: 0, skipped: 0, failed: 0 };
++  const changes: Change[] = [];
+   for (const row of input) {
+     const item = readRow(id, row);
+     if (!item) { tally.skipped += 1; continue; }
+@@ -248,13 +252,14 @@ async function rows(db: Database, id: SourceId, input: unknown[][]): Promise<Tal
+     if (!exists && near.length > 0) { tally.skipped += 1; continue; }
+     await db.prepare(UPSERT).bind(...upsertValues(record, now)).run();
+     tally[exists ? 'updated' : 'inserted'] += 1;
++    changes.push({ id: String(record.id), title: String(record.title), kind: exists ? 'updated' : 'new' });
+   }
+   await db.prepare(
+     `UPDATE prompt_sources SET last_inserted = last_inserted + ?1, last_updated = last_updated + ?2, last_skipped = last_skipped + ?3, last_failed = last_failed + ?4,
+        last_error = CASE WHEN ?4 > 0 THEN 'SANITIZE_FAILED' ELSE last_error END, sync_pending = MAX(0, sync_pending - ?5),
+        last_synced_at = CASE WHEN sync_pending <= ?5 THEN ?6 ELSE last_synced_at END WHERE id = ?7`
+   ).bind(tally.inserted, tally.updated, tally.skipped, tally.failed, input.length, now, id).run();
+-  return tally;
++  return { tally, changes };
+ }
+ 
+ /** Tab thống kê: chỉ thêm ảnh chụp mới khi có số thay đổi. */
+@@ -290,6 +295,42 @@ function parse(text: string): { source?: unknown; action?: unknown; hashes?: unk
+   }
+ }
+ 
++// --- Lịch sử đồng bộ (trang Sync report) ---
++
++type Trigger = 'button' | 'auto' | 'apps_script';
++interface Run extends Partial<Tally> { status: 'ok' | 'partial' | 'error'; error?: string; total?: number; pending?: number; changes?: Change[]; startedAt?: number }
++const MAX_LISTED = 50;
++const KEEP_DAYS = 30;
++
++/** Ghi một lần chạy. Lịch sử hỏng không được làm hỏng việc đồng bộ. */
++async function logRun(db: Database, id: SourceId, trigger: Trigger, run: Run): Promise<void> {
++  const now = nowSec();
++  try {
++    await db.prepare(
++      `INSERT INTO prompt_sync_runs (source_id, trigger_kind, started_at, finished_at, status, error, total, inserted, updated, skipped, failed, pending, changes_json)
++       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
++    ).bind(id, trigger, run.startedAt ?? now, now, run.status, run.error ?? null, run.total ?? 0, run.inserted ?? 0, run.updated ?? 0, run.skipped ?? 0, run.failed ?? 0,
++      run.pending ?? 0, JSON.stringify((run.changes ?? []).slice(0, MAX_LISTED))).run();
++    await db.prepare('DELETE FROM prompt_sync_runs WHERE started_at < ?').bind(now - KEEP_DAYS * 86_400).run();
++  } catch {
++    console.error('[super-prompt-sync] RUN_LOG', id);
++  }
++}
++/** Apps Script gửi mỗi lần tối đa 10 dòng: cộng dồn vào lần chạy đang dở. */
++async function appendRun(db: Database, id: SourceId, count: number, tally: Tally, changes: Change[]): Promise<void> {
++  try {
++    const open = await db.prepare("SELECT id, changes_json AS changes FROM prompt_sync_runs WHERE source_id = ? AND trigger_kind = 'apps_script' ORDER BY id DESC LIMIT 1").bind(id).first<{ id: number; changes: string }>();
++    if (!open) return;
++    await db.prepare(
++      `UPDATE prompt_sync_runs SET inserted = inserted + ?, updated = updated + ?, skipped = skipped + ?, failed = failed + ?, finished_at = ?,
++         status = CASE WHEN pending <= ? THEN 'ok' ELSE 'partial' END, pending = MAX(0, pending - ?), changes_json = ? WHERE id = ?`
++    ).bind(tally.inserted, tally.updated, tally.skipped, tally.failed, nowSec(), count, count,
++      JSON.stringify([...(JSON.parse(open.changes) as Change[]), ...changes].slice(0, MAX_LISTED)), open.id).run();
++  } catch {
++    console.error('[super-prompt-sync] RUN_LOG', id);
++  }
++}
++
+ /** Ghi mã lỗi của nguồn. Không ghi nội dung lỗi lạ: có thể chứa chữ của bản gốc. */
+ async function record(db: Database, id: SourceId, error: unknown): Promise<string> {
+   const code = error instanceof SyncError ? error.message : 'sanitizer_or_d1_error';
+@@ -323,14 +364,24 @@ export async function superPromptSync(request: Request, env: SyncEnv): Promise<R
+     if (input.action === 'manifest' && id !== 'dashboard') {
+       const { hashes } = input;
+       if (!Array.isArray(hashes) || hashes.length === 0 || hashes.length > MAX_HASHES || !hashes.every((hash) => typeof hash === 'string' && HASH.test(hash))) return fail(400, 'BAD_MANIFEST');
+-      return json({ ok: true, missing: await manifest(db, id, hashes as string[]) });
++      const missing = await manifest(db, id, hashes as string[]);
++      await logRun(db, id, 'apps_script', { status: missing.length ? 'partial' : 'ok', total: hashes.length, skipped: hashes.length - missing.length, pending: missing.length });
++      return json({ ok: true, missing });
+     }
+     const batch = input.rows;
+     const limit = id === 'dashboard' ? 200 : MAX_ROWS;
+     if (input.action !== 'rows' || !Array.isArray(batch) || batch.length === 0 || batch.length > limit || !batch.every(Array.isArray)) return fail(400, 'BAD_ROWS');
+-    return json({ ok: true, ...(id === 'dashboard' ? await dashboard(db, batch as unknown[][]) : await rows(db, id, batch as unknown[][])) });
++    if (id === 'dashboard') {
++      const tally = await dashboard(db, batch as unknown[][]);
++      await logRun(db, id, 'apps_script', { status: 'ok', total: tally.inserted + tally.updated + tally.skipped, ...tally });
++      return json({ ok: true, ...tally });
++    }
++    const { tally, changes } = await rows(db, id, batch as unknown[][]);
++    await appendRun(db, id, batch.length, tally, changes);
++    return json({ ok: true, ...tally });
+   } catch (error) {
+     const code = await record(db, id, error);
++    await logRun(db, id, 'apps_script', { status: 'error', error: code });
+     return fail(error instanceof SyncError ? error.status : 500, code);
+   }
+ }
+@@ -378,9 +429,12 @@ async function readTab({ spreadsheetId, gid }: Place, token: string): Promise<un
+   return (await sheetsGet<{ values?: unknown[][] }>(`${spreadsheetId}/values/${range}`, token)).values ?? [];
+ }
+ 
+-async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Tally> {
++async function syncSource(db: Database, id: SourceId, place: Place, token: string): Promise<Written & { total: number; pending: number }> {
+   const values = await readTab(place, token);
+-  if (id === 'dashboard') return dashboard(db, values.slice(0, 200));
++  if (id === 'dashboard') {
++    const tally = await dashboard(db, values.slice(0, 200));
++    return { tally, changes: [], total: tally.inserted + tally.updated + tally.skipped, pending: 0 };
++  }
+   const byHash = new Map<string, unknown[]>();
+   for (const row of values.slice(1)) {
+     const item = readRow(id, row);
+@@ -390,9 +444,9 @@ async function syncSource(db: Database, id: SourceId, place: Place, token: strin
+   if (byHash.size === 0) throw new SyncError(424, 'sheet_empty');
+   const missing = await manifest(db, id, [...byHash.keys()]);
+   const unchanged = byHash.size - missing.length;
+-  if (missing.length === 0) return { inserted: 0, updated: 0, skipped: unchanged, failed: 0 };
+-  const tally = await rows(db, id, missing.slice(0, MAX_CHANGES).map((hash) => byHash.get(hash)!));
+-  return { ...tally, skipped: tally.skipped + unchanged };
++  if (missing.length === 0) return { tally: { inserted: 0, updated: 0, skipped: unchanged, failed: 0 }, changes: [], total: byHash.size, pending: 0 };
++  const { tally, changes } = await rows(db, id, missing.slice(0, MAX_CHANGES).map((hash) => byHash.get(hash)!));
++  return { tally: { ...tally, skipped: tally.skipped + unchanged }, changes, total: byHash.size, pending: Math.max(0, missing.length - MAX_CHANGES) };
+ }
+ 
+ type SourceKey = keyof typeof SOURCE_IDS;
+@@ -408,7 +462,7 @@ function sourcesOf(input: unknown): SourceKey[] | null {
+  * Nguồn vừa chạy xong phải nghỉ 30 giây; nguồn đang lỗi thì được thử lại ngay.
+  * Luôn trả 200 kèm kết quả từng nguồn. Chỉ gọi sau khi đã xác nhận phiên admin.
+  */
+-export async function triggerSync(env: SyncEnv, db: Database, input: unknown): Promise<Response> {
++export async function triggerSync(env: SyncEnv, db: Database, input: unknown, trigger: 'button' | 'auto'): Promise<Response> {
+   const keys = sourcesOf(input);
+   if (!keys) return fail(400, 'UNKNOWN_SOURCE');
+   const places = placesOf(env);
+@@ -421,12 +475,18 @@ export async function triggerSync(env: SyncEnv, db: Database, input: unknown): P
+     const claimed = await db.prepare('UPDATE prompt_sources SET triggered_at = ?1 WHERE id = ?2 AND (triggered_at <= ?1 - ?3 OR last_error IS NOT NULL) RETURNING id')
+       .bind(now, id, TRIGGER_COOLDOWN).first();
+     if (!claimed) { results.push({ source: key, status: 'busy' }); continue; }
++    const startedAt = nowSec();
+     try {
+       if (!ready) throw new SyncError(503, 'missing_secret');
+       if (!token) throw new SyncError(424, 'google_login_failed');
+-      results.push({ source: key, status: 'ok', ...(await syncSource(db, id, places[id], token)) });
++      const { tally, changes, total, pending } = await syncSource(db, id, places[id], token);
++      const status = pending > 0 ? 'partial' : 'ok';
++      await logRun(db, id, trigger, { status, startedAt, total, pending, changes, ...tally });
++      results.push({ source: key, status, ...tally });
+     } catch (error) {
+-      results.push({ source: key, status: 'error', error: await record(db, id, error) });
++      const code = await record(db, id, error);
++      await logRun(db, id, trigger, { status: 'error', error: code, startedAt });
++      results.push({ source: key, status: 'error', error: code });
+     }
+   }
+   return json({ ok: true, results });
+````
+
 ## [super-prompt-sync-ngay-o-c-tha-ng-sheet-ma-lo-i--20261225-055253-dbfb284] Super Prompt: Sync ngay đọc thẳng Sheet, mã lỗi từng nguồn
 <!-- coding-task id=super-prompt-sync-ngay-o-c-tha-ng-sheet-ma-lo-i--20261225-055253-dbfb284 -->
 

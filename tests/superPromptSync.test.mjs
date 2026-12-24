@@ -22,7 +22,7 @@ function setup(t, env = {}) {
   t.mock.method(console, 'error', (...args) => logs.push(args.join(' ')));
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   sqlite.exec("INSERT INTO sanitize_rules (id, kind, pattern, placeholder, updated_at) VALUES ('lit-1', 'literal', 'Acme Notes', '<YOUR_PROJECT>', 1)");
   const statement = (sql, values = []) => ({
     bind: (...next) => statement(sql, next),
@@ -289,4 +289,31 @@ test('số liệu Smart Dashboard: tỷ lệ che, xu hướng, không lộ vị 
   assert.deepEqual(data.trend.map((row) => row.total), [703, 700]);
   assert.ok(!/acme|spreadsheet|locator|script\.google|gid/i.test(text));
   for (const secret of [SECRET, IOS_SECRET]) assert.ok(!text.includes(secret));
+});
+
+test('Sync report: ghi từng lần chạy của nút, tự động và Apps Script; tiêu đề đã khử; dọn sau 30 ngày', async (t) => {
+  const world = setup(t);
+  const broken = {};
+  const sheets = rows(prompt(1, 'UI & UX', 'Sửa Acme Notes', LONG));
+  google(t, sheets, broken);
+  await world.admin('/sync', { sources: ['all_code'] });
+  world.tick(31_000);
+  broken.all = () => new Response('', { status: 403 });
+  await world.admin('/sync', { sources: ['all_code'], auto: true });
+  const { data, text } = await world.admin('/sync-report');
+  assert.deepEqual(data.runs.map(({ source, trigger, status, error, inserted }) => [source, trigger, status, error, inserted]), [['all_code', 'auto', 'error', 'auth_401_403', 0], ['all_code', 'button', 'ok', null, 1]]);
+  assert.deepEqual(data.runs[1].changes.map(({ title, kind }) => [title, kind]), [['Sửa <YOUR_PROJECT>', 'new']]);
+  assert.deepEqual({ ...data.week }, { runs: 2, ok: 1, inserted: 1, updated: 0 });
+  assert.ok(!/acme|locator|spreadsheet|changes_json|source_hash/i.test(text));
+
+  // Apps Script gửi hai bước nhưng chỉ tính là một lần chạy.
+  world.tick(60_000);
+  await runScript(world, rows(sheets.all[1], prompt(2, 'UI & UX', 'Hai', `${LONG} hai`)));
+  const pushed = (await world.admin('/sync-report')).data.runs.filter((run) => run.trigger === 'apps_script' && run.source === 'all_code');
+  assert.deepEqual(pushed.map(({ status, total, inserted, skipped, pending, changes }) => [status, total, inserted, skipped, pending, changes.length]), [['ok', 2, 1, 1, 0, 1]]);
+
+  world.tick(31 * 86_400_000);
+  delete broken.all;
+  await world.admin('/sync', { sources: ['ios'] });
+  assert.equal((await world.admin('/sync-report')).data.runs.length, 1);
 });

@@ -75,7 +75,9 @@ async function main() {
   const labels = { ios: ['Prompt iOS', 'prompts'], general: ['Prompt chung', 'prompts'], dashboard: ['Thống kê', 'dashboard'] };
   const register = (source, { total, inserted = 0, updated = 0, failed = 0 }) => sql.push(`INSERT INTO prompt_sources (id, label, kind, locator_hash, last_synced_at, last_total, last_inserted, last_updated, last_skipped, last_failed, last_error)
 VALUES (${[source, ...labels[source], sha(JSON.stringify(sources[source])), now, total, inserted, updated, total - inserted - updated - failed, failed].map(q).join(', ')}, ${failed ? "'SANITIZE_FAILED'" : 'NULL'})
-ON CONFLICT (id) DO UPDATE SET sync_pending = 0, ${['locator_hash', 'last_synced_at', 'last_total', 'last_inserted', 'last_updated', 'last_skipped', 'last_failed', 'last_error'].map((name) => `${name} = excluded.${name}`).join(', ')};`);
+ON CONFLICT (id) DO UPDATE SET sync_pending = 0, ${['locator_hash', 'last_synced_at', 'last_total', 'last_inserted', 'last_updated', 'last_skipped', 'last_failed', 'last_error'].map((name) => `${name} = excluded.${name}`).join(', ')};`,
+    `INSERT INTO prompt_sync_runs (source_id, trigger_kind, started_at, finished_at, status, error, total, inserted, updated, skipped, failed)
+VALUES (${[source, 'script', now, now, failed ? 'error' : 'ok'].map(q).join(', ')}, ${failed ? "'SANITIZE_FAILED'" : 'NULL'}, ${[total, inserted, updated, total - inserted - updated - failed, failed].join(', ')});`);
 
   for (const [id, placeholder, note] of BUILTIN_RULES) sql.push(`INSERT INTO sanitize_rules (id, kind, pattern, placeholder, note, updated_at) VALUES (${[id, 'builtin', id, placeholder, note, now].map(q).join(', ')}) ON CONFLICT (id) DO UPDATE SET placeholder = excluded.placeholder, note = excluded.note;`);
   for (const rule of terms) sql.push(`INSERT INTO sanitize_rules (id, kind, pattern, match_mode, placeholder, updated_at) VALUES (${[`lit-${sha(rule.pattern.toLowerCase()).slice(0, 12)}`, 'literal', rule.pattern, rule.match_mode, rule.placeholder, now].map(q).join(', ')}) ON CONFLICT (id) DO NOTHING;`);

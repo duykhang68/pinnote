@@ -1,0 +1,94 @@
+/* Phần chung của trang quản trị và Sync report: gọi API, bảng số liệu, thanh đồng bộ, đăng xuất. */
+(() => {
+  const { t, el, api, clock } = window.SP;
+  const $ = (id) => document.getElementById(id);
+  /** Hết phiên giữa chừng thì tải lại: server sẽ hiện màn đăng nhập. */
+  const admin = (path, body) => api(path, body, '/super-prompt-admin/api').catch((error) => {
+    if (error.status === 401) location.reload();
+    throw error;
+  });
+  const number = (n) => new Intl.NumberFormat(document.documentElement.lang).format(n);
+  const figure = (label, value, note) => el('div', { class: 'figure' }, el('span', {}, label), el('b', {}, typeof value === 'number' ? number(value) : value), el('small', { title: note }, note));
+  const table = (head, rows) => el('div', { class: 'table' }, el('table', {}, el('thead', {}, el('tr', {}, ...head.map((name) => el('th', {}, name)))),
+    el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((value) => el('td', {}, typeof value === 'number' ? number(value) : value)))))));
+  const dot = (status) => el('span', { class: 'tag' }, el('i', { class: `dot${{ ok: ' on', error: ' bad', partial: ' warn' }[status] || ''}` }), t(`state_${status}`));
+  const reason = ({ error, pending }) => (error ? t(`err_${error}`) : t('syncPartial', { n: pending }));
+
+  /**
+   * Thanh đồng bộ ở đầu trang. refresh: tải lại dữ liệu của trang; idle: có được tự đồng bộ lúc này không;
+   * onChange: vẽ lại phần thân có nút đồng bộ.
+   */
+  function syncBar({ refresh, idle, onChange }) {
+    let info = null;
+    let syncing = false;
+    let note = null;
+    const broken = () => (info?.sources || []).filter((source) => source.status === 'error' || source.status === 'partial');
+
+    /** Các nguồn cùng một lý do thì gộp lại: "Prompt iOS, Code chung: ...". */
+    function grouped() {
+      const byReason = new Map();
+      for (const source of broken()) byReason.set(reason(source), [...(byReason.get(reason(source)) || []), t(`source_${source.key}`)]);
+      return [...byReason].map(([why, names]) => `${names.join(', ')}: ${why}`).join(' · ');
+    }
+
+    function draw() {
+      const synced = (info?.sources || []).filter((source) => source.syncedAt);
+      const add = (name) => info.sources.filter((source) => source.kind === 'prompts').reduce((total, source) => total + source[name], 0);
+      $('syncText').textContent = !info ? '' : !synced.length ? t('syncNever')
+        : t('syncLine', { t: clock(Math.max(...synced.map((source) => source.syncedAt))), i: number(add('inserted')), u: number(add('updated')), s: number(add('skipped')) });
+      const alert = syncing ? '' : note ? t(note) : grouped()
+        || (info && !info.syncReady ? t('err_missing_secret') : '');
+      $('syncAlert').textContent = alert;
+      $('syncAlert').title = alert;
+      $('syncAlert').hidden = !alert;
+      $('syncNow').textContent = t(syncing ? 'syncing' : 'syncNow');
+      $('syncNow').disabled = syncing || !info?.syncReady;
+      $('syncRetry').hidden = syncing || !broken().length;
+    }
+    /** sources bỏ trống là cả ba nguồn. Lỗi của từng nguồn lấy từ trạng thái server vừa ghi. */
+    async function run(sources, auto = false) {
+      if (syncing) return;
+      syncing = true;
+      note = null;
+      draw();
+      onChange();
+      try {
+        const { results } = await admin('/sync', { ...(sources ? { sources } : {}), auto });
+        if (results.every((result) => result.status === 'busy')) note = 'syncBusy';
+      } catch { note = 'syncFail'; }
+      syncing = false;
+      draw();
+      await refresh();
+    }
+    async function reset(source) {
+      note = null;
+      try { await admin('/sync/reset', { sources: [source] }); } catch { note = 'saveFail'; }
+      await refresh();
+    }
+    /** Tự đồng bộ khi trang đang mở và lần trước đã quá 5 phút. */
+    function auto() {
+      const newest = Math.max(0, ...(info?.sources || []).map((source) => source.syncedAt || 0));
+      if (info?.syncReady && !document.hidden && idle() && !broken().length && Date.now() / 1000 - newest > 300) void run(undefined, true);
+    }
+    const line = (source, last) => [t(`source_${source.key}`), el('span', { title: broken().includes(source) && reason(source) }, dot(source.status)), source.syncedAt ? clock(source.syncedAt) : t('syncNever'),
+      source.inserted, source.updated, source.skipped, ...(last ? [last(source)] : []),
+      el('span', { class: 'acts' }, el('button', { type: 'button', class: 'link', disabled: syncing || !info?.syncReady, onclick: () => run([source.key]) }, t('syncOne')),
+        broken().includes(source) ? el('button', { type: 'button', class: 'link', onclick: () => reset(source.key) }, t('syncReset')) : null)];
+
+    $('syncNow').onclick = () => run();
+    $('syncRetry').onclick = () => run(broken().map((source) => source.key));
+    setInterval(auto, 60_000);
+    return {
+      show(next) { info = next; draw(); },
+      draw,
+      auto,
+      /** Bảng trạng thái từng nguồn; waiting: cột "Chờ duyệt" nếu trang có số đó. */
+      table: (sources, waiting) => table([t('source'), t('colStatus'), t('colTime'), t('colNew'), t('colUpdated'), t('colSkipped'), ...(waiting ? [t('colWaiting')] : []), t('colAction')], sources.map((source) => line(source, waiting))),
+    };
+  }
+
+  $('signOut').onclick = async () => {
+    try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
+  };
+  Object.assign(window.SP, { admin, number, figure, table, dot, reason, syncBar });
+})();

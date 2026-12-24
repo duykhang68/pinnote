@@ -184,6 +184,9 @@ const LOGIN_CSP = [
   `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
 
+/** Trang con báo cáo đồng bộ, cùng phiên đăng nhập với trang quản trị. */
+const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
+
 /**
  * `/super-prompt-admin`: có đăng nhập và phiên riêng, không dùng phiên của `/admin-only`.
  * Chưa đăng nhập thì hiện màn đăng nhập ngay tại đây.
@@ -197,12 +200,11 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-  if (pathname !== ADMIN_PAGE) {
-    return pathname === `${ADMIN_PAGE}/` || pathname === `${ADMIN_PAGE}.html`
-      ? new Response(null, { status: 308, headers: { location: ADMIN_PAGE } })
-      : notFound(env, url);
+  if (pathname !== ADMIN_PAGE && pathname !== SYNC_REPORT_PAGE) {
+    const clean = pathname.replace(/(?:\.html|\/)$/, '');
+    return clean === ADMIN_PAGE || clean === SYNC_REPORT_PAGE ? new Response(null, { status: 308, headers: { location: clean } }) : notFound(env, url);
   }
-  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? '/site/super-prompt-admin' : '/site/sp/login', url.origin)));
+  const page = await env.ASSETS.fetch(new Request(new URL(signedIn ? `/site${pathname}` : '/site/sp/login', url.origin)));
   if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
   const headers = new Headers(page.headers);
   headers.delete('etag');

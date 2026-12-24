@@ -3,11 +3,11 @@
 
 # PinNote Architecture Sitemap (Living ASCII)
 
-Last Synced At: 2026-12-24T22:52:54.566Z
+Last Synced At: 2026-12-24T23:07:04.293Z
 Sync Mode: MANUAL
-Commit SHA: dbfb284a87fa
+Commit SHA: c762603d8e5b
 Scope: LOCAL + GLOBAL
-Content Hash: a1895fb20560fbc0
+Content Hash: 3ad2aebff406861b
 
 ## ASCII Sitemap
 
@@ -165,6 +165,7 @@ D1 tables (pinnotedb)
   processed_webhook_events
   prompt_dashboard_snapshots
   prompt_sources
+  prompt_sync_runs
   prompt_topics
   prompts
   rental_sessions

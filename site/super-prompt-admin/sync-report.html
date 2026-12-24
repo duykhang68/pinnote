@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sync report · Super Prompt Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/admin.css">
+</head>
+<body>
+<div class="admin" id="app">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/super-prompt-admin">Super Prompt Admin</a>
+      <div class="info">
+        <p id="syncText" role="status"></p>
+        <p id="syncAlert" class="alert" hidden></p>
+      </div>
+      <button type="button" class="btn plain" id="syncRetry" data-t="syncRetry" hidden>Retry failed</button>
+      <button type="button" class="btn" id="syncNow" data-t="syncNow">Sync now</button>
+    </div>
+  </header>
+  <nav class="tabs" data-label="manage" aria-label="Manage">
+    <div class="wrap">
+      <a href="/super-prompt-admin" data-view="prompts" data-t="viewPrompts">Prompts</a>
+      <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
+      <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+      <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
+      <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report" aria-current="page">Sync report</a>
+      <span class="push"></span>
+      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+      <button type="button" class="link" id="signOut" data-t="signOut">Sign out</button>
+    </div>
+  </nav>
+  <main class="main wrap board report" id="main"></main>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/admin-common.js"></script>
+<script src="/sp/report.js"></script>
+</body>
+</html>

@@ -55,7 +55,8 @@ async function start(): Promise<void> {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }),
     });
     if (res.ok) {
-      location.replace('/super-prompt-admin');
+      // Đăng nhập xong thì ở lại trang đang mở (trang quản trị hoặc Sync report).
+      location.reload();
       return;
     }
     if (mine === turn) show(res.status === 403 ? 'loginDenied' : 'loginFail', true);

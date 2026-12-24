@@ -23,7 +23,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
   t.mock.method(globalThis, 'fetch', async () => (jwksDown ? new Response('', { status: 500 }) : Response.json({ keys: [jwk] }, { headers: { 'cache-control': 'max-age=3600' } })));
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec('PRAGMA foreign_keys = ON');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0021_super_prompt_admin_sso', '0022_super_prompt_topics_sync', '0023_super_prompt_sync_runs']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   for (const email of admins) sqlite.prepare('INSERT INTO super_prompt_admins VALUES (?, 1)').run(await sha(email));
   const statement = (sql, values = []) => ({
     bind: (...next) => statement(sql, next),
@@ -36,7 +36,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
     PINNOTE_DB: { prepare: (sql) => statement(sql) },
     SHDAY: { fetch: async (request) => { asked.push(new URL(request.url).pathname); return Response.json({ ok: true }); } },
     ASSETS: { fetch: async (request) => {
-      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
+      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
       return new Response(name ?? 'none', { status: name ? 200 : 404, headers: { 'content-type': 'text/html' } });
     } },
   };
@@ -73,6 +73,22 @@ test('trình duyệt sạch: hiện màn đăng nhập tại chỗ, đăng nhậ
   assert.equal(inside.text, 'KHU-QUAN-TRI');
   assert.equal((await send('/super-prompt-admin/api/overview', { cookie: cookieOf(res) })).status, 200);
   assert.deepEqual(asked, [], 'không phụ thuộc /admin-only');
+});
+
+test('trang con Sync report dùng chung phiên, khách chỉ thấy màn đăng nhập', async (t) => {
+  const { send, token, signIn } = await setup(t);
+  for (const cookie of ['', `sp_admin_session=${'0'.repeat(64)}`]) {
+    const guest = await send('/super-prompt-admin/sync-report', { cookie });
+    assert.deepEqual([guest.status, guest.text], [401, 'MAN-DANG-NHAP']);
+    assert.equal((await send('/super-prompt-admin/api/sync-report', { cookie })).status, 401);
+  }
+  const cookie = cookieOf(await signIn(await token()));
+  const inside = await send('/super-prompt-admin/sync-report', { cookie });
+  assert.deepEqual([inside.status, inside.text], [200, 'BAO-CAO']);
+  assert.match(inside.headers.get('cache-control'), /no-store/);
+  assert.equal((await send('/super-prompt-admin/api/sync-report', { cookie })).status, 200);
+  assert.equal((await send('/super-prompt-admin/sync-report/', { cookie })).headers.get('location'), '/super-prompt-admin/sync-report');
+  assert.equal((await send('/super-prompt-admin/khac', { cookie })).status, 404);
 });
 
 test('token sai ở bất kỳ điểm nào đều bị từ chối', async (t) => {
@@ -155,6 +171,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
   assert.equal(window.SP.t('khong-co'), 'khong-co');
   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
 });
