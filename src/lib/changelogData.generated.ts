@@ -6,9 +6,95 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-24T17:50:33.701Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-24T18:06:54.428Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-039ccdc",
+  "version": "v2026.12.25.4+542.039ccdc",
+  "publicVersion": "v2026.12.25.4",
+  "releaseDate": "2026-12-25",
+  "recordedAtLabel": "2026-12-25 01:06:54 GMT+7",
+  "recordedAtIso": "2026-12-24T18:06:54.389Z",
+  "sha": "039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a",
+  "shortSha": "039ccdc",
+  "ordinal": 542,
+  "runId": "51640466951",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/51640466951",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 7,
+  "additions": 824,
+  "deletions": 17,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "039ccdc",
+    "type": "feat",
+    "scope": "gateway",
+    "label": "sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "0e828db",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 5d32eb6 [PRM-610] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 35,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 435,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "tests/adminOnly.test.mjs",
+    "additions": 114,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/adminOnly.ts",
+    "additions": 81,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/adminOnlyPages.ts",
+    "additions": 24,
+    "deletions": 7
+   },
+   {
+    "status": "M",
+    "path": "worker/gateway.ts",
+    "additions": 45,
+    "deletions": 8
+   }
+  ],
+  "previousSha": "5d32eb6f7801f85544a99c667fe8f53f3d2a6dce"
+ },
  {
   "id": "deploy-5d32eb6",
   "version": "v2026.12.25.3+540.5d32eb6",
@@ -22075,6 +22161,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-039ccdc",
+  "version": "v2026.12.25.4",
+  "releaseDate": "2026-12-25",
+  "titleVi": "Gateway — sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]",
+  "titleEn": "Gateway — sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]",
+  "changesVi": [
+   "Gateway — sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]"
+  ],
+  "changesEn": [
+   "Gateway — sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]"
+  ],
+  "sourceSha": "039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a",
+  "sourceShortSha": "039ccdc"
+ },
  {
   "id": "auto-5d32eb6",
   "version": "v2026.12.25.3",

@@ -99,6 +99,43 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.25.4+542.039ccdc] — 2 commits lên production
+<!-- deploy-entry sha=039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a version=v2026.12.25.4+542.039ccdc run=51640466951 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-25 01:06:54 GMT+7 (2026-12-24T18:06:54.389Z)
+- **Commit deploy:** `039ccdcfcb4b0332bf2e5772e45bdc8bca91f22a` (ordinal 542)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/51640466951 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 7 file thay đổi · +824 / −17 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `039ccdc` (gateway) sign-out button, forced SSO on /admin-only, 404 for unknown URLs [PRM-613]
+
+**docs**
+
+- `0e828db` (changelog) record successful Cloudflare deploy 5d32eb6 [PRM-610] [skip ci]
+
+Chi tiết từ body commit `039ccdc`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 35 | 0 |
+| M | `coding.md` | 435 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+| M | `tests/adminOnly.test.mjs` | 114 | 1 |
+| M | `worker/adminOnly.ts` | 81 | 0 |
+| M | `worker/adminOnlyPages.ts` | 24 | 7 |
+| M | `worker/gateway.ts` | 45 | 8 |
+
 ## [v2026.12.25.3+540.5d32eb6] — 2 commits lên production
 <!-- deploy-entry sha=5d32eb6f7801f85544a99c667fe8f53f3d2a6dce version=v2026.12.25.3+540.5d32eb6 run=51637933373 -->
 
