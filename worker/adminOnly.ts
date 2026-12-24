@@ -6,6 +6,7 @@
  * APIs so it can be unit-tested with node --test.
  */
 export const ADMIN_BASE = '/admin-only';
+export const LOGOUT_PATH = `${ADMIN_BASE}/logout`;
 export const APEX_HOST = 'shday.app';
 
 /** Đường dẫn máy móc, pháp lý và file tĩnh: luôn ở gốc, không gắn tiền tố. */
@@ -96,4 +97,84 @@ export function toAdminCookie(cookie: string): string {
 export function loginUrl(returnTo: string): string {
   const safe = isAdminPath(returnTo.split(/[?#]/)[0]) && returnTo.length <= 200 ? returnTo : ADMIN_BASE;
   return `/api/auth/google/login?mode=user&returnTo=${encodeURIComponent(safe)}`;
+}
+
+/** Cookie phiên SSO của stillhere (Orange / unified / account). */
+export const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
+
+/** stillhere ký phiên Google 30 ngày; cookie Orange chỉ có `exp`, không có `iat`. */
+const GOOGLE_SESSION_TTL = 30 * 24 * 60 * 60;
+/** Phiên admin cũ hơn mức này không mở được khu riêng, phải đăng nhập lại. */
+export const ADMIN_SESSION_MAX_AGE = 12 * 60 * 60;
+/** Khoảng chờ cho lượt quay về từ Google ở trình duyệt không gửi Sec-Fetch-Site. */
+export const FRESH_LOGIN_WINDOW = 60;
+
+function tokenPayload(token: string): Record<string, unknown> | null {
+  try {
+    const body = token.slice(0, token.lastIndexOf('.')).replace(/-/g, '+').replace(/_/g, '/');
+    const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Thời điểm đăng nhập SSO gần nhất (giây) đọc từ cookie phiên; null khi không có.
+ * Chỉ dùng để tính tuổi phiên: chữ ký và quyền admin vẫn do stillhere kiểm tra.
+ * Latest SSO sign-in time from the session cookies. Used for age only; stillhere
+ * still verifies the signature and the admin role.
+ */
+export function sessionLoginAt(cookieHeader: string): number | null {
+  let latest: number | null = null;
+  for (const part of cookieHeader.split(';')) {
+    const cut = part.indexOf('=');
+    const name = part.slice(0, cut).trim();
+    if (name !== 'orange_google_session' && name !== 'sh_unified_auth') continue;
+    const payload = tokenPayload(part.slice(cut + 1).trim());
+    const at = name === 'sh_unified_auth' ? payload?.iat : typeof payload?.exp === 'number' ? payload.exp - GOOGLE_SESSION_TTL : null;
+    if (typeof at === 'number' && (latest === null || at > latest)) latest = at;
+  }
+  return latest;
+}
+
+/**
+ * Mở thẳng `/admin-only/` (gõ URL, bookmark, link từ app khác) luôn phải đăng
+ * nhập lại dù phiên cũ còn hạn. Đi từ trong trang ra, hoặc vừa quay về từ
+ * Google, thì không hỏi lại.
+ * Opening `/admin-only/` directly always asks for SSO, even with a live session.
+ */
+export function mustSignInAgain(url: URL, headers: Headers, nowSec: number): boolean {
+  if (url.pathname !== ADMIN_BASE && url.pathname !== `${ADMIN_BASE}/`) return false;
+  if (url.searchParams.has('auth')) return true;
+  const site = headers.get('sec-fetch-site');
+  if (site !== null && site !== 'none') return false;
+  const loginAt = sessionLoginAt(headers.get('cookie') ?? '');
+  return loginAt === null || nowSec - loginAt > FRESH_LOGIN_WINDOW;
+}
+
+/**
+ * Request ở gốc có phát ra từ trang cũ trong `/admin-only` không (JS của trang cũ
+ * còn gọi đường dẫn gốc). URL gõ tay không bao giờ khớp, nên gõ sai vẫn là 404.
+ * True only for requests made by a legacy page; a typed URL never matches.
+ */
+export function isFromAdminArea(url: URL, headers: Headers): boolean {
+  if (headers.get('sec-fetch-site') === 'same-origin' && (headers.get('sec-fetch-mode') ?? 'navigate') !== 'navigate') return true;
+  try {
+    const from = new URL(headers.get('referer') ?? '');
+    return from.origin === url.origin && isAdminPath(from.pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * stillhere báo lỗi đăng nhập bằng cách chuyển về `/orangev2?auth=<mã>`, nay là
+ * 404. Trả về đích mới ở `/admin-only/`, hoặc null khi không phải lỗi đăng nhập.
+ */
+export function signInErrorUrl(location: string): string | null {
+  const match = /^\/orangev2(?:\/orangev1)?\?(.*)$/.exec(location);
+  const code = match && new URLSearchParams(match[1]).get('auth');
+  return code ? `${ADMIN_BASE}/?auth=${encodeURIComponent(code)}` : null;
 }

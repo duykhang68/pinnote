@@ -1,8 +1,8 @@
 /**
- * Ba trang HTML của `/admin-only`: đăng nhập, không có quyền, danh mục dự án.
- * The three HTML pages of `/admin-only`: sign-in, no access, project index.
+ * Các trang HTML của `/admin-only`: đăng nhập, không có quyền, lỗi đăng xuất, danh mục dự án.
+ * The HTML pages of `/admin-only`: sign-in, no access, failed sign-out, project index.
  */
-import { ADMIN_BASE, loginUrl } from './adminOnly';
+import { ADMIN_BASE, LOGOUT_PATH, loginUrl } from './adminOnly';
 
 const HEADERS: Record<string, string> = {
   'content-type': 'text/html; charset=utf-8',
@@ -25,7 +25,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(
 li a{display:block;min-height:64px;padding:10px 12px;border:1px solid #d9d9d9;color:inherit;text-decoration:none}
 li a:hover,li a:focus-visible{border-color:#1a1a1a;background:#f6f6f6}
 li span{display:block;font-size:13px;color:#666;overflow-wrap:anywhere}
-.btn{display:inline-block;padding:12px 18px;background:#1a1a1a;color:#fff;text-decoration:none}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.btn{display:inline-block;padding:12px 18px;border:0;background:#1a1a1a;color:#fff;font:inherit;text-decoration:none;cursor:pointer}
 .btn:hover,.btn:focus-visible{background:#444}`;
 
 const esc = (value: string): string =>
@@ -38,12 +39,28 @@ function page(status: number, title: string, body: string): Response {
   );
 }
 
-export function signInPage(returnTo: string): Response {
-  return page(401, 'Đăng nhập', `<h1>Khu vực riêng</h1><p>Đăng nhập bằng tài khoản quản trị để tiếp tục.</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đăng nhập bằng Google</a>`);
+/** Lời nhắn theo mã `?auth=`; mã lạ dùng câu lỗi chung, không in lại giá trị từ URL. */
+const SIGN_IN_NOTES: Record<string, string> = {
+  logged_out: 'Đã đăng xuất. Đăng nhập lại khi cần dùng.',
+  cancelled: 'Bạn đã hủy đăng nhập. Hãy thử lại khi sẵn sàng.',
+  expired: 'Lượt đăng nhập đã hết hạn. Hãy đăng nhập lại.',
+};
+
+export function signInPage(returnTo: string, auth: string | null = null): Response {
+  const note = auth === null
+    ? 'Đăng nhập bằng tài khoản quản trị để tiếp tục.'
+    : Object.hasOwn(SIGN_IN_NOTES, auth) ? SIGN_IN_NOTES[auth] : 'Chưa đăng nhập được. Hãy thử lại.';
+  return page(401, 'Đăng nhập', `<h1>Khu vực riêng</h1><p>${note}</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đăng nhập bằng Google</a>`);
 }
 
 export function deniedPage(returnTo: string): Response {
   return page(403, 'Không có quyền', `<h1>Tài khoản này không có quyền</h1><p>Hãy đăng nhập bằng tài khoản quản trị.</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đổi tài khoản Google</a>`);
+}
+
+const LOGOUT_FORM = `<form method="post" action="${LOGOUT_PATH}"><button class="btn" type="submit">Đăng xuất</button></form>`;
+
+export function logoutFailedPage(): Response {
+  return page(502, 'Chưa đăng xuất được', `<h1>Chưa đăng xuất được</h1><p>Phiên quản trị vẫn còn trên trình duyệt này. Hãy thử lại.</p>${LOGOUT_FORM}`);
 }
 
 /** Danh mục: [tên, đường dẫn cũ]. `/home` là trang chủ cũ. */
@@ -82,5 +99,5 @@ export function hubPage(): Response {
   const groups = PROJECTS.map(([title, items]) =>
     `<h2>${esc(title)}</h2><ul>${items.map(([name, path]) =>
       `<li><a href="${ADMIN_BASE}${esc(path)}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
-  return page(200, 'Admin only', `<h1>Dự án shday.app</h1><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
+  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
 }

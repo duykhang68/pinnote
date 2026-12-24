@@ -13,10 +13,11 @@
  */
 import pinnote from './index';
 import {
-  ADMIN_BASE, APEX_HOST, DEVELOPER_PORTAL, collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, renamedPath,
+  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, SHDAY_SESSION_COOKIES, collapseAdminBase,
+  isAdminPath, isFromAdminArea, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
   stripAdminBase, toAdminCookie, toAdminUrl,
 } from './adminOnly';
-import { deniedPage, hubPage, signInPage } from './adminOnlyPages';
+import { deniedPage, hubPage, logoutFailedPage, signInPage } from './adminOnlyPages';
 
 /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
 interface RewriterElement {
@@ -70,9 +71,6 @@ const PINNOTE_API = new Set([
  */
 const PINNOTE_ORANGE_ALIASES = new Set(['/orangev2/api/architecture', '/orangev2/api/architecture/sync']);
 
-/** Cookie phiên SSO của stillhere (Orange / unified / account). */
-const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
-
 /**
  * Namespace `/api/auth` dùng chung hai hệ SSO: PinNote xác thực bằng Bearer
  * Firebase, stillhere bằng cookie phiên. Quy tắc: OAuth/password/logout luôn của
@@ -103,14 +101,19 @@ function apexRedirect(url: URL): Response | null {
 
 type AdminState = 'admin' | 'guest' | 'denied';
 
+const nowSec = (): number => Math.floor(Date.now() / 1000);
+
 /**
  * Hỏi stillhere xem cookie này có phải admin không: 200 + ok là admin, 401 là
  * chưa đăng nhập, mọi trường hợp khác (404, 403, 5xx, lỗi mạng) là từ chối.
+ * Phiên SSO quá ADMIN_SESSION_MAX_AGE được coi như chưa đăng nhập.
  * Fail closed: only an explicit 200 `{ ok: true }` opens the private area.
  */
 async function adminState(request: Request, env: GatewayEnv): Promise<AdminState> {
   const cookie = request.headers.get('cookie') ?? '';
   if (!SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`))) return 'guest';
+  const loginAt = sessionLoginAt(cookie);
+  if (loginAt === null || nowSec() - loginAt > ADMIN_SESSION_MAX_AGE) return 'guest';
   if (!env.SHDAY) return 'denied';
   try {
     const res = await env.SHDAY.fetch(
@@ -126,6 +129,30 @@ async function adminState(request: Request, env: GatewayEnv): Promise<AdminState
   } catch {
     return 'denied';
   }
+}
+
+/**
+ * Nút đăng xuất: stillhere thu hồi phiên và trả lệnh xoá cookie, cổng chuyển tiếp
+ * rồi đưa về trang đăng nhập. Chỉ nhận form gửi từ chính shday.app.
+ */
+async function logout(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
+  const site = request.headers.get('sec-fetch-site');
+  const sameOrigin = site ? site === 'same-origin' : request.headers.get('origin') === url.origin;
+  if (!sameOrigin) return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
+  const headers = new Headers({ location: `${ADMIN_BASE}/?auth=logged_out`, 'cache-control': 'private, no-store' });
+  const cookie = request.headers.get('cookie') ?? '';
+  if (SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`))) {
+    try {
+      const res = await env.SHDAY!.fetch(
+        new Request(`https://${APEX_HOST}/api/auth/logout`, { method: 'POST', headers: { cookie, accept: 'application/json' } })
+      );
+      if (!res.ok) return logoutFailedPage();
+      for (const value of res.headers.getSetCookie()) headers.append('set-cookie', value);
+    } catch {
+      return logoutFailedPage();
+    }
+  }
+  return new Response(null, { status: 303, headers });
 }
 
 /** Nội dung mới: `site/<path>` trong bản build. Trả null khi không có file. */
@@ -154,7 +181,14 @@ async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
 
 /** API dùng chung ở gốc, giữ nguyên cách chia giữa PinNote và stillhere. */
 async function api(request: Request, env: GatewayEnv, ctx: unknown, pathname: string): Promise<Response> {
-  if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
+  if (isShdayAuthRequest(request, pathname)) {
+    const res = await ecosystem(request, env);
+    const retry = pathname.startsWith('/api/auth/google/') ? signInErrorUrl(res.headers.get('location') ?? '') : null;
+    if (!retry) return res;
+    const headers = new Headers(res.headers);
+    headers.set('location', retry);
+    return new Response(null, { status: res.status, headers });
+  }
   if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);
   if (!env.SHDAY) return app.fetch(request, env, ctx);
   // Namespace dùng chung: PinNote trả lời trước, 404 thì hỏi ShDay.
@@ -250,6 +284,8 @@ export default {
     }
 
     if (isAdminPath(pathname)) {
+      if (pathname === LOGOUT_PATH && request.method === 'POST') return logout(request, env, url);
+      if (mustSignInAgain(url, request.headers, nowSec())) return signInPage(`${ADMIN_BASE}/`, url.searchParams.get('auth'));
       const state = await adminState(request, env);
       if (state === 'admin') return adminArea(request, env, ctx, url);
       const returnTo = `${pathname}${url.search}`;
@@ -263,8 +299,9 @@ export default {
     if (fresh) return fresh;
     if (isSharedPath(pathname)) return ecosystem(request, env);
 
-    // Đường dẫn cũ: admin được đưa sang khu riêng (307 giữ method + body), khách nhận 404.
-    if ((await adminState(request, env)) === 'admin') {
+    // URL gõ sai là 404 với mọi người, kể cả admin. Chỉ request do trang cũ trong
+    // /admin-only phát ra mới được chuyển tiếp (307 giữ method + body).
+    if (isFromAdminArea(url, request.headers) && (await adminState(request, env)) === 'admin') {
       return new Response(null, {
         status: 307,
         headers: { location: `${ADMIN_BASE}${pathname}${url.search}`, 'cache-control': 'private, no-store' },

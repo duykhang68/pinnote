@@ -51,6 +51,441 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [a-ng-xua-t-va-ba-t-sso-khi-mo-admin-only-ngu-ng--20261225-010610-0e828db] Đăng xuất và bắt SSO khi mở /admin-only/, ngưng chuyển hướng URL sai [PRM-613]
+<!-- coding-task id=a-ng-xua-t-va-ba-t-sso-khi-mo-admin-only-ngu-ng--20261225-010610-0e828db -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 01:06:10 GMT+7 (2026-12-24T18:06:10.072Z)
+- **HEAD lúc ghi:** `0e828db99b1999a26324b0553c6f06ec3461c65e` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +264 / −16 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Sign-out button and forced SSO on /admin-only/, stop redirecting unknown URLs [PRM-613]
+- **VI:** Mở thẳng /admin-only/ luôn hiện trang đăng nhập; phiên SSO quá 12 giờ không dùng được; nút Đăng xuất xoá cookie phiên; URL sai ở gốc trả 404 với cả admin, chỉ request từ trang trong /admin-only được chuyển tiếp.
+- **EN:** Opening /admin-only/ directly always shows sign-in; SSO sessions older than 12 hours are refused; the sign-out button clears session cookies; unknown root URLs return 404 for admins too, and only requests made by pages inside /admin-only are forwarded.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `tests/adminOnly.test.mjs` | 114 | 1 |
+| M | `worker/adminOnly.ts` | 81 | 0 |
+| M | `worker/adminOnlyPages.ts` | 24 | 7 |
+| M | `worker/gateway.ts` | 45 | 8 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/tests/adminOnly.test.mjs b/tests/adminOnly.test.mjs
+index f1d09f7..f46f260 100644
+--- a/tests/adminOnly.test.mjs
++++ b/tests/adminOnly.test.mjs
+@@ -1,7 +1,9 @@
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
++import { build } from 'esbuild';
+ import {
+-  collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, stripAdminBase, toAdminCookie, toAdminUrl,
++  collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, loginUrl, renamedPath, sessionLoginAt, signInErrorUrl, stripAdminBase,
++  toAdminCookie, toAdminUrl,
+ } from '../worker/adminOnly.ts';
+ 
+ test('đường dẫn dùng chung không bị nhầm với tên gần giống', () => {
+@@ -61,3 +63,114 @@ test('tiền tố bị lặp được gộp lại', () => {
+   for (const p of ['/admin-only.', '/admin-only**.', '/admin-only/admin-only.']) assert.equal(collapseAdminBase(p), '/admin-only', p);
+   for (const p of ['/admin-only', '/admin-only/orange', '/admin-only/file.js', '/blog.', '/admin-only/admin-onlyx', '/admin-only/a/admin-only']) assert.equal(collapseAdminBase(p), null, p);
+ });
++
++const ORIGIN = 'https://shday.app';
++const now = () => Math.floor(Date.now() / 1000);
++const token = (payload) => `${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`;
++/** Cookie phiên SSO đăng nhập cách đây `age` giây. */
++const session = (age) => `sh_unified_auth=${token({ iat: now() - age, name: 'Nguyễn' })}`;
++
++/** Chạy gateway thật với stillhere và ASSETS giả lập. */
++async function gateway({ isAdmin = true, logoutStatus = 200, callbackTo = '/admin-only/' } = {}) {
++  const out = await build({
++    entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent',
++  });
++  const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
++  const calls = [];
++  const SHDAY = {
++    async fetch(request) {
++      const { pathname } = new URL(request.url);
++      calls.push(`${request.method} ${pathname}`);
++      if (pathname === '/api/admin/source-backup/status') return Response.json({ ok: isAdmin }, { status: isAdmin ? 200 : 401 });
++      if (pathname === '/api/auth/google/callback') return new Response(null, { status: 303, headers: { location: callbackTo } });
++      if (pathname !== '/api/auth/logout') return new Response('stillhere');
++      const headers = new Headers();
++      headers.append('set-cookie', 'sh_unified_auth=; Path=/; Max-Age=0');
++      headers.append('set-cookie', 'orange_google_session=; Path=/; Max-Age=0');
++      return new Response('{}', { status: logoutStatus, headers });
++    },
++  };
++  const env = { SHDAY, ASSETS: { fetch: async () => new Response('none', { status: 404 }) } };
++  const send = (path, headers = {}, method = 'GET') => worker.fetch(new Request(ORIGIN + path, { method, headers }), env, {});
++  return { send, calls };
++}
++const typed = { 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' };
++const inside = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'navigate' };
++const fromGoogle = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' };
++
++test('đọc thời điểm đăng nhập từ cookie phiên', () => {
++  assert.equal(sessionLoginAt(`a=1; sh_unified_auth=${token({ iat: 500, name: 'Đỗ' })}`), 500);
++  assert.equal(sessionLoginAt(`orange_google_session=${token({ exp: 30 * 86400 + 700 })}`), 700);
++  for (const c of ['', 'sh_unified_auth=', 'sh_unified_auth=%%.x', 'sh_account=abc', `sh_unified_auth=${token({ iat: '5' })}`]) assert.equal(sessionLoginAt(c), null, c);
++});
++
++test('mở thẳng /admin-only/ luôn hiện trang đăng nhập dù phiên cũ còn hạn', async () => {
++  const { send } = await gateway();
++  for (const path of ['/admin-only', '/admin-only/']) {
++    assert.equal((await send(path, { ...typed, cookie: session(600) })).status, 401, path);
++    assert.equal((await send(path, { cookie: session(600) })).status, 401, `${path} không có Sec-Fetch`);
++    assert.equal((await send(path, { ...inside, cookie: session(600) })).status, 200, `${path} đi từ trong trang`);
++  }
++  const back = await send('/admin-only/', { ...fromGoogle, cookie: session(2) });
++  assert.equal(back.status, 200);
++  assert.match(await back.text(), /action="\/admin-only\/logout"/);
++  assert.equal((await send('/admin-only/', { cookie: session(2) })).status, 200);
++});
++
++test('phiên quá 12 giờ, phiên không rõ tuổi và tài khoản thường không vào được', async () => {
++  const { send } = await gateway();
++  for (const path of ['/admin-only/', '/admin-only/orange']) {
++    assert.equal((await send(path, { ...inside, cookie: session(13 * 3600) })).status, 401, path);
++    assert.equal((await send(path, { ...inside, cookie: 'sh_account=abc' })).status, 401, path);
++  }
++  const user = await gateway({ isAdmin: false });
++  assert.equal((await user.send('/admin-only/', { ...inside, cookie: session(5) })).status, 401);
++});
++
++test('URL sai là 404 với cả admin, không chuyển sang /admin-only', async () => {
++  const { send } = await gateway();
++  for (const path of ['/khong-co', '/orange', '/abc/xyz.html']) {
++    const res = await send(path, { ...typed, cookie: session(5) });
++    assert.equal(res.status, 404, path);
++    assert.equal(res.headers.get('location'), null, path);
++    assert.equal((await send(path, { ...inside, referer: `${ORIGIN}/`, cookie: session(5) })).status, 404, path);
++  }
++});
++
++test('trang cũ trong /admin-only vẫn gọi được đường dẫn gốc', async () => {
++  const { send } = await gateway();
++  const call = { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' };
++  const res = await send('/orangev2/api/x?a=1', { ...call, cookie: session(5) }, 'POST');
++  assert.equal(res.status, 307);
++  assert.equal(res.headers.get('location'), '/admin-only/orangev2/api/x?a=1');
++  assert.equal((await send('/orange', { ...inside, referer: `${ORIGIN}/admin-only/chill`, cookie: session(5) })).status, 307);
++  assert.equal((await send('/orange', { ...fromGoogle, referer: 'https://evil.com/admin-only/', cookie: session(5) })).status, 404);
++  assert.equal((await send('/orangev2/api/x', call)).status, 404);
++});
++
++test('đăng xuất xoá cookie phiên và về trang đăng nhập', async () => {
++  const { send, calls } = await gateway();
++  const res = await send('/admin-only/logout', { ...inside, cookie: session(600) }, 'POST');
++  assert.equal(res.status, 303);
++  assert.equal(res.headers.get('location'), '/admin-only/?auth=logged_out');
++  assert.equal(res.headers.getSetCookie().length, 2);
++  assert.deepEqual(calls, ['POST /api/auth/logout']);
++  const page = await send('/admin-only/?auth=logged_out', { ...inside, cookie: session(5) });
++  assert.equal(page.status, 401);
++  assert.match(await page.text(), /Đã đăng xuất/);
++  assert.equal((await send('/admin-only/logout', { ...fromGoogle, cookie: session(5) }, 'POST')).status, 403);
++  assert.equal((await send('/admin-only/logout', { cookie: session(5) }, 'POST')).status, 403);
++  const broken = await gateway({ logoutStatus: 500 });
++  assert.equal((await broken.send('/admin-only/logout', { ...inside, cookie: session(5) }, 'POST')).status, 502);
++});
++
++test('hủy hoặc lỗi đăng nhập Google quay về trang đăng nhập, không rơi vào 404', async () => {
++  assert.equal(signInErrorUrl('/orangev2?auth=cancelled'), '/admin-only/?auth=cancelled');
++  for (const v of ['', '/admin-only/', '/orangev2', '/orangev2x?auth=a', 'https://evil.com/orangev2?auth=a']) assert.equal(signInErrorUrl(v), null, v);
++  const { send } = await gateway({ callbackTo: '/orangev2?auth=cancelled' });
++  assert.equal((await send('/api/auth/google/callback?error=access_denied')).headers.get('location'), '/admin-only/?auth=cancelled');
++  const strange = await send('/admin-only/?auth=<b>constructor', { ...inside, cookie: session(5) });
++  assert.doesNotMatch(await strange.text(), /<b>/);
++  const ok = await gateway();
++  assert.equal((await ok.send('/api/auth/google/callback?code=x')).headers.get('location'), '/admin-only/');
++});
+diff --git a/worker/adminOnly.ts b/worker/adminOnly.ts
+index 6d517fd..91e7518 100644
+--- a/worker/adminOnly.ts
++++ b/worker/adminOnly.ts
+@@ -6,6 +6,7 @@
+  * APIs so it can be unit-tested with node --test.
+  */
+ export const ADMIN_BASE = '/admin-only';
++export const LOGOUT_PATH = `${ADMIN_BASE}/logout`;
+ export const APEX_HOST = 'shday.app';
+ 
+ /** Đường dẫn máy móc, pháp lý và file tĩnh: luôn ở gốc, không gắn tiền tố. */
+@@ -97,3 +98,83 @@ export function loginUrl(returnTo: string): string {
+   const safe = isAdminPath(returnTo.split(/[?#]/)[0]) && returnTo.length <= 200 ? returnTo : ADMIN_BASE;
+   return `/api/auth/google/login?mode=user&returnTo=${encodeURIComponent(safe)}`;
+ }
++
++/** Cookie phiên SSO của stillhere (Orange / unified / account). */
++export const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
++
++/** stillhere ký phiên Google 30 ngày; cookie Orange chỉ có `exp`, không có `iat`. */
++const GOOGLE_SESSION_TTL = 30 * 24 * 60 * 60;
++/** Phiên admin cũ hơn mức này không mở được khu riêng, phải đăng nhập lại. */
++export const ADMIN_SESSION_MAX_AGE = 12 * 60 * 60;
++/** Khoảng chờ cho lượt quay về từ Google ở trình duyệt không gửi Sec-Fetch-Site. */
++export const FRESH_LOGIN_WINDOW = 60;
++
++function tokenPayload(token: string): Record<string, unknown> | null {
++  try {
++    const body = token.slice(0, token.lastIndexOf('.')).replace(/-/g, '+').replace(/_/g, '/');
++    const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
++    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
++    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * Thời điểm đăng nhập SSO gần nhất (giây) đọc từ cookie phiên; null khi không có.
++ * Chỉ dùng để tính tuổi phiên: chữ ký và quyền admin vẫn do stillhere kiểm tra.
++ * Latest SSO sign-in time from the session cookies. Used for age only; stillhere
++ * still verifies the signature and the admin role.
++ */
++export function sessionLoginAt(cookieHeader: string): number | null {
++  let latest: number | null = null;
++  for (const part of cookieHeader.split(';')) {
++    const cut = part.indexOf('=');
++    const name = part.slice(0, cut).trim();
++    if (name !== 'orange_google_session' && name !== 'sh_unified_auth') continue;
++    const payload = tokenPayload(part.slice(cut + 1).trim());
++    const at = name === 'sh_unified_auth' ? payload?.iat : typeof payload?.exp === 'number' ? payload.exp - GOOGLE_SESSION_TTL : null;
++    if (typeof at === 'number' && (latest === null || at > latest)) latest = at;
++  }
++  return latest;
++}
++
++/**
++ * Mở thẳng `/admin-only/` (gõ URL, bookmark, link từ app khác) luôn phải đăng
++ * nhập lại dù phiên cũ còn hạn. Đi từ trong trang ra, hoặc vừa quay về từ
++ * Google, thì không hỏi lại.
++ * Opening `/admin-only/` directly always asks for SSO, even with a live session.
++ */
++export function mustSignInAgain(url: URL, headers: Headers, nowSec: number): boolean {
++  if (url.pathname !== ADMIN_BASE && url.pathname !== `${ADMIN_BASE}/`) return false;
++  if (url.searchParams.has('auth')) return true;
++  const site = headers.get('sec-fetch-site');
++  if (site !== null && site !== 'none') return false;
++  const loginAt = sessionLoginAt(headers.get('cookie') ?? '');
++  return loginAt === null || nowSec - loginAt > FRESH_LOGIN_WINDOW;
++}
++
++/**
++ * Request ở gốc có phát ra từ trang cũ trong `/admin-only` không (JS của trang cũ
++ * còn gọi đường dẫn gốc). URL gõ tay không bao giờ khớp, nên gõ sai vẫn là 404.
++ * True only for requests made by a legacy page; a typed URL never matches.
++ */
++export function isFromAdminArea(url: URL, headers: Headers): boolean {
++  if (headers.get('sec-fetch-site') === 'same-origin' && (headers.get('sec-fetch-mode') ?? 'navigate') !== 'navigate') return true;
++  try {
++    const from = new URL(headers.get('referer') ?? '');
++    return from.origin === url.origin && isAdminPath(from.pathname);
++  } catch {
++    return false;
++  }
++}
++
++/**
++ * stillhere báo lỗi đăng nhập bằng cách chuyển về `/orangev2?auth=<mã>`, nay là
++ * 404. Trả về đích mới ở `/admin-only/`, hoặc null khi không phải lỗi đăng nhập.
++ */
++export function signInErrorUrl(location: string): string | null {
++  const match = /^\/orangev2(?:\/orangev1)?\?(.*)$/.exec(location);
++  const code = match && new URLSearchParams(match[1]).get('auth');
++  return code ? `${ADMIN_BASE}/?auth=${encodeURIComponent(code)}` : null;
++}
+diff --git a/worker/adminOnlyPages.ts b/worker/adminOnlyPages.ts
+index 4cf4f8d..71596f6 100644
+--- a/worker/adminOnlyPages.ts
++++ b/worker/adminOnlyPages.ts
+@@ -1,8 +1,8 @@
+ /**
+- * Ba trang HTML của `/admin-only`: đăng nhập, không có quyền, danh mục dự án.
+- * The three HTML pages of `/admin-only`: sign-in, no access, project index.
++ * Các trang HTML của `/admin-only`: đăng nhập, không có quyền, lỗi đăng xuất, danh mục dự án.
++ * The HTML pages of `/admin-only`: sign-in, no access, failed sign-out, project index.
+  */
+-import { ADMIN_BASE, loginUrl } from './adminOnly';
++import { ADMIN_BASE, LOGOUT_PATH, loginUrl } from './adminOnly';
+ 
+ const HEADERS: Record<string, string> = {
+   'content-type': 'text/html; charset=utf-8',
+@@ -25,7 +25,8 @@ ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(
+ li a{display:block;min-height:64px;padding:10px 12px;border:1px solid #d9d9d9;color:inherit;text-decoration:none}
+ li a:hover,li a:focus-visible{border-color:#1a1a1a;background:#f6f6f6}
+ li span{display:block;font-size:13px;color:#666;overflow-wrap:anywhere}
+-.btn{display:inline-block;padding:12px 18px;background:#1a1a1a;color:#fff;text-decoration:none}
++.top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
++.btn{display:inline-block;padding:12px 18px;border:0;background:#1a1a1a;color:#fff;font:inherit;text-decoration:none;cursor:pointer}
+ .btn:hover,.btn:focus-visible{background:#444}`;
+ 
+ const esc = (value: string): string =>
+@@ -38,14 +39,30 @@ function page(status: number, title: string, body: string): Response {
+   );
+ }
+ 
+-export function signInPage(returnTo: string): Response {
+-  return page(401, 'Đăng nhập', `<h1>Khu vực riêng</h1><p>Đăng nhập bằng tài khoản quản trị để tiếp tục.</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đăng nhập bằng Google</a>`);
++/** Lời nhắn theo mã `?auth=`; mã lạ dùng câu lỗi chung, không in lại giá trị từ URL. */
++const SIGN_IN_NOTES: Record<string, string> = {
++  logged_out: 'Đã đăng xuất. Đăng nhập lại khi cần dùng.',
++  cancelled: 'Bạn đã hủy đăng nhập. Hãy thử lại khi sẵn sàng.',
++  expired: 'Lượt đăng nhập đã hết hạn. Hãy đăng nhập lại.',
++};
++
++export function signInPage(returnTo: string, auth: string | null = null): Response {
++  const note = auth === null
++    ? 'Đăng nhập bằng tài khoản quản trị để tiếp tục.'
++    : Object.hasOwn(SIGN_IN_NOTES, auth) ? SIGN_IN_NOTES[auth] : 'Chưa đăng nhập được. Hãy thử lại.';
++  return page(401, 'Đăng nhập', `<h1>Khu vực riêng</h1><p>${note}</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đăng nhập bằng Google</a>`);
+ }
+ 
+ export function deniedPage(returnTo: string): Response {
+   return page(403, 'Không có quyền', `<h1>Tài khoản này không có quyền</h1><p>Hãy đăng nhập bằng tài khoản quản trị.</p><a class="btn" href="${esc(loginUrl(returnTo))}">Đổi tài khoản Google</a>`);
+ }
+ 
++const LOGOUT_FORM = `<form method="post" action="${LOGOUT_PATH}"><button class="btn" type="submit">Đăng xuất</button></form>`;
++
++export function logoutFailedPage(): Response {
++  return page(502, 'Chưa đăng xuất được', `<h1>Chưa đăng xuất được</h1><p>Phiên quản trị vẫn còn trên trình duyệt này. Hãy thử lại.</p>${LOGOUT_FORM}`);
++}
++
+ /** Danh mục: [tên, đường dẫn cũ]. `/home` là trang chủ cũ. */
+ export const PROJECTS: ReadonlyArray<readonly [string, ReadonlyArray<readonly [string, string]>]> = [
+   ['Quản trị', [
+@@ -82,5 +99,5 @@ export function hubPage(): Response {
+   const groups = PROJECTS.map(([title, items]) =>
+     `<h2>${esc(title)}</h2><ul>${items.map(([name, path]) =>
+       `<li><a href="${ADMIN_BASE}${esc(path)}">${esc(name)}<span>${esc(path)}</span></a></li>`).join('')}</ul>`).join('');
+-  return page(200, 'Admin only', `<h1>Dự án shday.app</h1><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
++  return page(200, 'Admin only', `<div class="top"><h1>Dự án shday.app</h1>${LOGOUT_FORM}</div><p>Chỉ tài khoản quản trị xem được. Đường dẫn cũ nào cũng mở được bằng cách thêm ${ADMIN_BASE} ở đầu.</p>${groups}`);
+ }
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 52e7eca..899834a 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -13,10 +13,11 @@
+  */
+ import pinnote from './index';
+ import {
+-  ADMIN_BASE, APEX_HOST, DEVELOPER_PORTAL, collapseAdminBase, isAdminPath, isPinnotePage, isSharedPath, renamedPath,
++  ADMIN_BASE, ADMIN_SESSION_MAX_AGE, APEX_HOST, DEVELOPER_PORTAL, LOGOUT_PATH, SHDAY_SESSION_COOKIES, collapseAdminBase,
++  isAdminPath, isFromAdminArea, isPinnotePage, isSharedPath, mustSignInAgain, renamedPath, sessionLoginAt, signInErrorUrl,
+   stripAdminBase, toAdminCookie, toAdminUrl,
+ } from './adminOnly';
+-import { deniedPage, hubPage, signInPage } from './adminOnlyPages';
++import { deniedPage, hubPage, logoutFailedPage, signInPage } from './adminOnlyPages';
+ 
+ /** Kiểu tối thiểu của HTMLRewriter (runtime Cloudflare). */
+ interface RewriterElement {
+@@ -70,9 +71,6 @@ const PINNOTE_API = new Set([
+  */
+ const PINNOTE_ORANGE_ALIASES = new Set(['/orangev2/api/architecture', '/orangev2/api/architecture/sync']);
+ 
+-/** Cookie phiên SSO của stillhere (Orange / unified / account). */
+-const SHDAY_SESSION_COOKIES = ['orange_google_session', 'sh_unified_auth', 'sh_account'];
+-
+ /**
+  * Namespace `/api/auth` dùng chung hai hệ SSO: PinNote xác thực bằng Bearer
+  * Firebase, stillhere bằng cookie phiên. Quy tắc: OAuth/password/logout luôn của
+@@ -103,14 +101,19 @@ function apexRedirect(url: URL): Response | null {
+ 
+ type AdminState = 'admin' | 'guest' | 'denied';
+ 
++const nowSec = (): number => Math.floor(Date.now() / 1000);
++
+ /**
+  * Hỏi stillhere xem cookie này có phải admin không: 200 + ok là admin, 401 là
+  * chưa đăng nhập, mọi trường hợp khác (404, 403, 5xx, lỗi mạng) là từ chối.
++ * Phiên SSO quá ADMIN_SESSION_MAX_AGE được coi như chưa đăng nhập.
+  * Fail closed: only an explicit 200 `{ ok: true }` opens the private area.
+  */
+ async function adminState(request: Request, env: GatewayEnv): Promise<AdminState> {
+   const cookie = request.headers.get('cookie') ?? '';
+   if (!SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`))) return 'guest';
++  const loginAt = sessionLoginAt(cookie);
++  if (loginAt === null || nowSec() - loginAt > ADMIN_SESSION_MAX_AGE) return 'guest';
+   if (!env.SHDAY) return 'denied';
+   try {
+     const res = await env.SHDAY.fetch(
+@@ -128,6 +131,30 @@ async function adminState(request: Request, env: GatewayEnv): Promise<AdminState
+   }
+ }
+ 
++/**
++ * Nút đăng xuất: stillhere thu hồi phiên và trả lệnh xoá cookie, cổng chuyển tiếp
++ * rồi đưa về trang đăng nhập. Chỉ nhận form gửi từ chính shday.app.
++ */
++async function logout(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
++  const site = request.headers.get('sec-fetch-site');
++  const sameOrigin = site ? site === 'same-origin' : request.headers.get('origin') === url.origin;
++  if (!sameOrigin) return new Response('Forbidden', { status: 403, headers: { 'cache-control': 'no-store' } });
++  const headers = new Headers({ location: `${ADMIN_BASE}/?auth=logged_out`, 'cache-control': 'private, no-store' });
++  const cookie = request.headers.get('cookie') ?? '';
++  if (SHDAY_SESSION_COOKIES.some((name) => cookie.includes(`${name}=`))) {
++    try {
++      const res = await env.SHDAY!.fetch(
++        new Request(`https://${APEX_HOST}/api/auth/logout`, { method: 'POST', headers: { cookie, accept: 'application/json' } })
++      );
++      if (!res.ok) return logoutFailedPage();
++      for (const value of res.headers.getSetCookie()) headers.append('set-cookie', value);
++    } catch {
++      return logoutFailedPage();
++    }
++  }
++  return new Response(null, { status: 303, headers });
++}
++
+ /** Nội dung mới: `site/<path>` trong bản build. Trả null khi không có file. */
+ async function siteAsset(request: Request, env: GatewayEnv, url: URL): Promise<Response | null> {
+   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+@@ -154,7 +181,14 @@ async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
+ 
+ /** API dùng chung ở gốc, giữ nguyên cách chia giữa PinNote và stillhere. */
+ async function api(request: Request, env: GatewayEnv, ctx: unknown, pathname: string): Promise<Response> {
+-  if (isShdayAuthRequest(request, pathname)) return ecosystem(request, env);
++  if (isShdayAuthRequest(request, pathname)) {
++    const res = await ecosystem(request, env);
++    const retry = pathname.startsWith('/api/auth/google/') ? signInErrorUrl(res.headers.get('location') ?? '') : null;
++    if (!retry) return res;
++    const headers = new Headers(res.headers);
++    headers.set('location', retry);
++    return new Response(null, { status: res.status, headers });
++  }
+   if (!PINNOTE_API.has(pathname.split('/')[2] ?? '')) return ecosystem(request, env);
+   if (!env.SHDAY) return app.fetch(request, env, ctx);
+   // Namespace dùng chung: PinNote trả lời trước, 404 thì hỏi ShDay.
+@@ -250,6 +284,8 @@ export default {
+     }
+ 
+     if (isAdminPath(pathname)) {
++      if (pathname === LOGOUT_PATH && request.method === 'POST') return logout(request, env, url);
++      if (mustSignInAgain(url, request.headers, nowSec())) return signInPage(`${ADMIN_BASE}/`, url.searchParams.get('auth'));
+       const state = await adminState(request, env);
+       if (state === 'admin') return adminArea(request, env, ctx, url);
+       const returnTo = `${pathname}${url.search}`;
+@@ -263,8 +299,9 @@ export default {
+     if (fresh) return fresh;
+     if (isSharedPath(pathname)) return ecosystem(request, env);
+ 
+-    // Đường dẫn cũ: admin được đưa sang khu riêng (307 giữ method + body), khách nhận 404.
+-    if ((await adminState(request, env)) === 'admin') {
++    // URL gõ sai là 404 với mọi người, kể cả admin. Chỉ request do trang cũ trong
++    // /admin-only phát ra mới được chuyển tiếp (307 giữ method + body).
++    if (isFromAdminArea(url, request.headers) && (await adminState(request, env)) === 'admin') {
+       return new Response(null, {
+         status: 307,
+         headers: { location: `${ADMIN_BASE}${pathname}${url.search}`, 'cache-control': 'private, no-store' },
+```
+
 ## [chuye-n-du-a-n-cu-cu-a-shday-app-va-o-admin-only-20261225-004225-44d4416] Chuyển dự án cũ của shday.app vào /admin-only
 <!-- coding-task id=chuye-n-du-a-n-cu-cu-a-shday-app-va-o-admin-only-20261225-004225-44d4416 -->
 
