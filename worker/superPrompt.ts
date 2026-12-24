@@ -212,6 +212,36 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
 }
 
 /**
+ * Mở lượt thuê đã trả tiền. Câu lệnh chỉ đổi được lượt chưa mở, nên gọi lại bao nhiêu lần
+ * (webhook gửi lại, trang hỏi lại) cũng chỉ tính giờ một lần. Trả về true khi vừa mở.
+ */
+async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null, hours: number | null = null): Promise<boolean> {
+  const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.status = 'paid'), 0)";
+  const row = await db.prepare(
+    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = COALESCE(?2, hours),
+       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + CAST(COALESCE(?2, hours) * 3600 AS INTEGER)
+     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
+  ).bind(orderId, hours, nowSec(), checkoutId, productId).first();
+  return row !== null;
+}
+
+/**
+ * Webhook `order.paid` của Polar, gọi SAU khi worker/index.ts đã kiểm chữ ký. Chỉ nhận sản phẩm của
+ * Super Prompt và lượt thanh toán do trang này tạo ra; đơn khác trả false. Lỗi D1 được ném ra để Polar gửi lại.
+ */
+export async function superPromptOrderPaid(db: Database, order: Record<string, unknown>): Promise<boolean> {
+  const metadata = ((order.product as Record<string, unknown> | null | undefined)?.metadata ?? {}) as Record<string, unknown>;
+  const hours = Number(metadata.rental_hours);
+  if (metadata.app !== 'super-prompt' || !(hours > 0 && hours <= MAX_HOURS)) return false;
+  const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
+  if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
+  if (await activate(db, checkoutId, productId, orderId, hours)) return true;
+  // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
+  await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
+  return false;
+}
+
+/**
  * Hỏi Polar về các lượt thanh toán còn chờ của trình duyệt này. Giờ thuê bắt
  * đầu khi server xác nhận đã trả tiền. Bình thường không có hai lượt cùng lúc; nếu khách vẫn trả
  * được lượt thứ hai (phiên cũ trước khi có luật này) thì nối tiếp, không nuốt tiền của khách.
@@ -228,13 +258,7 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null): 
     try {
       const checkout = await polar(env, `/v1/checkouts/${encodeURIComponent(row.checkout_id)}`);
       if (checkout.status === 'succeeded' && checkout.product_id === row.product_id) {
-        const now = nowSec();
-        await db.prepare(
-          `UPDATE rental_sessions SET status = 'paid',
-             started_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)),
-             expires_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)) + CAST(hours * 3600 AS INTEGER)
-           WHERE checkout_id = ?3 AND session_hash = ?2 AND status = 'pending'`
-        ).bind(now, hash, row.checkout_id).run();
+        await activate(db, row.checkout_id, row.product_id, null);
       } else if (checkout.status === 'expired' || checkout.status === 'failed') {
         await db.prepare("UPDATE rental_sessions SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(row.checkout_id).run();
       }

@@ -51,6 +51,190 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-webhook-order-paid-mo-lu-o-t-thue-20261225-063445-4b8a923] Super Prompt: webhook order.paid mở lượt thuê
+<!-- coding-task id=super-prompt-webhook-order-paid-mo-lu-o-t-thue-20261225-063445-4b8a923 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 06:34:45 GMT+7 (2026-12-24T23:34:45.902Z)
+- **HEAD lúc ghi:** `4b8a923984509139ac217d7ca7828e8b4dcf2719` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +80 / −9 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: order.paid webhook activates the rental
+- **VI:** Webhook đã kiểm chữ ký mở lượt thuê theo metadata rental_hours, mỗi đơn chỉ tính một lần.
+- **EN:** The signed webhook activates the rental from rental_hours metadata, once per order.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `tests/superPrompt.test.mjs` | 43 | 1 |
+| M | `worker/index.ts` | 6 | 1 |
+| M | `worker/superPrompt.ts` | 31 | 7 |
+| A? | `migrations/0024_super_prompt_rental_order.sql` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index f514d20..069ad12 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
+ import { readFileSync } from 'node:fs';
+ import { DatabaseSync } from 'node:sqlite';
+ import test from 'node:test';
++import { createHmac, randomBytes } from 'node:crypto';
++import { build } from 'esbuild';
+ import { planFromProduct, superPromptApi } from '../worker/superPrompt.ts';
+ 
+ const ORIGIN = 'https://shday.app';
+@@ -15,7 +17,7 @@ const product = (over = {}) => ({
+ 
+ function database() {
+   const sqlite = new DatabaseSync(':memory:');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
+   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
+     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
+@@ -158,6 +160,46 @@ test('mỗi trình duyệt chỉ có một phiên thanh toán: mở lại trang
+   assert.equal(new Set(both.filter((res) => res.status === 200).map((res) => res.data.url)).size, 1);
+ });
+ 
++const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
++
++test('webhook order.paid qua cổng thật: mở đúng giờ, gửi lại không cộng thêm, sai chữ ký bị 403', async (t) => {
++  const { send, buy, db, pass, now } = setup(t);
++  db.sqlite.exec('CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT)');
++  const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString('base64')}`);
++  const secret = `whsec_${randomBytes(24).toString('base64')}`;
++  const env = { PINNOTE_DB: db, POLAR_WEBHOOK_SECRET: secret };
++  const hook = async (data, { id = `msg-${Math.random()}`, type = 'order.paid', key = secret } = {}) => {
++    const body = JSON.stringify({ type, data });
++    const ts = String(now());
++    const signature = `v1,${createHmac('sha256', key).update(`${id}.${ts}.${body}`).digest('base64')}`;
++    const res = await worker.fetch(new Request(`${ORIGIN}/api/v1/payments/polar/webhook`, { method: 'POST', body, headers: { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': signature } }), env, {});
++    return { status: res.status, data: await res.json() };
++  };
++  const order = await buy();
++  const paid = (over = {}) => ({ id: 'order-1', checkout_id: order.id, product_id: PLAN, product: { metadata: { app: 'super-prompt', rental_hours: '1' } }, ...over });
++  const rental = async () => (await send('/rental', { cookie: order.cookie })).data;
++
++  const forged = await hook(paid(), { key: 'whsec_sai' });
++  assert.deepEqual([forged.status, forged.data.error.code], [403, 'INVALID_SIGNATURE']);
++  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
++    assert.equal((await hook(paid(bad))).data.data.granted, false);
++  }
++  assert.equal((await hook(paid(), { type: 'order.created' })).data.data.granted, false);
++  assert.equal((await rental()).active, false);
++
++  const first = await hook(paid());
++  assert.deepEqual([first.status, first.data.data.granted], [200, true]);
++  const { expiresAt } = await rental();
++  assert.equal(expiresAt, now() + 3600);
++  pass(600);
++  assert.equal((await hook(paid())).data.data.granted, false);
++  await send('/rental/refresh', { body: {}, cookie: order.cookie });
++  assert.equal((await rental()).expiresAt, expiresAt, 'webhook gửi lại không cộng thêm giờ');
++  assert.equal(db.sqlite.prepare('SELECT order_id AS o FROM rental_sessions').get().o, 'order-1');
++  pass(3000);
++  assert.equal((await rental()).active, false);
++});
++
+ test('tỷ giá chỉ để hiển thị; tỷ giá quá cũ thì bỏ', async (t) => {
+   const { send, mode, pass } = setup(t);
+   assert.equal((await send('/catalog')).data.rate.vndPerUsd, 26045.3);
+diff --git a/worker/index.ts b/worker/index.ts
+index 8a56479..56af0ae 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -28,6 +28,7 @@
+  * otherwise a bilingual JSON 404.
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
++import { superPromptOrderPaid } from './superPrompt';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+ import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
+ import { NETLOG_CATEGORIES } from '../src/types/netlog';
+@@ -1292,7 +1293,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   if (!env.POLAR_WEBHOOK_SECRET?.trim()) return err(503, 'POLAR_WEBHOOK_NOT_CONFIGURED', 'Webhook chưa được cấu hình.', 'Webhook is not configured.');
+   const rawBody = await request.text();
+   if (!(await verifyPolarSignature(env, request, rawBody))) {
+-    return err(400, 'INVALID_WEBHOOK_SIGNATURE', 'Chữ ký webhook không hợp lệ.', 'Invalid webhook signature.');
++    return err(403, 'INVALID_SIGNATURE', 'Chữ ký webhook không hợp lệ.', 'Invalid webhook signature.');
+   }
+   const webhookId = request.headers.get('webhook-id') || '';
+   let event: { type?: string; data?: Record<string, unknown> };
+@@ -1443,6 +1444,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+       granted = false;
+     } catch { return dbFailed(); }
+   }
++  // Super Prompt hourly rental: activates the rental opened from shday.app/, never a PinNote plan.
++  if (db && eventType === 'order.paid' && !planId) {
++    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
++  }
+   // Only reached after every D1 write above succeeded (or none was needed):
+   // now it is safe to record the event as processed.
+   if (db && webhookId) {
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index a5de82c..bb06094 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -211,6 +211,36 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
+   });
+ }
+ 
++/**
++ * Mở lượt thuê đã trả tiền. Câu lệnh chỉ đổi được lượt chưa mở, nên gọi lại bao nhiêu lần
++ * (webhook gửi lại, trang hỏi lại) cũng chỉ tính giờ một lần. Trả về true khi vừa mở.
++ */
++async function activate(db: Database, checkoutId: string, productId: string, orderId: string | null, hours: number | null = null): Promise<boolean> {
++  const last = "COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = rental_sessions.session_hash AND r.status = 'paid'), 0)";
++  const row = await db.prepare(
++    `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = COALESCE(?2, hours),
++       started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + CAST(COALESCE(?2, hours) * 3600 AS INTEGER)
++     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
++  ).bind(orderId, hours, nowSec(), checkoutId, productId).first();
++  return row !== null;
++}
++
++/**
++ * Webhook `order.paid` của Polar, gọi SAU khi worker/index.ts đã kiểm chữ ký. Chỉ nhận sản phẩm của
++ * Super Prompt và lượt thanh toán do trang này tạo ra; đơn khác trả false. Lỗi D1 được ném ra để Polar gửi lại.
++ */
++export async function superPromptOrderPaid(db: Database, order: Record<string, unknown>): Promise<boolean> {
++  const metadata = ((order.product as Record<string, unknown> | null | undefined)?.metadata ?? {}) as Record<string, unknown>;
++  const hours = Number(metadata.rental_hours);
++  if (metadata.app !== 'super-prompt' || !(hours > 0 && hours <= MAX_HOURS)) return false;
++  const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
++  if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
++  if (await activate(db, checkoutId, productId, orderId, hours)) return true;
++  // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
++  await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
++  return false;
++}
++
+ /**
+  * Hỏi Polar về các lượt thanh toán còn chờ của trình duyệt này. Giờ thuê bắt
+  * đầu khi server xác nhận đã trả tiền. Bình thường không có hai lượt cùng lúc; nếu khách vẫn trả
+@@ -228,13 +258,7 @@ async function refresh(env: SuperPromptEnv, db: Database, hash: string | null):
+     try {
+       const checkout = await polar(env, `/v1/checkouts/${encodeURIComponent(row.checkout_id)}`);
+       if (checkout.status === 'succeeded' && checkout.product_id === row.product_id) {
+-        const now = nowSec();
+-        await db.prepare(
+-          `UPDATE rental_sessions SET status = 'paid',
+-             started_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)),
+-             expires_at = MAX(?1, COALESCE((SELECT MAX(r.expires_at) FROM rental_sessions r WHERE r.session_hash = ?2 AND r.status = 'paid'), 0)) + CAST(hours * 3600 AS INTEGER)
+-           WHERE checkout_id = ?3 AND session_hash = ?2 AND status = 'pending'`
+-        ).bind(now, hash, row.checkout_id).run();
++        await activate(db, row.checkout_id, row.product_id, null);
+       } else if (checkout.status === 'expired' || checkout.status === 'failed') {
+         await db.prepare("UPDATE rental_sessions SET status = 'closed' WHERE checkout_id = ? AND status = 'pending'").bind(row.checkout_id).run();
+       }
+```
+
 ## [super-prompt-thue-1-gio-50-000-kho-ng-co-ng-do-n-20261225-063240-96e01b8] Super Prompt: thuê 1 giờ 50.000 đ, không cộng dồn
 <!-- coding-task id=super-prompt-thue-1-gio-50-000-kho-ng-co-ng-do-n-20261225-063240-96e01b8 -->
 

@@ -28,6 +28,7 @@
  * otherwise a bilingual JSON 404.
  */
 import firebaseConfig from '../firebase-applet-config.json';
+import { superPromptOrderPaid } from './superPrompt';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
@@ -1292,7 +1293,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   if (!env.POLAR_WEBHOOK_SECRET?.trim()) return err(503, 'POLAR_WEBHOOK_NOT_CONFIGURED', 'Webhook chưa được cấu hình.', 'Webhook is not configured.');
   const rawBody = await request.text();
   if (!(await verifyPolarSignature(env, request, rawBody))) {
-    return err(400, 'INVALID_WEBHOOK_SIGNATURE', 'Chữ ký webhook không hợp lệ.', 'Invalid webhook signature.');
+    return err(403, 'INVALID_SIGNATURE', 'Chữ ký webhook không hợp lệ.', 'Invalid webhook signature.');
   }
   const webhookId = request.headers.get('webhook-id') || '';
   let event: { type?: string; data?: Record<string, unknown> };
@@ -1442,6 +1443,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
       }
       granted = false;
     } catch { return dbFailed(); }
+  }
+  // Super Prompt hourly rental: activates the rental opened from shday.app/, never a PinNote plan.
+  if (db && eventType === 'order.paid' && !planId) {
+    try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
   }
   // Only reached after every D1 write above succeeded (or none was needed):
   // now it is safe to record the event as processed.

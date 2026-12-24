@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { createHmac, randomBytes } from 'node:crypto';
+import { build } from 'esbuild';
 import { planFromProduct, superPromptApi } from '../worker/superPrompt.ts';
 
 const ORIGIN = 'https://shday.app';
@@ -15,7 +17,7 @@ const product = (over = {}) => ({
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
@@ -156,6 +158,46 @@ test('mỗi trình duyệt chỉ có một phiên thanh toán: mở lại trang 
   checkouts.get('co-2').status = 'expired';
   const both = await Promise.all([ask(), ask()]);
   assert.equal(new Set(both.filter((res) => res.status === 200).map((res) => res.data.url)).size, 1);
+});
+
+const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
+
+test('webhook order.paid qua cổng thật: mở đúng giờ, gửi lại không cộng thêm, sai chữ ký bị 403', async (t) => {
+  const { send, buy, db, pass, now } = setup(t);
+  db.sqlite.exec('CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT)');
+  const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString('base64')}`);
+  const secret = `whsec_${randomBytes(24).toString('base64')}`;
+  const env = { PINNOTE_DB: db, POLAR_WEBHOOK_SECRET: secret };
+  const hook = async (data, { id = `msg-${Math.random()}`, type = 'order.paid', key = secret } = {}) => {
+    const body = JSON.stringify({ type, data });
+    const ts = String(now());
+    const signature = `v1,${createHmac('sha256', key).update(`${id}.${ts}.${body}`).digest('base64')}`;
+    const res = await worker.fetch(new Request(`${ORIGIN}/api/v1/payments/polar/webhook`, { method: 'POST', body, headers: { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': signature } }), env, {});
+    return { status: res.status, data: await res.json() };
+  };
+  const order = await buy();
+  const paid = (over = {}) => ({ id: 'order-1', checkout_id: order.id, product_id: PLAN, product: { metadata: { app: 'super-prompt', rental_hours: '1' } }, ...over });
+  const rental = async () => (await send('/rental', { cookie: order.cookie })).data;
+
+  const forged = await hook(paid(), { key: 'whsec_sai' });
+  assert.deepEqual([forged.status, forged.data.error.code], [403, 'INVALID_SIGNATURE']);
+  for (const bad of [{ product: { metadata: {} } }, { product: { metadata: { app: 'super-prompt', rental_hours: '0' } } }, { product: null }, { product_id: 'khac' }, { checkout_id: 'la' }]) {
+    assert.equal((await hook(paid(bad))).data.data.granted, false);
+  }
+  assert.equal((await hook(paid(), { type: 'order.created' })).data.data.granted, false);
+  assert.equal((await rental()).active, false);
+
+  const first = await hook(paid());
+  assert.deepEqual([first.status, first.data.data.granted], [200, true]);
+  const { expiresAt } = await rental();
+  assert.equal(expiresAt, now() + 3600);
+  pass(600);
+  assert.equal((await hook(paid())).data.data.granted, false);
+  await send('/rental/refresh', { body: {}, cookie: order.cookie });
+  assert.equal((await rental()).expiresAt, expiresAt, 'webhook gửi lại không cộng thêm giờ');
+  assert.equal(db.sqlite.prepare('SELECT order_id AS o FROM rental_sessions').get().o, 'order-1');
+  pass(3000);
+  assert.equal((await rental()).active, false);
 });
 
 test('tỷ giá chỉ để hiển thị; tỷ giá quá cũ thì bỏ', async (t) => {
