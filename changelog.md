@@ -99,6 +99,53 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.25.1+536.e4ec74d] — 2 commits lên production
+<!-- deploy-entry sha=e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b version=v2026.12.25.1+536.e4ec74d run=51636784601 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-25 00:43:07 GMT+7 (2026-12-24T17:43:07.272Z)
+- **Commit deploy:** `e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b` (ordinal 536)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/51636784601 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 17 file thay đổi · +1410 / −70 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**feat**
+
+- `e4ec74d` (gateway) move legacy projects under /admin-only, serve new site at root [PRM-610]
+
+**docs**
+
+- `44d4416` (changelog) record successful Cloudflare deploy 4b0a17d [PRM-366] [skip ci]
+
+Chi tiết từ body commit `e4ec74d`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 3 |
+| M | `changelog.md` | 31 | 0 |
+| M | `coding.md` | 780 | 0 |
+| M | `package.json` | 2 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 34 | 23 |
+| A | `site/404.html` | 17 | 0 |
+| A | `site/_headers` | 14 | 0 |
+| A | `site/index.html` | 18 | 0 |
+| A | `site/robots.txt` | 4 | 0 |
+| A | `site/sitemap.xml` | 4 | 0 |
+| A | `site/sw.js` | 11 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 90 | 1 |
+| A | `tests/adminOnly.test.mjs` | 48 | 0 |
+| A | `worker/adminOnly.ts` | 86 | 0 |
+| A | `worker/adminOnlyPages.ts` | 86 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 177 | 38 |
+
 ## [v2026.12.17.5+534.4b0a17d] — 2 commits lên production
 <!-- deploy-entry sha=4b0a17d7a3028c800c3665a797e5406191a69279 version=v2026.12.17.5+534.4b0a17d run=49996929261 -->
 

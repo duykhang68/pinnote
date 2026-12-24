@@ -6,9 +6,155 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-17T07:01:57.329Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-24T17:43:07.308Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-e4ec74d",
+  "version": "v2026.12.25.1+536.e4ec74d",
+  "publicVersion": "v2026.12.25.1",
+  "releaseDate": "2026-12-25",
+  "recordedAtLabel": "2026-12-25 00:43:07 GMT+7",
+  "recordedAtIso": "2026-12-24T17:43:07.272Z",
+  "sha": "e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b",
+  "shortSha": "e4ec74d",
+  "ordinal": 536,
+  "runId": "51636784601",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/51636784601",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 17,
+  "additions": 1410,
+  "deletions": 70,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "e4ec74d",
+    "type": "feat",
+    "scope": "gateway",
+    "label": "move legacy projects under /admin-only, serve new site at root [PRM-610]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "44d4416",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 4b0a17d [PRM-366] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "architecture.md",
+    "additions": 4,
+    "deletions": 3
+   },
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 31,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "coding.md",
+    "additions": 780,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "package.json",
+    "additions": 2,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 34,
+    "deletions": 23
+   },
+   {
+    "status": "A",
+    "path": "site/404.html",
+    "additions": 17,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "site/_headers",
+    "additions": 14,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "site/index.html",
+    "additions": 18,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "site/robots.txt",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "site/sitemap.xml",
+    "additions": 4,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "site/sw.js",
+    "additions": 11,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 90,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "tests/adminOnly.test.mjs",
+    "additions": 48,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "worker/adminOnly.ts",
+    "additions": 86,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "worker/adminOnlyPages.ts",
+    "additions": 86,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/architecture.generated.ts",
+    "additions": 4,
+    "deletions": 4
+   },
+   {
+    "status": "M",
+    "path": "worker/gateway.ts",
+    "additions": 177,
+    "deletions": 38
+   }
+  ],
+  "previousSha": "4b0a17d7a3028c800c3665a797e5406191a69279"
+ },
  {
   "id": "deploy-4b0a17d",
   "version": "v2026.12.17.5+534.4b0a17d",
@@ -21775,6 +21921,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-e4ec74d",
+  "version": "v2026.12.25.1",
+  "releaseDate": "2026-12-25",
+  "titleVi": "Gateway — move legacy projects under /admin-only, serve new site at root [PRM-610]",
+  "titleEn": "Gateway — move legacy projects under /admin-only, serve new site at root [PRM-610]",
+  "changesVi": [
+   "Gateway — move legacy projects under /admin-only, serve new site at root [PRM-610]"
+  ],
+  "changesEn": [
+   "Gateway — move legacy projects under /admin-only, serve new site at root [PRM-610]"
+  ],
+  "sourceSha": "e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b",
+  "sourceShortSha": "e4ec74d"
+ },
  {
   "id": "auto-4b0a17d",
   "version": "v2026.12.17.5",
