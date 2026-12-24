@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 02:41 +07:00 | PRM-621 | /super-prompt-admin: phân loại theo Sheet, tìm kiếm, 4 trạng thái; endpoint đồng bộ delta HMAC, nút Sync ngay, mẫu Apps Script | SUCCESS — live bằng wrangler (Pages 09037d56), D1 migration 0022, 723 bản, 49/49 test; chờ chủ dự án cài secret và Apps Script | `8395711` | Claude Code |
 | 2026-12-25 02:23 +07:00 | PRM-620 | /super-prompt-admin: đăng nhập Google, cookie sp_admin_session và danh sách admin riêng, tách khỏi /admin-only | SUCCESS — live bằng wrangler (Pages b54ad29a), D1 migration 0021, 41/41 test; đăng nhập tài khoản thật cần chủ dự án kiểm tra | `7be3c4b` | Claude Code |
 | 2026-12-25 02:08 +07:00 | PRM-618 | Super Prompt: 6 bảng D1, đồng bộ Sheet đã khử dữ liệu nhạy cảm, danh sách chờ duyệt và luật che | SUCCESS — live bằng wrangler (Pages c50ada16), D1 migration 0020, 720 bản chờ duyệt, 36/36 test; chưa có SSO riêng cho trang quản trị | `40a315d` | Claude Code |
 | 2026-12-25 01:48 +07:00 | PRM-617 | Super Prompt: giao diện 3 cột phẳng, thuê prompt theo giờ, đếm ngược theo giờ server, hết giờ khóa cả API | SUCCESS — live bằng wrangler (Pages 288671e1), D1 migration 0019, 24/24 test; chưa có gói giờ và prompt, chưa mua thử thật | `ba9506d` | Claude Code |
