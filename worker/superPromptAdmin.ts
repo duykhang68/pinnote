@@ -8,6 +8,8 @@
  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
  */
 import { type Database, fail, json, nowSec } from './superPrompt.ts';
+import { accessAdmin } from './superPromptDrm.ts';
+import { usageReport } from './superPromptUsage.ts';
 import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
 import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
 
@@ -177,7 +179,7 @@ async function saveRule(db: Database, input: Record<string, unknown>): Promise<R
 }
 
 /** Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
-export async function superPromptAdminApi(request: Request, env: SyncEnv, url: URL): Promise<Response> {
+export async function superPromptAdminApi(request: Request, env: SyncEnv, url: URL, actor = 'admin'): Promise<Response> {
   const db = env.PINNOTE_DB;
   if (!db) return fail(503, 'NO_DATABASE');
   const route = url.pathname.slice(PREFIX.length);
@@ -187,6 +189,9 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
       if (route === '/prompts') return await list(db);
       if (route === '/rules') return await rules(db);
       if (route === '/sync-report') return await syncReport(db, env);
+      if (route === '/usage') return await usageReport(db);
+      const access = await accessAdmin(db, 'GET', route, {}, actor);
+      if (access) return access;
       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
     }
@@ -194,6 +199,8 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+    const access = await accessAdmin(db, 'POST', route, body, actor);
+    if (access) return access;
     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
     if (route === '/sync/reset') return await resetSync(db, body.sources);
     if (route === '/rules') return await saveRule(db, body);

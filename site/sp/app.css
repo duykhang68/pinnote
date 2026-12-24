@@ -143,3 +143,20 @@ div.item:hover { background: var(--bg); }
   .act { flex-wrap: wrap; }
 }
 @media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } .note .bar .btn { width: 118px; font-size: 14px; } .timer { padding: 0 8px; gap: 6px; } }
+
+/* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
+.note { position: relative; }
+.secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.covered .body { visibility: hidden; }
+.shade { position: absolute; inset: var(--bar) 0 0; z-index: 3; display: grid; place-items: center; background: var(--side); color: var(--muted); }
+.mark { position: absolute; inset: var(--bar) 0 0; z-index: 2; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 48px 40px; overflow: hidden; opacity: .13; pointer-events: none; }
+.mark span { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: rotate(-18deg); }
+.mark.m1 { padding: 28px 0 0 36px; }
+.mark.m2 { padding: 0 44px 32px 0; }
+.mark.m3 { padding: 16px 20px 0 0; }
+.btn.gone { visibility: hidden; }
+.policy .page > p { margin-top: 12px; }
+.policy .page a { color: #007a21; }
+.policy:not([data-ready]) { visibility: hidden; }
+a.link { margin-left: auto; }
+@media print { .secure, .mark, .page .body { display: none !important; } }

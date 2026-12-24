@@ -158,3 +158,21 @@ section + section { margin-top: 32px; }
 .result.tall { height: auto; min-height: 64px; color: var(--muted); }
 .report h1 { margin-bottom: 28px; }
 .board .kpis { margin-top: 12px; }
+
+/* DRM & Access và Smart Report. */
+.board > .kpis:first-child { margin-top: 0; }
+.find input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid #cfcfcf; background: var(--bg); }
+.board > .cards { margin-top: 12px; }
+.card.tall { height: 236px; }
+.badge.bad { background: #fdecea; color: #a3170f; }
+.facts.small { gap: 2px 16px; margin: 6px 0 0; font-size: 13px; }
+.settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.settings .btn { height: 42px; }
+.ask { width: min(480px, 100%); }
+.btn.danger { border-color: #b3261e; background: #b3261e; }
+.btn.danger:hover { border-color: #8c1d17; background: #8c1d17; }
+.btn.danger:disabled { border-color: var(--line); background: #efefef; }
+#usageBody .table th:nth-child(2), #usageBody .table td:nth-child(2) { text-align: left; }
+.table .path { display: inline-block; max-width: 420px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.figure b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .settings { grid-template-columns: minmax(0, 1fr); } .board .blank { padding: 32px 0; } }

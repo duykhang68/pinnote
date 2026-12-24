@@ -21,7 +21,8 @@ import {
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
 import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
-import { ADMIN_PAGE, adminAuthApi, hasAdminSession, isAdminPagePath } from './superPromptAuth';
+import { ADMIN_PAGE, adminActor, adminAuthApi, isAdminPagePath } from './superPromptAuth';
+import { TRACK_PATH, trackUsage } from './superPromptUsage';
 import firebaseConfig from '../firebase-applet-config.json';
 import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
 
@@ -29,6 +30,7 @@ import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from 
 interface RewriterElement {
   getAttribute(name: string): string | null;
   setAttribute(name: string, value: string): void;
+  append(content: string, options: { html: boolean }): void;
 }
 interface Rewriter {
   on(selector: string, handler: { element(el: RewriterElement): void }): Rewriter;
@@ -194,9 +196,10 @@ const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
 async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
   const { pathname } = url;
   if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
-  const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
+  const actor = await adminActor(request, env.PINNOTE_DB);
+  const signedIn = actor !== null;
   if (isSuperPromptAdminApi(pathname)) {
-    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url);
+    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url, actor);
     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
@@ -212,6 +215,13 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
   headers.set('x-robots-tag', 'noindex, nofollow');
   if (!signedIn) headers.set('content-security-policy', LOGIN_CSP);
   return new Response(request.method === 'HEAD' ? null : page.body, { status: signedIn ? 200 : 401, headers });
+}
+
+/** Trang chung ở gốc (điều khoản, trang ngắn): thêm beacon đếm lượt, không đổi nội dung hay URL. */
+function withBeacon(request: Request, res: Response): Response {
+  if (request.method !== 'GET' || res.status !== 200 || !res.headers.get('content-type')?.includes('text/html')) return res;
+  const inject = { element(el: RewriterElement): void { el.append('<script src="/sp/beacon.js" defer></script>', { html: true }); } };
+  return new HTMLRewriter().on('body', inject).transform(res);
 }
 
 async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
@@ -328,6 +338,7 @@ export default {
     if (toApex) return toApex;
 
     if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
+    if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
     if (pathname === SYNC_PATH) return superPromptSync(request, env);
     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
@@ -354,7 +365,7 @@ export default {
 
     const fresh = await siteAsset(request, env, url);
     if (fresh) return fresh;
-    if (isSharedPath(pathname)) return ecosystem(request, env);
+    if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));
 
     // URL gõ sai là 404 với mọi người, kể cả admin. Chỉ request do trang cũ trong
     // /admin-only phát ra mới được chuyển tiếp (307 giữ method + body).

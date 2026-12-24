@@ -19,7 +19,7 @@
     </div>
     <div class="own"><h2 class="group" data-t="account">Your rental</h2><ul class="nav" id="account"></ul></div>
     <div class="status"><strong id="rentState"><i class="dot"></i><span id="rentText" data-t="inactive">No active rental</span></strong><p id="rentEnd"></p></div>
-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
+    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><a class="link" href="/rental-policy" data-t="policy">Rental terms</a></div>
   </nav>
   <section class="list" aria-labelledby="listTitle">
     <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2></div>
@@ -32,10 +32,14 @@
       <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent 1h</button>
     </div>
     <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
+    <div class="mark" id="mark" aria-hidden="true" hidden></div>
+    <div class="shade" id="shade" hidden><p data-t="shaded">Hidden while this window is not in use.</p></div>
     <p class="sr" id="live" aria-live="polite"></p>
   </main>
 </div>
 <script src="/sp/common.js"></script>
+<script src="/sp/guard.js"></script>
+<script src="/sp/beacon.js"></script>
 <script src="/sp/app.js"></script>
 </body>
 </html>

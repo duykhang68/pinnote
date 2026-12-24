@@ -51,6 +51,952 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-hoa-n-tie-n-cho-ng-sao-che-p-cha-n--20261225-065530-32545d5] Super Prompt: hoàn tiền, chống sao chép, chặn IP, Smart Report
+<!-- coding-task id=super-prompt-hoa-n-tie-n-cho-ng-sao-che-p-cha-n--20261225-065530-32545d5 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 06:55:30 GMT+7 (2026-12-24T23:55:30.685Z)
+- **HEAD lúc ghi:** `32545d51f5555db614244714f2f0056d64a679c9` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 31 file · +295 / −73 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: refunds, copy protection, IP blocks, Smart Report
+- **VI:** Hoàn tiền thu hồi lượt thuê; vi phạm sao chép bị chặn có thời hạn; trang quản trị có DRM & Access và Smart Report.
+- **EN:** Refunds end the rental; copy attempts lead to a timed block; the admin page gains DRM & Access and Smart Report.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 10 | 4 |
+| M | `package.json` | 1 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 2 | 2 |
+| M | `site/index.html` | 5 | 1 |
+| M | `site/sitemap.xml` | 1 | 0 |
+| M | `site/sp/admin.css` | 18 | 0 |
+| M | `site/sp/admin.js` | 7 | 3 |
+| M | `site/sp/app.css` | 17 | 0 |
+| M | `site/sp/app.js` | 52 | 27 |
+| M | `site/sp/common.js` | 106 | 7 |
+| M | `site/super-prompt-admin.html` | 4 | 0 |
+| M | `site/super-prompt-admin/sync-report.html` | 2 | 0 |
+| M | `tests/superPrompt.test.mjs` | 2 | 2 |
+| M | `tests/superPromptAuth.test.mjs` | 1 | 1 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 15 | 4 |
+| M | `worker/index.ts` | 6 | 1 |
+| M | `worker/superPrompt.ts` | 27 | 8 |
+| M | `worker/superPromptAdmin.ts` | 8 | 1 |
+| M | `worker/superPromptAuth.ts` | 7 | 7 |
+| A? | `migrations/0025_super_prompt_drm.sql` | binary | binary |
+| A? | `migrations/0026_super_prompt_usage.sql` | binary | binary |
+| A? | `site/rental-policy.html` | binary | binary |
+| A? | `site/sp/access.js` | binary | binary |
+| A? | `site/sp/beacon.js` | binary | binary |
+| A? | `site/sp/guard.js` | binary | binary |
+| A? | `site/sp/policy.js` | binary | binary |
+| A? | `site/sp/usage.js` | binary | binary |
+| A? | `tests/superPromptAccess.test.mjs` | binary | binary |
+| A? | `worker/superPromptDrm.ts` | binary | binary |
+| A? | `worker/superPromptUsage.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index c5017ad..791fc10 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-24T23:43:44.643Z
++Last Synced At: 2026-12-24T23:53:32.489Z
+ Sync Mode: MANUAL
+-Commit SHA: 1525aa2e9574
++Commit SHA: 32545d51f555
+ Scope: LOCAL + GLOBAL
+-Content Hash: 3ad2aebff406861b
++Content Hash: 35fc2497393fe0ea
+ 
+ ## ASCII Sitemap
+ 
+@@ -148,8 +148,12 @@ D1 tables (pinnotedb)
+   academic_verifications
+   account_vaults
+   ad_spot_events
++  audit_logs
+   auth_fail_counts
++  blocked_ips
+   direct_ads_state
++  drm_settings
++  drm_violations
+   finpocket_budgets
+   finpocket_checklist
+   finpocket_hidden
+@@ -183,6 +187,8 @@ D1 tables (pinnotedb)
+   system_architecture_sync
+   ui_settings
+   ui_translations
++  usage_events
++  usage_user_route_stats
+   user_demographics
+   vkey_license_bindings
+   vkey_licenses
+@@ -221,5 +227,5 @@ Repository scripts
+   super-prompt:sync = node scripts/super-prompt-sync.mjs
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
+-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs
+ ```
+diff --git a/package.json b/package.json
+index 6014bac..1344121 100644
+--- a/package.json
++++ b/package.json
+@@ -28,7 +28,7 @@
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+     "test:admin-only": "node --test tests/adminOnly.test.mjs",
+-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs",
+     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
+   },
+   "dependencies": {
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 3995ecf..cfce502 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -247,7 +247,7 @@ if (BASE === ADMIN_BASE) {
+     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+   // không bao giờ chạy với JS hoặc CSS cũ.
+-  for (const name of ['site/index.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
++  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
+     const file = path.join(dist, name);
+     const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+       const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+diff --git a/site/index.html b/site/index.html
+index a086b5f..b2950ff 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -19,7 +19,7 @@
+     </div>
+     <div class="own"><h2 class="group" data-t="account">Your rental</h2><ul class="nav" id="account"></ul></div>
+     <div class="status"><strong id="rentState"><i class="dot"></i><span id="rentText" data-t="inactive">No active rental</span></strong><p id="rentEnd"></p></div>
+-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button></div>
++    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><a class="link" href="/rental-policy" data-t="policy">Rental terms</a></div>
+   </nav>
+   <section class="list" aria-labelledby="listTitle">
+     <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2></div>
+@@ -32,10 +32,14 @@
+       <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent 1h</button>
+     </div>
+     <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
++    <div class="mark" id="mark" aria-hidden="true" hidden></div>
++    <div class="shade" id="shade" hidden><p data-t="shaded">Hidden while this window is not in use.</p></div>
+     <p class="sr" id="live" aria-live="polite"></p>
+   </main>
+ </div>
+ <script src="/sp/common.js"></script>
++<script src="/sp/guard.js"></script>
++<script src="/sp/beacon.js"></script>
+ <script src="/sp/app.js"></script>
+ </body>
+ </html>
+diff --git a/site/sitemap.xml b/site/sitemap.xml
+index ab0161e..e91f19b 100644
+--- a/site/sitemap.xml
++++ b/site/sitemap.xml
+@@ -1,4 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+ <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+   <url><loc>https://shday.app/</loc></url>
++  <url><loc>https://shday.app/rental-policy</loc></url>
+ </urlset>
+diff --git a/site/sp/admin.css b/site/sp/admin.css
+index 7853d2c..1c4012b 100644
+--- a/site/sp/admin.css
++++ b/site/sp/admin.css
+@@ -158,3 +158,21 @@ section + section { margin-top: 32px; }
+ .result.tall { height: auto; min-height: 64px; color: var(--muted); }
+ .report h1 { margin-bottom: 28px; }
+ .board .kpis { margin-top: 12px; }
++
++/* DRM & Access và Smart Report. */
++.board > .kpis:first-child { margin-top: 0; }
++.find input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid #cfcfcf; background: var(--bg); }
++.board > .cards { margin-top: 12px; }
++.card.tall { height: 236px; }
++.badge.bad { background: #fdecea; color: #a3170f; }
++.facts.small { gap: 2px 16px; margin: 6px 0 0; font-size: 13px; }
++.settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
++.settings .btn { height: 42px; }
++.ask { width: min(480px, 100%); }
++.btn.danger { border-color: #b3261e; background: #b3261e; }
++.btn.danger:hover { border-color: #8c1d17; background: #8c1d17; }
++.btn.danger:disabled { border-color: var(--line); background: #efefef; }
++#usageBody .table th:nth-child(2), #usageBody .table td:nth-child(2) { text-align: left; }
++.table .path { display: inline-block; max-width: 420px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
++.figure b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++@media (max-width: 760px) { .settings { grid-template-columns: minmax(0, 1fr); } .board .blank { padding: 32px 0; } }
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index 8868ad0..95b6891 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -3,7 +3,7 @@
+   const { t, el, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
+-  const VIEWS = ['prompts', 'stats', 'rules', 'plans'];
++  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage'];
+   const SOURCES = ['ios', 'all_code'];
+   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
+   const PER_GROUP = 6;
+@@ -52,6 +52,7 @@
+   async function loadRows() {
+     const mine = ++turn;
+     const { view } = state;
++    if (panels[view]) { await panels[view].load(); return; }
+     if (view !== 'rules' && view !== 'plans') return;
+     Object.assign(state, { rows: null, rowsFailed: false });
+     let next = null;
+@@ -193,8 +194,8 @@
+   }
+ 
+   function renderMain() {
+-    $('main').classList.toggle('board', state.view === 'stats');
+-    $('main').replaceChildren(...{ prompts: promptGrid, stats: dashboard, rules: ruleGrid, plans: planGrid }[state.view]());
++    $('main').classList.toggle('board', state.view === 'stats' || Boolean(panels[state.view]));
++    $('main').replaceChildren(...(panels[state.view]?.view ?? { prompts: promptGrid, stats: dashboard, rules: ruleGrid, plans: planGrid }[state.view])());
+   }
+   function go(view) {
+     Object.assign(state, { view, rows: null, rowsFailed: false });
+@@ -331,6 +332,9 @@
+   };
+ 
+   // --- Khởi động ---
++  /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
++  const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
++  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView) };
+   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
+   for (const link of document.querySelectorAll('.tabs a')) {
+     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {
+diff --git a/site/sp/app.css b/site/sp/app.css
+index cd13df6..e219045 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -143,3 +143,20 @@ div.item:hover { background: var(--bg); }
+   .act { flex-wrap: wrap; }
+ }
+ @media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } .note .bar .btn { width: 118px; font-size: 14px; } .timer { padding: 0 8px; gap: 6px; } }
++
++/* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
++.note { position: relative; }
++.secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
++.covered .body { visibility: hidden; }
++.shade { position: absolute; inset: var(--bar) 0 0; z-index: 3; display: grid; place-items: center; background: var(--side); color: var(--muted); }
++.mark { position: absolute; inset: var(--bar) 0 0; z-index: 2; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 48px 40px; overflow: hidden; opacity: .13; pointer-events: none; }
++.mark span { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: rotate(-18deg); }
++.mark.m1 { padding: 28px 0 0 36px; }
++.mark.m2 { padding: 0 44px 32px 0; }
++.mark.m3 { padding: 16px 20px 0 0; }
++.btn.gone { visibility: hidden; }
++.policy .page > p { margin-top: 12px; }
++.policy .page a { color: #007a21; }
++.policy:not([data-ready]) { visibility: hidden; }
++a.link { margin-left: auto; }
++@media print { .secure, .mark, .page .body { display: none !important; } }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 86d7e17..aa716fd 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -1,14 +1,25 @@
+ /* Trang công khai: danh sách prompt, thuê theo giờ, đồng hồ đếm ngược. */
+ (() => {
+-  const { t, el, api, hours, money, clock, navButton } = window.SP;
++  const { t, el, hours, money, clock, navButton } = window.SP;
++  /** Bị chặn thì mọi API đều trả DRM_BLOCKED: xóa nội dung và chỉ hiện thông báo. */
++  const api = (...args) => window.SP.api(...args).catch((error) => {
++    if (error.message === 'DRM_BLOCKED') {
++      Object.assign(state, { blocked: error.data, detail: null, prompts: [], notice: null, rental: { active: false, history: [] } });
++      wasOpen = false;
++      render();
++    }
++    throw error;
++  });
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
+-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false };
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false, blocked: null };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+   function setRental(data) {
+     state.rental = data;
++    // Dấu do server ký, để thống kê lượt xem nhận ra người đã thuê.
++    try { if (data.track) localStorage.setItem('sp_track', data.track); else localStorage.removeItem('sp_track'); } catch { /* bị chặn thì tính là khách ẩn danh */ }
+     mark = { now: data.now, perf: performance.now(), wall: Date.now() };
+   }
+   function remaining() {
+@@ -38,8 +49,8 @@
+     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
+     $('clock').textContent = hms(left);
+     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
+-    $('clockDo').textContent = open ? '' : t('rent');
+-    $('timer').disabled = open || state.busy || !state.loaded;
++    $('clockDo').textContent = open || state.blocked ? '' : t('rent');
++    $('timer').disabled = open || state.busy || !state.loaded || Boolean(state.blocked);
+   }
+ 
+   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+@@ -47,7 +58,7 @@
+     wasOpen = false;
+     if (state.detail) { delete state.detail.prompt.body; state.detail.open = false; }
+     state.rental = { ...state.rental, active: false };
+-    state.notice = 'expired';
++    state.notice = state.rental.revoked ? 'revoked' : 'expired';
+     render();
+     void sync();
+   }
+@@ -61,10 +72,10 @@
+       if (mine !== request) return;
+       if (data.open && !isOpen()) { delete data.prompt.body; data.open = false; }
+       state.detail = data;
+-    } catch {
++    } catch (error) {
+       if (mine !== request) return;
+       state.detail = null;
+-      state.notice = 'loadFail';
++      state.notice = error.message === 'RENT_REVOKED' ? 'revoked' : 'loadFail';
+     }
+     renderNote();
+   }
+@@ -73,6 +84,7 @@
+     try {
+       const before = isOpen();
+       setRental(await api('/rental'));
++      if (state.blocked) { location.reload(); return; }
+       if (before !== isOpen() || Boolean(state.detail?.open) !== isOpen()) await loadDetail();
+     } catch { /* giữ mốc cũ: đồng hồ vẫn chạy về 0 và khóa */ }
+     render();
+@@ -81,6 +93,7 @@
+   async function select(id) {
+     state.id = id;
+     state.detail = null;
++    window.spTrack?.(id ? `/prompts/${id}` : location.pathname);
+     if (state.notice !== 'confirming') state.notice = null;
+     $('app').dataset.view = id ? 'note' : 'list';
+     const url = new URL(location.href);
+@@ -118,19 +131,6 @@
+     }
+   }
+ 
+-  let copyTimer = 0;
+-  async function copy() {
+-    const body = state.detail?.prompt.body;
+-    if (!isOpen() || !body) return;
+-    let ok = true;
+-    try { await navigator.clipboard.writeText(body); } catch { ok = false; }
+-    if (!ok) { state.notice = 'copyFail'; renderNote(); return; }
+-    $('main').textContent = t('copied');
+-    $('live').textContent = t('copied');
+-    clearTimeout(copyTimer);
+-    copyTimer = setTimeout(renderAction, 1800);
+-  }
+-
+   /** Vừa quay về từ Polar: hỏi server tới khi thanh toán được xác nhận. */
+   async function confirmPayment() {
+     const before = state.rental?.expiresAt || 0;
+@@ -174,7 +174,7 @@
+   function renderList() {
+     const box = $('list');
+     $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic ? topicName(state.prompts.find((prompt) => prompt.topic === state.topic)) : t('all');
+-    if (state.failed) { box.replaceChildren(el('p', { class: 'empty' }, t('loadFail'))); return; }
++    if (state.failed || state.blocked) { box.replaceChildren(el('p', { class: 'empty' }, t(state.blocked ? 'blockedTitle' : 'loadFail'))); return; }
+     if (!state.loaded) { box.replaceChildren(el('p', { class: 'empty' }, t('loading'))); return; }
+     if (state.view === 'history') {
+       const rows = state.rental?.history || [];
+@@ -191,10 +191,11 @@
+ 
+   function renderAction() {
+     const button = $('main');
+-    const reading = Boolean(state.detail?.prompt.body) && isOpen();
+-    button.textContent = t(reading ? 'copy' : 'rent');
+-    button.disabled = !reading && (!state.loaded || state.busy);
+-    button.onclick = reading ? copy : rent;
++    // Đang thuê thì không mua thêm được; giữ chỗ của nút để thanh trên không xê dịch.
++    button.classList.toggle('gone', isOpen());
++    button.textContent = t('rent');
++    button.disabled = isOpen() || !state.loaded || state.busy || Boolean(state.blocked);
++    button.onclick = rent;
+   }
+ 
+   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
+@@ -217,12 +218,33 @@
+     const [plan] = state.plans;
+     return [title,
+       el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
+-      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule')))].filter(Boolean);
++      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule'))),
++      el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
+   }
+ 
++  const reading = () => Boolean(state.detail?.prompt.body) && isOpen();
++  const guard = window.SP.guard({
++    area: $('noteScroll'), shade: $('shade'), mark: $('mark'), reading,
++    async send(kinds) {
++      try {
++        const { points } = await api('/drm', { events: kinds.map((kind) => ({ kind, prompt: state.id })) });
++        if (points > 0 && kinds.some((kind) => kind !== 'blur' && kind !== 'hidden')) { state.notice = 'readOnly'; renderNote(); }
++      } catch { /* mất mạng thì thôi; bị chặn đã xử lý trong api() */ }
++    },
++  });
++
+   function renderNote() {
+     const page = $('note');
+-    const notice = state.notice && el('p', { class: `notice${['expired', 'slow', 'checkoutFail', 'loadFail', 'copyFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
++    page.classList.toggle('secure', reading());
++    guard.stamp(state.detail?.mark);
++    guard.settle();
++    if (state.blocked) {
++      page.replaceChildren(el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
++        el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy'))));
++      renderAction();
++      return;
++    }
++    const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+     const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
+     if (!item) {
+       page.replaceChildren(...[el('h1', {}, t('welcome')), el('p', { class: 'lead' }, t('welcomeLead')), notice,
+@@ -249,6 +271,9 @@
+     window.SP.apply();
+     render();
+     setInterval(tick, 250);
++    setInterval(() => guard.stamp(state.detail?.mark), 15_000);
++    // Hoàn tiền hoặc thu hồi ở server phải tới trang đang mở, không chờ hết giờ.
++    setInterval(() => { if (isOpen()) void sync(); }, 30_000);
+     const params = new URLSearchParams(location.search);
+     const paid = params.has('checkout_id');
+     if (paid) {
+diff --git a/site/sp/common.js b/site/sp/common.js
+index aed143b..7972d00 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -12,9 +12,6 @@ window.SP = (() => {
+     browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
+     rent: ['Rent 1h', 'Thuê 1 giờ'],
+     oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
+-    copy: ['Copy Prompt', 'Copy Prompt'],
+-    copied: ['Copied', 'Đã copy'],
+-    copyFail: ['Could not copy. Select the text and copy it by hand.', 'Chưa copy được. Hãy bôi đen nội dung rồi copy.'],
+     left: ['left', 'còn lại'],
+     locked: ['Locked', 'Đang khóa'],
+     open: ['Open', 'Đang mở'],
+@@ -24,19 +21,42 @@ window.SP = (() => {
+     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
+     noHistory: ['No rentals in this browser yet.', 'Trình duyệt này chưa có lượt thuê nào.'],
+     welcome: ['Prompts you can rent by the hour', 'Prompt chuẩn, thuê theo giờ'],
+-    welcomeLead: ['Pay once, open every prompt, and copy what you need before the time runs out.', 'Trả một lần, mở mọi prompt và copy phần bạn cần trong thời gian thuê.'],
++    welcomeLead: ['Pay once and read every prompt for 1 hour.', 'Trả một lần, đọc mọi prompt trong 1 giờ.'],
+     how: ['How it works', 'Cách thuê'],
+     how1: ['Press Rent 1h and pay with Polar.', 'Bấm Thuê 1 giờ rồi thanh toán qua Polar.'],
+     how2: ['The countdown starts when your payment is confirmed.', 'Đồng hồ bắt đầu chạy khi thanh toán được xác nhận.'],
+     how3: ['When it reaches 00:00:00, the prompts lock again. You can rent again after that.', 'Về 00:00:00 thì prompt khóa lại. Lúc đó mới thuê tiếp được.'],
+     renting: ['Your rental is running', 'Bạn đang thuê'],
+     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
+-    planRule: ['One rental at a time, in this browser only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này.'],
++    planRule: ['One rental at a time, in this browser only. Prompts are read-only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này. Prompt chỉ để đọc.'],
++    policy: ['Rental terms', 'Điều khoản thuê'],
++    refundShort: ['Access opens as soon as you pay, so time already viewed is not refunded, even under 2 minutes. We only review refunds for a fault on our side or a duplicate payment.', 'Quyền xem mở ngay khi trả tiền nên không hoàn tiền theo thời gian đã xem, kể cả dưới 2 phút. Chỉ xét hoàn tiền khi lỗi từ phía hệ thống hoặc thanh toán trùng.'],
++    revoked: ['This rental was refunded, so access has ended. You can rent again at any time.', 'Lượt thuê này đã được hoàn tiền nên quyền xem đã kết thúc. Bạn có thể thuê lại bất cứ lúc nào.'],
++    readOnly: ['Prompts are read-only. If you keep trying to copy, print, or capture them, access will be blocked.', 'Prompt chỉ để đọc. Nếu tiếp tục sao chép, in hoặc chụp màn hình, quyền xem sẽ bị chặn.'],
++    shaded: ['Hidden while this window is not in use.', 'Nội dung tạm ẩn khi bạn rời cửa sổ này.'],
++    blockedTitle: ['Access is blocked', 'Quyền truy cập đang bị chặn'],
++    blockedText: ['There were too many attempts to copy, print, or capture a prompt. Access opens again at {t}.', 'Có quá nhiều lần sao chép, in hoặc chụp màn hình prompt. Quyền truy cập mở lại lúc {t}.'],
++    blockedCode: ['If this is a mistake, send us this code: {c}', 'Nếu có nhầm lẫn, hãy gửi cho chúng tôi mã này: {c}'],
++    polIntro: ['These terms cover the 1-hour rental on shday.app. They replace the general refund policy for this product.', 'Điều khoản này áp dụng cho gói thuê 1 giờ trên shday.app, thay cho chính sách hoàn tiền chung.'],
++    polRefund: ['Refunds', 'Hoàn tiền'],
++    polRefund1: ['The rental opens every prompt as soon as your payment is confirmed. Because access is immediate, we do not refund time you have already viewed, even if it was under 2 minutes.', 'Gói thuê mở mọi prompt ngay khi thanh toán được xác nhận. Vì quyền xem có ngay lập tức, chúng tôi không hoàn tiền theo thời gian đã xem, kể cả khi bạn xem dưới 2 phút.'],
++    polRefund2: ['We review a refund when a fault on our side stopped you from reading, or when you were charged twice.', 'Chúng tôi xét hoàn tiền khi lỗi từ phía hệ thống khiến bạn không đọc được, hoặc khi bạn bị trừ tiền hai lần.'],
++    polRefund3: ['Partial refunds are decided by a person, case by case. Nothing is refunded automatically and there is no fixed percentage.', 'Hoàn tiền một phần do người xem xét từng trường hợp. Không có hoàn tiền tự động và không có tỷ lệ cố định.'],
++    polRefund4: ['Any refund, full or partial, ends the rental right away.', 'Khi hoàn tiền, dù toàn bộ hay một phần, lượt thuê kết thúc ngay.'],
++    polContact: ['To ask for a review, send your Polar order ID to the address in', 'Để yêu cầu xem xét, hãy gửi mã đơn Polar tới địa chỉ trong'],
++    polContactLink: ['our refund page, section 4', 'trang hoàn tiền, mục 4'],
++    polCopy: ['Copying', 'Sao chép'],
++    polCopy1: ['Prompts are read-only. Copying, saving, printing, and screen capture are not allowed. Each page carries a faint mark with your rental code and the time.', 'Prompt chỉ để đọc. Không được sao chép, lưu, in hoặc chụp màn hình. Mỗi trang có chữ chìm ghi mã lượt thuê và thời gian.'],
++    polCopy2: ['Repeated attempts block your network and browser for a limited time. The rental clock keeps running, and a block is not a reason for a refund. Switching windows never counts as an attempt.', 'Vi phạm nhiều lần thì mạng và trình duyệt của bạn bị chặn trong một thời gian. Đồng hồ thuê vẫn chạy và việc bị chặn không phải lý do hoàn tiền. Chuyển cửa sổ không bao giờ bị tính là vi phạm.'],
++    polData: ['What we record', 'Dữ liệu được ghi lại'],
++    polData1: ['We count page views on shday.app: the page, the site you came from, how long you stayed, and a code for your browser. We drop everything after ? or # in the address, and we do not sell or share this data.', 'Chúng tôi đếm lượt xem trang trên shday.app: trang nào, đến từ trang nào, xem bao lâu và một mã của trình duyệt. Phần sau dấu ? hoặc # trong địa chỉ bị bỏ đi. Dữ liệu này không được bán hay chia sẻ.'],
++    polData2: ['Copy attempts are linked to your rental code and a scrambled form of your IP address. The IP address itself is not stored. Detailed records are deleted after 30 days.', 'Lần sao chép được gắn với mã lượt thuê và dạng đã băm của địa chỉ IP. Địa chỉ IP gốc không được lưu. Bản ghi chi tiết bị xóa sau 30 ngày.'],
++    polLaw: ['Nothing here limits rights that the law where you live gives you.', 'Điều khoản này không làm mất các quyền mà pháp luật nơi bạn sống dành cho bạn.'],
+     rateNote: ['You pay in VND. 1 USD = {r} on {d}, from', 'Thanh toán bằng VND. 1 USD = {r} ngày {d}, theo'],
+     noPlans: ['Rentals are not on sale yet.', 'Chưa mở bán gói thuê.'],
+     plansDown: ['Prices could not be loaded. Reload the page to try again.', 'Chưa tải được giá. Hãy tải lại trang.'],
+     preview: ['Preview', 'Xem trước'],
+-    lockedNote: ['Rent some time to read and copy the full prompt.', 'Thuê theo giờ để đọc và copy toàn bộ prompt.'],
++    lockedNote: ['Rent 1 hour to read the full prompt.', 'Thuê 1 giờ để đọc toàn bộ prompt.'],
+     expired: ['Your time is up, so the prompts are locked again. Rent more time to continue.', 'Đã hết giờ nên prompt đã khóa lại. Thuê thêm giờ để xem tiếp.'],
+     soon: ['Less than 10 minutes left.', 'Còn chưa tới 10 phút.'],
+     confirming: ['Confirming your payment…', 'Đang xác nhận thanh toán…'],
+@@ -48,6 +68,85 @@ window.SP = (() => {
+     hours: ['{n} hours', '{n} giờ'],
+     lang: ['Tiếng Việt', 'English'],
+     // Trang quản trị
++    access: ['DRM & Access', 'DRM & Access'],
++    usage: ['Smart Report', 'Smart Report'],
++    last24: ['Last 24 hours', '24 giờ qua'],
++    cancel: ['Cancel', 'Hủy'],
++    findButton: ['Find', 'Tìm'],
++    noFind: ['Nothing matches your search.', 'Không có gì khớp với tìm kiếm.'],
++    account2: ['Account', 'Tài khoản'],
++    kpiBlocked: ['Blocked now', 'Đang bị chặn'],
++    kpiViolations: ['Copy attempts', 'Lần vi phạm'],
++    kpiRefunded: ['Refunded rentals', 'Lượt thuê đã hoàn tiền'],
++    accessFind: ['Find by code or IP address', 'Tìm theo mã hoặc địa chỉ IP'],
++    blocksTitle: ['Blocked IP addresses', 'IP bị chặn'],
++    noBlocks: ['No IP address has been blocked.', 'Chưa có IP nào bị chặn.'],
++    blockOn: ['Blocked', 'Đang chặn'],
++    blockEnded: ['Ended', 'Đã hết hạn'],
++    blockLifted: ['Unblocked', 'Đã gỡ'],
++    blockReason: ['Reason', 'Lý do'],
++    reason_copy_limit: ['Too many copy attempts', 'Vi phạm sao chép quá ngưỡng'],
++    blockPoints: ['Points', 'Điểm vi phạm'],
++    blockAt: ['Blocked at', 'Chặn lúc'],
++    blockUntil: ['Ends at', 'Hết hạn lúc'],
++    blockLiftedAt: ['Unblocked at', 'Gỡ lúc'],
++    unblock: ['Unblock IP', 'Gỡ cấm IP'],
++    unblocked: ['IP address unblocked.', 'Đã gỡ cấm IP.'],
++    accountsTitle: ['Accounts', 'Tài khoản'],
++    accountsLead: ['An account is a browser that has opened a rental. Super Prompt has no customer sign-in.', 'Mỗi tài khoản là một trình duyệt đã mở lượt thuê. Super Prompt không có đăng nhập cho khách.'],
++    noAccounts: ['No accounts yet.', 'Chưa có tài khoản nào.'],
++    colRentals: ['Paid rentals', 'Lượt đã trả tiền'],
++    colRefunded: ['Ended early', 'Bị thu hồi'],
++    colLast: ['Last seen', 'Lần cuối'],
++    colAccess: ['Access', 'Quyền xem'],
++    delAccount: ['Delete account', 'Xóa tài khoản'],
++    delTitle: ['Delete account {c}', 'Xóa tài khoản {c}'],
++    delText: ['This ends all {n} rentals of this account and removes its usage and violation records. It cannot be undone.', 'Thao tác này kết thúc cả {n} lượt thuê của tài khoản, xóa số liệu truy cập và vi phạm. Không thể hoàn tác.'],
++    delActive: ['This customer is reading now. Their rental runs until {t}.', 'Khách này đang thuê. Lượt thuê kéo dài đến {t}.'],
++    delKeep: ['Order records stay so you can match them with Polar. Money is not refunded automatically.', 'Mã đơn hàng được giữ để đối chiếu với Polar. Tiền không tự động được hoàn.'],
++    delNext: ['Continue', 'Tiếp tục'],
++    delNow: ['Delete account', 'Xóa tài khoản'],
++    delType: ['Type {c} to confirm', 'Gõ {c} để xác nhận'],
++    delMismatch: ['The code does not match, so nothing was deleted.', 'Mã không khớp nên chưa xóa gì.'],
++    deleted: ['Account deleted.', 'Đã xóa tài khoản.'],
++    setTitle: ['Blocking limits', 'Ngưỡng chặn'],
++    setLead: ['Copy, cut, save, drag, and right-click count 1 point. Print and screen capture count 3. Switching windows counts 0.', 'Sao chép, cắt, lưu, kéo và bấm chuột phải tính 1 điểm. In và chụp màn hình tính 3 điểm. Chuyển cửa sổ tính 0 điểm.'],
++    setLimit: ['Points before a block', 'Số điểm thì chặn'],
++    setMinutes: ['Counted within (minutes)', 'Tính trong (phút)'],
++    setHours: ['Block length (hours)', 'Thời gian chặn (giờ)'],
++    setSaved: ['Limits saved.', 'Đã lưu ngưỡng.'],
++    setBad: ['Use 3 to 100 points, 1 to 1440 minutes, and 1 to 720 hours.', 'Dùng 3 đến 100 điểm, 1 đến 1440 phút và 1 đến 720 giờ.'],
++    auditTitle: ['Audit log', 'Nhật ký'],
++    noAudit: ['No actions recorded yet.', 'Chưa có thao tác nào.'],
++    auditAction: ['Action', 'Hành động'],
++    auditTarget: ['Target', 'Đối tượng'],
++    auditActor: ['By', 'Thực hiện bởi'],
++    audit_ip_blocked: ['IP blocked', 'Chặn IP'],
++    audit_ip_unblocked: ['IP unblocked', 'Gỡ cấm IP'],
++    audit_account_deleted: ['Account deleted', 'Xóa tài khoản'],
++    audit_settings_changed: ['Limits changed', 'Đổi ngưỡng chặn'],
++    audit_refund_revoked: ['Refund ended a rental', 'Hoàn tiền, thu hồi lượt thuê'],
++    audit_refund_waiting: ['Refund in progress', 'Hoàn tiền đang xử lý'],
++    audit_paid_after_revoke: ['Paid after access was removed: refund needed', 'Trả tiền sau khi bị thu hồi: cần hoàn tiền'],
++    kpiViews: ['Page views', 'Tổng lượt xem'],
++    kpiActive: ['Active accounts', 'Tài khoản hoạt động'],
++    kpiTop: ['Top page', 'Trang xem nhiều nhất'],
++    kpiToday: ['Recent views', 'Lượt xem gần đây'],
++    views: ['{n} views', '{n} lượt'],
++    usageFind: ['Find an account or link', 'Tìm tài khoản hoặc link'],
++    noUsage: ['No page views recorded yet.', 'Chưa ghi nhận lượt xem nào.'],
++    whoRenter: ['Renter', 'Khách thuê'],
++    whoVisitor: ['Visitor', 'Khách'],
++    whoRenters: ['Renters', 'Khách đã thuê'],
++    whoVisitors: ['Visitors', 'Khách ẩn danh'],
++    sortHits: ['Most views', 'Nhiều lượt nhất'],
++    sortLast: ['Latest', 'Mới nhất'],
++    sortPath: ['By link', 'Theo link'],
++    colLink: ['Link', 'Link truy cập'],
++    colViews: ['Views', 'Số lượt'],
++    colStay: ['Time spent', 'Thời gian xem'],
++    minutes: ['{n} min', '{n} phút'],
++    referrers: ['Where visitors come from', 'Khách đến từ đâu'],
+     viewPrompts: ['Prompts', 'Prompt'],
+     report: ['Sync report', 'Sync report'],
+     everything: ['All', 'Tất cả'],
+@@ -243,7 +342,7 @@ window.SP = (() => {
+       ? { cache: 'no-store' }
+       : { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+     const data = await res.json().catch(() => null);
+-    if (!res.ok || !data?.ok) throw Object.assign(new Error(data?.error || 'NETWORK'), { status: res.status });
++    if (!res.ok || !data?.ok) throw Object.assign(new Error(data?.error || 'NETWORK'), { status: res.status, data });
+     return data;
+   }
+ 
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index 0edd6c4..e523cae 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -27,6 +27,8 @@
+       <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
+       <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+       <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
++      <a href="/super-prompt-admin?view=access" data-view="access" data-t="access">DRM &amp; Access</a>
++      <a href="/super-prompt-admin?view=usage" data-view="usage" data-t="usage">Smart Report</a>
+       <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
+       <span class="push"></span>
+       <button type="button" class="link" id="compose" data-t="newPrompt">New prompt</button>
+@@ -62,6 +64,8 @@
+ </div>
+ <script src="/sp/common.js"></script>
+ <script src="/sp/admin-common.js"></script>
++<script src="/sp/access.js"></script>
++<script src="/sp/usage.js"></script>
+ <script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/site/super-prompt-admin/sync-report.html b/site/super-prompt-admin/sync-report.html
+index a989013..ef6c0a8 100644
+--- a/site/super-prompt-admin/sync-report.html
++++ b/site/super-prompt-admin/sync-report.html
+@@ -27,6 +27,8 @@
+       <a href="/super-prompt-admin?view=stats" data-view="stats" data-t="stats">Smart Dashboard</a>
+       <a href="/super-prompt-admin?view=rules" data-view="rules" data-t="rules">Masking rules</a>
+       <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
++      <a href="/super-prompt-admin?view=access" data-view="access" data-t="access">DRM &amp; Access</a>
++      <a href="/super-prompt-admin?view=usage" data-view="usage" data-t="usage">Smart Report</a>
+       <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report" aria-current="page">Sync report</a>
+       <span class="push"></span>
+       <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index b06bcdb..0ebbeca 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -17,7 +17,7 @@ const product = (over = {}) => ({
+ 
+ function database() {
+   const sqlite = new DatabaseSync(':memory:');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
+   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
+     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
+@@ -225,7 +225,7 @@ test('Polar lỗi hoặc sai sản phẩm thì không mở; lệnh ghi từ tran
+ });
+ 
+ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu mẫu', () => {
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'sp/app.js', 'sp/admin.js', 'sp/common.js']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'sp/app.js', 'sp/admin.js', 'sp/common.js', 'sp/guard.js', 'sp/beacon.js', 'sp/access.js', 'sp/usage.js', 'rental-policy.html']) {
+     const text = readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+     assert.doesNotMatch(text, /innerHTML|insertAdjacentHTML|style="/, name);
+   }
+diff --git a/tests/superPromptAuth.test.mjs b/tests/superPromptAuth.test.mjs
+index b81b422..c3d7055 100644
+--- a/tests/superPromptAuth.test.mjs
++++ b/tests/superPromptAuth.test.mjs
+@@ -171,6 +171,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
+   assert.equal(window.SP.t('khong-co'), 'khong-co');
+   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
+   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
+-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
++  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
+ });
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index cef0193..e13d5d6 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-24T23:43:44.643Z",
++  "generatedAt": "2026-12-24T23:53:32.489Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "1525aa2e9574",
+-  "contentHash": "3ad2aebff406861b"
++  "commitSha": "32545d51f555",
++  "contentHash": "35fc2497393fe0ea"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T23:43:44.643Z\nSync Mode: MANUAL\nCommit SHA: 1525aa2e9574\nScope: LOCAL + GLOBAL\nContent Hash: 3ad2aebff406861b\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  auth_fail_counts\n  direct_ads_state\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-24T23:53:32.489Z\nSync Mode: MANUAL\nCommit SHA: 32545d51f555\nScope: LOCAL + GLOBAL\nContent Hash: 35fc2497393fe0ea\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index fcf0526..29bbed2 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -21,7 +21,8 @@ import {
+ import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+ import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
+ import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
+-import { ADMIN_PAGE, adminAuthApi, hasAdminSession, isAdminPagePath } from './superPromptAuth';
++import { ADMIN_PAGE, adminActor, adminAuthApi, isAdminPagePath } from './superPromptAuth';
++import { TRACK_PATH, trackUsage } from './superPromptUsage';
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from './adminOnlyPages';
+ 
+@@ -29,6 +30,7 @@ import { deniedPage, hubPage, logoutFailedPage, oldAdminPage, signInPage } from
+ interface RewriterElement {
+   getAttribute(name: string): string | null;
+   setAttribute(name: string, value: string): void;
++  append(content: string, options: { html: boolean }): void;
+ }
+ interface Rewriter {
+   on(selector: string, handler: { element(el: RewriterElement): void }): Rewriter;
+@@ -194,9 +196,10 @@ const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
+ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
+   const { pathname } = url;
+   if (pathname.startsWith(`${ADMIN_PAGE}/auth/`)) return adminAuthApi(request, env.PINNOTE_DB, url, firebaseConfig.projectId);
+-  const signedIn = await hasAdminSession(request, env.PINNOTE_DB);
++  const actor = await adminActor(request, env.PINNOTE_DB);
++  const signedIn = actor !== null;
+   if (isSuperPromptAdminApi(pathname)) {
+-    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url);
++    if (signedIn) return superPromptAdminApi(request, { ...env, sheetsToken: () => googleSheetsAccessToken(env as unknown as Parameters<typeof googleSheetsAccessToken>[0]) }, url, actor);
+     return Response.json({ ok: false, error: 'SIGN_IN_REQUIRED' }, { status: 401, headers: { 'cache-control': 'private, no-store' } });
+   }
+   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+@@ -214,6 +217,13 @@ async function superPromptAdmin(request: Request, env: GatewayEnv, url: URL): Pr
+   return new Response(request.method === 'HEAD' ? null : page.body, { status: signedIn ? 200 : 401, headers });
+ }
+ 
++/** Trang chung ở gốc (điều khoản, trang ngắn): thêm beacon đếm lượt, không đổi nội dung hay URL. */
++function withBeacon(request: Request, res: Response): Response {
++  if (request.method !== 'GET' || res.status !== 200 || !res.headers.get('content-type')?.includes('text/html')) return res;
++  const inject = { element(el: RewriterElement): void { el.append('<script src="/sp/beacon.js" defer></script>', { html: true }); } };
++  return new HTMLRewriter().on('body', inject).transform(res);
++}
++
+ async function notFound(env: GatewayEnv, url: URL): Promise<Response> {
+   const page = await env.ASSETS.fetch(new Request(new URL('/404', url.origin)));
+   return new Response(page.ok ? page.body : 'Not found', {
+@@ -328,6 +338,7 @@ export default {
+     if (toApex) return toApex;
+ 
+     if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
++    if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
+     if (pathname === SYNC_PATH) return superPromptSync(request, env);
+     if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
+     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+@@ -354,7 +365,7 @@ export default {
+ 
+     const fresh = await siteAsset(request, env, url);
+     if (fresh) return fresh;
+-    if (isSharedPath(pathname)) return ecosystem(request, env);
++    if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));
+ 
+     // URL gõ sai là 404 với mọi người, kể cả admin. Chỉ request do trang cũ trong
+     // /admin-only phát ra mới được chuyển tiếp (307 giữ method + body).
+diff --git a/worker/index.ts b/worker/index.ts
+index 56af0ae..1e88dd0 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -29,6 +29,7 @@
+  */
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { superPromptOrderPaid } from './superPrompt';
++import { superPromptRefund } from './superPromptDrm';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+ import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
+ import { NETLOG_CATEGORIES } from '../src/types/netlog';
+@@ -1448,6 +1449,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   if (db && eventType === 'order.paid' && !planId) {
+     try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
+   }
++  let revoked = false;
++  if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
++    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data); } catch { return dbFailed(); }
++  }
+   // Only reached after every D1 write above succeeded (or none was needed):
+   // now it is safe to record the event as processed.
+   if (db && webhookId) {
+@@ -1456,7 +1461,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+         .bind(webhookId, eventType, nowIso).run();
+     } catch { return dbFailed(); }
+   }
+-  return json({ ok: true, data: { received: true, duplicate: false, granted } });
++  return json({ ok: true, data: { received: true, duplicate: false, granted, revoked } });
+ }
+ 
+ // --- Cloud note sync over D1 account_vaults (PRM-153) ---
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index f1398f9..c21c733 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -13,6 +13,9 @@
+  * Super Prompt hourly rental API. Access depends only on the server clock and
+  * `rental_sessions`; paid text never leaves the server without a live rental.
+  */
++import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
++import { trackToken } from './superPromptUsage.ts';
++
+ const PREFIX = '/api/super-prompt';
+ const COOKIE = 'sp_rental';
+ const COOKIE_MAX_AGE = 60 * 60 * 24 * 90;
+@@ -179,6 +182,14 @@ async function expiry(db: Database, hash: string | null): Promise<number> {
+   return row?.until ?? 0;
+ }
+ 
++/** Lượt gần nhất của trình duyệt này đã bị thu hồi (hoàn tiền). Mua lượt mới thì trở lại bình thường. */
++async function wasRevoked(db: Database, hash: string | null): Promise<boolean> {
++  if (!hash) return false;
++  const row = await db.prepare("SELECT revoked_at AS at FROM rental_sessions WHERE session_hash = ? AND (status = 'paid' OR revoked_at IS NOT NULL) ORDER BY created_at DESC, revoked_at IS NOT NULL LIMIT 1")
++    .bind(hash).first<{ at: number | null }>();
++  return row?.at != null;
++}
++
+ async function promptDetail(db: Database, id: string, hash: string | null): Promise<Response> {
+   const until = await expiry(db, hash);
+   const now = nowSec();
+@@ -189,7 +200,9 @@ async function promptDetail(db: Database, id: string, hash: string | null): Prom
+      FROM prompts WHERE id = ? AND publish_status = 'approved'`
+   ).bind(id).first<{ id: string; topic: string; title: string; summary: string; preview: string; body?: string }>();
+   if (!row) return fail(404, 'NOT_FOUND');
+-  return json({ ok: true, open, now, expiresAt: open ? until : null, prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
++  if (!open && (await wasRevoked(db, hash))) return fail(403, 'RENT_REVOKED');
++  // mark: mã in chìm trên nội dung, trùng với mã tài khoản trong trang quản trị.
++  return json({ ok: true, open, now, expiresAt: open ? until : null, ...(open && hash ? { mark: hash.slice(0, 8).toUpperCase() } : {}), prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
+ }
+ 
+ async function rental(db: Database, hash: string | null): Promise<Response> {
+@@ -206,6 +219,8 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
+     ok: true,
+     now,
+     active: until > now,
++    revoked: until <= now && (await wasRevoked(db, hash)),
++    ...(hash && rows.length > 0 ? { track: await trackToken(db, hash) } : {}),
+     expiresAt: until || null,
+     pending: rows.some((row) => row.status === 'pending' && now - row.created_at < PENDING_TTL),
+     history: paid.map((row) => ({ hours: row.hours, startedAt: row.started_at, expiresAt: row.expires_at })),
+@@ -221,7 +236,7 @@ async function activate(db: Database, checkoutId: string, productId: string, ord
+   const row = await db.prepare(
+     `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = ?2,
+        started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + ?2 * 3600
+-     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
++     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' AND revoked_at IS NULL RETURNING checkout_id`
+   ).bind(orderId, RENTAL_HOURS, nowSec(), checkoutId, productId).first();
+   return row !== null;
+ }
+@@ -236,6 +251,9 @@ export async function superPromptOrderPaid(db: Database, order: Record<string, u
+   const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
+   if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
+   if (await activate(db, checkoutId, productId, orderId)) return true;
++  // Trả tiền cho lượt đã bị thu hồi (tài khoản vừa bị xóa): không mở, ghi lại để admin hoàn tiền.
++  const revoked = await db.prepare('SELECT 1 AS ok FROM rental_sessions WHERE checkout_id = ? AND revoked_at IS NOT NULL AND order_id IS NULL').bind(checkoutId).first();
++  if (revoked) await audit(db, 'polar', 'paid_after_revoke', orderId);
+   // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
+   await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
+   return false;
+@@ -340,10 +358,13 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
+   const db = env.PINNOTE_DB;
+   if (!db) return fail(503, 'NO_DATABASE');
+   try {
++    const token = sessionToken(request);
++    const hash = token ? await sha256(token) : null;
++    const visitor = await visitorOf(request, db, hash);
++    const blocked = await blockedNow(db, visitor);
++    if (blocked) return blocked;
+     if (request.method === 'GET') {
+       if (route === '/catalog') return await catalog(env, db);
+-      const token = sessionToken(request);
+-      const hash = token ? await sha256(token) : null;
+       if (route === '/rental') return await rental(db, hash);
+       const prompt = /^\/prompts\/([a-z0-9][a-z0-9-]{0,79})$/.exec(route);
+       if (prompt) return await promptDetail(db, prompt[1], hash);
+@@ -353,10 +374,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
+     // Chỉ nhận lệnh ghi từ chính trang này.
+     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
+     if (route === '/checkout') return await checkout(request, env, db, url.origin);
+-    if (route === '/rental/refresh') {
+-      const token = sessionToken(request);
+-      return await refresh(env, db, token ? await sha256(token) : null);
+-    }
++    if (route === '/rental/refresh') return await refresh(env, db, hash);
++    if (route === '/drm') return await reportViolations(db, visitor, await request.json().catch(() => null), (await expiry(db, hash)) > nowSec());
+     return fail(404, 'NOT_FOUND');
+   } catch (error) {
+     console.error('[super-prompt]', error instanceof Error ? error.message : 'error');
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 8220e72..ea4d9ca 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -8,6 +8,8 @@
+  * Admin API. The gateway must confirm the `sp_admin_session` session before calling this.
+  */
+ import { type Database, fail, json, nowSec } from './superPrompt.ts';
++import { accessAdmin } from './superPromptDrm.ts';
++import { usageReport } from './superPromptUsage.ts';
+ import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
+ import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
+ 
+@@ -177,7 +179,7 @@ async function saveRule(db: Database, input: Record<string, unknown>): Promise<R
+ }
+ 
+ /** Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
+-export async function superPromptAdminApi(request: Request, env: SyncEnv, url: URL): Promise<Response> {
++export async function superPromptAdminApi(request: Request, env: SyncEnv, url: URL, actor = 'admin'): Promise<Response> {
+   const db = env.PINNOTE_DB;
+   if (!db) return fail(503, 'NO_DATABASE');
+   const route = url.pathname.slice(PREFIX.length);
+@@ -187,6 +189,9 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+       if (route === '/prompts') return await list(db);
+       if (route === '/rules') return await rules(db);
+       if (route === '/sync-report') return await syncReport(db, env);
++      if (route === '/usage') return await usageReport(db);
++      const access = await accessAdmin(db, 'GET', route, {}, actor);
++      if (access) return access;
+       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
+       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
+     }
+@@ -194,6 +199,8 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
+     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
++    const access = await accessAdmin(db, 'POST', route, body, actor);
++    if (access) return access;
+     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
+     if (route === '/sync/reset') return await resetSync(db, body.sources);
+     if (route === '/rules') return await saveRule(db, body);
+diff --git a/worker/superPromptAuth.ts b/worker/superPromptAuth.ts
+index 7fa900b..dae80c1 100644
+--- a/worker/superPromptAuth.ts
++++ b/worker/superPromptAuth.ts
+@@ -82,18 +82,18 @@ function sessionToken(request: Request): string | null {
+   return new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '')?.[1] ?? null;
+ }
+ 
+-/** Phiên còn hạn VÀ email vẫn nằm trong danh sách admin. Lỗi nào cũng là không có quyền. */
+-export async function hasAdminSession(request: Request, db: Database | undefined): Promise<boolean> {
++/** Mã ngắn của admin đang đăng nhập (phiên còn hạn VÀ email vẫn trong danh sách), để ghi nhật ký. Lỗi nào cũng là không có quyền. */
++export async function adminActor(request: Request, db: Database | undefined): Promise<string | null> {
+   const token = sessionToken(request);
+-  if (!token || !db) return false;
++  if (!token || !db) return null;
+   try {
+     const row = await db.prepare(
+-      `SELECT 1 AS ok FROM super_prompt_admin_sessions s JOIN super_prompt_admins a ON a.email_hash = s.email_hash
++      `SELECT a.email_hash AS who FROM super_prompt_admin_sessions s JOIN super_prompt_admins a ON a.email_hash = s.email_hash
+        WHERE s.token_hash = ? AND s.expires_at > ?`
+-    ).bind(await sha256(token), nowSec()).first<{ ok: number }>();
+-    return row?.ok === 1;
++    ).bind(await sha256(token), nowSec()).first<{ who: string }>();
++    return row?.who ? `admin:${row.who.slice(0, 8)}` : null;
+   } catch {
+-    return false;
++    return null;
+   }
+ }
+````
+
 ## [super-prompt-bo-cho-n-gio-thue-tha-ng-1-gio-20261225-064343-1525aa2] Super Prompt: bỏ chọn giờ, thuê thẳng 1 giờ
 <!-- coding-task id=super-prompt-bo-cho-n-gio-thue-tha-ng-1-gio-20261225-064343-1525aa2 -->
 

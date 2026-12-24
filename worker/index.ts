@@ -29,6 +29,7 @@
  */
 import firebaseConfig from '../firebase-applet-config.json';
 import { superPromptOrderPaid } from './superPrompt';
+import { superPromptRefund } from './superPromptDrm';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
@@ -1448,6 +1449,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   if (db && eventType === 'order.paid' && !planId) {
     try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
   }
+  let revoked = false;
+  if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
+    try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data); } catch { return dbFailed(); }
+  }
   // Only reached after every D1 write above succeeded (or none was needed):
   // now it is safe to record the event as processed.
   if (db && webhookId) {
@@ -1456,7 +1461,7 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
         .bind(webhookId, eventType, nowIso).run();
     } catch { return dbFailed(); }
   }
-  return json({ ok: true, data: { received: true, duplicate: false, granted } });
+  return json({ ok: true, data: { received: true, duplicate: false, granted, revoked } });
 }
 
 // --- Cloud note sync over D1 account_vaults (PRM-153) ---

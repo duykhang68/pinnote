@@ -1,14 +1,25 @@
 /* Trang công khai: danh sách prompt, thuê theo giờ, đồng hồ đếm ngược. */
 (() => {
-  const { t, el, api, hours, money, clock, navButton } = window.SP;
+  const { t, el, hours, money, clock, navButton } = window.SP;
+  /** Bị chặn thì mọi API đều trả DRM_BLOCKED: xóa nội dung và chỉ hiện thông báo. */
+  const api = (...args) => window.SP.api(...args).catch((error) => {
+    if (error.message === 'DRM_BLOCKED') {
+      Object.assign(state, { blocked: error.data, detail: null, prompts: [], notice: null, rental: { active: false, history: [] } });
+      wasOpen = false;
+      render();
+    }
+    throw error;
+  });
   const $ = (id) => document.getElementById(id);
   const WARN = 600;
-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false };
+  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false, blocked: null };
 
   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
   let mark = null;
   function setRental(data) {
     state.rental = data;
+    // Dấu do server ký, để thống kê lượt xem nhận ra người đã thuê.
+    try { if (data.track) localStorage.setItem('sp_track', data.track); else localStorage.removeItem('sp_track'); } catch { /* bị chặn thì tính là khách ẩn danh */ }
     mark = { now: data.now, perf: performance.now(), wall: Date.now() };
   }
   function remaining() {
@@ -38,8 +49,8 @@
     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
     $('clock').textContent = hms(left);
     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
-    $('clockDo').textContent = open ? '' : t('rent');
-    $('timer').disabled = open || state.busy || !state.loaded;
+    $('clockDo').textContent = open || state.blocked ? '' : t('rent');
+    $('timer').disabled = open || state.busy || !state.loaded || Boolean(state.blocked);
   }
 
   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
@@ -47,7 +58,7 @@
     wasOpen = false;
     if (state.detail) { delete state.detail.prompt.body; state.detail.open = false; }
     state.rental = { ...state.rental, active: false };
-    state.notice = 'expired';
+    state.notice = state.rental.revoked ? 'revoked' : 'expired';
     render();
     void sync();
   }
@@ -61,10 +72,10 @@
       if (mine !== request) return;
       if (data.open && !isOpen()) { delete data.prompt.body; data.open = false; }
       state.detail = data;
-    } catch {
+    } catch (error) {
       if (mine !== request) return;
       state.detail = null;
-      state.notice = 'loadFail';
+      state.notice = error.message === 'RENT_REVOKED' ? 'revoked' : 'loadFail';
     }
     renderNote();
   }
@@ -73,6 +84,7 @@
     try {
       const before = isOpen();
       setRental(await api('/rental'));
+      if (state.blocked) { location.reload(); return; }
       if (before !== isOpen() || Boolean(state.detail?.open) !== isOpen()) await loadDetail();
     } catch { /* giữ mốc cũ: đồng hồ vẫn chạy về 0 và khóa */ }
     render();
@@ -81,6 +93,7 @@
   async function select(id) {
     state.id = id;
     state.detail = null;
+    window.spTrack?.(id ? `/prompts/${id}` : location.pathname);
     if (state.notice !== 'confirming') state.notice = null;
     $('app').dataset.view = id ? 'note' : 'list';
     const url = new URL(location.href);
@@ -116,19 +129,6 @@
       state.notice = 'checkoutFail';
       renderNote();
     }
-  }
-
-  let copyTimer = 0;
-  async function copy() {
-    const body = state.detail?.prompt.body;
-    if (!isOpen() || !body) return;
-    let ok = true;
-    try { await navigator.clipboard.writeText(body); } catch { ok = false; }
-    if (!ok) { state.notice = 'copyFail'; renderNote(); return; }
-    $('main').textContent = t('copied');
-    $('live').textContent = t('copied');
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(renderAction, 1800);
   }
 
   /** Vừa quay về từ Polar: hỏi server tới khi thanh toán được xác nhận. */
@@ -174,7 +174,7 @@
   function renderList() {
     const box = $('list');
     $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic ? topicName(state.prompts.find((prompt) => prompt.topic === state.topic)) : t('all');
-    if (state.failed) { box.replaceChildren(el('p', { class: 'empty' }, t('loadFail'))); return; }
+    if (state.failed || state.blocked) { box.replaceChildren(el('p', { class: 'empty' }, t(state.blocked ? 'blockedTitle' : 'loadFail'))); return; }
     if (!state.loaded) { box.replaceChildren(el('p', { class: 'empty' }, t('loading'))); return; }
     if (state.view === 'history') {
       const rows = state.rental?.history || [];
@@ -191,10 +191,11 @@
 
   function renderAction() {
     const button = $('main');
-    const reading = Boolean(state.detail?.prompt.body) && isOpen();
-    button.textContent = t(reading ? 'copy' : 'rent');
-    button.disabled = !reading && (!state.loaded || state.busy);
-    button.onclick = reading ? copy : rent;
+    // Đang thuê thì không mua thêm được; giữ chỗ của nút để thanh trên không xê dịch.
+    button.classList.toggle('gone', isOpen());
+    button.textContent = t('rent');
+    button.disabled = isOpen() || !state.loaded || state.busy || Boolean(state.blocked);
+    button.onclick = rent;
   }
 
   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
@@ -217,12 +218,33 @@
     const [plan] = state.plans;
     return [title,
       el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
-      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule')))].filter(Boolean);
+      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule'))),
+      el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
   }
+
+  const reading = () => Boolean(state.detail?.prompt.body) && isOpen();
+  const guard = window.SP.guard({
+    area: $('noteScroll'), shade: $('shade'), mark: $('mark'), reading,
+    async send(kinds) {
+      try {
+        const { points } = await api('/drm', { events: kinds.map((kind) => ({ kind, prompt: state.id })) });
+        if (points > 0 && kinds.some((kind) => kind !== 'blur' && kind !== 'hidden')) { state.notice = 'readOnly'; renderNote(); }
+      } catch { /* mất mạng thì thôi; bị chặn đã xử lý trong api() */ }
+    },
+  });
 
   function renderNote() {
     const page = $('note');
-    const notice = state.notice && el('p', { class: `notice${['expired', 'slow', 'checkoutFail', 'loadFail', 'copyFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+    page.classList.toggle('secure', reading());
+    guard.stamp(state.detail?.mark);
+    guard.settle();
+    if (state.blocked) {
+      page.replaceChildren(el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
+        el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy'))));
+      renderAction();
+      return;
+    }
+    const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
     const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
     if (!item) {
       page.replaceChildren(...[el('h1', {}, t('welcome')), el('p', { class: 'lead' }, t('welcomeLead')), notice,
@@ -249,6 +271,9 @@
     window.SP.apply();
     render();
     setInterval(tick, 250);
+    setInterval(() => guard.stamp(state.detail?.mark), 15_000);
+    // Hoàn tiền hoặc thu hồi ở server phải tới trang đang mở, không chờ hết giờ.
+    setInterval(() => { if (isOpen()) void sync(); }, 30_000);
     const params = new URLSearchParams(location.search);
     const paid = params.has('checkout_id');
     if (paid) {

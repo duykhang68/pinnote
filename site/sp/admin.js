@@ -3,7 +3,7 @@
   const { t, el, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
   const $ = (id) => document.getElementById(id);
   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
-  const VIEWS = ['prompts', 'stats', 'rules', 'plans'];
+  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage'];
   const SOURCES = ['ios', 'all_code'];
   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
   const PER_GROUP = 6;
@@ -52,6 +52,7 @@
   async function loadRows() {
     const mine = ++turn;
     const { view } = state;
+    if (panels[view]) { await panels[view].load(); return; }
     if (view !== 'rules' && view !== 'plans') return;
     Object.assign(state, { rows: null, rowsFailed: false });
     let next = null;
@@ -193,8 +194,8 @@
   }
 
   function renderMain() {
-    $('main').classList.toggle('board', state.view === 'stats');
-    $('main').replaceChildren(...{ prompts: promptGrid, stats: dashboard, rules: ruleGrid, plans: planGrid }[state.view]());
+    $('main').classList.toggle('board', state.view === 'stats' || Boolean(panels[state.view]));
+    $('main').replaceChildren(...(panels[state.view]?.view ?? { prompts: promptGrid, stats: dashboard, rules: ruleGrid, plans: planGrid }[state.view])());
   }
   function go(view) {
     Object.assign(state, { view, rows: null, rowsFailed: false });
@@ -331,6 +332,9 @@
   };
 
   // --- Khởi động ---
+  /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
+  const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
+  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView) };
   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
   for (const link of document.querySelectorAll('.tabs a')) {
     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {

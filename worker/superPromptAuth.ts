@@ -82,18 +82,18 @@ function sessionToken(request: Request): string | null {
   return new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([0-9a-f]{64})(?:;|$)`).exec(request.headers.get('cookie') ?? '')?.[1] ?? null;
 }
 
-/** Phiên còn hạn VÀ email vẫn nằm trong danh sách admin. Lỗi nào cũng là không có quyền. */
-export async function hasAdminSession(request: Request, db: Database | undefined): Promise<boolean> {
+/** Mã ngắn của admin đang đăng nhập (phiên còn hạn VÀ email vẫn trong danh sách), để ghi nhật ký. Lỗi nào cũng là không có quyền. */
+export async function adminActor(request: Request, db: Database | undefined): Promise<string | null> {
   const token = sessionToken(request);
-  if (!token || !db) return false;
+  if (!token || !db) return null;
   try {
     const row = await db.prepare(
-      `SELECT 1 AS ok FROM super_prompt_admin_sessions s JOIN super_prompt_admins a ON a.email_hash = s.email_hash
+      `SELECT a.email_hash AS who FROM super_prompt_admin_sessions s JOIN super_prompt_admins a ON a.email_hash = s.email_hash
        WHERE s.token_hash = ? AND s.expires_at > ?`
-    ).bind(await sha256(token), nowSec()).first<{ ok: number }>();
-    return row?.ok === 1;
+    ).bind(await sha256(token), nowSec()).first<{ who: string }>();
+    return row?.who ? `admin:${row.who.slice(0, 8)}` : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

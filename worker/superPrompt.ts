@@ -13,6 +13,9 @@
  * Super Prompt hourly rental API. Access depends only on the server clock and
  * `rental_sessions`; paid text never leaves the server without a live rental.
  */
+import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
+import { trackToken } from './superPromptUsage.ts';
+
 const PREFIX = '/api/super-prompt';
 const COOKIE = 'sp_rental';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 90;
@@ -179,6 +182,14 @@ async function expiry(db: Database, hash: string | null): Promise<number> {
   return row?.until ?? 0;
 }
 
+/** Lượt gần nhất của trình duyệt này đã bị thu hồi (hoàn tiền). Mua lượt mới thì trở lại bình thường. */
+async function wasRevoked(db: Database, hash: string | null): Promise<boolean> {
+  if (!hash) return false;
+  const row = await db.prepare("SELECT revoked_at AS at FROM rental_sessions WHERE session_hash = ? AND (status = 'paid' OR revoked_at IS NOT NULL) ORDER BY created_at DESC, revoked_at IS NOT NULL LIMIT 1")
+    .bind(hash).first<{ at: number | null }>();
+  return row?.at != null;
+}
+
 async function promptDetail(db: Database, id: string, hash: string | null): Promise<Response> {
   const until = await expiry(db, hash);
   const now = nowSec();
@@ -189,7 +200,9 @@ async function promptDetail(db: Database, id: string, hash: string | null): Prom
      FROM prompts WHERE id = ? AND publish_status = 'approved'`
   ).bind(id).first<{ id: string; topic: string; title: string; summary: string; preview: string; body?: string }>();
   if (!row) return fail(404, 'NOT_FOUND');
-  return json({ ok: true, open, now, expiresAt: open ? until : null, prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
+  if (!open && (await wasRevoked(db, hash))) return fail(403, 'RENT_REVOKED');
+  // mark: mã in chìm trên nội dung, trùng với mã tài khoản trong trang quản trị.
+  return json({ ok: true, open, now, expiresAt: open ? until : null, ...(open && hash ? { mark: hash.slice(0, 8).toUpperCase() } : {}), prompt: { ...row, preview: row.preview.slice(0, PREVIEW_LIMIT) } });
 }
 
 async function rental(db: Database, hash: string | null): Promise<Response> {
@@ -206,6 +219,8 @@ async function rental(db: Database, hash: string | null): Promise<Response> {
     ok: true,
     now,
     active: until > now,
+    revoked: until <= now && (await wasRevoked(db, hash)),
+    ...(hash && rows.length > 0 ? { track: await trackToken(db, hash) } : {}),
     expiresAt: until || null,
     pending: rows.some((row) => row.status === 'pending' && now - row.created_at < PENDING_TTL),
     history: paid.map((row) => ({ hours: row.hours, startedAt: row.started_at, expiresAt: row.expires_at })),
@@ -221,7 +236,7 @@ async function activate(db: Database, checkoutId: string, productId: string, ord
   const row = await db.prepare(
     `UPDATE rental_sessions SET status = 'paid', order_id = COALESCE(?1, order_id), hours = ?2,
        started_at = MAX(?3, ${last}), expires_at = MAX(?3, ${last}) + ?2 * 3600
-     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' RETURNING checkout_id`
+     WHERE checkout_id = ?4 AND product_id = ?5 AND status <> 'paid' AND revoked_at IS NULL RETURNING checkout_id`
   ).bind(orderId, RENTAL_HOURS, nowSec(), checkoutId, productId).first();
   return row !== null;
 }
@@ -236,6 +251,9 @@ export async function superPromptOrderPaid(db: Database, order: Record<string, u
   const [orderId, checkoutId, productId] = [order.id, order.checkout_id, order.product_id];
   if (typeof orderId !== 'string' || typeof checkoutId !== 'string' || typeof productId !== 'string') return false;
   if (await activate(db, checkoutId, productId, orderId)) return true;
+  // Trả tiền cho lượt đã bị thu hồi (tài khoản vừa bị xóa): không mở, ghi lại để admin hoàn tiền.
+  const revoked = await db.prepare('SELECT 1 AS ok FROM rental_sessions WHERE checkout_id = ? AND revoked_at IS NOT NULL AND order_id IS NULL').bind(checkoutId).first();
+  if (revoked) await audit(db, 'polar', 'paid_after_revoke', orderId);
   // Trang đã mở trước webhook: chỉ ghi thêm mã đơn.
   await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND product_id = ? AND order_id IS NULL').bind(orderId, checkoutId, productId).run();
   return false;
@@ -340,10 +358,13 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
   const db = env.PINNOTE_DB;
   if (!db) return fail(503, 'NO_DATABASE');
   try {
+    const token = sessionToken(request);
+    const hash = token ? await sha256(token) : null;
+    const visitor = await visitorOf(request, db, hash);
+    const blocked = await blockedNow(db, visitor);
+    if (blocked) return blocked;
     if (request.method === 'GET') {
       if (route === '/catalog') return await catalog(env, db);
-      const token = sessionToken(request);
-      const hash = token ? await sha256(token) : null;
       if (route === '/rental') return await rental(db, hash);
       const prompt = /^\/prompts\/([a-z0-9][a-z0-9-]{0,79})$/.exec(route);
       if (prompt) return await promptDetail(db, prompt[1], hash);
@@ -353,10 +374,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
     // Chỉ nhận lệnh ghi từ chính trang này.
     if (request.headers.get('origin') !== url.origin) return fail(403, 'FORBIDDEN');
     if (route === '/checkout') return await checkout(request, env, db, url.origin);
-    if (route === '/rental/refresh') {
-      const token = sessionToken(request);
-      return await refresh(env, db, token ? await sha256(token) : null);
-    }
+    if (route === '/rental/refresh') return await refresh(env, db, hash);
+    if (route === '/drm') return await reportViolations(db, visitor, await request.json().catch(() => null), (await expiry(db, hash)) > nowSec());
     return fail(404, 'NOT_FOUND');
   } catch (error) {
     console.error('[super-prompt]', error instanceof Error ? error.message : 'error');
