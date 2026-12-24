@@ -6,9 +6,83 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-24T17:45:00.337Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-24T17:50:33.701Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-5d32eb6",
+  "version": "v2026.12.25.3+540.5d32eb6",
+  "publicVersion": "v2026.12.25.3",
+  "releaseDate": "2026-12-25",
+  "recordedAtLabel": "2026-12-25 00:50:33 GMT+7",
+  "recordedAtIso": "2026-12-24T17:50:33.662Z",
+  "sha": "5d32eb6f7801f85544a99c667fe8f53f3d2a6dce",
+  "shortSha": "5d32eb6",
+  "ordinal": 540,
+  "runId": "51637933373",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/51637933373",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 5,
+  "additions": 163,
+  "deletions": 3,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "5d32eb6",
+    "type": "fix",
+    "scope": "gateway",
+    "label": "collapse repeated or punctuated /admin-only links [PRM-610]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "f24f978",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy 0b27c11 [PRM-610] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 36,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 96,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "tests/adminOnly.test.mjs",
+    "additions": 9,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "worker/adminOnly.ts",
+    "additions": 13,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "worker/gateway.ts",
+    "additions": 9,
+    "deletions": 1
+   }
+  ],
+  "previousSha": "0b27c11b6b9f760e1ee5996d375479fc91d989ce"
+ },
  {
   "id": "deploy-0b27c11",
   "version": "v2026.12.25.2+538.0b27c11",
@@ -22001,6 +22075,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-5d32eb6",
+  "version": "v2026.12.25.3",
+  "releaseDate": "2026-12-25",
+  "titleVi": "Gateway — collapse repeated or punctuated /admin-only links [PRM-610]",
+  "titleEn": "Gateway — collapse repeated or punctuated /admin-only links [PRM-610]",
+  "changesVi": [
+   "Gateway — collapse repeated or punctuated /admin-only links [PRM-610]"
+  ],
+  "changesEn": [
+   "Gateway — collapse repeated or punctuated /admin-only links [PRM-610]"
+  ],
+  "sourceSha": "5d32eb6f7801f85544a99c667fe8f53f3d2a6dce",
+  "sourceShortSha": "5d32eb6"
+ },
  {
   "id": "auto-0b27c11",
   "version": "v2026.12.25.2",

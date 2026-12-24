@@ -99,6 +99,41 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.25.3+540.5d32eb6] — 2 commits lên production
+<!-- deploy-entry sha=5d32eb6f7801f85544a99c667fe8f53f3d2a6dce version=v2026.12.25.3+540.5d32eb6 run=51637933373 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-25 00:50:33 GMT+7 (2026-12-24T17:50:33.662Z)
+- **Commit deploy:** `5d32eb6f7801f85544a99c667fe8f53f3d2a6dce` (ordinal 540)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/51637933373 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 5 file thay đổi · +163 / −3 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `5d32eb6` (gateway) collapse repeated or punctuated /admin-only links [PRM-610]
+
+**docs**
+
+- `f24f978` (changelog) record successful Cloudflare deploy 0b27c11 [PRM-610] [skip ci]
+
+Chi tiết từ body commit `5d32eb6`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 36 | 0 |
+| M | `src/lib/changelogData.generated.ts` | 96 | 1 |
+| M | `tests/adminOnly.test.mjs` | 9 | 1 |
+| M | `worker/adminOnly.ts` | 13 | 0 |
+| M | `worker/gateway.ts` | 9 | 1 |
+
 ## [v2026.12.25.2+538.0b27c11] — 2 commits lên production
 <!-- deploy-entry sha=0b27c11b6b9f760e1ee5996d375479fc91d989ce version=v2026.12.25.2+538.0b27c11 run=51637070874 -->
 
