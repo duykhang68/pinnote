@@ -51,6 +51,105 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [su-a-ga-p-link-sp-co-ma-ba-m-20261225-022745-32fb972] Sửa gấp: link /sp/ có mã băm
+<!-- coding-task id=su-a-ga-p-link-sp-co-ma-ba-m-20261225-022745-32fb972 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 02:27:45 GMT+7 (2026-12-24T19:27:45.004Z)
+- **HEAD lúc ghi:** `32fb97215277dca18029b2906ff0c440bb817fe5` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 3 file · +32 / −2 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Hotfix: hashed /sp/ asset links
+- **VI:** Trang đăng nhập hỏng vì trình duyệt giữ common.js cũ 4 giờ; link JS và CSS nay có mã băm nội dung.
+- **EN:** Sign-in broke because browsers kept an old common.js for 4 hours; JS and CSS links now carry a content hash.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/build-cloudflare-pages.mjs` | 15 | 0 |
+| M | `site/sp/common.js` | 3 | 2 |
+| M | `tests/superPromptAuth.test.mjs` | 14 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index b062c49..151f8e5 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -17,6 +17,7 @@
+  *   still re-prefix manifest.json.
+  */
+ import { execFileSync } from 'node:child_process';
++import { createHash } from 'node:crypto';
+ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+ import path from 'node:path';
+ import { fileURLToPath } from 'node:url';
+@@ -244,6 +245,20 @@ if (BASE === ADMIN_BASE) {
+   // Trang đăng nhập của /super-prompt-admin cần Firebase Auth nên phải bundle.
+   execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptLogin.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
+     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
++  // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
++  // không bao giờ chạy với JS hoặc CSS cũ.
++  for (const name of ['site/index.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/sp/login.html', '404.html']) {
++    const file = path.join(dist, name);
++    const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
++      const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
++      return `"/sp/${asset}?v=${hash}"`;
++    });
++    if (/\/sp\/[\w.-]+\.(?:js|css)["']/.test(page)) {
++      console.error(`[cloudflare-pages] ${name} còn link /sp/ chưa gắn mã băm`);
++      process.exit(1);
++    }
++    writeFileSync(file, page);
++  }
+   // Chỉ bundle có hash của PinNote là file tĩnh thuần; mọi URL khác qua gateway.
+   writeFileSync(
+     path.join(dist, '_routes.json'),
+diff --git a/site/sp/common.js b/site/sp/common.js
+index e0e54e6..ed7c606 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -112,10 +112,11 @@ window.SP = (() => {
+   let lang = store.get() || (/^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
+   if (lang !== 'vi') lang = 'en';
+ 
+-  const t = (key, vars = {}) => TEXT[key][lang === 'vi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
++  // Thiếu chữ thì trả về mã, không ném lỗi: một nhãn sai không được làm hỏng cả trang.
++  const t = (key, vars = {}) => (TEXT[key]?.[lang === 'vi' ? 1 : 0] ?? key).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+   function apply() {
+     document.documentElement.lang = lang;
+-    for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
++    for (const node of document.querySelectorAll('[data-t]')) if (TEXT[node.dataset.t]) node.textContent = t(node.dataset.t);
+     document.getElementById('app').dataset.ready = '';
+     for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', t(node.dataset.label));
+   }
+diff --git a/tests/superPromptAuth.test.mjs b/tests/superPromptAuth.test.mjs
+index 6c0b35a..6b11597 100644
+--- a/tests/superPromptAuth.test.mjs
++++ b/tests/superPromptAuth.test.mjs
+@@ -143,3 +143,17 @@ test('hai khu tách hẳn: đăng xuất bên này không ảnh hưởng bên ki
+     assert.equal((await send('/super-prompt-admin', { cookie: other })).status, 401, other.split('=')[0]);
+   }
+ });
++
++test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏng trang', () => {
++  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
++  const nodes = [{ dataset: { t: 'khong-co' }, textContent: 'giữ nguyên' }];
++  const document = { documentElement: {}, querySelectorAll: (query) => (query === '[data-t]' ? nodes : []), getElementById: () => ({ dataset: {} }) };
++  const window = {};
++  new Function('window', 'document', 'navigator', 'localStorage', read('sp/common.js'))(window, document, { language: 'en' }, { getItem: () => null, setItem() {} });
++  window.SP.apply();
++  assert.equal(nodes[0].textContent, 'giữ nguyên');
++  assert.equal(window.SP.t('khong-co'), 'khong-co');
++  const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
++  const keys = [read('index.html'), read('super-prompt-admin.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
++  for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
++});
+```
+
 ## [super-prompt-admin-a-ng-nha-p-google-rie-ng-20261225-021939-4d1100e] Super Prompt Admin: đăng nhập Google riêng
 <!-- coding-task id=super-prompt-admin-a-ng-nha-p-google-rie-ng-20261225-021939-4d1100e -->
 

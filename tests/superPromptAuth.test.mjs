@@ -143,3 +143,17 @@ test('hai khu tách hẳn: đăng xuất bên này không ảnh hưởng bên ki
     assert.equal((await send('/super-prompt-admin', { cookie: other })).status, 401, other.split('=')[0]);
   }
 });
+
+test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏng trang', () => {
+  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+  const nodes = [{ dataset: { t: 'khong-co' }, textContent: 'giữ nguyên' }];
+  const document = { documentElement: {}, querySelectorAll: (query) => (query === '[data-t]' ? nodes : []), getElementById: () => ({ dataset: {} }) };
+  const window = {};
+  new Function('window', 'document', 'navigator', 'localStorage', read('sp/common.js'))(window, document, { language: 'en' }, { getItem: () => null, setItem() {} });
+  window.SP.apply();
+  assert.equal(nodes[0].textContent, 'giữ nguyên');
+  assert.equal(window.SP.t('khong-co'), 'khong-co');
+  const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
+  const keys = [read('index.html'), read('super-prompt-admin.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+  for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
+});

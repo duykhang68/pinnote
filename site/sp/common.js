@@ -112,10 +112,11 @@ window.SP = (() => {
   let lang = store.get() || (/^vi\b/i.test(navigator.language || '') ? 'vi' : 'en');
   if (lang !== 'vi') lang = 'en';
 
-  const t = (key, vars = {}) => TEXT[key][lang === 'vi' ? 1 : 0].replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+  // Thiếu chữ thì trả về mã, không ném lỗi: một nhãn sai không được làm hỏng cả trang.
+  const t = (key, vars = {}) => (TEXT[key]?.[lang === 'vi' ? 1 : 0] ?? key).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
   function apply() {
     document.documentElement.lang = lang;
-    for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+    for (const node of document.querySelectorAll('[data-t]')) if (TEXT[node.dataset.t]) node.textContent = t(node.dataset.t);
     document.getElementById('app').dataset.ready = '';
     for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', t(node.dataset.label));
   }

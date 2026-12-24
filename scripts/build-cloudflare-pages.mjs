@@ -17,6 +17,7 @@
  *   still re-prefix manifest.json.
  */
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -244,6 +245,20 @@ if (BASE === ADMIN_BASE) {
   // Trang đăng nhập của /super-prompt-admin cần Firebase Auth nên phải bundle.
   execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptLogin.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
+  // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+  // không bao giờ chạy với JS hoặc CSS cũ.
+  for (const name of ['site/index.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/sp/login.html', '404.html']) {
+    const file = path.join(dist, name);
+    const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+      const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+      return `"/sp/${asset}?v=${hash}"`;
+    });
+    if (/\/sp\/[\w.-]+\.(?:js|css)["']/.test(page)) {
+      console.error(`[cloudflare-pages] ${name} còn link /sp/ chưa gắn mã băm`);
+      process.exit(1);
+    }
+    writeFileSync(file, page);
+  }
   // Chỉ bundle có hash của PinNote là file tĩnh thuần; mọi URL khác qua gateway.
   writeFileSync(
     path.join(dist, '_routes.json'),
