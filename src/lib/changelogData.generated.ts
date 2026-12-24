@@ -6,9 +6,89 @@
  */
 import type { InternalChangelogEntry, PublicChangelogEntry } from '../types/changelog';
 
-export const CHANGELOG_GENERATED_AT = '2026-12-24T17:43:07.308Z';
+export const CHANGELOG_GENERATED_AT = '2026-12-24T17:45:00.337Z';
 
 export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
+ {
+  "id": "deploy-0b27c11",
+  "version": "v2026.12.25.2+538.0b27c11",
+  "publicVersion": "v2026.12.25.2",
+  "releaseDate": "2026-12-25",
+  "recordedAtLabel": "2026-12-25 00:45:00 GMT+7",
+  "recordedAtIso": "2026-12-24T17:45:00.290Z",
+  "sha": "0b27c11b6b9f760e1ee5996d375479fc91d989ce",
+  "shortSha": "0b27c11",
+  "ordinal": 538,
+  "runId": "51637070874",
+  "runUrl": "https://github.com/duykhang68/pinnote/actions/runs/51637070874",
+  "trigger": "push",
+  "actor": "duykhang68",
+  "status": "SUCCESS",
+  "commitCount": 2,
+  "fileCount": 6,
+  "additions": 253,
+  "deletions": 2,
+  "binaryCount": 0,
+  "authors": [
+   "github-actions[bot]",
+   "smartbc-lab"
+  ],
+  "commits": [
+   {
+    "shortSha": "0b27c11",
+    "type": "fix",
+    "scope": "build",
+    "label": "keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]",
+    "body": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+   },
+   {
+    "shortSha": "de66a59",
+    "type": "docs",
+    "scope": "changelog",
+    "label": "record successful Cloudflare deploy e4ec74d [PRM-610] [skip ci]",
+    "body": ""
+   }
+  ],
+  "files": [
+   {
+    "status": "M",
+    "path": "changelog.md",
+    "additions": 47,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "scripts/build-cloudflare-pages.mjs",
+    "additions": 7,
+    "deletions": 1
+   },
+   {
+    "status": "M",
+    "path": "src/lib/changelogData.generated.ts",
+    "additions": 162,
+    "deletions": 1
+   },
+   {
+    "status": "A",
+    "path": "subdomain-gate/index.js",
+    "additions": 22,
+    "deletions": 0
+   },
+   {
+    "status": "A",
+    "path": "subdomain-gate/wrangler.jsonc",
+    "additions": 8,
+    "deletions": 0
+   },
+   {
+    "status": "M",
+    "path": "tests/adminOnly.test.mjs",
+    "additions": 7,
+    "deletions": 0
+   }
+  ],
+  "previousSha": "e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b"
+ },
  {
   "id": "deploy-e4ec74d",
   "version": "v2026.12.25.1+536.e4ec74d",
@@ -21921,6 +22001,21 @@ export const INTERNAL_CHANGELOG_ENTRIES: InternalChangelogEntry[] = [
 ];
 
 export const PUBLIC_CHANGELOG_ENTRIES: PublicChangelogEntry[] = [
+ {
+  "id": "auto-0b27c11",
+  "version": "v2026.12.25.2",
+  "releaseDate": "2026-12-25",
+  "titleVi": "Build — keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]",
+  "titleEn": "Build — keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]",
+  "changesVi": [
+   "Build — keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]"
+  ],
+  "changesEn": [
+   "Build — keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]"
+  ],
+  "sourceSha": "0b27c11b6b9f760e1ee5996d375479fc91d989ce",
+  "sourceShortSha": "0b27c11"
+ },
  {
   "id": "auto-e4ec74d",
   "version": "v2026.12.25.1",

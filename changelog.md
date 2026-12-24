@@ -99,6 +99,42 @@ v<YYYY>.<MM>.<DD>.<N>+<ordinal>.<shortSha>
    Script đọc lịch sử git (`fetch-depth: 0`), lấy các commit kể từ phiên đã
    ghi gần nhất, nhóm theo loại (`feat`/`fix`/`docs`/…) và chèn mục mới ngay
    dưới marker `<!-- ENTRIES:START -->
+## [v2026.12.25.2+538.0b27c11] — 2 commits lên production
+<!-- deploy-entry sha=0b27c11b6b9f760e1ee5996d375479fc91d989ce version=v2026.12.25.2+538.0b27c11 run=51637070874 -->
+
+- **Trạng thái:** ✅ SUCCESS — deploy thành công
+- **Thời điểm ghi nhận:** 2026-12-25 00:45:00 GMT+7 (2026-12-24T17:45:00.290Z)
+- **Commit deploy:** `0b27c11b6b9f760e1ee5996d375479fc91d989ce` (ordinal 538)
+- **Phiên GitHub Actions:** https://github.com/duykhang68/pinnote/actions/runs/51637070874 — attempt 1 · trigger: `push` · kích hoạt bởi: duykhang68
+- **Production:** https://shday.app (GitHub Pages, custom domain `pinnote.shday.app`)
+- **Quy mô phiên:** 2 commit · 6 file thay đổi · +253 / −2 dòng
+- **Tác giả commit:** github-actions[bot], smartbc-lab
+
+### Commit trong phiên
+
+**fix**
+
+- `0b27c11` (build) keep PinNote out of the site root when CI sets VITE_BASE=/ [PRM-610]
+
+**docs**
+
+- `de66a59` (changelog) record successful Cloudflare deploy e4ec74d [PRM-610] [skip ci]
+
+Chi tiết từ body commit `0b27c11`:
+
+- Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `changelog.md` | 47 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 7 | 1 |
+| M | `src/lib/changelogData.generated.ts` | 162 | 1 |
+| A | `subdomain-gate/index.js` | 22 | 0 |
+| A | `subdomain-gate/wrangler.jsonc` | 8 | 0 |
+| M | `tests/adminOnly.test.mjs` | 7 | 0 |
+
 ## [v2026.12.25.1+536.e4ec74d] — 2 commits lên production
 <!-- deploy-entry sha=e4ec74dfc89aa4d29cdb2ad4a057df8d99abdc8b version=v2026.12.25.1+536.e4ec74d run=51636784601 -->
 
