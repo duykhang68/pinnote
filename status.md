@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 02:08 +07:00 | PRM-618 | Super Prompt: 6 bảng D1, đồng bộ Sheet đã khử dữ liệu nhạy cảm, danh sách chờ duyệt và luật che | SUCCESS — live bằng wrangler (Pages c50ada16), D1 migration 0020, 720 bản chờ duyệt, 36/36 test; chưa có SSO riêng cho trang quản trị | `40a315d` | Claude Code |
 | 2026-12-25 01:48 +07:00 | PRM-617 | Super Prompt: giao diện 3 cột phẳng, thuê prompt theo giờ, đếm ngược theo giờ server, hết giờ khóa cả API | SUCCESS — live bằng wrangler (Pages 288671e1), D1 migration 0019, 24/24 test; chưa có gói giờ và prompt, chưa mua thử thật | `ba9506d` | Claude Code |
 | 2026-12-25 01:17 +07:00 | PRM-614 | Khung Super Prompt ở / và /super-prompt-admin (chưa gắn SSO); UI admin cũ gom vào /admin-only/old-admin | SUCCESS — live bằng wrangler (Pages 2c1e0c3c), 27/29 test (2 test vkeyLicense hỏng từ trước); đăng nhập admin thật cần chủ dự án kiểm tra | `d1c7b52` | Claude Code |
 | 2026-12-25 01:07 +07:00 | PRM-613 | /admin-only/: nút Đăng xuất, mở thẳng luôn phải SSO, phiên tối đa 12 giờ; URL sai trả 404 với cả admin | SUCCESS — live (run 51640466951 xanh), 15/15 test; đăng nhập admin thật cần chủ dự án kiểm tra | `039ccdc` | Claude Code |
