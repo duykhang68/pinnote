@@ -119,7 +119,7 @@
       el('h3', {}, el('button', { type: 'button', class: 'open', title: prompt.title, onclick: () => openPrompt(prompt.id) }, prompt.title)),
       el('p', { class: 'sum' }, prompt.flags.length ? reasons(prompt.flags) : prompt.summary),
       el('div', { class: 'badges state' }, riskTag(prompt.risk), el('span', {}, t(statusName(prompt.status))), el('span', { class: 'push' }, t('maskedCount', { n: number(prompt.masked) }))),
-      el('div', { class: 'quick' }, quick('viewReview', () => openPrompt(prompt.id), !direct),
+      el('div', { class: 'quick' }, quick('viewReview', () => openPrompt(prompt.id), !direct), quick('pvButton', () => previewPrompt(prompt.id)),
         direct ? quick('approve', () => quickReview(prompt, 'approve'), true) : null,
         prompt.status === 'approved' ? quick('hold', () => quickReview(prompt, 'hold')) : prompt.status === 'blocked' ? null : quick('block', () => quickReview(prompt, 'block'))));
   }
@@ -223,6 +223,16 @@
     if (!$('drawer').open) queue = shownIds();
     state.message = null;
     try { showDrawer({ kind: 'prompt', prompt: (await admin(`/prompts/${encodeURIComponent(id)}`)).prompt }); } catch { say('loadFail'); }
+  }
+  /** Xem như khách: prompt đã thuê là toàn bộ nội dung, chưa thuê là đoạn xem trước. */
+  async function previewPrompt(id) {
+    let prompt;
+    try { ({ prompt } = await admin(`/prompts/${encodeURIComponent(id)}`)); } catch { say('loadFail'); return; }
+    window.SP.preview({
+      title: prompt.title, lead: prompt.summary, open: () => [el('pre', { class: 'body' }, prompt.body)],
+      locked: () => [el('h2', {}, t('preview')), el('pre', { class: 'body' }, prompt.preview || t('lockedNote')), prompt.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null],
+      action: { label: 'viewReview', run: () => openPrompt(id) },
+    });
   }
   /** Thứ tự các thẻ đang hiện, để nút trước và sau đi đúng như trên lưới. */
   const shownIds = () => (state.topic ? matches() : topics().flatMap((topic) => matches().filter((prompt) => prompt.topic === topic.id))).map((prompt) => prompt.id);

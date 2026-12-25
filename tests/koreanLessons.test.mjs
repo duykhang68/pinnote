@@ -301,3 +301,18 @@ test('mở bán tất cả: chỉ lấy bản nháp, bài hỏng được báo r
   assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 draft synced', 'KR-003 archived synced']);
   for (const path of ['/korean/publish-all', '/korean/lessons/KR-001/archive']) assert.equal((await call(`/super-prompt-admin/api${path}`, { body: {} })).status, 401);
 });
+
+test('xem trước: chỉ quản trị viên đọc được bản nháp, trang công khai vẫn khóa', async (t) => {
+  const { sheet, manage, call, buy, read } = await setup(t);
+  const { cookie } = await buy(2);
+  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2)];
+  await manage('/korean/sync', {});
+  const seen = await manage('/korean/lessons/KR-001');
+  assert.deepEqual([seen.status, seen.data.lesson.body, seen.data.lesson.status], [200, '# NOI-DUNG-1', 'draft']);
+  for (const other of ['', cookie, cookie.replace('kr_rental', 'sp_admin_session')]) {
+    const res = await call('/super-prompt-admin/api/korean/lessons/KR-001', { cookie: other });
+    assert.deepEqual([res.status, res.text.includes('NOI-DUNG')], [401, false]);
+  }
+  assert.equal((await read(1)).status, 404);
+  assert.equal((await manage('/korean/lessons/KR-009')).status, 404);
+});

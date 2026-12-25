@@ -1,6 +1,6 @@
 /* Mục Korean course: đồng bộ tab KOREAN COURSE sang D1 và Polar, xem bài và lượt thuê. */
 window.SP.koreanView = ({ render, live }) => {
-  const { t, el, admin, clock, money, hours, table, dot } = window.SP;
+  const { t, el, admin, clock, money, hours, table, dot, markdown } = window.SP;
   const state = { data: null, failed: false, busy: false, note: null };
   const blank = (key) => el('p', { class: 'blank' }, t(key));
   const SHEET = new Set(['missing_secret', 'google_login_failed', 'auth_401_403', 'tab_missing', 'sheet_http_error', 'timeout', 'invalid_json_or_html', 'sheet_empty']);
@@ -33,9 +33,19 @@ window.SP.koreanView = ({ render, live }) => {
     const failed = results.filter((row) => row.status === 'error');
     return { ok: !failed.length, text: [t('krPublishedAll', { n: results.length - failed.length, m: results.length }), ...failed.map((row) => `${row.id}: ${why(row.error)}`)].join(' ') };
   });
+  async function preview(id) {
+    let lesson;
+    try { ({ lesson } = await admin(`/korean/lessons/${id}`)); } catch { state.note = { ok: false, text: t('loadFail') }; live(state.note.text); render(); return; }
+    window.SP.preview({
+      title: lesson.title, lead: [lesson.topic, lesson.level].filter(Boolean).join(' · '),
+      open: () => [el('div', { class: 'body lesson' }, ...markdown(lesson.body))],
+      locked: () => [el('h2', {}, t('preview')), el('p', { class: 'body' }, lesson.summary), el('h2', {}, t('krThis')), el('p', { class: 'lead' }, `${money(lesson.price, 'VND')} / ${hours(lesson.hours)}`)],
+      action: lesson.status === 'published' ? null : { label: 'krPublish', run: () => publish(id) },
+    });
+  }
   function actions(row) {
     const button = (key, onclick) => el('button', { type: 'button', class: 'link', disabled: state.busy, 'aria-label': `${t(key)}: ${row.id}`, onclick }, t(key));
-    return el('span', { class: 'acts' }, row.status === 'published' ? el('a', { class: 'link', href: `/korean-course?l=${row.slug}`, target: '_blank', rel: 'noopener' }, t('krSee')) : null,
+    return el('span', { class: 'acts' }, button('pvButton', () => preview(row.id)), row.status === 'published' ? el('a', { class: 'link', href: `/korean-course?l=${row.slug}`, target: '_blank', rel: 'noopener' }, t('krSee')) : null,
       row.status === 'published' ? button('krArchive', () => archive(row.id)) : button('krPublish', () => publish(row.id)));
   }
   async function run() {

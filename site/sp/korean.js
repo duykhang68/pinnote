@@ -1,6 +1,6 @@
 /* Khóa tiếng Hàn: lưới bài học, thuê từng bài, đồng hồ đếm ngược. Quyền xem do server giữ (worker/koreanLessons.ts). */
 (() => {
-  const { t, el, hours, money, clock } = window.SP;
+  const { t, el, hours, money, clock, markdown } = window.SP;
   const $ = (id) => document.getElementById(id);
   const WARN = 600;
   const state = { lessons: [], loaded: false, failed: false, slug: null, detail: null, notice: null, busy: false, blocked: null };
@@ -121,27 +121,6 @@
     if (state.blocked) return;
     state.notice = 'slow';
     render();
-  }
-
-  // --- Markdown tối giản, dựng bằng DOM nên chữ trong bài không bao giờ thành mã HTML. ---
-  const inline = (text) => text.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((part) => (/^\*\*[^*]+\*\*$/.test(part) ? el('strong', {}, part.slice(2, -2)) : part));
-  function markdown(text) {
-    const nodes = [];
-    let group = null;
-    for (const line of text.replace(/\r/g, '').split('\n')) {
-      const item = /^\s*(?:([-*])|\d+[.)])\s+(.*)$/.exec(line);
-      const head = /^(#{1,6})\s+(.*)$/.exec(line);
-      if (item) {
-        const tag = item[1] ? 'ul' : 'ol';
-        if (group?.localName !== tag) nodes.push(group = el(tag));
-        group.append(el('li', {}, ...inline(item[2])));
-        continue;
-      }
-      group = null;
-      if (head) nodes.push(el(head[1].length > 2 ? 'h3' : 'h2', {}, ...inline(head[2])));
-      else if (line.trim()) nodes.push(el('p', {}, ...inline(line.trim())));
-    }
-    return nodes;
   }
 
   // --- Vẽ màn hình ---

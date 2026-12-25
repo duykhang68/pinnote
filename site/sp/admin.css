@@ -72,7 +72,7 @@ section + section { margin-top: 32px; }
 .card .state { margin-top: 10px; }
 .card .state .push { font-variant-numeric: tabular-nums; }
 .card .quick { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: auto; }
-.quick button { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; white-space: nowrap; }
+.quick button { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 6px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; white-space: nowrap; }
 .quick button:hover { border-color: #b8b8b8; background: var(--side); }
 .quick button.go { border-color: var(--accent); color: #007a21; font-weight: 600; }
 .quick button.go:hover { background: var(--select); }
@@ -191,3 +191,8 @@ section + section { margin-top: 32px; }
 .card.refund .quick { padding-top: 12px; }
 .ask .field { margin-top: 20px; }
 @media (max-width: 760px) { .cards.refunds { grid-template-columns: minmax(0, 1fr); } }
+
+/* Xem trước: hai kiểu hiển thị ở đầu cửa sổ. */
+.drawer header .segment { height: 36px; }
+.drawer .segment button { font-size: 14px; }
+@media (max-width: 760px) { .card .quick { gap: 6px; } .quick button { padding: 0 4px; font-size: 13px; } .drawer .segment button { padding: 0 8px; font-size: 13px; } }

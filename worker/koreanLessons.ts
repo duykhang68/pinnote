@@ -387,9 +387,17 @@ async function overview(db: Database): Promise<Response> {
   return json({ ok: true, now, lessons: lessons.results, rentals: rentals.results });
 }
 
+/** Xem trước: toàn bộ nội dung cho quản trị viên, kể cả bản nháp. Không đụng tới quyền xem của trang công khai. */
+async function adminLesson(db: Database, id: string): Promise<Response> {
+  const lesson = await db.prepare(`SELECT lesson_id AS id, slug, title, topic, level, summary_preview AS summary, content_markdown AS body, price_vnd AS price, duration_hours AS hours, status FROM korean_lessons WHERE lesson_id = ?`).bind(id).first();
+  return lesson ? json({ ok: true, lesson }) : fail(404, 'NOT_FOUND');
+}
+
 /** `/super-prompt-admin/api/korean*`. Trả null khi không phải đường dẫn của phần này. Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
 export async function koreanAdmin(env: SuperPromptEnv & SyncEnv, db: Database, method: string, route: string, actor: string): Promise<Response | null> {
   if (method === 'GET' && route === '/korean') return overview(db);
+  const lesson = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})$/.exec(route);
+  if (method === 'GET' && lesson) return adminLesson(db, lesson[1]);
   if (method !== 'POST') return null;
   if (route === '/korean/sync') return sync(env, db, actor);
   if (route === '/korean/publish-all') return publish(env, db, null, actor);

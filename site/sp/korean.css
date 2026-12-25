@@ -7,7 +7,8 @@
 .lessons .cost { font-weight: 600; font-variant-numeric: tabular-nums; }
 .flow > .lead { margin-top: 8px; color: var(--muted); }
 #home > .notice { margin: 20px 0 0; }
-.reader .lesson { white-space: normal; }
+.body.lesson { white-space: normal; }
+.lesson > :first-child { margin-top: 0 !important; }
 .lesson h2 { margin-top: 28px; font-size: 20px; }
 .lesson h3 { margin-top: 20px; font-size: 17px; }
 .lesson p, .lesson ul, .lesson ol { margin-top: 12px; }

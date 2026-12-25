@@ -90,5 +90,32 @@
   $('signOut').onclick = async () => {
     try { await api('/logout', {}, '/super-prompt-admin/auth'); location.reload(); } catch { $('live').textContent = t('saveFail'); }
   };
-  Object.assign(window.SP, { admin, number, figure, table, dot, reason, syncBar });
+  /**
+   * Cửa sổ xem trước: đúng những gì khách thấy khi đã thuê và khi còn khóa. Chỉ vẽ dữ liệu đã lấy bằng phiên quản trị.
+   * open, locked: hàm trả về danh sách phần tử; action: { label, run } là nút ở chân cửa sổ, có thể bỏ trống.
+   */
+  let box = null;
+  function preview({ title, lead, open, locked, action }) {
+    if (!box) {
+      box = el('dialog', { class: 'drawer', 'aria-labelledby': 'pvTitle' });
+      document.body.append(box);
+      box.addEventListener('close', () => box.replaceChildren());
+      box.addEventListener('click', (event) => { if (event.target === box && event.clientX < box.getBoundingClientRect().left) box.close(); });
+    }
+    const close = () => box.close();
+    const content = el('div', {});
+    const modes = [['pvOpen', open], ['pvLocked', locked]].map(([key, draw]) => el('button', { type: 'button', onclick: () => show(key, draw) }, t(key)));
+    function show(key, draw) {
+      for (const button of modes) button.setAttribute('aria-pressed', String(button.textContent === t(key)));
+      content.replaceChildren(...draw().filter(Boolean));
+    }
+    box.replaceChildren(el('header', {}, el('strong', { id: 'pvTitle' }, t('pvButton')), el('div', { class: 'segment', role: 'group', 'aria-label': t('pvMode') }, ...modes), el('button', { type: 'button', class: 'icon', 'aria-label': t('close'), onclick: close }, '×')),
+      el('div', { class: 'scroll' }, el('p', { class: 'notice' }, t('pvNote')), el('h1', {}, title), el('p', { class: 'lead' }, lead), content),
+      el('footer', {}, el('button', { type: 'button', class: 'btn plain', onclick: close }, t('close')), action ? el('button', { type: 'button', class: 'btn', onclick: () => { close(); action.run(); } }, t(action.label)) : null));
+    show('pvOpen', open);
+    if (!box.open) box.showModal();
+    box.querySelector('.scroll').scrollTop = 0;
+  }
+
+  Object.assign(window.SP, { admin, number, figure, table, dot, reason, syncBar, preview });
 })();

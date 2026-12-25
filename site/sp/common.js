@@ -241,6 +241,11 @@ window.SP = (() => {
     krBlocked: ['There were too many attempts to copy, print, or capture paid content. Access opens again at {t}.', 'Có quá nhiều lần sao chép, in hoặc chụp màn hình nội dung trả phí. Quyền truy cập mở lại lúc {t}.'],
     korean: ['Korean', 'Tiếng Hàn'],
     krAdminLead: ['Lessons come from the KOREAN COURSE tab. Press Publish to put a lesson on sale, or Archive to take it down. Renters keep access until their time ends.', 'Bài học lấy từ tab KOREAN COURSE. Bấm Mở bán để đưa bài lên trang công khai, bấm Gỡ để ngừng bán. Khách đang thuê vẫn đọc hết giờ.'],
+    pvButton: ['Preview', 'Xem trước'],
+    pvNote: ['Only admins see this preview. Nothing is unlocked on the public page.', 'Chỉ quản trị viên thấy bản xem trước này. Trang công khai không bị mở khóa.'],
+    pvMode: ['Show as', 'Hiển thị như'],
+    pvOpen: ['Rented', 'Đã thuê'],
+    pvLocked: ['Locked', 'Chưa thuê'],
     krPublish: ['Publish', 'Mở bán'],
     krArchive: ['Archive', 'Gỡ'],
     krSee: ['View', 'Xem'],
@@ -636,5 +641,26 @@ window.SP = (() => {
     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
   };
   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
-  return { t, plain, apply, toggle, el, flow, api, hours, money, clock };
+  // --- Markdown tối giản, dựng bằng DOM nên chữ trong bài không bao giờ thành mã HTML. ---
+  const inline = (text) => text.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map((part) => (/^\*\*[^*]+\*\*$/.test(part) ? el('strong', {}, part.slice(2, -2)) : part));
+  function markdown(text) {
+    const nodes = [];
+    let group = null;
+    for (const line of text.replace(/\r/g, '').split('\n')) {
+      const item = /^\s*(?:([-*])|\d+[.)])\s+(.*)$/.exec(line);
+      const head = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (item) {
+        const tag = item[1] ? 'ul' : 'ol';
+        if (group?.localName !== tag) nodes.push(group = el(tag));
+        group.append(el('li', {}, ...inline(item[2])));
+        continue;
+      }
+      group = null;
+      if (head) nodes.push(el(head[1].length > 2 ? 'h3' : 'h2', {}, ...inline(head[2])));
+      else if (line.trim()) nodes.push(el('p', {}, ...inline(line.trim())));
+    }
+    return nodes;
+  }
+
+  return { t, plain, apply, toggle, el, flow, api, hours, money, clock, markdown };
 })();
