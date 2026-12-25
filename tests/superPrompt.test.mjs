@@ -247,7 +247,9 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút 
 test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
   const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
-  assert.ok(guide.length > 200);
+  const common = readFileSync(new URL('../site/sp/common.js', import.meta.url), 'utf8');
+  assert.match(guide, /SP\.flow\(/);
+  assert.doesNotMatch(common.slice(common.indexOf('function flow('), common.indexOf('async function api(')), /onclick|'button'|href/);
   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
 const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="rental-terms"'), 'thứ tự: hướng dẫn, lưới thẻ, điều khoản');

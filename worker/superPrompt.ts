@@ -14,6 +14,7 @@
  * `rental_sessions`; paid text never leaves the server without a live rental.
  */
 import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
+import { refundApi } from './superPromptRefunds.ts';
 import { trackToken } from './superPromptUsage.ts';
 
 const PREFIX = '/api/super-prompt';
@@ -96,7 +97,7 @@ function newToken(): string {
 }
 
 /** Gọi Polar; ném lỗi khi thiếu cấu hình hoặc phản hồi không phải 2xx. */
-async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
   const token = env.POLAR_ACCESS_TOKEN?.trim();
   if (!token) throw new Error('POLAR_NOT_CONFIGURED');
   const production = env.POLAR_ENV?.trim().toLowerCase() === 'production';
@@ -363,6 +364,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
     const token = sessionToken(request);
     const hash = token ? await sha256(token) : null;
     const visitor = await visitorOf(request, db, hash);
+    // Người bị chặn vì sao chép vẫn phải gửi được yêu cầu hoàn tiền cho đơn trả trùng.
+    if (route === '/refund-request' && (request.method === 'GET' || (request.method === 'POST' && request.headers.get('origin') === url.origin))) return await refundApi(request, env, db, visitor, url);
     const blocked = await blockedNow(db, visitor);
     if (blocked) return blocked;
     if (request.method === 'GET') {

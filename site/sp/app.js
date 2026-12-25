@@ -203,28 +203,12 @@
   function termsPart() {
     const priced = state.plans?.length > 0;
     return [el('h2', {}, t('policy')), priced ? priceRow() : null, priced ? rateNote() : null, el('p', {}, t('termsHow')), el('p', {}, t('planRule')), el('p', {}, t('refundShort')),
-      el('p', {}, el('a', { href: '/rental-policy' }, t('fullTerms')))];
+      el('p', { class: 'pair' }, el('a', { href: '/rental-policy' }, t('fullTerms')), el('a', { href: '/refund-request' }, t('refundRequest')))];
   }
 
-  /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ. */
+  /** Phần 1: hướng dẫn, chỉ để đọc. */
   function guidePart() {
-    const steps = [1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]);
-    const fill = (text, width) => text + ' '.repeat(Math.max(0, width - [...text].length));
-    const wrap = (text, width) => text.normalize('NFC').split(' ').reduce((lines, word) => {
-      const last = lines[lines.length - 1];
-      if (last !== undefined && [...`${last} ${word}`].length <= width) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
-      return lines;
-    }, []);
-    const box = ([title, detail], i, width) => [...wrap(title, width - 3).map((line, n) => `${n ? '  ' : `${i + 1}.`} ${line}`), ...wrap(detail, width - 3).map((line) => `   ${line}`)];
-    const frame = (lines, width) => [`┌${'─'.repeat(width + 2)}┐`, ...lines.map((line) => `│ ${fill(line, width)} │`), `└${'─'.repeat(width + 2)}┘`];
-
-    const boxes = steps.map((step, i) => box(step, i, 27));
-    const tall = Math.max(...boxes.map((lines) => lines.length));
-    const frames = boxes.map((lines) => frame([...lines, ...Array(tall - lines.length).fill('')], 27));
-    const across = frames[0].map((_, line) => frames.map((rows) => rows[line]).join(line === Math.floor(frames[0].length / 2) ? '─▶' : '  '));
-    const down = steps.flatMap((step, i) => [...(i ? [`${' '.repeat(23)}▼`] : []), ...frame(box(step, i, 42), 42)]);
-    const art = (name, lines) => el('pre', { class: `art ${name}`, 'aria-hidden': 'true' }, el('code', {}, lines.join('\n')));
-    return [el('h1', {}, t('guide')), art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
+    return [el('h1', {}, t('guide')), ...window.SP.flow([1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]))];
   }
 
   /** Phần 2: lưới thẻ mọi prompt theo bộ lọc đang chọn. */

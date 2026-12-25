@@ -49,10 +49,73 @@ window.SP = (() => {
     polRefund: ['Refunds', 'Hoàn tiền'],
     polRefund1: ['The rental opens every prompt as soon as your payment is confirmed. Because access is immediate, we do not refund time you have already viewed, even if it was under 2 minutes.', 'Gói thuê mở mọi prompt ngay khi thanh toán được xác nhận. Vì quyền xem có ngay lập tức, chúng tôi không hoàn tiền theo thời gian đã xem, kể cả khi bạn xem dưới 2 phút.'],
     polRefund2: ['We review a refund when a fault on our side stopped you from reading, or when you were charged twice.', 'Chúng tôi xét hoàn tiền khi lỗi từ phía hệ thống khiến bạn không đọc được, hoặc khi bạn bị trừ tiền hai lần.'],
-    polRefund3: ['Partial refunds are decided by a person, case by case. Nothing is refunded automatically and there is no fixed percentage.', 'Hoàn tiền một phần do người xem xét từng trường hợp. Không có hoàn tiền tự động và không có tỷ lệ cố định.'],
+    polRefund3: ['If you paid twice within 1 hour, or your rental never opened, the refund is sent automatically once we confirm it with Polar. A person decides everything else, including partial refunds.', 'Nếu bạn bị trừ tiền hai lần trong vòng 1 giờ, hoặc lượt thuê chưa từng mở, tiền được hoàn tự động sau khi đối chiếu với Polar. Các trường hợp khác, kể cả hoàn một phần, do người xem xét.'],
     polRefund4: ['Any refund, full or partial, ends the rental right away.', 'Khi hoàn tiền, dù toàn bộ hay một phần, lượt thuê kết thúc ngay.'],
-    polContact: ['To ask for a review, send your Polar order ID to the address in', 'Để yêu cầu xem xét, hãy gửi mã đơn Polar tới địa chỉ trong'],
-    polContactLink: ['our refund page, section 4', 'trang hoàn tiền, mục 4'],
+    polContact: ['To ask for a refund, use the', 'Để yêu cầu hoàn tiền, hãy dùng trang'],
+    polContactLink: ['Refund request page', 'Yêu cầu hoàn tiền'],
+    refundRequest: ['Refund request', 'Yêu cầu hoàn tiền'],
+    rqLead: ['We check your request against the rental terms as soon as you send it.', 'Yêu cầu được đối chiếu với điều khoản thuê ngay khi bạn gửi.'],
+    rqStep1: ['Send your order and email', 'Gửi mã đơn và email'],
+    rqStep1b: ['They must match the order at Polar', 'Phải khớp với đơn trên Polar'],
+    rqStep2: ['We check the rental terms', 'Đối chiếu điều khoản thuê'],
+    rqStep2b: ['Paid twice, or never opened', 'Trả trùng hoặc chưa từng mở'],
+    rqStep3: ['Polar returns the money', 'Polar hoàn tiền'],
+    rqStep3b: ['Other cases wait for a person', 'Trường hợp khác chờ người xem'],
+    rqStep4: ['The rental ends', 'Lượt thuê kết thúc'],
+    rqStep4b: ['Polar confirms the refund to us', 'Polar xác nhận đã hoàn tiền'],
+    rqForm: ['Your request', 'Yêu cầu của bạn'],
+    rqMine: ['Orders from this browser', 'Đơn từ trình duyệt này'],
+    rqOrder: ['Polar order ID or checkout ID', 'Mã đơn hoặc mã thanh toán Polar'],
+    rqOrderHelp: ['Open this page in the browser you paid from to pick the order from a list. The ID looks like 1a2b3c4d-….', 'Mở trang này bằng trình duyệt đã thanh toán để chọn đơn có sẵn. Mã có dạng 1a2b3c4d-….'],
+    rqEmail: ['Email used to pay', 'Email đã dùng khi thanh toán'],
+    rqReason: ['What happened', 'Chuyện gì đã xảy ra'],
+    rqDuplicate: ['I was charged twice', 'Tôi bị trừ tiền hai lần'],
+    rqFault: ['I paid, but the prompts did not open or stopped working', 'Tôi đã trả tiền nhưng prompt không mở hoặc bị lỗi'],
+    rqViewed: ['I read some prompts and changed my mind', 'Tôi đã đọc và đổi ý'],
+    rqNote: ['Details (optional)', 'Mô tả ngắn (không bắt buộc)'],
+    rqAccept: ['I have read the rental terms. A refund ends the rental.', 'Tôi đã đọc điều khoản thuê. Khi hoàn tiền, lượt thuê kết thúc.'],
+    rqSend: ['Send request', 'Gửi yêu cầu'],
+    rqSending: ['Checking…', 'Đang đối chiếu…'],
+    rqBad: ['Check the order ID and email, then choose a reason and accept the terms.', 'Hãy kiểm tra mã đơn và email, chọn lý do rồi đồng ý điều khoản.'],
+    rqMany: ['Too many requests. Try again in an hour.', 'Bạn đã gửi quá nhiều lần. Hãy thử lại sau một giờ.'],
+    rqDown: ['We could not reach Polar, so nothing was sent. Try again in a few minutes.', 'Chưa kết nối được với Polar nên chưa gửi gì. Hãy thử lại sau vài phút.'],
+    rqResult: ['Result', 'Kết quả'],
+    rq_eligible: ['Meets the terms', 'Đủ điều kiện'],
+    rq_manual_review: ['A person will check this', 'Cần người đối soát'],
+    rq_ineligible: ['Not covered by the terms', 'Không thuộc điều khoản hoàn tiền'],
+    rule_duplicate_verified: ['Polar shows two payments from you within 1 hour. We are refunding this order.', 'Polar ghi nhận hai lần thanh toán của bạn trong vòng 1 giờ. Đơn này đang được hoàn.'],
+    rule_never_unlocked: ['You paid, but the rental never opened. We are refunding this order.', 'Bạn đã trả tiền nhưng lượt thuê chưa từng mở. Đơn này đang được hoàn.'],
+    rule_no_duplicate_found: ['Polar shows no second payment from you within 1 hour of this order.', 'Polar không có lần thanh toán thứ hai nào của bạn trong vòng 1 giờ quanh đơn này.'],
+    rule_pair_already_refunded: ['The other order in this pair is already being refunded, so this one stays.', 'Đơn còn lại của cặp này đang được hoàn, nên đơn này được giữ.'],
+    rule_rental_was_opened: ['Your rental did open, so a person needs to check what went wrong. Nothing has been refunded yet.', 'Lượt thuê của bạn đã mở, nên cần người kiểm tra lỗi. Chưa có khoản nào được hoàn.'],
+    rule_still_opening: ['You paid less than 10 minutes ago and the rental may still open. Reload the home page, then send this again if it stays locked.', 'Bạn vừa trả tiền chưa tới 10 phút, lượt thuê có thể vẫn đang mở. Hãy tải lại trang chủ, nếu vẫn khóa thì gửi lại.'],
+    rule_time_viewed: ['Time already viewed is not refunded, even under 2 minutes.', 'Không hoàn tiền theo thời gian đã xem, kể cả dưới 2 phút.'],
+    rule_not_matched: ['No Super Prompt order matches this ID and email. Check both and send it again.', 'Không có đơn Super Prompt nào khớp với mã và email này. Hãy kiểm tra lại cả hai rồi gửi lại.'],
+    rule_order_not_plain_paid: ['This order is not in a normal paid state at Polar, for example because it was partly refunded.', 'Đơn này không ở trạng thái đã trả tiền bình thường trên Polar, ví dụ đã hoàn một phần.'],
+    rule_order_too_old: ['This order is more than 30 days old.', 'Đơn này đã quá 30 ngày.'],
+    rule_daily_limit: ['It meets the terms, but we reached the daily limit for automatic refunds.', 'Yêu cầu đủ điều kiện nhưng đã tới giới hạn hoàn tự động trong ngày.'],
+    rule_nothing_to_refund: ['Polar shows nothing left to refund on this order.', 'Polar cho biết đơn này không còn khoản nào để hoàn.'],
+    rule_polar_rejected: ['It meets the terms, but Polar did not accept the refund. Nothing has been refunded yet.', 'Yêu cầu đủ điều kiện nhưng Polar chưa chấp nhận lệnh hoàn. Chưa có khoản nào được hoàn.'],
+    rule_polar_unknown: ['Polar did not answer, so we do not know yet if the refund went through. A person will check.', 'Polar không trả lời nên chưa biết khoản hoàn đã đi chưa. Sẽ có người kiểm tra.'],
+    rq_state_closed: ['Closed', 'Đã đóng'],
+    rq_state_waiting: ['Waiting for a person', 'Đang chờ đối soát'],
+    rq_state_refunding: ['Polar is processing the refund', 'Polar đang xử lý khoản hoàn'],
+    rq_state_refunded: ['Refunded', 'Đã hoàn tiền'],
+    rqState: ['Status', 'Trạng thái'],
+    rqSync: ['Polar confirmation', 'Polar xác nhận'],
+    rqSynced: ['Received at {t}', 'Đã nhận lúc {t}'],
+    rqNotSynced: ['Not received yet', 'Chưa nhận'],
+    rqId: ['Request code', 'Mã yêu cầu'],
+    rqTitle: ['Refund requests', 'Yêu cầu hoàn tiền'],
+    rqAdminLead: ['Requests waiting for a person come first. Refund them in Polar; the rental ends when Polar confirms.', 'Yêu cầu chờ đối soát nằm trên cùng. Hãy hoàn tiền trong Polar; lượt thuê kết thúc khi Polar xác nhận.'],
+    rqNone: ['No refund requests yet.', 'Chưa có yêu cầu hoàn tiền nào.'],
+    rqOrderCol: ['Order', 'Mã đơn'],
+    rqNoteCol: ['Details', 'Mô tả'],
+    audit_refund_eligible: ['Refund request: meets the terms', 'Yêu cầu hoàn tiền: đủ điều kiện'],
+    audit_refund_manual_review: ['Refund request: needs a person', 'Yêu cầu hoàn tiền: cần đối soát'],
+    audit_refund_ineligible: ['Refund request: not covered', 'Yêu cầu hoàn tiền: không thuộc điều khoản'],
+    audit_refund_sent: ['Refund sent to Polar', 'Đã gửi lệnh hoàn sang Polar'],
+    audit_refund_failed: ['Refund not accepted by Polar', 'Polar chưa chấp nhận lệnh hoàn'],
     polCopy: ['Copying', 'Sao chép'],
     polCopy1: ['Prompts are read-only. Copying, saving, printing, and screen capture are not allowed. Each page carries a faint mark with your rental code and the time.', 'Prompt chỉ để đọc. Không được sao chép, lưu, in hoặc chụp màn hình. Mỗi trang có chữ chìm ghi mã lượt thuê và thời gian.'],
     polCopy2: ['Repeated attempts block your network and browser for a limited time. The rental clock keeps running, and a block is not a reason for a refund. Switching windows never counts as an attempt.', 'Vi phạm nhiều lần thì mạng và trình duyệt của bạn bị chặn trong một thời gian. Đồng hồ thuê vẫn chạy và việc bị chặn không phải lý do hoàn tiền. Chuyển cửa sổ không bao giờ bị tính là vi phạm.'],
@@ -348,6 +411,28 @@ window.SP = (() => {
     return node;
   }
 
+  /**
+   * Sơ đồ các bước bằng ký tự: bản ngang cho màn rộng, bản dọc cho màn hẹp (CSS chọn), kèm danh sách cho trình
+   * đọc màn hình. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ.
+   */
+  function flow(steps) {
+    const fill = (text, width) => text + ' '.repeat(Math.max(0, width - [...text].length));
+    const wrap = (text, width) => text.normalize('NFC').split(' ').reduce((lines, word) => {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && [...`${last} ${word}`].length <= width) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
+      return lines;
+    }, []);
+    const box = ([title, detail], i, width) => [...wrap(title, width - 3).map((line, n) => `${n ? '  ' : `${i + 1}.`} ${line}`), ...wrap(detail, width - 3).map((line) => `   ${line}`)];
+    const frame = (lines, width) => [`┌${'─'.repeat(width + 2)}┐`, ...lines.map((line) => `│ ${fill(line, width)} │`), `└${'─'.repeat(width + 2)}┘`];
+    const boxes = steps.map((step, i) => box(step, i, 27));
+    const tall = Math.max(...boxes.map((lines) => lines.length));
+    const frames = boxes.map((lines) => frame([...lines, ...Array(tall - lines.length).fill('')], 27));
+    const across = frames[0].map((_, line) => frames.map((rows) => rows[line]).join(line === Math.floor(frames[0].length / 2) ? '─▶' : '  '));
+    const down = steps.flatMap((step, i) => [...(i ? [`${' '.repeat(23)}▼`] : []), ...frame(box(step, i, 42), 42)]);
+    const art = (name, lines) => el('pre', { class: `art ${name}`, 'aria-hidden': 'true' }, el('code', {}, lines.join('\n')));
+    return [art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
+  }
+
   async function api(path, body, base = '/api/super-prompt') {
     const res = await fetch(`${base}${path}`, body === undefined
       ? { cache: 'no-store' }
@@ -363,5 +448,5 @@ window.SP = (() => {
     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
   };
   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
-  return { t, plain, apply, toggle, el, api, hours, money, clock };
+  return { t, plain, apply, toggle, el, flow, api, hours, money, clock };
 })();

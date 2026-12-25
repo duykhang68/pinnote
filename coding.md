@@ -51,6 +51,530 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-trang-ye-u-ca-u-hoa-n-tie-n-20261225-074754-f8433a2] Super Prompt: trang yêu cầu hoàn tiền
+<!-- coding-task id=super-prompt-trang-ye-u-ca-u-hoa-n-tie-n-20261225-074754-f8433a2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 07:47:54 GMT+7 (2026-12-25T00:47:54.491Z)
+- **HEAD lúc ghi:** `f8433a2681eee05a5757118a39dc2f3809443a77` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 17 file · +247 / −32 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: refund request page
+- **VI:** Đối chiếu điều khoản ở server; chỉ tự hoàn khi chứng minh được trả trùng hoặc chưa từng mở.
+- **EN:** Checks the terms on the server; refunds only proven duplicates or rentals that never opened.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/build-cloudflare-pages.mjs` | 2 | 2 |
+| M | `site/index.html` | 1 | 0 |
+| M | `site/rental-policy.html` | 1 | 1 |
+| M | `site/sitemap.xml` | 1 | 0 |
+| M | `site/sp/access.js` | 3 | 0 |
+| M | `site/sp/app.js` | 3 | 19 |
+| M | `site/sp/common.js` | 89 | 4 |
+| M | `site/sp/home.css` | 17 | 0 |
+| M | `tests/superPrompt.test.mjs` | 3 | 1 |
+| M | `tests/superPromptAccess.test.mjs` | 115 | 1 |
+| M | `tests/superPromptAuth.test.mjs` | 1 | 1 |
+| M | `worker/superPrompt.ts` | 4 | 1 |
+| M | `worker/superPromptDrm.ts` | 7 | 2 |
+| A? | `migrations/0027_super_prompt_refund_requests.sql` | binary | binary |
+| A? | `site/refund-request.html` | binary | binary |
+| A? | `site/sp/refund.js` | binary | binary |
+| A? | `worker/superPromptRefunds.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 56b01bd..6993648 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -247,7 +247,7 @@ if (BASE === ADMIN_BASE) {
+     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+   // không bao giờ chạy với JS hoặc CSS cũ.
+-  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
++  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/refund-request.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
+     const file = path.join(dist, name);
+     const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+       const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+diff --git a/site/index.html b/site/index.html
+index 0b8631b..010ab99 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -17,6 +17,7 @@
+       <a class="brand" href="/">Super Prompt</a>
+       <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
+       <a class="link push terms" id="toTerms" href="/#rental-terms" data-t="policy">Rental terms</a>
++      <a class="link terms" href="/refund-request" data-t="refundRequest">Refund request</a>
+       <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+     </div>
+   </header>
+diff --git a/site/rental-policy.html b/site/rental-policy.html
+index 885fa52..a037863 100644
+--- a/site/rental-policy.html
++++ b/site/rental-policy.html
+@@ -19,7 +19,7 @@
+ <p data-t="polRefund2"></p>
+ <p data-t="polRefund3"></p>
+ <p data-t="polRefund4"></p>
+-<p><span data-t="polContact"></span> <a href="/refund-policy" data-t="polContactLink"></a></p>
++<p><span data-t="polContact"></span> <a href="/refund-request" data-t="polContactLink"></a></p>
+ <h2 data-t="polCopy">Copying</h2>
+ <p data-t="polCopy1"></p>
+ <p data-t="polCopy2"></p>
+diff --git a/site/sitemap.xml b/site/sitemap.xml
+index e91f19b..b41f06e 100644
+--- a/site/sitemap.xml
++++ b/site/sitemap.xml
+@@ -2,4 +2,5 @@
+ <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+   <url><loc>https://shday.app/</loc></url>
+   <url><loc>https://shday.app/rental-policy</loc></url>
++  <url><loc>https://shday.app/refund-request</loc></url>
+ </urlset>
+diff --git a/site/sp/access.js b/site/sp/access.js
+index 9c835f2..7025460 100644
+--- a/site/sp/access.js
++++ b/site/sp/access.js
+@@ -95,6 +95,9 @@ window.SP.accessView = ({ render, live }) => {
+       el('h2', {}, t('accountsTitle')), el('p', { class: 'lead' }, t('accountsLead')),
+       accounts.length ? table([t('account2'), t('colRentals'), t('colRefunded'), t('blockPoints'), t('colLast'), t('colAccess'), t('colAction')], accounts.map((account) => [account.id.slice(0, 8).toUpperCase(), account.rentals, account.revoked, account.points,
+         clock(account.lastAt), account.until > data.now ? t('until', { t: clock(account.until) }) : t('none'), el('button', { type: 'button', class: 'link', disabled: state.busy, onclick: () => ask(account) }, t('delAccount'))])) : blank(data.accounts.length ? 'noFind' : 'noAccounts'),
++      el('h2', {}, t('rqTitle')), el('p', { class: 'lead' }, t('rqAdminLead')),
++      data.refunds.length ? table([t('colTime'), t('rqOrderCol'), t('rqReason'), t('rqResult'), t('colStatus'), t('rqNoteCol')], data.refunds.map((row) => [clock(row.at), row.order, t(row.reason === 'duplicate_payment' ? 'rqDuplicate' : 'rqFault'),
++        t(`rq_${row.decision}`), el('span', { title: t(`rule_${row.rule}`) }, t(`rq_state_${row.status}`)), el('span', { class: 'path', title: row.note }, row.note || '–')])) : blank('rqNone'),
+       el('h2', {}, t('setTitle')), el('p', { class: 'lead' }, t('setLead')), settingsForm(data.settings),
+       el('h2', {}, t('auditTitle')), data.audit.length ? table([t('colTime'), t('auditAction'), t('auditTarget'), t('auditActor')], data.audit.map((row) => [clock(row.at), t(`audit_${row.action}`), row.target || '–', row.actor])) : blank('noAudit'),
+     ].filter(Boolean);
+diff --git a/site/sp/app.js b/site/sp/app.js
+index cb36664..0876108 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -203,28 +203,12 @@
+   function termsPart() {
+     const priced = state.plans?.length > 0;
+     return [el('h2', {}, t('policy')), priced ? priceRow() : null, priced ? rateNote() : null, el('p', {}, t('termsHow')), el('p', {}, t('planRule')), el('p', {}, t('refundShort')),
+-      el('p', {}, el('a', { href: '/rental-policy' }, t('fullTerms')))];
++      el('p', { class: 'pair' }, el('a', { href: '/rental-policy' }, t('fullTerms')), el('a', { href: '/refund-request' }, t('refundRequest')))];
+   }
+ 
+-  /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ. */
++  /** Phần 1: hướng dẫn, chỉ để đọc. */
+   function guidePart() {
+-    const steps = [1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]);
+-    const fill = (text, width) => text + ' '.repeat(Math.max(0, width - [...text].length));
+-    const wrap = (text, width) => text.normalize('NFC').split(' ').reduce((lines, word) => {
+-      const last = lines[lines.length - 1];
+-      if (last !== undefined && [...`${last} ${word}`].length <= width) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
+-      return lines;
+-    }, []);
+-    const box = ([title, detail], i, width) => [...wrap(title, width - 3).map((line, n) => `${n ? '  ' : `${i + 1}.`} ${line}`), ...wrap(detail, width - 3).map((line) => `   ${line}`)];
+-    const frame = (lines, width) => [`┌${'─'.repeat(width + 2)}┐`, ...lines.map((line) => `│ ${fill(line, width)} │`), `└${'─'.repeat(width + 2)}┘`];
+-
+-    const boxes = steps.map((step, i) => box(step, i, 27));
+-    const tall = Math.max(...boxes.map((lines) => lines.length));
+-    const frames = boxes.map((lines) => frame([...lines, ...Array(tall - lines.length).fill('')], 27));
+-    const across = frames[0].map((_, line) => frames.map((rows) => rows[line]).join(line === Math.floor(frames[0].length / 2) ? '─▶' : '  '));
+-    const down = steps.flatMap((step, i) => [...(i ? [`${' '.repeat(23)}▼`] : []), ...frame(box(step, i, 42), 42)]);
+-    const art = (name, lines) => el('pre', { class: `art ${name}`, 'aria-hidden': 'true' }, el('code', {}, lines.join('\n')));
+-    return [el('h1', {}, t('guide')), art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
++    return [el('h1', {}, t('guide')), ...window.SP.flow([1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]))];
+   }
+ 
+   /** Phần 2: lưới thẻ mọi prompt theo bộ lọc đang chọn. */
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 46cb6b5..b18b649 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -49,10 +49,73 @@ window.SP = (() => {
+     polRefund: ['Refunds', 'Hoàn tiền'],
+     polRefund1: ['The rental opens every prompt as soon as your payment is confirmed. Because access is immediate, we do not refund time you have already viewed, even if it was under 2 minutes.', 'Gói thuê mở mọi prompt ngay khi thanh toán được xác nhận. Vì quyền xem có ngay lập tức, chúng tôi không hoàn tiền theo thời gian đã xem, kể cả khi bạn xem dưới 2 phút.'],
+     polRefund2: ['We review a refund when a fault on our side stopped you from reading, or when you were charged twice.', 'Chúng tôi xét hoàn tiền khi lỗi từ phía hệ thống khiến bạn không đọc được, hoặc khi bạn bị trừ tiền hai lần.'],
+-    polRefund3: ['Partial refunds are decided by a person, case by case. Nothing is refunded automatically and there is no fixed percentage.', 'Hoàn tiền một phần do người xem xét từng trường hợp. Không có hoàn tiền tự động và không có tỷ lệ cố định.'],
++    polRefund3: ['If you paid twice within 1 hour, or your rental never opened, the refund is sent automatically once we confirm it with Polar. A person decides everything else, including partial refunds.', 'Nếu bạn bị trừ tiền hai lần trong vòng 1 giờ, hoặc lượt thuê chưa từng mở, tiền được hoàn tự động sau khi đối chiếu với Polar. Các trường hợp khác, kể cả hoàn một phần, do người xem xét.'],
+     polRefund4: ['Any refund, full or partial, ends the rental right away.', 'Khi hoàn tiền, dù toàn bộ hay một phần, lượt thuê kết thúc ngay.'],
+-    polContact: ['To ask for a review, send your Polar order ID to the address in', 'Để yêu cầu xem xét, hãy gửi mã đơn Polar tới địa chỉ trong'],
+-    polContactLink: ['our refund page, section 4', 'trang hoàn tiền, mục 4'],
++    polContact: ['To ask for a refund, use the', 'Để yêu cầu hoàn tiền, hãy dùng trang'],
++    polContactLink: ['Refund request page', 'Yêu cầu hoàn tiền'],
++    refundRequest: ['Refund request', 'Yêu cầu hoàn tiền'],
++    rqLead: ['We check your request against the rental terms as soon as you send it.', 'Yêu cầu được đối chiếu với điều khoản thuê ngay khi bạn gửi.'],
++    rqStep1: ['Send your order and email', 'Gửi mã đơn và email'],
++    rqStep1b: ['They must match the order at Polar', 'Phải khớp với đơn trên Polar'],
++    rqStep2: ['We check the rental terms', 'Đối chiếu điều khoản thuê'],
++    rqStep2b: ['Paid twice, or never opened', 'Trả trùng hoặc chưa từng mở'],
++    rqStep3: ['Polar returns the money', 'Polar hoàn tiền'],
++    rqStep3b: ['Other cases wait for a person', 'Trường hợp khác chờ người xem'],
++    rqStep4: ['The rental ends', 'Lượt thuê kết thúc'],
++    rqStep4b: ['Polar confirms the refund to us', 'Polar xác nhận đã hoàn tiền'],
++    rqForm: ['Your request', 'Yêu cầu của bạn'],
++    rqMine: ['Orders from this browser', 'Đơn từ trình duyệt này'],
++    rqOrder: ['Polar order ID or checkout ID', 'Mã đơn hoặc mã thanh toán Polar'],
++    rqOrderHelp: ['Open this page in the browser you paid from to pick the order from a list. The ID looks like 1a2b3c4d-….', 'Mở trang này bằng trình duyệt đã thanh toán để chọn đơn có sẵn. Mã có dạng 1a2b3c4d-….'],
++    rqEmail: ['Email used to pay', 'Email đã dùng khi thanh toán'],
++    rqReason: ['What happened', 'Chuyện gì đã xảy ra'],
++    rqDuplicate: ['I was charged twice', 'Tôi bị trừ tiền hai lần'],
++    rqFault: ['I paid, but the prompts did not open or stopped working', 'Tôi đã trả tiền nhưng prompt không mở hoặc bị lỗi'],
++    rqViewed: ['I read some prompts and changed my mind', 'Tôi đã đọc và đổi ý'],
++    rqNote: ['Details (optional)', 'Mô tả ngắn (không bắt buộc)'],
++    rqAccept: ['I have read the rental terms. A refund ends the rental.', 'Tôi đã đọc điều khoản thuê. Khi hoàn tiền, lượt thuê kết thúc.'],
++    rqSend: ['Send request', 'Gửi yêu cầu'],
++    rqSending: ['Checking…', 'Đang đối chiếu…'],
++    rqBad: ['Check the order ID and email, then choose a reason and accept the terms.', 'Hãy kiểm tra mã đơn và email, chọn lý do rồi đồng ý điều khoản.'],
++    rqMany: ['Too many requests. Try again in an hour.', 'Bạn đã gửi quá nhiều lần. Hãy thử lại sau một giờ.'],
++    rqDown: ['We could not reach Polar, so nothing was sent. Try again in a few minutes.', 'Chưa kết nối được với Polar nên chưa gửi gì. Hãy thử lại sau vài phút.'],
++    rqResult: ['Result', 'Kết quả'],
++    rq_eligible: ['Meets the terms', 'Đủ điều kiện'],
++    rq_manual_review: ['A person will check this', 'Cần người đối soát'],
++    rq_ineligible: ['Not covered by the terms', 'Không thuộc điều khoản hoàn tiền'],
++    rule_duplicate_verified: ['Polar shows two payments from you within 1 hour. We are refunding this order.', 'Polar ghi nhận hai lần thanh toán của bạn trong vòng 1 giờ. Đơn này đang được hoàn.'],
++    rule_never_unlocked: ['You paid, but the rental never opened. We are refunding this order.', 'Bạn đã trả tiền nhưng lượt thuê chưa từng mở. Đơn này đang được hoàn.'],
++    rule_no_duplicate_found: ['Polar shows no second payment from you within 1 hour of this order.', 'Polar không có lần thanh toán thứ hai nào của bạn trong vòng 1 giờ quanh đơn này.'],
++    rule_pair_already_refunded: ['The other order in this pair is already being refunded, so this one stays.', 'Đơn còn lại của cặp này đang được hoàn, nên đơn này được giữ.'],
++    rule_rental_was_opened: ['Your rental did open, so a person needs to check what went wrong. Nothing has been refunded yet.', 'Lượt thuê của bạn đã mở, nên cần người kiểm tra lỗi. Chưa có khoản nào được hoàn.'],
++    rule_still_opening: ['You paid less than 10 minutes ago and the rental may still open. Reload the home page, then send this again if it stays locked.', 'Bạn vừa trả tiền chưa tới 10 phút, lượt thuê có thể vẫn đang mở. Hãy tải lại trang chủ, nếu vẫn khóa thì gửi lại.'],
++    rule_time_viewed: ['Time already viewed is not refunded, even under 2 minutes.', 'Không hoàn tiền theo thời gian đã xem, kể cả dưới 2 phút.'],
++    rule_not_matched: ['No Super Prompt order matches this ID and email. Check both and send it again.', 'Không có đơn Super Prompt nào khớp với mã và email này. Hãy kiểm tra lại cả hai rồi gửi lại.'],
++    rule_order_not_plain_paid: ['This order is not in a normal paid state at Polar, for example because it was partly refunded.', 'Đơn này không ở trạng thái đã trả tiền bình thường trên Polar, ví dụ đã hoàn một phần.'],
++    rule_order_too_old: ['This order is more than 30 days old.', 'Đơn này đã quá 30 ngày.'],
++    rule_daily_limit: ['It meets the terms, but we reached the daily limit for automatic refunds.', 'Yêu cầu đủ điều kiện nhưng đã tới giới hạn hoàn tự động trong ngày.'],
++    rule_nothing_to_refund: ['Polar shows nothing left to refund on this order.', 'Polar cho biết đơn này không còn khoản nào để hoàn.'],
++    rule_polar_rejected: ['It meets the terms, but Polar did not accept the refund. Nothing has been refunded yet.', 'Yêu cầu đủ điều kiện nhưng Polar chưa chấp nhận lệnh hoàn. Chưa có khoản nào được hoàn.'],
++    rule_polar_unknown: ['Polar did not answer, so we do not know yet if the refund went through. A person will check.', 'Polar không trả lời nên chưa biết khoản hoàn đã đi chưa. Sẽ có người kiểm tra.'],
++    rq_state_closed: ['Closed', 'Đã đóng'],
++    rq_state_waiting: ['Waiting for a person', 'Đang chờ đối soát'],
++    rq_state_refunding: ['Polar is processing the refund', 'Polar đang xử lý khoản hoàn'],
++    rq_state_refunded: ['Refunded', 'Đã hoàn tiền'],
++    rqState: ['Status', 'Trạng thái'],
++    rqSync: ['Polar confirmation', 'Polar xác nhận'],
++    rqSynced: ['Received at {t}', 'Đã nhận lúc {t}'],
++    rqNotSynced: ['Not received yet', 'Chưa nhận'],
++    rqId: ['Request code', 'Mã yêu cầu'],
++    rqTitle: ['Refund requests', 'Yêu cầu hoàn tiền'],
++    rqAdminLead: ['Requests waiting for a person come first. Refund them in Polar; the rental ends when Polar confirms.', 'Yêu cầu chờ đối soát nằm trên cùng. Hãy hoàn tiền trong Polar; lượt thuê kết thúc khi Polar xác nhận.'],
++    rqNone: ['No refund requests yet.', 'Chưa có yêu cầu hoàn tiền nào.'],
++    rqOrderCol: ['Order', 'Mã đơn'],
++    rqNoteCol: ['Details', 'Mô tả'],
++    audit_refund_eligible: ['Refund request: meets the terms', 'Yêu cầu hoàn tiền: đủ điều kiện'],
++    audit_refund_manual_review: ['Refund request: needs a person', 'Yêu cầu hoàn tiền: cần đối soát'],
++    audit_refund_ineligible: ['Refund request: not covered', 'Yêu cầu hoàn tiền: không thuộc điều khoản'],
++    audit_refund_sent: ['Refund sent to Polar', 'Đã gửi lệnh hoàn sang Polar'],
++    audit_refund_failed: ['Refund not accepted by Polar', 'Polar chưa chấp nhận lệnh hoàn'],
+     polCopy: ['Copying', 'Sao chép'],
+     polCopy1: ['Prompts are read-only. Copying, saving, printing, and screen capture are not allowed. Each page carries a faint mark with your rental code and the time.', 'Prompt chỉ để đọc. Không được sao chép, lưu, in hoặc chụp màn hình. Mỗi trang có chữ chìm ghi mã lượt thuê và thời gian.'],
+     polCopy2: ['Repeated attempts block your network and browser for a limited time. The rental clock keeps running, and a block is not a reason for a refund. Switching windows never counts as an attempt.', 'Vi phạm nhiều lần thì mạng và trình duyệt của bạn bị chặn trong một thời gian. Đồng hồ thuê vẫn chạy và việc bị chặn không phải lý do hoàn tiền. Chuyển cửa sổ không bao giờ bị tính là vi phạm.'],
+@@ -348,6 +411,28 @@ window.SP = (() => {
+     return node;
+   }
+ 
++  /**
++   * Sơ đồ các bước bằng ký tự: bản ngang cho màn rộng, bản dọc cho màn hẹp (CSS chọn), kèm danh sách cho trình
++   * đọc màn hình. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ.
++   */
++  function flow(steps) {
++    const fill = (text, width) => text + ' '.repeat(Math.max(0, width - [...text].length));
++    const wrap = (text, width) => text.normalize('NFC').split(' ').reduce((lines, word) => {
++      const last = lines[lines.length - 1];
++      if (last !== undefined && [...`${last} ${word}`].length <= width) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
++      return lines;
++    }, []);
++    const box = ([title, detail], i, width) => [...wrap(title, width - 3).map((line, n) => `${n ? '  ' : `${i + 1}.`} ${line}`), ...wrap(detail, width - 3).map((line) => `   ${line}`)];
++    const frame = (lines, width) => [`┌${'─'.repeat(width + 2)}┐`, ...lines.map((line) => `│ ${fill(line, width)} │`), `└${'─'.repeat(width + 2)}┘`];
++    const boxes = steps.map((step, i) => box(step, i, 27));
++    const tall = Math.max(...boxes.map((lines) => lines.length));
++    const frames = boxes.map((lines) => frame([...lines, ...Array(tall - lines.length).fill('')], 27));
++    const across = frames[0].map((_, line) => frames.map((rows) => rows[line]).join(line === Math.floor(frames[0].length / 2) ? '─▶' : '  '));
++    const down = steps.flatMap((step, i) => [...(i ? [`${' '.repeat(23)}▼`] : []), ...frame(box(step, i, 42), 42)]);
++    const art = (name, lines) => el('pre', { class: `art ${name}`, 'aria-hidden': 'true' }, el('code', {}, lines.join('\n')));
++    return [art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
++  }
++
+   async function api(path, body, base = '/api/super-prompt') {
+     const res = await fetch(`${base}${path}`, body === undefined
+       ? { cache: 'no-store' }
+@@ -363,5 +448,5 @@ window.SP = (() => {
+     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
+   };
+   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
+-  return { t, plain, apply, toggle, el, api, hours, money, clock };
++  return { t, plain, apply, toggle, el, flow, api, hours, money, clock };
+ })();
+diff --git a/site/sp/home.css b/site/sp/home.css
+index 0e614b2..5d84f2d 100644
+--- a/site/sp/home.css
++++ b/site/sp/home.css
+@@ -106,3 +106,20 @@ html { scrollbar-gutter: stable; }
+   .offer-head { flex-wrap: wrap; }
+   .offer-head p { flex: 1 0 100%; margin: 0; }
+ }
++
++/* Trang yêu cầu hoàn tiền. */
++.pair { display: flex; flex-wrap: wrap; gap: 8px 24px; }
++.refund .lead { margin-top: 6px; color: var(--muted); }
++.refund form, #result { max-width: 640px; margin-top: 40px; }
++.refund fieldset { margin: 16px 0 0; padding: 0; border: 0; }
++.refund legend { padding: 0; font-size: 13px; font-weight: 600; }
++.refund .check { align-items: flex-start; margin-top: 12px; }
++.refund .check b { font-weight: 400; }
++.refund .check input { flex: none; display: inline-block; width: 18px; padding: 0; margin-top: 2px; }
++.refund .field small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
++.refund .notice p { margin-top: 4px; }
++.notice.good { border-color: var(--accent); background: var(--select); }
++.refund .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 20px 0 0; font-variant-numeric: tabular-nums; }
++.refund .facts dt { color: var(--muted); }
++.refund .facts dd { margin: 0; overflow-wrap: anywhere; }
++.refund .act a { color: inherit; }
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index d49c965..4da34ee 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -247,7 +247,9 @@ test('trang công khai không còn chọn giờ và chỉ có đúng một nút
+ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá đứng sau; API danh sách không có nội dung', async (t) => {
+   const app = readFileSync(new URL('../site/sp/app.js', import.meta.url), 'utf8');
+   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
+-  assert.ok(guide.length > 200);
++  const common = readFileSync(new URL('../site/sp/common.js', import.meta.url), 'utf8');
++  assert.match(guide, /SP\.flow\(/);
++  assert.doesNotMatch(common.slice(common.indexOf('function flow('), common.indexOf('async function api(')), /onclick|'button'|href/);
+   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
+ const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+   assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="rental-terms"'), 'thứ tự: hướng dẫn, lưới thẻ, điều khoản');
+diff --git a/tests/superPromptAccess.test.mjs b/tests/superPromptAccess.test.mjs
+index ec7f589..838120b 100644
+--- a/tests/superPromptAccess.test.mjs
++++ b/tests/superPromptAccess.test.mjs
+@@ -19,12 +19,25 @@ async function setup(t) {
+   let clock = 1_800_000_000;
+   let number = 0;
+   const checkouts = new Map();
++  const book = new Map();
++  const refunds = [];
++  const mode = { refund: 201 };
+   t.mock.method(Date, 'now', () => clock * 1000);
+   t.mock.method(console, 'error', () => {});
+   t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+     const { pathname, hostname } = new URL(input);
+     if (hostname === 'open.er-api.com') return new Response('{}', { status: 500 });
+     if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: '1 hour', is_archived: false, is_recurring: false, metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
++    if (pathname === '/v1/refunds/') {
++      refunds.push(JSON.parse(init.body));
++      if (mode.refund === 'timeout') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
++      return Response.json({ id: `refund-${refunds.length}`, status: 'succeeded' }, { status: mode.refund });
++    }
++    if (pathname === '/v1/orders/') {
++      const query = new URL(input).searchParams;
++      return Response.json({ items: [...book.values()].filter((row) => [...query].every(([name, value]) => name === 'limit' || row[name] === value)) });
++    }
++    if (pathname.startsWith('/v1/orders/')) { const row = book.get(pathname.split('/').pop()); return Response.json(row ?? {}, { status: row ? 200 : 404 }); }
+     if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
+     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {});
+   });
+@@ -61,7 +74,16 @@ async function setup(t) {
+   const read = (cookie, options = {}) => call(`/api/super-prompt/prompts/p-${'a'.repeat(16)}`, { cookie, ...options });
+   const manage = (path, body, cookie = `sp_admin_session=${admin}`) => call(`/super-prompt-admin/api${path}`, { cookie, body });
+   const violate = (cookie, kinds, options = {}) => call('/api/super-prompt/drm', { cookie, body: { events: kinds.map((kind) => ({ kind })) }, ...options });
+-  return { sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
++  /** Đơn trên sổ của Polar; không liên quan tới việc webhook đã tới hay chưa. */
++  const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
++  const record = (n, over = {}) => {
++    const row = { id: uuid(n), status: 'paid', checkout_id: uuid(n + 500), product_id: PLAN, customer_id: 'khach-1', created_at: new Date(clock * 1000).toISOString(), currency: 'vnd', net_amount: 50000, refunded_amount: 0, refundable_amount: 50000,
++      customer: { email: 'Khach@Example.com' }, product: { metadata: { app: 'super-prompt', rental_hours: '1' } }, ...over };
++    book.set(row.id, row);
++    return row;
++  };
++  const ask = (order, over = {}, options = {}) => call('/api/super-prompt/refund-request', { body: { order: order.id, email: 'khach@example.com', reason: 'provider_fault', accepted: true, ...over }, ...options });
++  return { record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
+ }
+ 
+ test('hoàn tiền: (a) trả tiền mở 1 giờ, (b) đọc được, (c) order.refunded thu hồi ngay, gửi lại bị bỏ qua', async (t) => {
+@@ -228,3 +250,95 @@ test('Smart Report: đếm theo tài khoản và link, không nhận tài khoả
+   for (let i = 0; i < 260; i += 1) { if (i % 50 === 0) pass(61); await track({ path: `/trang-${i}` }, { cookie: first.cookie }); }
+   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM usage_user_route_stats WHERE account_key LIKE 'v-%'").get().n, 200);
+ });
++
++const verdict = (res) => [res.data.request.decision, res.data.request.rule, res.data.request.status];
++
++test('hoàn tiền: đơn đã trả mà chưa từng mở thì tự hoàn đúng một lần, order.refunded đồng bộ trạng thái', async (t) => {
++  const { record, ask, refunds, pass, hook, call, manage, sqlite } = await setup(t);
++  const order = record(1);
++  assert.deepEqual(verdict(await ask(order)), ['ineligible', 'still_opening', 'closed']);
++  assert.equal(refunds.length, 0);
++  pass(601);
++  const done = await ask(order, { note: 'Không mở được' });
++  assert.deepEqual(verdict(done), ['eligible', 'never_unlocked', 'refunded']);
++  assert.deepEqual([refunds.length, refunds[0].order_id, refunds[0].reason, refunds[0].amount, refunds[0].metadata.rule, refunds[0].metadata.request_id], [1, order.id, 'service_disruption', 50000, 'never_unlocked', done.data.request.id]);
++  assert.equal(done.data.request.syncedAt, null);
++  assert.deepEqual(verdict(await ask(order, { reason: 'duplicate_payment' })), ['eligible', 'never_unlocked', 'refunded'], 'gửi lại chỉ nhận trạng thái cũ');
++  assert.equal(refunds.length, 1);
++  await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
++  assert.ok((await call(`/api/super-prompt/refund-request?id=${done.data.request.id}`)).data.request.syncedAt > 0);
++  const { data, text } = await manage('/access');
++  assert.deepEqual([data.refunds[0].order, data.refunds[0].note], [order.id, 'Không mở được']);
++  assert.ok(!/khach@example/i.test(text + JSON.stringify(sqlite.prepare('SELECT * FROM refund_requests').all())), 'không lưu email');
++  assert.deepEqual(data.audit.map((row) => row.action), ['refund_sent', 'refund_eligible', 'refund_ineligible']);
++});
++
++test('hoàn tiền: trả trùng thì chỉ hoàn một đơn của cặp, thu hồi đúng lượt; ngoài 1 giờ hay khác khách thì không', async (t) => {
++  const { record, ask, refunds, buy, read, pass, sqlite } = await setup(t);
++  const paid = await buy();
++  const first = record(1, { checkout_id: paid.order.checkout_id });
++  sqlite.prepare('UPDATE rental_sessions SET order_id = ?').run(first.id);
++  assert.deepEqual(verdict(await ask(first, { reason: 'duplicate_payment' })), ['ineligible', 'no_duplicate_found', 'closed']);
++  record(9, { customer_id: 'khach-2', customer: { email: 'khac@example.com' } });
++  assert.deepEqual(verdict(await ask(first, { reason: 'duplicate_payment' })), ['ineligible', 'no_duplicate_found', 'closed']);
++  pass(1200);
++  const second = record(2);
++  const both = await Promise.all([ask(first, { reason: 'duplicate_payment' }), ask(second, { reason: 'duplicate_payment' })]);
++  assert.equal(refunds.length, 1, 'gửi cùng lúc cũng chỉ hoàn một');
++  assert.equal(refunds[0].reason, 'duplicate');
++  assert.deepEqual(both.map((res) => res.data.request.decision).sort(), ['eligible', 'ineligible']);
++  const kept = refunds[0].order_id === first.id ? second : first;
++  assert.equal((await ask(kept, { reason: 'duplicate_payment' })).data.request.decision, 'ineligible');
++  assert.equal(refunds.length, 1);
++  if (refunds[0].order_id === first.id) assert.equal((await read(paid.cookie)).data.error, 'RENT_REVOKED');
++});
++
++test('hoàn tiền: đã mở thì chờ người xem; đã xem thì từ chối; sai email, sai sản phẩm, thiếu dữ liệu đều không hoàn', async (t) => {
++  const { record, ask, refunds, buy, read, pass, call, sqlite, violate } = await setup(t);
++  const { cookie, order: bought } = await buy();
++  const order = record(1, { checkout_id: bought.checkout_id });
++  pass(700);
++  assert.deepEqual(verdict(await ask(order)), ['manual_review', 'rental_was_opened', 'waiting']);
++  assert.equal((await read(cookie)).status, 200, 'chờ xét thì chưa thu hồi');
++  assert.deepEqual(verdict(await ask(order, { reason: 'viewed' })), ['ineligible', 'time_viewed', 'closed']);
++  const ip = { ip: '198.51.100.40' };
++  assert.deepEqual(verdict(await ask(order, { email: 'khac@example.com' }, ip)), ['ineligible', 'not_matched', 'closed']);
++  assert.deepEqual(verdict(await ask({ id: '00000000-0000-4000-8000-000000009999' }, {}, ip)), ['ineligible', 'not_matched', 'closed']);
++  assert.deepEqual(verdict(await ask(record(3, { product: { metadata: { app: 'word-break' } } }), {}, ip)), ['ineligible', 'not_matched', 'closed']);
++  assert.deepEqual(verdict(await ask(record(4, { status: 'partially_refunded', refunded_amount: 10000 }), {}, ip)), ['manual_review', 'order_not_plain_paid', 'waiting']);
++  const old = record(5);
++  old.created_at = new Date(Date.now() - 31 * 86_400_000).toISOString();
++  assert.deepEqual(verdict(await ask(old, {}, ip)), ['manual_review', 'order_too_old', 'waiting']);
++  for (const bad of [{ order: '' }, { order: '1 OR 1=1' }, { email: 'x' }, { reason: 'la' }, { reason: undefined }]) assert.equal((await ask(order, bad)).data.error, 'BAD_FORM');
++  assert.equal((await ask(order, { accepted: false })).data.error, 'TERMS_NOT_ACCEPTED');
++  assert.notEqual((await ask(order, {}, { origin: 'https://evil.com' })).status, 200);
++  assert.equal(refunds.length, 0);
++  const mine = (await call('/api/super-prompt/refund-request', { cookie })).data.orders;
++  assert.equal(mine.length, 1);
++  assert.equal((await call('/api/super-prompt/refund-request')).data.orders.length, 0);
++  assert.equal((await call('/api/super-prompt/refund-request?id=x')).status, 404);
++  assert.equal((await violate(cookie, ['print', 'print', 'print', 'print'])).status, 403);
++  assert.equal((await call('/api/super-prompt/refund-request', { cookie })).status, 200, 'bị chặn vẫn gửi được yêu cầu');
++  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM refund_requests WHERE status IN ('refunding', 'refunded')").get().n, 0);
++});
++
++test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ người xem, không tự gửi lại; có giới hạn số lần', async (t) => {
++  const { record, ask, refunds, mode, pass } = await setup(t);
++  const [a, b] = [record(1), record(2, { customer_id: 'k2' })];
++  const more = Array.from({ length: 8 }, (_, i) => record(20 + i, { customer_id: `k${i}` }));
++  pass(700);
++  mode.refund = 403;
++  assert.deepEqual(verdict(await ask(a)), ['manual_review', 'polar_rejected', 'waiting']);
++  mode.refund = 'timeout';
++  assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding']);
++  mode.refund = 201;
++  assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding'], 'không biết chắc thì không gửi lại');
++  assert.equal(refunds.length, 2);
++  assert.deepEqual(verdict(await ask(a)), ['eligible', 'never_unlocked', 'refunded'], 'bị từ chối rõ ràng thì được thử lại');
++  const out = [];
++  for (const [i, order] of more.entries()) out.push((await ask(order, {}, { ip: `198.51.100.${100 + i}` })).data.request.rule);
++  assert.deepEqual(out, [...Array(4).fill('never_unlocked'), ...Array(4).fill('daily_limit')]);
++  assert.equal(refunds.length, 7);
++  for (let i = 0; i < 2; i += 1) await ask(a);
++  assert.equal((await ask(a)).status, 429);
++});
+diff --git a/tests/superPromptAuth.test.mjs b/tests/superPromptAuth.test.mjs
+index c3d7055..f30c658 100644
+--- a/tests/superPromptAuth.test.mjs
++++ b/tests/superPromptAuth.test.mjs
+@@ -171,6 +171,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
+   assert.equal(window.SP.t('khong-co'), 'khong-co');
+   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
+   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
+-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
++  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('refund-request.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
+ });
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index 33b3042..0a39019 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -14,6 +14,7 @@
+  * `rental_sessions`; paid text never leaves the server without a live rental.
+  */
+ import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
++import { refundApi } from './superPromptRefunds.ts';
+ import { trackToken } from './superPromptUsage.ts';
+ 
+ const PREFIX = '/api/super-prompt';
+@@ -96,7 +97,7 @@ function newToken(): string {
+ }
+ 
+ /** Gọi Polar; ném lỗi khi thiếu cấu hình hoặc phản hồi không phải 2xx. */
+-async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
++export async function polar(env: SuperPromptEnv, path: string, init: RequestInit = {}): Promise<Record<string, unknown>> {
+   const token = env.POLAR_ACCESS_TOKEN?.trim();
+   if (!token) throw new Error('POLAR_NOT_CONFIGURED');
+   const production = env.POLAR_ENV?.trim().toLowerCase() === 'production';
+@@ -363,6 +364,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
+     const token = sessionToken(request);
+     const hash = token ? await sha256(token) : null;
+     const visitor = await visitorOf(request, db, hash);
++    // Người bị chặn vì sao chép vẫn phải gửi được yêu cầu hoàn tiền cho đơn trả trùng.
++    if (route === '/refund-request' && (request.method === 'GET' || (request.method === 'POST' && request.headers.get('origin') === url.origin))) return await refundApi(request, env, db, visitor, url);
+     const blocked = await blockedNow(db, visitor);
+     if (blocked) return blocked;
+     if (request.method === 'GET') {
+diff --git a/worker/superPromptDrm.ts b/worker/superPromptDrm.ts
+index 63e7988..ea1a7de 100644
+--- a/worker/superPromptDrm.ts
++++ b/worker/superPromptDrm.ts
+@@ -107,6 +107,10 @@ export async function superPromptRefund(db: Database, type: string, data: Record
+   const isOrder = type === 'order.refunded';
+   const orderId = isOrder ? data.id : data.order_id;
+   if (typeof orderId !== 'string') return false;
++  // Yêu cầu hoàn tiền của khách (nếu có) theo cùng trạng thái. synced_at chỉ ghi khi chính Polar báo về.
++  if (isOrder || data.status === 'succeeded') {
++    await db.prepare("UPDATE refund_requests SET status = 'refunded', synced_at = CASE WHEN ?1 THEN COALESCE(synced_at, ?2) ELSE synced_at END, updated_at = ?2 WHERE order_id = ?3").bind(isOrder ? 1 : 0, nowSec(), orderId).run();
++  }
+   const checkoutId = isOrder && typeof data.checkout_id === 'string' ? data.checkout_id : null;
+   const rental = await db.prepare('SELECT checkout_id, revoked_at FROM rental_sessions WHERE order_id = ? OR checkout_id = ? LIMIT 1').bind(orderId, checkoutId).first<{ checkout_id: string; revoked_at: number | null }>();
+   if (!rental || rental.revoked_at !== null) return false;
+@@ -129,7 +133,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
+ async function accessOverview(db: Database): Promise<Response> {
+   const now = nowSec();
+   const day = now - 86_400;
+-  const [config, blocks, accounts, log, stats] = await Promise.all([
++  const [config, blocks, accounts, log, stats, refunds] = await Promise.all([
+     settings(db),
+     db.prepare(`SELECT id, substr(ip_hash, 1, 8) AS code, ip_hint AS hint, substr(session_hash, 1, 8) AS account, reason, points, created_at AS createdAt, expires_at AS until, lifted_at AS liftedAt
+       FROM blocked_ips ORDER BY (lifted_at IS NULL AND expires_at > ?) DESC, id DESC LIMIT 200`).bind(now).all(),
+@@ -140,8 +144,9 @@ async function accessOverview(db: Database): Promise<Response> {
+     db.prepare('SELECT id, at, actor, action, target, detail_json AS detail FROM audit_logs ORDER BY id DESC LIMIT 100').all<{ detail: string }>(),
+     db.prepare(`SELECT (SELECT COUNT(*) FROM blocked_ips WHERE lifted_at IS NULL AND expires_at > ?1) AS blocked, (SELECT COUNT(*) FROM drm_violations WHERE points > 0 AND created_at > ?2) AS violations,
+         (SELECT COUNT(*) FROM rental_sessions WHERE status = 'paid' AND expires_at > ?1) AS renting, (SELECT COUNT(*) FROM rental_sessions WHERE revoked_reason = 'refund') AS refunded`).bind(now, day).first(),
++    db.prepare(`SELECT order_id AS "order", reason, note, decision, rule, status, created_at AS at FROM refund_requests ORDER BY (status = 'waiting' OR rule = 'polar_unknown') DESC, updated_at DESC LIMIT 100`).all(),
+   ]);
+-  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, blocks: blocks.results, accounts: accounts.results,
++  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, refunds: refunds.results, blocks: blocks.results, accounts: accounts.results,
+     audit: log.results.map((row) => ({ ...row, detail: JSON.parse(row.detail) as unknown })) });
+ }
+```
+
 ## [super-prompt-mu-c-rental-terms-rie-ng-20261225-072911-78560e3] Super Prompt: mục Rental terms riêng
 <!-- coding-task id=super-prompt-mu-c-rental-terms-rie-ng-20261225-072911-78560e3 -->
 

@@ -106,3 +106,20 @@ html { scrollbar-gutter: stable; }
   .offer-head { flex-wrap: wrap; }
   .offer-head p { flex: 1 0 100%; margin: 0; }
 }
+
+/* Trang yêu cầu hoàn tiền. */
+.pair { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.refund .lead { margin-top: 6px; color: var(--muted); }
+.refund form, #result { max-width: 640px; margin-top: 40px; }
+.refund fieldset { margin: 16px 0 0; padding: 0; border: 0; }
+.refund legend { padding: 0; font-size: 13px; font-weight: 600; }
+.refund .check { align-items: flex-start; margin-top: 12px; }
+.refund .check b { font-weight: 400; }
+.refund .check input { flex: none; display: inline-block; width: 18px; padding: 0; margin-top: 2px; }
+.refund .field small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.refund .notice p { margin-top: 4px; }
+.notice.good { border-color: var(--accent); background: var(--select); }
+.refund .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 20px 0 0; font-variant-numeric: tabular-nums; }
+.refund .facts dt { color: var(--muted); }
+.refund .facts dd { margin: 0; overflow-wrap: anywhere; }
+.refund .act a { color: inherit; }

@@ -107,6 +107,10 @@ export async function superPromptRefund(db: Database, type: string, data: Record
   const isOrder = type === 'order.refunded';
   const orderId = isOrder ? data.id : data.order_id;
   if (typeof orderId !== 'string') return false;
+  // Yêu cầu hoàn tiền của khách (nếu có) theo cùng trạng thái. synced_at chỉ ghi khi chính Polar báo về.
+  if (isOrder || data.status === 'succeeded') {
+    await db.prepare("UPDATE refund_requests SET status = 'refunded', synced_at = CASE WHEN ?1 THEN COALESCE(synced_at, ?2) ELSE synced_at END, updated_at = ?2 WHERE order_id = ?3").bind(isOrder ? 1 : 0, nowSec(), orderId).run();
+  }
   const checkoutId = isOrder && typeof data.checkout_id === 'string' ? data.checkout_id : null;
   const rental = await db.prepare('SELECT checkout_id, revoked_at FROM rental_sessions WHERE order_id = ? OR checkout_id = ? LIMIT 1').bind(orderId, checkoutId).first<{ checkout_id: string; revoked_at: number | null }>();
   if (!rental || rental.revoked_at !== null) return false;
@@ -129,7 +133,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
 async function accessOverview(db: Database): Promise<Response> {
   const now = nowSec();
   const day = now - 86_400;
-  const [config, blocks, accounts, log, stats] = await Promise.all([
+  const [config, blocks, accounts, log, stats, refunds] = await Promise.all([
     settings(db),
     db.prepare(`SELECT id, substr(ip_hash, 1, 8) AS code, ip_hint AS hint, substr(session_hash, 1, 8) AS account, reason, points, created_at AS createdAt, expires_at AS until, lifted_at AS liftedAt
       FROM blocked_ips ORDER BY (lifted_at IS NULL AND expires_at > ?) DESC, id DESC LIMIT 200`).bind(now).all(),
@@ -140,8 +144,9 @@ async function accessOverview(db: Database): Promise<Response> {
     db.prepare('SELECT id, at, actor, action, target, detail_json AS detail FROM audit_logs ORDER BY id DESC LIMIT 100').all<{ detail: string }>(),
     db.prepare(`SELECT (SELECT COUNT(*) FROM blocked_ips WHERE lifted_at IS NULL AND expires_at > ?1) AS blocked, (SELECT COUNT(*) FROM drm_violations WHERE points > 0 AND created_at > ?2) AS violations,
         (SELECT COUNT(*) FROM rental_sessions WHERE status = 'paid' AND expires_at > ?1) AS renting, (SELECT COUNT(*) FROM rental_sessions WHERE revoked_reason = 'refund') AS refunded`).bind(now, day).first(),
+    db.prepare(`SELECT order_id AS "order", reason, note, decision, rule, status, created_at AS at FROM refund_requests ORDER BY (status = 'waiting' OR rule = 'polar_unknown') DESC, updated_at DESC LIMIT 100`).all(),
   ]);
-  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, blocks: blocks.results, accounts: accounts.results,
+  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, refunds: refunds.results, blocks: blocks.results, accounts: accounts.results,
     audit: log.results.map((row) => ({ ...row, detail: JSON.parse(row.detail) as unknown })) });
 }
 

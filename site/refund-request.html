@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refund request · Super Prompt</title>
+<meta name="description" content="Ask for a refund of a Super Prompt 1-hour rental. Requests are checked against the rental terms.">
+<link rel="canonical" href="https://shday.app/refund-request">
+<link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/home.css">
+</head>
+<body>
+<noscript><p class="empty">The refund form needs JavaScript.</p></noscript>
+<div class="home" id="app">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">Super Prompt</a>
+      <a class="link push" href="/#rental-terms" data-t="policy">Rental terms</a>
+      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+    </div>
+  </header>
+  <main class="flow wrap refund">
+    <h1 data-t="refundRequest">Refund request</h1>
+    <p class="lead" data-t="rqLead">We check your request against the rental terms as soon as you send it.</p>
+    <section id="steps"></section>
+    <form id="form" autocomplete="on" novalidate>
+      <h2 data-t="rqForm">Your request</h2>
+      <label class="field" id="mineField" hidden><span data-t="rqMine">Orders from this browser</span><select id="mine"></select></label>
+      <label class="field"><span data-t="rqOrder">Polar order ID or checkout ID</span><input id="order" name="order" maxlength="36" spellcheck="false" autocapitalize="off" autocomplete="off" required><small data-t="rqOrderHelp">The ID looks like 1a2b3c4d-….</small></label>
+      <label class="field"><span data-t="rqEmail">Email used to pay</span><input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <fieldset class="field"><legend data-t="rqReason">What happened</legend>
+        <label class="check"><input type="radio" name="reason" value="duplicate_payment"><b data-t="rqDuplicate">I was charged twice</b></label>
+        <label class="check"><input type="radio" name="reason" value="provider_fault"><b data-t="rqFault">I paid, but the prompts did not open or stopped working</b></label>
+        <label class="check"><input type="radio" name="reason" value="viewed"><b data-t="rqViewed">I read some prompts and changed my mind</b></label>
+      </fieldset>
+      <label class="field"><span data-t="rqNote">Details (optional)</span><textarea id="note" maxlength="500"></textarea></label>
+      <label class="check"><input type="checkbox" id="accept"><b data-t="rqAccept">I have read the rental terms. A refund ends the rental.</b></label>
+      <div class="act"><button type="submit" class="btn" id="send" data-t="rqSend">Send request</button><p><a href="/rental-policy" data-t="fullTerms">Read the full terms</a></p></div>
+    </form>
+    <section id="result" aria-live="polite"></section>
+  </main>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/beacon.js"></script>
+<script src="/sp/refund.js"></script>
+</body>
+</html>
