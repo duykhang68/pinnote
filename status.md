@@ -21,6 +21,8 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 08:12 +07:00 | PRM-643 | Super Prompt: đăng nhập Google cho khách, trang /account với mã Polar | PARTIAL — live bằng wrangler (Pages a2232384), D1 migration 0028, 76/76 test; chờ quyền payments:read và đăng nhập thử thật | `6f62c49` | Claude Code |
+| 2026-12-25 08:12 +07:00 | PRM-641 | Super Prompt: trang /refund-request tự đối chiếu điều khoản | PARTIAL — live, migration 0027, token Polar đã đọc được đơn; chưa hoàn tiền thật lần nào | `18a8cbb` | Claude Code |
 | 2026-12-25 07:29 +07:00 | PRM-638 | Super Prompt: mục Rental terms riêng không có nút thuê, thuê trong từng prompt | SUCCESS — live bằng wrangler (Pages 0c8e76ab), 68/68 test | `1f982bc` | Claude Code |
 | 2026-12-25 07:25 +07:00 | PRM-637 | Super Prompt: trang công khai bỏ 3 cột, chuyển sang thanh lọc ngang và lưới thẻ | SUCCESS — live bằng wrangler (Pages 32a5aa9e), 67/67 test | `fef6bf3` | Claude Code |
 | 2026-12-25 07:16 +07:00 | PRM-636 | Super Prompt: khung phải gồm hướng dẫn ASCII và danh sách prompt cho thuê | SUCCESS — live bằng wrangler (Pages fd04eda0), 67/67 test | `d4816ab` | Claude Code |
