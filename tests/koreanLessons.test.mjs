@@ -223,11 +223,81 @@ test('dòng hỏng được báo riêng và không ghi; Sheet trống hay thiế
     sheet.rows = rows;
     assert.equal((await manage('/korean/sync', {})).data.error, error);
   }
-  assert.equal((await call('/api/korean/lessons')).data.lessons.length, 1);
+  // Bài 2 hỏng giá: vẫn thấy nhưng không bán được.
+  assert.deepEqual((await call('/api/korean/lessons')).data.lessons.map((lesson) => lesson.onSale), [true, false]);
 });
 
 test('chưa đăng nhập quản trị thì không xem, không đồng bộ được', async (t) => {
   const { call } = await setup(t);
   assert.equal((await call('/super-prompt-admin/api/korean')).status, 401);
   assert.equal((await call('/super-prompt-admin/api/korean/sync', { body: {} })).status, 401);
+});
+
+const status = async (manage) => (await manage('/korean')).data.lessons.map((row) => `${row.id} ${row.status} ${row.sync}`);
+
+test('Publish đưa bài lên ngay ở dạng khóa, Archive gỡ ngay; người đang thuê vẫn đọc hết giờ', async (t) => {
+  const { sheet, manage, call, buy, read, open, sqlite } = await setup(t, { sync: false });
+  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'draft' })];
+  await manage('/korean/sync', {});
+  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
+  assert.equal((await manage('/korean/lessons/KR-001/publish', {})).status, 200);
+  const shown = await call('/api/korean/lessons');
+  assert.deepEqual(shown.data.lessons.map((lesson) => [lesson.slug, lesson.open, lesson.onSale, lesson.price, lesson.summary]), [['bai-1', false, true, 200000, 'Tóm tắt 1']]);
+  assert.ok(!shown.text.includes('NOI-DUNG') && !(await read(1)).text.includes('NOI-DUNG'));
+  const { cookie } = await buy(1);
+  assert.equal((await manage('/korean/lessons/KR-001/archive', {})).data.status, 'archived');
+  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
+  assert.equal((await open(1)).data.error, 'NOT_FOR_SALE');
+  assert.equal((await read(1, cookie)).data.lesson.body, '# NOI-DUNG-1');
+  assert.equal((await manage('/korean/lessons/KR-009/publish', {})).status, 404);
+  assert.deepEqual(sqlite.prepare("SELECT action FROM audit_logs WHERE action IN ('korean_published', 'korean_archived') ORDER BY id").all().map((row) => row.action), ['korean_published', 'korean_archived']);
+});
+
+test('đồng bộ lại không ghi đè nút bấm; đổi status trong Sheet thì theo Sheet', async (t) => {
+  const { sheet, manage } = await setup(t, { sync: false });
+  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'published' })];
+  await manage('/korean/sync', {});
+  await manage('/korean/lessons/KR-001/publish', {});
+  await manage('/korean/lessons/KR-002/archive', {});
+  await manage('/korean/sync', {});
+  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 archived synced']);
+  sheet.rows = [HEAD, line(1, { status: 'archived' }), line(2, { price: 'hỏng' })];
+  await manage('/korean/sync', {});
+  assert.deepEqual(await status(manage), ['KR-001 archived synced', 'KR-002 archived error']);
+  sheet.rows = [HEAD, line(2)];
+  await manage('/korean/sync', {});
+  sheet.rows = [HEAD, line(1), line(2)];
+  await manage('/korean/sync', {});
+  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 archived synced'], 'bài có lại trong Sheet thì theo Sheet');
+});
+
+test('Publish bị chặn khi thiếu dữ liệu hoặc Polar từ chối; chưa có sản phẩm thì tự tạo', async (t) => {
+  const { sheet, manage, call, mode, products, sqlite } = await setup(t, { sync: false });
+  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'draft' })];
+  mode.write = 403;
+  await manage('/korean/sync', {});
+  const refused = await manage('/korean/lessons/KR-001/publish', {});
+  assert.deepEqual([refused.status, refused.data.error], [424, 'missing_polar_product_scope']);
+  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
+  mode.write = 201;
+  assert.equal((await manage('/korean/lessons/KR-001/publish', {})).status, 200);
+  assert.deepEqual([...products.values()].map((row) => [row.metadata.lesson_id, row.prices[1].price_amount]), [['KR-001', 200000]]);
+  for (const [column, value, error] of [['content_markdown', ' ', 'empty_content'], ['title', '', 'empty_content'], ['slug', '', 'bad_slug']]) {
+    const old = sqlite.prepare(`SELECT ${column} AS v FROM korean_lessons WHERE lesson_id = 'KR-002'`).get().v;
+    sqlite.prepare(`UPDATE korean_lessons SET ${column} = ? WHERE lesson_id = 'KR-002'`).run(value);
+    assert.equal((await manage('/korean/lessons/KR-002/publish', {})).data.error, error);
+    sqlite.prepare(`UPDATE korean_lessons SET ${column} = ? WHERE lesson_id = 'KR-002'`).run(old);
+  }
+  assert.equal((await call('/api/korean/lessons')).data.lessons.length, 1);
+});
+
+test('mở bán tất cả: chỉ lấy bản nháp, bài hỏng được báo riêng, bài đã gỡ giữ nguyên', async (t) => {
+  const { sheet, manage, sqlite, call } = await setup(t, { sync: false });
+  sheet.rows = [HEAD, ...[1, 2, 3].map((n) => line(n, { status: 'draft' }))];
+  await manage('/korean/sync', {});
+  await manage('/korean/lessons/KR-003/archive', {});
+  sqlite.prepare("UPDATE korean_lessons SET content_markdown = '' WHERE lesson_id = 'KR-002'").run();
+  assert.deepEqual((await manage('/korean/publish-all', {})).data.results, [{ id: 'KR-001', status: 'published' }, { id: 'KR-002', status: 'error', error: 'empty_content' }]);
+  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 draft synced', 'KR-003 archived synced']);
+  for (const path of ['/korean/publish-all', '/korean/lessons/KR-001/archive']) assert.equal((await call(`/super-prompt-admin/api${path}`, { body: {} })).status, 401);
 });

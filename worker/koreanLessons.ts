@@ -207,7 +207,7 @@ export async function koreanApi(request: Request, env: SuperPromptEnv, url: URL)
 
 // --- Đồng bộ tab KOREAN COURSE ---
 
-export interface Lesson { id: string; slug: string; title: string; level: string; topic: string; summary: string; content: string; hours: number; price: number; drm: boolean; status: 'draft' | 'published'; position: number }
+export interface Lesson { id: string; slug: string; title: string; level: string; topic: string; summary: string; content: string; hours: number; price: number; drm: boolean; status: 'draft' | 'published' | 'archived'; position: number }
 /** Tên cột trong Sheet, chấp nhận cả tên trong thiết kế ban đầu. Cột trùng tên thì lấy cột đầu. */
 const HEADERS: Record<string, readonly string[]> = {
   id: ['lesson_id'], slug: ['slug'], title: ['title'], level: ['level'], topic: ['topic'], summary: ['preview_summary', 'summary_preview'], content: ['raw_body', 'content_markdown'],
@@ -232,8 +232,9 @@ export function readLessons(values: ReadonlyArray<readonly unknown[]>): { lesson
         : lessons.some((lesson) => lesson.id === id || lesson.slug === at('slug')) ? 'duplicate' : null;
     if (error) { bad.push({ id: id.slice(0, 32), error }); return; }
     // Chỉ đúng chữ FALSE mới tắt chống sao chép. Chỉ đúng chữ published mới mở bán.
+    const status = at('status').toLowerCase();
     lessons.push({ id, slug: at('slug'), title: at('title').slice(0, 200), level: at('level').slice(0, 40), topic: at('topic').slice(0, 60), summary: at('summary').slice(0, 600), content: at('content'), hours, price,
-      drm: at('drm').toUpperCase() !== 'FALSE', status: at('status').toLowerCase() === 'published' ? 'published' : 'draft', position: index });
+      drm: at('drm').toUpperCase() !== 'FALSE', status: status === 'published' || status === 'archived' ? status : 'draft', position: index });
   });
   return { lessons, bad };
 }
@@ -256,7 +257,7 @@ async function products(env: SuperPromptEnv): Promise<Product[]> {
 }
 
 /** Sản phẩm Polar của một bài: nối cái đã có, sửa giá nếu lệch, chưa có thì tạo. external_id chặn tạo trùng. */
-async function productFor(env: SuperPromptEnv, lesson: Lesson, known: Product[]): Promise<string> {
+async function productFor(env: SuperPromptEnv, lesson: Pick<Lesson, 'id' | 'title' | 'price'>, known: Product[]): Promise<string> {
   const existing = known.find((item) => item.metadata?.lesson_id === lesson.id);
   if (existing && vndOf(existing) === lesson.price) return existing.id;
   // Polar bắt buộc có giá USD (tiền mặc định của tổ chức). Khách luôn trả giá VND.
@@ -277,12 +278,15 @@ async function productFor(env: SuperPromptEnv, lesson: Lesson, known: Product[])
   return made.id;
 }
 
-/** Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại. */
-const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, position, updated_at)
-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+/**
+ * Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại.
+ * Trạng thái: thao tác sau cùng thắng. Sheet không đổi cột status thì giữ lựa chọn trong trang quản trị.
+ */
+const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, sheet_status, position, updated_at)
+  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13)
   ON CONFLICT (lesson_id) DO UPDATE SET slug = excluded.slug, title = excluded.title, level = excluded.level, topic = excluded.topic, summary_preview = excluded.summary_preview, content_markdown = excluded.content_markdown,
     duration_hours = excluded.duration_hours, sync_status = CASE WHEN korean_lessons.price_vnd = excluded.price_vnd THEN korean_lessons.sync_status ELSE 'pending' END, price_vnd = excluded.price_vnd,
-    drm_enabled = excluded.drm_enabled, status = excluded.status, position = excluded.position, updated_at = excluded.updated_at`;
+    drm_enabled = excluded.drm_enabled, status = CASE WHEN korean_lessons.sheet_status = excluded.sheet_status THEN korean_lessons.status ELSE excluded.status END, sheet_status = excluded.sheet_status, position = excluded.position, updated_at = excluded.updated_at`;
 
 async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string): Promise<Response> {
   let read;
@@ -295,8 +299,10 @@ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string):
   }
   const { lessons, bad } = read;
   const now = nowSec();
-  // Bài không còn trong Sheet thì ngừng bán; người đang thuê vẫn đọc hết giờ. Dòng hỏng cũng ngừng bán tới khi sửa xong.
-  await db.prepare("UPDATE korean_lessons SET status = 'archived', updated_at = ? WHERE status <> 'archived' AND lesson_id NOT IN (SELECT value FROM json_each(?))").bind(now, JSON.stringify(lessons.map(({ id }) => id))).run();
+  // Bài không còn trong Sheet thì gỡ; người đang thuê vẫn đọc hết giờ. Có lại trong Sheet thì theo status của Sheet.
+  await db.prepare("UPDATE korean_lessons SET status = 'archived', sheet_status = '', updated_at = ? WHERE sheet_status <> '' AND lesson_id NOT IN (SELECT value FROM json_each(?))").bind(now, JSON.stringify([...lessons, ...bad].map(({ id }) => id))).run();
+  // Dòng hỏng thì ngừng bán tới khi sửa xong, nhưng giữ nguyên trạng thái.
+  for (const { id, error } of bad) await db.prepare("UPDATE korean_lessons SET sync_status = 'error', sync_error = ? WHERE lesson_id = ?").bind(error, id).run();
   let known: Product[] = [];
   let down: PolarError | null = null;
   try { known = await products(env); } catch (error) { down = error instanceof PolarError ? error : new PolarError('polar_unavailable', true); }
@@ -321,6 +327,55 @@ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string):
   return json({ ok: true, results });
 }
 
+// --- Mở bán và gỡ bài ---
+
+interface Stored { id: string; slug: string; title: string; content: string; price: number; status: string }
+const STORED = 'SELECT lesson_id AS id, slug, title, content_markdown AS content, price_vnd AS price, status FROM korean_lessons';
+
+/** Kiểm đủ điều kiện, chắc chắn có sản phẩm Polar đúng giá, rồi mới mở bán. Trả mã lỗi, hoặc null khi đã mở. */
+async function publishOne(env: SuperPromptEnv, db: Database, row: Stored, known: Product[]): Promise<string | null> {
+  if (!row.title.trim() || !row.content.trim()) return 'empty_content';
+  if (!SLUG.test(row.slug)) return 'bad_slug';
+  if (!(row.price > 0)) return 'bad_price';
+  let product: string;
+  try { product = await productFor(env, row, known); } catch (error) {
+    if (!(error instanceof PolarError)) throw error;
+    return error.message;
+  }
+  // Bài vừa bị lần đồng bộ khác đổi giá hoặc nội dung thì không mở bán bản chưa kiểm.
+  const done = await db.prepare(
+    `UPDATE korean_lessons SET status = 'published', polar_product_id = ?, sync_status = 'synced', sync_error = NULL, updated_at = ? WHERE lesson_id = ? AND price_vnd = ? AND slug = ? AND content_markdown = ? RETURNING lesson_id`
+  ).bind(product, nowSec(), row.id, row.price, row.slug, row.content).first();
+  return done ? null : 'changed';
+}
+
+async function publish(env: SuperPromptEnv, db: Database, id: string | null, actor: string): Promise<Response> {
+  // Mở bán tất cả chỉ lấy bản nháp: bài đã gỡ là do người quản trị chủ động gỡ.
+  const rows = (await db.prepare(`${STORED} WHERE ${id ? 'lesson_id = ?1' : "?1 IS NULL AND status = 'draft'"} ORDER BY position`).bind(id).all<Stored>()).results;
+  if (id && !rows.length) return fail(404, 'NOT_FOUND');
+  let known: Product[] = [];
+  try { if (rows.length) known = await products(env); } catch (error) { return fail(424, error instanceof PolarError ? error.message : 'polar_unavailable'); }
+  const results: Array<{ id: string; status: 'published' | 'error'; error?: string }> = [];
+  for (const row of rows) {
+    const error = await publishOne(env, db, row, known);
+    if (error) results.push({ id: row.id, status: 'error', error });
+    else {
+      results.push({ id: row.id, status: 'published' });
+      await audit(db, actor, 'korean_published', row.id);
+    }
+  }
+  const [only] = results;
+  return id && only.error ? fail(only.error === 'changed' ? 409 : ['empty_content', 'bad_slug', 'bad_price'].includes(only.error) ? 422 : 424, only.error) : json({ ok: true, results });
+}
+
+/** Gỡ khỏi trang công khai và ngừng bán ngay. Người đang thuê vẫn đọc hết giờ đã trả tiền. */
+async function archive(db: Database, id: string, actor: string): Promise<Response> {
+  const row = await db.prepare("UPDATE korean_lessons SET status = 'archived', updated_at = ? WHERE lesson_id = ? RETURNING lesson_id").bind(nowSec(), id).first();
+  if (!row) return fail(404, 'NOT_FOUND');
+  await audit(db, actor, 'korean_archived', id);
+  return json({ ok: true, status: 'archived' });
+}
+
 async function overview(db: Database): Promise<Response> {
   const now = nowSec();
   const [lessons, rentals] = await Promise.all([
@@ -335,6 +390,10 @@ async function overview(db: Database): Promise<Response> {
 /** `/super-prompt-admin/api/korean*`. Trả null khi không phải đường dẫn của phần này. Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
 export async function koreanAdmin(env: SuperPromptEnv & SyncEnv, db: Database, method: string, route: string, actor: string): Promise<Response | null> {
   if (method === 'GET' && route === '/korean') return overview(db);
-  if (method === 'POST' && route === '/korean/sync') return sync(env, db, actor);
+  if (method !== 'POST') return null;
+  if (route === '/korean/sync') return sync(env, db, actor);
+  if (route === '/korean/publish-all') return publish(env, db, null, actor);
+  const one = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})\/(publish|archive)$/.exec(route);
+  if (one) return one[2] === 'publish' ? publish(env, db, one[1], actor) : archive(db, one[1], actor);
   return null;
 }

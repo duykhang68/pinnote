@@ -51,6 +51,381 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [kho-a-tie-ng-ha-n-nu-t-mo-ba-n-va-go-trong-trang-20261225-092126-3d564af] Khóa tiếng Hàn: nút Mở bán và Gỡ trong trang quản trị
+<!-- coding-task id=kho-a-tie-ng-ha-n-nu-t-mo-ba-n-va-go-trong-trang-20261225-092126-3d564af -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 09:21:26 GMT+7 (2026-12-25T02:21:26.287Z)
+- **HEAD lúc ghi:** `3d564afc078f010cd045fed7ad3031c16d13f488` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +187 / −21 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Korean course: Publish and Archive buttons in the admin page
+- **VI:** Mở bán hoặc gỡ từng bài, mở bán mọi bản nháp; đồng bộ Sheet không ghi đè nút bấm.
+- **EN:** Publish or archive one lesson, or publish all drafts; a sheet sync no longer overrides the buttons.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| M | `site/sp/common.js` | 11 | 1 |
+| M | `site/sp/korean-admin.js` | 31 | 4 |
+| M | `tests/koreanLessons.test.mjs` | 71 | 1 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+| M | `worker/koreanLessons.ts` | 69 | 10 |
+| A? | `migrations/0033_super_prompt_korean_publish.sql` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 041bbc3..3097660 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,9 +3,9 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-25T02:07:41.605Z
++Last Synced At: 2026-12-25T02:20:40.451Z
+ Sync Mode: MANUAL
+-Commit SHA: 20dc7e26a974
++Commit SHA: 3d564afc078f
+ Scope: LOCAL + GLOBAL
+ Content Hash: 335737744e6c4ba2
+ 
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 32071be..f53aa1b 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -238,7 +238,14 @@ window.SP = (() => {
+     krReadOnly: ['Lessons are read-only. If you keep trying to copy, print, or capture them, access will be blocked.', 'Bài học chỉ để đọc. Nếu tiếp tục sao chép, in hoặc chụp màn hình, quyền xem sẽ bị chặn.'],
+     krBlocked: ['There were too many attempts to copy, print, or capture paid content. Access opens again at {t}.', 'Có quá nhiều lần sao chép, in hoặc chụp màn hình nội dung trả phí. Quyền truy cập mở lại lúc {t}.'],
+     korean: ['Korean', 'Tiếng Hàn'],
+-    krAdminLead: ['Lessons come from the KOREAN COURSE tab. Set status to published there, then sync. Each lesson gets its own Polar product.', 'Bài học lấy từ tab KOREAN COURSE. Đổi cột status thành published ở đó rồi bấm đồng bộ. Mỗi bài có một sản phẩm Polar riêng.'],
++    krAdminLead: ['Lessons come from the KOREAN COURSE tab. Press Publish to put a lesson on sale, or Archive to take it down. Renters keep access until their time ends.', 'Bài học lấy từ tab KOREAN COURSE. Bấm Mở bán để đưa bài lên trang công khai, bấm Gỡ để ngừng bán. Khách đang thuê vẫn đọc hết giờ.'],
++    krPublish: ['Publish', 'Mở bán'],
++    krArchive: ['Archive', 'Gỡ'],
++    krSee: ['View', 'Xem'],
++    krPublishAll: ['Publish all drafts ({n})', 'Mở bán mọi bản nháp ({n})'],
++    krPublished: ['{c} is on sale.', 'Đã mở bán {c}.'],
++    krArchived: ['{c} was taken down.', 'Đã gỡ {c}.'],
++    krPublishedAll: ['{n} of {m} lessons published.', 'Đã mở bán {n} trên {m} bài.'],
+     krSync: ['Sync lessons', 'Đồng bộ bài học'],
+     krSynced: ['{n} of {m} lessons synced.', 'Đã đồng bộ {n} trên {m} bài.'],
+     krOpenPage: ['Open the public page', 'Mở trang công khai'],
+@@ -267,6 +274,9 @@ window.SP = (() => {
+     kerr_bad_hours: ['The rental time must be 1 to 24 hours.', 'Thời gian thuê phải từ 1 đến 24 giờ.'],
+     kerr_duplicate: ['The lesson_id or slug appears twice.', 'lesson_id hoặc slug bị trùng.'],
+     kerr_d1_error: ['Could not save this lesson.', 'Chưa lưu được bài này.'],
++    kerr_changed: ['This lesson just changed. Check it, then publish again.', 'Bài vừa thay đổi. Hãy xem lại rồi mở bán.'],
++    audit_korean_published: ['Korean lesson published', 'Mở bán bài tiếng Hàn'],
++    audit_korean_archived: ['Korean lesson taken down', 'Gỡ bài tiếng Hàn'],
+     audit_korean_synced: ['Korean lessons synced', 'Đồng bộ bài tiếng Hàn'],
+     codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
+     codeNew: ['New code', 'Tạo mã'],
+diff --git a/site/sp/korean-admin.js b/site/sp/korean-admin.js
+index 201e788..4a26d2a 100644
+--- a/site/sp/korean-admin.js
++++ b/site/sp/korean-admin.js
+@@ -5,12 +5,38 @@ window.SP.koreanView = ({ render, live }) => {
+   const blank = (key) => el('p', { class: 'blank' }, t(key));
+   const SHEET = new Set(['missing_secret', 'google_login_failed', 'auth_401_403', 'tab_missing', 'sheet_http_error', 'timeout', 'invalid_json_or_html', 'sheet_empty']);
+   const POLAR = new Set(['polar_unauthorized', 'polar_not_configured', 'polar_unavailable', 'polar_rejected']);
+-  const OWN = new Set(['missing_polar_product_scope', 'rate_unavailable', 'columns_missing', 'no_valid_rows', 'bad_id', 'bad_slug', 'empty_content', 'bad_price', 'bad_hours', 'duplicate', 'd1_error']);
++  const OWN = new Set(['missing_polar_product_scope', 'rate_unavailable', 'columns_missing', 'no_valid_rows', 'bad_id', 'bad_slug', 'empty_content', 'bad_price', 'bad_hours', 'duplicate', 'd1_error', 'changed']);
+   const why = (code) => (SHEET.has(code) ? t(`err_${code}`) : POLAR.has(code) ? t(`cerr_${code}`, { d: '' }) : OWN.has(code) ? t(`kerr_${code}`) : t('syncFail'));
+ 
++  let first = true;
+   async function load() {
+     try { state.data = await admin('/korean'); state.failed = false; } catch { state.failed = true; }
+     render();
++    // Lần đầu mở mà chưa có bài nào thì tự lấy từ Sheet.
++    if (first && state.data && !state.data.lessons.length) { first = false; void run(); }
++    first = false;
++  }
++  /** Mở bán hoặc gỡ. done(kết quả) trả về { ok, text }. */
++  async function act(path, done) {
++    if (state.busy) return;
++    Object.assign(state, { busy: true, note: null });
++    render();
++    try { state.note = done(await admin(path, {})); } catch (error) { state.note = { ok: false, text: why(error.message) }; }
++    live(state.note.text);
++    await load();
++    state.busy = false;
++    render();
++  }
++  const publish = (id) => act(`/korean/lessons/${id}/publish`, () => ({ ok: true, text: t('krPublished', { c: id }) }));
++  const archive = (id) => act(`/korean/lessons/${id}/archive`, () => ({ ok: true, text: t('krArchived', { c: id }) }));
++  const publishAll = () => act('/korean/publish-all', ({ results }) => {
++    const failed = results.filter((row) => row.status === 'error');
++    return { ok: !failed.length, text: [t('krPublishedAll', { n: results.length - failed.length, m: results.length }), ...failed.map((row) => `${row.id}: ${why(row.error)}`)].join(' ') };
++  });
++  function actions(row) {
++    const button = (key, onclick) => el('button', { type: 'button', class: 'link', disabled: state.busy, 'aria-label': `${t(key)}: ${row.id}`, onclick }, t(key));
++    return el('span', { class: 'acts' }, row.status === 'published' ? el('a', { class: 'link', href: `/korean-course?l=${row.slug}`, target: '_blank', rel: 'noopener' }, t('krSee')) : null,
++      row.status === 'published' ? button('krArchive', () => archive(row.id)) : button('krPublish', () => publish(row.id)));
+   }
+   async function run() {
+     if (state.busy) return;
+@@ -28,13 +54,14 @@ window.SP.koreanView = ({ render, live }) => {
+   const STATUS = { active: ' on', refunded: ' bad', expired: '', pending: ' warn' };
+   function view() {
+     const { data, note } = state;
++    const drafts = data?.lessons.filter((row) => row.status === 'draft').length ?? 0;
+     const head = [el('h2', {}, t('krTitle')), el('p', { class: 'lead' }, t('krAdminLead')),
+-      el('div', { class: 'result' }, el('button', { type: 'button', class: 'btn', disabled: state.busy, onclick: run }, t(state.busy ? 'syncing' : 'krSync')), el('a', { class: 'link', href: '/korean-course', target: '_blank', rel: 'noopener' }, t('krOpenPage'))),
++      el('div', { class: 'result' }, el('button', { type: 'button', class: 'btn', disabled: state.busy, onclick: run }, t('krSync')), el('button', { type: 'button', class: 'btn plain', disabled: state.busy || !drafts, onclick: publishAll }, t('krPublishAll', { n: drafts })), el('a', { class: 'link', href: '/korean-course', target: '_blank', rel: 'noopener' }, t('krOpenPage'))),
+       el('div', { class: 'code-note' }, note ? el('p', { class: `notice${note.ok ? '' : ' warn'}`, role: 'status' }, note.text) : null)];
+     if (!data) return [...head, blank(state.failed ? 'loadFail' : 'loading')];
+     return [...head,
+-      data.lessons.length ? table([t('krLesson'), t('fTopic'), t('codeValueCol'), t('colStatus'), 'Polar', 'Polar ID', 'DRM', t('krSold')], data.lessons.map((row) => [el('span', { class: 'path', title: row.title }, `${row.id} · ${row.title}`), row.topic || '–', `${money(row.price, 'VND')} / ${hours(row.hours)}`,
+-        t(`kr_${row.status}`), row.sync === 'pending' ? t('state_never') : el('span', { title: row.error ? why(row.error) : '' }, dot(row.sync === 'synced' ? 'ok' : 'error')), el('span', { title: row.product ?? '' }, row.product ? `${row.product.slice(0, 8)}…` : '–'), t(row.drm ? 'on' : 'off'), row.sold])) : blank('krNoLessons'),
++      data.lessons.length ? table([t('krLesson'), t('fTopic'), t('codeValueCol'), t('colStatus'), 'Polar', 'Polar ID', 'DRM', t('krSold'), t('colAction')], data.lessons.map((row) => [el('span', { class: 'path', title: row.title }, `${row.id} · ${row.title}`), row.topic || '–', `${money(row.price, 'VND')} / ${hours(row.hours)}`,
++        t(`kr_${row.status}`), row.sync === 'pending' ? t('state_never') : el('span', { title: row.error ? why(row.error) : '' }, dot(row.sync === 'synced' ? 'ok' : 'error')), el('span', { title: row.product ?? '' }, row.product ? `${row.product.slice(0, 8)}…` : '–'), t(row.drm ? 'on' : 'off'), row.sold, actions(row)])) : blank('krNoLessons'),
+       el('h2', {}, t('krRentals')),
+       data.rentals.length ? table([t('krLesson'), t('account2'), 'Email', t('rqOrderCol'), t('colStatus'), t('krStarted'), t('codeExpiry')], data.rentals.map((row) => [row.lesson, row.account.toUpperCase(), row.email || '–', row.order ?? '–',
+         el('span', { class: 'tag' }, el('i', { class: `dot${STATUS[row.status]}` }), t(`kr_${row.status}`)), row.startedAt ? clock(row.startedAt) : '–', row.expiresAt ? clock(row.expiresAt) : '–'])) : blank('krNoRentals')];
+diff --git a/tests/koreanLessons.test.mjs b/tests/koreanLessons.test.mjs
+index 31a4219..53d8fcb 100644
+--- a/tests/koreanLessons.test.mjs
++++ b/tests/koreanLessons.test.mjs
+@@ -223,7 +223,8 @@ test('dòng hỏng được báo riêng và không ghi; Sheet trống hay thiế
+     sheet.rows = rows;
+     assert.equal((await manage('/korean/sync', {})).data.error, error);
+   }
+-  assert.equal((await call('/api/korean/lessons')).data.lessons.length, 1);
++  // Bài 2 hỏng giá: vẫn thấy nhưng không bán được.
++  assert.deepEqual((await call('/api/korean/lessons')).data.lessons.map((lesson) => lesson.onSale), [true, false]);
+ });
+ 
+ test('chưa đăng nhập quản trị thì không xem, không đồng bộ được', async (t) => {
+@@ -231,3 +232,72 @@ test('chưa đăng nhập quản trị thì không xem, không đồng bộ đư
+   assert.equal((await call('/super-prompt-admin/api/korean')).status, 401);
+   assert.equal((await call('/super-prompt-admin/api/korean/sync', { body: {} })).status, 401);
+ });
++
++const status = async (manage) => (await manage('/korean')).data.lessons.map((row) => `${row.id} ${row.status} ${row.sync}`);
++
++test('Publish đưa bài lên ngay ở dạng khóa, Archive gỡ ngay; người đang thuê vẫn đọc hết giờ', async (t) => {
++  const { sheet, manage, call, buy, read, open, sqlite } = await setup(t, { sync: false });
++  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'draft' })];
++  await manage('/korean/sync', {});
++  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
++  assert.equal((await manage('/korean/lessons/KR-001/publish', {})).status, 200);
++  const shown = await call('/api/korean/lessons');
++  assert.deepEqual(shown.data.lessons.map((lesson) => [lesson.slug, lesson.open, lesson.onSale, lesson.price, lesson.summary]), [['bai-1', false, true, 200000, 'Tóm tắt 1']]);
++  assert.ok(!shown.text.includes('NOI-DUNG') && !(await read(1)).text.includes('NOI-DUNG'));
++  const { cookie } = await buy(1);
++  assert.equal((await manage('/korean/lessons/KR-001/archive', {})).data.status, 'archived');
++  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
++  assert.equal((await open(1)).data.error, 'NOT_FOR_SALE');
++  assert.equal((await read(1, cookie)).data.lesson.body, '# NOI-DUNG-1');
++  assert.equal((await manage('/korean/lessons/KR-009/publish', {})).status, 404);
++  assert.deepEqual(sqlite.prepare("SELECT action FROM audit_logs WHERE action IN ('korean_published', 'korean_archived') ORDER BY id").all().map((row) => row.action), ['korean_published', 'korean_archived']);
++});
++
++test('đồng bộ lại không ghi đè nút bấm; đổi status trong Sheet thì theo Sheet', async (t) => {
++  const { sheet, manage } = await setup(t, { sync: false });
++  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'published' })];
++  await manage('/korean/sync', {});
++  await manage('/korean/lessons/KR-001/publish', {});
++  await manage('/korean/lessons/KR-002/archive', {});
++  await manage('/korean/sync', {});
++  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 archived synced']);
++  sheet.rows = [HEAD, line(1, { status: 'archived' }), line(2, { price: 'hỏng' })];
++  await manage('/korean/sync', {});
++  assert.deepEqual(await status(manage), ['KR-001 archived synced', 'KR-002 archived error']);
++  sheet.rows = [HEAD, line(2)];
++  await manage('/korean/sync', {});
++  sheet.rows = [HEAD, line(1), line(2)];
++  await manage('/korean/sync', {});
++  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 archived synced'], 'bài có lại trong Sheet thì theo Sheet');
++});
++
++test('Publish bị chặn khi thiếu dữ liệu hoặc Polar từ chối; chưa có sản phẩm thì tự tạo', async (t) => {
++  const { sheet, manage, call, mode, products, sqlite } = await setup(t, { sync: false });
++  sheet.rows = [HEAD, line(1, { status: 'draft' }), line(2, { status: 'draft' })];
++  mode.write = 403;
++  await manage('/korean/sync', {});
++  const refused = await manage('/korean/lessons/KR-001/publish', {});
++  assert.deepEqual([refused.status, refused.data.error], [424, 'missing_polar_product_scope']);
++  assert.deepEqual((await call('/api/korean/lessons')).data.lessons, []);
++  mode.write = 201;
++  assert.equal((await manage('/korean/lessons/KR-001/publish', {})).status, 200);
++  assert.deepEqual([...products.values()].map((row) => [row.metadata.lesson_id, row.prices[1].price_amount]), [['KR-001', 200000]]);
++  for (const [column, value, error] of [['content_markdown', ' ', 'empty_content'], ['title', '', 'empty_content'], ['slug', '', 'bad_slug']]) {
++    const old = sqlite.prepare(`SELECT ${column} AS v FROM korean_lessons WHERE lesson_id = 'KR-002'`).get().v;
++    sqlite.prepare(`UPDATE korean_lessons SET ${column} = ? WHERE lesson_id = 'KR-002'`).run(value);
++    assert.equal((await manage('/korean/lessons/KR-002/publish', {})).data.error, error);
++    sqlite.prepare(`UPDATE korean_lessons SET ${column} = ? WHERE lesson_id = 'KR-002'`).run(old);
++  }
++  assert.equal((await call('/api/korean/lessons')).data.lessons.length, 1);
++});
++
++test('mở bán tất cả: chỉ lấy bản nháp, bài hỏng được báo riêng, bài đã gỡ giữ nguyên', async (t) => {
++  const { sheet, manage, sqlite, call } = await setup(t, { sync: false });
++  sheet.rows = [HEAD, ...[1, 2, 3].map((n) => line(n, { status: 'draft' }))];
++  await manage('/korean/sync', {});
++  await manage('/korean/lessons/KR-003/archive', {});
++  sqlite.prepare("UPDATE korean_lessons SET content_markdown = '' WHERE lesson_id = 'KR-002'").run();
++  assert.deepEqual((await manage('/korean/publish-all', {})).data.results, [{ id: 'KR-001', status: 'published' }, { id: 'KR-002', status: 'error', error: 'empty_content' }]);
++  assert.deepEqual(await status(manage), ['KR-001 published synced', 'KR-002 draft synced', 'KR-003 archived synced']);
++  for (const path of ['/korean/publish-all', '/korean/lessons/KR-001/archive']) assert.equal((await call(`/super-prompt-admin/api${path}`, { body: {} })).status, 401);
++});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index a9fc633..5bd4212 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-25T02:07:41.605Z",
++  "generatedAt": "2026-12-25T02:20:40.451Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "20dc7e26a974",
++  "commitSha": "3d564afc078f",
+   "contentHash": "335737744e6c4ba2"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:07:41.605Z\nSync Mode: MANUAL\nCommit SHA: 20dc7e26a974\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:20:40.451Z\nSync Mode: MANUAL\nCommit SHA: 3d564afc078f\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
+diff --git a/worker/koreanLessons.ts b/worker/koreanLessons.ts
+index 12d12da..09984d5 100644
+--- a/worker/koreanLessons.ts
++++ b/worker/koreanLessons.ts
+@@ -207,7 +207,7 @@ export async function koreanApi(request: Request, env: SuperPromptEnv, url: URL)
+ 
+ // --- Đồng bộ tab KOREAN COURSE ---
+ 
+-export interface Lesson { id: string; slug: string; title: string; level: string; topic: string; summary: string; content: string; hours: number; price: number; drm: boolean; status: 'draft' | 'published'; position: number }
++export interface Lesson { id: string; slug: string; title: string; level: string; topic: string; summary: string; content: string; hours: number; price: number; drm: boolean; status: 'draft' | 'published' | 'archived'; position: number }
+ /** Tên cột trong Sheet, chấp nhận cả tên trong thiết kế ban đầu. Cột trùng tên thì lấy cột đầu. */
+ const HEADERS: Record<string, readonly string[]> = {
+   id: ['lesson_id'], slug: ['slug'], title: ['title'], level: ['level'], topic: ['topic'], summary: ['preview_summary', 'summary_preview'], content: ['raw_body', 'content_markdown'],
+@@ -232,8 +232,9 @@ export function readLessons(values: ReadonlyArray<readonly unknown[]>): { lesson
+         : lessons.some((lesson) => lesson.id === id || lesson.slug === at('slug')) ? 'duplicate' : null;
+     if (error) { bad.push({ id: id.slice(0, 32), error }); return; }
+     // Chỉ đúng chữ FALSE mới tắt chống sao chép. Chỉ đúng chữ published mới mở bán.
++    const status = at('status').toLowerCase();
+     lessons.push({ id, slug: at('slug'), title: at('title').slice(0, 200), level: at('level').slice(0, 40), topic: at('topic').slice(0, 60), summary: at('summary').slice(0, 600), content: at('content'), hours, price,
+-      drm: at('drm').toUpperCase() !== 'FALSE', status: at('status').toLowerCase() === 'published' ? 'published' : 'draft', position: index });
++      drm: at('drm').toUpperCase() !== 'FALSE', status: status === 'published' || status === 'archived' ? status : 'draft', position: index });
+   });
+   return { lessons, bad };
+ }
+@@ -256,7 +257,7 @@ async function products(env: SuperPromptEnv): Promise<Product[]> {
+ }
+ 
+ /** Sản phẩm Polar của một bài: nối cái đã có, sửa giá nếu lệch, chưa có thì tạo. external_id chặn tạo trùng. */
+-async function productFor(env: SuperPromptEnv, lesson: Lesson, known: Product[]): Promise<string> {
++async function productFor(env: SuperPromptEnv, lesson: Pick<Lesson, 'id' | 'title' | 'price'>, known: Product[]): Promise<string> {
+   const existing = known.find((item) => item.metadata?.lesson_id === lesson.id);
+   if (existing && vndOf(existing) === lesson.price) return existing.id;
+   // Polar bắt buộc có giá USD (tiền mặc định của tổ chức). Khách luôn trả giá VND.
+@@ -277,12 +278,15 @@ async function productFor(env: SuperPromptEnv, lesson: Lesson, known: Product[])
+   return made.id;
+ }
+ 
+-/** Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại. */
+-const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, position, updated_at)
+-  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
++/**
++ * Ghi bài học. Đổi nội dung thì vẫn bán; đổi giá thì ngừng bán (`pending`) tới khi giá trên Polar khớp lại.
++ * Trạng thái: thao tác sau cùng thắng. Sheet không đổi cột status thì giữ lựa chọn trong trang quản trị.
++ */
++const UPSERT = `INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, duration_hours, price_vnd, drm_enabled, status, sheet_status, position, updated_at)
++  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13)
+   ON CONFLICT (lesson_id) DO UPDATE SET slug = excluded.slug, title = excluded.title, level = excluded.level, topic = excluded.topic, summary_preview = excluded.summary_preview, content_markdown = excluded.content_markdown,
+     duration_hours = excluded.duration_hours, sync_status = CASE WHEN korean_lessons.price_vnd = excluded.price_vnd THEN korean_lessons.sync_status ELSE 'pending' END, price_vnd = excluded.price_vnd,
+-    drm_enabled = excluded.drm_enabled, status = excluded.status, position = excluded.position, updated_at = excluded.updated_at`;
++    drm_enabled = excluded.drm_enabled, status = CASE WHEN korean_lessons.sheet_status = excluded.sheet_status THEN korean_lessons.status ELSE excluded.status END, sheet_status = excluded.sheet_status, position = excluded.position, updated_at = excluded.updated_at`;
+ 
+ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string): Promise<Response> {
+   let read;
+@@ -295,8 +299,10 @@ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string):
+   }
+   const { lessons, bad } = read;
+   const now = nowSec();
+-  // Bài không còn trong Sheet thì ngừng bán; người đang thuê vẫn đọc hết giờ. Dòng hỏng cũng ngừng bán tới khi sửa xong.
+-  await db.prepare("UPDATE korean_lessons SET status = 'archived', updated_at = ? WHERE status <> 'archived' AND lesson_id NOT IN (SELECT value FROM json_each(?))").bind(now, JSON.stringify(lessons.map(({ id }) => id))).run();
++  // Bài không còn trong Sheet thì gỡ; người đang thuê vẫn đọc hết giờ. Có lại trong Sheet thì theo status của Sheet.
++  await db.prepare("UPDATE korean_lessons SET status = 'archived', sheet_status = '', updated_at = ? WHERE sheet_status <> '' AND lesson_id NOT IN (SELECT value FROM json_each(?))").bind(now, JSON.stringify([...lessons, ...bad].map(({ id }) => id))).run();
++  // Dòng hỏng thì ngừng bán tới khi sửa xong, nhưng giữ nguyên trạng thái.
++  for (const { id, error } of bad) await db.prepare("UPDATE korean_lessons SET sync_status = 'error', sync_error = ? WHERE lesson_id = ?").bind(error, id).run();
+   let known: Product[] = [];
+   let down: PolarError | null = null;
+   try { known = await products(env); } catch (error) { down = error instanceof PolarError ? error : new PolarError('polar_unavailable', true); }
+@@ -321,6 +327,55 @@ async function sync(env: SuperPromptEnv & SyncEnv, db: Database, actor: string):
+   return json({ ok: true, results });
+ }
+ 
++// --- Mở bán và gỡ bài ---
++
++interface Stored { id: string; slug: string; title: string; content: string; price: number; status: string }
++const STORED = 'SELECT lesson_id AS id, slug, title, content_markdown AS content, price_vnd AS price, status FROM korean_lessons';
++
++/** Kiểm đủ điều kiện, chắc chắn có sản phẩm Polar đúng giá, rồi mới mở bán. Trả mã lỗi, hoặc null khi đã mở. */
++async function publishOne(env: SuperPromptEnv, db: Database, row: Stored, known: Product[]): Promise<string | null> {
++  if (!row.title.trim() || !row.content.trim()) return 'empty_content';
++  if (!SLUG.test(row.slug)) return 'bad_slug';
++  if (!(row.price > 0)) return 'bad_price';
++  let product: string;
++  try { product = await productFor(env, row, known); } catch (error) {
++    if (!(error instanceof PolarError)) throw error;
++    return error.message;
++  }
++  // Bài vừa bị lần đồng bộ khác đổi giá hoặc nội dung thì không mở bán bản chưa kiểm.
++  const done = await db.prepare(
++    `UPDATE korean_lessons SET status = 'published', polar_product_id = ?, sync_status = 'synced', sync_error = NULL, updated_at = ? WHERE lesson_id = ? AND price_vnd = ? AND slug = ? AND content_markdown = ? RETURNING lesson_id`
++  ).bind(product, nowSec(), row.id, row.price, row.slug, row.content).first();
++  return done ? null : 'changed';
++}
++
++async function publish(env: SuperPromptEnv, db: Database, id: string | null, actor: string): Promise<Response> {
++  // Mở bán tất cả chỉ lấy bản nháp: bài đã gỡ là do người quản trị chủ động gỡ.
++  const rows = (await db.prepare(`${STORED} WHERE ${id ? 'lesson_id = ?1' : "?1 IS NULL AND status = 'draft'"} ORDER BY position`).bind(id).all<Stored>()).results;
++  if (id && !rows.length) return fail(404, 'NOT_FOUND');
++  let known: Product[] = [];
++  try { if (rows.length) known = await products(env); } catch (error) { return fail(424, error instanceof PolarError ? error.message : 'polar_unavailable'); }
++  const results: Array<{ id: string; status: 'published' | 'error'; error?: string }> = [];
++  for (const row of rows) {
++    const error = await publishOne(env, db, row, known);
++    if (error) results.push({ id: row.id, status: 'error', error });
++    else {
++      results.push({ id: row.id, status: 'published' });
++      await audit(db, actor, 'korean_published', row.id);
++    }
++  }
++  const [only] = results;
++  return id && only.error ? fail(only.error === 'changed' ? 409 : ['empty_content', 'bad_slug', 'bad_price'].includes(only.error) ? 422 : 424, only.error) : json({ ok: true, results });
++}
++
++/** Gỡ khỏi trang công khai và ngừng bán ngay. Người đang thuê vẫn đọc hết giờ đã trả tiền. */
++async function archive(db: Database, id: string, actor: string): Promise<Response> {
++  const row = await db.prepare("UPDATE korean_lessons SET status = 'archived', updated_at = ? WHERE lesson_id = ? RETURNING lesson_id").bind(nowSec(), id).first();
++  if (!row) return fail(404, 'NOT_FOUND');
++  await audit(db, actor, 'korean_archived', id);
++  return json({ ok: true, status: 'archived' });
++}
++
+ async function overview(db: Database): Promise<Response> {
+   const now = nowSec();
+   const [lessons, rentals] = await Promise.all([
+@@ -335,6 +390,10 @@ async function overview(db: Database): Promise<Response> {
+ /** `/super-prompt-admin/api/korean*`. Trả null khi không phải đường dẫn của phần này. Chỉ gọi sau khi cổng đã xác nhận phiên admin. */
+ export async function koreanAdmin(env: SuperPromptEnv & SyncEnv, db: Database, method: string, route: string, actor: string): Promise<Response | null> {
+   if (method === 'GET' && route === '/korean') return overview(db);
+-  if (method === 'POST' && route === '/korean/sync') return sync(env, db, actor);
++  if (method !== 'POST') return null;
++  if (route === '/korean/sync') return sync(env, db, actor);
++  if (route === '/korean/publish-all') return publish(env, db, null, actor);
++  const one = /^\/korean\/lessons\/([A-Z0-9][A-Z0-9-]{1,30})\/(publish|archive)$/.exec(route);
++  if (one) return one[2] === 'publish' ? publish(env, db, one[1], actor) : archive(db, one[1], actor);
+   return null;
+ }
+````
+
 ## [super-prompt-mu-c-hoa-n-tie-n-trong-trang-qua-n--20261225-090741-20dc7e2] Super Prompt: mục Hoàn tiền trong trang quản trị
 <!-- coding-task id=super-prompt-mu-c-hoa-n-tie-n-trong-trang-qua-n--20261225-090741-20dc7e2 -->
 
