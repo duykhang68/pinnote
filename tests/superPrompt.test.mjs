@@ -234,10 +234,12 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m�
   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
 });
 
-test('trang công khai không còn chọn giờ; nút thuê và đồng hồ cùng mở thẳng thanh toán', () => {
+test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, ở khối giá', () => {
   const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
-  const text = read('index.html') + read('sp/app.js') + read('sp/common.js');
-  assert.doesNotMatch(text, /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
-  assert.match(read('index.html'), /id="clockDo" data-t="rent">Rent 1h</);
-  assert.match(read('sp/app.js'), /\$\('timer'\)\.onclick = rent;/);
+  const [page, app] = [read('index.html'), read('sp/app.js')];
+  assert.doesNotMatch(page + app + read('sp/common.js'), /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
+  assert.doesNotMatch(page, /Rent 1h|data-t="rent"/, 'thanh trên không có nút thuê');
+  assert.match(page, /<div class="timer locked" id="timer">/);
+  assert.equal(app.match(/onclick: rent\b/g).length, 1);
+  assert.equal(app.match(/t\('rent'\)/g).length, 1);
 });

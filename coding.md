@@ -51,6 +51,193 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-mo-t-nu-t-thue-duy-nha-t-20261225-070132-285b06c] Super Prompt: một nút thuê duy nhất
+<!-- coding-task id=super-prompt-mo-t-nu-t-thue-duy-nha-t-20261225-070132-285b06c -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 07:01:32 GMT+7 (2026-12-25T00:01:32.354Z)
+- **HEAD lúc ghi:** `285b06c97df95f31ce0d5340aa44b9e89ad03de1` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 4 file · +13 / −40 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: a single rent button
+- **VI:** Bỏ nút thuê trùng trên thanh trên; chỉ giữ nút ở khối giá.
+- **EN:** Removed the duplicate rent buttons in the top bar; only the price panel keeps one.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/index.html` | 1 | 2 |
+| M | `site/sp/app.css` | 3 | 8 |
+| M | `site/sp/app.js` | 2 | 25 |
+| M | `tests/superPrompt.test.mjs` | 7 | 5 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/index.html b/site/index.html
+index b2950ff..c0d7f0a 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -28,8 +28,7 @@
+   <main class="note">
+     <div class="bar">
+       <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
+-      <button type="button" class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span><span class="do" id="clockDo" data-t="rent">Rent 1h</span></button>
+-      <button type="button" class="btn push" id="main" data-t="rent" disabled>Rent 1h</button>
++      <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
+     </div>
+     <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
+     <div class="mark" id="mark" aria-hidden="true" hidden></div>
+diff --git a/site/sp/app.css b/site/sp/app.css
+index e219045..b72d5b8 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -18,7 +18,6 @@
+ html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+ h1, h2, h3, p, ul { margin: 0; padding: 0; }
+-h2[tabindex] { outline: 0; }
+ ul { list-style: none; }
+ button, input, textarea, select { font: inherit; color: inherit; }
+ button { cursor: pointer; }
+@@ -61,13 +60,10 @@ button { cursor: pointer; }
+ div.item:hover { background: var(--bg); }
+ .empty { padding: 24px 16px; color: var(--muted); }
+ 
+-/* Đồng hồ là nút thuê 1 giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+-.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
+-.timer:hover { border-color: #b8b8b8; }
+-.timer:disabled { color: inherit; cursor: default; }
++/* Đồng hồ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
++.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 232px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); white-space: nowrap; }
+ .timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+ .timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+-.timer .do { margin-left: auto; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+ .timer.active { border-color: var(--accent); background: var(--select); }
+ .timer.active .lock { background: var(--accent); }
+ .timer.warn { border-color: #e8c874; background: var(--warn-bg); }
+@@ -142,7 +138,7 @@ div.item:hover { background: var(--bg); }
+   .page h1 { font-size: 24px; }
+   .act { flex-wrap: wrap; }
+ }
+-@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } .note .bar .btn { width: 118px; font-size: 14px; } .timer { padding: 0 8px; gap: 6px; } }
++@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } }
+ 
+ /* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
+ .note { position: relative; }
+@@ -154,7 +150,6 @@ div.item:hover { background: var(--bg); }
+ .mark.m1 { padding: 28px 0 0 36px; }
+ .mark.m2 { padding: 0 44px 32px 0; }
+ .mark.m3 { padding: 16px 20px 0 0; }
+-.btn.gone { visibility: hidden; }
+ .policy .page > p { margin-top: 12px; }
+ .policy .page a { color: #007a21; }
+ .policy:not([data-ready]) { visibility: hidden; }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index aa716fd..ca857a6 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -49,8 +49,6 @@
+     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
+     $('clock').textContent = hms(left);
+     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
+-    $('clockDo').textContent = open || state.blocked ? '' : t('rent');
+-    $('timer').disabled = open || state.busy || !state.loaded || Boolean(state.blocked);
+   }
+ 
+   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
+@@ -104,17 +102,8 @@
+     if (id) await loadDetail();
+   }
+ 
+-  /** Phần giá và lý do chưa thuê được (chưa mở bán, Polar không trả lời). */
+-  async function openPlan() {
+-    if (state.id) await select(null);
+-    $('app').dataset.view = 'note';
+-    $('plans')?.scrollIntoView({ block: 'start' });
+-    $('plans')?.focus({ preventScroll: true });
+-  }
+-
+   async function rent() {
+-    if (state.busy) return;
+-    if (!canRent()) { await openPlan(); return; }
++    if (!canRent()) return;
+     state.busy = true;
+     state.notice = null;
+     tick();
+@@ -189,15 +178,6 @@
+       el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
+   }
+ 
+-  function renderAction() {
+-    const button = $('main');
+-    // Đang thuê thì không mua thêm được; giữ chỗ của nút để thanh trên không xê dịch.
+-    button.classList.toggle('gone', isOpen());
+-    button.textContent = t('rent');
+-    button.disabled = isOpen() || !state.loaded || state.busy || Boolean(state.blocked);
+-    button.onclick = rent;
+-  }
+-
+   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
+   function price(plan) {
+     const about = plan.currency === 'VND' && state.rate ? el('small', {}, `≈ ${money(Math.round((plan.amount / state.rate.vndPerUsd) * 100), 'USD')}`) : null;
+@@ -210,7 +190,7 @@
+   }
+ 
+   function planPanel() {
+-    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'oneHour'));
++    const title = el('h2', {}, t(isOpen() ? 'renting' : 'oneHour'));
+     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
+     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+@@ -241,7 +221,6 @@
+     if (state.blocked) {
+       page.replaceChildren(el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
+         el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy'))));
+-      renderAction();
+       return;
+     }
+     const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+@@ -255,13 +234,11 @@
+       else page.replaceChildren(...[...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
+         state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, ...(isOpen() ? [] : planPanel())].filter(Boolean));
+     }
+-    renderAction();
+   }
+ 
+   function render() { tick(); renderSide(); renderList(); renderNote(); }
+ 
+   $('back').onclick = () => select(null);
+-  $('timer').onclick = rent;
+   $('lang').onclick = () => { window.SP.toggle(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 0ebbeca..21d3396 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -234,10 +234,12 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m
+   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
+ });
+ 
+-test('trang công khai không còn chọn giờ; nút thuê và đồng hồ cùng mở thẳng thanh toán', () => {
++test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, ở khối giá', () => {
+   const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+-  const text = read('index.html') + read('sp/app.js') + read('sp/common.js');
+-  assert.doesNotMatch(text, /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
+-  assert.match(read('index.html'), /id="clockDo" data-t="rent">Rent 1h</);
+-  assert.match(read('sp/app.js'), /\$\('timer'\)\.onclick = rent;/);
++  const [page, app] = [read('index.html'), read('sp/app.js')];
++  assert.doesNotMatch(page + app + read('sp/common.js'), /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
++  assert.doesNotMatch(page, /Rent 1h|data-t="rent"/, 'thanh trên không có nút thuê');
++  assert.match(page, /<div class="timer locked" id="timer">/);
++  assert.equal(app.match(/onclick: rent\b/g).length, 1);
++  assert.equal(app.match(/t\('rent'\)/g).length, 1);
+ });
+```
+
 ## [super-prompt-hoa-n-tie-n-cho-ng-sao-che-p-cha-n--20261225-065530-32545d5] Super Prompt: hoàn tiền, chống sao chép, chặn IP, Smart Report
 <!-- coding-task id=super-prompt-hoa-n-tie-n-cho-ng-sao-che-p-cha-n--20261225-065530-32545d5 -->
 

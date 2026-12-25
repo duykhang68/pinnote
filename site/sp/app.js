@@ -49,8 +49,6 @@
     $('timer').className = `timer ${phase}${warn ? ' warn' : ''}`;
     $('clock').textContent = hms(left);
     $('clockText').textContent = t({ active: 'left', expired: 'ended', locked: 'locked' }[phase]);
-    $('clockDo').textContent = open || state.blocked ? '' : t('rent');
-    $('timer').disabled = open || state.busy || !state.loaded || Boolean(state.blocked);
   }
 
   /** Hết giờ: xóa nội dung khỏi bộ nhớ và màn hình trước, rồi mới hỏi lại server. */
@@ -104,17 +102,8 @@
     if (id) await loadDetail();
   }
 
-  /** Phần giá và lý do chưa thuê được (chưa mở bán, Polar không trả lời). */
-  async function openPlan() {
-    if (state.id) await select(null);
-    $('app').dataset.view = 'note';
-    $('plans')?.scrollIntoView({ block: 'start' });
-    $('plans')?.focus({ preventScroll: true });
-  }
-
   async function rent() {
-    if (state.busy) return;
-    if (!canRent()) { await openPlan(); return; }
+    if (!canRent()) return;
     state.busy = true;
     state.notice = null;
     tick();
@@ -189,15 +178,6 @@
       el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked')))) : [el('p', { class: 'empty' }, t('noPrompts'))]));
   }
 
-  function renderAction() {
-    const button = $('main');
-    // Đang thuê thì không mua thêm được; giữ chỗ của nút để thanh trên không xê dịch.
-    button.classList.toggle('gone', isOpen());
-    button.textContent = t('rent');
-    button.disabled = isOpen() || !state.loaded || state.busy || Boolean(state.blocked);
-    button.onclick = rent;
-  }
-
   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
   function price(plan) {
     const about = plan.currency === 'VND' && state.rate ? el('small', {}, `≈ ${money(Math.round((plan.amount / state.rate.vndPerUsd) * 100), 'USD')}`) : null;
@@ -210,7 +190,7 @@
   }
 
   function planPanel() {
-    const title = el('h2', { id: 'plans', tabindex: '-1' }, t(isOpen() ? 'renting' : 'oneHour'));
+    const title = el('h2', {}, t(isOpen() ? 'renting' : 'oneHour'));
     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
@@ -241,7 +221,6 @@
     if (state.blocked) {
       page.replaceChildren(el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
         el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy'))));
-      renderAction();
       return;
     }
     const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
@@ -255,13 +234,11 @@
       else page.replaceChildren(...[...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
         state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, ...(isOpen() ? [] : planPanel())].filter(Boolean));
     }
-    renderAction();
   }
 
   function render() { tick(); renderSide(); renderList(); renderNote(); }
 
   $('back').onclick = () => select(null);
-  $('timer').onclick = rent;
   $('lang').onclick = () => { window.SP.toggle(); render(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.

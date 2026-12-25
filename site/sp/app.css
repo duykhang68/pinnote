@@ -18,7 +18,6 @@
 html { color-scheme: light; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
-h2[tabindex] { outline: 0; }
 ul { list-style: none; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -61,13 +60,10 @@ button { cursor: pointer; }
 div.item:hover { background: var(--bg); }
 .empty { padding: 24px 16px; color: var(--muted); }
 
-/* Đồng hồ là nút thuê 1 giờ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
-.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 304px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); text-align: left; white-space: nowrap; }
-.timer:hover { border-color: #b8b8b8; }
-.timer:disabled { color: inherit; cursor: default; }
+/* Đồng hồ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 232px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); white-space: nowrap; }
 .timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
-.timer .do { margin-left: auto; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .timer.active { border-color: var(--accent); background: var(--select); }
 .timer.active .lock { background: var(--accent); }
 .timer.warn { border-color: #e8c874; background: var(--warn-bg); }
@@ -142,7 +138,7 @@ div.item:hover { background: var(--bg); }
   .page h1 { font-size: 24px; }
   .act { flex-wrap: wrap; }
 }
-@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } .note .bar .btn { width: 118px; font-size: 14px; } .timer { padding: 0 8px; gap: 6px; } }
+@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } }
 
 /* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
 .note { position: relative; }
@@ -154,7 +150,6 @@ div.item:hover { background: var(--bg); }
 .mark.m1 { padding: 28px 0 0 36px; }
 .mark.m2 { padding: 0 44px 32px 0; }
 .mark.m3 { padding: 16px 20px 0 0; }
-.btn.gone { visibility: hidden; }
 .policy .page > p { margin-top: 12px; }
 .policy .page a { color: #007a21; }
 .policy:not([data-ready]) { visibility: hidden; }
