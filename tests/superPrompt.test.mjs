@@ -17,7 +17,7 @@ const product = (over = {}) => ({
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts', '0030_super_prompt_rental_prompt']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts', '0030_super_prompt_rental_prompt', '0032_super_prompt_refund_review']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);

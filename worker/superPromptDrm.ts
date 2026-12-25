@@ -134,7 +134,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
 async function accessOverview(db: Database): Promise<Response> {
   const now = nowSec();
   const day = now - 86_400;
-  const [config, blocks, accounts, log, stats, refunds] = await Promise.all([
+  const [config, blocks, accounts, log, stats] = await Promise.all([
     settings(db),
     db.prepare(`SELECT id, substr(ip_hash, 1, 8) AS code, ip_hint AS hint, substr(session_hash, 1, 8) AS account, reason, points, created_at AS createdAt, expires_at AS until, lifted_at AS liftedAt
       FROM blocked_ips ORDER BY (lifted_at IS NULL AND expires_at > ?) DESC, id DESC LIMIT 200`).bind(now).all(),
@@ -145,9 +145,8 @@ async function accessOverview(db: Database): Promise<Response> {
     db.prepare('SELECT id, at, actor, action, target, detail_json AS detail FROM audit_logs ORDER BY id DESC LIMIT 100').all<{ detail: string }>(),
     db.prepare(`SELECT (SELECT COUNT(*) FROM blocked_ips WHERE lifted_at IS NULL AND expires_at > ?1) AS blocked, (SELECT COUNT(*) FROM drm_violations WHERE points > 0 AND created_at > ?2) AS violations,
         (SELECT COUNT(*) FROM rental_sessions WHERE status = 'paid' AND expires_at > ?1) AS renting, (SELECT COUNT(*) FROM rental_sessions WHERE revoked_reason = 'refund') AS refunded`).bind(now, day).first(),
-    db.prepare(`SELECT order_id AS "order", reason, note, decision, rule, status, created_at AS at FROM refund_requests ORDER BY (status = 'waiting' OR rule = 'polar_unknown') DESC, updated_at DESC LIMIT 100`).all(),
   ]);
-  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, refunds: refunds.results, blocks: blocks.results, accounts: accounts.results,
+  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, blocks: blocks.results, accounts: accounts.results,
     audit: log.results.map((row) => ({ ...row, detail: JSON.parse(row.detail) as unknown })) });
 }
 

@@ -186,3 +186,8 @@ section + section { margin-top: 32px; }
 #codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
 .code-note { min-height: 72px; }
 @media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } }
+.cards.refunds { grid-template-columns: repeat(2, minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
+.card.refund { height: auto; min-height: 236px; }
+.card.refund .quick { padding-top: 12px; }
+.ask .field { margin-top: 20px; }
+@media (max-width: 760px) { .cards.refunds { grid-template-columns: minmax(0, 1fr); } }

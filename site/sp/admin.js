@@ -3,7 +3,7 @@
   const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
   const $ = (id) => document.getElementById(id);
   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
-  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes', 'korean'];
+  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes', 'refunds', 'korean'];
   const SOURCES = ['ios', 'all_code'];
   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
   const PER_GROUP = 6;
@@ -332,7 +332,7 @@
   // --- Khởi động ---
   /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
   const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
-  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView), korean: panel('korean', window.SP.koreanView) };
+  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView), refunds: panel('refunds', window.SP.refundsView), korean: panel('korean', window.SP.koreanView) };
   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
   for (const link of document.querySelectorAll('.tabs a')) {
     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {

@@ -24,6 +24,8 @@ async function setup(t) {
   const checkouts = new Map();
   const book = new Map();
   const refunds = [];
+  /** Các lệnh hoàn Polar thật sự đã ghi. */
+  const ledger = [];
   const mode = { refund: 201, payments: 200 };
   t.mock.method(Date, 'now', () => clock * 1000);
   t.mock.method(console, 'error', () => {});
@@ -38,9 +40,17 @@ async function setup(t) {
     if (hostname === 'open.er-api.com') return new Response('{}', { status: 500 });
     if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: '1 hour', is_archived: false, is_recurring: false, metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
     if (pathname === '/v1/refunds/') {
-      refunds.push(JSON.parse(init.body));
+      if (init.method !== 'POST') return Response.json({ items: ledger.filter((row) => row.order_id === new URL(input).searchParams.get('order_id')) });
+      const body = JSON.parse(init.body);
+      if (mode.refund === 403) return Response.json({ error: 'insufficient_scope' }, { status: 403 });
+      // Polar thật kiểm quyền trước, rồi mới báo thiếu trường.
+      if (!body.order_id) return Response.json({ detail: [{ loc: ['body', 'order_id'], msg: 'Field required' }] }, { status: 422 });
+      refunds.push(body);
       if (mode.refund === 'timeout') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
-      return Response.json({ id: `refund-${refunds.length}`, status: 'succeeded' }, { status: mode.refund });
+      const made = { id: `refund-${refunds.length}`, status: mode.refundStatus ?? 'succeeded', order_id: body.order_id, amount: body.amount, currency: 'vnd', metadata: body.metadata };
+      if (mode.refund === 201 || mode.refund === 'lost') ledger.push(made);
+      if (mode.refund === 'lost') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
+      return Response.json(made, { status: mode.refund });
     }
     if (pathname === '/v1/orders/') {
       const query = new URL(input).searchParams;
@@ -100,7 +110,7 @@ async function setup(t) {
     return call('/api/super-prompt/account/session', { body: { idToken: `${data}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', google.privateKey, new TextEncoder().encode(data))).toString('base64url')}` } });
   };
   const account = (cookie) => call('/api/super-prompt/account', { cookie });
-  return { login, account, checkouts, record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
+  return { login, account, checkouts, record, ask, refunds, ledger, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
 }
 
 test('hoàn tiền: (a) trả tiền mở 1 giờ, (b) đọc được, (c) order.refunded thu hồi ngay, gửi lại bị bỏ qua', async (t) => {
@@ -284,8 +294,10 @@ test('hoàn tiền: đơn đã trả mà chưa từng mở thì tự hoàn đún
   assert.equal(refunds.length, 1);
   await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
   assert.ok((await call(`/api/super-prompt/refund-request?id=${done.data.request.id}`)).data.request.syncedAt > 0);
-  const { data, text } = await manage('/access');
-  assert.deepEqual([data.refunds[0].order, data.refunds[0].note], [order.id, 'Không mở được']);
+  const { data } = await manage('/access');
+  const listed = await manage('/refunds');
+  const text = listed.text;
+  assert.deepEqual([listed.data.requests[0].order, listed.data.requests[0].note, listed.data.requests[0].bucket, listed.data.polarError], [order.id, 'Không mở được', 'approved', null]);
   assert.ok(!/khach@example/i.test(text + JSON.stringify(sqlite.prepare('SELECT * FROM refund_requests').all())), 'không lưu email');
   assert.deepEqual(data.audit.map((row) => row.action), ['refund_sent', 'refund_eligible', 'refund_ineligible']);
 });
@@ -361,12 +373,12 @@ test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ ngư�
   assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding']);
   mode.refund = 201;
   assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding'], 'không biết chắc thì không gửi lại');
-  assert.equal(refunds.length, 2);
+  assert.equal(refunds.length, 1, 'lệnh bị từ chối vì thiếu quyền không tính');
   assert.deepEqual(verdict(await ask(a)), ['eligible', 'never_unlocked', 'refunded'], 'bị từ chối rõ ràng thì được thử lại');
   const out = [];
   for (const [i, order] of more.entries()) out.push((await ask(order, {}, { ip: `198.51.100.${100 + i}` })).data.request.rule);
   assert.deepEqual(out, [...Array(4).fill('never_unlocked'), ...Array(4).fill('daily_limit')]);
-  assert.equal(refunds.length, 7);
+  assert.equal(refunds.length, 6);
   for (let i = 0; i < 2; i += 1) await ask(a);
   assert.equal((await ask(a)).status, 429);
 });
@@ -446,4 +458,120 @@ test('tài khoản: lệch email thì cảnh báo, che mã và không mở khóa
   assert.equal((await find(buyer, [...book.keys()].at(-1))).status, 404);
   for (let i = 0; i < 4; i += 1) await find(buyer, lost.id);
   assert.equal((await find(buyer, lost.id)).status, 429);
+});
+
+/** Khách đã mở được bài nhưng báo lỗi: luật không tự quyết, phải chờ admin. */
+async function waiting(t) {
+  const kit = await setup(t);
+  const bought = await kit.buy();
+  const order = kit.record(1, { checkout_id: bought.order.checkout_id });
+  kit.sqlite.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ?').run(order.id, order.checkout_id);
+  const { request } = (await kit.ask(order, { note: 'Bài bị trắng' })).data;
+  assert.deepEqual([request.status, request.rule], ['waiting', 'rental_was_opened']);
+  const list = async () => (await kit.manage('/refunds')).data;
+  const act = (action, body = {}, cookie) => kit.manage(`/refunds/${request.id}/${action}`, body, cookie);
+  const actions = () => kit.sqlite.prepare("SELECT action, actor FROM audit_logs WHERE action LIKE 'refund_%' ORDER BY id").all().map((row) => `${row.actor.split(':')[0]} ${row.action}`);
+  return { ...kit, order, id: request.id, cookie: bought.cookie, list, act, actions };
+}
+
+test('Refunds: duyệt thì hoàn thật đúng một lần, khóa bài ngay, webhook xác nhận; cần phiên admin', async (t) => {
+  const { act, list, refunds, order, id, read, cookie, hook, ask, actions, call } = await waiting(t);
+  assert.equal((await act('approve', {}, 'sp_admin_session=sai')).status, 401);
+  assert.equal((await act('approve', {}, cookie)).status, 401);
+  assert.equal((await call(`/super-prompt-admin/api/refunds/${id}/approve`, { body: {}, origin: 'https://evil.example' })).status, 401);
+  assert.equal(refunds.length, 0);
+  assert.equal((await read(cookie)).status, 200);
+  assert.deepEqual((await list()).requests.map((row) => [row.bucket, row.order]), [['pending', order.id]]);
+  const both = await Promise.all([act('approve'), act('approve')]);
+  assert.deepEqual(both.map((res) => res.status).sort(), [200, 409], 'bấm hai lần chỉ gửi một lệnh');
+  assert.deepEqual([refunds.length, refunds[0].order_id, refunds[0].amount, refunds[0].metadata.idempotency_key], [1, order.id, 50000, id]);
+  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
+  let [row] = (await list()).requests;
+  assert.deepEqual([row.bucket, row.status, row.refundId, row.decidedRule, row.syncedAt], ['approved', 'refunded', 'refund-1', 'rental_was_opened', null]);
+  await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
+  [row] = (await list()).requests;
+  assert.ok(row.syncedAt > 0);
+  assert.equal((await act('approve')).data.error, 'already_refunded');
+  assert.equal((await act('reject', { note: 'muộn rồi' })).data.error, 'already_refunded');
+  assert.equal((await ask(order)).data.request.status, 'refunded');
+  assert.equal(refunds.length, 1);
+  assert.deepEqual(actions(), ['customer refund_manual_review', 'admin refund_approved', 'admin refund_sent', 'polar refund_revoked']);
+});
+
+test('Refunds: từ chối cần lý do, không gọi Polar, khách không gửi lại để vượt qua; admin đổi ý thì duyệt được', async (t) => {
+  const { act, list, refunds, order, ask, call, id, read, cookie, actions } = await waiting(t);
+  assert.deepEqual([(await act('reject')).data.error, (await act('reject', { note: ' a ' })).status], ['bad_reason', 400]);
+  assert.equal((await act('reject', { note: 'Đã đọc 40 phút' })).status, 200);
+  assert.equal((await act('reject', { note: 'lần hai' })).data.error, 'not_pending');
+  const [row] = (await list()).requests;
+  assert.deepEqual([row.bucket, row.decidedNote, row.decidedRule], ['rejected', 'Đã đọc 40 phút', 'rental_was_opened']);
+  const seen = await call(`/api/super-prompt/refund-request?id=${id}`);
+  assert.equal(seen.data.request.rule, 'admin_rejected');
+  assert.ok(!seen.text.includes('40 phút'), 'lý do chỉ admin thấy');
+  assert.deepEqual((({ status, rule }) => [status, rule])((await ask(order)).data.request), ['closed', 'admin_rejected']);
+  assert.equal((await read(cookie)).status, 200);
+  assert.equal(refunds.length, 0);
+  assert.equal((await act('approve')).data.status, 'refunded');
+  assert.equal((await list()).requests[0].decidedRule, 'rental_was_opened');
+  assert.ok(actions().includes('admin refund_rejected'));
+});
+
+test('Refunds: thiếu refunds:write thì báo rõ và không đổi thành đã hoàn', async (t) => {
+  const { act, list, refunds, mode, read, cookie } = await waiting(t);
+  mode.refund = 403;
+  assert.equal((await list()).polarError, 'missing_polar_refund_scope');
+  const res = await act('approve');
+  assert.deepEqual([res.status, res.data.error], [424, 'missing_polar_refund_scope']);
+  assert.equal((await list()).requests[0].status, 'waiting');
+  assert.equal((await read(cookie)).status, 200);
+  mode.refund = 201;
+  assert.equal((await act('approve')).data.status, 'refunded');
+  assert.equal(refunds.length, 1);
+});
+
+test('Refunds: mất phản hồi thì không gửi lại; đối chiếu tìm lệnh cũ, hoặc trả về chờ duyệt', async (t) => {
+  const { act, list, refunds, ledger, mode, pass, read, cookie } = await waiting(t);
+  mode.refund = 'timeout';
+  assert.equal((await act('approve')).data.error, 'polar_unknown');
+  assert.equal((await act('approve')).data.error, 'refund_in_progress');
+  assert.equal((await list()).requests[0].bucket, 'pending');
+  assert.equal((await act('check')).data.error, 'polar_unknown', 'chưa đủ 2 phút thì chưa kết luận');
+  pass(121);
+  assert.equal((await act('check')).data.status, 'waiting');
+  mode.refund = 'lost';
+  assert.equal((await act('approve')).data.error, 'polar_unknown');
+  assert.equal((await act('check')).data.status, 'refunded');
+  assert.deepEqual([refunds.length, ledger.length], [2, 1]);
+  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
+});
+
+test('Refunds: Polar đang xử lý thì chờ order.refunded; đơn đã hoàn trên Polar hoặc không có thì không gửi lệnh', async (t) => {
+  const { act, list, refunds, mode, order, book, hook, read, cookie } = await waiting(t);
+  book.delete(order.id);
+  assert.equal((await act('approve')).data.error, 'order_not_found');
+  book.set(order.id, order);
+  mode.orders = 500;
+  assert.equal((await act('approve')).data.error, 'polar_unavailable');
+  mode.orders = null;
+  mode.refundStatus = 'pending';
+  assert.equal((await act('approve')).data.status, 'refunding');
+  assert.equal((await read(cookie)).status, 200);
+  assert.equal((await act('check')).data.status, 'refunding');
+  await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
+  assert.equal((await list()).requests[0].status, 'refunded');
+  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
+  assert.equal(refunds.length, 1);
+});
+
+test('Refunds: đơn đã hoàn ngay trên Polar thì ghi theo Polar; hai đơn trả trùng chỉ hoàn một', async (t) => {
+  const { act, list, refunds, order, sqlite, record, manage } = await waiting(t);
+  const twin = record(2);
+  sqlite.prepare("INSERT INTO refund_requests (id, order_id, reason, decision, rule, status, pair_key, created_at, updated_at) VALUES (?, ?, 'duplicate_payment', 'eligible', 'duplicate_verified', 'refunded', ?, 1, 1)")
+    .run(`${'0'.repeat(8)}-0000-4000-8000-${'9'.repeat(12)}`, twin.id, [order.id, twin.id].sort().join('|'));
+  assert.equal((await act('approve')).data.error, 'pair_already_refunded');
+  Object.assign(order, { status: 'refunded', refunded_amount: 50000 });
+  assert.equal((await act('approve')).data.error, 'already_refunded');
+  assert.equal((await list()).requests.find((row) => row.order === order.id).status, 'refunded');
+  assert.equal(refunds.length, 0);
+  assert.equal((await manage(`/refunds/${'1'.repeat(8)}-0000-4000-8000-${'1'.repeat(12)}/approve`, {})).status, 404);
 });

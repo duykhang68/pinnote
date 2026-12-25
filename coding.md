@@ -51,6 +51,789 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-mu-c-hoa-n-tie-n-trong-trang-qua-n--20261225-090741-20dc7e2] Super Prompt: mục Hoàn tiền trong trang quản trị
+<!-- coding-task id=super-prompt-mu-c-hoa-n-tie-n-trong-trang-qua-n--20261225-090741-20dc7e2 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 09:07:41 GMT+7 (2026-12-25T02:07:41.052Z)
+- **HEAD lúc ghi:** `20dc7e26a9744f4057f50b3f62e731b3ec985c7e` · diff của commit HEAD
+- **Quy mô task:** 15 file · +444 / −47 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: Refunds section in the admin
+- **VI:** Admin duyệt hoàn tiền qua Polar hoặc từ chối kèm lý do; mỗi yêu cầu chỉ gửi một lệnh hoàn.
+- **EN:** Admins approve refunds through Polar or reject them with a reason; each request sends one refund only.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 2 | 2 |
+| A | `migrations/0032_super_prompt_refund_review.sql` | 6 | 0 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/sp/access.js` | 0 | 3 |
+| M | `site/sp/admin.css` | 5 | 0 |
+| M | `site/sp/admin.js` | 2 | 2 |
+| M | `site/sp/common.js` | 47 | 1 |
+| A | `site/sp/refunds.js` | 80 | 0 |
+| M | `site/super-prompt-admin.html` | 2 | 0 |
+| M | `tests/superPrompt.test.mjs` | 1 | 1 |
+| M | `tests/superPromptAccess.test.mjs` | 135 | 7 |
+| M | `worker/architecture.generated.ts` | 3 | 3 |
+| M | `worker/superPromptAdmin.ts` | 3 | 2 |
+| M | `worker/superPromptDrm.ts` | 2 | 3 |
+| M | `worker/superPromptRefunds.ts` | 155 | 22 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index f5c8393..572816a 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,9 +3,9 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-25T02:03:18.698Z
++Last Synced At: 2026-12-25T02:06:33.356Z
+ Sync Mode: MANUAL
+-Commit SHA: 62165403e199
++Commit SHA: dd3d6961bfec
+ Scope: LOCAL + GLOBAL
+ Content Hash: 335737744e6c4ba2
+ 
+diff --git a/migrations/0032_super_prompt_refund_review.sql b/migrations/0032_super_prompt_refund_review.sql
+new file mode 100644
+index 0000000..f24d0c7
+--- /dev/null
++++ b/migrations/0032_super_prompt_refund_review.sql
+@@ -0,0 +1,6 @@
++-- Quyết định của admin trên yêu cầu hoàn tiền. Chỉ thêm cột.
++-- decided_rule: kết quả đối chiếu điều khoản lúc admin quyết định, vì `rule` đổi thành admin_approved / admin_rejected.
++ALTER TABLE refund_requests ADD COLUMN decided_at INTEGER;
++ALTER TABLE refund_requests ADD COLUMN decided_by TEXT;
++ALTER TABLE refund_requests ADD COLUMN decided_note TEXT NOT NULL DEFAULT '';
++ALTER TABLE refund_requests ADD COLUMN decided_rule TEXT;
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index c3e8cca..2ae6cef 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'korean-course.html', 'sp/korean.js', 'sp/korean.css', 'sp/korean-admin.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'sp/refunds.js', 'korean-course.html', 'sp/korean.js', 'sp/korean.css', 'sp/korean-admin.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/sp/access.js b/site/sp/access.js
+index 7025460..9c835f2 100644
+--- a/site/sp/access.js
++++ b/site/sp/access.js
+@@ -95,9 +95,6 @@ window.SP.accessView = ({ render, live }) => {
+       el('h2', {}, t('accountsTitle')), el('p', { class: 'lead' }, t('accountsLead')),
+       accounts.length ? table([t('account2'), t('colRentals'), t('colRefunded'), t('blockPoints'), t('colLast'), t('colAccess'), t('colAction')], accounts.map((account) => [account.id.slice(0, 8).toUpperCase(), account.rentals, account.revoked, account.points,
+         clock(account.lastAt), account.until > data.now ? t('until', { t: clock(account.until) }) : t('none'), el('button', { type: 'button', class: 'link', disabled: state.busy, onclick: () => ask(account) }, t('delAccount'))])) : blank(data.accounts.length ? 'noFind' : 'noAccounts'),
+-      el('h2', {}, t('rqTitle')), el('p', { class: 'lead' }, t('rqAdminLead')),
+-      data.refunds.length ? table([t('colTime'), t('rqOrderCol'), t('rqReason'), t('rqResult'), t('colStatus'), t('rqNoteCol')], data.refunds.map((row) => [clock(row.at), row.order, t(row.reason === 'duplicate_payment' ? 'rqDuplicate' : 'rqFault'),
+-        t(`rq_${row.decision}`), el('span', { title: t(`rule_${row.rule}`) }, t(`rq_state_${row.status}`)), el('span', { class: 'path', title: row.note }, row.note || '–')])) : blank('rqNone'),
+       el('h2', {}, t('setTitle')), el('p', { class: 'lead' }, t('setLead')), settingsForm(data.settings),
+       el('h2', {}, t('auditTitle')), data.audit.length ? table([t('colTime'), t('auditAction'), t('auditTarget'), t('auditActor')], data.audit.map((row) => [clock(row.at), t(`audit_${row.action}`), row.target || '–', row.actor])) : blank('noAudit'),
+     ].filter(Boolean);
+diff --git a/site/sp/admin.css b/site/sp/admin.css
+index eeb9c60..3d79b3f 100644
+--- a/site/sp/admin.css
++++ b/site/sp/admin.css
+@@ -186,3 +186,8 @@ section + section { margin-top: 32px; }
+ #codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
+ .code-note { min-height: 72px; }
+ @media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } }
++.cards.refunds { grid-template-columns: repeat(2, minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
++.card.refund { height: auto; min-height: 236px; }
++.card.refund .quick { padding-top: 12px; }
++.ask .field { margin-top: 20px; }
++@media (max-width: 760px) { .cards.refunds { grid-template-columns: minmax(0, 1fr); } }
+diff --git a/site/sp/admin.js b/site/sp/admin.js
+index 40488d0..0244a63 100644
+--- a/site/sp/admin.js
++++ b/site/sp/admin.js
+@@ -3,7 +3,7 @@
+   const { t, el, plain, hours, money, clock, admin, number, table, figure, syncBar } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const STATUS = { draft: 'draft', review: 'review_required', approved: 'approved', blocked: 'blocked' };
+-  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes', 'korean'];
++  const VIEWS = ['prompts', 'stats', 'rules', 'plans', 'access', 'usage', 'codes', 'refunds', 'korean'];
+   const SOURCES = ['ios', 'all_code'];
+   /** Chưa chọn chủ đề thì mỗi nhóm chỉ hiện vài thẻ, để thấy được mọi chủ đề trên một trang. */
+   const PER_GROUP = 6;
+@@ -332,7 +332,7 @@
+   // --- Khởi động ---
+   /** Mục có tệp riêng, tự giữ dữ liệu; chỉ vẽ khi đang mở. */
+   const panel = (name, view) => view({ render: () => { if (state.view === name) renderMain(); }, live: (text) => { $('live').textContent = text; } });
+-  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView), korean: panel('korean', window.SP.koreanView) };
++  const panels = { access: panel('access', window.SP.accessView), usage: panel('usage', window.SP.usageView), codes: panel('codes', window.SP.codesView), refunds: panel('refunds', window.SP.refundsView), korean: panel('korean', window.SP.koreanView) };
+   const bar = syncBar({ refresh, idle: () => !state.busy && !$('drawer').open, onChange: () => { if (state.view === 'stats') renderMain(); } });
+   for (const link of document.querySelectorAll('.tabs a')) {
+     if (VIEWS.includes(link.dataset.view)) link.addEventListener('click', (event) => {
+diff --git a/site/sp/common.js b/site/sp/common.js
+index fe80834..32071be 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -140,7 +140,53 @@ window.SP = (() => {
+     rqNotSynced: ['Not received yet', 'Chưa nhận'],
+     rqId: ['Request code', 'Mã yêu cầu'],
+     rqTitle: ['Refund requests', 'Yêu cầu hoàn tiền'],
+-    rqAdminLead: ['Requests waiting for a person come first. Refund them in Polar; the rental ends when Polar confirms.', 'Yêu cầu chờ đối soát nằm trên cùng. Hãy hoàn tiền trong Polar; lượt thuê kết thúc khi Polar xác nhận.'],
++    refunds: ['Refunds', 'Hoàn tiền'],
++    rqAdminLead: ['Approving sends the money back through Polar and ends the rental. A rejection only records your reason.', 'Duyệt thì Polar trả tiền thật cho khách và lượt thuê kết thúc. Từ chối chỉ ghi lại lý do.'],
++    rfAll: ['All', 'Tất cả'],
++    rf_pending: ['Pending', 'Chờ duyệt'],
++    rf_approved: ['Approved', 'Đã duyệt'],
++    rf_rejected: ['Rejected', 'Từ chối'],
++    rfNoneHere: ['Nothing in this list.', 'Không có yêu cầu nào trong mục này.'],
++    rfPaid: ['Paid', 'Đã trả'],
++    rfPrompt: ['Prompt', 'Prompt'],
++    rfBuyer: ['Customer', 'Khách'],
++    rfOpened: ['Rental opened', 'Lượt thuê mở'],
++    rfNever: ['Never', 'Chưa từng mở'],
++    rfTerms: ['Rental terms', 'Đối chiếu điều khoản'],
++    rfDecided: ['Decision', 'Quyết định'],
++    rfRefundId: ['Polar refund', 'Mã hoàn Polar'],
++    rfUnknown: ['Order not recorded here', 'Chưa có dữ liệu đơn'],
++    rfApprove: ['Approve & Refund', 'Duyệt và hoàn tiền'],
++    rfReject: ['Reject', 'Từ chối'],
++    rfCheck: ['Check with Polar', 'Kiểm tra với Polar'],
++    rfApproveText: ['Polar sends back everything still refundable on this order, and the customer loses access right away. You cannot undo this.', 'Polar trả lại toàn bộ phần còn hoàn được của đơn này và khách mất quyền xem ngay. Không thể hoàn tác.'],
++    rfRejectText: ['The customer sees that the request was not approved. Only admins see your reason. They cannot send this order again.', 'Khách thấy yêu cầu không được duyệt. Chỉ admin thấy lý do. Khách không gửi lại được đơn này.'],
++    rfReasonField: ['Reason (3 to 300 characters)', 'Lý do (3 đến 300 ký tự)'],
++    rfDone: ['Polar has refunded this order. The rental has ended.', 'Polar đã hoàn tiền cho đơn này. Lượt thuê đã kết thúc.'],
++    rfSent: ['Polar accepted the refund and is processing it.', 'Polar đã nhận lệnh hoàn và đang xử lý.'],
++    rfRejected: ['Request rejected.', 'Đã từ chối yêu cầu.'],
++    rfBack: ['Polar has no refund for this request. You can approve it again.', 'Polar không có khoản hoàn nào cho yêu cầu này. Bạn duyệt lại được.'],
++    rferr_missing_polar_refund_scope: ['missing_polar_refund_scope: POLAR_ACCESS_TOKEN lacks refunds:write. Nothing can be refunded until you replace it.', 'missing_polar_refund_scope: POLAR_ACCESS_TOKEN thiếu quyền refunds:write. Chưa hoàn được khoản nào cho tới khi thay token.'],
++    rferr_polar_unauthorized: ['Polar did not accept the token. Replace POLAR_ACCESS_TOKEN.', 'Polar không nhận token. Hãy thay POLAR_ACCESS_TOKEN.'],
++    rferr_polar_not_configured: ['POLAR_ACCESS_TOKEN is not set.', 'Chưa đặt POLAR_ACCESS_TOKEN.'],
++    rferr_polar_unavailable: ['Polar did not answer, so nothing was sent. Try again in a few minutes.', 'Polar không trả lời nên chưa gửi gì. Hãy thử lại sau vài phút.'],
++    rferr_polar_unknown: ['Polar has not confirmed the refund yet. Do not refund it by hand. Wait 2 minutes, then choose Check with Polar.', 'Polar chưa xác nhận khoản hoàn. Đừng hoàn tay. Chờ 2 phút rồi bấm Kiểm tra với Polar.'],
++    rferr_polar_rejected: ['Polar did not accept the refund. Nothing was refunded.', 'Polar không nhận lệnh hoàn. Chưa có khoản nào được hoàn.'],
++    rferr_polar_invalid: ['Polar did not accept the refund. Nothing was refunded.', 'Polar không nhận lệnh hoàn. Chưa có khoản nào được hoàn.'],
++    rferr_order_not_found: ['Polar has no Super Prompt order with this ID.', 'Polar không có đơn Super Prompt nào mang mã này.'],
++    rferr_order_not_paid: ['This order is not paid at Polar, so there is nothing to refund.', 'Đơn này chưa được trả tiền trên Polar nên không có gì để hoàn.'],
++    rferr_already_refunded: ['This order was already refunded. Nothing was sent.', 'Đơn này đã được hoàn trước đó. Không gửi lệnh mới.'],
++    rferr_refund_in_progress: ['A refund for this order is already in progress.', 'Đơn này đang có một khoản hoàn đang xử lý.'],
++    rferr_pair_already_refunded: ['The other order in this pair was already refunded.', 'Đơn còn lại của cặp trả trùng này đã được hoàn.'],
++    rferr_nothing_to_refund: ['Polar shows nothing left to refund on this order.', 'Polar cho biết đơn này không còn khoản nào để hoàn.'],
++    rferr_not_pending: ['This request has already been decided. The list is now up to date.', 'Yêu cầu này đã được quyết định. Danh sách vừa được cập nhật.'],
++    rferr_not_found: ['This request no longer exists.', 'Yêu cầu này không còn.'],
++    rferr_bad_reason: ['Enter a reason of 3 to 300 characters.', 'Nhập lý do từ 3 đến 300 ký tự.'],
++    rule_admin_approved: ['We reviewed your request and approved the refund.', 'Yêu cầu đã được xem xét và duyệt hoàn tiền.'],
++    rule_admin_rejected: ['We reviewed your request and did not approve a refund.', 'Yêu cầu đã được xem xét và không được duyệt hoàn tiền.'],
++    audit_refund_approved: ['Refund approved', 'Duyệt hoàn tiền'],
++    audit_refund_rejected: ['Refund rejected', 'Từ chối hoàn tiền'],
++    audit_refund_checked: ['Refund checked with Polar', 'Kiểm tra khoản hoàn với Polar'],
+     rqNone: ['No refund requests yet.', 'Chưa có yêu cầu hoàn tiền nào.'],
+     rqOrderCol: ['Order', 'Mã đơn'],
+     rqNoteCol: ['Details', 'Mô tả'],
+diff --git a/site/sp/refunds.js b/site/sp/refunds.js
+new file mode 100644
+index 0000000..2083a25
+--- /dev/null
++++ b/site/sp/refunds.js
+@@ -0,0 +1,80 @@
++/* Mục Refunds: xem, duyệt, từ chối yêu cầu hoàn tiền. Server quyết định và gọi Polar; trang chỉ hiện điều server xác nhận. */
++window.SP.refundsView = ({ render, live }) => {
++  const { t, el, admin, clock, number, money } = window.SP;
++  const BUCKETS = ['pending', 'approved', 'rejected'];
++  const state = { data: null, failed: false, busy: false, note: null, tab: 'pending' };
++  const blank = (key) => el('p', { class: 'blank' }, t(key));
++  const why = (code) => { const key = `rferr_${code}`; const text = t(key); return text === key ? t('saveFail') : text; };
++
++  async function load() {
++    try { state.data = await admin('/refunds'); state.failed = false; } catch { state.failed = true; }
++    render();
++  }
++  const DONE = { refunded: 'rfDone', refunding: 'rfSent', waiting: 'rfBack', closed: 'rfRejected' };
++  async function act(row, action, body = {}) {
++    if (state.busy) return;
++    state.busy = true;
++    state.note = null;
++    render();
++    try { state.note = { ok: true, text: t(DONE[(await admin(`/refunds/${row.id}/${action}`, body)).status] ?? 'saved') }; } catch (error) { state.note = { ok: false, text: why(error.message) }; }
++    live(state.note.text);
++    await load();
++    state.busy = false;
++    render();
++  }
++
++  const paid = (row) => (row.amount ? money(row.amount, row.currency.toUpperCase()) : t('rfUnknown'));
++  const facts = (row) => {
++    const list = [['rfPaid', paid(row)], ['rfPrompt', row.prompt || '–'], ['rfBuyer', row.email || '–'], ['rqReason', t(row.reason === 'duplicate_payment' ? 'rqDuplicate' : 'rqFault')],
++      ['rfOpened', row.openedAt ? clock(row.openedAt) : row.amount ? t('rfNever') : '–'], ['rfTerms', t(`rule_${row.decidedRule || row.rule}`)], ['rqNoteCol', row.note || '–']];
++    if (row.decidedAt) list.push(['rfDecided', [`${clock(row.decidedAt)} · ${row.decidedBy}`, row.decidedNote].filter(Boolean).join(' · ')]);
++    if (row.refundId) list.push(['rfRefundId', row.refundId]);
++    if (row.status === 'refunded') list.push(['rqSync', row.syncedAt ? t('rqSynced', { t: clock(row.syncedAt) }) : t('rqNotSynced')]);
++    return el('dl', { class: 'facts small' }, ...list.flatMap(([label, value]) => [el('dt', {}, t(label)), el('dd', {}, value)]));
++  };
++
++  const dialog = el('dialog', { class: 'drawer ask', 'aria-labelledby': 'refundTitle' });
++  document.body.append(dialog);
++  dialog.addEventListener('close', () => dialog.replaceChildren());
++  function ask(row, action) {
++    const refusing = action === 'reject';
++    const title = t(refusing ? 'rfReject' : 'rfApprove');
++    const close = () => dialog.close();
++    const reason = el('textarea', { id: 'refundReason', maxlength: 300 });
++    const go = el('button', { type: 'button', class: 'btn danger', disabled: refusing }, title);
++    reason.addEventListener('input', () => { go.disabled = reason.value.trim().length < 3; });
++    go.onclick = () => { const note = reason.value; close(); void act(row, action, refusing ? { note } : {}); };
++    dialog.replaceChildren(el('header', {}, el('strong', { id: 'refundTitle' }, `${title}: ${paid(row)}`), el('button', { type: 'button', class: 'icon', 'aria-label': t('close'), onclick: close }, '×')),
++      el('div', { class: 'scroll' }, el('p', {}, t(refusing ? 'rfRejectText' : 'rfApproveText')), el('dl', { class: 'facts' }, el('dt', {}, t('rqOrderCol')), el('dd', {}, row.order)), facts(row), refusing ? el('label', { class: 'field' }, el('span', {}, t('rfReasonField')), reason) : null),
++      el('footer', {}, el('button', { type: 'button', class: 'btn plain', onclick: close }, t('cancel')), go));
++    dialog.showModal();
++    if (refusing) reason.focus();
++  }
++
++  function card(row) {
++    const button = (label, run, off = false, kind = '') => el('button', { type: 'button', class: kind, disabled: state.busy || off, 'aria-label': `${t(label)}: ${row.order}`, onclick: run }, t(label));
++    const broken = Boolean(state.data.polarError);
++    const buttons = row.status === 'waiting' ? [button('rfReject', () => ask(row, 'reject')), button('rfApprove', () => ask(row, 'approve'), broken, 'go')]
++      : row.status === 'closed' ? [button('rfApprove', () => ask(row, 'approve'), broken)]
++        : row.status === 'refunding' ? [button('rfCheck', () => act(row, 'check'), broken)] : [];
++    return el('article', { class: 'card refund' },
++      el('div', { class: 'badges' }, el('span', { class: row.bucket === 'rejected' ? 'badge bad' : 'badge' }, t(`rq_state_${row.status}`)), el('span', { class: 'from' }, clock(row.at))),
++      el('h3', { title: row.order }, row.order), facts(row), buttons.length ? el('div', { class: 'quick' }, ...buttons) : null);
++  }
++
++  function view() {
++    const { data } = state;
++    if (!data) return [blank(state.failed ? 'loadFail' : 'loading')];
++    // Dòng báo luôn giữ chỗ, nên hiện hay ẩn cũng không đẩy danh sách đi.
++    const note = state.note ?? (data.polarError ? { ok: false, text: why(data.polarError) } : null);
++    const rows = data.requests.filter((row) => state.tab === 'all' || row.bucket === state.tab);
++    const chip = (name, label, count) => el('button', { type: 'button', 'aria-pressed': String(state.tab === name), onclick: () => { state.tab = name; render(); } }, `${label} (${number(count)})`);
++    return [
++      el('h2', {}, t('rqTitle')), el('p', { class: 'lead' }, t('rqAdminLead')),
++      el('div', { class: 'code-note' }, note ? el('p', { class: `notice${note.ok ? '' : ' warn'}`, role: 'status' }, note.text) : null),
++      el('div', { class: 'chips' }, ...BUCKETS.map((name) => chip(name, t(`rf_${name}`), data.requests.filter((row) => row.bucket === name).length)), chip('all', t('rfAll'), data.requests.length)),
++      rows.length ? el('div', { class: 'cards refunds' }, ...rows.map(card)) : blank(data.requests.length ? 'rfNoneHere' : 'rqNone'),
++    ];
++  }
++  return { load, view };
++};
+diff --git a/site/super-prompt-admin.html b/site/super-prompt-admin.html
+index 016b0b8..b312c0c 100644
+--- a/site/super-prompt-admin.html
++++ b/site/super-prompt-admin.html
+@@ -29,6 +29,7 @@
+       <a href="/super-prompt-admin?view=plans" data-view="plans" data-t="plans">Polar hour plans</a>
+       <a href="/super-prompt-admin?view=codes" data-view="codes" data-t="codes">Prompt code</a>
+       <a href="/super-prompt-admin?view=korean" data-view="korean" data-t="korean">Korean</a>
++      <a href="/super-prompt-admin?view=refunds" data-view="refunds" data-t="refunds">Refunds</a>
+       <a href="/super-prompt-admin?view=access" data-view="access" data-t="access">DRM &amp; Access</a>
+       <a href="/super-prompt-admin?view=usage" data-view="usage" data-t="usage">Smart Report</a>
+       <a href="/super-prompt-admin/sync-report" data-view="report" data-t="report">Sync report</a>
+@@ -70,6 +71,7 @@
+ <script src="/sp/usage.js"></script>
+ <script src="/sp/codes.js"></script>
+ <script src="/sp/korean-admin.js"></script>
++<script src="/sp/refunds.js"></script>
+ <script src="/sp/admin.js"></script>
+ </body>
+ </html>
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index c72b4ea..0eadf2c 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -17,7 +17,7 @@ const product = (over = {}) => ({
+ 
+ function database() {
+   const sqlite = new DatabaseSync(':memory:');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts', '0030_super_prompt_rental_prompt']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts', '0030_super_prompt_rental_prompt', '0032_super_prompt_refund_review']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
+   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
+     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
+diff --git a/tests/superPromptAccess.test.mjs b/tests/superPromptAccess.test.mjs
+index a3802af..92c2aee 100644
+--- a/tests/superPromptAccess.test.mjs
++++ b/tests/superPromptAccess.test.mjs
+@@ -24,6 +24,8 @@ async function setup(t) {
+   const checkouts = new Map();
+   const book = new Map();
+   const refunds = [];
++  /** Các lệnh hoàn Polar thật sự đã ghi. */
++  const ledger = [];
+   const mode = { refund: 201, payments: 200 };
+   t.mock.method(Date, 'now', () => clock * 1000);
+   t.mock.method(console, 'error', () => {});
+@@ -38,9 +40,17 @@ async function setup(t) {
+     if (hostname === 'open.er-api.com') return new Response('{}', { status: 500 });
+     if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: '1 hour', is_archived: false, is_recurring: false, metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
+     if (pathname === '/v1/refunds/') {
+-      refunds.push(JSON.parse(init.body));
++      if (init.method !== 'POST') return Response.json({ items: ledger.filter((row) => row.order_id === new URL(input).searchParams.get('order_id')) });
++      const body = JSON.parse(init.body);
++      if (mode.refund === 403) return Response.json({ error: 'insufficient_scope' }, { status: 403 });
++      // Polar thật kiểm quyền trước, rồi mới báo thiếu trường.
++      if (!body.order_id) return Response.json({ detail: [{ loc: ['body', 'order_id'], msg: 'Field required' }] }, { status: 422 });
++      refunds.push(body);
+       if (mode.refund === 'timeout') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
+-      return Response.json({ id: `refund-${refunds.length}`, status: 'succeeded' }, { status: mode.refund });
++      const made = { id: `refund-${refunds.length}`, status: mode.refundStatus ?? 'succeeded', order_id: body.order_id, amount: body.amount, currency: 'vnd', metadata: body.metadata };
++      if (mode.refund === 201 || mode.refund === 'lost') ledger.push(made);
++      if (mode.refund === 'lost') throw Object.assign(new Error('x'), { name: 'TimeoutError' });
++      return Response.json(made, { status: mode.refund });
+     }
+     if (pathname === '/v1/orders/') {
+       const query = new URL(input).searchParams;
+@@ -100,7 +110,7 @@ async function setup(t) {
+     return call('/api/super-prompt/account/session', { body: { idToken: `${data}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', google.privateKey, new TextEncoder().encode(data))).toString('base64url')}` } });
+   };
+   const account = (cookie) => call('/api/super-prompt/account', { cookie });
+-  return { login, account, checkouts, record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
++  return { login, account, checkouts, record, ask, refunds, ledger, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
+ }
+ 
+ test('hoàn tiền: (a) trả tiền mở 1 giờ, (b) đọc được, (c) order.refunded thu hồi ngay, gửi lại bị bỏ qua', async (t) => {
+@@ -284,8 +294,10 @@ test('hoàn tiền: đơn đã trả mà chưa từng mở thì tự hoàn đún
+   assert.equal(refunds.length, 1);
+   await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
+   assert.ok((await call(`/api/super-prompt/refund-request?id=${done.data.request.id}`)).data.request.syncedAt > 0);
+-  const { data, text } = await manage('/access');
+-  assert.deepEqual([data.refunds[0].order, data.refunds[0].note], [order.id, 'Không mở được']);
++  const { data } = await manage('/access');
++  const listed = await manage('/refunds');
++  const text = listed.text;
++  assert.deepEqual([listed.data.requests[0].order, listed.data.requests[0].note, listed.data.requests[0].bucket, listed.data.polarError], [order.id, 'Không mở được', 'approved', null]);
+   assert.ok(!/khach@example/i.test(text + JSON.stringify(sqlite.prepare('SELECT * FROM refund_requests').all())), 'không lưu email');
+   assert.deepEqual(data.audit.map((row) => row.action), ['refund_sent', 'refund_eligible', 'refund_ineligible']);
+ });
+@@ -361,12 +373,12 @@ test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ ngư
+   assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding']);
+   mode.refund = 201;
+   assert.deepEqual(verdict(await ask(b)), ['manual_review', 'polar_unknown', 'refunding'], 'không biết chắc thì không gửi lại');
+-  assert.equal(refunds.length, 2);
++  assert.equal(refunds.length, 1, 'lệnh bị từ chối vì thiếu quyền không tính');
+   assert.deepEqual(verdict(await ask(a)), ['eligible', 'never_unlocked', 'refunded'], 'bị từ chối rõ ràng thì được thử lại');
+   const out = [];
+   for (const [i, order] of more.entries()) out.push((await ask(order, {}, { ip: `198.51.100.${100 + i}` })).data.request.rule);
+   assert.deepEqual(out, [...Array(4).fill('never_unlocked'), ...Array(4).fill('daily_limit')]);
+-  assert.equal(refunds.length, 7);
++  assert.equal(refunds.length, 6);
+   for (let i = 0; i < 2; i += 1) await ask(a);
+   assert.equal((await ask(a)).status, 429);
+ });
+@@ -447,3 +459,119 @@ test('tài khoản: lệch email thì cảnh báo, che mã và không mở khóa
+   for (let i = 0; i < 4; i += 1) await find(buyer, lost.id);
+   assert.equal((await find(buyer, lost.id)).status, 429);
+ });
++
++/** Khách đã mở được bài nhưng báo lỗi: luật không tự quyết, phải chờ admin. */
++async function waiting(t) {
++  const kit = await setup(t);
++  const bought = await kit.buy();
++  const order = kit.record(1, { checkout_id: bought.order.checkout_id });
++  kit.sqlite.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ?').run(order.id, order.checkout_id);
++  const { request } = (await kit.ask(order, { note: 'Bài bị trắng' })).data;
++  assert.deepEqual([request.status, request.rule], ['waiting', 'rental_was_opened']);
++  const list = async () => (await kit.manage('/refunds')).data;
++  const act = (action, body = {}, cookie) => kit.manage(`/refunds/${request.id}/${action}`, body, cookie);
++  const actions = () => kit.sqlite.prepare("SELECT action, actor FROM audit_logs WHERE action LIKE 'refund_%' ORDER BY id").all().map((row) => `${row.actor.split(':')[0]} ${row.action}`);
++  return { ...kit, order, id: request.id, cookie: bought.cookie, list, act, actions };
++}
++
++test('Refunds: duyệt thì hoàn thật đúng một lần, khóa bài ngay, webhook xác nhận; cần phiên admin', async (t) => {
++  const { act, list, refunds, order, id, read, cookie, hook, ask, actions, call } = await waiting(t);
++  assert.equal((await act('approve', {}, 'sp_admin_session=sai')).status, 401);
++  assert.equal((await act('approve', {}, cookie)).status, 401);
++  assert.equal((await call(`/super-prompt-admin/api/refunds/${id}/approve`, { body: {}, origin: 'https://evil.example' })).status, 401);
++  assert.equal(refunds.length, 0);
++  assert.equal((await read(cookie)).status, 200);
++  assert.deepEqual((await list()).requests.map((row) => [row.bucket, row.order]), [['pending', order.id]]);
++  const both = await Promise.all([act('approve'), act('approve')]);
++  assert.deepEqual(both.map((res) => res.status).sort(), [200, 409], 'bấm hai lần chỉ gửi một lệnh');
++  assert.deepEqual([refunds.length, refunds[0].order_id, refunds[0].amount, refunds[0].metadata.idempotency_key], [1, order.id, 50000, id]);
++  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
++  let [row] = (await list()).requests;
++  assert.deepEqual([row.bucket, row.status, row.refundId, row.decidedRule, row.syncedAt], ['approved', 'refunded', 'refund-1', 'rental_was_opened', null]);
++  await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
++  [row] = (await list()).requests;
++  assert.ok(row.syncedAt > 0);
++  assert.equal((await act('approve')).data.error, 'already_refunded');
++  assert.equal((await act('reject', { note: 'muộn rồi' })).data.error, 'already_refunded');
++  assert.equal((await ask(order)).data.request.status, 'refunded');
++  assert.equal(refunds.length, 1);
++  assert.deepEqual(actions(), ['customer refund_manual_review', 'admin refund_approved', 'admin refund_sent', 'polar refund_revoked']);
++});
++
++test('Refunds: từ chối cần lý do, không gọi Polar, khách không gửi lại để vượt qua; admin đổi ý thì duyệt được', async (t) => {
++  const { act, list, refunds, order, ask, call, id, read, cookie, actions } = await waiting(t);
++  assert.deepEqual([(await act('reject')).data.error, (await act('reject', { note: ' a ' })).status], ['bad_reason', 400]);
++  assert.equal((await act('reject', { note: 'Đã đọc 40 phút' })).status, 200);
++  assert.equal((await act('reject', { note: 'lần hai' })).data.error, 'not_pending');
++  const [row] = (await list()).requests;
++  assert.deepEqual([row.bucket, row.decidedNote, row.decidedRule], ['rejected', 'Đã đọc 40 phút', 'rental_was_opened']);
++  const seen = await call(`/api/super-prompt/refund-request?id=${id}`);
++  assert.equal(seen.data.request.rule, 'admin_rejected');
++  assert.ok(!seen.text.includes('40 phút'), 'lý do chỉ admin thấy');
++  assert.deepEqual((({ status, rule }) => [status, rule])((await ask(order)).data.request), ['closed', 'admin_rejected']);
++  assert.equal((await read(cookie)).status, 200);
++  assert.equal(refunds.length, 0);
++  assert.equal((await act('approve')).data.status, 'refunded');
++  assert.equal((await list()).requests[0].decidedRule, 'rental_was_opened');
++  assert.ok(actions().includes('admin refund_rejected'));
++});
++
++test('Refunds: thiếu refunds:write thì báo rõ và không đổi thành đã hoàn', async (t) => {
++  const { act, list, refunds, mode, read, cookie } = await waiting(t);
++  mode.refund = 403;
++  assert.equal((await list()).polarError, 'missing_polar_refund_scope');
++  const res = await act('approve');
++  assert.deepEqual([res.status, res.data.error], [424, 'missing_polar_refund_scope']);
++  assert.equal((await list()).requests[0].status, 'waiting');
++  assert.equal((await read(cookie)).status, 200);
++  mode.refund = 201;
++  assert.equal((await act('approve')).data.status, 'refunded');
++  assert.equal(refunds.length, 1);
++});
++
++test('Refunds: mất phản hồi thì không gửi lại; đối chiếu tìm lệnh cũ, hoặc trả về chờ duyệt', async (t) => {
++  const { act, list, refunds, ledger, mode, pass, read, cookie } = await waiting(t);
++  mode.refund = 'timeout';
++  assert.equal((await act('approve')).data.error, 'polar_unknown');
++  assert.equal((await act('approve')).data.error, 'refund_in_progress');
++  assert.equal((await list()).requests[0].bucket, 'pending');
++  assert.equal((await act('check')).data.error, 'polar_unknown', 'chưa đủ 2 phút thì chưa kết luận');
++  pass(121);
++  assert.equal((await act('check')).data.status, 'waiting');
++  mode.refund = 'lost';
++  assert.equal((await act('approve')).data.error, 'polar_unknown');
++  assert.equal((await act('check')).data.status, 'refunded');
++  assert.deepEqual([refunds.length, ledger.length], [2, 1]);
++  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
++});
++
++test('Refunds: Polar đang xử lý thì chờ order.refunded; đơn đã hoàn trên Polar hoặc không có thì không gửi lệnh', async (t) => {
++  const { act, list, refunds, mode, order, book, hook, read, cookie } = await waiting(t);
++  book.delete(order.id);
++  assert.equal((await act('approve')).data.error, 'order_not_found');
++  book.set(order.id, order);
++  mode.orders = 500;
++  assert.equal((await act('approve')).data.error, 'polar_unavailable');
++  mode.orders = null;
++  mode.refundStatus = 'pending';
++  assert.equal((await act('approve')).data.status, 'refunding');
++  assert.equal((await read(cookie)).status, 200);
++  assert.equal((await act('check')).data.status, 'refunding');
++  await hook('order.refunded', { id: order.id, checkout_id: order.checkout_id, status: 'refunded', refunded_amount: 50000 });
++  assert.equal((await list()).requests[0].status, 'refunded');
++  assert.equal((await read(cookie)).data.error, 'RENT_REVOKED');
++  assert.equal(refunds.length, 1);
++});
++
++test('Refunds: đơn đã hoàn ngay trên Polar thì ghi theo Polar; hai đơn trả trùng chỉ hoàn một', async (t) => {
++  const { act, list, refunds, order, sqlite, record, manage } = await waiting(t);
++  const twin = record(2);
++  sqlite.prepare("INSERT INTO refund_requests (id, order_id, reason, decision, rule, status, pair_key, created_at, updated_at) VALUES (?, ?, 'duplicate_payment', 'eligible', 'duplicate_verified', 'refunded', ?, 1, 1)")
++    .run(`${'0'.repeat(8)}-0000-4000-8000-${'9'.repeat(12)}`, twin.id, [order.id, twin.id].sort().join('|'));
++  assert.equal((await act('approve')).data.error, 'pair_already_refunded');
++  Object.assign(order, { status: 'refunded', refunded_amount: 50000 });
++  assert.equal((await act('approve')).data.error, 'already_refunded');
++  assert.equal((await list()).requests.find((row) => row.order === order.id).status, 'refunded');
++  assert.equal(refunds.length, 0);
++  assert.equal((await manage(`/refunds/${'1'.repeat(8)}-0000-4000-8000-${'1'.repeat(12)}/approve`, {})).status, 404);
++});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index e74617e..9ec62d4 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-25T02:03:18.698Z",
++  "generatedAt": "2026-12-25T02:06:33.356Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "62165403e199",
++  "commitSha": "dd3d6961bfec",
+   "contentHash": "335737744e6c4ba2"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:03:18.698Z\nSync Mode: MANUAL\nCommit SHA: 62165403e199\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:06:33.356Z\nSync Mode: MANUAL\nCommit SHA: dd3d6961bfec\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
+diff --git a/worker/superPromptAdmin.ts b/worker/superPromptAdmin.ts
+index 5236a4c..01ad0cd 100644
+--- a/worker/superPromptAdmin.ts
++++ b/worker/superPromptAdmin.ts
+@@ -11,6 +11,7 @@ import { type Database, fail, json, nowSec } from './superPrompt.ts';
+ import { codesAdmin } from './superPromptCodes.ts';
+ import { koreanAdmin } from './koreanLessons.ts';
+ import { accessAdmin } from './superPromptDrm.ts';
++import { refundsAdmin } from './superPromptRefunds.ts';
+ import { usageReport } from './superPromptUsage.ts';
+ import { type SyncEnv, resetSync, syncReady, triggerSync } from './superPromptSync.ts';
+ import { type LiteralRule, assess, literalRegExp, previewOf, sanitize } from './superPromptSanitizer.ts';
+@@ -192,7 +193,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+       if (route === '/rules') return await rules(db);
+       if (route === '/sync-report') return await syncReport(db, env);
+       if (route === '/usage') return await usageReport(db);
+-      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor)) ?? (await koreanAdmin(env, db, 'GET', route, actor));
++      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor)) ?? (await refundsAdmin(env, db, 'GET', route, {}, actor)) ?? (await koreanAdmin(env, db, 'GET', route, actor));
+       if (access) return access;
+       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
+       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
+@@ -202,7 +203,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
+     if (request.method === 'DELETE') return (await codesAdmin(env, db, 'DELETE', route, {}, actor)) ?? fail(405, 'METHOD_NOT_ALLOWED');
+     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+     if (!body || typeof body !== 'object') return fail(400, 'BAD_JSON');
+-    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor)) ?? (await koreanAdmin(env, db, 'POST', route, actor));
++    const access = (await accessAdmin(db, 'POST', route, body, actor)) ?? (await codesAdmin(env, db, 'POST', route, body, actor)) ?? (await refundsAdmin(env, db, 'POST', route, body, actor)) ?? (await koreanAdmin(env, db, 'POST', route, actor));
+     if (access) return access;
+     if (route === '/sync') return await triggerSync(env, db, body.sources, body.auto === true ? 'auto' : 'button');
+     if (route === '/sync/reset') return await resetSync(db, body.sources);
+diff --git a/worker/superPromptDrm.ts b/worker/superPromptDrm.ts
+index 8054252..04fe71b 100644
+--- a/worker/superPromptDrm.ts
++++ b/worker/superPromptDrm.ts
+@@ -134,7 +134,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
+ async function accessOverview(db: Database): Promise<Response> {
+   const now = nowSec();
+   const day = now - 86_400;
+-  const [config, blocks, accounts, log, stats, refunds] = await Promise.all([
++  const [config, blocks, accounts, log, stats] = await Promise.all([
+     settings(db),
+     db.prepare(`SELECT id, substr(ip_hash, 1, 8) AS code, ip_hint AS hint, substr(session_hash, 1, 8) AS account, reason, points, created_at AS createdAt, expires_at AS until, lifted_at AS liftedAt
+       FROM blocked_ips ORDER BY (lifted_at IS NULL AND expires_at > ?) DESC, id DESC LIMIT 200`).bind(now).all(),
+@@ -145,9 +145,8 @@ async function accessOverview(db: Database): Promise<Response> {
+     db.prepare('SELECT id, at, actor, action, target, detail_json AS detail FROM audit_logs ORDER BY id DESC LIMIT 100').all<{ detail: string }>(),
+     db.prepare(`SELECT (SELECT COUNT(*) FROM blocked_ips WHERE lifted_at IS NULL AND expires_at > ?1) AS blocked, (SELECT COUNT(*) FROM drm_violations WHERE points > 0 AND created_at > ?2) AS violations,
+         (SELECT COUNT(*) FROM rental_sessions WHERE status = 'paid' AND expires_at > ?1) AS renting, (SELECT COUNT(*) FROM rental_sessions WHERE revoked_reason = 'refund') AS refunded`).bind(now, day).first(),
+-    db.prepare(`SELECT order_id AS "order", reason, note, decision, rule, status, created_at AS at FROM refund_requests ORDER BY (status = 'waiting' OR rule = 'polar_unknown') DESC, updated_at DESC LIMIT 100`).all(),
+   ]);
+-  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, refunds: refunds.results, blocks: blocks.results, accounts: accounts.results,
++  return json({ ok: true, now, stats, settings: { limit: config.limit, minutes: config.minutes, hours: config.hours }, blocks: blocks.results, accounts: accounts.results,
+     audit: log.results.map((row) => ({ ...row, detail: JSON.parse(row.detail) as unknown })) });
+ }
+ 
+diff --git a/worker/superPromptRefunds.ts b/worker/superPromptRefunds.ts
+index d06fe5f..08527f6 100644
+--- a/worker/superPromptRefunds.ts
++++ b/worker/superPromptRefunds.ts
+@@ -8,9 +8,9 @@
+  *
+  * Chống hoàn hai lần: mỗi đơn một dòng, chuyển sang `refunding` bằng một câu lệnh nguyên tử trước khi gọi
+  * Polar, và hai đơn trùng nhau dùng chung `pair_key`. Không biết chắc Polar đã nhận hay chưa thì
+- * dừng ở chờ người xem, không gửi lại.
++ * dừng ở chờ người xem, không gửi lại. Người xem quyết định ở mục Refunds của trang quản trị (`refundsAdmin`).
+  */
+-import { type Database, type SuperPromptEnv, fail, json, nowSec, polar } from './superPrompt.ts';
++import { type Database, type SuperPromptEnv, fail, json, nowSec, polar, polarFetch } from './superPrompt.ts';
+ import { type Visitor, audit, superPromptRefund } from './superPromptDrm.ts';
+ 
+ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+@@ -88,6 +88,47 @@ interface Row { id: string; status: string; decision: string; rule: string; sync
+ const READ = 'SELECT id, status, decision, rule, synced_at AS syncedAt FROM refund_requests';
+ const answer = (row: Row): Response => json({ ok: true, request: row });
+ 
++/** Kết quả gọi Polar. `unsure`: không biết Polar đã nhận hay chưa (mất mạng, quá giờ, lỗi 5xx). */
++interface Reply { error: string | null; unsure: boolean; data: Record<string, unknown> }
++async function callRefunds(env: SuperPromptEnv, query: string, body?: Record<string, unknown>): Promise<Reply> {
++  const reply = (error: string | null, unsure = false, data: Record<string, unknown> = {}): Reply => ({ error, unsure, data });
++  try {
++    const res = await polarFetch(env, `/v1/refunds/${query}`, body && { method: 'POST', body: JSON.stringify(body) });
++    if (res.ok) return reply(null, false, (await res.json()) as Record<string, unknown>);
++    if (res.status >= 500) return reply('polar_unavailable', true);
++    if (res.status === 401) return reply('polar_unauthorized');
++    if (res.status === 429) return reply('polar_unavailable');
++    // 403 cũng là câu trả lời của Polar cho đơn đã hoàn hết, nên phải đọc nội dung.
++    if (res.status === 403) return reply(/scope/i.test(await res.text().catch(() => '')) ? 'missing_polar_refund_scope' : 'polar_rejected');
++    return reply(res.status === 422 ? 'polar_invalid' : 'polar_rejected');
++  } catch (error) {
++    return error instanceof Error && error.message === 'POLAR_NOT_CONFIGURED' ? reply('polar_not_configured') : reply('polar_unavailable', true);
++  }
++}
++
++/**
++ * Gửi lệnh hoàn cho dòng đã được giành quyền (`refunding`). Trả mã lỗi, hoặc null khi Polar đã nhận.
++ * Polar không có idempotency key cho refund: khóa thật là trạng thái `refunding` trong D1. idempotency_key nằm trong
++ * metadata để tìm lại đúng lệnh này khi mất phản hồi (xem `check`).
++ */
++async function sendRefund(env: SuperPromptEnv, db: Database, row: { id: string; reason: Reason; rule: string; amount: number }, order: Order, actor = 'system'): Promise<string | null> {
++  const { amount, rule } = row;
++  const { error, unsure, data } = await callRefunds(env, '', { order_id: order.id, reason: REASONS[row.reason], amount, comment: `Rental terms: ${rule}`, metadata: { app: 'super-prompt', request_id: row.id, idempotency_key: row.id, rule } });
++  if (error) {
++    // Polar từ chối rõ ràng: chắc chắn chưa hoàn, được duyệt lại. Không biết chắc: giữ nguyên, không tự gửi lại.
++    console.error('[super-prompt-refund] send', error);
++    await db.prepare("UPDATE refund_requests SET decision = 'manual_review', rule = ?1, status = ?2, pair_key = CASE WHEN ?2 = 'waiting' THEN NULL ELSE pair_key END, updated_at = ?3 WHERE id = ?4 AND status = 'refunding'")
++      .bind(unsure ? 'polar_unknown' : 'polar_rejected', unsure ? 'refunding' : 'waiting', nowSec(), row.id).run();
++    await audit(db, actor, 'refund_failed', order.id, { rule, error });
++    return unsure ? 'polar_unknown' : error;
++  }
++  await db.prepare('UPDATE refund_requests SET refund_id = ?, updated_at = ? WHERE id = ?').bind(String(data.id ?? ''), nowSec(), row.id).run();
++  await audit(db, actor, 'refund_sent', order.id, { rule, amount, currency: order.currency });
++  // Tiền đã trả lại thì thu hồi ngay; webhook order.refunded tới sau chỉ xác nhận.
++  if (data.status === 'succeeded') await superPromptRefund(db, 'refund.created', { order_id: order.id, status: 'succeeded', amount, currency: order.currency });
++  return null;
++}
++
+ async function submit(request: Request, env: SuperPromptEnv, db: Database, visitor: Visitor): Promise<Response> {
+   const input = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+   const code = typeof input?.order === 'string' ? input.order.trim().toLowerCase() : '';
+@@ -127,11 +168,11 @@ async function submit(request: Request, env: SuperPromptEnv, db: Database, visit
+   const status = { eligible: 'refunding', manual_review: 'waiting', ineligible: 'closed' }[verdict.decision];
+   let row: Row | null = null;
+   try {
+-    // Giành quyền xử lý đơn này. Đơn đang hoàn hoặc đã hoàn thì câu lệnh không đổi gì và trả rỗng.
++    // Giành quyền xử lý đơn này. Đơn đang hoàn, đã hoàn hoặc đã có người quyết định thì câu lệnh không đổi gì và trả rỗng.
+     row = await db.prepare(
+       `INSERT INTO refund_requests (id, order_id, reason, note, decision, rule, status, pair_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (order_id) DO UPDATE SET reason = excluded.reason, note = excluded.note, decision = excluded.decision, rule = excluded.rule, status = excluded.status,
+-         pair_key = excluded.pair_key, updated_at = excluded.updated_at WHERE refund_requests.status IN ('closed', 'waiting')
++         pair_key = excluded.pair_key, updated_at = excluded.updated_at WHERE refund_requests.status IN ('closed', 'waiting') AND refund_requests.decided_at IS NULL
+        RETURNING id, status, decision, rule, synced_at AS syncedAt`
+     ).bind(crypto.randomUUID(), order.id, reason, note, verdict.decision, verdict.rule, status, verdict.pair ?? null, now, now).first<Row>();
+   } catch (error) {
+@@ -148,24 +189,7 @@ async function submit(request: Request, env: SuperPromptEnv, db: Database, visit
+ 
+   // Lượt thuê chưa nhận được webhook thì chưa có mã đơn; ghi vào để thu hồi đúng lượt.
+   if (order.checkout_id) await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND order_id IS NULL').bind(order.id, order.checkout_id).run();
+-  try {
+-    const refund = await polar(env, '/v1/refunds/', {
+-      method: 'POST',
+-      body: JSON.stringify({ order_id: order.id, reason: REASONS[reason], amount, comment: `Rental terms: ${verdict.rule}`, metadata: { app: 'super-prompt', request_id: row.id, rule: verdict.rule } }),
+-    });
+-    await db.prepare('UPDATE refund_requests SET refund_id = ?, updated_at = ? WHERE id = ?').bind(String(refund.id ?? ''), nowSec(), row.id).run();
+-    await audit(db, 'system', 'refund_sent', order.id, { rule: verdict.rule, amount, currency: order.currency });
+-    // Tiền đã trả lại thì thu hồi ngay; webhook order.refunded tới sau chỉ xác nhận.
+-    if (refund.status === 'succeeded') await superPromptRefund(db, 'refund.created', { order_id: order.id, status: 'succeeded', amount, currency: order.currency });
+-  } catch (error) {
+-    // 4xx: Polar chắc chắn chưa hoàn. Lỗi khác: không biết, nên không được tự gửi lại.
+-    const message = error instanceof Error ? error.message : '';
+-    const rejected = /^POLAR_HTTP_4/.test(message);
+-    console.error('[super-prompt-refund] send', message || 'error');
+-    await db.prepare("UPDATE refund_requests SET decision = 'manual_review', rule = ?1, status = ?2, pair_key = CASE WHEN ?2 = 'waiting' THEN NULL ELSE pair_key END, updated_at = ?3 WHERE id = ?4 AND status = 'refunding'")
+-      .bind(rejected ? 'polar_rejected' : 'polar_unknown', rejected ? 'waiting' : 'refunding', nowSec(), row.id).run();
+-    await audit(db, 'system', 'refund_failed', order.id, { rule: verdict.rule, error: message.slice(0, 40) });
+-  }
++  await sendRefund(env, db, { id: row.id, reason, rule: verdict.rule, amount }, order);
+   return answer((await db.prepare(`${READ} WHERE id = ?`).bind(row.id).first<Row>())!);
+ }
+ 
+@@ -185,3 +209,112 @@ export async function refundApi(request: Request, env: SuperPromptEnv, db: Datab
+     : [];
+   return json({ ok: true, orders });
+ }
++
++// --- Quản trị: chỉ gọi sau khi cổng đã xác nhận phiên admin ---
++
++/** Sau khoảng này mà Polar vẫn không có lệnh hoàn nào mang mã yêu cầu thì coi như lệnh chưa tới nơi. */
++const LOST_AFTER = 120;
++interface Case { id: string; orderId: string; reason: Reason; status: string; rule: string; updatedAt: number }
++interface PolarRefund { id: string; status: string; amount: number; currency: string; metadata?: Record<string, unknown> }
++const refuse = (error: string): Response => json({ ok: false, error }, /^polar_|^missing_/.test(error) ? 424 : error === 'not_found' ? 404 : error === 'bad_reason' ? 400 : 409);
++const caseOf = (db: Database, id: string): Promise<Case | null> => db.prepare('SELECT id, order_id AS orderId, reason, status, rule, updated_at AS updatedAt FROM refund_requests WHERE id = ?').bind(id).first<Case>();
++
++async function overview(env: SuperPromptEnv, db: Database): Promise<Response> {
++  const bucket = "CASE WHEN q.status = 'closed' THEN 'rejected' WHEN q.status = 'waiting' OR (q.status = 'refunding' AND q.rule = 'polar_unknown') THEN 'pending' ELSE 'approved' END";
++  const [rows, probe] = await Promise.all([
++    db.prepare(`SELECT q.id, q.order_id AS "order", q.reason, q.note, q.rule, q.decided_rule AS decidedRule, q.status, ${bucket} AS bucket, q.refund_id AS refundId, q.created_at AS at, q.synced_at AS syncedAt,
++        q.decided_at AS decidedAt, q.decided_by AS decidedBy, q.decided_note AS decidedNote, o.amount, o.currency, o.email_hint AS email, o.paid_at AS paidAt, r.started_at AS openedAt, p.title AS prompt
++      FROM refund_requests q LEFT JOIN super_prompt_orders o ON o.order_id = q.order_id LEFT JOIN rental_sessions r ON r.checkout_id = o.checkout_id LEFT JOIN prompts p ON p.id = r.prompt_id
++      ORDER BY (bucket = 'pending') DESC, q.updated_at DESC LIMIT 300`).all(),
++    // Lệnh hoàn rỗng: Polar kiểm quyền refunds:write trước rồi báo thiếu trường (422), nên không thể hoàn khoản nào.
++    callRefunds(env, '', {}),
++  ]);
++  return json({ ok: true, polarError: probe.error === 'polar_invalid' ? null : (probe.error ?? 'polar_unavailable'), requests: rows.results });
++}
++
++/** Đơn đã được hoàn ở nơi khác (ví dụ ngay trên Polar): ghi theo Polar, không gửi lệnh mới. */
++const adopt = (db: Database, order: Order): Promise<boolean> => superPromptRefund(db, 'order.refunded', { id: order.id, checkout_id: order.checkout_id, status: order.status, refunded_amount: order.refunded_amount, currency: order.currency });
++
++async function approve(env: SuperPromptEnv, db: Database, row: Case, actor: string): Promise<Response> {
++  if (row.status === 'refunded') return refuse('already_refunded');
++  if (row.status === 'refunding') return refuse('refund_in_progress');
++  let order: Order | null;
++  let pair: string | null = null;
++  try {
++    order = UUID.test(row.orderId) ? await findOrder(env, row.orderId) : null;
++    if (!order || order.id !== row.orderId || !isOurs(order, env)) return refuse('order_not_found');
++    if (order.status === 'refunded') { await adopt(db, order); return refuse('already_refunded'); }
++    if (order.status !== 'paid' && order.status !== 'partially_refunded') return refuse('order_not_paid');
++    if (row.reason === 'duplicate_payment') pair = (await evaluate(env, db, order, row.reason)).pair ?? null;
++  } catch (error) {
++    const message = error instanceof Error ? error.message : '';
++    console.error('[super-prompt-refund] approve', message || 'error');
++    return refuse(message === 'POLAR_NOT_CONFIGURED' ? 'polar_not_configured' : /_40[13]$/.test(message) ? 'polar_unauthorized' : 'polar_unavailable');
++  }
++  const sent = await callRefunds(env, `?${new URLSearchParams({ order_id: order.id, limit: '100' })}`);
++  if (sent.error || !Array.isArray(sent.data.items)) return refuse(sent.error ?? 'polar_unavailable');
++  if ((sent.data.items as PolarRefund[]).some((item) => item.status === 'pending')) return refuse('refund_in_progress');
++  const amount = order.refundable_amount ?? order.net_amount - order.refunded_amount;
++  if (!(Number.isInteger(amount) && amount > 0)) return refuse('nothing_to_refund');
++
++  const now = nowSec();
++  let claimed: unknown;
++  try {
++    // Một câu lệnh vừa kiểm vừa giành quyền: bấm hai lần, hoặc khách gửi lại cùng lúc, chỉ một bên đi tiếp.
++    claimed = await db.prepare(
++      `UPDATE refund_requests SET status = 'refunding', decision = 'manual_review', decided_rule = CASE WHEN rule IN ('admin_rejected', 'polar_rejected') THEN COALESCE(decided_rule, rule) ELSE rule END,
++         rule = 'admin_approved', pair_key = ?1, decided_at = ?2, decided_by = ?3, decided_note = '', updated_at = ?2
++       WHERE id = ?4 AND status IN ('waiting', 'closed')
++         AND NOT EXISTS (SELECT 1 FROM refund_requests x WHERE x.id <> ?4 AND x.status IN ('refunding', 'refunded') AND instr(x.pair_key, ?5) > 0) RETURNING id`
++    ).bind(pair, now, actor, row.id, order.id).first();
++  } catch (error) {
++    if (!pair) throw error;
++    return refuse('pair_already_refunded');
++  }
++  if (!claimed) return refuse((await caseOf(db, row.id))?.status === row.status ? 'pair_already_refunded' : 'refund_in_progress');
++  await audit(db, actor, 'refund_approved', order.id, { rule: row.rule, amount, currency: order.currency });
++  if (order.checkout_id) await db.prepare('UPDATE rental_sessions SET order_id = ? WHERE checkout_id = ? AND order_id IS NULL').bind(order.id, order.checkout_id).run();
++  const error = await sendRefund(env, db, { id: row.id, reason: row.reason, rule: 'admin_approved', amount }, order, actor);
++  return error ? refuse(error) : json({ ok: true, status: (await caseOf(db, row.id))?.status });
++}
++
++async function reject(db: Database, row: Case, input: Record<string, unknown>, actor: string): Promise<Response> {
++  const note = typeof input.note === 'string' ? input.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : '';
++  if (note.length < 3 || note.length > 300) return refuse('bad_reason');
++  const done = await db.prepare(
++    `UPDATE refund_requests SET status = 'closed', decision = 'ineligible', decided_rule = COALESCE(decided_rule, rule), rule = 'admin_rejected', pair_key = NULL, decided_at = ?1, decided_by = ?2, decided_note = ?3, updated_at = ?1
++     WHERE id = ?4 AND status = 'waiting' RETURNING id`
++  ).bind(nowSec(), actor, note, row.id).first();
++  if (!done) return refuse(row.status === 'refunded' ? 'already_refunded' : 'not_pending');
++  await audit(db, actor, 'refund_rejected', row.orderId, { rule: row.rule });
++  return json({ ok: true, status: 'closed' });
++}
++
++/** Hỏi Polar kết quả của lệnh hoàn chưa rõ. Chỉ đọc Polar, không gửi lệnh hoàn. */
++async function check(env: SuperPromptEnv, db: Database, row: Case, actor: string): Promise<Response> {
++  if (row.status !== 'refunding') return refuse(row.status === 'refunded' ? 'already_refunded' : 'not_pending');
++  const { error, data } = await callRefunds(env, `?${new URLSearchParams({ order_id: row.orderId, limit: '100' })}`);
++  if (error || !Array.isArray(data.items)) return refuse(error ?? 'polar_unavailable');
++  // Một yêu cầu có thể gửi vài lần sau khi bị từ chối: lấy lệnh còn hiệu lực trước.
++  const mine = (data.items as PolarRefund[]).filter((item) => item.metadata?.request_id === row.id);
++  const found = mine.find((item) => item.status === 'succeeded') ?? mine.find((item) => item.status === 'pending');
++  if (!found && mine.length === 0 && nowSec() - row.updatedAt < LOST_AFTER) return refuse('polar_unknown');
++  if (found) {
++    await db.prepare("UPDATE refund_requests SET refund_id = ?, rule = CASE WHEN rule = 'polar_unknown' THEN 'admin_approved' ELSE rule END, updated_at = ? WHERE id = ?").bind(found.id, nowSec(), row.id).run();
++    if (found.status === 'succeeded') await superPromptRefund(db, 'refund.updated', { order_id: row.orderId, status: 'succeeded', amount: found.amount, currency: found.currency });
++  } else {
++    await db.prepare("UPDATE refund_requests SET status = 'waiting', decision = 'manual_review', rule = 'polar_rejected', pair_key = NULL, updated_at = ? WHERE id = ? AND status = 'refunding'").bind(nowSec(), row.id).run();
++  }
++  await audit(db, actor, 'refund_checked', row.orderId, { found: found?.status ?? 'none' });
++  return json({ ok: true, status: (await caseOf(db, row.id))?.status });
++}
++
++/** `/super-prompt-admin/api/refunds*`. Trả null khi không phải đường dẫn của phần này. */
++export async function refundsAdmin(env: SuperPromptEnv, db: Database, method: string, route: string, input: Record<string, unknown>, actor: string): Promise<Response | null> {
++  if (method === 'GET') return route === '/refunds' ? overview(env, db) : null;
++  const [, id, action] = /^\/refunds\/([0-9a-f-]{36})\/(approve|reject|check)$/.exec(route) ?? [];
++  if (!action) return null;
++  const row = await caseOf(db, id);
++  if (!row) return refuse('not_found');
++  return action === 'approve' ? approve(env, db, row, actor) : action === 'reject' ? reject(db, row, input, actor) : check(env, db, row, actor);
++}
+````
+
 ## [kho-a-tie-ng-ha-n-thue-tu-ng-ba-i-qua-polar-20261225-090317-6216540] Khóa tiếng Hàn: thuê từng bài qua Polar
 <!-- coding-task id=kho-a-tie-ng-ha-n-thue-tu-ng-ba-i-qua-polar-20261225-090317-6216540 -->
 

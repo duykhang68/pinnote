@@ -95,9 +95,6 @@ window.SP.accessView = ({ render, live }) => {
       el('h2', {}, t('accountsTitle')), el('p', { class: 'lead' }, t('accountsLead')),
       accounts.length ? table([t('account2'), t('colRentals'), t('colRefunded'), t('blockPoints'), t('colLast'), t('colAccess'), t('colAction')], accounts.map((account) => [account.id.slice(0, 8).toUpperCase(), account.rentals, account.revoked, account.points,
         clock(account.lastAt), account.until > data.now ? t('until', { t: clock(account.until) }) : t('none'), el('button', { type: 'button', class: 'link', disabled: state.busy, onclick: () => ask(account) }, t('delAccount'))])) : blank(data.accounts.length ? 'noFind' : 'noAccounts'),
-      el('h2', {}, t('rqTitle')), el('p', { class: 'lead' }, t('rqAdminLead')),
-      data.refunds.length ? table([t('colTime'), t('rqOrderCol'), t('rqReason'), t('rqResult'), t('colStatus'), t('rqNoteCol')], data.refunds.map((row) => [clock(row.at), row.order, t(row.reason === 'duplicate_payment' ? 'rqDuplicate' : 'rqFault'),
-        t(`rq_${row.decision}`), el('span', { title: t(`rule_${row.rule}`) }, t(`rq_state_${row.status}`)), el('span', { class: 'path', title: row.note }, row.note || '–')])) : blank('rqNone'),
       el('h2', {}, t('setTitle')), el('p', { class: 'lead' }, t('setLead')), settingsForm(data.settings),
       el('h2', {}, t('auditTitle')), data.audit.length ? table([t('colTime'), t('auditAction'), t('auditTarget'), t('auditActor')], data.audit.map((row) => [clock(row.at), t(`audit_${row.action}`), row.target || '–', row.actor])) : blank('noAudit'),
     ].filter(Boolean);
