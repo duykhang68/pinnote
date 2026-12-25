@@ -103,7 +103,8 @@ async function submit(request: Request, env: SuperPromptEnv, db: Database, visit
     verdict = await evaluate(env, db, order, reason);
   } catch (error) {
     console.error('[super-prompt-refund] check', error instanceof Error ? error.message : 'error');
-    return fail(502, 'POLAR_UNAVAILABLE');
+    // Không dùng 5xx: Cloudflare thay nội dung phản hồi 502 nên trang sẽ mất mã lỗi.
+    return fail(424, error instanceof Error && /^POLAR_HTTP_40[13]$/.test(error.message) ? 'POLAR_NO_PERMISSION' : 'POLAR_UNAVAILABLE');
   }
   if (verdict.decision === 'eligible') {
     const auto = await db.prepare("SELECT COUNT(*) AS n FROM refund_requests WHERE decision = 'eligible' AND status IN ('refunding', 'refunded') AND updated_at > ?").bind(now - 86_400).first<{ n: number }>();

@@ -78,6 +78,7 @@ window.SP = (() => {
     rqSending: ['Checking…', 'Đang đối chiếu…'],
     rqBad: ['Check the order ID and email, then choose a reason and accept the terms.', 'Hãy kiểm tra mã đơn và email, chọn lý do rồi đồng ý điều khoản.'],
     rqMany: ['Too many requests. Try again in an hour.', 'Bạn đã gửi quá nhiều lần. Hãy thử lại sau một giờ.'],
+    rqPaused: ['Automatic checks are paused, so nothing was sent. Email us instead: the address is in section 4 of shday.app/refund-policy.', 'Việc tự đối chiếu đang tạm dừng nên chưa gửi gì. Hãy gửi email cho chúng tôi: địa chỉ nằm ở mục 4 của shday.app/refund-policy.'],
     rqDown: ['We could not reach Polar, so nothing was sent. Try again in a few minutes.', 'Chưa kết nối được với Polar nên chưa gửi gì. Hãy thử lại sau vài phút.'],
     rqResult: ['Result', 'Kết quả'],
     rq_eligible: ['Meets the terms', 'Đủ điều kiện'],

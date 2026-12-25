@@ -37,6 +37,7 @@ async function setup(t) {
       const query = new URL(input).searchParams;
       return Response.json({ items: [...book.values()].filter((row) => [...query].every(([name, value]) => name === 'limit' || row[name] === value)) });
     }
+    if (pathname.startsWith('/v1/orders/') && mode.orders) return Response.json({}, { status: mode.orders });
     if (pathname.startsWith('/v1/orders/')) { const row = book.get(pathname.split('/').pop()); return Response.json(row ?? {}, { status: row ? 200 : 404 }); }
     if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {});
@@ -327,6 +328,12 @@ test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ ngư�
   const [a, b] = [record(1), record(2, { customer_id: 'k2' })];
   const more = Array.from({ length: 8 }, (_, i) => record(20 + i, { customer_id: `k${i}` }));
   pass(700);
+  for (const [status, code] of [[403, 'POLAR_NO_PERMISSION'], [500, 'POLAR_UNAVAILABLE']]) {
+    mode.orders = status;
+    const res = await ask(a, {}, { ip: '198.51.100.90' });
+    assert.deepEqual([res.status, res.data.error], [424, code]);
+  }
+  mode.orders = 0;
   mode.refund = 403;
   assert.deepEqual(verdict(await ask(a)), ['manual_review', 'polar_rejected', 'waiting']);
   mode.refund = 'timeout';

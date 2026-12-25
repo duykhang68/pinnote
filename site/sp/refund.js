@@ -46,7 +46,7 @@
       draw();
       try {
         state.request = (await api('/refund-request', { order: $('order').value.trim(), email: $('email').value.trim(), reason, note: $('note').value, accepted: true })).request;
-      } catch (error) { state.error = { TOO_MANY: 'rqMany', BAD_FORM: 'rqBad', TERMS_NOT_ACCEPTED: 'rqBad' }[error.message] || 'rqDown'; }
+      } catch (error) { state.error = { TOO_MANY: 'rqMany', BAD_FORM: 'rqBad', TERMS_NOT_ACCEPTED: 'rqBad', POLAR_NO_PERMISSION: 'rqPaused' }[error.message] || 'rqDown'; }
       state.busy = false;
       polls = 0;
     }
