@@ -77,6 +77,21 @@ test('tạo mã %: 10% gửi 1000 basis points, chỉ cho sản phẩm 1 giờ, 
   assert.deepEqual([row.status, row.polarId, row.redemptions, row.maxRedemptions, polarError, plan.amount, plan.currency], ['synced', res.data.polarId, 3, 5, null, 50000, 'VND']);
 });
 
+test('để trống mã thì server tự sinh mã dễ đọc; có nhập thì dùng đúng mã đã nhập', async (t) => {
+  const { make, sent } = await setup(t);
+  const made = [];
+  for (const code of ['', '   ', undefined]) {
+    const res = await make({ code });
+    assert.equal(res.status, 201, JSON.stringify(res.data));
+    assert.match(res.data.code, /^[A-HJ-NP-Z2-9]{8}$/);
+    made.push(res.data.code);
+  }
+  assert.equal(new Set(made).size, 3);
+  assert.equal((await make({ code: 'xmas200' })).data.code, 'XMAS200');
+  assert.deepEqual(posted(sent).map(({ body }) => body.code), [...made, 'XMAS200']);
+  for (const code of [null, 5, 'AB']) assert.equal((await make({ code })).data.error, 'bad_code');
+});
+
 test('tạo mã số tiền: gửi đúng số đồng VND, không nhân 100; bằng hoặc hơn giá thì chặn trước khi gọi Polar', async (t) => {
   const { make, sent } = await setup(t);
   assert.equal((await make({ code: 'GIAM10K', type: 'fixed', value: 10000, scope: 'organization' })).status, 201);

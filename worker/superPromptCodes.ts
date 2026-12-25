@@ -137,9 +137,17 @@ async function list(env: SuperPromptEnv, db: Database): Promise<Response> {
 const optional = (value: unknown, low: number, high: number): value is number | null | undefined => value == null || (Number.isSafeInteger(value) && (value as number) >= low && (value as number) <= high);
 const iso = (value: number | null): string | null => (value === null ? null : new Date(value * 1000).toISOString());
 
+/** 8 ký tự ngẫu nhiên, bỏ 0, O, 1, I vì dễ đọc nhầm. 32 ký tự nên chia byte không bị lệch. */
+function randomCode(): string {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => letters[byte % letters.length]).join('');
+}
+
 async function create(env: SuperPromptEnv, db: Database, input: Record<string, unknown>, actor: string): Promise<Response> {
   const now = nowSec();
-  const code = typeof input.code === 'string' ? input.code.trim().toUpperCase() : '';
+  const typed = input.code === undefined ? '' : input.code;
+  // Để trống thì tự sinh; có nhập thì dùng đúng mã đã nhập.
+  const code = typeof typed !== 'string' ? '' : typed.trim().toUpperCase() || randomCode();
   const { type, value, maxRedemptions, startsAt, endsAt } = input;
   if (!CODE.test(code)) return fail(400, 'bad_code');
   if (type !== 'percentage' && type !== 'fixed') return fail(400, 'bad_type');

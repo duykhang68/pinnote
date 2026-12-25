@@ -178,6 +178,7 @@ window.SP = (() => {
     codesLead: ['Customers type the code in the Discount code box at Polar checkout, and Polar lowers the total. Use only letters and numbers.', 'Khách nhập mã vào ô Discount code ở trang thanh toán Polar và Polar tự giảm tiền. Mã chỉ gồm chữ và số.'],
     codeNew: ['New code', 'Tạo mã'],
     codeList: ['Codes', 'Danh sách mã'],
+    codeHint: ['Blank = auto code, or type XMAS200', 'Để trống để tự sinh, hoặc nhập XMAS200'],
     codeCol: ['Code', 'Mã'],
     codeType: ['Type', 'Loại'],
     codeValue: ['Discount', 'Mức giảm'],

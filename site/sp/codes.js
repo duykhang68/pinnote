@@ -17,7 +17,7 @@ window.SP.codesView = ({ render, live }) => {
     state.busy = true;
     state.note = null;
     render();
-    try { await run(); state.note = { ok: true, text: done }; } catch (error) { state.note = { ok: false, text: why(error.message, error.data?.detail) }; }
+    try { const result = await run(); state.note = { ok: true, text: typeof done === 'function' ? done(result) : done }; } catch (error) { state.note = { ok: false, text: why(error.message, error.data?.detail) }; }
     live(state.note.text);
     await load();
     state.busy = false;
@@ -36,13 +36,13 @@ window.SP.codesView = ({ render, live }) => {
   function submit(event) {
     event.preventDefault();
     const { code, type, value, limit, ends, scope } = state.form;
-    const name = code.trim().toUpperCase();
     void act(async () => {
-      await admin('/prompt-codes', { code: name, type, value: whole(value), scope, maxRedemptions: limit === '' ? null : whole(limit) || 0,
+      const made = await admin('/prompt-codes', { code: code.trim().toUpperCase(), type, value: whole(value), scope, maxRedemptions: limit === '' ? null : whole(limit) || 0,
         // Hết ngày đã chọn theo giờ của máy đang dùng.
         endsAt: ends ? Math.floor(new Date(`${ends}T23:59:59`).getTime() / 1000) : null });
       state.form = { ...EMPTY, type, scope };
-    }, t('codeMade', { c: name }));
+      return made;
+    }, (made) => t('codeMade', { c: made.code }));
   }
   function form() {
     const { form: values, data: { plan } } = state;
@@ -51,7 +51,7 @@ window.SP.codesView = ({ render, live }) => {
     const input = (name, props) => el('input', { id: `code-${name}`, autocomplete: 'off', value: values[name], ...props, oninput: (event) => { values[name] = event.target.value; preview.textContent = pays(); } });
     const select = (name, options) => el('select', { id: `code-${name}`, onchange: (event) => { values[name] = event.target.value; render(); } }, ...options.map(([value, label]) => el('option', { value, selected: values[name] === value }, label)));
     return [el('form', { class: 'settings codes', onsubmit: submit },
-      field(t('codeCol'), input('code', { class: 'upper', required: true, minlength: 3, maxlength: 32, pattern: '[A-Za-z0-9]{3,32}', title: t('cerr_bad_code'), spellcheck: 'false' })),
+      field(t('codeCol'), input('code', { class: 'upper', placeholder: t('codeHint'), maxlength: 32, pattern: '[A-Za-z0-9]{3,32}', title: t('cerr_bad_code'), spellcheck: 'false' })),
       field(t('codeType'), select('type', [['percentage', t('codePercent')], ['fixed', t('codeAmount', { c: plan?.currency ?? '' })]])),
       field(t('codeValue'), input('value', { type: 'number', required: true, min: 1, step: 1, max: values.type === 'percentage' ? 100 : (plan?.amount ?? 2) - 1 })),
       field(t('codeLimit'), input('limit', { type: 'number', min: 1, step: 1 })),

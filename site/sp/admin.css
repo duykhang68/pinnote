@@ -181,6 +181,7 @@ section + section { margin-top: 32px; }
 .settings.codes { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
 .settings.codes .btn { grid-column: 1 / -1; justify-self: start; width: auto; padding: 0 16px; }
 .settings.codes .upper { text-transform: uppercase; }
+.settings.codes .upper::placeholder { color: #8a8a8a; text-transform: none; }
 .settings.codes input, .settings.codes select { height: 42px; font-variant-numeric: tabular-nums; }
 #codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
 .code-note { min-height: 72px; }
