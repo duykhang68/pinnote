@@ -51,6 +51,595 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-a-ng-nha-p-kha-ch-va-trang-ta-i-kho-20261225-081101-18a8cbb] Super Prompt: đăng nhập khách và trang tài khoản
+<!-- coding-task id=super-prompt-a-ng-nha-p-kha-ch-va-trang-ta-i-kho-20261225-081101-18a8cbb -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 08:11:01 GMT+7 (2026-12-25T01:11:01.641Z)
+- **HEAD lúc ghi:** `18a8cbb0eaafa072234c5360f8dad5fd6f9e00f6` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 19 file · +226 / −19 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: buyer sign-in and account page
+- **VI:** Đăng nhập Google để xem đơn và mã Polar; phiên tách khỏi quản trị; lệch email thì cảnh báo.
+- **EN:** Google sign-in to see orders and Polar IDs; separate from admin sessions; warns on email mismatch.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/build-cloudflare-pages.mjs` | 4 | 2 |
+| M | `site/index.html` | 1 | 0 |
+| M | `site/rental-policy.html` | 1 | 0 |
+| M | `site/sp/common.js` | 33 | 1 |
+| M | `site/sp/home.css` | 26 | 0 |
+| M | `site/sp/refund.js` | 4 | 0 |
+| M | `tests/superPrompt.test.mjs` | 1 | 1 |
+| M | `tests/superPromptAccess.test.mjs` | 97 | 4 |
+| M | `tests/superPromptAuth.test.mjs` | 11 | 2 |
+| M | `worker/gateway.ts` | 17 | 1 |
+| M | `worker/index.ts` | 5 | 0 |
+| M | `worker/superPrompt.ts` | 9 | 0 |
+| M | `worker/superPromptDrm.ts` | 2 | 0 |
+| M | `worker/superPromptRefunds.ts` | 15 | 8 |
+| A? | `migrations/0028_super_prompt_accounts.sql` | binary | binary |
+| A? | `site/account.html` | binary | binary |
+| A? | `site/sp/account.js` | binary | binary |
+| A? | `src/superPromptAccount.ts` | binary | binary |
+| A? | `worker/superPromptAccount.ts` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 6993648..34ff030 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+@@ -245,9 +245,11 @@ if (BASE === ADMIN_BASE) {
+   // Trang đăng nhập của /super-prompt-admin cần Firebase Auth nên phải bundle.
+   execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptLogin.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
+     `--outfile=${path.join(dist, 'site', 'sp', 'login.js')}`], { cwd: root, stdio: 'inherit' });
++  execFileSync(esbuildBin, [path.join(root, 'src', 'superPromptAccount.ts'), '--bundle', '--format=iife', '--target=es2020', '--minify',
++    `--outfile=${path.join(dist, 'site', 'sp', 'account-login.js')}`], { cwd: root, stdio: 'inherit' });
+   // Cloudflare bắt trình duyệt giữ file tĩnh 4 giờ. Gắn mã băm nội dung vào link để HTML mới
+   // không bao giờ chạy với JS hoặc CSS cũ.
+-  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/refund-request.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
++  for (const name of ['site/index.html', 'site/rental-policy.html', 'site/refund-request.html', 'site/account.html', 'site/404.html', 'site/super-prompt-admin.html', 'site/super-prompt-admin/sync-report.html', 'site/sp/login.html', '404.html']) {
+     const file = path.join(dist, name);
+     const page = readFileSync(file, 'utf8').replace(/"\/sp\/([\w.-]+\.(?:js|css))"/g, (_whole, asset) => {
+       const hash = createHash('sha256').update(readFileSync(path.join(dist, 'site', 'sp', asset))).digest('hex').slice(0, 12);
+diff --git a/site/index.html b/site/index.html
+index 010ab99..901d807 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -18,6 +18,7 @@
+       <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
+       <a class="link push terms" id="toTerms" href="/#rental-terms" data-t="policy">Rental terms</a>
+       <a class="link terms" href="/refund-request" data-t="refundRequest">Refund request</a>
++      <a class="link acct" href="/account" data-t="account">Account</a>
+       <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+     </div>
+   </header>
+diff --git a/site/rental-policy.html b/site/rental-policy.html
+index a037863..de27170 100644
+--- a/site/rental-policy.html
++++ b/site/rental-policy.html
+@@ -26,6 +26,7 @@
+ <h2 data-t="polData">What we record</h2>
+ <p data-t="polData1"></p>
+ <p data-t="polData2"></p>
++<p data-t="polData3"></p>
+ <p class="lead" data-t="polLaw"></p>
+ </main>
+ </div>
+diff --git a/site/sp/common.js b/site/sp/common.js
+index a22e3e0..52048b0 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -4,7 +4,6 @@ window.SP = (() => {
+     // [English, Tiếng Việt]
+     topics: ['Topics', 'Chủ đề'],
+     all: ['All prompts', 'Tất cả prompt'],
+-    account: ['Your rental', 'Lượt thuê của bạn'],
+     history: ['Unlock history', 'Lịch sử mở khóa'],
+     active: ['Active', 'Đang hoạt động'],
+     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
+@@ -53,6 +52,38 @@ window.SP = (() => {
+     polRefund4: ['Any refund, full or partial, ends the rental right away.', 'Khi hoàn tiền, dù toàn bộ hay một phần, lượt thuê kết thúc ngay.'],
+     polContact: ['To ask for a refund, use the', 'Để yêu cầu hoàn tiền, hãy dùng trang'],
+     polContactLink: ['Refund request page', 'Yêu cầu hoàn tiền'],
++    account: ['Account', 'Tài khoản'],
++    acLead: ['Sign in with Google to see your orders, Polar codes, and refund status.', 'Đăng nhập bằng Google để xem đơn hàng, các mã Polar và trạng thái hoàn tiền.'],
++    acKeep: ['Use the same email you paid with. Signing in does not open prompts: access stays in the browser that paid.', 'Hãy dùng đúng email đã thanh toán. Đăng nhập không mở khóa prompt: quyền xem gắn với trình duyệt đã thanh toán.'],
++    acSignedIn: ['Signed in as', 'Đang đăng nhập bằng'],
++    acOrders: ['Orders', 'Đơn hàng'],
++    acNone: ['No orders for this email yet. If you paid with another email, sign in with that one.', 'Chưa có đơn nào với email này. Nếu bạn đã trả bằng email khác, hãy đăng nhập bằng email đó.'],
++    acMismatch: ['This order was paid with another email ({e}). Sign in with that email to see the full codes.', 'Đơn này được mua bằng email khác ({e}). Hãy đăng nhập bằng email đó để xem đầy đủ mã.'],
++    acBuyEmail: ['Email used to pay', 'Email đã mua'],
++    acOrderId: ['Order ID', 'Mã đơn (order_id)'],
++    acCheckoutId: ['Checkout ID', 'Mã checkout (checkout_id)'],
++    acPaymentId: ['Polar payment ID', 'Mã thanh toán Polar'],
++    acInvoice: ['Invoice number', 'Số hóa đơn'],
++    acRental: ['Rental', 'Thời hạn thuê'],
++    acEnded: ['Ended at {t}', 'Đã kết thúc lúc {t}'],
++    acNotOpened: ['Not started', 'Chưa bắt đầu'],
++    acRefundedAt: ['Refunded at', 'Hoàn tiền lúc'],
++    acNoCode: ['Not available yet', 'Chưa có'],
++    acCopy: ['Copy', 'Copy'],
++    acCopied: ['Copied', 'Đã copy'],
++    acCopyFail: ['Select and copy', 'Hãy bôi đen để copy'],
++    acFind: ['Missing an order? Enter its order ID or checkout ID', 'Thiếu đơn? Nhập mã đơn hoặc mã checkout'],
++    acFindHelp: ['We add it only if the buyer email at Polar is the one you signed in with.', 'Đơn chỉ được thêm khi email mua trên Polar đúng là email bạn đang đăng nhập.'],
++    acFound: ['Order added.', 'Đã thêm đơn.'],
++    acBadCode: ['The ID looks like 1a2b3c4d-….', 'Mã có dạng 1a2b3c4d-….'],
++    acNoOrder: ['No Super Prompt order has this ID.', 'Không có đơn Super Prompt nào có mã này.'],
++    acOtherEmail: ['This order was paid with another email. Sign in with the email you used to pay.', 'Đơn này được mua bằng email khác. Hãy đăng nhập bằng email đã dùng khi thanh toán.'],
++    order_open: ['Not paid', 'Chưa trả tiền'],
++    order_pending: ['Payment processing', 'Đang xử lý'],
++    order_paid: ['Paid', 'Đã trả tiền'],
++    order_partially_refunded: ['Partly refunded', 'Đã hoàn một phần'],
++    order_refunded: ['Refunded', 'Đã hoàn tiền'],
++    order_expired: ['Expired', 'Đã hết hạn'],
+     refundRequest: ['Refund request', 'Yêu cầu hoàn tiền'],
+     rqLead: ['We check your request against the rental terms as soon as you send it.', 'Yêu cầu được đối chiếu với điều khoản thuê ngay khi bạn gửi.'],
+     rqStep1: ['Send your order and email', 'Gửi mã đơn và email'],
+@@ -122,6 +153,7 @@ window.SP = (() => {
+     polCopy2: ['Repeated attempts block your network and browser for a limited time. The rental clock keeps running, and a block is not a reason for a refund. Switching windows never counts as an attempt.', 'Vi phạm nhiều lần thì mạng và trình duyệt của bạn bị chặn trong một thời gian. Đồng hồ thuê vẫn chạy và việc bị chặn không phải lý do hoàn tiền. Chuyển cửa sổ không bao giờ bị tính là vi phạm.'],
+     polData: ['What we record', 'Dữ liệu được ghi lại'],
+     polData1: ['We count page views on shday.app: the page, the site you came from, how long you stayed, and a code for your browser. We drop everything after ? or # in the address, and we do not sell or share this data.', 'Chúng tôi đếm lượt xem trang trên shday.app: trang nào, đến từ trang nào, xem bao lâu và một mã của trình duyệt. Phần sau dấu ? hoặc # trong địa chỉ bị bỏ đi. Dữ liệu này không được bán hay chia sẻ.'],
++    polData3: ['If you sign in, we keep your email while you stay signed in, for up to 30 days. Orders keep only a scrambled form of the buyer email. Signing in never opens prompts: access stays with the browser that paid.', 'Nếu bạn đăng nhập, email được giữ trong lúc còn đăng nhập, tối đa 30 ngày. Đơn hàng chỉ giữ dạng đã băm của email mua. Đăng nhập không mở khóa prompt: quyền xem gắn với trình duyệt đã thanh toán.'],
+     polData2: ['Copy attempts are linked to your rental code and a scrambled form of your IP address. The IP address itself is not stored. Detailed records are deleted after 30 days.', 'Lần sao chép được gắn với mã lượt thuê và dạng đã băm của địa chỉ IP. Địa chỉ IP gốc không được lưu. Bản ghi chi tiết bị xóa sau 30 ngày.'],
+     polLaw: ['Nothing here limits rights that the law where you live gives you.', 'Điều khoản này không làm mất các quyền mà pháp luật nơi bạn sống dành cho bạn.'],
+     rateNote: ['You pay in VND. 1 USD = {r} on {d}, from', 'Thanh toán bằng VND. 1 USD = {r} ngày {d}, theo'],
+diff --git a/site/sp/home.css b/site/sp/home.css
+index 5d84f2d..da051f1 100644
+--- a/site/sp/home.css
++++ b/site/sp/home.css
+@@ -123,3 +123,29 @@ html { scrollbar-gutter: stable; }
+ .refund .facts dt { color: var(--muted); }
+ .refund .facts dd { margin: 0; overflow-wrap: anywhere; }
+ .refund .act a { color: inherit; }
++
++/* Trang tài khoản. */
++.account .lead { margin-top: 6px; color: var(--muted); }
++.who { min-height: 96px; }
++.who .btn { margin-top: 20px; }
++.account .who > p { margin-top: 12px; overflow-wrap: anywhere; }
++.who .link { margin-top: 8px; }
++.account > .notice { margin-top: 16px; }
++.orders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
++.order { display: flex; flex-direction: column; align-items: flex-start; padding: 16px; border: 1px solid var(--line); }
++.order-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; font-variant-numeric: tabular-nums; }
++.order-head b { font-size: 18px; }
++.order-head .when { margin-left: auto; color: var(--muted); font-size: 13px; }
++.badge.open, .badge.pending, .badge.expired { background: #efefef; color: var(--muted); }
++.badge.refunded, .badge.partially_refunded { background: var(--warn-bg); color: var(--warn-text); }
++.order .notice { width: 100%; margin-top: 12px; }
++.order .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; width: 100%; margin: 14px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
++.order .facts dt { color: var(--muted); }
++.order .facts dd { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; overflow-wrap: anywhere; }
++.order code { min-width: 0; font: 13px/1.6 "JetBrains Mono", var(--mono); overflow-wrap: anywhere; }
++.order .backlink { display: inline-flex; align-items: center; margin-top: 16px; color: inherit; text-decoration: none; }
++.find-order { max-width: 640px; margin-top: 32px; }
++.find-order small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
++.find-order .btn { margin-top: 12px; }
++@media (max-width: 940px) { .orders { grid-template-columns: minmax(0, 1fr); } }
++@media (max-width: 620px) { .order .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .order .facts dd { margin-bottom: 8px; } .top .acct { margin-left: auto; } .top .acct + #lang { margin-left: 0; } }
+diff --git a/site/sp/refund.js b/site/sp/refund.js
+index 2cc096f..f5d97ef 100644
+--- a/site/sp/refund.js
++++ b/site/sp/refund.js
+@@ -57,5 +57,9 @@
+   $('lang').onclick = () => { window.SP.toggle(); draw(); };
+   window.SP.apply();
+   draw();
++  // Mở từ trang tài khoản: điền sẵn mã đơn, và email nếu đang đăng nhập.
++  const given = new URLSearchParams(location.search).get('order') || '';
++  if (/^[0-9a-f-]{36}$/i.test(given)) $('order').value = given;
+   api('/refund-request').then(({ orders }) => { state.orders = orders; draw(); }, () => {});
++  api('/account').then(({ email }) => { if (email && !$('email').value) $('email').value = email; }, () => {});
+ })();
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 4da34ee..d58142b 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -17,7 +17,7 @@ const product = (over = {}) => ({
+ 
+ function database() {
+   const sqlite = new DatabaseSync(':memory:');
+-  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
++  for (const name of ['0019_super_prompt_rentals', '0020_super_prompt_library', '0024_super_prompt_rental_order', '0025_super_prompt_drm', '0026_super_prompt_usage', '0027_super_prompt_refund_requests', '0028_super_prompt_accounts']) sqlite.exec(readFileSync(new URL(`../migrations/${name}.sql`, import.meta.url), 'utf8'));
+   sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
+   const add = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at)
+     VALUES (?, 'general', 'ui', ?, 'Tóm tắt', 'Xem trước', ?, ?, ?, ?, 1, 1)`);
+diff --git a/tests/superPromptAccess.test.mjs b/tests/superPromptAccess.test.mjs
+index c47cb4e..c10b893 100644
+--- a/tests/superPromptAccess.test.mjs
++++ b/tests/superPromptAccess.test.mjs
+@@ -12,6 +12,9 @@ const PLAN = '11111111-1111-4111-8111-111111111111';
+ const BODY = 'NOI-DUNG-TRA-PHI';
+ const SECRET = `whsec_${randomBytes(24).toString('base64')}`;
+ const IP = '203.0.113.7';
++const PROJECT = JSON.parse(readFileSync(new URL('../firebase-applet-config.json', import.meta.url), 'utf8')).projectId;
++const google = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
++const jwk = { ...(await crypto.subtle.exportKey('jwk', google.publicKey)), kid: 'k1' };
+ const sha = (text) => createHash('sha256').update(text).digest('hex');
+ const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
+ 
+@@ -21,11 +24,17 @@ async function setup(t) {
+   const checkouts = new Map();
+   const book = new Map();
+   const refunds = [];
+-  const mode = { refund: 201 };
++  const mode = { refund: 201, payments: 200 };
+   t.mock.method(Date, 'now', () => clock * 1000);
+   t.mock.method(console, 'error', () => {});
+   t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+     const { pathname, hostname } = new URL(input);
++    if (!hostname.endsWith('polar.sh') && hostname !== 'open.er-api.com') return Response.json({ keys: [jwk] }, { headers: { 'cache-control': 'max-age=3600' } });
++    if (pathname === '/v1/payments/') {
++      if (mode.payments !== 200) return Response.json({}, { status: mode.payments });
++      const order = new URL(input).searchParams.get('order_id');
++      return Response.json({ items: [{ id: `pay-${order}`, order_id: order }] });
++    }
+     if (hostname === 'open.er-api.com') return new Response('{}', { status: 500 });
+     if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: '1 hour', is_archived: false, is_recurring: false, metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
+     if (pathname === '/v1/refunds/') {
+@@ -39,11 +48,11 @@ async function setup(t) {
+     }
+     if (pathname.startsWith('/v1/orders/') && mode.orders) return Response.json({}, { status: mode.orders });
+     if (pathname.startsWith('/v1/orders/')) { const row = book.get(pathname.split('/').pop()); return Response.json(row ?? {}, { status: row ? 200 : 404 }); }
+-    if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
++    if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, sent: JSON.parse(init.body), url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
+     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {});
+   });
+   const sqlite = new DatabaseSync(':memory:');
+-  sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT)');
++  sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT); CREATE TABLE account_vaults (google_sub TEXT, email TEXT)');
+   for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|2\d)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+   sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, sanitized_body, preview_text, source_hash, risk_level, publish_status, created_at, updated_at) VALUES ('p-${'a'.repeat(16)}', 'general', 'ui', 'Bài A', ?, 'Xem trước', ?, 'low', 'approved', 1, 1)`).run(BODY, 'a'.repeat(64));
+   const admin = randomBytes(32).toString('hex');
+@@ -84,7 +93,14 @@ async function setup(t) {
+     return row;
+   };
+   const ask = (order, over = {}, options = {}) => call('/api/super-prompt/refund-request', { body: { order: order.id, email: 'khach@example.com', reason: 'provider_fault', accepted: true, ...over }, ...options });
+-  return { record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
++  /** Đăng nhập như khách thật: Google ký token, server cấp cookie. */
++  const login = async (email, claims = {}) => {
++    const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
++    const data = `${part({ alg: 'RS256', kid: 'k1' })}.${part({ aud: PROJECT, iss: `https://securetoken.google.com/${PROJECT}`, sub: 'u1', iat: clock, auth_time: clock, exp: clock + 3600, email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...claims })}`;
++    return call('/api/super-prompt/account/session', { body: { idToken: `${data}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', google.privateKey, new TextEncoder().encode(data))).toString('base64url')}` } });
++  };
++  const account = (cookie) => call('/api/super-prompt/account', { cookie });
++  return { login, account, checkouts, record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
+ }
+ 
+ test('hoàn tiền: (a) trả tiền mở 1 giờ, (b) đọc được, (c) order.refunded thu hồi ngay, gửi lại bị bỏ qua', async (t) => {
+@@ -349,3 +365,80 @@ test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ ngư
+   for (let i = 0; i < 2; i += 1) await ask(a);
+   assert.equal((await ask(a)).status, 429);
+ });
++
++test('tài khoản: đăng nhập Google cấp phiên riêng, không có quyền quản trị; token sai hoặc chưa xác minh bị từ chối', async (t) => {
++  const { login, account, call, pass, sqlite } = await setup(t);
++  assert.deepEqual((await account('')).data, { ok: true, signedIn: false });
++  const res = await login('Khach@Example.com');
++  assert.equal(res.status, 200, res.text);
++  assert.match(res.raw, /^sp_user=[0-9a-f]{64}; Path=\/api\/super-prompt; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
++  assert.deepEqual([(await account(res.cookie)).data.email, (await account(res.cookie)).data.orders], ['khach@example.com', []]);
++  for (const path of ['/overview', '/access', '/prompts']) assert.equal((await call(`/super-prompt-admin/api${path}`, { cookie: res.cookie })).status, 401);
++  const token = res.cookie.split('=')[1];
++  assert.equal((await call('/super-prompt-admin/api/access', { cookie: `sp_admin_session=${token}` })).status, 401, 'không đổi tên cookie để vào quản trị được');
++  assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM super_prompt_user_sessions').all()).includes(token));
++  for (const claims of [{ email_verified: false }, { aud: 'khac' }, { exp: 1 }, { firebase: { sign_in_provider: 'password' } }]) assert.equal((await login('khach@example.com', claims)).status, 401, JSON.stringify(claims));
++  assert.equal((await call('/api/super-prompt/account/session', { body: { idToken: 'x.y.z' } })).status, 401);
++  assert.equal((await call('/api/super-prompt/account/logout', { cookie: res.cookie, body: {}, origin: 'https://evil.com' })).status, 403);
++  assert.equal((await call('/api/super-prompt/account/logout', { cookie: res.cookie, body: {} })).status, 200);
++  assert.equal((await account(res.cookie)).data.signedIn, false);
++  const again = await login('khach@example.com');
++  pass(31 * 86_400);
++  assert.equal((await account(again.cookie)).data.signedIn, false, 'hết hạn');
++});
++
++test('tài khoản: nối email, checkout, order, payment; order.refunded cập nhật; sự kiện tới trễ không kéo lùi', async (t) => {
++  const { login, account, buy, hook, checkouts, mode, sqlite, call } = await setup(t);
++  const user = (await login('khach@example.com')).cookie;
++  mode.payments = 403;
++  const { cookie, order } = await buy({ cookie: user });
++  assert.equal(checkouts.get(order.checkout_id).sent.customer_email, 'khach@example.com', 'điền sẵn email cho Polar');
++  const both = `${user}; ${cookie}`;
++  const full = { ...order, status: 'paid', customer: { email: 'Khach@example.com' }, total_amount: 50000, invoice_number: 'SP-0001', created_at: '2027-01-15T08:00:00Z' };
++  await hook('order.paid', full);
++  let [row] = (await account(both)).data.orders;
++  assert.deepEqual([row.match, row.email, row.checkoutId, row.orderId, row.paymentId, row.invoice, row.status, row.amount, row.currency, row.rental.active], ['ok', 'khach@example.com', order.checkout_id, order.id, null, 'SP-0001', 'paid', 50000, 'VND', true]);
++  mode.payments = 200;
++  [row] = (await account(user)).data.orders;
++  assert.equal(row.paymentId, `pay-${order.id}`, 'có quyền thì tự bổ sung, và xem được từ trình duyệt khác');
++  await hook('order.refunded', { ...full, status: 'refunded', refunded_amount: 50000 });
++  await hook('order.paid', full);
++  await hook('order.created', { ...full, status: 'pending' });
++  [row] = (await account(both)).data.orders;
++  assert.deepEqual([row.status, row.rental.active, row.refundedAt > 0], ['refunded', false, true]);
++  assert.equal((await account(both)).data.orders.length, 1);
++  const stored = JSON.stringify(sqlite.prepare('SELECT * FROM super_prompt_orders').all());
++  assert.ok(!/khach@example/i.test(stored) && stored.includes('k***@example.com'));
++  assert.equal((await hook('order.paid', { ...full, id: 'don-gia' }, { key: 'whsec_gia' })).status, 403);
++  assert.equal((await hook('order.paid', { ...full, id: 'don-khac', checkout_id: 'co-khac', product: { metadata: { app: 'vkey' } } })).status, 200);
++  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM super_prompt_orders').get().n, 1, 'đơn của sản phẩm khác không vào sổ');
++  assert.equal((await call('/api/super-prompt/account', { cookie })).data.signedIn, false, 'cookie thuê không phải đăng nhập');
++});
++
++test('tài khoản: lệch email thì cảnh báo, che mã và không mở khóa; tìm đơn chỉ được khi đúng email', async (t) => {
++  const { login, account, buy, hook, read, record, call, book } = await setup(t);
++  const { cookie, order } = await buy();
++  await hook('order.paid', { ...order, status: 'paid', customer: { email: 'mua@example.com' }, created_at: '2027-01-15T08:00:00Z' });
++  const other = (await login('khac@example.com')).cookie;
++  const [row] = (await account(`${other}; ${cookie}`)).data.orders;
++  assert.deepEqual([row.match, row.email, row.paymentId], ['email_mismatch', 'm***@example.com', null]);
++  assert.ok(row.checkoutId.endsWith('…') && row.orderId.endsWith('…'));
++  assert.ok(!(await account(`${other}; ${cookie}`)).text.includes('mua@example.com'));
++  assert.equal((await account(other)).data.orders.length, 0);
++  assert.equal((await read(other)).data.open, false, 'đăng nhập không mở khóa');
++  const buyer = (await login('mua@example.com')).cookie;
++  assert.equal((await account(buyer)).data.orders[0].orderId, order.id);
++  assert.equal((await read(buyer)).data.open, false, 'đúng email ở trình duyệt khác cũng không tự mở khóa');
++
++  const lost = record(7, { customer: { email: 'mua@example.com' } });
++  const find = (user, code) => call('/api/super-prompt/account/find', { cookie: user, body: { code } });
++  assert.deepEqual([(await find('', lost.id)).status, (await find(other, lost.id)).data.error, (await find(buyer, 'x')).data.error], [401, 'EMAIL_MISMATCH', 'BAD_CODE']);
++  assert.equal((await account(other)).data.orders.length, 0);
++  assert.equal((await find(buyer, '00000000-0000-4000-8000-000000009999')).status, 404);
++  assert.equal((await find(buyer, lost.id)).status, 200);
++  assert.equal((await account(buyer)).data.orders.length, 2);
++  record(8, { product: { metadata: { app: 'word-break' } } });
++  assert.equal((await find(buyer, [...book.keys()].at(-1))).status, 404);
++  for (let i = 0; i < 4; i += 1) await find(buyer, lost.id);
++  assert.equal((await find(buyer, lost.id)).status, 429);
++});
+diff --git a/tests/superPromptAuth.test.mjs b/tests/superPromptAuth.test.mjs
+index f30c658..87f2106 100644
+--- a/tests/superPromptAuth.test.mjs
++++ b/tests/superPromptAuth.test.mjs
+@@ -36,7 +36,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
+     PINNOTE_DB: { prepare: (sql) => statement(sql) },
+     SHDAY: { fetch: async (request) => { asked.push(new URL(request.url).pathname); return Response.json({ ok: true }); } },
+     ASSETS: { fetch: async (request) => {
+-      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
++      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP', '/site/account': 'TAI-KHOAN' }[new URL(request.url).pathname];
+       return new Response(name ?? 'none', { status: name ? 200 : 404, headers: { 'content-type': 'text/html' } });
+     } },
+   };
+@@ -75,6 +75,15 @@ test('trình duyệt sạch: hiện màn đăng nhập tại chỗ, đăng nhậ
+   assert.deepEqual(asked, [], 'không phụ thuộc /admin-only');
+ });
+ 
++test('trang /account: CSP cho Google và không bao giờ trả 304 với CSP cũ', async (t) => {
++  const { send } = await setup(t);
++  const page = await send('/account');
++  assert.deepEqual([page.status, page.text], [200, 'TAI-KHOAN']);
++  assert.match(page.headers.get('content-security-policy'), /script-src 'self' https:\/\/apis\.google\.com/);
++  assert.match(page.headers.get('cache-control'), /no-store/);
++  assert.equal(page.headers.get('etag'), null);
++});
++
+ test('trang con Sync report dùng chung phiên, khách chỉ thấy màn đăng nhập', async (t) => {
+   const { send, token, signIn } = await setup(t);
+   for (const cookie of ['', `sp_admin_session=${'0'.repeat(64)}`]) {
+@@ -171,6 +180,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
+   assert.equal(window.SP.t('khong-co'), 'khong-co');
+   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
+   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
+-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('refund-request.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
++  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('refund-request.html'), read('account.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
+ });
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 29bbed2..411e9c8 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -186,6 +186,21 @@ const LOGIN_CSP = [
+   `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+ ].join('; ');
+ 
++const ACCOUNT_PAGE = '/account';
++/**
++ * Trang tài khoản mở cửa sổ đăng nhập Google nên cần CSP riêng. Không chuyển tiếp If-None-Match: phản hồi 304 sẽ
++ * mang CSP chung của file tĩnh và đè mất CSP này trong bộ nhớ đệm của trình duyệt.
++ */
++async function accountPage(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
++  const page = await env.ASSETS.fetch(new Request(new URL('/site/account', url.origin)));
++  if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
++  const headers = new Headers(page.headers);
++  headers.delete('etag');
++  headers.set('cache-control', 'private, no-store');
++  headers.set('content-security-policy', LOGIN_CSP);
++  return new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers });
++}
++
+ /** Trang con báo cáo đồng bộ, cùng phiên đăng nhập với trang quản trị. */
+ const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
+ 
+@@ -340,7 +355,7 @@ export default {
+     if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
+     if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
+     if (pathname === SYNC_PATH) return superPromptSync(request, env);
+-    if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
++    if (isSuperPromptApi(pathname)) return superPromptApi(request, { ...env, FIREBASE_PROJECT_ID: firebaseConfig.projectId }, url);
+     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
+ 
+     const canonical = collapseAdminBase(pathname);
+@@ -363,6 +378,7 @@ export default {
+     // Thư mục nội bộ của bản build, không phải URL công khai.
+     if (pathname === '/site' || pathname.startsWith('/site/')) return notFound(env, url);
+ 
++    if (pathname === ACCOUNT_PAGE && (request.method === 'GET' || request.method === 'HEAD')) return accountPage(request, env, url);
+     const fresh = await siteAsset(request, env, url);
+     if (fresh) return fresh;
+     if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));
+diff --git a/worker/index.ts b/worker/index.ts
+index 1e88dd0..e340160 100644
+--- a/worker/index.ts
++++ b/worker/index.ts
+@@ -30,6 +30,7 @@
+ import firebaseConfig from '../firebase-applet-config.json';
+ import { superPromptOrderPaid } from './superPrompt';
+ import { superPromptRefund } from './superPromptDrm';
++import { recordOrder } from './superPromptAccount';
+ import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
+ import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
+ import { NETLOG_CATEGORIES } from '../src/types/netlog';
+@@ -1449,6 +1450,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
+   if (db && eventType === 'order.paid' && !planId) {
+     try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
+   }
++  // Order book behind /account: checkout, order, buyer email (hashed) and status.
++  if (db && ['order.created', 'order.paid', 'order.refunded'].includes(eventType)) {
++    try { await recordOrder(db as unknown as Parameters<typeof recordOrder>[0], data); } catch { return dbFailed(); }
++  }
+   let revoked = false;
+   if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
+     try { revoked = await superPromptRefund(db as unknown as Parameters<typeof superPromptRefund>[0], eventType, data); } catch { return dbFailed(); }
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index 0a39019..cfc1be6 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -14,6 +14,7 @@
+  * `rental_sessions`; paid text never leaves the server without a live rental.
+  */
+ import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
++import { accountApi, recordCheckout, userOf } from './superPromptAccount.ts';
+ import { refundApi } from './superPromptRefunds.ts';
+ import { trackToken } from './superPromptUsage.ts';
+ 
+@@ -45,6 +46,8 @@ export interface SuperPromptEnv {
+   POLAR_ORGANIZATION_ID?: string;
+   POLAR_ENV?: string;
+   POLAR_API_BASE_URL?: string;
++  /** Cổng truyền vào từ firebase-applet-config.json; không phải bí mật. */
++  FIREBASE_PROJECT_ID?: string;
+ }
+ 
+ export interface Plan {
+@@ -313,6 +316,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
+   const known = sessionToken(request);
+   const knownHash = known ? await sha256(known) : null;
+   if ((await expiry(db, knownHash)) > now) return fail(409, 'RENTAL_ACTIVE');
++  const user = await userOf(request, db);
+   let url = '';
+   let id = '';
+   let plan: Plan | undefined;
+@@ -328,6 +332,8 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
+       body: JSON.stringify({
+         products: [plan.id],
+         currency: plan.currency.toLowerCase(),
++        // Đang đăng nhập thì điền sẵn email, để đơn khớp với tài khoản.
++        ...(user ? { customer_email: user.email } : {}),
+         success_url: `${origin}/?${back ? `${back}&` : ''}checkout_id={CHECKOUT_ID}`,
+         return_url: `${origin}/${back ? `?${back}` : ''}`,
+         metadata: { app: 'super-prompt', rental_hours: plan.hours },
+@@ -347,6 +353,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
+      WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
+   ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL).first();
+   if (!saved) return fail(409, 'PAYMENT_PENDING');
++  await recordCheckout(db, id, await sha256(token), plan.amount, plan.currency);
+   return json({ ok: true, url }, 200, {
+     'set-cookie': `${COOKIE}=${token}; Path=${PREFIX}; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
+   });
+@@ -366,6 +373,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
+     const visitor = await visitorOf(request, db, hash);
+     // Người bị chặn vì sao chép vẫn phải gửi được yêu cầu hoàn tiền cho đơn trả trùng.
+     if (route === '/refund-request' && (request.method === 'GET' || (request.method === 'POST' && request.headers.get('origin') === url.origin))) return await refundApi(request, env, db, visitor, url);
++    const account = await accountApi(request, env, db, visitor, url, route);
++    if (account) return account;
+     const blocked = await blockedNow(db, visitor);
+     if (blocked) return blocked;
+     if (request.method === 'GET') {
+diff --git a/worker/superPromptDrm.ts b/worker/superPromptDrm.ts
+index ea1a7de..8054252 100644
+--- a/worker/superPromptDrm.ts
++++ b/worker/superPromptDrm.ts
+@@ -111,6 +111,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
+   if (isOrder || data.status === 'succeeded') {
+     await db.prepare("UPDATE refund_requests SET status = 'refunded', synced_at = CASE WHEN ?1 THEN COALESCE(synced_at, ?2) ELSE synced_at END, updated_at = ?2 WHERE order_id = ?3").bind(isOrder ? 1 : 0, nowSec(), orderId).run();
+   }
++  if (!isOrder && data.status === 'succeeded') await db.prepare("UPDATE super_prompt_orders SET status = 'refunded', refunded_at = COALESCE(refunded_at, ?1), updated_at = ?1 WHERE order_id = ?2 AND status = 'paid'").bind(nowSec(), orderId).run();
+   const checkoutId = isOrder && typeof data.checkout_id === 'string' ? data.checkout_id : null;
+   const rental = await db.prepare('SELECT checkout_id, revoked_at FROM rental_sessions WHERE order_id = ? OR checkout_id = ? LIMIT 1').bind(orderId, checkoutId).first<{ checkout_id: string; revoked_at: number | null }>();
+   if (!rental || rental.revoked_at !== null) return false;
+@@ -193,6 +194,7 @@ async function deleteAccount(db: Database, input: Record<string, unknown>, actor
+   ).bind(now, hash).all()).results;
+   await db.prepare('DELETE FROM drm_violations WHERE session_hash = ?').bind(hash).run();
+   await db.prepare('UPDATE blocked_ips SET session_hash = NULL WHERE session_hash = ?').bind(hash).run();
++  await db.prepare('UPDATE super_prompt_orders SET session_hash = NULL WHERE session_hash = ?').bind(hash).run();
+   for (const table of ['usage_events', 'usage_user_route_stats']) await db.prepare(`DELETE FROM ${table} WHERE account_key = ?`).bind(`r-${id}`).run();
+   await audit(db, actor, 'account_deleted', code(id), { rentals: rows.length });
+   return json({ ok: true, rentals: rows.length });
+diff --git a/worker/superPromptRefunds.ts b/worker/superPromptRefunds.ts
+index 01c70c2..2e2dd58 100644
+--- a/worker/superPromptRefunds.ts
++++ b/worker/superPromptRefunds.ts
+@@ -26,17 +26,17 @@ const MAX_AGE = 30 * 86_400;
+ const AUTO_PER_DAY = 5;
+ const TRIES_PER_HOUR = 6;
+ 
+-interface Order {
++export interface Order {
+   id: string; status: string; checkout_id: string | null; product_id: string | null; customer_id: string; created_at: string; currency: string;
+-  net_amount: number; refunded_amount: number; refundable_amount?: number;
++  net_amount: number; total_amount?: number; invoice_number?: string; refunded_amount: number; refundable_amount?: number;
+   customer?: { email?: string }; product?: { organization_id?: string; metadata?: Record<string, unknown> } | null;
+ }
+ const timeOf = (order: Order): number => Math.floor(Date.parse(order.created_at) / 1000);
+-const isOurs = (order: Order, env: SuperPromptEnv): boolean => order.product?.metadata?.app === 'super-prompt'
++export const isOurs = (order: Order, env: SuperPromptEnv): boolean => order.product?.metadata?.app === 'super-prompt'
+   && (!env.POLAR_ORGANIZATION_ID || order.product.organization_id === undefined || order.product.organization_id === env.POLAR_ORGANIZATION_ID);
+ 
+ /** Nhận mã đơn hoặc mã thanh toán. null khi Polar không có; lỗi khác được ném ra. */
+-async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | null> {
++export async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | null> {
+   try {
+     return (await polar(env, `/v1/orders/${code}`)) as unknown as Order;
+   } catch (error) {
+@@ -46,6 +46,16 @@ async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | nul
+   return list?.[0] ?? null;
+ }
+ 
++/** Giới hạn số lần tra đơn theo IP, dùng chung cho hoàn tiền và trang tài khoản. */
++export async function tooManyTries(db: Database, visitor: Visitor): Promise<boolean> {
++  const now = nowSec();
++  await db.prepare('DELETE FROM refund_attempts WHERE at < ?').bind(now - 86_400).run();
++  const tries = await db.prepare('SELECT COUNT(*) AS n FROM refund_attempts WHERE ip_hash = ? AND at > ?').bind(visitor.ip, now - 3600).first<{ n: number }>();
++  if ((tries?.n ?? 0) >= TRIES_PER_HOUR) return true;
++  await db.prepare('INSERT INTO refund_attempts (ip_hash, at) VALUES (?, ?)').bind(visitor.ip, now).run();
++  return false;
++}
++
+ /** Đối chiếu điều khoản. Chỉ dùng dữ liệu của Polar và D1. */
+ async function evaluate(env: SuperPromptEnv, db: Database, order: Order, reason: Reason): Promise<Verdict> {
+   const now = nowSec();
+@@ -87,10 +97,7 @@ async function submit(request: Request, env: SuperPromptEnv, db: Database, visit
+   const note = typeof input.note === 'string' ? input.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 500) : '';
+ 
+   const now = nowSec();
+-  await db.prepare('DELETE FROM refund_attempts WHERE at < ?').bind(now - 86_400).run();
+-  const tries = await db.prepare('SELECT COUNT(*) AS n FROM refund_attempts WHERE ip_hash = ? AND at > ?').bind(visitor.ip, now - 3600).first<{ n: number }>();
+-  if ((tries?.n ?? 0) >= TRIES_PER_HOUR) return fail(429, 'TOO_MANY');
+-  await db.prepare('INSERT INTO refund_attempts (ip_hash, at) VALUES (?, ?)').bind(visitor.ip, now).run();
++  if (await tooManyTries(db, visitor)) return fail(429, 'TOO_MANY');
+ 
+   let order: Order | null;
+   let verdict: Verdict;
+```
+
 ## [super-prompt-trang-ye-u-ca-u-hoa-n-tie-n-20261225-074754-f8433a2] Super Prompt: trang yêu cầu hoàn tiền
 <!-- coding-task id=super-prompt-trang-ye-u-ca-u-hoa-n-tie-n-20261225-074754-f8433a2 -->
 

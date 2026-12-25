@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Super Prompt</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/sp/app.css">
+<link rel="stylesheet" href="/sp/home.css">
+</head>
+<body>
+<noscript><p class="empty">Your account needs JavaScript.</p></noscript>
+<div class="home" id="app">
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/">Super Prompt</a>
+      <a class="link push" href="/refund-request" data-t="refundRequest">Refund request</a>
+      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+    </div>
+  </header>
+  <main class="flow wrap account">
+    <h1 data-t="account">Account</h1>
+    <section class="who" id="who"></section>
+    <p class="notice warn" id="note" role="status" hidden></p>
+    <section id="orders"></section>
+  </main>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+<script src="/sp/common.js"></script>
+<script src="/sp/beacon.js"></script>
+<script src="/sp/account-login.js"></script>
+<script src="/sp/account.js"></script>
+</body>
+</html>

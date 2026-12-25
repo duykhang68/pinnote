@@ -14,6 +14,7 @@
  * `rental_sessions`; paid text never leaves the server without a live rental.
  */
 import { audit, blockedNow, reportViolations, visitorOf } from './superPromptDrm.ts';
+import { accountApi, recordCheckout, userOf } from './superPromptAccount.ts';
 import { refundApi } from './superPromptRefunds.ts';
 import { trackToken } from './superPromptUsage.ts';
 
@@ -45,6 +46,8 @@ export interface SuperPromptEnv {
   POLAR_ORGANIZATION_ID?: string;
   POLAR_ENV?: string;
   POLAR_API_BASE_URL?: string;
+  /** Cổng truyền vào từ firebase-applet-config.json; không phải bí mật. */
+  FIREBASE_PROJECT_ID?: string;
 }
 
 export interface Plan {
@@ -313,6 +316,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
   const known = sessionToken(request);
   const knownHash = known ? await sha256(known) : null;
   if ((await expiry(db, knownHash)) > now) return fail(409, 'RENTAL_ACTIVE');
+  const user = await userOf(request, db);
   let url = '';
   let id = '';
   let plan: Plan | undefined;
@@ -328,6 +332,8 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
       body: JSON.stringify({
         products: [plan.id],
         currency: plan.currency.toLowerCase(),
+        // Đang đăng nhập thì điền sẵn email, để đơn khớp với tài khoản.
+        ...(user ? { customer_email: user.email } : {}),
         success_url: `${origin}/?${back ? `${back}&` : ''}checkout_id={CHECKOUT_ID}`,
         return_url: `${origin}/${back ? `?${back}` : ''}`,
         metadata: { app: 'super-prompt', rental_hours: plan.hours },
@@ -347,6 +353,7 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
      WHERE NOT EXISTS (SELECT 1 FROM rental_sessions WHERE session_hash = ?2 AND ((status = 'pending' AND created_at > ?6) OR (status = 'paid' AND expires_at > ?5))) RETURNING checkout_id`
   ).bind(id, await sha256(token), plan.id, plan.hours, now, now - PENDING_TTL).first();
   if (!saved) return fail(409, 'PAYMENT_PENDING');
+  await recordCheckout(db, id, await sha256(token), plan.amount, plan.currency);
   return json({ ok: true, url }, 200, {
     'set-cookie': `${COOKIE}=${token}; Path=${PREFIX}; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`,
   });
@@ -366,6 +373,8 @@ export async function superPromptApi(request: Request, env: SuperPromptEnv, url:
     const visitor = await visitorOf(request, db, hash);
     // Người bị chặn vì sao chép vẫn phải gửi được yêu cầu hoàn tiền cho đơn trả trùng.
     if (route === '/refund-request' && (request.method === 'GET' || (request.method === 'POST' && request.headers.get('origin') === url.origin))) return await refundApi(request, env, db, visitor, url);
+    const account = await accountApi(request, env, db, visitor, url, route);
+    if (account) return account;
     const blocked = await blockedNow(db, visitor);
     if (blocked) return blocked;
     if (request.method === 'GET') {

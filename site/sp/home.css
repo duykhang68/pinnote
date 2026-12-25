@@ -123,3 +123,29 @@ html { scrollbar-gutter: stable; }
 .refund .facts dt { color: var(--muted); }
 .refund .facts dd { margin: 0; overflow-wrap: anywhere; }
 .refund .act a { color: inherit; }
+
+/* Trang tài khoản. */
+.account .lead { margin-top: 6px; color: var(--muted); }
+.who { min-height: 96px; }
+.who .btn { margin-top: 20px; }
+.account .who > p { margin-top: 12px; overflow-wrap: anywhere; }
+.who .link { margin-top: 8px; }
+.account > .notice { margin-top: 16px; }
+.orders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.order { display: flex; flex-direction: column; align-items: flex-start; padding: 16px; border: 1px solid var(--line); }
+.order-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; font-variant-numeric: tabular-nums; }
+.order-head b { font-size: 18px; }
+.order-head .when { margin-left: auto; color: var(--muted); font-size: 13px; }
+.badge.open, .badge.pending, .badge.expired { background: #efefef; color: var(--muted); }
+.badge.refunded, .badge.partially_refunded { background: var(--warn-bg); color: var(--warn-text); }
+.order .notice { width: 100%; margin-top: 12px; }
+.order .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; width: 100%; margin: 14px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.order .facts dt { color: var(--muted); }
+.order .facts dd { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 0; overflow-wrap: anywhere; }
+.order code { min-width: 0; font: 13px/1.6 "JetBrains Mono", var(--mono); overflow-wrap: anywhere; }
+.order .backlink { display: inline-flex; align-items: center; margin-top: 16px; color: inherit; text-decoration: none; }
+.find-order { max-width: 640px; margin-top: 32px; }
+.find-order small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.find-order .btn { margin-top: 12px; }
+@media (max-width: 940px) { .orders { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { .order .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .order .facts dd { margin-bottom: 8px; } .top .acct { margin-left: auto; } .top .acct + #lang { margin-left: 0; } }

@@ -36,7 +36,7 @@ async function setup(t, { admins = [ADMIN], jwksDown = false } = {}) {
     PINNOTE_DB: { prepare: (sql) => statement(sql) },
     SHDAY: { fetch: async (request) => { asked.push(new URL(request.url).pathname); return Response.json({ ok: true }); } },
     ASSETS: { fetch: async (request) => {
-      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP' }[new URL(request.url).pathname];
+      const name = { '/site/super-prompt-admin': 'KHU-QUAN-TRI', '/site/super-prompt-admin/sync-report': 'BAO-CAO', '/site/sp/login': 'MAN-DANG-NHAP', '/site/account': 'TAI-KHOAN' }[new URL(request.url).pathname];
       return new Response(name ?? 'none', { status: name ? 200 : 404, headers: { 'content-type': 'text/html' } });
     } },
   };
@@ -73,6 +73,15 @@ test('trình duyệt sạch: hiện màn đăng nhập tại chỗ, đăng nhậ
   assert.equal(inside.text, 'KHU-QUAN-TRI');
   assert.equal((await send('/super-prompt-admin/api/overview', { cookie: cookieOf(res) })).status, 200);
   assert.deepEqual(asked, [], 'không phụ thuộc /admin-only');
+});
+
+test('trang /account: CSP cho Google và không bao giờ trả 304 với CSP cũ', async (t) => {
+  const { send } = await setup(t);
+  const page = await send('/account');
+  assert.deepEqual([page.status, page.text], [200, 'TAI-KHOAN']);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self' https:\/\/apis\.google\.com/);
+  assert.match(page.headers.get('cache-control'), /no-store/);
+  assert.equal(page.headers.get('etag'), null);
 });
 
 test('trang con Sync report dùng chung phiên, khách chỉ thấy màn đăng nhập', async (t) => {
@@ -171,6 +180,6 @@ test('mọi nhãn trên các trang đều có chữ; nhãn lạ không làm hỏ
   assert.equal(window.SP.t('khong-co'), 'khong-co');
   const login = readFileSync(new URL('../src/superPromptLogin.ts', import.meta.url), 'utf8');
   assert.match(login, /provider\.addScope\('email'\)/, 'thiếu quyền email thì server không nhận ra admin');
-  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('refund-request.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
+  const keys = [read('index.html'), read('super-prompt-admin.html'), read('super-prompt-admin/sync-report.html'), read('rental-policy.html'), read('refund-request.html'), read('account.html'), read('sp/login.html')].flatMap((page) => [...page.matchAll(/data-(?:t|label)="(\w+)"/g)].map((match) => match[1]));
   for (const key of [...keys, ...[...login.matchAll(/'(login[A-Z]\w+)'/g)].map((match) => match[1]).filter((key) => key !== 'loginNote')]) assert.notEqual(window.SP.t(key), key, `thiếu chữ: ${key}`);
 });

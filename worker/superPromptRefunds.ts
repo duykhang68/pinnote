@@ -26,17 +26,17 @@ const MAX_AGE = 30 * 86_400;
 const AUTO_PER_DAY = 5;
 const TRIES_PER_HOUR = 6;
 
-interface Order {
+export interface Order {
   id: string; status: string; checkout_id: string | null; product_id: string | null; customer_id: string; created_at: string; currency: string;
-  net_amount: number; refunded_amount: number; refundable_amount?: number;
+  net_amount: number; total_amount?: number; invoice_number?: string; refunded_amount: number; refundable_amount?: number;
   customer?: { email?: string }; product?: { organization_id?: string; metadata?: Record<string, unknown> } | null;
 }
 const timeOf = (order: Order): number => Math.floor(Date.parse(order.created_at) / 1000);
-const isOurs = (order: Order, env: SuperPromptEnv): boolean => order.product?.metadata?.app === 'super-prompt'
+export const isOurs = (order: Order, env: SuperPromptEnv): boolean => order.product?.metadata?.app === 'super-prompt'
   && (!env.POLAR_ORGANIZATION_ID || order.product.organization_id === undefined || order.product.organization_id === env.POLAR_ORGANIZATION_ID);
 
 /** Nhận mã đơn hoặc mã thanh toán. null khi Polar không có; lỗi khác được ném ra. */
-async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | null> {
+export async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | null> {
   try {
     return (await polar(env, `/v1/orders/${code}`)) as unknown as Order;
   } catch (error) {
@@ -44,6 +44,16 @@ async function findOrder(env: SuperPromptEnv, code: string): Promise<Order | nul
   }
   const list = (await polar(env, `/v1/orders/?${new URLSearchParams({ checkout_id: code, limit: '1' })}`)).items as Order[] | undefined;
   return list?.[0] ?? null;
+}
+
+/** Giới hạn số lần tra đơn theo IP, dùng chung cho hoàn tiền và trang tài khoản. */
+export async function tooManyTries(db: Database, visitor: Visitor): Promise<boolean> {
+  const now = nowSec();
+  await db.prepare('DELETE FROM refund_attempts WHERE at < ?').bind(now - 86_400).run();
+  const tries = await db.prepare('SELECT COUNT(*) AS n FROM refund_attempts WHERE ip_hash = ? AND at > ?').bind(visitor.ip, now - 3600).first<{ n: number }>();
+  if ((tries?.n ?? 0) >= TRIES_PER_HOUR) return true;
+  await db.prepare('INSERT INTO refund_attempts (ip_hash, at) VALUES (?, ?)').bind(visitor.ip, now).run();
+  return false;
 }
 
 /** Đối chiếu điều khoản. Chỉ dùng dữ liệu của Polar và D1. */
@@ -87,10 +97,7 @@ async function submit(request: Request, env: SuperPromptEnv, db: Database, visit
   const note = typeof input.note === 'string' ? input.note.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 500) : '';
 
   const now = nowSec();
-  await db.prepare('DELETE FROM refund_attempts WHERE at < ?').bind(now - 86_400).run();
-  const tries = await db.prepare('SELECT COUNT(*) AS n FROM refund_attempts WHERE ip_hash = ? AND at > ?').bind(visitor.ip, now - 3600).first<{ n: number }>();
-  if ((tries?.n ?? 0) >= TRIES_PER_HOUR) return fail(429, 'TOO_MANY');
-  await db.prepare('INSERT INTO refund_attempts (ip_hash, at) VALUES (?, ?)').bind(visitor.ip, now).run();
+  if (await tooManyTries(db, visitor)) return fail(429, 'TOO_MANY');
 
   let order: Order | null;
   let verdict: Verdict;

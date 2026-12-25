@@ -111,6 +111,7 @@ export async function superPromptRefund(db: Database, type: string, data: Record
   if (isOrder || data.status === 'succeeded') {
     await db.prepare("UPDATE refund_requests SET status = 'refunded', synced_at = CASE WHEN ?1 THEN COALESCE(synced_at, ?2) ELSE synced_at END, updated_at = ?2 WHERE order_id = ?3").bind(isOrder ? 1 : 0, nowSec(), orderId).run();
   }
+  if (!isOrder && data.status === 'succeeded') await db.prepare("UPDATE super_prompt_orders SET status = 'refunded', refunded_at = COALESCE(refunded_at, ?1), updated_at = ?1 WHERE order_id = ?2 AND status = 'paid'").bind(nowSec(), orderId).run();
   const checkoutId = isOrder && typeof data.checkout_id === 'string' ? data.checkout_id : null;
   const rental = await db.prepare('SELECT checkout_id, revoked_at FROM rental_sessions WHERE order_id = ? OR checkout_id = ? LIMIT 1').bind(orderId, checkoutId).first<{ checkout_id: string; revoked_at: number | null }>();
   if (!rental || rental.revoked_at !== null) return false;
@@ -193,6 +194,7 @@ async function deleteAccount(db: Database, input: Record<string, unknown>, actor
   ).bind(now, hash).all()).results;
   await db.prepare('DELETE FROM drm_violations WHERE session_hash = ?').bind(hash).run();
   await db.prepare('UPDATE blocked_ips SET session_hash = NULL WHERE session_hash = ?').bind(hash).run();
+  await db.prepare('UPDATE super_prompt_orders SET session_hash = NULL WHERE session_hash = ?').bind(hash).run();
   for (const table of ['usage_events', 'usage_user_route_stats']) await db.prepare(`DELETE FROM ${table} WHERE account_key = ?`).bind(`r-${id}`).run();
   await audit(db, actor, 'account_deleted', code(id), { rentals: rows.length });
   return json({ ok: true, rentals: rows.length });

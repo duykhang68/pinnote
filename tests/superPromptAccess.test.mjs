@@ -12,6 +12,9 @@ const PLAN = '11111111-1111-4111-8111-111111111111';
 const BODY = 'NOI-DUNG-TRA-PHI';
 const SECRET = `whsec_${randomBytes(24).toString('base64')}`;
 const IP = '203.0.113.7';
+const PROJECT = JSON.parse(readFileSync(new URL('../firebase-applet-config.json', import.meta.url), 'utf8')).projectId;
+const google = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const jwk = { ...(await crypto.subtle.exportKey('jwk', google.publicKey)), kid: 'k1' };
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
 
@@ -21,11 +24,17 @@ async function setup(t) {
   const checkouts = new Map();
   const book = new Map();
   const refunds = [];
-  const mode = { refund: 201 };
+  const mode = { refund: 201, payments: 200 };
   t.mock.method(Date, 'now', () => clock * 1000);
   t.mock.method(console, 'error', () => {});
   t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
     const { pathname, hostname } = new URL(input);
+    if (!hostname.endsWith('polar.sh') && hostname !== 'open.er-api.com') return Response.json({ keys: [jwk] }, { headers: { 'cache-control': 'max-age=3600' } });
+    if (pathname === '/v1/payments/') {
+      if (mode.payments !== 200) return Response.json({}, { status: mode.payments });
+      const order = new URL(input).searchParams.get('order_id');
+      return Response.json({ items: [{ id: `pay-${order}`, order_id: order }] });
+    }
     if (hostname === 'open.er-api.com') return new Response('{}', { status: 500 });
     if (pathname === '/v1/products/') return Response.json({ items: [{ id: PLAN, name: '1 hour', is_archived: false, is_recurring: false, metadata: { app: 'super-prompt', rental_hours: '1' }, prices: [{ amount_type: 'fixed', price_amount: 50000, price_currency: 'vnd' }] }] });
     if (pathname === '/v1/refunds/') {
@@ -39,11 +48,11 @@ async function setup(t) {
     }
     if (pathname.startsWith('/v1/orders/') && mode.orders) return Response.json({}, { status: mode.orders });
     if (pathname.startsWith('/v1/orders/')) { const row = book.get(pathname.split('/').pop()); return Response.json(row ?? {}, { status: row ? 200 : 404 }); }
-    if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
+    if (init.method === 'POST') { const id = `co-${number += 1}`; checkouts.set(id, { id, status: 'open', product_id: PLAN, sent: JSON.parse(init.body), url: `https://polar.sh/${id}` }); return Response.json(checkouts.get(id)); }
     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {});
   });
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT)');
+  sqlite.exec('PRAGMA foreign_keys = ON; CREATE TABLE processed_webhook_events (event_id TEXT PRIMARY KEY, event_type TEXT, received_at TEXT); CREATE TABLE polar_payments (google_sub TEXT, user_email TEXT, plan_id TEXT, expires_at TEXT, checkout_id TEXT, created_at TEXT); CREATE TABLE account_vaults (google_sub TEXT, email TEXT)');
   for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|2\d)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
   sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, sanitized_body, preview_text, source_hash, risk_level, publish_status, created_at, updated_at) VALUES ('p-${'a'.repeat(16)}', 'general', 'ui', 'Bài A', ?, 'Xem trước', ?, 'low', 'approved', 1, 1)`).run(BODY, 'a'.repeat(64));
   const admin = randomBytes(32).toString('hex');
@@ -84,7 +93,14 @@ async function setup(t) {
     return row;
   };
   const ask = (order, over = {}, options = {}) => call('/api/super-prompt/refund-request', { body: { order: order.id, email: 'khach@example.com', reason: 'provider_fault', accepted: true, ...over }, ...options });
-  return { record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
+  /** Đăng nhập như khách thật: Google ký token, server cấp cookie. */
+  const login = async (email, claims = {}) => {
+    const part = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const data = `${part({ alg: 'RS256', kid: 'k1' })}.${part({ aud: PROJECT, iss: `https://securetoken.google.com/${PROJECT}`, sub: 'u1', iat: clock, auth_time: clock, exp: clock + 3600, email, email_verified: true, firebase: { sign_in_provider: 'google.com' }, ...claims })}`;
+    return call('/api/super-prompt/account/session', { body: { idToken: `${data}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', google.privateKey, new TextEncoder().encode(data))).toString('base64url')}` } });
+  };
+  const account = (cookie) => call('/api/super-prompt/account', { cookie });
+  return { login, account, checkouts, record, ask, refunds, mode, book, sqlite, call, hook, buy, read, manage, violate, pass: (sec) => { clock += sec; }, now: () => clock };
 }
 
 test('hoàn tiền: (a) trả tiền mở 1 giờ, (b) đọc được, (c) order.refunded thu hồi ngay, gửi lại bị bỏ qua', async (t) => {
@@ -348,4 +364,81 @@ test('hoàn tiền: Polar từ chối hoặc không trả lời thì chờ ngư�
   assert.equal(refunds.length, 7);
   for (let i = 0; i < 2; i += 1) await ask(a);
   assert.equal((await ask(a)).status, 429);
+});
+
+test('tài khoản: đăng nhập Google cấp phiên riêng, không có quyền quản trị; token sai hoặc chưa xác minh bị từ chối', async (t) => {
+  const { login, account, call, pass, sqlite } = await setup(t);
+  assert.deepEqual((await account('')).data, { ok: true, signedIn: false });
+  const res = await login('Khach@Example.com');
+  assert.equal(res.status, 200, res.text);
+  assert.match(res.raw, /^sp_user=[0-9a-f]{64}; Path=\/api\/super-prompt; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
+  assert.deepEqual([(await account(res.cookie)).data.email, (await account(res.cookie)).data.orders], ['khach@example.com', []]);
+  for (const path of ['/overview', '/access', '/prompts']) assert.equal((await call(`/super-prompt-admin/api${path}`, { cookie: res.cookie })).status, 401);
+  const token = res.cookie.split('=')[1];
+  assert.equal((await call('/super-prompt-admin/api/access', { cookie: `sp_admin_session=${token}` })).status, 401, 'không đổi tên cookie để vào quản trị được');
+  assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM super_prompt_user_sessions').all()).includes(token));
+  for (const claims of [{ email_verified: false }, { aud: 'khac' }, { exp: 1 }, { firebase: { sign_in_provider: 'password' } }]) assert.equal((await login('khach@example.com', claims)).status, 401, JSON.stringify(claims));
+  assert.equal((await call('/api/super-prompt/account/session', { body: { idToken: 'x.y.z' } })).status, 401);
+  assert.equal((await call('/api/super-prompt/account/logout', { cookie: res.cookie, body: {}, origin: 'https://evil.com' })).status, 403);
+  assert.equal((await call('/api/super-prompt/account/logout', { cookie: res.cookie, body: {} })).status, 200);
+  assert.equal((await account(res.cookie)).data.signedIn, false);
+  const again = await login('khach@example.com');
+  pass(31 * 86_400);
+  assert.equal((await account(again.cookie)).data.signedIn, false, 'hết hạn');
+});
+
+test('tài khoản: nối email, checkout, order, payment; order.refunded cập nhật; sự kiện tới trễ không kéo lùi', async (t) => {
+  const { login, account, buy, hook, checkouts, mode, sqlite, call } = await setup(t);
+  const user = (await login('khach@example.com')).cookie;
+  mode.payments = 403;
+  const { cookie, order } = await buy({ cookie: user });
+  assert.equal(checkouts.get(order.checkout_id).sent.customer_email, 'khach@example.com', 'điền sẵn email cho Polar');
+  const both = `${user}; ${cookie}`;
+  const full = { ...order, status: 'paid', customer: { email: 'Khach@example.com' }, total_amount: 50000, invoice_number: 'SP-0001', created_at: '2027-01-15T08:00:00Z' };
+  await hook('order.paid', full);
+  let [row] = (await account(both)).data.orders;
+  assert.deepEqual([row.match, row.email, row.checkoutId, row.orderId, row.paymentId, row.invoice, row.status, row.amount, row.currency, row.rental.active], ['ok', 'khach@example.com', order.checkout_id, order.id, null, 'SP-0001', 'paid', 50000, 'VND', true]);
+  mode.payments = 200;
+  [row] = (await account(user)).data.orders;
+  assert.equal(row.paymentId, `pay-${order.id}`, 'có quyền thì tự bổ sung, và xem được từ trình duyệt khác');
+  await hook('order.refunded', { ...full, status: 'refunded', refunded_amount: 50000 });
+  await hook('order.paid', full);
+  await hook('order.created', { ...full, status: 'pending' });
+  [row] = (await account(both)).data.orders;
+  assert.deepEqual([row.status, row.rental.active, row.refundedAt > 0], ['refunded', false, true]);
+  assert.equal((await account(both)).data.orders.length, 1);
+  const stored = JSON.stringify(sqlite.prepare('SELECT * FROM super_prompt_orders').all());
+  assert.ok(!/khach@example/i.test(stored) && stored.includes('k***@example.com'));
+  assert.equal((await hook('order.paid', { ...full, id: 'don-gia' }, { key: 'whsec_gia' })).status, 403);
+  assert.equal((await hook('order.paid', { ...full, id: 'don-khac', checkout_id: 'co-khac', product: { metadata: { app: 'vkey' } } })).status, 200);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM super_prompt_orders').get().n, 1, 'đơn của sản phẩm khác không vào sổ');
+  assert.equal((await call('/api/super-prompt/account', { cookie })).data.signedIn, false, 'cookie thuê không phải đăng nhập');
+});
+
+test('tài khoản: lệch email thì cảnh báo, che mã và không mở khóa; tìm đơn chỉ được khi đúng email', async (t) => {
+  const { login, account, buy, hook, read, record, call, book } = await setup(t);
+  const { cookie, order } = await buy();
+  await hook('order.paid', { ...order, status: 'paid', customer: { email: 'mua@example.com' }, created_at: '2027-01-15T08:00:00Z' });
+  const other = (await login('khac@example.com')).cookie;
+  const [row] = (await account(`${other}; ${cookie}`)).data.orders;
+  assert.deepEqual([row.match, row.email, row.paymentId], ['email_mismatch', 'm***@example.com', null]);
+  assert.ok(row.checkoutId.endsWith('…') && row.orderId.endsWith('…'));
+  assert.ok(!(await account(`${other}; ${cookie}`)).text.includes('mua@example.com'));
+  assert.equal((await account(other)).data.orders.length, 0);
+  assert.equal((await read(other)).data.open, false, 'đăng nhập không mở khóa');
+  const buyer = (await login('mua@example.com')).cookie;
+  assert.equal((await account(buyer)).data.orders[0].orderId, order.id);
+  assert.equal((await read(buyer)).data.open, false, 'đúng email ở trình duyệt khác cũng không tự mở khóa');
+
+  const lost = record(7, { customer: { email: 'mua@example.com' } });
+  const find = (user, code) => call('/api/super-prompt/account/find', { cookie: user, body: { code } });
+  assert.deepEqual([(await find('', lost.id)).status, (await find(other, lost.id)).data.error, (await find(buyer, 'x')).data.error], [401, 'EMAIL_MISMATCH', 'BAD_CODE']);
+  assert.equal((await account(other)).data.orders.length, 0);
+  assert.equal((await find(buyer, '00000000-0000-4000-8000-000000009999')).status, 404);
+  assert.equal((await find(buyer, lost.id)).status, 200);
+  assert.equal((await account(buyer)).data.orders.length, 2);
+  record(8, { product: { metadata: { app: 'word-break' } } });
+  assert.equal((await find(buyer, [...book.keys()].at(-1))).status, 404);
+  for (let i = 0; i < 4; i += 1) await find(buyer, lost.id);
+  assert.equal((await find(buyer, lost.id)).status, 429);
 });

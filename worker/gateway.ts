@@ -186,6 +186,21 @@ const LOGIN_CSP = [
   `frame-src https://${firebaseConfig.authDomain}`, "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
 
+const ACCOUNT_PAGE = '/account';
+/**
+ * Trang tài khoản mở cửa sổ đăng nhập Google nên cần CSP riêng. Không chuyển tiếp If-None-Match: phản hồi 304 sẽ
+ * mang CSP chung của file tĩnh và đè mất CSP này trong bộ nhớ đệm của trình duyệt.
+ */
+async function accountPage(request: Request, env: GatewayEnv, url: URL): Promise<Response> {
+  const page = await env.ASSETS.fetch(new Request(new URL('/site/account', url.origin)));
+  if (!page.ok) return new Response('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
+  const headers = new Headers(page.headers);
+  headers.delete('etag');
+  headers.set('cache-control', 'private, no-store');
+  headers.set('content-security-policy', LOGIN_CSP);
+  return new Response(request.method === 'HEAD' ? null : page.body, { status: 200, headers });
+}
+
 /** Trang con báo cáo đồng bộ, cùng phiên đăng nhập với trang quản trị. */
 const SYNC_REPORT_PAGE = `${ADMIN_PAGE}/sync-report`;
 
@@ -340,7 +355,7 @@ export default {
     if (isAdminPagePath(pathname)) return superPromptAdmin(request, env, url);
     if (pathname === TRACK_PATH) return trackUsage(request, env.PINNOTE_DB, url);
     if (pathname === SYNC_PATH) return superPromptSync(request, env);
-    if (isSuperPromptApi(pathname)) return superPromptApi(request, env, url);
+    if (isSuperPromptApi(pathname)) return superPromptApi(request, { ...env, FIREBASE_PROJECT_ID: firebaseConfig.projectId }, url);
     if (pathname.startsWith('/api/')) return api(request, env, ctx, pathname);
 
     const canonical = collapseAdminBase(pathname);
@@ -363,6 +378,7 @@ export default {
     // Thư mục nội bộ của bản build, không phải URL công khai.
     if (pathname === '/site' || pathname.startsWith('/site/')) return notFound(env, url);
 
+    if (pathname === ACCOUNT_PAGE && (request.method === 'GET' || request.method === 'HEAD')) return accountPage(request, env, url);
     const fresh = await siteAsset(request, env, url);
     if (fresh) return fresh;
     if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));

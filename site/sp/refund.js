@@ -57,5 +57,9 @@
   $('lang').onclick = () => { window.SP.toggle(); draw(); };
   window.SP.apply();
   draw();
+  // Mở từ trang tài khoản: điền sẵn mã đơn, và email nếu đang đăng nhập.
+  const given = new URLSearchParams(location.search).get('order') || '';
+  if (/^[0-9a-f-]{36}$/i.test(given)) $('order').value = given;
   api('/refund-request').then(({ orders }) => { state.orders = orders; draw(); }, () => {});
+  api('/account').then(({ email }) => { if (email && !$('email').value) $('email').value = email; }, () => {});
 })();

@@ -30,6 +30,7 @@
 import firebaseConfig from '../firebase-applet-config.json';
 import { superPromptOrderPaid } from './superPrompt';
 import { superPromptRefund } from './superPromptDrm';
+import { recordOrder } from './superPromptAccount';
 import { getDailyLimitWindowState, DAILY_LIMIT_WINDOW_END_ISO } from '../src/lib/promoCodes';
 import { ACADEMIC_REJECT_COPY, evaluateAcademicIdentity, type AcademicRejectCode } from '../src/lib/academicEligibility';
 import { NETLOG_CATEGORIES } from '../src/types/netlog';
@@ -1448,6 +1449,10 @@ async function handlePolarWebhook(request: Request, env: Env): Promise<Response>
   // Super Prompt hourly rental: activates the rental opened from shday.app/, never a PinNote plan.
   if (db && eventType === 'order.paid' && !planId) {
     try { granted = await superPromptOrderPaid(db as unknown as Parameters<typeof superPromptOrderPaid>[0], data); } catch { return dbFailed(); }
+  }
+  // Order book behind /account: checkout, order, buyer email (hashed) and status.
+  if (db && ['order.created', 'order.paid', 'order.refunded'].includes(eventType)) {
+    try { await recordOrder(db as unknown as Parameters<typeof recordOrder>[0], data); } catch { return dbFailed(); }
   }
   let revoked = false;
   if (db && (eventType === 'order.refunded' || eventType === 'refund.created' || eventType === 'refund.updated')) {
