@@ -7,10 +7,7 @@ window.SP = (() => {
     account: ['Your rental', 'Lượt thuê của bạn'],
     history: ['Unlock history', 'Lịch sử mở khóa'],
     active: ['Active', 'Đang hoạt động'],
-    inactive: ['No active rental', 'Chưa thuê'],
     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
-    browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
-    toGuide: ['Guide and price', 'Hướng dẫn và giá'],
     guide: ['How renting works', 'Hướng dẫn thuê prompt'],
     guide1: ['Pick a topic, read the preview', 'Chọn chủ đề, xem trước prompt'],
     guide1b: ['Free, no account needed', 'Miễn phí, không cần tài khoản'],
@@ -32,7 +29,6 @@ window.SP = (() => {
     back: ['Back to the list', 'Về danh sách'],
     loading: ['Loading…', 'Đang tải…'],
     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
-    noHistory: ['No rentals in this browser yet.', 'Trình duyệt này chưa có lượt thuê nào.'],
     renting: ['Your rental is running', 'Bạn đang thuê'],
     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
     planRule: ['One rental at a time, in this browser only. Prompts are read-only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này. Prompt chỉ để đọc.'],
@@ -362,7 +358,5 @@ window.SP = (() => {
     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
   };
   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
-  const navButton = (label, count, current, onclick) => el('li', {}, el('button', { type: 'button', 'aria-current': String(current), onclick },
-    el('span', {}, label), count == null ? null : el('span', { class: 'count' }, String(count))));
-  return { t, plain, apply, toggle, el, api, hours, money, clock, navButton };
+  return { t, plain, apply, toggle, el, api, hours, money, clock };
 })();

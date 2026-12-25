@@ -51,6 +51,611 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-trang-co-ng-khai-mo-t-luo-ng-vo-i-l-20261225-072316-515b2e5] Super Prompt: trang công khai một luồng với lưới thẻ
+<!-- coding-task id=super-prompt-trang-co-ng-khai-mo-t-luo-ng-vo-i-l-20261225-072316-515b2e5 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 07:23:16 GMT+7 (2026-12-25T00:23:16.680Z)
+- **HEAD lúc ghi:** `515b2e5ac511c6e81b934f11538a58201315058d` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 7 file · +130 / −222 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: single-flow public page with a card grid
+- **VI:** Bỏ hai cột bên trái; thêm thanh lọc ngang, lưới thẻ 1 đến 4 cột và trang đọc riêng.
+- **EN:** Removed the two left columns; added horizontal filters, a one-to-four-column card grid and a reader page.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/index.html` | 22 | 23 |
+| M | `site/sp/app.css` | 2 | 97 |
+| M | `site/sp/app.js` | 101 | 93 |
+| M | `site/sp/common.js` | 1 | 7 |
+| M | `tests/superPrompt.test.mjs` | 3 | 1 |
+| A? | `site/sp/home.css` | binary | binary |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index cfce502..56b01bd 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'sp/access.js', 'sp/usage.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/index.html b/site/index.html
+index 80446da..0429478 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -7,35 +7,34 @@
+ <meta name="description" content="Rent ready-to-use prompts by the hour. Pay once, open every prompt, and copy what you need.">
+ <link rel="canonical" href="https://shday.app/">
+ <link rel="stylesheet" href="/sp/app.css">
++<link rel="stylesheet" href="/sp/home.css">
+ </head>
+ <body>
+ <noscript><p class="empty">Super Prompt needs JavaScript to open prompts and show the countdown.</p></noscript>
+-<div class="app" id="app" data-view="list">
+-  <nav class="side" data-label="topics" aria-label="Topics">
+-    <div class="bar"><a class="brand" href="/">Super Prompt</a></div>
+-    <div class="scroll">
+-      <h2 class="group" data-t="topics">Topics</h2>
+-      <ul class="nav" id="topics"></ul>
+-    </div>
+-    <div class="own"><h2 class="group" data-t="account">Your rental</h2><ul class="nav" id="account"></ul></div>
+-    <div class="status"><strong id="rentState"><i class="dot"></i><span id="rentText" data-t="inactive">No active rental</span></strong><p id="rentEnd"></p></div>
+-    <div class="foot"><button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button><a class="link" href="/rental-policy" data-t="policy">Rental terms</a></div>
+-  </nav>
+-  <section class="list" aria-labelledby="listTitle">
+-    <div class="bar"><h2 id="listTitle" data-t="all">All prompts</h2><button type="button" class="link push narrow" id="toGuide" data-t="toGuide">Guide and price</button></div>
+-    <div class="find"><input type="search" id="find" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic"></div>
+-    <div class="scroll" id="list"></div>
+-  </section>
+-  <main class="note">
+-    <div class="bar">
+-      <button type="button" class="back" id="back" data-label="back" aria-label="Back to the list">←</button>
++<div class="home" id="app">
++  <header class="top">
++    <div class="wrap">
++      <a class="brand" href="/">Super Prompt</a>
+       <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
++      <a class="link push terms" href="/rental-policy" data-t="policy">Rental terms</a>
++      <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
++    </div>
++  </header>
++  <div class="strip" id="strip">
++    <div class="wrap">
++      <input type="search" id="find" maxlength="80" autocomplete="off" data-label="search" aria-label="Search title or topic">
++      <div class="pills" id="topics" role="group" data-label="topics" aria-label="Topics"></div>
+     </div>
+-    <div class="scroll" id="noteScroll"><article class="page" id="note"></article></div>
+-    <div class="mark" id="mark" aria-hidden="true" hidden></div>
+-    <div class="shade" id="shade" hidden><p data-t="shaded">Hidden while this window is not in use.</p></div>
+-    <p class="sr" id="live" aria-live="polite"></p>
++  </div>
++  <main class="flow wrap" id="home">
++    <section id="guide"></section>
++    <section class="offer" id="offer"></section>
++    <section class="buy" id="buy"></section>
+   </main>
++  <article class="reader wrap" id="reader" hidden></article>
++  <div class="mark" id="mark" aria-hidden="true" hidden></div>
++  <div class="shade" id="shade" hidden><p data-t="shaded">Hidden while this window is not in use.</p></div>
++  <p class="sr" id="live" aria-live="polite"></p>
+ </div>
+ <script src="/sp/common.js"></script>
+ <script src="/sp/guard.js"></script>
+diff --git a/site/sp/app.css b/site/sp/app.css
+index ff17a42..1ecdea3 100644
+--- a/site/sp/app.css
++++ b/site/sp/app.css
+@@ -1,4 +1,4 @@
+-/* Super Prompt: 3 cột phẳng, sáng, góc vuông. Kích thước khung cố định để CLS = 0. */
++/* Super Prompt: phần nền dùng chung của mọi trang. Phẳng, sáng, góc vuông. Trang công khai thêm home.css, trang quản trị thêm admin.css. */
+ :root {
+   --bg: #ffffff;
+   --side: #f8f8f8;
+@@ -23,60 +23,24 @@ button, input, textarea, select { font: inherit; color: inherit; }
+ button { cursor: pointer; }
+ :focus-visible { outline: 2px solid var(--accent-hover); outline-offset: -2px; }
+ 
+-.app { display: grid; grid-template-columns: 232px 336px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+-/* Hiện khung sau khi đã đặt ngôn ngữ, để chữ không đổi độ dài trước mắt người xem. */
+-.app:not([data-ready]) { visibility: hidden; }
+-.side, .list, .note { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+-.side { background: var(--side); border-right: 1px solid var(--line); }
+-.list { border-right: 1px solid var(--line); }
+ .bar { flex: none; height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+-.side .bar { border-bottom-color: transparent; }
+ .brand { font-size: 17px; font-weight: 700; color: inherit; text-decoration: none; }
+ .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+ 
+-.group { padding: 12px 16px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+-.nav button { display: flex; width: 100%; height: 36px; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px; border: 0; background: transparent; text-align: left; }
+-.nav button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+-.nav button:hover { background: #efefef; }
+-.nav button[aria-current="true"] { background: #e8e8e8; font-weight: 600; }
+-.count { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+-.own { flex: none; border-top: 1px solid var(--line); }
+-.status { flex: none; height: 64px; padding: 6px 16px; }
+-.status p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+-.status strong { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+ .dot { flex: none; width: 8px; height: 8px; background: #b8b8b8; }
+-.on > .dot, .dot.on { background: var(--accent); }
+-.foot { flex: none; height: 48px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid var(--line); }
++.dot.on { background: var(--accent); }
+ .link { padding: 0; border: 0; background: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+ .link:hover { color: var(--text); }
+ 
+-.list .bar h2 { font-size: 17px; }
+-.item { display: block; width: 100%; height: 108px; padding: 14px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); text-align: left; }
+-.item:hover { background: #fafafa; }
+-.item[aria-current="true"] { background: var(--select); }
+-.item b { display: block; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+-.item span.sum { display: -webkit-box; height: 40px; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+ .tag { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+-div.item:hover { background: var(--bg); }
+ .empty { padding: 24px 16px; color: var(--muted); }
+ 
+-/* Đồng hồ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+-.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 232px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); white-space: nowrap; }
+-.timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+-.timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+-.timer.active { border-color: var(--accent); background: var(--select); }
+-.timer.active .lock { background: var(--accent); }
+-.timer.warn { border-color: #e8c874; background: var(--warn-bg); }
+-.timer.warn b, .timer.warn span { color: var(--warn-text); }
+-.lock { flex: none; width: 16px; height: 16px; background: #c88a00;
+-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 7h2V5a4 4 0 0 1 8 0v2h2v8H2zm4 0h4V5a2 2 0 0 0-4 0zm1 3v2h2v-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+ .push { margin-left: auto; }
+ .btn { flex: none; width: 160px; height: 40px; padding: 0 12px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font-weight: 700; white-space: nowrap; }
+ .btn:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+ .btn:disabled { border-color: var(--line); background: #efefef; color: var(--muted); cursor: not-allowed; }
+ .btn.plain { border-color: var(--line); background: var(--bg); color: var(--text); }
+ .btn.plain:hover { border-color: #b8b8b8; background: var(--side); }
+-.crop { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ .more { display: block; width: 100%; height: 48px; border: 0; border-bottom: 1px solid var(--line); background: var(--side); font-weight: 600; }
+ .more:hover { background: #efefef; }
+ .dot.warn { background: #d99a00; }
+@@ -85,9 +49,6 @@ div.item:hover { background: var(--bg); }
+ .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+ .btn.wide { width: 240px; }
+ .login:not([data-ready]) { visibility: hidden; }
+-.foot { gap: 16px; }
+-.back { flex: none; display: none; width: 40px; height: 40px; border: 1px solid var(--line); background: var(--bg); font-size: 18px; line-height: 1; }
+-
+ .page { max-width: 760px; margin: 0 auto; padding: 36px 32px 72px; }
+ .page h1 { font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
+ .page .lead { margin-top: 8px; color: var(--muted); }
+@@ -96,11 +57,6 @@ div.item:hover { background: var(--bg); }
+ .notice { margin-top: 24px; min-height: 48px; padding: 12px 16px; border: 1px solid var(--line); background: var(--side); }
+ .page > .notice:first-child { margin-top: 0; }
+ .notice.warn { border-color: #e8c874; background: var(--warn-bg); color: var(--warn-text); }
+-.plans { margin-top: 12px; border-top: 1px solid var(--line); }
+-.plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+-.plans b { font-weight: 600; }
+-.plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+-.plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+ .fine { margin-top: 10px; color: var(--muted); font-size: 13px; }
+ .fine a { color: inherit; }
+ .act { display: flex; align-items: center; gap: 16px; min-height: 72px; margin-top: 8px; }
+@@ -111,66 +67,15 @@ div.item:hover { background: var(--bg); }
+ .field input, .field textarea, .field select { display: block; width: 100%; padding: 9px 12px; border: 1px solid #cfcfcf; background: var(--bg); }
+ .field textarea { min-height: 96px; resize: vertical; }
+ .field textarea.tall { min-height: 220px; }
+-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+-
+ .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+ 
+-@media (max-width: 1100px) { .app { grid-template-columns: 196px 280px minmax(0, 1fr); } .page { padding: 28px 24px 56px; } }
+ @media (max-width: 860px) {
+-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+-  .side { flex-flow: row wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+-  .side .bar { width: 100%; }
+-  .own { border: 0; border-left: 1px solid var(--line); }
+-  .side .scroll { flex: 1 1 40%; min-width: 0; height: 48px; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scrollbar-gutter: auto; }
+-  .nav { display: flex; }
+-  .group, .status { display: none; }
+-  .nav button { width: auto; height: 48px; padding: 0 14px; white-space: nowrap; }
+-  .foot { position: absolute; top: 0; right: 0; height: var(--bar); border: 0; }
+-  .list { border-right: 0; }
+-  .back { display: block; }
+-  .app[data-view="list"] .note, .app[data-view="note"] .list { display: none; }
+-  .note .bar { gap: 8px; padding: 0 12px; }
+-  .timer { width: auto; flex: 1; min-width: 0; }
+   .btn { width: 140px; padding: 0 6px; }
+   .btn.plain { width: 112px; }
+   .page { padding: 24px 16px 48px; }
+   .page h1 { font-size: 24px; }
+   .act { flex-wrap: wrap; }
+ }
+-@media (max-width: 480px) { .two { grid-template-columns: 1fr; gap: 0; } .timer #clockText { display: none; } }
+-
+-/* Trang chủ: hướng dẫn ASCII, rồi danh sách cho thuê. */
+-.find { flex: none; height: 53px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+-.find input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #cfcfcf; background: var(--bg); }
+-.narrow { display: none; }
+-.art { margin: 20px 0 0; padding: 20px 16px; overflow-x: auto; border: 1px solid var(--line); background: var(--side); font: 14px/1.35 "JetBrains Mono", var(--mono); font-variant-numeric: tabular-nums; }
+-.art code { font: inherit; }
+-.rent-head { display: flex; align-items: center; gap: 12px; margin-top: 44px; }
+-.page .rent-head h2 { margin: 0; font-size: 22px; }
+-.badge { padding: 0 8px; background: var(--select); color: #00661b; font-size: 13px; line-height: 24px; }
+-.offers { margin-top: 12px; border-top: 1px solid var(--line); }
+-.offers button { display: flex; align-items: center; gap: 16px; width: 100%; height: 60px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); text-align: left; }
+-.offers button:hover { background: #fafafa; }
+-.offers .what { flex: 1; min-width: 0; }
+-.offers .what > * { display: block; overflow: hidden; font-size: 13px; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+-.offers .what b { font-size: 15px; font-weight: 600; color: var(--text); }
+-.offers .tag { flex: none; }
+-
+-@media (max-width: 860px) { .narrow { display: block; } }
+-@media (max-width: 480px) { .art { padding: 14px 10px; font-size: 12px; } }
+-
+-/* Chống sao chép: các lớp này nằm đè lên, không đổi bố cục. */
+-.note { position: relative; }
+-.secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+-.covered .body { visibility: hidden; }
+-.shade { position: absolute; inset: var(--bar) 0 0; z-index: 3; display: grid; place-items: center; background: var(--side); color: var(--muted); }
+-.mark { position: absolute; inset: var(--bar) 0 0; z-index: 2; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 48px 40px; overflow: hidden; opacity: .13; pointer-events: none; }
+-.mark span { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: rotate(-18deg); }
+-.mark.m1 { padding: 28px 0 0 36px; }
+-.mark.m2 { padding: 0 44px 32px 0; }
+-.mark.m3 { padding: 16px 20px 0 0; }
+ .policy .page > p { margin-top: 12px; }
+ .policy .page a { color: #007a21; }
+ .policy:not([data-ready]) { visibility: hidden; }
+-a.link { margin-left: auto; }
+-@media print { .secure, .mark, .page .body { display: none !important; } }
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 0577463..94cbfc0 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -1,6 +1,6 @@
+ /* Trang công khai: danh sách prompt, thuê theo giờ, đồng hồ đếm ngược. */
+ (() => {
+-  const { t, el, plain, hours, money, clock, navButton } = window.SP;
++  const { t, el, plain, hours, money, clock } = window.SP;
+   /** Bị chặn thì mọi API đều trả DRM_BLOCKED: xóa nội dung và chỉ hiện thông báo. */
+   const api = (...args) => window.SP.api(...args).catch((error) => {
+     if (error.message === 'DRM_BLOCKED') {
+@@ -12,9 +12,9 @@
+   });
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
+-  /** Số dòng hiện trước ở khung phải, để khối giá bên dưới không bị đẩy xuống quá xa. */
++  /** Số thẻ hiện trước, để khối giá bên dưới không bị đẩy xuống quá xa. Chia hết cho 1, 2, 3 và 4 cột. */
+   const ROWS = 12;
+-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, view: 'prompts', id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS };
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+@@ -77,7 +77,7 @@
+       state.detail = null;
+       state.notice = error.message === 'RENT_REVOKED' ? 'revoked' : 'loadFail';
+     }
+-    renderNote();
++    renderPage();
+   }
+ 
+   async function sync() {
+@@ -90,17 +90,22 @@
+     render();
+   }
+ 
+-  async function select(id) {
++  /** Mở một prompt hoặc quay về lưới. push = false khi đang đi theo nút Back/Forward của trình duyệt. */
++  let place = 0;
++  async function select(id, push = true) {
++    if (id && !state.id) place = scrollY;
+     state.id = id;
+     state.detail = null;
+     window.spTrack?.(id ? `/prompts/${id}` : location.pathname);
+     if (state.notice !== 'confirming') state.notice = null;
+-    $('app').dataset.view = id ? 'note' : 'list';
+-    const url = new URL(location.href);
+-    if (id) url.searchParams.set('p', id); else url.searchParams.delete('p');
+-    history.replaceState(null, '', url);
++    if (push) {
++      const url = new URL(location.href);
++      if (id) url.searchParams.set('p', id); else url.searchParams.delete('p');
++      history.pushState(null, '', url);
++    }
+     render();
+-    $('noteScroll').scrollTop = 0;
++    // Quay về thì trở lại đúng chỗ đang xem trên lưới.
++    scrollTo(0, id ? 0 : place);
+     if (id) await loadDetail();
+   }
+ 
+@@ -109,7 +114,7 @@
+     state.busy = true;
+     state.notice = null;
+     tick();
+-    renderNote();
++    renderPage();
+     try {
+       const { url } = await api('/checkout', { planId: state.plans[0].id });
+       location.assign(url);
+@@ -118,7 +123,7 @@
+       if (error.message === 'PAYMENT_PENDING') { await confirmPayment(); return; }
+       if (error.message === 'RENTAL_ACTIVE') { await sync(); return; }
+       state.notice = 'checkoutFail';
+-      renderNote();
++      renderPage();
+     }
+   }
+ 
+@@ -148,49 +153,25 @@
+ 
+   // --- Vẽ màn hình ---
+   const topicName = (prompt) => (document.documentElement.lang === 'vi' ? prompt.topicVi : prompt.topicEn);
+-  function renderSide() {
+-    const topics = new Map();
+-    for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
+-    // Chọn chủ đề thì khung phải trở về danh sách cho thuê của chủ đề đó.
+-    const go = (view, topic) => () => {
+-      Object.assign(state, { view, topic, shown: ROWS });
+-      if (state.id) { void select(null); return; }
+-      $('app').dataset.view = 'list';
+-      render();
+-    };
+-    $('topics').replaceChildren(
+-      navButton(t('all'), state.prompts.length, state.view === 'prompts' && !state.topic, go('prompts', null)),
+-      ...[...topics].map(([id, { name, count }]) => navButton(name, count, state.view === 'prompts' && state.topic === id, go('prompts', id))));
+-    $('account').replaceChildren(navButton(t('history'), state.rental?.history.length || 0, state.view === 'history', go('history', null)));
+-    const open = isOpen();
+-    $('rentState').className = open ? 'on' : '';
+-    $('rentText').textContent = t(open ? 'active' : 'inactive');
+-    $('rentEnd').textContent = open ? t('until', { t: clock(state.rental.expiresAt) }) : t('browser');
+-  }
+-
+-  /** Danh sách theo chủ đề và ô tìm kiếm, dùng chung cho cột giữa và khung phải. */
++  /** Kết quả theo chủ đề và ô tìm kiếm. */
+   function matches() {
+     const words = plain(state.query).split(/\s+/).filter(Boolean);
+     return state.prompts.filter((prompt) => (!state.topic || prompt.topic === state.topic) && words.every((word) => plain(`${prompt.title} ${prompt.summary} ${prompt.topicEn} ${prompt.topicVi}`).includes(word)));
+   }
+-  const lockTag = (open) => el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'));
+-
+-  function renderList() {
+-    const box = $('list');
+-    $('listTitle').textContent = state.view === 'history' ? t('history') : state.topic ? topicName(state.prompts.find((prompt) => prompt.topic === state.topic)) : t('all');
+-    if (state.failed || state.blocked) { box.replaceChildren(el('p', { class: 'empty' }, t(state.blocked ? 'blockedTitle' : 'loadFail'))); return; }
+-    if (!state.loaded) { box.replaceChildren(el('p', { class: 'empty' }, t('loading'))); return; }
+-    if (state.view === 'history') {
+-      const rows = state.rental?.history || [];
+-      box.replaceChildren(...(rows.length ? rows.map((row) => el('div', { class: 'item' }, el('b', {}, hours(row.hours)),
+-        el('span', { class: 'sum' }, `${clock(row.startedAt)} – ${clock(row.expiresAt)}`))) : [el('p', { class: 'empty' }, t('noHistory'))]));
+-      return;
+-    }
+-    const open = isOpen();
+-    const rows = matches();
+-    box.replaceChildren(...(rows.length ? rows.map((prompt) => el('button', { type: 'button', class: 'item', 'aria-current': String(prompt.id === state.id), onclick: () => select(prompt.id) },
+-      el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
+-      lockTag(open))) : [el('p', { class: 'empty' }, t(state.prompts.length ? 'noMatch' : 'noPrompts'))]));
++  function filter(change) {
++    Object.assign(state, change, { shown: ROWS });
++    renderFilters();
++    renderOffer();
++    // Hướng dẫn nằm phía trên, nên đưa kết quả vào tầm nhìn khi người xem vừa lọc.
++    if ($('offer').getBoundingClientRect().top > innerHeight * 0.6 || $('offer').getBoundingClientRect().top < 0) $('offer').scrollIntoView();
++  }
++  function renderFilters() {
++    const topics = new Map();
++    for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
++    const pill = (name, count, topic) => el('button', { type: 'button', 'aria-pressed': String(state.topic === topic), onclick: () => filter({ topic }) }, name, el('span', { class: 'count' }, String(count)));
++    const left = $('topics').scrollLeft;
++    $('topics').replaceChildren(pill(t('all'), state.prompts.length, null), ...[...topics].map(([id, { name, count }]) => pill(name, count, id)));
++    $('topics').scrollLeft = left;
+   }
+ 
+   /** "≈ 1,92 US$" theo tỷ giá trong ngày; không có tỷ giá thì chỉ hiện giá gốc. */
+@@ -217,69 +198,96 @@
+       el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
+   }
+ 
+-  /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh phải luôn thẳng ở cả hai ngôn ngữ. */
++  /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ. */
+   function guidePart() {
+     const steps = [1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]);
+-    const width = 42;
+-    const row = (text) => `│ ${text}${' '.repeat(Math.max(0, width - [...text.normalize('NFC')].length))} │`;
+-    const middle = Math.floor(width / 2) + 1;
+-    const edge = (left, right, joint) => `${left}${Array.from({ length: width + 2 }, (_, i) => (i === middle ? joint : '─')).join('')}${right}`;
+-    const art = steps.flatMap(([title, detail], i) => [...(i ? [`${' '.repeat(middle + 1)}▼`] : []), edge('┌', '┐', '─'), row(`${i + 1}. ${title}`), row(`   ${detail}`), edge('└', '┘', i < steps.length - 1 ? '┬' : '─')]);
+-    return [el('h1', {}, t('guide')), el('pre', { class: 'art', 'aria-hidden': 'true' }, el('code', {}, art.join('\n'))),
+-      el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
++    const fill = (text, width) => text + ' '.repeat(Math.max(0, width - [...text].length));
++    const wrap = (text, width) => text.normalize('NFC').split(' ').reduce((lines, word) => {
++      const last = lines[lines.length - 1];
++      if (last !== undefined && [...`${last} ${word}`].length <= width) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word);
++      return lines;
++    }, []);
++    const box = ([title, detail], i, width) => [...wrap(title, width - 3).map((line, n) => `${n ? '  ' : `${i + 1}.`} ${line}`), ...wrap(detail, width - 3).map((line) => `   ${line}`)];
++    const frame = (lines, width) => [`┌${'─'.repeat(width + 2)}┐`, ...lines.map((line) => `│ ${fill(line, width)} │`), `└${'─'.repeat(width + 2)}┘`];
++
++    const boxes = steps.map((step, i) => box(step, i, 27));
++    const tall = Math.max(...boxes.map((lines) => lines.length));
++    const frames = boxes.map((lines) => frame([...lines, ...Array(tall - lines.length).fill('')], 27));
++    const across = frames[0].map((_, line) => frames.map((rows) => rows[line]).join(line === Math.floor(frames[0].length / 2) ? '─▶' : '  '));
++    const down = steps.flatMap((step, i) => [...(i ? [`${' '.repeat(23)}▼`] : []), ...frame(box(step, i, 42), 42)]);
++    const art = (name, lines) => el('pre', { class: `art ${name}`, 'aria-hidden': 'true' }, el('code', {}, lines.join('\n')));
++    return [el('h1', {}, t('guide')), art('across', across), art('down', down), el('ol', { class: 'sr' }, ...steps.map(([title, detail]) => el('li', {}, `${title}. ${detail}.`)))];
+   }
+ 
+-  /** Phần 2: mọi prompt cho thuê theo bộ lọc đang chọn. Khối giá và nút thuê nằm ngay bên dưới. */
+-  function rentalPart() {
+-    const head = el('div', { class: 'rent-head' }, el('h2', {}, t('forRent')), isOpen() ? null : el('span', { class: 'badge' }, t('allAccess')));
+-    if (!state.loaded || state.failed) return [head, el('p', { class: 'notice' }, t(state.failed ? 'loadFail' : 'loading'))];
++  /** Phần 2: lưới thẻ mọi prompt theo bộ lọc đang chọn. */
++  function offerPart() {
++    const open = isOpen();
+     const found = matches();
+-    if (!found.length) return [head, el('p', { class: 'notice' }, t(state.prompts.length ? 'noMatch' : 'noPrompts'))];
+     const rows = found.slice(0, state.shown);
+-    return [head, el('p', { class: 'lead' }, t('showing', { n: rows.length, m: found.length })),
+-      el('ul', { class: 'offers' }, ...rows.map((prompt) => el('li', {}, el('button', { type: 'button', onclick: () => select(prompt.id) },
+-        el('span', { class: 'what' }, el('b', {}, prompt.title), el('span', {}, topicName(prompt))), lockTag(isOpen()))))),
+-      found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += 24; renderNote(); } }, t('loadMore')) : null];
++    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), open ? null : el('span', { class: 'badge' }, t('allAccess')), found.length ? el('p', {}, t('showing', { n: rows.length, m: found.length })) : null);
++    const say = (key) => [head, el('p', { class: 'notice none' }, t(key))];
++    if (state.failed) return say('loadFail');
++    // Đang tải: giữ sẵn chỗ cho lưới để khối giá bên dưới không nhảy xuống khi dữ liệu về.
++    if (!state.loaded) return [head, el('p', { class: 'sr', role: 'status' }, t('loading')), el('div', { class: 'grid', 'aria-hidden': 'true' }, ...Array.from({ length: ROWS }, () => el('div', { class: 'tile wait' })))];
++    if (!found.length) return say(state.prompts.length ? 'noMatch' : 'noPrompts');
++    return [head, el('div', { class: 'grid' }, ...rows.map((prompt) => el('button', { type: 'button', class: 'tile', title: prompt.title, onclick: () => select(prompt.id) },
++      el('span', { class: 'kind' }, topicName(prompt)), el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
++      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'))))),
++      found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += ROWS * 2; renderOffer(); } }, t('loadMore')) : null].filter(Boolean);
++  }
++  const renderOffer = () => $('offer').replaceChildren(...offerPart());
++
++  function pastPart() {
++    const rows = state.rental?.history || [];
++    return rows.length ? el('details', { class: 'past' }, el('summary', {}, `${t('history')} (${rows.length})`), el('ul', {}, ...rows.map((row) => el('li', {}, `${hours(row.hours)}: ${clock(row.startedAt)} – ${clock(row.expiresAt)}`)))) : null;
+   }
+ 
+   const reading = () => Boolean(state.detail?.prompt.body) && isOpen();
+   const guard = window.SP.guard({
+-    area: $('noteScroll'), shade: $('shade'), mark: $('mark'), reading,
++    area: $('reader'), shade: $('shade'), mark: $('mark'), reading,
+     async send(kinds) {
+       try {
+         const { points } = await api('/drm', { events: kinds.map((kind) => ({ kind, prompt: state.id })) });
+-        if (points > 0 && kinds.some((kind) => kind !== 'blur' && kind !== 'hidden')) { state.notice = 'readOnly'; renderNote(); }
++        if (points > 0 && kinds.some((kind) => kind !== 'blur' && kind !== 'hidden')) { state.notice = 'readOnly'; renderPage(); }
+       } catch { /* mất mạng thì thôi; bị chặn đã xử lý trong api() */ }
+     },
+   });
+ 
+-  function renderNote() {
+-    const page = $('note');
+-    page.classList.toggle('secure', reading());
++  const notice = () => state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
++
++  function blockedPart() {
++    return [el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
++      el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy')))];
++  }
++  function readerPart(item) {
++    const back = el('button', { type: 'button', class: 'backlink', onclick: () => select(null) }, `← ${t('back')}`);
++    const head = [back, el('h1', {}, item.title), el('p', { class: 'lead' }, item.summary), notice()];
++    if (item.body && isOpen()) return [...head, el('pre', { class: 'body' }, item.body)];
++    return [...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
++      state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, isOpen() ? null : el('section', { class: 'buy' }, ...planPanel())];
++  }
++  /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong planPanel nên mỗi trang đúng một nút. */
++  function renderPage() {
++    const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
++    const alone = Boolean(item || state.blocked);
++    $('strip').hidden = alone;
++    $('home').hidden = alone;
++    $('reader').hidden = !alone;
++    $('reader').classList.toggle('secure', reading());
++    $('reader').replaceChildren(...(state.blocked ? blockedPart() : item ? readerPart(item) : []).filter(Boolean));
+     guard.stamp(state.detail?.mark);
+     guard.settle();
+-    if (state.blocked) {
+-      page.replaceChildren(el('h1', {}, t('blockedTitle')), el('p', { class: 'lead' }, t('blockedText', { t: clock(state.blocked.until) })), el('p', { class: 'notice' }, t('blockedCode', { c: state.blocked.code })),
+-        el('p', { class: 'fine' }, el('a', { href: '/rental-policy' }, t('policy'))));
+-      return;
+-    }
+-    const notice = state.notice && el('p', { class: `notice${['expired', 'revoked', 'readOnly', 'slow', 'checkoutFail', 'loadFail'].includes(state.notice) ? ' warn' : ''}`, role: 'status' }, t(state.notice));
+-    const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
+-    if (!item) {
+-      page.replaceChildren(...[notice, ...guidePart(), ...rentalPart(), ...planPanel()].filter(Boolean));
+-    } else {
+-      const head = [el('h1', {}, item.title), el('p', { class: 'lead' }, item.summary), notice];
+-      if (item.body && isOpen()) page.replaceChildren(...[...head, el('pre', { class: 'body' }, item.body)].filter(Boolean));
+-      else page.replaceChildren(...[...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
+-        state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, ...(isOpen() ? [] : planPanel())].filter(Boolean));
+-    }
++    if (alone) return;
++    $('guide').replaceChildren(...[notice(), ...guidePart()].filter(Boolean));
++    renderFilters();
++    renderOffer();
++    $('buy').replaceChildren(...[...planPanel(), pastPart()].filter(Boolean));
+   }
+ 
+-  function render() { tick(); renderSide(); renderList(); renderNote(); }
++  function render() { tick(); renderPage(); }
+ 
+-  $('back').onclick = () => select(null);
+-  $('toGuide').onclick = () => { $('app').dataset.view = 'note'; $('noteScroll').scrollTop = 0; };
+-  $('find').addEventListener('input', () => { Object.assign(state, { query: $('find').value, shown: ROWS }); renderList(); if (!state.id) renderNote(); });
++  $('find').addEventListener('input', () => filter({ query: $('find').value }));
++  addEventListener('popstate', () => { void select(new URLSearchParams(location.search).get('p'), false); });
+   const label = () => { $('find').placeholder = t('search'); };
+   $('lang').onclick = () => { window.SP.toggle(); label(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+@@ -311,7 +319,7 @@
+       state.loaded = true;
+     } catch { state.failed = true; state.loaded = true; }
+     const wanted = params.get('p');
+-    if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted);
++    if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted, false);
+     else render();
+     if (paid || state.rental?.pending) await (paid ? confirmPayment() : api('/rental/refresh', {}).then((data) => { setRental(data); return loadDetail(); }).then(render, () => {}));
+   }
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 06887c9..391153f 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -7,10 +7,7 @@ window.SP = (() => {
+     account: ['Your rental', 'Lượt thuê của bạn'],
+     history: ['Unlock history', 'Lịch sử mở khóa'],
+     active: ['Active', 'Đang hoạt động'],
+-    inactive: ['No active rental', 'Chưa thuê'],
+     until: ['Ends at {t}', 'Hết hạn lúc {t}'],
+-    browser: ['Works in this browser only.', 'Chỉ dùng trên trình duyệt này.'],
+-    toGuide: ['Guide and price', 'Hướng dẫn và giá'],
+     guide: ['How renting works', 'Hướng dẫn thuê prompt'],
+     guide1: ['Pick a topic, read the preview', 'Chọn chủ đề, xem trước prompt'],
+     guide1b: ['Free, no account needed', 'Miễn phí, không cần tài khoản'],
+@@ -32,7 +29,6 @@ window.SP = (() => {
+     back: ['Back to the list', 'Về danh sách'],
+     loading: ['Loading…', 'Đang tải…'],
+     noPrompts: ['No prompts yet.', 'Chưa có prompt nào.'],
+-    noHistory: ['No rentals in this browser yet.', 'Trình duyệt này chưa có lượt thuê nào.'],
+     renting: ['Your rental is running', 'Bạn đang thuê'],
+     oneAtATime: ['Your rental ends at {t}. You can rent again after it ends; time cannot be added up.', 'Lượt thuê kết thúc lúc {t}. Hết giờ mới mua lại được, không cộng dồn giờ.'],
+     planRule: ['One rental at a time, in this browser only. Prompts are read-only.', 'Mỗi lần một lượt, chỉ dùng trên trình duyệt này. Prompt chỉ để đọc.'],
+@@ -362,7 +358,5 @@ window.SP = (() => {
+     return format.format(amount / 10 ** format.resolvedOptions().maximumFractionDigits);
+   };
+   const clock = (sec) => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(sec * 1000);
+-  const navButton = (label, count, current, onclick) => el('li', {}, el('button', { type: 'button', 'aria-current': String(current), onclick },
+-    el('span', {}, label), count == null ? null : el('span', { class: 'count' }, String(count))));
+-  return { t, plain, apply, toggle, el, api, hours, money, clock, navButton };
++  return { t, plain, apply, toggle, el, api, hours, money, clock };
+ })();
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 9d828cf..6228f2e 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -249,7 +249,9 @@ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá
+   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
+   assert.ok(guide.length > 200);
+   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
+-  assert.match(app, /\[notice, \.\.\.guidePart\(\), \.\.\.rentalPart\(\), \.\.\.planPanel\(\)\]/);
++const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
++  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="buy"'), 'thứ tự: hướng dẫn, lưới thẻ, gói thuê');
++  assert.doesNotMatch(page, /class="(?:app|side|list|nav)"/, 'không còn bố cục cột');
+   const { send } = setup(t);
+   const catalog = await send('/catalog');
+   for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);
+```
+
 ## [super-prompt-hu-o-ng-da-n-ascii-va-danh-sa-ch-ch-20261225-071450-4436c96] Super Prompt: hướng dẫn ASCII và danh sách cho thuê
 <!-- coding-task id=super-prompt-hu-o-ng-da-n-ascii-va-danh-sa-ch-ch-20261225-071450-4436c96 -->
 

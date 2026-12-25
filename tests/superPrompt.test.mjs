@@ -249,7 +249,9 @@ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá 
   const guide = app.slice(app.indexOf('function guidePart()'), app.indexOf('/** Phần 2:'));
   assert.ok(guide.length > 200);
   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
-  assert.match(app, /\[notice, \.\.\.guidePart\(\), \.\.\.rentalPart\(\), \.\.\.planPanel\(\)\]/);
+const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="buy"'), 'thứ tự: hướng dẫn, lưới thẻ, gói thuê');
+  assert.doesNotMatch(page, /class="(?:app|side|list|nav)"/, 'không còn bố cục cột');
   const { send } = setup(t);
   const catalog = await send('/catalog');
   for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);

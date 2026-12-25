@@ -1,0 +1,105 @@
+/* Trang công khai: một luồng từ trên xuống, không có cột cố định. Thanh trên và thanh lọc cao cố định để CLS = 0. */
+html { scrollbar-gutter: stable; }
+.home:not([data-ready]) { visibility: hidden; }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+.top { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: var(--bg); }
+.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+.top .link { flex: none; }
+
+/* Thanh lọc: ô tìm kiếm và các chủ đề trên một hàng cuộn ngang. */
+.strip { position: sticky; top: 57px; z-index: 4; border-bottom: 1px solid var(--line); background: var(--bg); }
+.strip .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
+.strip input { flex: none; width: 280px; height: 36px; padding: 0 12px; border: 1px solid #cfcfcf; background: var(--bg); }
+.pills { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.pills button { flex: none; height: 36px; padding: 0 12px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; white-space: nowrap; }
+.pills button:hover { border-color: #b8b8b8; }
+.pills button[aria-pressed="true"] { border-color: var(--accent); background: var(--select); color: #00661b; font-weight: 600; }
+.pills .count { margin-left: 6px; color: inherit; font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.flow { padding-top: 32px; padding-bottom: 80px; }
+.flow h1 { font-size: 26px; line-height: 1.25; }
+.flow h2 { font-size: 22px; line-height: 1.3; }
+#guide > .notice { margin: 0 0 28px; }
+/* Hướng dẫn ASCII: ngang trên màn rộng, dọc trên màn hẹp. */
+.art { margin: 16px 0 0; padding: 20px; overflow-x: auto; border: 1px solid var(--line); background: var(--side); font: 13px/1.35 "JetBrains Mono", var(--mono); font-variant-numeric: tabular-nums; }
+.art code { display: block; width: max-content; margin: 0 auto; font: inherit; }
+.art.down { display: none; }
+
+.offer { margin-top: 48px; scroll-margin-top: 134px; }
+.offer-head { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.offer-head p { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.badge { flex: none; padding: 0 8px; background: var(--select); color: #00661b; font-size: 13px; line-height: 24px; white-space: nowrap; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { display: flex; flex-direction: column; width: 100%; height: 172px; padding: 16px; border: 1px solid var(--line); background: var(--bg); text-align: left; }
+.tile.wait { background: var(--side); }
+.tile:hover { border-color: #b8b8b8; background: #fafafa; }
+.tile > span { min-width: 0; }
+.tile .kind { overflow: hidden; color: #00661b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.tile b { display: -webkit-box; height: 44px; margin-top: 6px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.tile .sum { height: 20px; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.tile .tag { margin-top: auto; }
+.grid + .more { margin-top: 12px; border: 1px solid var(--line); }
+.none { margin-top: 16px; }
+
+/* Gói thuê: khối duy nhất có nút thuê. */
+.buy { max-width: 760px; margin-top: 48px; }
+.buy h2 { font-size: 22px; }
+.plans { margin-top: 12px; border-top: 1px solid var(--line); }
+.plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.plans b { font-weight: 600; }
+.plans .price { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.plans .price small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.past { margin-top: 24px; border-top: 1px solid var(--line); }
+.past summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.past li { padding: 6px 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Trang đọc. */
+.reader { max-width: 824px; padding-top: 24px; padding-bottom: 96px; }
+.reader h1 { margin-top: 24px; font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
+.reader .lead { margin-top: 8px; color: var(--muted); }
+.reader h2 { margin-top: 32px; font-size: 17px; }
+.reader .buy { margin-top: 32px; }
+.backlink { height: 36px; padding: 0 14px; border: 1px solid var(--line); background: var(--bg); }
+.backlink:hover { border-color: #b8b8b8; background: var(--side); }
+
+/* Đồng hồ: khóa vàng khi chưa thuê hoặc hết giờ, xanh khi đang đếm. */
+.timer { flex: none; display: flex; align-items: center; gap: 8px; width: 216px; height: 40px; padding: 0 12px; border: 1px solid var(--line); background: var(--side); white-space: nowrap; }
+.timer b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.timer span { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+.timer.active { border-color: var(--accent); background: var(--select); }
+.timer.active .lock { background: var(--accent); }
+.timer.warn { border-color: #e8c874; background: var(--warn-bg); }
+.timer.warn b, .timer.warn span { color: var(--warn-text); }
+.lock { flex: none; width: 16px; height: 16px; background: #c88a00;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M2 7h2V5a4 4 0 0 1 8 0v2h2v8H2zm4 0h4V5a2 2 0 0 0-4 0zm1 3v2h2v-2z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* Chống sao chép: phủ theo khung nhìn, không đổi bố cục. */
+.secure { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.covered .body { visibility: hidden; }
+.shade { position: fixed; inset: 57px 0 0; z-index: 3; display: grid; place-items: center; background: var(--side); color: var(--muted); }
+.mark { position: fixed; inset: 57px 0 0; z-index: 2; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: space-around; gap: 48px 40px; overflow: hidden; opacity: .13; pointer-events: none; }
+.mark span { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: rotate(-18deg); }
+.mark.m1 { padding: 28px 0 0 36px; }
+.mark.m2 { padding: 0 44px 32px 0; }
+.mark.m3 { padding: 16px 20px 0 0; }
+@media print { .secure, .mark, .reader .body { display: none !important; } }
+
+@media (max-width: 1240px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .art.across { display: none; } .art.down { display: block; } }
+@media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer { scroll-margin-top: 178px; } }
+@media (max-width: 620px) {
+  .wrap { padding: 0 16px; }
+  .top .wrap { gap: 12px; }
+  .top .brand { font-size: 16px; }
+  .timer { width: 116px; height: 36px; padding: 0 8px; gap: 6px; }
+  .timer span { display: none; }
+  .timer b { font-size: 15px; }
+  .top .terms { display: none; }
+  .top #lang { margin-left: auto; }
+  .flow { padding-top: 24px; }
+  .flow h1, .reader h1 { font-size: 23px; }
+  .art { padding: 14px 10px; font-size: 12px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .tile { height: 156px; }
+  .offer-head { flex-wrap: wrap; }
+  .offer-head p { flex: 1 0 100%; margin: 0; }
+}
