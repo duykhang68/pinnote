@@ -183,9 +183,16 @@ section + section { margin-top: 32px; }
 .settings.codes .upper { text-transform: uppercase; }
 .settings.codes .upper::placeholder { color: #8a8a8a; text-transform: none; }
 .settings.codes input, .settings.codes select { height: 42px; font-variant-numeric: tabular-nums; }
+/* Dòng trạng thái giữ sẵn hai hàng, nên lỗi dài hiện ra cũng không đẩy biểu mẫu. */
+.settings.codes .scope { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4px 12px; }
+.settings.codes .scope .field { min-width: 0; }
+.settings.codes .scope .btn { grid-column: auto; }
+.settings.codes .scope select { overflow: hidden; text-overflow: ellipsis; }
+#codeFeed { grid-column: 1 / -1; min-height: 48px; margin: 0; font-variant-numeric: tabular-nums; }
+#codeFeed.bad { color: #a3170f; }
 #codePays { min-height: 24px; font-variant-numeric: tabular-nums; }
 .code-note { min-height: 72px; }
-@media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .settings.codes { grid-template-columns: minmax(0, 1fr); } .settings.codes .scope { grid-template-columns: minmax(0, 1fr); } #codeFeed { min-height: 96px; } #codePays { min-height: 56px; } }
 .cards.refunds { grid-template-columns: repeat(2, minmax(0, 1fr)); font-variant-numeric: tabular-nums; }
 .card.refund { height: auto; min-height: 236px; }
 .card.refund .quick { padding-top: 12px; }

@@ -193,7 +193,7 @@ export async function superPromptAdminApi(request: Request, env: SyncEnv, url: U
       if (route === '/rules') return await rules(db);
       if (route === '/sync-report') return await syncReport(db, env);
       if (route === '/usage') return await usageReport(db);
-      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, {}, actor)) ?? (await refundsAdmin(env, db, 'GET', route, {}, actor)) ?? (await koreanAdmin(env, db, 'GET', route, actor));
+      const access = (await accessAdmin(db, 'GET', route, {}, actor)) ?? (await codesAdmin(env, db, 'GET', route, { refresh: url.searchParams.get('refresh') }, actor)) ?? (await refundsAdmin(env, db, 'GET', route, {}, actor)) ?? (await koreanAdmin(env, db, 'GET', route, actor));
       if (access) return access;
       const one = /^\/prompts\/([a-z0-9-]+)$/.exec(route);
       return one && ID.test(one[1]) ? await detail(db, one[1]) : fail(404, 'NOT_FOUND');
