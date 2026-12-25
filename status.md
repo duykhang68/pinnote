@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
 | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
 |---|---|---|---|---|---|
 <!-- STATUS-LOG:START -->
+| 2026-12-25 09:52 +07:00 | PRM-651 | SEO: sitemap từ D1, robots.txt, meta và JSON-LD dựng ở edge | SUCCESS — live bằng wrangler (Pages d67f52ea), 118/118 test | `04b103f` | Claude Code |
 | 2026-12-25 09:47 +07:00 | PRM-651 | SEO: sitemap từ D1, robots.txt, meta và JSON-LD dựng ở edge cho / và /korean-course/<slug> | PARTIAL — đã push, 118/118 test; chưa deploy | `04b103f` | Claude Code |
 | 2026-12-25 09:39 +07:00 | PRM-650 | Nút Xem trước cho bài tiếng Hàn và Super Prompt trong trang quản trị | SUCCESS — live bằng wrangler (Pages ad0abf22), 92/92 test; chưa bấm thử bằng tài khoản quản trị thật | `ff509c9` | Claude Code |
 | 2026-12-25 09:38 +07:00 | PRM-649 | Super Prompt: nút Korean Course cạnh đồng hồ trên trang chủ | SUCCESS — live bằng wrangler (Pages ecbde798), 110/110 test; /korean-course chưa có bài mở bán | `1366367` | Claude Code |
