@@ -51,6 +51,42 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [trang-ti-nh-rie-ng-cho-tu-ng-ba-i-tie-ng-ha-n-ng-20261225-104359-663bfe3] Trang tĩnh riêng cho từng bài tiếng Hàn (Nghị định 30 & bảng ASCII)
+<!-- coding-task id=trang-ti-nh-rie-ng-cho-tu-ng-ba-i-tie-ng-ha-n-ng-20261225-104359-663bfe3 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 10:43:59 GMT+7 (2026-12-25T03:43:59.793Z)
+- **HEAD lúc ghi:** `663bfe332c217ef5590fe66912f526e669114b3f` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 1 file · +1 / −0 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Own static page per Korean lesson (Decree 30 & ASCII tables)
+- **VI:** Áp bản vá pinnote-korean-lesson-page.patch (663bfe3), chạy migration 0035 thêm sheet_hash trên pinnotedb, deploy Cloudflare Pages pinnote (84a2c120), verify HTTP fail-closed 401/404 và không lộ content_markdown.
+- **EN:** Applied pinnote-korean-lesson-page.patch (663bfe3), applied D1 migration 0035 adding sheet_hash on pinnotedb, deployed Cloudflare Pages pinnote (84a2c120), verified 401/404 fail-closed and no content_markdown leak.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `status.md` | 1 | 0 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/status.md b/status.md
+index 4d54246..629c201 100644
+--- a/status.md
++++ b/status.md
+@@ -21,6 +21,7 @@ Mỗi task chèn 1 dòng ngay dưới marker START (quy tắc trong `AGENTS.md`,
+ | Ngày & Giờ (YYYY-MM-DD HH:mm +07:00) | Mã PRM | Tóm tắt task | Trạng thái (SUCCESS / PARTIAL / FAILED) | Commit hash | Nguồn thực thi |
+ |---|---|---|---|---|---|
+ <!-- STATUS-LOG:START -->
++| 2026-12-25 10:42 +07:00 | PRM-654 | Trang tĩnh riêng cho từng bài tiếng Hàn (Nghị định 30, bảng ASCII) | SUCCESS — migration 0035 OK (67/67), live Pages 84a2c120, chưa verify browser admin | `663bfe3` | Antigravity CLI |
+ | 2026-12-25 10:04 +07:00 | PRM-653 | SEO: từ khóa tiếng Việt, IndexNow, lastmod đúng | SUCCESS — live bằng wrangler (Pages 9aec32c1), 127/127 test | `e6439de` | Claude Code |
+ | 2026-12-25 09:52 +07:00 | PRM-651 | SEO: sitemap từ D1, robots.txt, meta và JSON-LD dựng ở edge | SUCCESS — live bằng wrangler (Pages d67f52ea), 118/118 test | `04b103f` | Claude Code |
+ | 2026-12-25 09:55 +07:00 | PRM-652 | Super Prompt: Prompt code chọn sản phẩm theo danh sách thật trên Polar, có nút Làm mới danh sách | SUCCESS — live bằng wrangler (Pages 7d54d103), D1 migration 0034, 125/125 test; chưa bấm thử bằng tài khoản quản trị thật | `607fc10` | Claude Code |
+```
+
 ## [tu-kho-a-seo-tie-ng-vie-t-va-ba-o-ba-i-mo-i-cho--20261225-100244-0591f3e] Từ khóa SEO tiếng Việt và báo bài mới cho máy tìm kiếm
 <!-- coding-task id=tu-kho-a-seo-tie-ng-vie-t-va-ba-o-ba-i-mo-i-cho--20261225-100244-0591f3e -->
 
