@@ -304,8 +304,10 @@ async function openCheckout(env: SuperPromptEnv, db: Database, hash: string): Pr
 }
 
 async function checkout(request: Request, env: SuperPromptEnv, db: Database, origin: string): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as { planId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { planId?: unknown; prompt?: unknown } | null;
   const planId = typeof body?.planId === 'string' && UUID.test(body.planId) ? body.planId : '';
+  // Thanh toán xong thì quay lại đúng prompt vừa bấm thuê.
+  const back = typeof body?.prompt === 'string' && /^p-[0-9a-f]{16}$/.test(body.prompt) ? `p=${body.prompt}` : '';
   const now = nowSec();
   const known = sessionToken(request);
   const knownHash = known ? await sha256(known) : null;
@@ -325,8 +327,8 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
       body: JSON.stringify({
         products: [plan.id],
         currency: plan.currency.toLowerCase(),
-        success_url: `${origin}/?checkout_id={CHECKOUT_ID}`,
-        return_url: `${origin}/`,
+        success_url: `${origin}/?${back ? `${back}&` : ''}checkout_id={CHECKOUT_ID}`,
+        return_url: `${origin}/${back ? `?${back}` : ''}`,
         metadata: { app: 'super-prompt', rental_hours: plan.hours },
       }),
     });

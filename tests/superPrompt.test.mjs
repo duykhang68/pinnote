@@ -50,7 +50,7 @@ function setup(t) {
     }
     if (pathname === '/v1/checkouts/' && init.method === 'POST') {
       const id = `co-${number += 1}`;
-      checkouts.set(id, { id, status: 'open', currency: JSON.parse(init.body).currency, product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
+      checkouts.set(id, { id, status: 'open', back: JSON.parse(init.body).success_url, currency: JSON.parse(init.body).currency, product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
       return Response.json(checkouts.get(id), { status: 201 });
     }
     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {}, { status: 200 });
@@ -234,7 +234,7 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m�
   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
 });
 
-test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, ở khối giá', () => {
+test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, trong trang của từng prompt', () => {
   const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
   const [page, app] = [read('index.html'), read('sp/app.js')];
   assert.doesNotMatch(page + app + read('sp/common.js'), /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
@@ -250,9 +250,24 @@ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá 
   assert.ok(guide.length > 200);
   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
 const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
-  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="buy"'), 'thứ tự: hướng dẫn, lưới thẻ, gói thuê');
+  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="rental-terms"'), 'thứ tự: hướng dẫn, lưới thẻ, điều khoản');
   assert.doesNotMatch(page, /class="(?:app|side|list|nav)"/, 'không còn bố cục cột');
   const { send } = setup(t);
   const catalog = await send('/catalog');
   for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);
+});
+
+test('mục Rental terms không có nút thuê; thanh toán xong quay lại đúng prompt, địa chỉ lạ bị bỏ qua', async (t) => {
+  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+  const app = read('sp/app.js');
+  const terms = app.slice(app.indexOf('function termsPart()'), app.indexOf('/** Phần 1:'));
+  assert.match(terms, /refundShort/);
+  assert.doesNotMatch(terms, /'button'|onclick|t\('rent'\)|checkout|planPanel/);
+  assert.match(app, /\$\('rental-terms'\)\.replaceChildren\(\.\.\.\[\.\.\.termsPart\(\), pastPart\(\)\]/);
+  assert.match(read('index.html'), /href="\/#rental-terms"/);
+  const { send, checkouts } = setup(t);
+  const id = `p-${'a'.repeat(16)}`;
+  await send('/checkout', { body: { planId: PLAN, prompt: id } });
+  await send('/checkout', { body: { planId: PLAN, prompt: 'x&next=https://evil.com' } });
+  assert.deepEqual([...checkouts.values()].map((row) => row.back), [`${ORIGIN}/?p=${id}&checkout_id={CHECKOUT_ID}`, `${ORIGIN}/?checkout_id={CHECKOUT_ID}`]);
 });

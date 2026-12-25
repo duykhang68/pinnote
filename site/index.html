@@ -16,7 +16,7 @@
     <div class="wrap">
       <a class="brand" href="/">Super Prompt</a>
       <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
-      <a class="link push terms" href="/rental-policy" data-t="policy">Rental terms</a>
+      <a class="link push terms" id="toTerms" href="/#rental-terms" data-t="policy">Rental terms</a>
       <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
     </div>
   </header>
@@ -29,7 +29,7 @@
   <main class="flow wrap" id="home">
     <section id="guide"></section>
     <section class="offer" id="offer"></section>
-    <section class="buy" id="buy"></section>
+    <section class="buy terms-part" id="rental-terms"></section>
   </main>
   <article class="reader wrap" id="reader" hidden></article>
   <div class="mark" id="mark" aria-hidden="true" hidden></div>

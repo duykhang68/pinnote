@@ -116,7 +116,7 @@
     tick();
     renderPage();
     try {
-      const { url } = await api('/checkout', { planId: state.plans[0].id });
+      const { url } = await api('/checkout', { planId: state.plans[0].id, prompt: state.id });
       location.assign(url);
     } catch (error) {
       state.busy = false;
@@ -185,17 +185,25 @@
     return el('p', { class: 'fine' }, `${t('rateNote', { r: money(Math.round(state.rate.vndPerUsd), 'VND'), d: day })} `, el('a', { href: 'https://www.exchangerate-api.com', rel: 'noopener', target: '_blank' }, 'Exchange Rate API'));
   }
 
+  const priceRow = () => el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(state.plans[0].hours)), price(state.plans[0])));
+
+  /** Khối thuê trong trang của từng prompt. Đây là nơi duy nhất có nút thuê. */
   function planPanel() {
     const title = el('h2', {}, t(isOpen() ? 'renting' : 'oneHour'));
     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
-    const [plan] = state.plans;
-    return [title,
-      el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
-      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule'))),
+    return [title, priceRow(), rateNote(),
+      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, `${t('passNote')} ${t('planRule')}`)),
       el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
+  }
+
+  /** Mục "Rental terms" của trang chủ: chỉ có nội dung, không có nút thuê. */
+  function termsPart() {
+    const priced = state.plans?.length > 0;
+    return [el('h2', {}, t('policy')), priced ? priceRow() : null, priced ? rateNote() : null, el('p', {}, t('termsHow')), el('p', {}, t('planRule')), el('p', {}, t('refundShort')),
+      el('p', {}, el('a', { href: '/rental-policy' }, t('fullTerms')))];
   }
 
   /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ. */
@@ -232,7 +240,7 @@
     if (!found.length) return say(state.prompts.length ? 'noMatch' : 'noPrompts');
     return [head, el('div', { class: 'grid' }, ...rows.map((prompt) => el('button', { type: 'button', class: 'tile', title: prompt.title, onclick: () => select(prompt.id) },
       el('span', { class: 'kind' }, topicName(prompt)), el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
-      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'))))),
+      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'), el('span', { class: 'go' }, t(open ? 'view' : 'viewRent')))))),
       found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += ROWS * 2; renderOffer(); } }, t('loadMore')) : null].filter(Boolean);
   }
   const renderOffer = () => $('offer').replaceChildren(...offerPart());
@@ -266,7 +274,7 @@
     return [...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
       state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, isOpen() ? null : el('section', { class: 'buy' }, ...planPanel())];
   }
-  /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong planPanel nên mỗi trang đúng một nút. */
+  /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong trang của từng prompt. */
   function renderPage() {
     const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
     const alone = Boolean(item || state.blocked);
@@ -281,13 +289,20 @@
     $('guide').replaceChildren(...[notice(), ...guidePart()].filter(Boolean));
     renderFilters();
     renderOffer();
-    $('buy').replaceChildren(...[...planPanel(), pastPart()].filter(Boolean));
+    $('rental-terms').replaceChildren(...[...termsPart(), pastPart()].filter(Boolean));
   }
 
   function render() { tick(); renderPage(); }
 
   $('find').addEventListener('input', () => filter({ query: $('find').value }));
   addEventListener('popstate', () => { void select(new URLSearchParams(location.search).get('p'), false); });
+  const toTerms = () => $('rental-terms').scrollIntoView();
+  $('toTerms').onclick = async (event) => {
+    event.preventDefault();
+    if (state.blocked) return;
+    if (state.id) await select(null);
+    toTerms();
+  };
   const label = () => { $('find').placeholder = t('search'); };
   $('lang').onclick = () => { window.SP.toggle(); label(); render(); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
@@ -320,7 +335,7 @@
     } catch { state.failed = true; state.loaded = true; }
     const wanted = params.get('p');
     if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted, false);
-    else render();
+    else { render(); if (location.hash === '#rental-terms') toTerms(); }
     if (paid || state.rental?.pending) await (paid ? confirmPayment() : api('/rental/refresh', {}).then((data) => { setRental(data); return loadDetail(); }).then(render, () => {}));
   }
   void start();

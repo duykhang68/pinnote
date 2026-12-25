@@ -51,6 +51,273 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [super-prompt-mu-c-rental-terms-rie-ng-20261225-072911-78560e3] Super Prompt: mục Rental terms riêng
+<!-- coding-task id=super-prompt-mu-c-rental-terms-rie-ng-20261225-072911-78560e3 -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 07:29:11 GMT+7 (2026-12-25T00:29:11.753Z)
+- **HEAD lúc ghi:** `78560e35d8e00c8a0ec6bd075220719bab8298ff` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 6 file · +60 / −20 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Super Prompt: separate Rental terms section
+- **VI:** Điều khoản thuê không có nút; nút thuê nằm trong từng prompt.
+- **EN:** Rental terms has no button; each prompt holds the rent button.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `site/index.html` | 2 | 2 |
+| M | `site/sp/app.js` | 24 | 9 |
+| M | `site/sp/common.js` | 5 | 0 |
+| M | `site/sp/home.css` | 6 | 3 |
+| M | `tests/superPrompt.test.mjs` | 18 | 3 |
+| M | `worker/superPrompt.ts` | 5 | 3 |
+
+### Nội dung code nguyên văn của task
+
+```diff
+diff --git a/site/index.html b/site/index.html
+index 0429478..0b8631b 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -16,7 +16,7 @@
+     <div class="wrap">
+       <a class="brand" href="/">Super Prompt</a>
+       <div class="timer locked" id="timer"><i class="lock"></i><b id="clock" role="timer">00:00:00</b><span id="clockText" data-t="locked">Locked</span></div>
+-      <a class="link push terms" href="/rental-policy" data-t="policy">Rental terms</a>
++      <a class="link push terms" id="toTerms" href="/#rental-terms" data-t="policy">Rental terms</a>
+       <button type="button" class="link" id="lang" data-t="lang">Tiếng Việt</button>
+     </div>
+   </header>
+@@ -29,7 +29,7 @@
+   <main class="flow wrap" id="home">
+     <section id="guide"></section>
+     <section class="offer" id="offer"></section>
+-    <section class="buy" id="buy"></section>
++    <section class="buy terms-part" id="rental-terms"></section>
+   </main>
+   <article class="reader wrap" id="reader" hidden></article>
+   <div class="mark" id="mark" aria-hidden="true" hidden></div>
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 94cbfc0..cb36664 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -116,7 +116,7 @@
+     tick();
+     renderPage();
+     try {
+-      const { url } = await api('/checkout', { planId: state.plans[0].id });
++      const { url } = await api('/checkout', { planId: state.plans[0].id, prompt: state.id });
+       location.assign(url);
+     } catch (error) {
+       state.busy = false;
+@@ -185,19 +185,27 @@
+     return el('p', { class: 'fine' }, `${t('rateNote', { r: money(Math.round(state.rate.vndPerUsd), 'VND'), d: day })} `, el('a', { href: 'https://www.exchangerate-api.com', rel: 'noopener', target: '_blank' }, 'Exchange Rate API'));
+   }
+ 
++  const priceRow = () => el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(state.plans[0].hours)), price(state.plans[0])));
++
++  /** Khối thuê trong trang của từng prompt. Đây là nơi duy nhất có nút thuê. */
+   function planPanel() {
+     const title = el('h2', {}, t(isOpen() ? 'renting' : 'oneHour'));
+     if (isOpen()) return [title, el('p', { class: 'notice' }, t('oneAtATime', { t: clock(state.rental.expiresAt) }))];
+     if (!state.loaded) return [title, el('p', { class: 'notice' }, t('loading'))];
+     if (!state.plans) return [title, el('p', { class: 'notice' }, t('plansDown'))];
+     if (!state.plans.length || !state.prompts.length) return [title, el('p', { class: 'notice' }, t('noPlans'))];
+-    const [plan] = state.plans;
+-    return [title,
+-      el('div', { class: 'plans' }, el('div', { class: 'plan' }, el('b', {}, hours(plan.hours)), price(plan))), rateNote(),
+-      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, t('planRule'))),
++    return [title, priceRow(), rateNote(),
++      el('div', { class: 'act' }, el('button', { type: 'button', class: 'btn', disabled: !canRent(), onclick: rent }, t('rent')), el('p', {}, `${t('passNote')} ${t('planRule')}`)),
+       el('p', { class: 'fine' }, `${t('refundShort')} `, el('a', { href: '/rental-policy' }, t('policy')))].filter(Boolean);
+   }
+ 
++  /** Mục "Rental terms" của trang chủ: chỉ có nội dung, không có nút thuê. */
++  function termsPart() {
++    const priced = state.plans?.length > 0;
++    return [el('h2', {}, t('policy')), priced ? priceRow() : null, priced ? rateNote() : null, el('p', {}, t('termsHow')), el('p', {}, t('planRule')), el('p', {}, t('refundShort')),
++      el('p', {}, el('a', { href: '/rental-policy' }, t('fullTerms')))];
++  }
++
+   /** Phần 1: hướng dẫn, chỉ để đọc. Khung do code vẽ nên cạnh luôn thẳng ở cả hai ngôn ngữ. */
+   function guidePart() {
+     const steps = [1, 2, 3, 4].map((n) => [t(`guide${n}`), t(`guide${n}b`)]);
+@@ -232,7 +240,7 @@
+     if (!found.length) return say(state.prompts.length ? 'noMatch' : 'noPrompts');
+     return [head, el('div', { class: 'grid' }, ...rows.map((prompt) => el('button', { type: 'button', class: 'tile', title: prompt.title, onclick: () => select(prompt.id) },
+       el('span', { class: 'kind' }, topicName(prompt)), el('b', {}, prompt.title), el('span', { class: 'sum' }, prompt.summary),
+-      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'))))),
++      el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'), el('span', { class: 'go' }, t(open ? 'view' : 'viewRent')))))),
+       found.length > rows.length ? el('button', { type: 'button', class: 'more', onclick: () => { state.shown += ROWS * 2; renderOffer(); } }, t('loadMore')) : null].filter(Boolean);
+   }
+   const renderOffer = () => $('offer').replaceChildren(...offerPart());
+@@ -266,7 +274,7 @@
+     return [...head, el('h2', {}, t('preview')), el('pre', { class: 'body' }, state.detail ? item.preview || t('lockedNote') : t('loading')),
+       state.detail && item.preview ? el('p', { class: 'notice' }, t('lockedNote')) : null, isOpen() ? null : el('section', { class: 'buy' }, ...planPanel())];
+   }
+-  /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong planPanel nên mỗi trang đúng một nút. */
++  /** Hoặc trang đọc một prompt, hoặc trang chủ. Nút thuê chỉ có trong trang của từng prompt. */
+   function renderPage() {
+     const item = state.detail?.prompt || state.prompts.find((prompt) => prompt.id === state.id);
+     const alone = Boolean(item || state.blocked);
+@@ -281,13 +289,20 @@
+     $('guide').replaceChildren(...[notice(), ...guidePart()].filter(Boolean));
+     renderFilters();
+     renderOffer();
+-    $('buy').replaceChildren(...[...planPanel(), pastPart()].filter(Boolean));
++    $('rental-terms').replaceChildren(...[...termsPart(), pastPart()].filter(Boolean));
+   }
+ 
+   function render() { tick(); renderPage(); }
+ 
+   $('find').addEventListener('input', () => filter({ query: $('find').value }));
+   addEventListener('popstate', () => { void select(new URLSearchParams(location.search).get('p'), false); });
++  const toTerms = () => $('rental-terms').scrollIntoView();
++  $('toTerms').onclick = async (event) => {
++    event.preventDefault();
++    if (state.blocked) return;
++    if (state.id) await select(null);
++    toTerms();
++  };
+   const label = () => { $('find').placeholder = t('search'); };
+   $('lang').onclick = () => { window.SP.toggle(); label(); render(); };
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+@@ -320,7 +335,7 @@
+     } catch { state.failed = true; state.loaded = true; }
+     const wanted = params.get('p');
+     if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted, false);
+-    else render();
++    else { render(); if (location.hash === '#rental-terms') toTerms(); }
+     if (paid || state.rental?.pending) await (paid ? confirmPayment() : api('/rental/refresh', {}).then((data) => { setRental(data); return loadDetail(); }).then(render, () => {}));
+   }
+   void start();
+diff --git a/site/sp/common.js b/site/sp/common.js
+index 391153f..46cb6b5 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -21,6 +21,11 @@ window.SP = (() => {
+     allAccess: ['All-access 1h pass', 'Mở tất cả trong 1 giờ'],
+     showing: ['{n} of {m} prompts', '{n} trên {m} prompt'],
+     rent: ['Rent 1h', 'Thuê 1 giờ'],
++    viewRent: ['View and rent', 'Xem và thuê'],
++    view: ['Read', 'Đọc'],
++    passNote: ['This payment opens this prompt and every other one for 1 hour.', 'Lần thanh toán này mở prompt này và mọi prompt khác trong 1 giờ.'],
++    fullTerms: ['Read the full terms', 'Xem đầy đủ điều khoản'],
++    termsHow: ['To rent, open a prompt and press Rent 1h.', 'Muốn thuê, hãy mở một prompt rồi bấm Thuê 1 giờ.'],
+     oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
+     left: ['left', 'còn lại'],
+     locked: ['Locked', 'Đang khóa'],
+diff --git a/site/sp/home.css b/site/sp/home.css
+index d696787..0e614b2 100644
+--- a/site/sp/home.css
++++ b/site/sp/home.css
+@@ -37,12 +37,15 @@ html { scrollbar-gutter: stable; }
+ .tile .kind { overflow: hidden; color: #00661b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+ .tile b { display: -webkit-box; height: 44px; margin-top: 6px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+ .tile .sum { height: 20px; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+-.tile .tag { margin-top: auto; }
++.tile .tag { display: flex; margin-top: auto; }
++.tile .go { margin-left: auto; color: #007a21; font-weight: 600; }
+ .grid + .more { margin-top: 12px; border: 1px solid var(--line); }
+ .none { margin-top: 16px; }
+ 
+-/* Gói thuê: khối duy nhất có nút thuê. */
++/* .terms-part: điều khoản trên trang chủ, không có nút thuê. .buy trong trang đọc: khối có nút thuê. */
+ .buy { max-width: 760px; margin-top: 48px; }
++.terms-part { scroll-margin-top: 134px; }
++.terms-part > p { margin-top: 14px; }
+ .buy h2 { font-size: 22px; }
+ .plans { margin-top: 12px; border-top: 1px solid var(--line); }
+ .plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+@@ -85,7 +88,7 @@ html { scrollbar-gutter: stable; }
+ @media print { .secure, .mark, .reader .body { display: none !important; } }
+ 
+ @media (max-width: 1240px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .art.across { display: none; } .art.down { display: block; } }
+-@media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer { scroll-margin-top: 178px; } }
++@media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer, .terms-part { scroll-margin-top: 178px; } }
+ @media (max-width: 620px) {
+   .wrap { padding: 0 16px; }
+   .top .wrap { gap: 12px; }
+diff --git a/tests/superPrompt.test.mjs b/tests/superPrompt.test.mjs
+index 6228f2e..d49c965 100644
+--- a/tests/superPrompt.test.mjs
++++ b/tests/superPrompt.test.mjs
+@@ -50,7 +50,7 @@ function setup(t) {
+     }
+     if (pathname === '/v1/checkouts/' && init.method === 'POST') {
+       const id = `co-${number += 1}`;
+-      checkouts.set(id, { id, status: 'open', currency: JSON.parse(init.body).currency, product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
++      checkouts.set(id, { id, status: 'open', back: JSON.parse(init.body).success_url, currency: JSON.parse(init.body).currency, product_id: JSON.parse(init.body).products[0], url: `https://polar.sh/checkout/${id}` });
+       return Response.json(checkouts.get(id), { status: 201 });
+     }
+     return Response.json(checkouts.get(pathname.split('/').pop()) ?? {}, { status: 200 });
+@@ -234,7 +234,7 @@ test('trang tĩnh không chứa nội dung prompt và không có dữ liệu m
+   assert.doesNotMatch(css, /gradient|box-shadow: (?!none)|border-radius: (?!0)/);
+ });
+ 
+-test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, ở khối giá', () => {
++test('trang công khai không còn chọn giờ và chỉ có đúng một nút thuê, trong trang của từng prompt', () => {
+   const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
+   const [page, app] = [read('index.html'), read('sp/app.js')];
+   assert.doesNotMatch(page + app + read('sp/common.js'), /Choose time|Choose your time|Chọn giờ|Chọn thời gian|pickTime|type: 'radio'/);
+@@ -250,9 +250,24 @@ test('hướng dẫn không có nút thuê hay link; danh sách và khối giá
+   assert.ok(guide.length > 200);
+   assert.doesNotMatch(guide, /onclick|'button'|href|rent\b|checkout/);
+ const page = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+-  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="buy"'), 'thứ tự: hướng dẫn, lưới thẻ, gói thuê');
++  assert.ok(page.indexOf('id="guide"') < page.indexOf('id="offer"') && page.indexOf('id="offer"') < page.indexOf('id="rental-terms"'), 'thứ tự: hướng dẫn, lưới thẻ, điều khoản');
+   assert.doesNotMatch(page, /class="(?:app|side|list|nav)"/, 'không còn bố cục cột');
+   const { send } = setup(t);
+   const catalog = await send('/catalog');
+   for (const prompt of catalog.data.prompts) assert.deepEqual(Object.keys(prompt).sort(), ['id', 'summary', 'title', 'topic', 'topicEn', 'topicVi']);
+ });
++
++test('mục Rental terms không có nút thuê; thanh toán xong quay lại đúng prompt, địa chỉ lạ bị bỏ qua', async (t) => {
++  const read = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
++  const app = read('sp/app.js');
++  const terms = app.slice(app.indexOf('function termsPart()'), app.indexOf('/** Phần 1:'));
++  assert.match(terms, /refundShort/);
++  assert.doesNotMatch(terms, /'button'|onclick|t\('rent'\)|checkout|planPanel/);
++  assert.match(app, /\$\('rental-terms'\)\.replaceChildren\(\.\.\.\[\.\.\.termsPart\(\), pastPart\(\)\]/);
++  assert.match(read('index.html'), /href="\/#rental-terms"/);
++  const { send, checkouts } = setup(t);
++  const id = `p-${'a'.repeat(16)}`;
++  await send('/checkout', { body: { planId: PLAN, prompt: id } });
++  await send('/checkout', { body: { planId: PLAN, prompt: 'x&next=https://evil.com' } });
++  assert.deepEqual([...checkouts.values()].map((row) => row.back), [`${ORIGIN}/?p=${id}&checkout_id={CHECKOUT_ID}`, `${ORIGIN}/?checkout_id={CHECKOUT_ID}`]);
++});
+diff --git a/worker/superPrompt.ts b/worker/superPrompt.ts
+index c21c733..33b3042 100644
+--- a/worker/superPrompt.ts
++++ b/worker/superPrompt.ts
+@@ -304,8 +304,10 @@ async function openCheckout(env: SuperPromptEnv, db: Database, hash: string): Pr
+ }
+ 
+ async function checkout(request: Request, env: SuperPromptEnv, db: Database, origin: string): Promise<Response> {
+-  const body = (await request.json().catch(() => null)) as { planId?: unknown } | null;
++  const body = (await request.json().catch(() => null)) as { planId?: unknown; prompt?: unknown } | null;
+   const planId = typeof body?.planId === 'string' && UUID.test(body.planId) ? body.planId : '';
++  // Thanh toán xong thì quay lại đúng prompt vừa bấm thuê.
++  const back = typeof body?.prompt === 'string' && /^p-[0-9a-f]{16}$/.test(body.prompt) ? `p=${body.prompt}` : '';
+   const now = nowSec();
+   const known = sessionToken(request);
+   const knownHash = known ? await sha256(known) : null;
+@@ -325,8 +327,8 @@ async function checkout(request: Request, env: SuperPromptEnv, db: Database, ori
+       body: JSON.stringify({
+         products: [plan.id],
+         currency: plan.currency.toLowerCase(),
+-        success_url: `${origin}/?checkout_id={CHECKOUT_ID}`,
+-        return_url: `${origin}/`,
++        success_url: `${origin}/?${back ? `${back}&` : ''}checkout_id={CHECKOUT_ID}`,
++        return_url: `${origin}/${back ? `?${back}` : ''}`,
+         metadata: { app: 'super-prompt', rental_hours: plan.hours },
+       }),
+     });
+```
+
 ## [super-prompt-trang-co-ng-khai-mo-t-luo-ng-vo-i-l-20261225-072316-515b2e5] Super Prompt: trang công khai một luồng với lưới thẻ
 <!-- coding-task id=super-prompt-trang-co-ng-khai-mo-t-luo-ng-vo-i-l-20261225-072316-515b2e5 -->
 

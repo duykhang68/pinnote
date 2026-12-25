@@ -37,12 +37,15 @@ html { scrollbar-gutter: stable; }
 .tile .kind { overflow: hidden; color: #00661b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .tile b { display: -webkit-box; height: 44px; margin-top: 6px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tile .sum { height: 20px; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-.tile .tag { margin-top: auto; }
+.tile .tag { display: flex; margin-top: auto; }
+.tile .go { margin-left: auto; color: #007a21; font-weight: 600; }
 .grid + .more { margin-top: 12px; border: 1px solid var(--line); }
 .none { margin-top: 16px; }
 
-/* Gói thuê: khối duy nhất có nút thuê. */
+/* .terms-part: điều khoản trên trang chủ, không có nút thuê. .buy trong trang đọc: khối có nút thuê. */
 .buy { max-width: 760px; margin-top: 48px; }
+.terms-part { scroll-margin-top: 134px; }
+.terms-part > p { margin-top: 14px; }
 .buy h2 { font-size: 22px; }
 .plans { margin-top: 12px; border-top: 1px solid var(--line); }
 .plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
@@ -85,7 +88,7 @@ html { scrollbar-gutter: stable; }
 @media print { .secure, .mark, .reader .body { display: none !important; } }
 
 @media (max-width: 1240px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .art.across { display: none; } .art.down { display: block; } }
-@media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer { scroll-margin-top: 178px; } }
+@media (max-width: 940px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .strip .wrap { flex-wrap: wrap; align-content: center; gap: 8px; height: 104px; } .strip input { width: 100%; } .pills { flex: 1 0 100%; } .offer, .terms-part { scroll-margin-top: 178px; } }
 @media (max-width: 620px) {
   .wrap { padding: 0 16px; }
   .top .wrap { gap: 12px; }
