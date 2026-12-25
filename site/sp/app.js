@@ -14,7 +14,7 @@
   const WARN = 600;
   /** Số thẻ hiện trước, để khối giá bên dưới không bị đẩy xuống quá xa. Chia hết cho 1, 2, 3 và 4 cột. */
   const ROWS = 12;
-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS };
+  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS, total: null };
 
   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
   let mark = null;
@@ -171,10 +171,11 @@
   }
   function renderFilters() {
     const topics = new Map();
-    for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
+    // Mới có phần dựng sẵn trong HTML thì chưa biết số prompt của từng chủ đề.
+    if (state.total === null) for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
     const pill = (name, count, topic) => el('button', { type: 'button', 'aria-pressed': String(state.topic === topic), onclick: () => filter({ topic }) }, name, el('span', { class: 'count' }, String(count)));
     const left = $('topics').scrollLeft;
-    $('topics').replaceChildren(pill(t('all'), state.prompts.length, null), ...[...topics].map(([id, { name, count }]) => pill(name, count, id)));
+    $('topics').replaceChildren(pill(t('all'), state.total ?? state.prompts.length, null), ...[...topics].map(([id, { name, count }]) => pill(name, count, id)));
     $('topics').scrollLeft = left;
   }
 
@@ -220,7 +221,7 @@
   function offerPart() {
     const found = matches();
     const rows = found.slice(0, state.shown);
-    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), state.plans?.length ? el('span', { class: 'badge' }, t('perPrompt', { a: money(state.plans[0].amount, state.plans[0].currency) })) : null, found.length ? el('p', {}, t('showing', { n: rows.length, m: found.length })) : null);
+    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), state.plans?.length ? el('span', { class: 'badge' }, t('perPrompt', { a: money(state.plans[0].amount, state.plans[0].currency) })) : null, found.length ? el('p', {}, t('showing', { n: rows.length, m: state.total ?? found.length })) : null);
     const say = (key) => [head, el('p', { class: 'notice none' }, t(key))];
     if (state.failed) return say('loadFail');
     // Đang tải: giữ sẵn chỗ cho lưới để khối giá bên dưới không nhảy xuống khi dữ liệu về.
@@ -298,6 +299,9 @@
   addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; tick(); void sync(); } });
 
   async function start() {
+    // Danh sách đầu có sẵn trong HTML (worker/seo.ts). API không trả lời thì trang vẫn giữ phần này.
+    const boot = JSON.parse($('boot')?.textContent || 'null');
+    if (boot) Object.assign(state, { ...boot, loaded: true });
     window.SP.apply();
     label();
     render();
@@ -315,12 +319,13 @@
     }
     try {
       const [catalog, rental] = await Promise.all([api('/catalog'), api('/rental')]);
+      state.total = null;
       state.prompts = catalog.prompts;
       state.plans = catalog.plans;
       state.rate = catalog.rate;
       setRental(rental);
       state.loaded = true;
-    } catch { state.failed = true; state.loaded = true; }
+    } catch { state.failed = !boot; state.loaded = true; }
     const wanted = params.get('p');
     if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted, false);
     else { render(); if (location.hash === '#rental-terms') toTerms(); }

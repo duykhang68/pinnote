@@ -1,4 +1,14 @@
 User-agent: *
 Allow: /
+Allow: /korean-course
+Allow: /korean-course/*
+Allow: /rental-terms
+Allow: /rental-policy
+Allow: /assets/*
+Disallow: /api/
+Disallow: /account
+Disallow: /super-prompt-admin
+Disallow: /admin-*
+Disallow: /orangev2
 
 Sitemap: https://shday.app/sitemap.xml

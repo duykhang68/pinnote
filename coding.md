@@ -51,6 +51,739 @@ Generated verbatim from the working tree at HEAD after the route-tracking task. 
 ## Nội dung file nguyên văn / Verbatim file contents
 
 <!-- CODING-TASKS:START -->
+## [seo-ky-thua-t-sitemap-o-ng-robots-meta-va-json-l-20261225-094610-9477c9b] SEO kỹ thuật: sitemap động, robots, meta và JSON-LD dựng ở edge
+<!-- coding-task id=seo-ky-thua-t-sitemap-o-ng-robots-meta-va-json-l-20261225-094610-9477c9b -->
+
+- **Thời điểm ghi nhận:** 2026-12-25 09:46:10 GMT+7 (2026-12-25T02:46:10.426Z)
+- **HEAD lúc ghi:** `9477c9bd6a3a744aacc73661483f41528a69e295` · thay đổi đang ở working tree (chưa commit — diff của task này)
+- **Quy mô task:** 17 file · +415 / −31 dòng
+
+### Tóm tắt task / Task summary
+
+- **EN:** Technical SEO: live sitemap, robots, edge-rendered meta and JSON-LD
+- **VI:** Sitemap lấy từ D1, chỉ bài đang mở bán. Trang chủ và /korean-course/<slug> có sẵn title, mô tả, Open Graph, canonical, JSON-LD và phần xem trước trong HTML.
+- **EN:** Sitemap reads published lessons from D1. The homepage and /korean-course/<slug> ship title, description, Open Graph, canonical, JSON-LD and the preview in the HTML.
+
+### File thay đổi
+
+| Trạng thái | File | + | − |
+|---|---|---:|---:|
+| M | `architecture.md` | 4 | 4 |
+| M | `package.json` | 1 | 1 |
+| M | `scripts/build-cloudflare-pages.mjs` | 1 | 1 |
+| M | `site/index.html` | 11 | 0 |
+| M | `site/robots.txt` | 10 | 0 |
+| D | `site/sitemap.xml` | 0 | 7 |
+| M | `site/sp/app.js` | 10 | 5 |
+| M | `site/sp/common.js` | 9 | 0 |
+| M | `site/sp/home.css` | 3 | 1 |
+| M | `site/sp/korean.js` | 25 | 7 |
+| A | `site/sp/og-home.png` | binary | binary |
+| A | `site/sp/og-korean.png` | binary | binary |
+| A | `tests/seo.test.mjs` | 119 | 0 |
+| M | `worker/architecture.generated.ts` | 4 | 4 |
+| M | `worker/gateway.ts` | 5 | 0 |
+| M | `worker/koreanLessons.ts` | 1 | 1 |
+| A | `worker/seo.ts` | 212 | 0 |
+
+### Nội dung code nguyên văn của task
+
+````diff
+diff --git a/architecture.md b/architecture.md
+index 19bbda5..8455efa 100644
+--- a/architecture.md
++++ b/architecture.md
+@@ -3,11 +3,11 @@
+ 
+ # PinNote Architecture Sitemap (Living ASCII)
+ 
+-Last Synced At: 2026-12-25T02:37:45.920Z
++Last Synced At: 2026-12-25T02:45:06.770Z
+ Sync Mode: MANUAL
+-Commit SHA: 14bd388d26b5
++Commit SHA: 9477c9bd6a3a
+ Scope: LOCAL + GLOBAL
+-Content Hash: 335737744e6c4ba2
++Content Hash: 06cc5bc3d685cf11
+ 
+ ## ASCII Sitemap
+ 
+@@ -234,5 +234,5 @@ Repository scripts
+   super-prompt:sync = node scripts/super-prompt-sync.mjs
+   test:admin-only = node --test tests/adminOnly.test.mjs
+   test:license = node --test tests/vkeyLicense.test.mjs
+-  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs
++  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs tests/seo.test.mjs
+ ```
+diff --git a/package.json b/package.json
+index 8ceca98..739ab3b 100644
+--- a/package.json
++++ b/package.json
+@@ -28,7 +28,7 @@
+     "aiblog:deploy": "cd aiblog && node build.mjs && wrangler deploy",
+     "test:license": "node --test tests/vkeyLicense.test.mjs",
+     "test:admin-only": "node --test tests/adminOnly.test.mjs",
+-    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs",
++    "test:super-prompt": "node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs tests/seo.test.mjs",
+     "super-prompt:sync": "node scripts/super-prompt-sync.mjs"
+   },
+   "dependencies": {
+diff --git a/scripts/build-cloudflare-pages.mjs b/scripts/build-cloudflare-pages.mjs
+index 2ae6cef..f779529 100644
+--- a/scripts/build-cloudflare-pages.mjs
++++ b/scripts/build-cloudflare-pages.mjs
+@@ -225,7 +225,7 @@ console.log(`[cloudflare-pages] OK — base=${BASE} (index.html + _redirects SPA
+ // Final layout: dist/site = new public content, dist/admin-only = PinNote SPA.
+ if (BASE === ADMIN_BASE) {
+   const site = path.join(root, 'site');
+-  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sitemap.xml', 'sw.js', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'sp/refunds.js', 'korean-course.html', 'sp/korean.js', 'sp/korean.css', 'sp/korean-admin.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
++  for (const name of ['index.html', 'super-prompt-admin.html', 'super-prompt-admin/sync-report.html', '404.html', 'robots.txt', 'sw.js', 'sp/og-home.png', 'sp/og-korean.png', 'sp/app.css', 'sp/home.css', 'sp/common.js', 'sp/app.js', 'sp/guard.js', 'sp/beacon.js', 'sp/policy.js', 'rental-policy.html', 'refund-request.html', 'sp/refund.js', 'account.html', 'sp/account.js', 'sp/access.js', 'sp/usage.js', 'sp/codes.js', 'sp/refunds.js', 'korean-course.html', 'sp/korean.js', 'sp/korean.css', 'sp/korean-admin.js', 'sp/admin.js', 'sp/admin.css', 'sp/admin-common.js', 'sp/report.js', 'sp/login.html']) {
+     if (!existsSync(path.join(site, name))) {
+       console.error(`[cloudflare-pages] thiếu site/${name}`);
+       process.exit(1);
+diff --git a/site/index.html b/site/index.html
+index 9ed2722..597923b 100644
+--- a/site/index.html
++++ b/site/index.html
+@@ -35,6 +35,17 @@
+     <section id="guide"></section>
+     <section class="offer" id="offer"></section>
+     <section class="buy terms-part" id="rental-terms"></section>
++    <section class="buy terms-part faq">
++      <h2 data-t="faq">Common questions</h2>
++      <h3 data-t="faq1">What does one payment open?</h3>
++      <p data-t="faq1b">The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.</p>
++      <h3 data-t="faq2">Can I get a refund?</h3>
++      <p data-t="faq2b">Access opens as soon as you pay, so time already viewed is not refunded. We review a refund when a fault on our side stopped you from reading, or when you were charged twice.</p>
++      <h3 data-t="faq3">Do I need an account?</h3>
++      <p data-t="faq3b">No. You can read previews and rent without an account.</p>
++      <h3 data-t="faq4">How often is the list updated?</h3>
++      <p data-t="faq4b">In real time. A prompt appears here as soon as it is approved.</p>
++    </section>
+   </main>
+   <article class="reader wrap" id="reader" hidden></article>
+   <div class="mark" id="mark" aria-hidden="true" hidden></div>
+diff --git a/site/robots.txt b/site/robots.txt
+index e611815..9c2581f 100644
+--- a/site/robots.txt
++++ b/site/robots.txt
+@@ -1,4 +1,14 @@
+ User-agent: *
+ Allow: /
++Allow: /korean-course
++Allow: /korean-course/*
++Allow: /rental-terms
++Allow: /rental-policy
++Allow: /assets/*
++Disallow: /api/
++Disallow: /account
++Disallow: /super-prompt-admin
++Disallow: /admin-*
++Disallow: /orangev2
+ 
+ Sitemap: https://shday.app/sitemap.xml
+diff --git a/site/sitemap.xml b/site/sitemap.xml
+deleted file mode 100644
+index b1d3547..0000000
+--- a/site/sitemap.xml
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<?xml version="1.0" encoding="UTF-8"?>
+-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+-  <url><loc>https://shday.app/</loc></url>
+-  <url><loc>https://shday.app/rental-policy</loc></url>
+-  <url><loc>https://shday.app/refund-request</loc></url>
+-  <url><loc>https://shday.app/korean-course</loc></url>
+-</urlset>
+diff --git a/site/sp/app.js b/site/sp/app.js
+index 610d3d3..1768a5c 100644
+--- a/site/sp/app.js
++++ b/site/sp/app.js
+@@ -14,7 +14,7 @@
+   const WARN = 600;
+   /** Số thẻ hiện trước, để khối giá bên dưới không bị đẩy xuống quá xa. Chia hết cho 1, 2, 3 và 4 cột. */
+   const ROWS = 12;
+-  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS };
++  const state = { prompts: [], plans: null, rate: null, loaded: false, failed: false, topic: null, id: null, detail: null, rental: null, notice: null, busy: false, blocked: null, query: '', shown: ROWS, total: null };
+ 
+   // --- Giờ còn lại: lấy mốc từ server, chỉ đếm khoảng đã trôi ở máy khách. ---
+   let mark = null;
+@@ -171,10 +171,11 @@
+   }
+   function renderFilters() {
+     const topics = new Map();
+-    for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
++    // Mới có phần dựng sẵn trong HTML thì chưa biết số prompt của từng chủ đề.
++    if (state.total === null) for (const prompt of state.prompts) topics.set(prompt.topic, { name: topicName(prompt), count: (topics.get(prompt.topic)?.count || 0) + 1 });
+     const pill = (name, count, topic) => el('button', { type: 'button', 'aria-pressed': String(state.topic === topic), onclick: () => filter({ topic }) }, name, el('span', { class: 'count' }, String(count)));
+     const left = $('topics').scrollLeft;
+-    $('topics').replaceChildren(pill(t('all'), state.prompts.length, null), ...[...topics].map(([id, { name, count }]) => pill(name, count, id)));
++    $('topics').replaceChildren(pill(t('all'), state.total ?? state.prompts.length, null), ...[...topics].map(([id, { name, count }]) => pill(name, count, id)));
+     $('topics').scrollLeft = left;
+   }
+ 
+@@ -220,7 +221,7 @@
+   function offerPart() {
+     const found = matches();
+     const rows = found.slice(0, state.shown);
+-    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), state.plans?.length ? el('span', { class: 'badge' }, t('perPrompt', { a: money(state.plans[0].amount, state.plans[0].currency) })) : null, found.length ? el('p', {}, t('showing', { n: rows.length, m: found.length })) : null);
++    const head = el('div', { class: 'offer-head' }, el('h2', {}, t('forRent')), state.plans?.length ? el('span', { class: 'badge' }, t('perPrompt', { a: money(state.plans[0].amount, state.plans[0].currency) })) : null, found.length ? el('p', {}, t('showing', { n: rows.length, m: state.total ?? found.length })) : null);
+     const say = (key) => [head, el('p', { class: 'notice none' }, t(key))];
+     if (state.failed) return say('loadFail');
+     // Đang tải: giữ sẵn chỗ cho lưới để khối giá bên dưới không nhảy xuống khi dữ liệu về.
+@@ -298,6 +299,9 @@
+   addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; tick(); void sync(); } });
+ 
+   async function start() {
++    // Danh sách đầu có sẵn trong HTML (worker/seo.ts). API không trả lời thì trang vẫn giữ phần này.
++    const boot = JSON.parse($('boot')?.textContent || 'null');
++    if (boot) Object.assign(state, { ...boot, loaded: true });
+     window.SP.apply();
+     label();
+     render();
+@@ -315,12 +319,13 @@
+     }
+     try {
+       const [catalog, rental] = await Promise.all([api('/catalog'), api('/rental')]);
++      state.total = null;
+       state.prompts = catalog.prompts;
+       state.plans = catalog.plans;
+       state.rate = catalog.rate;
+       setRental(rental);
+       state.loaded = true;
+-    } catch { state.failed = true; state.loaded = true; }
++    } catch { state.failed = !boot; state.loaded = true; }
+     const wanted = params.get('p');
+     if (state.prompts.some((prompt) => prompt.id === wanted)) await select(wanted, false);
+     else { render(); if (location.hash === '#rental-terms') toTerms(); }
+diff --git a/site/sp/common.js b/site/sp/common.js
+index c81bf7a..ba556fd 100644
+--- a/site/sp/common.js
++++ b/site/sp/common.js
+@@ -24,6 +24,15 @@ window.SP = (() => {
+     view: ['Read', 'Đọc'],
+     passNote: ['This payment opens only this prompt for 1 hour.', 'Lần thanh toán này chỉ mở đúng prompt này trong 1 giờ.'],
+     fullTerms: ['Read the full terms', 'Xem đầy đủ điều khoản'],
++    faq: ['Common questions', 'Câu hỏi thường gặp'],
++    faq1: ['What does one payment open?', 'Một lần trả mở được gì?'],
++    faq1b: ['The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.', 'Đúng một prompt bạn chọn, trong 1 giờ, trên trình duyệt đã thanh toán. Đồng hồ chạy khi đã nhận thanh toán.'],
++    faq2: ['Can I get a refund?', 'Có được hoàn tiền không?'],
++    faq2b: ['Access opens as soon as you pay, so time already viewed is not refunded. We review a refund when a fault on our side stopped you from reading, or when you were charged twice.', 'Quyền xem mở ngay khi trả tiền nên không hoàn tiền theo thời gian đã xem. Chúng tôi xét hoàn tiền khi lỗi từ phía hệ thống khiến bạn không đọc được, hoặc khi bạn bị trừ tiền hai lần.'],
++    faq3: ['Do I need an account?', 'Có cần tài khoản không?'],
++    faq3b: ['No. You can read previews and rent without an account.', 'Không. Bạn xem trước và thuê được mà không cần tài khoản.'],
++    faq4: ['How often is the list updated?', 'Danh sách cập nhật khi nào?'],
++    faq4b: ['In real time. A prompt appears here as soon as it is approved.', 'Theo thời gian thực. Prompt được duyệt là hiện ở đây ngay.'],
+     termsHow: ['Each payment opens one prompt for 1 hour. To rent, open the prompt you want and press Rent 1h.', 'Mỗi lần trả mở một prompt trong 1 giờ. Muốn thuê, hãy mở đúng prompt cần đọc rồi bấm Thuê 1 giờ.'],
+     oneHour: ['1-hour rental', 'Gói thuê 1 giờ'],
+     left: ['left', 'còn lại'],
+diff --git a/site/sp/home.css b/site/sp/home.css
+index 15d9fb3..82e7d1d 100644
+--- a/site/sp/home.css
++++ b/site/sp/home.css
+@@ -30,7 +30,7 @@ html { scrollbar-gutter: stable; }
+ .offer-head p { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+ .badge { flex: none; padding: 0 8px; background: var(--select); color: #00661b; font-size: 13px; line-height: 24px; white-space: nowrap; }
+ .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+-.tile { display: flex; flex-direction: column; width: 100%; height: 172px; padding: 16px; border: 1px solid var(--line); background: var(--bg); text-align: left; }
++.tile { display: flex; flex-direction: column; width: 100%; color: inherit; text-decoration: none; height: 172px; padding: 16px; border: 1px solid var(--line); background: var(--bg); text-align: left; }
+ .tile.wait { background: var(--side); }
+ .tile:hover { border-color: #b8b8b8; background: #fafafa; }
+ .tile > span { min-width: 0; }
+@@ -46,6 +46,8 @@ html { scrollbar-gutter: stable; }
+ .buy { max-width: 760px; margin-top: 48px; }
+ .terms-part { scroll-margin-top: 134px; }
+ .terms-part > p { margin-top: 14px; }
++.faq h3 { margin-top: 20px; font-size: 16px; }
++.faq h3 + p { margin-top: 6px; }
+ .buy h2 { font-size: 22px; }
+ .plans { margin-top: 12px; border-top: 1px solid var(--line); }
+ .plan { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+diff --git a/site/sp/korean.js b/site/sp/korean.js
+index 64a9447..5e93298 100644
+--- a/site/sp/korean.js
++++ b/site/sp/korean.js
+@@ -3,6 +3,10 @@
+   const { t, el, hours, money, clock, markdown } = window.SP;
+   const $ = (id) => document.getElementById(id);
+   const WARN = 600;
++  const PAGE = '/korean-course';
++  /** Địa chỉ của bài là /korean-course/<slug>. Link cũ và link quay về từ Polar dùng ?l=<slug>. */
++  const urlOf = (slug) => (slug ? `${PAGE}/${encodeURIComponent(slug)}` : PAGE);
++  const slugHere = () => /^\/korean-course\/([a-z0-9-]+)$/.exec(location.pathname)?.[1] ?? new URLSearchParams(location.search).get('l');
+   const state = { lessons: [], loaded: false, failed: false, slug: null, detail: null, notice: null, busy: false, blocked: null };
+   const api = (path, body) => window.SP.api(path, body, '/api/korean').catch((error) => {
+     if (error.message === 'DRM_BLOCKED') { Object.assign(state, { blocked: error.data, detail: null, lessons: [], notice: null }); render(); }
+@@ -80,11 +84,14 @@
+     render();
+   }
+ 
++  /** Tiêu đề tab giống tiêu đề server ghi trong HTML. */
++  const name = () => { const lesson = lessonOf(state.slug); document.title = lesson ? `${lesson.title} | Khóa tiếng Hàn` : 'Korean course | Super Prompt'; };
+   let place = 0;
+   async function select(slug, push = true) {
+     if (slug && !state.slug) place = scrollY;
+     Object.assign(state, { slug, detail: null, notice: null });
+-    if (push) history.pushState(null, '', slug ? `?l=${slug}` : location.pathname);
++    if (push) history.pushState(null, '', urlOf(slug));
++    name();
+     render();
+     scrollTo(0, slug ? 0 : place);
+     if (slug) await loadDetail();
+@@ -140,7 +147,8 @@
+ 
+   function tile(lesson) {
+     const open = isOpen(lesson.slug);
+-    return el('button', { type: 'button', class: 'tile', title: lesson.title, onclick: () => select(lesson.slug) },
++    const go = (event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); void select(lesson.slug); };
++    return el('a', { class: 'tile', href: urlOf(lesson.slug), title: lesson.title, onclick: go },
+       el('span', { class: 'kind' }, label(lesson)), el('b', {}, lesson.title), el('span', { class: 'sum' }, lesson.summary),
+       el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'), el('span', { class: 'cost' }, price(lesson)), el('span', { class: 'go' }, t(open ? 'krRead' : 'krView'))));
+   }
+@@ -176,23 +184,33 @@
+   }
+ 
+   $('lang').onclick = () => { window.SP.toggle(); render(); };
+-  addEventListener('popstate', () => { void select(new URLSearchParams(location.search).get('l'), false); });
++  addEventListener('popstate', () => { void select(slugHere(), false); });
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
+   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
+   addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; void sync(); } });
+ 
+   async function start() {
++    // Phần xem trước có sẵn trong HTML (worker/seo.ts). API không trả lời thì trang vẫn giữ phần này.
++    const boot = JSON.parse($('boot')?.textContent || 'null');
++    const wanted = slugHere();
++    if (boot) Object.assign(state, { lessons: boot, loaded: true });
++    if (lessonOf(wanted)) state.slug = wanted;
+     window.SP.apply();
+     render();
+     setInterval(tick, 250);
+     setInterval(() => guard.stamp(state.detail?.mark), 15_000);
+     setInterval(() => { if (openNow.size) void sync(); }, 30_000);
+     const params = new URLSearchParams(location.search);
+-    const wanted = params.get('l');
+-    if (params.has('checkout_id')) history.replaceState(null, '', wanted ? `?l=${encodeURIComponent(wanted)}` : location.pathname);
+-    try { take(await api('/lessons')); } catch { state.failed = true; }
++    if (params.has('checkout_id')) history.replaceState(null, '', urlOf(wanted));
++    try { take(await api('/lessons')); } catch {
++      Object.assign(state, { failed: !boot, loaded: true });
++      // Vừa trả tiền xong thì vẫn phải hỏi tiếp tới khi bài được mở.
++      if (!state.slug || !params.has('checkout_id')) { render(); return; }
++    }
+     state.loaded = true;
+-    if (lessonOf(wanted)) await select(wanted, false); else render();
++    if (!lessonOf(wanted)) { state.slug = null; render(); }
++    else if (state.slug) { render(); await loadDetail(); } else await select(wanted, false);
++    if (state.slug && location.search) { history.replaceState(null, '', urlOf(state.slug)); name(); }
+     if (state.slug && (params.has('checkout_id') || lessonOf(state.slug)?.pending) && !isOpen(state.slug)) await (params.has('checkout_id') ? confirmPayment() : api('/refresh', {}).then(async (data) => { take(data); if (isOpen(state.slug)) await loadDetail(); render(); }, () => {}));
+   }
+   void start();
+diff --git a/site/sp/og-home.png b/site/sp/og-home.png
+new file mode 100644
+index 0000000..0c8ee96
+Binary files /dev/null and b/site/sp/og-home.png differ
+diff --git a/site/sp/og-korean.png b/site/sp/og-korean.png
+new file mode 100644
+index 0000000..3f9c955
+Binary files /dev/null and b/site/sp/og-korean.png differ
+diff --git a/tests/seo.test.mjs b/tests/seo.test.mjs
+new file mode 100644
+index 0000000..6bcb02b
+--- /dev/null
++++ b/tests/seo.test.mjs
+@@ -0,0 +1,119 @@
++import assert from 'node:assert/strict';
++import { readFileSync, readdirSync } from 'node:fs';
++import { DatabaseSync } from 'node:sqlite';
++import test from 'node:test';
++import { build } from 'esbuild';
++
++// Chạy qua cổng thật với D1 trong bộ nhớ và đúng các file trong site/.
++const ORIGIN = 'https://shday.app';
++const SECRET = 'NOI-DUNG-TRA-PHI';
++const site = (name) => readFileSync(new URL(`../site/${name}`, import.meta.url), 'utf8');
++const bundle = (await build({ entryPoints: [new URL('../worker/gateway.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', target: 'es2022', logLevel: 'silent' })).outputFiles[0].text;
++const FILES = { '/site/': 'index.html', '/site/korean-course': 'korean-course.html', '/404': '404.html' };
++const unescape = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
++
++async function setup(t, { polar = 50000 } = {}) {
++  t.mock.method(console, 'error', () => {});
++  t.mock.method(globalThis, 'fetch', async () => (polar ? Response.json({ items: [{ id: 'plan', name: '1 hour', metadata: { app: 'super-prompt', rental_hours: 1 }, prices: [{ amount_type: 'fixed', price_amount: polar, price_currency: 'vnd' }] }] }) : new Response('{}', { status: 503 })));
++  const sqlite = new DatabaseSync(':memory:');
++  for (const name of readdirSync(new URL('../migrations/', import.meta.url)).filter((file) => /^00(?:19|20|31|33)_super_prompt/.test(file)).sort()) sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
++  sqlite.exec("INSERT INTO prompt_sources (id, label, kind, locator_hash) VALUES ('general', 'Chung', 'prompts', 'x')");
++  const prompt = sqlite.prepare(`INSERT INTO prompts (id, source_id, topic_id, title, summary, preview_text, sanitized_body, source_hash, risk_level, publish_status, created_at, updated_at) VALUES (?, 'general', 'ui', ?, ?, 'x', ?, ?, 'low', ?, 1, ?)`);
++  prompt.run('a', 'Prompt <A> $& "x"', '</script><b>Tóm tắt', SECRET, 'a'.repeat(64), 'approved', 1_790_000_000);
++  prompt.run('b', 'Chờ duyệt', 'ẩn', SECRET, 'b'.repeat(64), 'review_required', 1_799_999_999);
++  const lesson = sqlite.prepare(`INSERT INTO korean_lessons (lesson_id, slug, title, level, topic, summary_preview, content_markdown, price_vnd, polar_product_id, status, sync_status, position, updated_at) VALUES (?, ?, ?, 'TOPIK 1', 'Nhập môn', ?, ?, 200000, ?, ?, 'synced', ?, ?)`);
++  lesson.run('KR-1', 'bai-1', 'Bài 1: "Hangul" & <한글>', 'Tóm tắt $1 </script><img src=x>', SECRET, 'p1', 'published', 1, 1_795_000_000);
++  lesson.run('KR-2', 'bai-2', 'Bài nháp', 'Tóm tắt nháp', SECRET, 'p2', 'draft', 2, 1_796_000_000);
++  lesson.run('KR-3', 'bai-3', 'Bài đã gỡ', 'Tóm tắt gỡ', SECRET, 'p3', 'archived', 3, 1_797_000_000);
++  const statement = (sql, values = []) => ({ bind: (...next) => statement(sql, next), first: async () => sqlite.prepare(sql).get(...values) ?? null, all: async () => ({ results: sqlite.prepare(sql).all(...values) }), run: async () => sqlite.prepare(sql).run(...values) });
++  const mode = { down: false };
++  const env = { PINNOTE_DB: { prepare: (sql) => { if (mode.down) throw new Error('D1'); return statement(sql); } }, POLAR_ACCESS_TOKEN: 'x', POLAR_ENV: 'production',
++    ASSETS: { fetch: async (request) => { const name = FILES[new URL(request.url).pathname]; return name ? new Response(site(name), { headers: { 'content-type': 'text/html; charset=utf-8', etag: '"tinh"', 'content-security-policy': "script-src 'self'" } }) : new Response('', { status: 404 }); } } };
++  const { default: worker } = await import(`data:text/javascript;base64,${Buffer.from(`${bundle}\n//${Math.random()}`).toString('base64')}`);
++  const get = async (path, method = 'GET') => { const res = await worker.fetch(new Request(ORIGIN + path, { method }), env, {}); return { status: res.status, headers: res.headers, text: await res.text() }; };
++  return { get, mode, sqlite };
++}
++const one = (html, pattern) => { const found = [...html.matchAll(pattern)]; assert.equal(found.length, 1, String(pattern)); return unescape(found[0][1]); };
++const headOf = (html) => ({
++  title: one(html, /<title>([^<]*)<\/title>/g), description: one(html, /<meta name="description" content="([^"]*)">/g), canonical: one(html, /<link rel="canonical" href="([^"]*)">/g),
++  og: Object.fromEntries([...html.matchAll(/<meta property="(og:[^"]+)" content="([^"]*)">/g)].map(([, key, value]) => [key, unescape(value)])),
++  ld: JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]),
++});
++
++test('sitemap: trang công khai và bài published, lastmod theo updated_at; Publish và Archive có hiệu lực ngay', async (t) => {
++  const { get, sqlite } = await setup(t);
++  const read = async () => { const res = await get('/sitemap.xml'); return { ...res, urls: [...res.text.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?<\/url>/g)].map(([, loc, at]) => [loc.slice(ORIGIN.length), at]) }; };
++  const first = await read();
++  assert.deepEqual([first.status, first.headers.get('content-type'), first.headers.get('cache-control')], [200, 'application/xml; charset=utf-8', 'public, max-age=0, must-revalidate']);
++  assert.ok(first.text.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
++  const at = (sec) => new Date(sec * 1000).toISOString();
++  assert.deepEqual(first.urls, [['/', at(1_790_000_000)], ['/korean-course', at(1_795_000_000)], ['/rental-policy', undefined], ['/refund-request', undefined], ['/korean-course/bai-1', at(1_795_000_000)]]);
++  sqlite.exec("UPDATE korean_lessons SET status = 'published' WHERE slug = 'bai-2'; UPDATE korean_lessons SET status = 'archived' WHERE slug = 'bai-1'");
++  assert.deepEqual((await read()).urls.slice(4), [['/korean-course/bai-2', at(1_796_000_000)]]);
++});
++
++test('D1 lỗi: sitemap và trang bài báo 503, trang chủ vẫn mở bằng bản tĩnh', async (t) => {
++  const { get, mode } = await setup(t);
++  mode.down = true;
++  assert.deepEqual([(await get('/sitemap.xml')).status, (await get('/korean-course/bai-1')).status], [503, 503]);
++  const home = await get('/');
++  assert.deepEqual([home.status, home.text], [200, site('index.html')]);
++});
++
++test('trang chủ: meta, giá, JSON-LD khớp dữ liệu thật; FAQ có thật trên trang ở cả hai ngôn ngữ', async (t) => {
++  const { get } = await setup(t);
++  const { status, headers, text } = await get('/');
++  const { title, description, canonical, og, ld } = headOf(text);
++  assert.deepEqual([status, canonical, og['og:url'], og['og:title'], og['og:description']], [200, `${ORIGIN}/`, `${ORIGIN}/`, title, description]);
++  assert.match(title, /prompt thực chiến, 50\.000 VND \/ 1 giờ/);
++  assert.match(description, /^Kho 1 prompt thực chiến, cập nhật theo thời gian thực\. Thuê 1 giờ giá 50\.000 VND, .*hoàn tiền rõ ràng\.$/);
++  assert.deepEqual([headers.get('etag'), headers.get('content-security-policy')], [null, "script-src 'self'"]);
++  const [app, faq] = ld['@graph'];
++  assert.deepEqual([app['@type'], app.offers['@type'], app.offers.price, app.offers.priceCurrency, faq['@type'], faq.mainEntity.length], ['SoftwareApplication', 'Offer', '50000', 'VND', 'FAQPage', 4]);
++  const words = site('sp/common.js');
++  for (const { name, acceptedAnswer } of faq.mainEntity) for (const line of [name, acceptedAnswer.text]) {
++    assert.ok(text.includes(`>${line}</`), line);
++    assert.match(words, new RegExp(`\\['${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}', '[^']+'\\]`));
++  }
++  assert.ok(text.includes('<b>Prompt &lt;A&gt; $&amp; &quot;x&quot;</b>') && !text.includes('Chờ duyệt') && !text.includes(SECRET));
++  const boot = JSON.parse(text.match(/<script type="application\/json" id="boot">(.*?)<\/script>/s)[1]);
++  assert.deepEqual([boot.total, boot.prompts.map(({ id }) => id), boot.plans[0].amount], [1, ['a'], 50000]);
++});
++
++test('Polar không trả lời thì trang chủ không ghi giá, không đoán', async (t) => {
++  const { get } = await setup(t, { polar: 0 });
++  const { title, description, ld } = headOf((await get('/')).text);
++  assert.ok(!/VND/.test(title + description) && !('offers' in ld['@graph'][0]));
++});
++
++test('trang bài học: Course, Offer 200000 VND, xem trước có trong HTML, không lộ nội dung trả phí', async (t) => {
++  const { get } = await setup(t);
++  const { status, text } = await get('/korean-course/bai-1');
++  const { title, description, canonical, og, ld } = headOf(text);
++  const url = `${ORIGIN}/korean-course/bai-1`;
++  assert.deepEqual([status, title, canonical, og['og:url']], [200, 'Bài 1: "Hangul" & <한글> | Khóa tiếng Hàn', url, url]);
++  assert.match(description, /^Tóm tắt \$1 .* Thuê 1 giờ giá 200\.000 VND\.$/);
++  assert.deepEqual([ld['@type'], ld.isAccessibleForFree, ld.educationalLevel, ld.about, ld.dateModified, ld.offers.price, ld.offers.priceCurrency, ld.offers.availability],
++    ['Course', false, 'TOPIK 1', 'Nhập môn', new Date(1_795_000_000_000).toISOString(), '200000', 'VND', 'https://schema.org/InStock']);
++  assert.ok(text.includes('<p class="body">Tóm tắt $1 &lt;/script&gt;&lt;img src=x&gt;</p>'));
++  assert.ok(!text.includes(SECRET) && !text.includes('<img') && !text.includes('Tóm tắt nháp'));
++  assert.equal((await get('/korean-course/bai-1', 'HEAD')).text, '');
++  const list = await get('/korean-course');
++  assert.ok(list.status === 200 && list.text.includes('href="/korean-course/bai-1"') && !list.text.includes('bai-2') && !list.text.includes(SECRET));
++});
++
++test('bài nháp, bài đã gỡ và địa chỉ sai đều 404 giống nhau, noindex; dấu / cuối chuyển hướng', async (t) => {
++  const { get } = await setup(t);
++  const [draft, archived, wrong, bad] = await Promise.all(['bai-2', 'bai-3', 'khong-co', 'BAI-1'].map((slug) => get(`/korean-course/${slug}`)));
++  for (const res of [draft, archived, wrong, bad]) assert.deepEqual([res.status, res.headers.get('x-robots-tag'), res.text === draft.text], [404, 'noindex', true]);
++  assert.ok(!/Bài nháp|Bài đã gỡ/.test(draft.text) && !draft.text.includes(SECRET));
++  const slash = await get('/korean-course/bai-1/');
++  assert.deepEqual([slash.status, slash.headers.get('location')], [308, '/korean-course/bai-1']);
++});
++
++test('robots.txt đúng luật và trỏ tới sitemap', () => {
++  const lines = site('robots.txt').trim().split('\n');
++  for (const path of ['/', '/korean-course', '/korean-course/*', '/rental-terms', '/assets/*']) assert.ok(lines.includes(`Allow: ${path}`), path);
++  assert.deepEqual(lines.filter((line) => line.startsWith('Disallow')).map((line) => line.slice(10)), ['/api/', '/account', '/super-prompt-admin', '/admin-*', '/orangev2']);
++  assert.equal(lines.at(-1), `Sitemap: ${ORIGIN}/sitemap.xml`);
++});
+diff --git a/worker/architecture.generated.ts b/worker/architecture.generated.ts
+index 7ac8caf..8fc64c3 100644
+--- a/worker/architecture.generated.ts
++++ b/worker/architecture.generated.ts
+@@ -1,8 +1,8 @@
+ // AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand.
+ export const ARCHITECTURE_META = {
+-  "generatedAt": "2026-12-25T02:37:45.920Z",
++  "generatedAt": "2026-12-25T02:45:06.770Z",
+   "syncMode": "MANUAL",
+-  "commitSha": "14bd388d26b5",
+-  "contentHash": "335737744e6c4ba2"
++  "commitSha": "9477c9bd6a3a",
++  "contentHash": "06cc5bc3d685cf11"
+ } as const;
+-export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:37:45.920Z\nSync Mode: MANUAL\nCommit SHA: 14bd388d26b5\nScope: LOCAL + GLOBAL\nContent Hash: 335737744e6c4ba2\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs\n```\n";
++export const ARCHITECTURE_MARKDOWN = "<!-- AUTO-GENERATED by scripts/sync-architecture.mjs — do not edit by hand. -->\n<!-- Run `npm run arch:sync` after adding/renaming routes, tables, buckets or integrations. -->\n\n# PinNote Architecture Sitemap (Living ASCII)\n\nLast Synced At: 2026-12-25T02:45:06.770Z\nSync Mode: MANUAL\nCommit SHA: 9477c9bd6a3a\nScope: LOCAL + GLOBAL\nContent Hash: 06cc5bc3d685cf11\n\n## ASCII Sitemap\n\n```text\nshday.app — living architecture sitemap\n=======================================\n\nPublic frontend routes\n----------------------\n  /                                  tab=home\n  /auth                              tab=auth\n  /backup                            tab=backup\n  /blog                              tab=blog\n  /branding-identity                 tab=branding\n  /changelog                         tab=changelog\n  /checkout                          tab=checkout\n  /chrome-extension                  tab=extension\n  /developers                        tab=api\n  /extension-welcome                 tab=extension-welcome\n  /features/iphone-duo-tablet        tab=features\n  /finpocket                         tab=finpocket\n  /focus                             tab=focus\n  /guides                            tab=guides\n  /hsbc-sao-ke                       tab=netlog-v2\n  /inner-peace                       tab=inner-peace\n  /pet-club                          tab=pet-club\n  /pinnote                           tab=notes\n  /pricing                           tab=pro\n  /templates                         tab=templates\n  /themes                            tab=themes\n  /user-guide                        tab=user-guide\n  /word-break/labubu                 tab=game\n\nAdmin-only routes\n-----------------\n  /admin                             Admin Zone entry (SSO + isAdmin)\n  /partner-report                    slug → /partner-report/<slug>\n  /admin/ad-spots\n  /admin/ads\n  /admin/api\n  /admin/api/analytics\n  /admin/api/architecture\n  /admin/api/audit\n  /admin/api/i18n\n  /admin/api/route-tracking\n  /admin/api/seo-insights\n  /admin/changelog\n  /admin/funnel\n  /admin/internal-changelog\n  /admin/internal-techblog\n  /admin/ops\n  /admin/payments\n  /admin/promo-codes\n  /admin/revenue\n  /admin/sitemap\n  /admin/studio\n  /admin/tech-blog\n  /admin/users\n\nWorker API routes\n-----------------\n  ANY    /api/\n  GET    /api/admin/architecture\n  POST   /api/admin/architecture/sync\n  GET    /api/admin/gsc/status\n  POST   /api/admin/gsc/verify\n  POST   /api/admin/i18n/clear-cache\n  POST   /api/admin/i18n/override\n  POST   /api/admin/i18n/settings\n  POST   /api/admin/i18n/sync\n  ANY    /api/admin/internal-techblog\n  GET    /api/admin/monetization-funnel\n  GET    /api/admin/polar/revenue\n  ANY    /api/admin/vkey-download-report\n  GET    /api/admin/vkey-download-report\n  GET    /api/analytics/brand\n  GET    /api/analytics/routes\n  ANY    /api/auth/me\n  GET    /api/auth/me\n  GET    /api/demographics\n  POST   /api/demographics\n  GET    /api/finpocket/bootstrap\n  PUT    /api/finpocket/budgets\n  PUT    /api/finpocket/checklist\n  POST   /api/finpocket/stats-reset\n  POST   /api/finpocket/transactions\n  DELETE /api/finpocket/transactions/\n  ANY    /api/health\n  GET    /api/i18n\n  POST   /api/i18n/sync-from-sheet\n  GET    /api/i18n/translations\n  POST   /api/netlog/stats-reset\n  GET    /api/netlog/transactions\n  POST   /api/netlog/transactions/category\n  POST   /api/retention/exchange\n  GET    /api/retention/status\n  POST   /api/retention/sync\n  POST   /api/track\n  POST   /api/track/monetization\n  POST   /api/v1/academic/verify\n  GET    /api/v1/health\n  ANY    /api/v1/media\n  POST   /api/v1/media\n  ANY    /api/v1/media/\n  POST   /api/v1/payments/polar/checkout\n  GET    /api/v1/payments/polar/status\n  POST   /api/v1/payments/polar/webhook\n  POST   /api/v1/sync/auto\n  POST   /api/v1/sync/login\n  POST   /api/v1/sync/manual\n  ANY    /api/v1/vault\n  POST   /api/v1/vkey/license\n  POST   /api/webhooks/polar\n  POST   /api/word-break/hint\n  GET    /api/word-break/hint/status\n  GET    /orangev2/api/architecture\n  POST   /orangev2/api/architecture/sync\n\nLegacy redirects (public/_redirects)\n------------------------------------\n  /changelog.md -> /changelog (301)\n  /game -> /word-break (301)\n  /game/* -> /word-break/:splat (301)\n  /mini-game -> /word-break (301)\n  /mini-game/* -> /word-break/:splat (301)\n  /net-log-v2 -> /hsbc-sao-ke (301)\n  /net-log-v2/* -> /hsbc-sao-ke (301)\n\nCloudflare bindings\n-------------------\n  Pages project: pinnote\n  D1: PINNOTE_DB -> pinnotedb\n  R2: PINNOTE_MEDIA -> pinnote-media\n  Vars: APP_BASE_URL, POLAR_CHECKOUT_LINK_DAILY_LIMIT, POLAR_CHECKOUT_LINK_LIFETIME, POLAR_CHECKOUT_LINK_MONTHLY, POLAR_CHECKOUT_LINK_PACK_3, POLAR_CHECKOUT_LINK_STUDENT, POLAR_CHECKOUT_LINK_VKEY, POLAR_CHECKOUT_LINK_YEARLY, POLAR_ENV, POLAR_ORGANIZATION_ID, POLAR_PRODUCT_DAILY_LIMIT, POLAR_PRODUCT_LIFETIME, POLAR_PRODUCT_PACK_3, POLAR_PRODUCT_PRO_MONTHLY, POLAR_PRODUCT_PRO_YEARLY, POLAR_PRODUCT_STUDENT, VIETQR_ACCOUNT_NAME, VIETQR_ACCOUNT_NO, VIETQR_BANK_BIN, VKEY_LICENSE_BENEFIT_ID\n\nD1 tables (pinnotedb)\n---------------------\n  academic_verifications\n  account_vaults\n  ad_spot_events\n  audit_logs\n  auth_fail_counts\n  blocked_ips\n  direct_ads_state\n  drm_settings\n  drm_violations\n  finpocket_budgets\n  finpocket_checklist\n  finpocket_hidden\n  finpocket_transactions\n  guide_download_logs\n  internal_techblog_posts\n  korean_lesson_rentals\n  korean_lessons\n  manual_sync_usage\n  media_assets\n  monetization_events\n  netlog_labels\n  polar_payments\n  polar_payments_new\n  processed_webhook_events\n  prompt_dashboard_snapshots\n  prompt_sources\n  prompt_sync_runs\n  prompt_topics\n  prompts\n  refund_attempts\n  refund_requests\n  rental_sessions\n  retention_balances\n  retention_exchange_tiers\n  retention_redemptions\n  route_pageviews\n  route_tracking_events\n  sanitize_rules\n  sp_prompts\n  sp_rentals\n  stat_resets\n  super_prompt_admin_sessions\n  super_prompt_admins\n  super_prompt_codes\n  super_prompt_orders\n  super_prompt_user_sessions\n  system_architecture_sync\n  ui_settings\n  ui_translations\n  usage_events\n  usage_user_route_stats\n  user_demographics\n  vkey_license_bindings\n  vkey_licenses\n  vkey_rate_limits\n  word_break_hint_usage\n\nExternal pipelines\n------------------\n  Code.gs: doGet, formatOccurred_, getSheetReadOnly_, getSpreadsheet_, jsonOutput_, readAllHsbcTransactions_, sheetHasHsbcSchema_\n  changelog.gs: appendChangelogRows_, beautifyAllTabs_, beautifySheet_, diffSnapshots_, ensureChangelogTab_, estimateColumnWidth_, monitorChangelog, readTransactionsSnapshot_, setupChangelogMonitor\n  check-duplicate-txids.gs: checkDuplicateTxIds_\n  super-prompt-sync.gs: spCode_, spPost_, spProperty_, spSetup, spSources_, spSync_, spSyncChanged, spSyncSource_\n  GitHub Actions: .github/workflows/cloudflare-pages.yml (build + D1 migrations + Pages deploy)\n\nRepository scripts\n------------------\n  aiblog:build = node aiblog/build.mjs\n  aiblog:deploy = cd aiblog && node build.mjs && wrangler deploy\n  arch:sync = node scripts/sync-architecture.mjs\n  build = vite build\n  build:cloudflare = node scripts/build-cloudflare-pages.mjs\n  changelog = node scripts/update-changelog.mjs\n  changelog:data = node scripts/generate-changelog-data.mjs\n  clean = rm -rf dist server.js\n  coding:update = node scripts/update-coding.mjs\n  dev = tsx server.ts\n  i18n:extract = node scripts/extract-locale.mjs\n  i18n:sheet-sync = node scripts/sync-sheet-to-d1.mjs\n  i18n:sync = node scripts/sync-ui-translations.mjs\n  ii = node scripts/ii-test.mjs\n  lint = tsc --noEmit\n  og:check = python3 scripts/generate_og_images.py --check\n  og:generate = python3 scripts/generate_og_images.py\n  preview = vite preview\n  start = node server.ts\n  super-prompt:sync = node scripts/super-prompt-sync.mjs\n  test:admin-only = node --test tests/adminOnly.test.mjs\n  test:license = node --test tests/vkeyLicense.test.mjs\n  test:super-prompt = node --test tests/superPrompt.test.mjs tests/superPromptSanitizer.test.mjs tests/superPromptSync.test.mjs tests/superPromptAuth.test.mjs tests/superPromptAccess.test.mjs tests/superPromptCodes.test.mjs tests/koreanLessons.test.mjs tests/seo.test.mjs\n```\n";
+diff --git a/worker/gateway.ts b/worker/gateway.ts
+index 10b1052..6152b61 100644
+--- a/worker/gateway.ts
++++ b/worker/gateway.ts
+@@ -21,6 +21,7 @@ import {
+ import { isKoreanApi, koreanApi } from './koreanLessons';
+ import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
+ import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
++import { isSeoPath, seoPage } from './seo';
+ import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
+ import { ADMIN_PAGE, adminActor, adminAuthApi, isAdminPagePath } from './superPromptAuth';
+ import { TRACK_PATH, trackUsage } from './superPromptUsage';
+@@ -381,6 +382,10 @@ export default {
+     if (pathname === '/site' || pathname.startsWith('/site/')) return notFound(env, url);
+ 
+     if (pathname === ACCOUNT_PAGE && (request.method === 'GET' || request.method === 'HEAD')) return accountPage(request, env, url);
++    if (isSeoPath(pathname)) {
++      const page = await seoPage(request, env, url);
++      if (page) return page;
++    }
+     const fresh = await siteAsset(request, env, url);
+     if (fresh) return fresh;
+     if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));
+diff --git a/worker/koreanLessons.ts b/worker/koreanLessons.ts
+index ca6b57c..c96abb5 100644
+--- a/worker/koreanLessons.ts
++++ b/worker/koreanLessons.ts
+@@ -35,7 +35,7 @@ const newToken = (): string => Array.from(crypto.getRandomValues(new Uint8Array(
+ 
+ /** Điều kiện duy nhất để mở nội dung. ?1 = phiên, ?2 = giờ server. */
+ const LIVE = "r.session_id = ?1 AND r.status = 'active' AND r.expires_at > ?2";
+-const SELLABLE = "l.status = 'published' AND l.sync_status = 'synced' AND l.polar_product_id IS NOT NULL";
++export const SELLABLE = "l.status = 'published' AND l.sync_status = 'synced' AND l.polar_product_id IS NOT NULL";
+ 
+ interface Listed { slug: string; title: string; level: string; topic: string; summary: string; price: number; hours: number; drm: number; onSale: number; expiresAt: number | null; pending: number; refunded: number }
+ /** Danh sách và trạng thái khóa. Câu SQL này không bao giờ đọc content_markdown. */
+diff --git a/worker/seo.ts b/worker/seo.ts
+new file mode 100644
+index 0000000..8640980
+--- /dev/null
++++ b/worker/seo.ts
+@@ -0,0 +1,212 @@
++/**
++ * SEO của phần công khai: `/sitemap.xml`, trang chủ, `/korean-course` và `/korean-course/<slug>`.
++ *
++ * - Thẻ meta, JSON-LD và phần xem trước nằm sẵn trong HTML, lấy từ D1 lúc trả trang. robots.txt chặn /api/, nên Googlebot
++ *   chạy JS cũng không gọi được API: dữ liệu công khai đi kèm trong `#boot` để trang vẽ lại đúng nội dung đó.
++ * - Không câu SQL nào ở đây đọc `content_markdown` hay `sanitized_body`.
++ * - Không lưu đệm: Publish hoặc Archive trong trang quản trị có hiệu lực ngay ở lần đọc sau, không cần xóa cache.
++ *
++ * Edge-rendered SEO layer. Only public preview fields are ever read, and nothing is cached, so publishing shows up at once.
++ */
++import { SELLABLE } from './koreanLessons.ts';
++import { type Database, type Plan, type SuperPromptEnv, loadPlans } from './superPrompt.ts';
++
++const ORIGIN = 'https://shday.app';
++const COURSE = '/korean-course';
++const SITEMAP = '/sitemap.xml';
++/** Số thẻ dựng sẵn trên trang chủ, bằng ROWS trong site/sp/app.js. */
++const ROWS = 12;
++/** Polar trả lời chậm hơn mức này thì trang chủ không chờ, và không ghi giá. */
++const PLAN_WAIT = 1500;
++const COURSE_URL = /^\/korean-course\/([^/]+)(\/?)$/;
++const LESSON_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
++
++export const isSeoPath = (pathname: string): boolean => pathname === '/' || pathname === SITEMAP || pathname === COURSE || COURSE_URL.test(pathname);
++
++type Assets = { fetch(request: Request): Promise<Response> };
++type Env = SuperPromptEnv & { ASSETS: Assets };
++
++const esc = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
++/** JSON đặt trong thẻ script: chữ trong bài không đóng được thẻ. */
++const data = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
++const iso = (sec: number): string => new Date(sec * 1000).toISOString();
++const short = (text: string, max: number): string => { const chars = Array.from(text.replace(/\s+/g, ' ').trim()); return chars.length <= max ? chars.join('') : `${chars.slice(0, max - 1).join('').trimEnd()}…`; };
++const vnd = (amount: number): string => `${String(amount).replace(/\B(?=(?:\d{3})+$)/g, '.')} VND`;
++
++// --- Dữ liệu công khai ---
++
++interface Lesson { slug: string; title: string; level: string; topic: string; summary: string; price: number; hours: number; drm: number; onSale: number; updated: number }
++const lessonsOf = async (db: Database): Promise<Lesson[]> => (await db.prepare(
++  `SELECT l.slug, l.title, l.level, l.topic, l.summary_preview AS summary, l.price_vnd AS price, l.duration_hours AS hours, l.drm_enabled AS drm, (${SELLABLE}) AS onSale, l.updated_at AS updated
++   FROM korean_lessons l WHERE l.status = 'published' ORDER BY l.position, l.lesson_id LIMIT 500`
++).bind().all<Lesson>()).results;
++/** Đúng dạng `/api/korean/lessons` trả cho khách chưa thuê. */
++const forPage = ({ updated: _updated, drm, onSale, ...lesson }: Lesson): Record<string, unknown> => ({ ...lesson, drm: drm === 1, onSale: onSale === 1, expiresAt: null, pending: false, refunded: false, open: false });
++const newest = (lessons: Lesson[]): number | null => (lessons.length ? Math.max(...lessons.map(({ updated }) => updated)) : null);
++
++interface Prompt { id: string; topic: string; topicEn: string; topicVi: string; title: string; summary: string }
++const libraryOf = async (db: Database): Promise<{ total: number; updated: number | null } | null> =>
++  db.prepare("SELECT COUNT(*) AS total, MAX(updated_at) AS updated FROM prompts WHERE publish_status = 'approved'").bind().first();
++
++/** Cùng thứ tự với `/api/super-prompt/catalog`. */
++const firstPrompts = async (db: Database): Promise<Prompt[]> => (await db.prepare(
++  `SELECT p.id, p.topic_id AS topic, t.name_en AS topicEn, t.name_vi AS topicVi, p.title, p.summary FROM prompts p JOIN prompt_topics t ON t.id = p.topic_id
++   WHERE p.publish_status = 'approved' ORDER BY t.position, p.position LIMIT ${ROWS}`
++).bind().all<Prompt>()).results;
++
++// --- Sitemap ---
++
++async function sitemap(db: Database | undefined): Promise<Response> {
++  try {
++    if (!db) throw new Error('NO_DATABASE');
++    const [lessons, library] = await Promise.all([lessonsOf(db), libraryOf(db)]);
++    // Trang tĩnh không có ngày sửa đáng tin thì không ghi lastmod.
++    const pages: Array<[string, number | null]> = [
++      ['/', library?.updated ?? null], [COURSE, newest(lessons)], ['/rental-policy', null], ['/refund-request', null],
++      ...lessons.map((lesson): [string, number] => [`${COURSE}/${lesson.slug}`, lesson.updated]),
++    ];
++    const urls = pages.map(([path, updated]) => `  <url><loc>${esc(ORIGIN + path)}</loc>${updated ? `<lastmod>${iso(updated)}</lastmod>` : ''}</url>`);
++    return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`,
++      { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff' } });
++  } catch (error) {
++    // Báo lỗi tạm thời để Google giữ bản cũ; sitemap thiếu bài sẽ bị hiểu là bài đã gỡ.
++    console.error('[seo] sitemap', error instanceof Error ? error.message : 'error');
++    return new Response('Sitemap unavailable', { status: 503, headers: { 'cache-control': 'no-store', 'retry-after': '300' } });
++  }
++}
++
++// --- Dựng trang ---
++
++interface Head { title: string; description: string; url: string; image: string; alt: string; type: string; graph?: unknown }
++
++function put(html: string, from: string | RegExp, to: string): string {
++  let found = false;
++  const next = html.replace(from, () => { found = true; return to; });
++  if (!found) throw new Error(`MARKER_MISSING ${String(from).slice(0, 40)}`);
++  return next;
++}
++function withHead(html: string, head: Head): string {
++  const og: Array<[string, string, string]> = [
++    ['property', 'og:type', head.type], ['property', 'og:site_name', 'ShDay'], ['property', 'og:locale', 'vi_VN'], ['property', 'og:title', head.title], ['property', 'og:description', head.description],
++    ['property', 'og:url', head.url], ['property', 'og:image', ORIGIN + head.image], ['property', 'og:image:width', '1200'], ['property', 'og:image:height', '630'], ['property', 'og:image:alt', head.alt],
++    ['name', 'twitter:card', 'summary_large_image'],
++  ];
++  const extra = og.map(([key, name, content]) => `<meta ${key}="${name}" content="${esc(content)}">`);
++  if (head.graph) extra.push(`<script type="application/ld+json">${data(head.graph)}</script>`);
++  let out = put(html, /<title>[^<]*<\/title>/, `<title>${esc(head.title)}</title>`);
++  out = put(out, /<meta name="description"[^>]*>/, `<meta name="description" content="${esc(head.description)}">`);
++  out = put(out, /<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${esc(head.url)}">`);
++  return put(out, '</head>', `${extra.join('\n')}\n</head>`);
++}
++const withBoot = (html: string, value: unknown): string => put(html, '<script src="/sp/common.js', `<script type="application/json" id="boot">${data(value)}</script>\n<script src="/sp/common.js`);
++
++const provider = { '@type': 'Organization', name: 'ShDay', url: `${ORIGIN}/` };
++/** Khối "Common questions" ở site/index.html, nguyên văn. Google chỉ chấp nhận FAQPage khi chữ có thật trên trang. */
++export const FAQ: ReadonlyArray<readonly [string, string]> = [
++  ['What does one payment open?', 'The one prompt you choose, for 1 hour, in the browser you paid from. The countdown starts when payment is confirmed.'],
++  ['Can I get a refund?', 'Access opens as soon as you pay, so time already viewed is not refunded. We review a refund when a fault on our side stopped you from reading, or when you were charged twice.'],
++  ['Do I need an account?', 'No. You can read previews and rent without an account.'],
++  ['How often is the list updated?', 'In real time. A prompt appears here as soon as it is approved.'],
++];
++
++async function plansSoon(env: Env): Promise<Plan[] | null> {
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), PLAN_WAIT); });
++  try { return await Promise.race([loadPlans(env), late]); } catch (error) {
++    console.error('[seo] plans', error instanceof Error ? error.message : 'error');
++    return null;
++  } finally { clearTimeout(timer); }
++}
++
++async function home(html: string, db: Database, env: Env): Promise<string> {
++  const [library, prompts, plans] = await Promise.all([
++    libraryOf(db),
++    firstPrompts(db),
++    plansSoon(env),
++  ]);
++  const total = library?.total ?? 0;
++  const plan = plans?.[0]?.currency === 'VND' ? plans[0] : null;
++  const url = `${ORIGIN}/`;
++  const description = `Kho ${total} prompt thực chiến, cập nhật theo thời gian thực. ${plan ? `Thuê ${plan.hours} giờ giá ${vnd(plan.amount)}` : 'Thuê theo giờ'}, xem trước miễn phí, chính sách hoàn tiền rõ ràng.`;
++  const app = {
++    '@type': 'SoftwareApplication', '@id': `${url}#app`, name: 'Super Prompt', url, description, image: `${ORIGIN}/sp/og-home.png`, applicationCategory: 'DeveloperApplication', operatingSystem: 'Web', inLanguage: ['vi', 'en'], provider,
++    ...(library?.updated ? { dateModified: iso(library.updated) } : {}),
++    ...(plan ? { offers: { '@type': 'Offer', name: `${plan.hours} giờ, một prompt`, price: String(plan.amount), priceCurrency: plan.currency, availability: `https://schema.org/${total ? 'InStock' : 'OutOfStock'}`, url } } : {}),
++  };
++  const faq = { '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: 'en', mainEntity: FAQ.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) };
++  let out = withHead(html, {
++    title: `Super Prompt: kho prompt thực chiến${plan ? `, ${vnd(plan.amount)} / ${plan.hours} giờ` : ''}`, description, url, image: '/sp/og-home.png', alt: 'Super Prompt', type: 'website',
++    graph: { '@context': 'https://schema.org', '@graph': [app, faq] },
++  });
++  if (!prompts.length) return out;
++  const tiles = prompts.map((prompt) => `<div class="tile"><span class="kind">${esc(prompt.topicEn)}</span><b>${esc(prompt.title)}</b><span class="sum">${esc(prompt.summary)}</span></div>`);
++  out = put(out, '<section class="offer" id="offer"></section>', `<section class="offer" id="offer"><div class="offer-head"><h2>Prompts for rent</h2></div><div class="grid">${tiles.join('')}</div></section>`);
++  return withBoot(out, { prompts, total, plans });
++}
++
++const labelOf = (lesson: Lesson): string => [lesson.topic, lesson.level].filter(Boolean).join(' · ');
++const hoursEn = (n: number): string => `${n} ${n === 1 ? 'hour' : 'hours'}`;
++
++function course(html: string, lessons: Lesson[]): string {
++  const tiles = lessons.map((lesson) => `<a class="tile" href="${COURSE}/${esc(lesson.slug)}"><span class="kind">${esc(labelOf(lesson))}</span><b>${esc(lesson.title)}</b><span class="sum">${esc(lesson.summary)}</span><span class="tag"><span class="cost">${vnd(lesson.price)} / ${hoursEn(lesson.hours)}</span></span></a>`);
++  const out = put(html, '<main class="flow wrap" id="home"></main>', `<main class="flow wrap" id="home"><h1>Korean course</h1><p class="lead">Rent one lesson at a time. Each payment opens only that lesson.</p><div class="grid lessons">${tiles.join('')}</div></main>`);
++  return withBoot(out, lessons.map(forPage));
++}
++
++function lessonPage(html: string, lesson: Lesson): string {
++  const url = `${ORIGIN}${COURSE}/${lesson.slug}`;
++  const price = `Thuê ${lesson.hours} giờ giá ${vnd(lesson.price)}.`;
++  const description = [short(lesson.summary || lesson.title, 158 - price.length), price].join(' ');
++  const graph = {
++    '@context': 'https://schema.org', '@type': 'Course', '@id': `${url}#course`, name: lesson.title, description: lesson.summary || lesson.title, url, image: `${ORIGIN}/sp/og-korean.png`, inLanguage: 'vi', isAccessibleForFree: false,
++    dateModified: iso(lesson.updated), provider, ...(lesson.topic ? { about: lesson.topic } : {}), ...(lesson.level ? { educationalLevel: lesson.level } : {}),
++    offers: { '@type': 'Offer', price: String(lesson.price), priceCurrency: 'VND', availability: `https://schema.org/${lesson.onSale === 1 ? 'InStock' : 'OutOfStock'}`, category: 'Paid', url },
++  };
++  let out = withHead(html, { title: `${lesson.title} | Khóa tiếng Hàn`, description, url, image: '/sp/og-korean.png', alt: lesson.title, type: 'article', graph });
++  out = put(out, '<main class="flow wrap" id="home"></main>', '<main class="flow wrap" id="home" hidden></main>');
++  out = put(out, '<article class="reader wrap" id="reader" hidden></article>',
++    `<article class="reader wrap" id="reader"><a class="backlink" href="${COURSE}">← Back to the list</a><h1>${esc(lesson.title)}</h1><p class="lead">${esc(labelOf(lesson))}</p><h2>Preview</h2><p class="body">${esc(lesson.summary)}</p>`
++    + `<section class="buy"><h2>Rent this lesson</h2><div class="plans"><div class="plan"><b>${hoursEn(lesson.hours)}</b><span class="price">${vnd(lesson.price)}</span></div></div></section></article>`);
++  return withBoot(out, [forPage(lesson)]);
++}
++
++/** Trang của phần công khai có SEO dựng sẵn. Trả null thì cổng phục vụ như trước (file tĩnh). */
++export async function seoPage(request: Request, env: Env, url: URL): Promise<Response | null> {
++  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
++  const { pathname } = url;
++  const db = env.PINNOTE_DB;
++  const reply = (body: string, init: ResponseInit): Response => new Response(request.method === 'HEAD' ? null : body, init);
++  if (pathname === SITEMAP) {
++    const res = await sitemap(db);
++    return reply(await res.text(), { status: res.status, headers: res.headers });
++  }
++  const one = COURSE_URL.exec(pathname);
++  if (one?.[2]) return new Response(null, { status: 308, headers: { location: `${COURSE}/${one[1]}${url.search}` } });
++  const slug = one ? (LESSON_SLUG.test(one[1]) ? one[1] : '') : null;
++
++  // Không chuyển tiếp If-None-Match: HTML này đổi theo D1, ETag của file tĩnh không còn đúng.
++  const page = await env.ASSETS.fetch(new Request(new URL(pathname === '/' ? '/site/' : `/site${COURSE}`, url.origin)));
++  if (!page.ok) return slug === null ? null : reply('Unavailable', { status: 503, headers: { 'cache-control': 'no-store' } });
++  const html = await page.text();
++  const headers = new Headers(page.headers);
++  for (const name of ['etag', 'last-modified', 'content-length']) headers.delete(name);
++  headers.set('content-type', 'text/html; charset=utf-8');
++  headers.set('cache-control', 'public, max-age=0, must-revalidate');
++  try {
++    if (!db) throw new Error('NO_DATABASE');
++    if (pathname === '/') return reply(await home(html, db, env), { headers });
++    const lessons = await lessonsOf(db);
++    if (slug === null) return reply(course(html, lessons), { headers });
++    const lesson = lessons.find((item) => item.slug === slug);
++    if (lesson) return reply(lessonPage(html, lesson), { headers });
++    // Bài nháp, bài đã gỡ và địa chỉ sai trả lời giống hệt nhau. Vẫn là trang khóa học, để người đang thuê bài vừa gỡ đọc hết giờ.
++    headers.set('cache-control', 'no-store');
++    headers.set('x-robots-tag', 'noindex');
++    return reply(course(html, lessons), { status: 404, headers });
++  } catch (error) {
++    console.error('[seo]', pathname, error instanceof Error ? error.message : 'error');
++    // Trang có sẵn từ trước vẫn mở được bằng file tĩnh. Trang của một bài thì báo lỗi tạm thời, không báo 404.
++    if (slug === null) return reply(html, { headers });
++    return reply('Unavailable', { status: 503, headers: { 'cache-control': 'no-store', 'retry-after': '300' } });
++  }
++}
+````
+
 ## [nu-t-xem-tru-o-c-cho-ba-i-tie-ng-ha-n-va-super-p-20261225-093936-ff509c9] Nút Xem trước cho bài tiếng Hàn và Super Prompt
 <!-- coding-task id=nu-t-xem-tru-o-c-cho-ba-i-tie-ng-ha-n-va-super-p-20261225-093936-ff509c9 -->
 

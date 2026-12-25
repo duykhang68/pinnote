@@ -3,6 +3,10 @@
   const { t, el, hours, money, clock, markdown } = window.SP;
   const $ = (id) => document.getElementById(id);
   const WARN = 600;
+  const PAGE = '/korean-course';
+  /** Địa chỉ của bài là /korean-course/<slug>. Link cũ và link quay về từ Polar dùng ?l=<slug>. */
+  const urlOf = (slug) => (slug ? `${PAGE}/${encodeURIComponent(slug)}` : PAGE);
+  const slugHere = () => /^\/korean-course\/([a-z0-9-]+)$/.exec(location.pathname)?.[1] ?? new URLSearchParams(location.search).get('l');
   const state = { lessons: [], loaded: false, failed: false, slug: null, detail: null, notice: null, busy: false, blocked: null };
   const api = (path, body) => window.SP.api(path, body, '/api/korean').catch((error) => {
     if (error.message === 'DRM_BLOCKED') { Object.assign(state, { blocked: error.data, detail: null, lessons: [], notice: null }); render(); }
@@ -80,11 +84,14 @@
     render();
   }
 
+  /** Tiêu đề tab giống tiêu đề server ghi trong HTML. */
+  const name = () => { const lesson = lessonOf(state.slug); document.title = lesson ? `${lesson.title} | Khóa tiếng Hàn` : 'Korean course | Super Prompt'; };
   let place = 0;
   async function select(slug, push = true) {
     if (slug && !state.slug) place = scrollY;
     Object.assign(state, { slug, detail: null, notice: null });
-    if (push) history.pushState(null, '', slug ? `?l=${slug}` : location.pathname);
+    if (push) history.pushState(null, '', urlOf(slug));
+    name();
     render();
     scrollTo(0, slug ? 0 : place);
     if (slug) await loadDetail();
@@ -140,7 +147,8 @@
 
   function tile(lesson) {
     const open = isOpen(lesson.slug);
-    return el('button', { type: 'button', class: 'tile', title: lesson.title, onclick: () => select(lesson.slug) },
+    const go = (event) => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); void select(lesson.slug); };
+    return el('a', { class: 'tile', href: urlOf(lesson.slug), title: lesson.title, onclick: go },
       el('span', { class: 'kind' }, label(lesson)), el('b', {}, lesson.title), el('span', { class: 'sum' }, lesson.summary),
       el('span', { class: 'tag' }, el('i', { class: open ? 'dot on' : 'lock' }), t(open ? 'open' : 'locked'), el('span', { class: 'cost' }, price(lesson)), el('span', { class: 'go' }, t(open ? 'krRead' : 'krView'))));
   }
@@ -176,23 +184,33 @@
   }
 
   $('lang').onclick = () => { window.SP.toggle(); render(); };
-  addEventListener('popstate', () => { void select(new URLSearchParams(location.search).get('l'), false); });
+  addEventListener('popstate', () => { void select(slugHere(), false); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void sync(); });
   // Trang lấy lại từ bộ nhớ đệm của trình duyệt (nút Back) phải kiểm tra lại quyền.
   addEventListener('pageshow', (event) => { if (event.persisted) { state.busy = false; void sync(); } });
 
   async function start() {
+    // Phần xem trước có sẵn trong HTML (worker/seo.ts). API không trả lời thì trang vẫn giữ phần này.
+    const boot = JSON.parse($('boot')?.textContent || 'null');
+    const wanted = slugHere();
+    if (boot) Object.assign(state, { lessons: boot, loaded: true });
+    if (lessonOf(wanted)) state.slug = wanted;
     window.SP.apply();
     render();
     setInterval(tick, 250);
     setInterval(() => guard.stamp(state.detail?.mark), 15_000);
     setInterval(() => { if (openNow.size) void sync(); }, 30_000);
     const params = new URLSearchParams(location.search);
-    const wanted = params.get('l');
-    if (params.has('checkout_id')) history.replaceState(null, '', wanted ? `?l=${encodeURIComponent(wanted)}` : location.pathname);
-    try { take(await api('/lessons')); } catch { state.failed = true; }
+    if (params.has('checkout_id')) history.replaceState(null, '', urlOf(wanted));
+    try { take(await api('/lessons')); } catch {
+      Object.assign(state, { failed: !boot, loaded: true });
+      // Vừa trả tiền xong thì vẫn phải hỏi tiếp tới khi bài được mở.
+      if (!state.slug || !params.has('checkout_id')) { render(); return; }
+    }
     state.loaded = true;
-    if (lessonOf(wanted)) await select(wanted, false); else render();
+    if (!lessonOf(wanted)) { state.slug = null; render(); }
+    else if (state.slug) { render(); await loadDetail(); } else await select(wanted, false);
+    if (state.slug && location.search) { history.replaceState(null, '', urlOf(state.slug)); name(); }
     if (state.slug && (params.has('checkout_id') || lessonOf(state.slug)?.pending) && !isOpen(state.slug)) await (params.has('checkout_id') ? confirmPayment() : api('/refresh', {}).then(async (data) => { take(data); if (isOpen(state.slug)) await loadDetail(); render(); }, () => {}));
   }
   void start();

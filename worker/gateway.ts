@@ -21,6 +21,7 @@ import {
 import { isKoreanApi, koreanApi } from './koreanLessons';
 import { type SuperPromptEnv, isSuperPromptApi, superPromptApi } from './superPrompt';
 import { isSuperPromptAdminApi, superPromptAdminApi } from './superPromptAdmin';
+import { isSeoPath, seoPage } from './seo';
 import { SYNC_PATH, type SyncEnv, superPromptSync } from './superPromptSync';
 import { ADMIN_PAGE, adminActor, adminAuthApi, isAdminPagePath } from './superPromptAuth';
 import { TRACK_PATH, trackUsage } from './superPromptUsage';
@@ -381,6 +382,10 @@ export default {
     if (pathname === '/site' || pathname.startsWith('/site/')) return notFound(env, url);
 
     if (pathname === ACCOUNT_PAGE && (request.method === 'GET' || request.method === 'HEAD')) return accountPage(request, env, url);
+    if (isSeoPath(pathname)) {
+      const page = await seoPage(request, env, url);
+      if (page) return page;
+    }
     const fresh = await siteAsset(request, env, url);
     if (fresh) return fresh;
     if (isSharedPath(pathname)) return withBeacon(request, await ecosystem(request, env));

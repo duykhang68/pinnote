@@ -35,7 +35,7 @@ const newToken = (): string => Array.from(crypto.getRandomValues(new Uint8Array(
 
 /** Điều kiện duy nhất để mở nội dung. ?1 = phiên, ?2 = giờ server. */
 const LIVE = "r.session_id = ?1 AND r.status = 'active' AND r.expires_at > ?2";
-const SELLABLE = "l.status = 'published' AND l.sync_status = 'synced' AND l.polar_product_id IS NOT NULL";
+export const SELLABLE = "l.status = 'published' AND l.sync_status = 'synced' AND l.polar_product_id IS NOT NULL";
 
 interface Listed { slug: string; title: string; level: string; topic: string; summary: string; price: number; hours: number; drm: number; onSale: number; expiresAt: number | null; pending: number; refunded: number }
 /** Danh sách và trạng thái khóa. Câu SQL này không bao giờ đọc content_markdown. */
